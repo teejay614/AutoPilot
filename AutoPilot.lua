@@ -717,7 +717,7 @@ local function describe(s, text, ctx)
         ws_on = profile.ws.on, ws_tp = profile.ws.tp, mode = ctx.mode or profile.chain.mode, start_tp = profile.chain.start_tp,
         custom_note = s.custom_note, weapon_skill = s.weapon_skill,
         trusts = {}, trust_note = support.trust_note(s, profile), medicine = {}, party = s.trusts_out,
-        chase = profile.move.run, low_hp = profile.low_hp.on, low_hp_at = profile.low_hp.hpp, log = log, abilities = {}, weaponskills = {}, window = ''}
+        chase = profile.move.run, low_hp = profile.low_hp.on, low_hp_at = profile.low_hp.hpp, log = log, abilities = {}, have = {}, weaponskills = {}, window = ''}
     if ctx.live then
         local wait = ctx.live.open_at - s.now
         d.window = wait > 0 and ('opens in %.1fs'):format(wait) or ('closes in %.1fs'):format(math.max(0, ctx.live.close_at - s.now))
@@ -726,6 +726,8 @@ local function describe(s, text, ctx)
         local _, state = brain.ability_state(a, s, profile, ctx)
         d.abilities[#d.abilities + 1] = {name = a.name, on = a.on, state = state, known = s.have[a.name]}
     end
+    for name in pairs(s.have) do d.have[#d.have + 1] = name end
+    table.sort(d.have)
     for _, name in ipairs(profile.trusts.list) do d.trusts[#d.trusts + 1] = {name = name, state = support.trust_state(name, s)} end
     for _, r in ipairs(profile.medicine.rules) do
         d.medicine[#d.medicine + 1] = {name = r.item, count = s.items[r.item] or 0, state = r.on and support.needs(r, s) or ''}

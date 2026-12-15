@@ -135,6 +135,7 @@ header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10p
 .abilities .name { display: block; font-weight: 550; line-height: 22px; }
 .abilities .when { display: block; font-size: 13px; color: var(--dim); }
 .abilities .off .name { color: var(--dim); }
+.tag { font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 5px; padding: 1px 7px; margin-left: 8px; }
 .fields { display: grid; gap: 10px; margin: 12px 0 4px; padding: 14px; background: var(--raised); border-radius: 8px; }
 .list li { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
 .list li > :nth-child(2) { margin-right: auto; }
@@ -248,15 +249,16 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
 
     <div role="tabpanel" id="panel-abilities" aria-labelledby="tab-abilities" hidden>
       <section class="card">
+        <div class="head"><h2>Job abilities</h2><p class="note" style="margin-top:0">Every ability your jobs can have. Switch on the ones you want used for you.</p></div>
         <div class="columns abilities">
-          <div><h3 id="main-title"></h3><ul id="main-abilities"></ul><select id="main-add" class="add"></select></div>
-          <div><h3 id="sub-title"></h3><ul id="sub-abilities"></ul><select id="sub-add" class="add"></select></div>
+          <div><h3 id="main-title"></h3><ul id="main-abilities"></ul></div>
+          <div><h3 id="sub-title"></h3><ul id="sub-abilities"></ul></div>
         </div>
         <div class="abilities" id="other" style="margin-top:24px">
           <h3>Other jobs</h3><p class="note" style="margin-bottom:8px">Neither of your jobs has these, so they won't be used.</p><ul id="other-abilities"></ul>
         </div>
       </section>
-      <section class="card">
+      <section class="card" id="ability-first">
         <div class="head" style="margin-bottom:0"><h2>Which one goes first</h2><p class="note" style="margin-top:0">When several are ready, the one nearest the top gets used first.</p></div>
         <ol id="ability-order" class="list"></ol>
       </section>
@@ -514,7 +516,7 @@ function clean(raw) {
   return p;
 }
 
-let game = {};
+let game = {}, known; // known: the abilities the character has, to notice when that changes
 let profile = clean(EXAMPLES['WAR/SAM']);
 let weapon = 'Great Axe', live = false, unsaved = false, openAbility = null;
 
@@ -638,32 +640,32 @@ function drawAbilities() {
   const item = a => {
     const check = (key, text, on = true) => el('label', {}, el('input', {type: 'checkbox', checked: a[key] === on, onchange: e => { if (e.target.checked) a[key] = on; else delete a[key]; changed(); }}), text);
     const tp = (key, text) => el('label', {}, text, el('input', {type: 'number', min: 0, max: 3000, step: 50, value: a[key] ?? '', placeholder: 'any', onchange: e => { if (+e.target.value) a[key] = num(+e.target.value, 0, 3000); else delete a[key]; changed(); }}), 'TP');
-    const open = openAbility === a.name;
+    const listed = list.includes(a), open = listed && a.on && openAbility === a.name;
     const edit = button(open ? 'Close' : 'Edit', `${open ? 'Close' : 'Edit'} ${a.name}`, () => { openAbility = open ? null : a.name; draw(); });
-    const bar = el('span', {className: 'tools'}, edit, button('✕', `Remove ${a.name}`, () => { list.splice(list.indexOf(a), 1); changed(); }));
-    const onOff = el('input', {type: 'checkbox', className: 'switch', checked: a.on, onchange: e => { a.on = e.target.checked; changed(); }});
+    const other = groupOf(a.name) === 'other', missing = !other && game.abilities && game.job === gameJob() && !game.abilities.includes(a.name), merit = MERITS.includes(a.name);
+    const bar = el('span', {className: 'tools'}, ...(a.on ? [edit] : []), ...(other ? [button('✕', `Remove ${a.name}`, () => { list.splice(list.indexOf(a), 1); changed(); })] : []));
+    const onOff = el('input', {type: 'checkbox', className: 'switch', checked: a.on, onchange: e => { a.on = e.target.checked; if (!listed) list.push(a); changed(); }});
     onOff.setAttribute('aria-label', `Use ${a.name}`);
     return el('li', {}, el('div', {className: 'line' + (a.on ? '' : ' off')},
-      el('label', {}, onOff, el('span', {}, el('span', {className: 'name', textContent: a.name}), el('span', {className: 'when', textContent: when(a)}))), bar),
+      el('label', {}, onOff, el('span', {}, el('span', {className: 'name'}, a.name, ...(merit ? [el('span', {className: 'tag', textContent: 'Merit'})] : [])),
+        ...(missing ? [el('span', {className: 'when', textContent: groupOf(a.name) === 'sub' ? 'Not available from your support job right now.' : merit ? "You don't have this. It costs merit points." : "You don't have this yet."})] : a.on ? [el('span', {className: 'when', textContent: when(a)})] : []))), bar),
       ...(open ? [el('div', {className: 'fields'}, tp('tp', 'Only at or above'), tp('max_tp', 'Only below'), check('when', 'Also out of combat', 'always'),
         check('timing', 'Right before a weaponskill', 'before_ws'), check('chain_only', 'Only if the chain continues (2000+ TP)'), check('fuel', 'Hold until a 3+ step chain starts'), check('enemy', 'Used on the enemy'))] : []));
   };
   // Shown A to Z. The profile keeps its own order, because that decides which one goes first.
   const byName = (a, b) => a.localeCompare(b), {job, sub} = profile;
   const groupOf = name => ABILITY_JOB[name] === job ? 'main' : ABILITY_JOB[name] === sub ? 'sub' : 'other';
-  for (const group of ['main', 'sub', 'other'])
-    $(group + '-abilities').replaceChildren(...list.filter(a => groupOf(a.name) === group).sort((a, b) => byName(a.name, b.name)).map(item));
+  const unlisted = Object.keys(ABILITY_JOB).filter(n => !list.some(a => a.name === n)).map(name => ({name, on: false, ...ABILITIES[name]}));
+  const all = [...list, ...unlisted.filter(a => groupOf(a.name) !== 'other')].sort((a, b) => byName(a.name, b.name));
+  for (const group of ['main', 'sub', 'other']) $(group + '-abilities').replaceChildren(...all.filter(a => groupOf(a.name) === group).map(item));
   $('other').hidden = !list.some(a => groupOf(a.name) === 'other');
   $('main-title').textContent = `Main job: ${job}`;
   $('sub-title').textContent = sub === 'NONE' ? 'No support job' : `Support job: ${sub}`;
-  for (const group of ['main', 'sub']) {
-    const names = Object.keys(ABILITIES).filter(n => groupOf(n) === group && !list.some(a => a.name === n)).sort(byName);
-    fill($(group + '-add'), 'Add an ability', names);
-    $(group + '-add').setAttribute('aria-label', `Add a ${group === 'main' ? job : sub} ability`);
-    $(group + '-add').hidden = !names.length;
-    $(group + '-add').onchange = e => { const name = e.target.value; list.push({name, on: true, ...ABILITIES[name]}); openAbility = name; changed(); };
-  }
-  $('ability-order').replaceChildren(...list.map((a, i) => el('li', {}, el('span', {className: 'num', textContent: i + 1}), el('span', {textContent: a.name + (a.on ? '' : ' (off)')}), tools(list, i, a.name))));
+  const used = list.filter(a => a.on); // moving one swaps it with the next one that is on
+  const swap = (i, by) => { const x = list.indexOf(used[i]), y = list.indexOf(used[i + by]); [list[x], list[y]] = [list[y], list[x]]; changed(); };
+  $('ability-first').hidden = used.length < 2;
+  $('ability-order').replaceChildren(...used.map((a, i) => el('li', {}, el('span', {className: 'num', textContent: i + 1}), el('span', {textContent: a.name}), el('span', {className: 'tools'},
+    button('↑', `Move ${a.name} up`, () => swap(i, -1), i === 0), button('↓', `Move ${a.name} down`, () => swap(i, 1), i === used.length - 1)))));
 }
 
 function drawCombat() {
@@ -922,13 +924,16 @@ async function poll() {
     const first = game.name !== name || game.job !== job, held = game.weapon, heldType = game.skill, newRev = find('rev')[1];
     game = {name, job, on: on === '1', weapon: find('gear')[1], skill: find('gear')[5], have: rows.filter(x => x[0] === 'skill').map(x => x[1]),
       trusts: Object.fromEntries(rows.filter(x => x[0] === 'trust').map(x => [x[1], x[2]])), trustNote: find('trustnote')[1], party: rows.filter(x => x[0] === 'party').map(x => x[1]),
-      items: Object.fromEntries(rows.filter(x => x[0] === 'item').map(x => [x[1], +x[2]]))};
+      items: Object.fromEntries(rows.filter(x => x[0] === 'item').map(x => [x[1], +x[2]])),
+      abilities: rows.find(x => x[0] === 'have')?.slice(1)};
+    const knew = known; known = JSON.stringify(game.abilities);
     showGame({note, tp, hp, target: name + (target ? (engaged === '1' ? ` fighting ${target} (${targetHp}%)` : `, not engaged. Target: ${target}`) : ', no target'),
       steps: rows.filter(x => x[0] === 'step'), log: rows.filter(x => x[0] === 'log').reverse()});
     drawStock();
     if (first && !unsaved && !opened) await loadFromGame();
     else if (heldType !== game.skill && !typing() && Object.hasOwn(WEAPONSKILLS, game.skill)) { weapon = game.skill; draw(); } // follow weapon swaps
     else if (held !== game.weapon) drawChain();
+    if (knew !== known && !typing()) drawAbilities();
     if (first) { rev = newRev; rejected = ''; }
     else if (rev !== newRev && sync && !opened && !unsaved && !typing()) { rev = newRev; await pull(); }
     if (unsaved && !timer && JSON.stringify(profile) !== rejected) syncSoon(); // the game was away, or you were on another job

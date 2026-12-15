@@ -25,6 +25,11 @@ for r in rows('job_abilities'):
     if r.get('type') in ('JobAbility', 'PetCommand', 'Samba', 'Step', 'Jig', 'Rune', 'Scholar', 'Ward', 'Effusion') and r['en'] not in ja:
         ja[r['en']] = {k: v for k, v in (('buff', r.get('status')), ('enemy', r.get('targets') == 32)) if v}
 
+# These only open a menu in game, so they can't be used by name.
+MENUS = {'Phantom Roll', 'Quick Draw', 'Blood Pact: Rage', 'Blood Pact: Ward', 'Ready'}
+job_of = {n: JOB_OF[n] for n in ja if n in JOB_OF and n not in MENUS}
+merits = [r['en'] for r in rows('merit_points') if r['en'] in job_of]
+
 trusts = {r['en']: r['party_name'] for r in rows('spells') if r.get('type') == 'Trust'}
 spells = {r['en'] for r in rows('spells')}
 about = {r['id']: r['en'] for r in rows('item_descriptions')}
@@ -38,7 +43,7 @@ foods = sorted(foods | {n for n in usable if n.removesuffix(' +1') in foods or n
 
 def js(name, value):
     return f'const {name} = ' + json.dumps(value, ensure_ascii=False) + ';\n'
-out = js('WEAPONSKILLS', ws) + js('ABILITIES', ja) + js('ABILITY_JOB', {n: JOB_OF[n] for n in ja if n in JOB_OF}) \
+out = js('WEAPONSKILLS', ws) + js('ABILITIES', ja) + js('ABILITY_JOB', job_of) + js('MERITS', merits) \
     + js('TRUSTS', trusts) + js('MEDICINES', MEDICINES) + js('OPTIONS', OPTIONS) + js('STATUSES', list(STATUS)) + js('FOODS', foods)
 (root / 'docs' / 'data.js').write_text(out, encoding='utf8', newline='\n')
 
