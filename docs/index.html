@@ -314,6 +314,18 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
         </div>
         <p class="note" id="engage-note" style="margin-top:12px"></p>
       </section>
+      <section class="card" id="camp-card">
+        <div class="head"><h2>Camp</h2><p class="note">Your camp is where you stand when you turn Auto on, until you zone or set it again.</p></div>
+        <ul class="options">
+          <li><label><input type="checkbox" class="switch" id="camp"> Stay near my camp</label>
+            <div class="row indent" id="camp-more">
+              <label class="field">Fight within this many yalms of it <input type="number" id="camp_range" min="5" max="50" step="1"></label>
+              <button id="camp-here" hidden>Set camp where I am</button>
+            </div>
+            <p class="note indent" id="camp-note"></p></li>
+          <li id="camp-back-row"><label><input type="checkbox" class="switch" id="camp_back"> Walk back to it after each fight</label></li>
+        </ul>
+      </section>
       <section class="card">
         <div class="head"><h2>Enemy list</h2><p class="note" id="enemies-note"></p></div>
         <ol id="enemies" class="list"></ol>
@@ -523,7 +535,7 @@ function extras(raw) {
     })},
     move: {run: typeof v.run === 'boolean' ? v.run : raw.chase === true, far, near: Math.min(far - 1, tenths(v.near, 0, 17, 0)), face: v.face === true,
       side: SIDES.includes(v.side) ? v.side : 'any', engage: ENGAGE.includes(v.engage) ? v.engage : 'off',
-      range: tenths(v.range, 1, 30, 20), assist: isText(v.assist) && /^[a-z]{1,15}$/i.test(v.assist) ? v.assist : '', enemies: enemies(v.enemies)},
+      range: tenths(v.range, 1, 30, 20), assist: isText(v.assist) && /^[a-z]{1,15}$/i.test(v.assist) ? v.assist : '', camp: v.camp === true, camp_range: tenths(v.camp_range, 5, 50, 25), camp_back: v.camp_back !== false, enemies: enemies(v.enemies)},
     priority: priority(raw.priority),
   };
 }
@@ -727,6 +739,9 @@ function drawCombat() {
     assist: 'It targets and attacks whatever this player is fighting, once they start.',
     list: 'It looks for the enemies on your list and fights them one after another. Whatever is already fighting you goes first, then the top of your list.' + picks,
     any: 'It fights one enemy after another. Whatever is already fighting you goes first, then the ones on your list, then the nearest.' + picks}[v.engage] + (v.engage === 'off' ? '' : far);
+  $('camp-card').hidden = ['off', 'target'].includes(v.engage);
+  $('camp').checked = v.camp; $('camp_range').value = v.camp_range; $('camp_back').checked = v.camp_back; $('camp-more').hidden = $('camp-back-row').hidden = !v.camp;
+  drawCamp();
   const foes = v.enemies;
   $('enemies-note').textContent = {list: 'It attacks only these, from the top down.', any: 'It attacks these before any other enemy, from the top down.'}[v.engage]
     || 'Used when Attack is set to "Only enemies on my list" or "Any enemy". Enemies set to Never attack are left alone in every mode.';
@@ -767,6 +782,11 @@ function drawPriorities() {
   if ($('hold-add').options[1]?.value === 'HP') $('hold-add').options[1].textContent = 'Low HP';
 }
 
+function drawCamp() {
+  const text = !profile.move.camp || !game.job ? '' : game.camp ? `You are ${game.camp} yalms from your camp.` : 'No camp yet. It is set when you turn Auto on.';
+  $('camp-here').hidden = !live || !game.job; $('camp-note').hidden = !text;
+  if ($('camp-note').textContent !== text) $('camp-note').textContent = text;
+}
 // Enemies the game sees around you. Sorted by name so the buttons don't jump about as they move.
 let nearKey;
 function drawNear(always) {
@@ -852,7 +872,7 @@ function drawMedicine() {
 function drawStock() {
   for (const e of document.querySelectorAll('[data-trust]')) { e.textContent = game.trusts?.[e.dataset.trust] || ''; e.classList.toggle('here', e.textContent === 'here'); }
   for (const e of document.querySelectorAll('[data-item]')) { const n = game.items?.[e.dataset.item]; e.textContent = n === undefined ? '' : n ? `You have ${n}` : "You don't have any"; }
-  drawNear();
+  drawNear(); drawCamp();
   $('trust-save').hidden = !game.party?.length;
   if ($('trust-note').textContent !== (game.trustNote || '')) $('trust-note').textContent = game.trustNote || '';
   $('trust-note').hidden = !game.trustNote;
@@ -899,14 +919,14 @@ $('low-on').onchange = e => { profile.low_hp.on = e.target.checked; changed(); }
 $('zone-off').onchange = e => { profile.zone_off = e.target.checked; changed(); };
 const setMove = (key, value) => { profile.move = extras({move: {...profile.move, [key]: value}}).move; changed(); };
 for (const id of ['engage', 'side']) $(id).onchange = e => setMove(id, e.target.value);
-for (const id of ['run', 'face']) $(id).onchange = e => setMove(id, e.target.checked);
+for (const id of ['run', 'face', 'camp', 'camp_back']) $(id).onchange = e => setMove(id, e.target.checked);
 $('assist').onchange = e => {
   const name = e.target.value.trim();
   if (name && !/^[a-z]{1,15}$/i.test(name)) { status('That is not a character name.', 'bad'); e.target.value = profile.move.assist; return; }
   setMove('assist', name);
 };
 $('enemy-form').onsubmit = e => { e.preventDefault(); const box = $('enemy-add'); if (box.value.trim() && addEnemy({mob: box.value})) box.value = ''; };
-for (const id of ['far', 'near', 'range']) $(id).onchange = e => setMove(id, e.target.value ? e.target.valueAsNumber : undefined);
+for (const id of ['far', 'near', 'range', 'camp_range']) $(id).onchange = e => setMove(id, e.target.value ? e.target.valueAsNumber : undefined);
 $('hold-add').onchange = e => { const when = e.target.value; profile.priority.hold.push({when, ...(when === 'HP' ? {hpp: 30} : {}), stop: ['weaponskills']}); changed(); };
 $('trusts-on').onchange = e => { profile.trusts.on = e.target.checked; changed(); };
 $('trust-add').onchange = e => { profile.trusts.list.push(e.target.value); changed(); };
@@ -1024,7 +1044,7 @@ async function poll() {
     game = {name, job, on: on === '1', weapon: find('gear')[1], skill: find('gear')[5], have: rows.filter(x => x[0] === 'skill').map(x => x[1]),
       trusts: Object.fromEntries(rows.filter(x => x[0] === 'trust').map(x => [x[1], x[2]])), trustNote: find('trustnote')[1], party: rows.filter(x => x[0] === 'party').map(x => x[1]),
       items: Object.fromEntries(rows.filter(x => x[0] === 'item').map(x => [x[1], +x[2]])),
-      near: rows.filter(x => x[0] === 'near').map(x => ({id: x[1], name: x[2], yalms: x[3]})),
+      camp: find('camp')[1], near: rows.filter(x => x[0] === 'near').map(x => ({id: x[1], name: x[2], yalms: x[3]})),
       abilities: rows.find(x => x[0] === 'have')?.slice(1)};
     const knew = known; known = JSON.stringify(game.abilities);
     showGame({note, tp, hp, target: name + (target ? (engaged === '1' ? ` fighting ${target} (${targetHp}%)` : `, not engaged. Target: ${target}`) : ', no target'),
@@ -1066,6 +1086,7 @@ async function post(path, body) {
   if (!r.ok) throw new Error(text);
   return text;
 }
+$('camp-here').onclick = () => post('camp', '').then(() => { status('Camp set where you are.', 'good'); return poll(); }, e => status(e.message, 'bad'));
 $('auto').onclick = () => post('auto', game.on ? 'off' : 'on').then(poll, e => status(e.message, 'bad'));
 const typing = () => document.activeElement?.matches('input[type=number], input[type=text]');
 const whyNotSynced = () => sync && game.job && game.job !== gameJob() ? `Not synced. This profile is for ${gameJob()}, but you are ${game.job}.` : '';

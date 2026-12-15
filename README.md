@@ -87,11 +87,16 @@ All of this is off until you turn it on, on the Combat tab or with the commands 
   If you stop attacking, they stay stopped until you target another enemy, or turn Auto off and on.
 - **Within this many yalms**: how far away it may attack from, 1 to 30. It starts at 20. The game says "out of range" until you
   have run up to the enemy, so use a smaller number to see less of that.
+- **Camp**: with "Stay near my camp" on, it only picks enemies within the distance you set from your camp, 25 yalms to start with.
+  It also stops following one that goes more than 5 yalms past that, and walks back to camp after each fight unless you turn that off.
+  Your camp is where you stood when you turned Auto on, until you zone or set it again. It fights what is already hitting you, wherever you are.
+  Camps work in every mode but `off` and `target`.
 - **Enemy list**: add an enemy by name for every one of them, or by ID for exactly one. With the game connected, the Combat tab shows
   the enemies around you with their IDs, ready to add. The order is who goes first. `Never attack` leaves one alone in every mode.
   The short ID some addons show (the enemy's index, like 192) works too, but means a different enemy in each zone.
-- **Run to the enemy**: stops at the distance you choose, and can back away when too close. It isn't aware of walls. If it gets stuck it stops
-  for 15 seconds. Distance is from the enemy's edge to yours. Weaponskills need about 3 yalms.
+- **Run to the enemy**: stops at the distance you choose, and can back away when too close. It can't see walls, only that it isn't getting any
+  closer. Then it steps around to the left and right, a little further each time. That gets past rocks, trees and corners, not long walls.
+  If it still can't get there it waits 15 seconds. In `list` and `any` it leaves that enemy alone for a minute and picks another. Distance is from the enemy's edge to yours. Weaponskills need about 3 yalms.
 - **Stand**: behind, in front, left or right of the enemy. If it keeps turning to face you, AutoPilot stops trying for 15 seconds.
   Going around an enemy or backing away releases your target lock.
 - **Keep facing the enemy**: turns you back when you are standing still.
@@ -154,6 +159,10 @@ or `//ap help trust` for everything about trusts.
 | `//ap fight target`, `party`, `list`, `any`, `off` | What to attack, see above |
 | `//ap fight assist clumps` | Attack what this player is fighting |
 | `//ap range 12` | How many yalms away it may attack from |
+| `//ap camp on` or `off` | Only pick enemies near your camp |
+| `//ap camp here` | Set your camp where you stand |
+| `//ap camp 25` | How many yalms from camp it may fight |
+| `//ap camp back on` or `off` | Walk back to camp after each fight |
 | `//ap enemy add`, `enemy never` | Put every enemy with your target's name on the list, to attack or leave alone |
 | `//ap enemy id` | Add only the exact one you target |
 | `//ap enemy add goblin shaman`, `enemy never 17227968` | The same, by typing a name or ID |

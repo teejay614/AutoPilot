@@ -111,6 +111,7 @@ function profile.extras(raw, names, dropped)
     local move = {run = run, far = far, near = math.min(far - 1, yalms(v.near, 0, 17, 0)), face = v.face == true,
         side = SIDES[v.side] and v.side or 'any', engage = ENGAGE[v.engage] and v.engage or 'off',
         range = yalms(v.range, 1, 30, 20), assist = type(v.assist) == 'string' and #v.assist <= 15 and v.assist:match('^%a+$') or '',
+        camp = v.camp == true, camp_range = yalms(v.camp_range, 5, 50, 25), camp_back = v.camp_back ~= false,
         enemies = enemies(v.enemies)}
     return {trusts = trusts, medicine = medicine, move = move, priority = profile.priority(raw.priority)}
 end

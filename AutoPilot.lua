@@ -44,6 +44,9 @@ local running = false
 local data                         -- last snapshot for the overlay and app
 local last_tick, last_draw, last_send = 0, 0, 0
 local fighting, left               -- the enemy you are on, and one you chose to leave
+local picked, leaving              -- the enemy it attacked by itself, and one it is leaving because it can't get there
+local camp, camp_check             -- where you set up camp, and whether to see if it is still close
+local homeward                     -- what lib/support.lua remembers while it walks back there
 local trust_fails = 0              -- trusts refused in a row
 local hold_until = 0               -- stand still for an item or a trust
 local moving = {}                  -- what lib/support.lua remembers about where it is going
@@ -440,6 +443,13 @@ local function snapshot(now)
     s.items = #profile.medicine.rules > 0 and count_items(now) or {}
     s.party, s.trusts = read_party(player), {}
     look_around(now, me, s.party)
+    if camp_check and camp and math.sqrt((camp.x - me.x) ^ 2 + (camp.y - me.y) ^ 2) > profile.move.camp_range then camp = nil end
+    camp_check = false
+    if on and profile.move.camp and not camp then
+        camp = {x = me.x, y = me.y}
+        note('Camp set where you are')
+    end
+    s.camp = profile.move.camp and profile.move.engage ~= 'off' and profile.move.engage ~= 'target' and camp or nil
     s.enemies, s.threats = enemies, s.engaged and {} or threats
     if profile.move.engage == 'assist' and profile.move.assist ~= '' then
         local friend = windower.ffxi.get_mob_by_name((profile.move.assist:lower():gsub('^%l', string.upper)))
@@ -479,9 +489,11 @@ local function snapshot(now)
         s.engaged = false
     end
     -- If you stop fighting something that is still alive, don't attack it again by yourself.
-    if s.engaged then fighting, left = t.id, nil
+    if s.engaged then
+        fighting, left = t.id, nil
+        if leaving ~= t.id then leaving = nil end
     elseif fighting then
-        left = player.status == 0 and s.target and t.id == fighting and t.id or nil
+        left = player.status == 0 and s.target and t.id == fighting and t.id ~= leaving and t.id or nil
         fighting = nil
     elseif left and (s.target or profile.move.engage ~= 'list' and profile.move.engage ~= 'any') then
         if not s.target or t.id ~= left then left = nil end
@@ -549,6 +561,7 @@ local function act(action, s)
         windower.chat.input('/attack <t>')
         busy_until, busy_text = s.now + 1.5, 'Attacking ' .. action.name
         attempt = {name = '#' .. action.mob.id, at = s.now, wait = 1.4, worked = function(x) return x.engaged end}
+        picked = action.mob.id
         note('Attacking ' .. action.name)
     else
         windower.chat.input('/ja "' .. action.name .. '" ' .. (action.enemy and '<t>' or '<me>'))
@@ -600,7 +613,20 @@ end
 local unlocked_at = 0
 local function move(s)
     s.hold = s.ctx.hold or s.now < hold_until
-    local go, problem = support.move(s, profile, moving)
+    local go, problem, unreachable = support.move(s, profile, moving)
+    if s.engaged then homeward = {}
+    elseif homeward then
+        local done
+        go, problem, done = support.go_home(s, profile, homeward)
+        if done then homeward = nil end
+    end
+    local mode = profile.move.engage
+    if unreachable and not s.in_range and s.target.id == picked and (mode == 'list' or mode == 'any') then
+        windower.chat.input('/attack off')
+        leaving, backoff['#' .. picked] = picked, s.now + support.SKIP
+        busy_until, busy_text = s.now + 1.5, 'Looking for another enemy'
+        problem = problem .. ', leaving it alone for a minute'
+    elseif unreachable then problem = problem .. ', trying again soon' end
     if problem then note(problem) end
     if go and go.run then
         -- While locked on, the game turns your run toward the enemy, so sidesteps need the lock off.
@@ -614,6 +640,14 @@ local function move(s)
         stop_running()
         if go then windower.ffxi.turn(go.turn) end
     end
+end
+
+local function camp_here()
+    local me = windower.ffxi.get_mob_by_target('me')
+    if not me then return end
+    camp = {x = me.x, y = me.y}
+    note('Camp set where you are')
+    return true
 end
 
 local function low_hp_gear(s)
@@ -632,7 +666,7 @@ end
 
 local function set_on(value, why)
     if value == on then return end
-    on, left = value, nil
+    on, left, homeward, camp_check = value, nil, nil, true
     local text = (on and 'Auto ON' or 'Auto OFF') .. (why and (' (' .. why .. ')') or '')
     note(text)
     say(text)
@@ -747,6 +781,7 @@ local function describe(s, text, ctx)
     for name in pairs(s.have) do d.have[#d.have + 1] = name end
     table.sort(d.have)
     for _, name in ipairs(profile.trusts.list) do d.trusts[#d.trusts + 1] = {name = name, state = support.trust_state(name, s)} end
+    d.camp = camp and ('%.0f'):format(math.sqrt((camp.x - s.me.x) ^ 2 + (camp.y - s.me.y) ^ 2)) or ''
     for i = 1, math.min(15, #s.enemies) do
         local m = s.enemies[i]
         d.near[i] = {id = m.id, name = m.name, yalms = ('%.0f'):format(math.sqrt(m.distance))}
@@ -846,6 +881,7 @@ local function tp_value(text) return math.max(1000, math.min(3000, math.floor(to
 -- One line each, A to Z. The lists are what //ap help <command> adds.
 local HELP = {
     {'back', 'back away when an enemy is too close', {'back <yalms>  back away when closer than this (0 = never)'}},
+    {'camp', 'stay near one spot when it picks enemies', {'camp [on|off]', 'camp <5-50>  how many yalms from it to fight', 'camp back [on|off]  walk back after each fight', 'camp here  set it where you stand'}},
     {'chain', 'your own skillchain for this weapon', {'chain <ws> > <ws> > ...  set it', 'chain clear  remove it'}},
     {'enemy', 'your list of enemies to attack or leave alone', {'enemy add [name or ID]  attack it (no name = all like your target)', 'enemy clear  empty the list',
         'enemy id  attack only the exact one you target', 'enemy list', 'enemy never [name or ID]  leave it alone', 'enemy remove <name or ID>'}},
@@ -1163,6 +1199,22 @@ function handle(args)
         profile.move = v
         say(('Run to enemy %s (stop at %s yalms%s), stand: %s, face enemy %s, attack: %s within %s yalms'):format(v.run and 'ON' or 'OFF', v.far,
             v.near > 0 and ', back away under ' .. v.near or '', v.side, v.face and 'ON' or 'OFF', v.engage == 'assist' and 'assist ' .. v.assist or v.engage, v.range))
+    elseif cmd == 'camp' then
+        local v = profile.move
+        if a2 == 'here' then
+            if not camp_here() then return say('Not now, try again in a moment') end
+            v.camp = true
+        elseif a2 == 'back' then v.camp_back = on_off(args[3] and args[3]:lower(), v.camp_back)
+        elseif tonumber(a2) then
+            local new = {}
+            for k, x in pairs(v) do new[k] = x end
+            new.camp, new.camp_range = true, tonumber(a2)
+            v = profiles.extras({move = new}, known).move
+            profile.move = v
+        elseif a2 and a2 ~= 'on' and a2 ~= 'off' then return say('Use //ap camp on, off, here, back or a number of yalms')
+        else v.camp = on_off(a2, v.camp) end
+        say(('Stay near camp %s (within %s yalms), walk back after each fight %s'):format(v.camp and 'ON' or 'OFF', v.camp_range, v.camp_back and 'ON' or 'OFF'))
+        if v.camp and (v.engage == 'off' or v.engage == 'target') then say('It only matters when AutoPilot picks enemies, like //ap fight any') end
     elseif cmd == 'enemy' or cmd == 'enemies' then
         local list, text = profile.move.enemies, table.concat(args, ' ', 3)
         local t = windower.ffxi.get_mob_by_target('t')
@@ -1241,6 +1293,10 @@ local web_routes = {
         local ok, message = import_text(body)
         return ok and 200 or 400, 'txt', message
     end,
+    ['POST /camp'] = function()
+        if not profile or not camp_here() then return 400, 'txt', 'Log in first' end
+        return 200, 'txt', 'OK'
+    end,
     ['POST /auto'] = function(body)
         if not profile then return 400, 'txt', 'Log in first' end
         set_on(body == 'on')
@@ -1263,7 +1319,8 @@ end)
 windower.register_event('zone change', function()
     chains = {}
     busy_until, busy_text = os.clock() + 5, 'Zoning'
-    backoff, fails, attempt, trust_fails, fighting, left = {}, {}, nil, 0, nil, nil
+    backoff, fails, attempt, trust_fails, fighting, left, picked, leaving = {}, {}, nil, 0, nil, nil, nil, nil
+    camp, homeward = nil, nil
     stop_running()
     if profile and profile.zone_off ~= false then set_on(false, 'you zoned') end
 end)
