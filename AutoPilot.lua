@@ -856,7 +856,8 @@ local HELP = {
 }
 
 function handle(args)
-    local cmd = args[1] and args[1]:lower() or 'help'
+    local cmd = args[1] and args[1]:lower():gsub('^[-/]+', '') or 'help' -- so -help and --help work too
+    if cmd == '' or cmd == '?' or cmd == 'h' then cmd = 'help' end
     local a2 = args[2] and args[2]:lower()
     if cmd == 'gs' then -- sent by GearSwap: gear mode,weapon mode
         local o, w = table.concat(args, ' ', 2):match('^([^,]*),([^,]*)')
@@ -866,7 +867,14 @@ function handle(args)
         gear[a2 == 'weapon' and 'weapon_modes' or 'offense_modes'] = table.concat(args, ' ', 3)
         return
     elseif cmd == 'help' then
-        for _, l in ipairs(HELP) do windower.add_to_chat(207, '//ap ' .. l) end
+        local found = false
+        for _, l in ipairs(HELP) do
+            if not a2 or l:lower():find(a2, 1, true) then
+                windower.add_to_chat(207, '//ap ' .. l)
+                found = true
+            end
+        end
+        if not found then say('Nothing about "' .. a2 .. '". Type //ap help for every command') end
         return
     end
     if not profile then load_profile() end

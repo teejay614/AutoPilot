@@ -80,7 +80,8 @@ All of this is off until you turn it on, on the Combat tab or with the commands 
 
 ## Commands
 
-Names can be typed in lower case. Type `//ap help` in game for a short list.
+Names can be typed in lower case. Type `//ap help` (or `//ap -help`) in game for a short list,
+or `//ap help trust` for just the lines about trusts.
 
 | Auto mode | |
 |---|---|
