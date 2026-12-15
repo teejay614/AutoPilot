@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoPilot profile editor</title>
+<style>
+:root {
+  --back: #f3f2ee; --panel: #fff; --field: #fff; --line: #cfccc2; --text: #23221f; --dim: #68655c;
+  --accent: #8a5a00; --accent-text: #fff; --good: #1f7040; --bad: #a8322a; color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --back: #1a1b1f; --panel: #24262c; --field: #2f323a; --line: #474b56; --text: #ecebe6; --dim: #a9a79f;
+    --accent: #e0a63a; --accent-text: #1a1b1f; --good: #7fd89a; --bad: #f0958c; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--back); color: var(--text); font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+main, header > div { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+header { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line); }
+header > div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 10px; padding-bottom: 10px; }
+h1 { font-size: 18px; margin: 0 auto 0 0; }
+h2 { font-size: 18px; margin: 0 0 4px; }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px; margin: 16px 0; }
+p { margin: 0 0 12px; }
+.dim { color: var(--dim); }
+button, select, input[type=number], input[type=text] { font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 5px; padding: 5px 10px; min-height: 34px; }
+select { max-width: 100%; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--text); }
+button:disabled { opacity: .4; cursor: default; }
+button.main, button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+button.small { padding: 2px 9px; min-height: 28px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type=number] { width: 84px; }
+input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--accent); margin: 0; }
+label { display: inline-flex; align-items: center; gap: 7px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+ol, ul { list-style: none; margin: 0; padding: 0; }
+#status { min-height: 1.5em; margin: 12px 0 0; }
+#status.bad { color: var(--bad); } #status.good { color: var(--good); }
+
+#steps li { display: grid; grid-template-columns: 26px minmax(150px, 260px) 1fr auto; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+#steps .makes { font-weight: 600; }
+#steps .none { color: var(--bad); font-weight: 400; }
+.tools { display: flex; gap: 4px; }
+#next { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+#next button { text-align: left; }
+#next small { color: var(--dim); }
+
+.abilities li { border-bottom: 1px solid var(--line); padding: 7px 0; }
+.abilities .line { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr) auto; align-items: center; gap: 10px; }
+.abilities details { margin: 8px 0 4px 24px; }
+.abilities .off { color: var(--dim); }
+.fields { display: flex; flex-wrap: wrap; gap: 10px 20px; margin: 10px 0 4px 24px; }
+.columns { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.columns li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.columns li > :nth-child(2) { margin-right: auto; }
+h3 { font-size: 15px; margin: 0 0 4px; }
+
+#live { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+#live[hidden] { display: none; }
+#doing { font-size: 17px; min-height: 3em; margin: 10px 0 4px; }
+#game-steps li, #log li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; color: var(--dim); }
+#game-steps .done { color: var(--good); } #game-steps .next { color: var(--text); font-weight: 600; }
+#log { max-height: 170px; overflow: auto; } #log li { justify-content: start; color: var(--text); }
+@media (max-width: 720px) {
+  #live, .columns { grid-template-columns: 1fr; }
+  #steps li { grid-template-columns: 22px 1fr auto; } #steps .makes { grid-column: 2; grid-row: 2; }
+  .abilities .line { grid-template-columns: 1fr auto; } .abilities .when { grid-column: 1; grid-row: 2; }
+}
+</style>
+</head>
+<body>
+<header><div>
+  <h1>AutoPilot <span class="dim" id="who"></span></h1>
+  <input type="file" id="file" accept=".json" hidden>
+  <button id="open">Open file</button>
+  <button id="download">Download</button>
+  <button id="share">Copy share link</button>
+  <button id="save" class="main" hidden>Save to game</button>
+</div></header>
+<main>
+  <p id="status" role="status"></p>
+
+  <section id="live" hidden>
+    <div>
+      <button id="auto" class="main">Auto</button>
+      <p id="doing"></p>
+      <p class="dim" id="numbers"></p>
+    </div>
+    <div>
+      <h3>Skillchain now</h3>
+      <ol id="game-steps"></ol>
+      <h3 style="margin-top:12px">What it did</h3>
+      <ul id="log"></ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>Job</h2>
+    <div class="row">
+      <label>Main <select id="job"></select></label>
+      <label>Sub <select id="sub"></select></label>
+      <button id="example">Load the WAR/SAM example</button>
+      <button id="blank">Start empty</button>
+    </div>
+    <p class="dim" id="howto" style="margin:0"></p>
+  </section>
+
+  <section>
+    <h2>Your skillchain</h2>
+    <p class="dim">Put weaponskills in the order you want them used. Each weapon type has its own chain.</p>
+    <div class="row">
+      <label>Weapon <select id="weapon"></select></label>
+      <label>Chain mode <select id="mode">
+        <option value="custom">My chain, in this order</option>
+        <option value="auto">Auto: close any chain</option>
+        <option value="2">Let it plan 2 steps</option><option value="3">Let it plan 3 steps</option>
+        <option value="4">Let it plan 4 steps</option><option value="5">Let it plan 5 steps</option>
+        <option value="6">Let it plan 6 steps</option><option value="off">Off: weaponskills only</option>
+      </select></label>
+    </div>
+    <p id="unused" hidden>This order isn't being used. <button class="small" id="use">Use my chain</button></p>
+    <ol id="steps"></ol>
+    <h3 style="margin-top:14px" id="next-title"></h3>
+    <div id="next"></div>
+    <div class="row" style="margin:12px 0 0"><label>Or add any <select id="any"></select></label></div>
+  </section>
+
+  <section>
+    <h2>Abilities</h2>
+    <p class="dim">Checked from the top down. The first one that's ready gets used.</p>
+    <ol id="abilities" class="abilities"></ol>
+    <div class="row" style="margin:14px 0 0">
+      <label>Add <input type="text" id="ability-name" list="ability-list" placeholder="Type an ability"></label>
+      <datalist id="ability-list"></datalist>
+      <button id="ability-add">Add</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Weaponskills</h2>
+    <div class="row">
+      <label><input type="checkbox" id="ws-on"> Use weaponskills</label>
+      <label>at <input type="number" id="ws-tp" min="1000" max="3000" step="50"> TP</label>
+      <label>Open chains of 3 or more at <input type="number" id="start-tp" min="1000" max="3000" step="50"> TP</label>
+    </div>
+    <p class="dim">These lists are for the weapon picked above, and for when it chooses weaponskills itself.</p>
+    <div class="columns">
+      <div><h3>Favourites, best first</h3><ol id="prefer"></ol>
+        <select id="prefer-add" aria-label="Add a favourite" style="margin-top:8px"></select></div>
+      <div><h3>Never pick</h3><ul id="avoid"></ul>
+        <select id="avoid-add" aria-label="Add one to never pick" style="margin-top:8px"></select></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Extras</h2>
+    <div class="row">
+      <label><input type="checkbox" id="low-on"> When HP drops below</label>
+      <label><input type="number" id="low-hpp" min="1" max="99" aria-label="Low HP percent">%, use gear mode</label>
+      <input type="text" id="low-mode" size="8" aria-label="GearSwap mode">
+      <label>until <input type="number" id="low-restore" min="2" max="100">%</label>
+    </div>
+    <label><input type="checkbox" id="chase"> Run to the target while engaged</label>
+  </section>
+</main>
+
+<script src="data.js"></script>
+<script src="examples.js"></script>
+<script>
+'use strict';
+// Once this page is on GitHub Pages, put its address here so share links work from inside the game too.
+const SITE = 'https://teejay614.github.io/AutoPilot/';
+const local = location.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(location.hostname); // opened by //ap ui
+const $ = id => document.getElementById(id);
+const JOBS = 'WAR MNK WHM BLM RDM THF PLD DRK BST BRD RNG SAM NIN DRG SMN BLU COR PUP DNC SCH GEO RUN'.split(' ');
+// Same rules as lib/chain.lua: [what is on the enemy][what the next weaponskill has] = [result, level]
+const LINKS = {
+  Transfixion: {Compression: ['Compression', 1], Scission: ['Distortion', 2], Reverberation: ['Reverberation', 1]},
+  Compression: {Transfixion: ['Transfixion', 1], Detonation: ['Detonation', 1]},
+  Liquefaction: {Scission: ['Scission', 1], Impaction: ['Fusion', 2]},
+  Scission: {Liquefaction: ['Liquefaction', 1], Reverberation: ['Reverberation', 1], Detonation: ['Detonation', 1]},
+  Reverberation: {Induration: ['Induration', 1], Impaction: ['Impaction', 1]},
+  Detonation: {Scission: ['Scission', 1], Compression: ['Gravitation', 2]},
+  Induration: {Reverberation: ['Fragmentation', 2], Compression: ['Compression', 1], Impaction: ['Impaction', 1]},
+  Impaction: {Liquefaction: ['Liquefaction', 1], Detonation: ['Detonation', 1]},
+  Gravitation: {Distortion: ['Darkness', 3], Fragmentation: ['Fragmentation', 2]},
+  Distortion: {Gravitation: ['Darkness', 3], Fusion: ['Fusion', 2]},
+  Fusion: {Fragmentation: ['Light', 3], Gravitation: ['Gravitation', 2]},
+  Fragmentation: {Fusion: ['Light', 3], Distortion: ['Distortion', 2]},
+  Light: {Light: ['Light', 4]}, Darkness: {Darkness: ['Darkness', 4]},
+};
+const MAX_LINKS = 6, MAX_ORDER = 12;
+
+function link(active, props) {
+  for (const a of active) for (const b of props) if (LINKS[a]?.[b]) return LINKS[a][b];
+  return null;
+}
+// What each step makes, and what is left on the enemy at the end.
+function walk(names) {
+  let active = null, step = 0;
+  const steps = names.map(name => {
+    const props = allWs[name] || [], made = active && link(active, props);
+    step = made ? step + 1 : 1;
+    active = made ? [made[0]] : props;
+    if (made?.[1] === 4 || step >= MAX_LINKS) active = null;
+    return {name, made};
+  });
+  return {steps, active, step};
+}
+const result = made => (made[1] === 4 ? 'Double ' : '') + made[0];
+
+const allWs = Object.assign({}, ...Object.values(WEAPONSKILLS));
+ABILITIES.Sekkanoki && (ABILITIES.Sekkanoki.buff = 408); // missing from the game's ability list
+
+const isText = v => typeof v === 'string';
+const num = (v, low, high, other) => typeof v === 'number' && isFinite(v) ? Math.round(Math.min(high, Math.max(low, v))) : other;
+const wsList = v => Array.isArray(v) ? v.filter(n => isText(n) && Object.hasOwn(allWs, n)) : [];
+const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+const byKey = (v, keep) => Object.fromEntries(Object.entries(obj(v)).filter(([k]) => keep(k)).map(([k, l]) => [k, wsList(l)]));
+
+// Read a file or link made by anyone: keep what we understand, ignore the rest.
+function clean(raw) {
+  if (obj(raw).app !== 'AutoPilot') throw new Error("That isn't an AutoPilot profile.");
+  const ws = obj(raw.ws), c = obj(raw.chain), l = obj(raw.low_hp), isWeapon = k => Object.hasOwn(WEAPONSKILLS, k), seen = new Set();
+  const p = {
+    app: 'AutoPilot', version: 1,
+    job: JOBS.includes(raw.job) ? raw.job : 'WAR', sub: JOBS.includes(raw.sub) ? raw.sub : 'NONE',
+    abilities: (Array.isArray(raw.abilities) ? raw.abilities : []).filter(a => isText(obj(a).name) && Object.hasOwn(ABILITIES, a.name) && !seen.has(a.name) && seen.add(a.name)).map(a => {
+      const o = {name: a.name, on: a.on === true};
+      for (const k of ['buff', 'tp', 'max_tp']) if (typeof a[k] === 'number') o[k] = num(a[k], 0, 3001);
+      if (a.when === 'always') o.when = 'always';
+      if (a.timing === 'before_ws') o.timing = 'before_ws';
+      for (const k of ['chain_only', 'fuel', 'enemy']) if (a[k] === true) o[k] = true;
+      if (Array.isArray(a.blocked_by)) o.blocked_by = a.blocked_by.filter(Number.isInteger);
+      return o;
+    }),
+    ws: {on: ws.on !== false, tp: num(ws.tp, 1000, 3000, 1000), prefer: byKey(ws.prefer, isWeapon), prefer_by_mode: byKey(ws.prefer_by_mode, () => true), avoid: wsList(ws.avoid)},
+    chain: {mode: [...$('mode').options].some(o => o.value === String(c.mode)) ? String(c.mode) : 'auto', start_tp: num(c.start_tp, 1000, 3000, 2000), custom: byKey(c.custom, isWeapon)},
+    low_hp: {on: l.on === true, hpp: num(l.hpp, 1, 99, 50), restore: num(l.restore, 2, 100, 80), mode: isText(l.mode) ? l.mode : 'DT'},
+    chase: raw.chase === true,
+  };
+  for (const k in p.chain.custom) p.chain.custom[k] = p.chain.custom[k].slice(0, MAX_ORDER);
+  return p;
+}
+
+let game = {};
+let profile = clean(EXAMPLES['WAR/SAM']);
+let weapon = 'Great Axe', live = false, unsaved = false, openAbility = null;
+
+function status(text, kind = '') { $('status').textContent = text; $('status').className = kind; }
+function changed() {
+  unsaved = true;
+  if (live) status('Not saved to the game yet.');
+  draw();
+}
+function load(raw, message) {
+  profile = clean(raw);
+  unsaved = false;
+  if (!profile.chain.custom[weapon]?.length && !profile.ws.prefer[weapon])
+    weapon = Object.keys(profile.ws.prefer)[0] || Object.keys(profile.chain.custom)[0] || weapon;
+  draw();
+  status(message, 'good');
+}
+
+// ---------------------------------------------------------------- drawing
+function el(tag, props = {}, ...children) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...children);
+  return e;
+}
+function button(text, label, click, off) {
+  const b = el('button', {className: 'small', textContent: text, title: label, disabled: !!off, onclick: click});
+  b.setAttribute('aria-label', label);
+  return b;
+}
+function move(list, i, by) { const [x] = list.splice(i, 1); list.splice(i + by, 0, x); changed(); }
+function tools(list, i, name) {
+  return el('span', {className: 'tools'},
+    button('↑', `Move ${name} up`, () => move(list, i, -1), i === 0),
+    button('↓', `Move ${name} down`, () => move(list, i, 1), i === list.length - 1),
+    button('✕', `Remove ${name}`, () => { list.splice(i, 1); changed(); }));
+}
+function fill(select, first, names) {
+  select.replaceChildren(el('option', {value: '', textContent: first}), ...names.map(n => el('option', {value: n, textContent: n})));
+}
+
+function draw() {
+  $('job').value = profile.job; $('sub').value = profile.sub; $('weapon').value = weapon; $('mode').value = profile.chain.mode;
+  $('who').textContent = `${profile.job}/${profile.sub}`;
+  const file = `${profile.job}_${profile.sub}.json`;
+  $('howto').textContent = live ? 'This page is connected to your game. Save to game uses your changes right away.'
+    : `To use it in game: download it, put it in AutoPilot/profiles as ${file}, then type //ap import. Or type //ap ui in game to edit live.`;
+  drawChain(); drawAbilities(); drawWs();
+  $('low-on').checked = profile.low_hp.on; $('low-hpp').value = profile.low_hp.hpp; $('low-restore').value = profile.low_hp.restore;
+  $('low-mode').value = profile.low_hp.mode; $('chase').checked = profile.chase;
+}
+
+function drawChain() {
+  const order = profile.chain.custom[weapon] || [], {steps, active, step} = walk(order), names = Object.keys(WEAPONSKILLS[weapon]);
+  $('steps').replaceChildren(...steps.map(({made}, i) => {
+    const pick = el('select', {onchange: e => { order[i] = e.target.value; changed(); }},
+      ...names.map(n => el('option', {value: n, textContent: n})));
+    pick.value = order[i];
+    pick.setAttribute('aria-label', `Step ${i + 1}`);
+    return el('li', {}, el('span', {className: 'dim', textContent: i + 1}), pick,
+      el('span', {className: 'makes' + (made || i === 0 ? '' : ' none'), textContent: made ? result(made) : i === 0 ? 'Opens the chain' : "Doesn't link, starts a new chain"}),
+      tools(order, i, order[i]));
+  }));
+  $('unused').hidden = !order.length || profile.chain.mode === 'custom';
+  const full = order.length >= MAX_ORDER;
+  const add = n => { (profile.chain.custom[weapon] ||= []).push(n); profile.chain.mode = 'custom'; changed(); };
+  // In game, only suggest weaponskills this character has.
+  const usable = game.have?.length && weapon === game.skill ? names.filter(n => game.have.includes(n)) : names;
+  const choices = active ? usable.map(n => ({n, made: link(active, WEAPONSKILLS[weapon][n])})).filter(c => c.made).sort((a, b) => b.made[1] - a.made[1]) : [];
+  $('next-title').textContent = full ? 'That is the longest order it can hold.' : !order.length ? 'Pick the first weaponskill'
+    : choices.length ? 'What links next, strongest first' : active ? 'Nothing you can use on this weapon links from here. The order starts again from step 1.' : 'The chain ends here. The order starts again from step 1.';
+  const shown = full ? [] : order.length ? choices : usable.map(n => ({n}));
+  if (game.have && order.some(n => weapon === game.skill && !game.have.includes(n))) $('next-title').textContent = "This character can't use every step, so the game will use Auto instead.";
+  $('next').replaceChildren(...shown.map(({n, made}) => el('button', {onclick: () => add(n)}, n + ' ',
+    el('small', {textContent: made ? '→ ' + result(made) : WEAPONSKILLS[weapon][n].join(', ')}))));
+  fill($('any'), 'Choose a weaponskill', names);
+  $('any').disabled = full;
+  $('any').onchange = e => e.target.value && add(e.target.value);
+}
+
+function when(a) {
+  const t = [];
+  if (a.tp) t.push(`at ${a.tp}+ TP`);
+  if (a.max_tp) t.push(`below ${a.max_tp} TP`);
+  if (a.timing) t.push('right before a weaponskill');
+  if (a.chain_only) t.push('only if the chain continues');
+  if (a.fuel) t.push('held until a long chain starts');
+  t.push(a.when === 'always' ? 'in or out of combat' : 'in combat');
+  return t.join(', ');
+}
+function drawAbilities() {
+  const list = profile.abilities;
+  $('abilities').replaceChildren(...list.map((a, i) => {
+    const check = (key, text, on = true) => el('label', {}, el('input', {type: 'checkbox', checked: a[key] === on, onchange: e => { if (e.target.checked) a[key] = on; else delete a[key]; changed(); }}), text);
+    const tp = (key, text) => el('label', {}, text, el('input', {type: 'number', min: 0, max: 3000, step: 50, value: a[key] ?? '', placeholder: 'any', onchange: e => { if (+e.target.value) a[key] = num(+e.target.value, 0, 3000); else delete a[key]; changed(); }}), 'TP');
+    const open = openAbility === a.name;
+    const edit = button(open ? 'Close' : 'Edit', `${open ? 'Close' : 'Edit'} ${a.name}`, () => { openAbility = open ? null : a.name; draw(); });
+    const bar = tools(list, i, a.name);
+    bar.prepend(edit);
+    return el('li', {}, el('div', {className: 'line' + (a.on ? '' : ' off')},
+      el('label', {}, el('input', {type: 'checkbox', checked: a.on, onchange: e => { a.on = e.target.checked; changed(); }}), a.name),
+      el('span', {className: 'dim when', textContent: when(a)}), bar),
+      ...(open ? [el('div', {className: 'fields'}, tp('tp', 'Only at or above'), tp('max_tp', 'Only below'), check('when', 'Also out of combat', 'always'),
+        check('timing', 'Right before a weaponskill', 'before_ws'), check('chain_only', 'Only if the chain continues (2000+ TP)'), check('fuel', 'Hold until a 3+ step chain starts'), check('enemy', 'Used on the enemy'))] : []));
+  }));
+}
+
+function drawWs() {
+  $('ws-on').checked = profile.ws.on; $('ws-tp').value = profile.ws.tp; $('start-tp').value = profile.chain.start_tp;
+  const names = Object.keys(WEAPONSKILLS[weapon]), prefer = profile.ws.prefer[weapon] || [], avoid = profile.ws.avoid;
+  $('prefer').replaceChildren(...prefer.map((n, i) => el('li', {}, el('span', {className: 'dim', textContent: i + 1}), el('span', {textContent: n}), tools(prefer, i, n))));
+  $('avoid').replaceChildren(...avoid.filter(n => names.includes(n)).map(n => el('li', {}, el('span'), el('span', {textContent: n}),
+    button('✕', `Allow ${n}`, () => { avoid.splice(avoid.indexOf(n), 1); changed(); }))));
+  fill($('prefer-add'), 'Add a favourite', names.filter(n => !prefer.includes(n)));
+  fill($('avoid-add'), 'Add one', names.filter(n => !avoid.includes(n)));
+  $('prefer-add').onchange = e => { (profile.ws.prefer[weapon] ||= []).push(e.target.value); changed(); };
+  $('avoid-add').onchange = e => { avoid.push(e.target.value); changed(); };
+}
+
+// ---------------------------------------------------------------- controls
+for (const id of ['job', 'sub']) {
+  $(id).append(...(id === 'sub' ? ['NONE', ...JOBS] : JOBS).map(j => el('option', {value: j, textContent: j === 'NONE' ? 'none' : j})));
+  $(id).onchange = e => { profile[id] = e.target.value; changed(); };
+}
+$('weapon').append(...Object.keys(WEAPONSKILLS).map(w => el('option', {textContent: w})));
+$('weapon').onchange = e => { weapon = e.target.value; draw(); };
+$('mode').onchange = e => { profile.chain.mode = e.target.value; changed(); };
+$('use').onclick = () => { profile.chain.mode = 'custom'; changed(); };
+$('ability-list').append(...Object.keys(ABILITIES).sort().map(n => el('option', {value: n})));
+const bindNumber = (id, low, high, set) => $(id).onchange = e => { set(num(e.target.valueAsNumber, low, high, low)); changed(); };
+bindNumber('ws-tp', 1000, 3000, v => profile.ws.tp = v);
+bindNumber('start-tp', 1000, 3000, v => profile.chain.start_tp = v);
+bindNumber('low-hpp', 1, 99, v => profile.low_hp.hpp = v);
+bindNumber('low-restore', 2, 100, v => profile.low_hp.restore = v);
+$('low-mode').onchange = e => { profile.low_hp.mode = e.target.value.replace(/[^\w -]/g, '') || 'DT'; changed(); };
+$('ws-on').onchange = e => { profile.ws.on = e.target.checked; changed(); };
+$('low-on').onchange = e => { profile.low_hp.on = e.target.checked; changed(); };
+$('chase').onchange = e => { profile.chase = e.target.checked; changed(); };
+
+function addAbility() {
+  const typed = $('ability-name').value.trim().toLowerCase(), name = Object.keys(ABILITIES).find(n => n.toLowerCase() === typed);
+  if (!name) return status('Pick an ability from the list.', 'bad');
+  if (profile.abilities.some(a => a.name === name)) return status(`${name} is already in the list.`, 'bad');
+  profile.abilities.push({name, on: true, ...ABILITIES[name]});
+  $('ability-name').value = '';
+  openAbility = name;
+  changed();
+}
+$('ability-add').onclick = addAbility;
+$('ability-name').onkeydown = e => { if (e.key === 'Enter') addAbility(); };
+
+const okToReplace = () => !unsaved || confirm('Replace your unsaved changes?');
+$('example').onclick = () => okToReplace() && load(EXAMPLES['WAR/SAM'], 'Loaded the WAR/SAM example.');
+$('blank').onclick = () => okToReplace() && load({app: 'AutoPilot', job: profile.job, sub: profile.sub}, 'Started an empty profile.');
+$('open').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file || !okToReplace()) return;
+  try { load(JSON.parse(await file.text()), `Opened ${file.name}.`); }
+  catch (err) { status(err instanceof SyntaxError ? "That file isn't a valid profile." : err.message, 'bad'); }
+};
+$('download').onclick = () => {
+  const name = `${profile.job}_${profile.sub}.json`, url = URL.createObjectURL(new Blob([JSON.stringify(profile, null, 2)], {type: 'application/json'}));
+  el('a', {href: url, download: name}).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  if (!live) unsaved = false;
+  status(`Downloaded ${name}.`, 'good');
+};
+// The whole profile travels inside the link, after the #, so it never reaches a server.
+$('share').onclick = async () => {
+  const bytes = new TextEncoder().encode(JSON.stringify(profile));
+  const code = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+  const url = (local && SITE || location.href.split('#')[0]) + '#p=' + code;
+  try { await navigator.clipboard.writeText(url); status('Share link copied. Anyone who opens it gets a copy of this profile.', 'good'); }
+  catch { prompt('Copy this link:', url); }
+};
+function openLink() {
+  const code = location.hash.match(/^#p=([\w-]+)$/)?.[1];
+  if (!code) return false;
+  history.replaceState(null, '', location.pathname);
+  try {
+    const text = new TextDecoder().decode(Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
+    load(JSON.parse(text), 'Opened a shared profile.');
+    return true;
+  } catch { status('That share link is damaged.', 'bad'); return false; }
+}
+window.onhashchange = () => { if (location.hash.startsWith('#p=') && okToReplace()) openLink(); };
+window.onbeforeunload = e => { if (unsaved) e.preventDefault(); };
+
+// ---------------------------------------------------------------- connected to the game
+async function poll() {
+  try {
+    const r = await fetch('state', {signal: AbortSignal.timeout(3000)});
+    if (!r.ok) throw 0;
+    const rows = (await r.text()).split('\n').map(l => l.split('\t')), find = k => rows.find(x => x[0] === k) || [];
+    if (rows[0][0] !== 'AUTOPILOT1') { showGame(null, 'Connected. Log in to a character.'); return; }
+    const [, name, job] = find('char'), [, on, tp, hp, engaged, target, targetHp, note] = find('state');
+    const first = game.name !== name || game.job !== job;
+    game = {name, job, on: on === '1', skill: find('gear')[5], have: rows.filter(x => x[0] === 'skill').map(x => x[1])};
+    showGame({note, text: `${name}  ${job}  TP ${tp}  HP ${hp}%` + (target ? `  ${target} ${targetHp}%${engaged === '1' ? '' : ' (not engaged)'}` : ''),
+      steps: rows.filter(x => x[0] === 'step'), log: rows.filter(x => x[0] === 'log').reverse()});
+    if (first && !unsaved) await loadFromGame();
+  } catch { showGame(null, 'Lost the game. Is AutoPilot still loaded?'); }
+}
+async function loadFromGame() {
+  const r = await fetch('profile');
+  if (!r.ok) return;
+  if (Object.hasOwn(WEAPONSKILLS, game.skill)) weapon = game.skill;
+  profile = clean(await r.json()); unsaved = false; draw();
+  status('Showing what your game is using now.', 'good');
+}
+function showGame(g, message) {
+  $('doing').textContent = g ? g.note : message;
+  $('numbers').textContent = g ? g.text : '';
+  $('auto').disabled = !g;
+  $('auto').textContent = g && game.on ? 'Auto is ON' : 'Auto is OFF';
+  $('auto').className = g && game.on ? 'main' : '';
+  if (!g) game = {};
+  $('game-steps').replaceChildren(...(g?.steps || []).map((s, i) => el('li', {className: s[4]}, el('span', {textContent: `${i + 1}. ${s[1]}`}), el('span', {textContent: s[2]}))));
+  $('log').replaceChildren(...(g?.log || []).map(l => el('li', {}, el('span', {className: 'dim', textContent: l[2]}), el('span', {textContent: l[3]}))));
+}
+async function post(path, body) {
+  const r = await fetch(path, {method: 'POST', body});
+  const text = await r.text();
+  if (!r.ok) throw new Error(text);
+  return text;
+}
+$('auto').onclick = () => post('auto', game.on ? 'off' : 'on').then(poll, e => status(e.message, 'bad'));
+$('save').onclick = async () => {
+  try { const message = await post('profile', JSON.stringify(profile)); unsaved = false; status(message + ' to the game.', 'good'); }
+  catch (e) { status("Couldn't save: " + e.message, 'bad'); }
+};
+
+draw();
+const shared = openLink();
+if (local) {
+  live = true;
+  unsaved = shared; // don't let the game's profile replace a shared one you just opened
+  $('live').hidden = $('save').hidden = false;
+  $('share').hidden = !SITE;
+  draw();
+  (async function loop() { await poll(); setTimeout(loop, 500); })();
+}
+</script>
+</body>
+</html>

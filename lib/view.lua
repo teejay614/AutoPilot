@@ -1,0 +1,82 @@
+-- Turns the current state into text: the in-game overlay and the messages for the desktop app.
+local view = {}
+
+local COLOR = {good = '120,230,140', bad = '240,110,110', dim = '150,150,150', head = '255,200,90', info = '130,200,255'}
+local function paint(c, text) return '\\cs(' .. COLOR[c] .. ')' .. text .. '\\cr' end
+
+-- Steps already done on this enemy followed by the ones still planned.
+function view.steps(d)
+    local rows = {}
+    if d.ctx and d.ctx.custom then
+        for i, n in ipairs(d.ctx.custom.full) do
+            local pos = d.ctx.custom.pos
+            rows[i] = {name = n.name, result = n.result and ((n.level == 4 and 'Double ' or '') .. n.result) or (i == 1 and 'opener' or 'no link'),
+                who = '', state = i < pos and 'done' or i == pos and 'next' or 'planned'}
+        end
+        return rows
+    end
+    if d.ctx and d.ctx.live then
+        for _, h in ipairs(d.ctx.live.history) do
+            rows[#rows + 1] = {name = h.name, result = h.result or 'opener', who = h.who, state = 'done'}
+        end
+    end
+    for i, n in ipairs(d.ctx and d.ctx.path or {}) do
+        rows[#rows + 1] = {name = n.name, result = n.result and ((n.level == 4 and 'Double ' or '') .. n.result) or 'opener', who = '', state = i == 1 and 'next' or 'planned'}
+    end
+    return rows
+end
+
+function view.chain_label(mode)
+    if mode == 'off' then return 'off' elseif mode == 'auto' then return 'auto (close any chain)' end
+    if mode == 'custom' then return 'my chain' end
+    return mode .. ' steps'
+end
+
+function view.overlay(d, full)
+    local L = {}
+    L[#L + 1] = paint('head', 'AutoPilot ') .. (d.on and paint('good', 'ON') or paint('bad', 'OFF')) .. '  ' .. d.job .. '  TP ' .. d.tp
+    L[#L + 1] = paint('info', d.note)
+    if not full then return table.concat(L, '\n') end
+    L[#L + 1] = 'Weapon ' .. d.weapon .. (d.gear ~= '' and ('   Gear ' .. d.gear) or '')
+    L[#L + 1] = 'WS ' .. (d.ws_on and (d.ws_tp .. '+ TP') or 'off') .. '   Chain ' .. view.chain_label(d.mode) .. (d.custom_note ~= '' and (' (' .. d.custom_note .. ')') or '')
+    for i, r in ipairs(view.steps(d)) do
+        local line = (' %d %s  %s'):format(i, r.name, r.result)
+        L[#L + 1] = r.state == 'done' and paint('good', line) or r.state == 'next' and paint('head', line .. ' <') or paint('dim', line)
+    end
+    for _, a in ipairs(d.abilities) do
+        if a.known and a.on then
+            local c = a.state == 'active' and 'good' or a.state == 'ready' and 'info' or 'dim'
+            L[#L + 1] = paint(c, (' %-17s %s'):format(a.name, a.state))
+        end
+    end
+    return table.concat(L, '\n')
+end
+
+local function clean(v) return (tostring(v):gsub('[\t\r\n]', ' ')) end
+local function row(...)
+    local t = {...}
+    for i = 1, #t do t[i] = clean(t[i]) end
+    return table.concat(t, '\t')
+end
+
+-- One message per update: tab separated rows.
+function view.message(d)
+    local L = {'AUTOPILOT1'}
+    L[#L + 1] = row('char', d.name, d.job)
+    L[#L + 1] = row('state', d.on and 1 or 0, d.tp, d.hpp, d.engaged and 1 or 0, d.target, d.target_hpp, d.note)
+    L[#L + 1] = row('gear', d.weapon, d.gear, d.gear_weapon, d.gear_linked and 1 or 0, d.weapon_skill)
+    L[#L + 1] = row('ws', d.ws_on and 1 or 0, d.ws_tp)
+    L[#L + 1] = row('chain', d.mode, d.start_tp, d.window, d.custom_note)
+    L[#L + 1] = row('opts', d.chase and 1 or 0, d.low_hp and 1 or 0, d.low_hp_at)
+    for _, r in ipairs(view.steps(d)) do L[#L + 1] = row('step', r.name, r.result, r.who or '', r.state) end
+    for _, a in ipairs(d.abilities) do
+        if a.known then L[#L + 1] = row('ja', a.name, a.on and 1 or 0, a.state) end
+    end
+    for _, w in ipairs(d.weaponskills) do L[#L + 1] = row('skill', w.name, w.on and 1 or 0, w.props) end
+    L[#L + 1] = row('modes', 'offense', d.offense_modes)
+    L[#L + 1] = row('modes', 'weapon', d.weapon_modes)
+    for _, l in ipairs(d.log) do L[#L + 1] = row('log', l.id, l.time, l.text) end
+    return table.concat(L, '\n')
+end
+
+return view

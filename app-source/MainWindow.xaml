@@ -1,0 +1,189 @@
+<Window x:Class="AutoPilotPanel.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="AutoPilot" Width="900" Height="760" MinWidth="720" MinHeight="520"
+        Background="{StaticResource Back}" Foreground="{StaticResource Text}" FontFamily="Segoe UI" FontSize="13">
+  <DockPanel Margin="12">
+
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+      <CheckBox DockPanel.Dock="Right" Content="Keep on top" Click="KeepOnTop_Click" VerticalAlignment="Center"/>
+      <ListBox x:Name="Characters" Background="Transparent" BorderThickness="0" DisplayMemberPath="Title"
+               SelectionChanged="Characters_SelectionChanged">
+        <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+        <ListBox.ItemContainerStyle>
+          <Style TargetType="ListBoxItem">
+            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+            <Setter Property="Template">
+              <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                  <Border x:Name="B" Padding="12,6" Margin="0,0,6,0" CornerRadius="4" Background="{StaticResource Panel}" BorderThickness="1" BorderBrush="Transparent">
+                    <ContentPresenter/>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsSelected" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Setter.Value>
+            </Setter>
+          </Style>
+        </ListBox.ItemContainerStyle>
+      </ListBox>
+    </DockPanel>
+
+    <Grid>
+      <TextBlock x:Name="Waiting" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" FontSize="15" Foreground="{StaticResource Dim}"
+                 Text="Waiting for the game. Type  //lua load autopilot  in FFXI."/>
+
+      <Grid x:Name="Main" Visibility="Collapsed">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="10"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <DockPanel>
+          <Border Style="{StaticResource Card}" DockPanel.Dock="Top">
+            <StackPanel>
+              <ToggleButton Style="{StaticResource Choice}" Margin="0" Padding="12,12" FontSize="17" FontWeight="SemiBold"
+                            Content="{Binding MainButton}" IsChecked="{Binding On, Mode=OneWay}" Click="Auto_Click"/>
+              <TextBlock Text="{Binding Doing}" FontSize="15" Margin="0,12,0,8" TextWrapping="Wrap" MinHeight="40"/>
+              <TextBlock Foreground="{StaticResource Dim}">
+                <Run Text="TP "/><Run Text="{Binding Tp, Mode=OneWay}" Foreground="{StaticResource Text}" FontWeight="SemiBold"/>
+                <Run Text="   HP "/><Run Text="{Binding Hp, Mode=OneWay}" Foreground="{StaticResource Text}"/><Run Text="%   "/>
+                <Run Text="{Binding Target, Mode=OneWay}" Foreground="{StaticResource Text}"/>
+              </TextBlock>
+            </StackPanel>
+          </Border>
+
+          <Border Style="{StaticResource Card}" DockPanel.Dock="Top">
+            <StackPanel>
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Window}" Foreground="{StaticResource Accent}"/>
+                <TextBlock Style="{StaticResource Heading}" Text="Skillchain"/>
+              </DockPanel>
+              <StackPanel x:Name="ChainModes" Orientation="Horizontal" Margin="0,0,0,10">
+                <ToggleButton Style="{StaticResource Choice}" Content="Off" Tag="off" Click="Chain_Click"/>
+                <ToggleButton Style="{StaticResource Choice}" Content="Auto" Tag="auto" Click="Chain_Click" ToolTip="Close any skillchain you can"/>
+                <ToggleButton Style="{StaticResource Choice}" Content="2" Tag="2" Click="Chain_Click"/>
+                <ToggleButton Style="{StaticResource Choice}" Content="3" Tag="3" Click="Chain_Click"/>
+                <ToggleButton Style="{StaticResource Choice}" Content="4" Tag="4" Click="Chain_Click"/>
+                <ToggleButton Style="{StaticResource Choice}" Content="5" Tag="5" Click="Chain_Click"/>
+                <ToggleButton Style="{StaticResource Choice}" Content="6 steps" Tag="6" Click="Chain_Click"/>
+              </StackPanel>
+              <ItemsControl ItemsSource="{Binding Steps}" MinHeight="90">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <DockPanel Margin="0,3">
+                      <TextBlock x:Name="Result" DockPanel.Dock="Right" Text="{Binding Detail}" Foreground="{StaticResource Dim}"/>
+                      <TextBlock x:Name="Step" Text="{Binding Name}" Foreground="{StaticResource Dim}"/>
+                    </DockPanel>
+                    <DataTemplate.Triggers>
+                      <DataTrigger Binding="{Binding Extra}" Value="done">
+                        <Setter TargetName="Step" Property="Foreground" Value="#7FD89A"/>
+                        <Setter TargetName="Result" Property="Foreground" Value="#7FD89A"/>
+                      </DataTrigger>
+                      <DataTrigger Binding="{Binding Extra}" Value="next">
+                        <Setter TargetName="Step" Property="Foreground" Value="{StaticResource Text}"/>
+                        <Setter TargetName="Step" Property="FontWeight" Value="SemiBold"/>
+                        <Setter TargetName="Result" Property="Foreground" Value="{StaticResource Text}"/>
+                      </DataTrigger>
+                    </DataTemplate.Triggers>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <Border Style="{StaticResource Card}" Margin="0">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Top" Style="{StaticResource Heading}" Text="What it did"/>
+              <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Log}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <DockPanel Margin="0,2">
+                        <TextBlock Text="{Binding Detail}" Foreground="{StaticResource Dim}" Width="66"/>
+                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
+                      </DockPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </DockPanel>
+          </Border>
+        </DockPanel>
+
+        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+          <StackPanel>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Style="{StaticResource Heading}" Text="Abilities"/>
+                <TextBlock x:Name="NoAbilities" Foreground="{StaticResource Dim}" TextWrapping="Wrap" Text="This job has no ability profile yet, so only weaponskills and chains run."/>
+                <ItemsControl ItemsSource="{Binding Abilities}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <DockPanel Margin="0,3">
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Detail}" Foreground="{StaticResource Dim}"/>
+                        <CheckBox Content="{Binding Name}" IsChecked="{Binding On, Mode=OneWay}" Click="Ability_Click"/>
+                      </DockPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Style="{StaticResource Heading}" Text="Weaponskills"/>
+                <DockPanel Margin="0,0,0,8">
+                  <ComboBox x:Name="WsTp" DockPanel.Dock="Right" Width="76" DropDownClosed="WsTp_Closed"/>
+                  <TextBlock DockPanel.Dock="Right" Text="at TP" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                  <CheckBox Content="Use weaponskills" IsChecked="{Binding WsOn, Mode=OneWay}" Click="Ws_Click"/>
+                </DockPanel>
+                <DockPanel Margin="0,0,0,8">
+                  <ComboBox x:Name="ChainTp" DockPanel.Dock="Right" Width="76" DropDownClosed="ChainTp_Closed"/>
+                  <TextBlock Text="Open chains of 3+ steps at TP" VerticalAlignment="Center"/>
+                </DockPanel>
+                <TextBlock Foreground="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,0,0,6" Text="Ticked ones may be used, best first. Press First to prefer one."/>
+                <ItemsControl ItemsSource="{Binding Skills}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <DockPanel Margin="0,3">
+                        <Button DockPanel.Dock="Right" Content="First" Padding="8,1" Margin="8,0,0,0" Click="First_Click"
+                                Background="{StaticResource Control}" Foreground="{StaticResource Text}" BorderBrush="{StaticResource Line}"/>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Detail}" Foreground="{StaticResource Dim}"/>
+                        <CheckBox Content="{Binding Name}" IsChecked="{Binding On, Mode=OneWay}" Click="Skill_Click"/>
+                      </DockPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Content="Back to profile order" HorizontalAlignment="Left" Padding="10,4" Margin="0,8,0,0" Click="ClearFirst_Click"
+                        Background="{StaticResource Control}" Foreground="{StaticResource Text}" BorderBrush="{StaticResource Line}"/>
+              </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0">
+              <StackPanel>
+                <TextBlock Style="{StaticResource Heading}" Text="Gear and movement"/>
+                <TextBlock Text="{Binding Weapon, StringFormat='Holding: {0}'}" Margin="0,0,0,8"/>
+                <TextBlock x:Name="GearNote" Text="{Binding GearText}" Foreground="{StaticResource Dim}" TextWrapping="Wrap"/>
+                <StackPanel x:Name="GearModes">
+                  <DockPanel Margin="0,0,0,8">
+                    <ComboBox x:Name="Offense" DockPanel.Dock="Right" Width="150" DropDownClosed="Offense_Closed"/>
+                    <TextBlock Text="GearSwap gear mode" VerticalAlignment="Center"/>
+                  </DockPanel>
+                  <DockPanel Margin="0,0,0,8">
+                    <ComboBox x:Name="WeaponMode" DockPanel.Dock="Right" Width="150" DropDownClosed="WeaponMode_Closed"/>
+                    <TextBlock Text="GearSwap weapon mode" VerticalAlignment="Center"/>
+                  </DockPanel>
+                  <CheckBox Content="{Binding LowHpText}" IsChecked="{Binding LowHp, Mode=OneWay}" Click="LowHp_Click" Margin="0,3"/>
+                </StackPanel>
+                <CheckBox Content="Run to the target while engaged" IsChecked="{Binding Chase, Mode=OneWay}" Click="Chase_Click" Margin="0,3"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </Grid>
+  </DockPanel>
+</Window>
