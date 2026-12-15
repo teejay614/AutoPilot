@@ -4,8 +4,6 @@ local items = require('lib/items')
 local support = {}
 
 support.MAX_PARTY = 6
-support.ENGAGE_RANGE = 20 -- yalms
-local RUN_RANGE = 20
 local INVISIBLE = 69
 local cos, sin, atan2, pi = math.cos, math.sin, math.atan2, math.pi
 
@@ -109,22 +107,57 @@ end
 
 ------------------------------------------------------------------ picking a fight
 
--- 'target': the enemy you have targeted. 'party': also enemies already fighting you or your party.
-function support.engage(s, p)
-    local mode = p.move.engage
-    if mode == 'off' or s.drawn or not ready(s, '#engage') then return end
-    local t = s.target
-    if t and s.distance <= support.ENGAGE_RANGE and t.id ~= s.left and (t.claim_id == 0 or s.party.ids[t.claim_id])
-        and (mode == 'target' or s.party.ids[t.claim_id]) then
-        return {kind = 'engage', name = t.name}
-    end
-    if mode == 'party' then
-        for _, m in ipairs(s.threats) do
-            if m.id ~= s.left and (not t or t.id ~= m.id) and math.sqrt(m.distance) <= support.ENGAGE_RANGE then
-                return {kind = 'target', name = m.name, mob = m}
-            end
+-- Where an enemy is on your list, and whether you never want to fight it. An entry is a name, a full ID, or the short ID of this zone.
+function support.listed(m, list)
+    local rank, never
+    for i, e in ipairs(list) do
+        local id = e.mob:match('^%d+$') and tonumber(e.mob)
+        if id and (id == m.id or id == m.index) or e.mob:lower() == m.name:lower() then
+            if e.never then never = true else rank = rank or i end
         end
     end
+    return rank, never
+end
+
+local function far_from(camp, m) return math.sqrt((m.x - camp.x) ^ 2 + (m.y - camp.y) ^ 2) end
+
+-- Attack your target, or pick one. s.enemies are the living enemies around you, nearest first.
+-- It leaves alone what others have claimed, what is on your never list, and the one you stopped fighting.
+-- Returns an action, or nil and why not.
+function support.engage(s, p)
+    local v, t = p.move, s.target
+    local mode = v.engage
+    if mode == 'off' or s.drawn then return end
+    local picks = mode == 'list' or mode == 'any'
+    if picks and s.left then return nil, 'You stopped fighting. Target another enemy to go on' end
+    if mode == 'assist' and not s.assist then return nil, v.assist == '' and 'Choose who to assist' or 'Waiting for ' .. v.assist .. ' to fight' end
+
+    local near_camp = s.camp and (', or too far from your camp') or ''
+    local function ours(m) return s.party.ids[m.claim_id] end
+    local function wanted(m, distance)
+        local rank, never = support.listed(m, v.enemies)
+        if never or distance > v.range or m.id == s.left or not ready(s, '#' .. m.id) or not ready(s, '#see' .. m.id) then return end
+        -- Stay near your camp, unless it is already hitting you.
+        if s.camp and far_from(s.camp, m) > v.camp_range and not (ours(m) and distance < 6) then return end
+        if mode == 'assist' then return m.id == s.assist end
+        if mode == 'party' then return ours(m) end
+        return (m.claim_id == 0 or ours(m)) and (mode ~= 'list' or rank), rank
+    end
+    if t and wanted(t, s.distance) then return {kind = 'engage', name = t.name, mob = t} end
+    if mode == 'target' then return end
+
+    -- What is already fighting you comes first, then the order of your list, then the nearest.
+    local best, best_score
+    for i, m in ipairs(s.enemies) do
+        local yes, rank = wanted(m, math.sqrt(m.distance))
+        if yes and (not t or t.id ~= m.id) then
+            local score = (ours(m) and 0 or 1e6) + (rank or 999) * 1000 + i
+            if not best or score < best_score then best, best_score = m, score end
+        end
+    end
+    if best then return {kind = 'target', name = best.name, mob = best} end
+    if mode == 'list' then return nil, #v.enemies == 0 and 'Your enemy list is empty' or ('Nothing on your list within %g yalms'):format(v.range) .. near_camp end
+    if mode == 'any' then return nil, ('No enemy within %g yalms'):format(v.range) .. near_camp end
 end
 
 ------------------------------------------------------------------ where to stand
@@ -133,12 +166,48 @@ local function wrap(a) return (a + pi) % (2 * pi) - pi end
 local SIDE = {front = 0, left = pi / 2, behind = pi, right = -pi / 2}
 local LOOSE, TIGHT = math.rad(40), math.rad(15) -- start moving when this far off your side, stop when this close
 local GIVE_UP, REST = 6, 15 -- seconds
+local STUCK, TRIES, AROUND = 1.5, 4, math.rad(80) -- no closer for this long: go around, left then right, a little further each time
+local CHASE, HOME = 5, 2 -- yalms: how far past your camp to follow an enemy, and how close counts as back
+support.SKIP = 60 -- how long to leave an enemy alone that can't be reached
 
--- m is remembered between calls. Returns {run = angle} or {turn = angle}, or nil to stand still, and a message worth logging.
+-- Run to something, stepping around what is in the way. Windower doesn't know where walls are: all we can see is that running
+-- gets us no closer. w is remembered between calls. Returns a step and a message worth logging, or nil, nil, true when it gives up.
+local function approach(s, w, gap, to)
+    local toward = atan2(to.y - s.me.y, to.x - s.me.x)
+    if not w.closest or gap < w.closest - 1 then w.closest, w.tries = gap, 0 end
+    if w.around and s.now >= w.around_until then w.around, w.since = nil, nil end
+    if not w.around then
+        if not w.since or gap < w.best - 0.3 then w.since, w.best, w.x, w.y = s.now, gap, to.x, to.y end
+        local it_moved = math.abs(to.x - w.x) + math.abs(to.y - w.y) > 1 -- then it may just be walking away
+        if s.now - w.since <= (it_moved and GIVE_UP or STUCK) then return {run = -toward} end
+        w.tries = w.tries + 1
+        if w.tries > TRIES then return nil, nil, true end
+        w.around, w.around_until = w.tries % 2 == 1 and AROUND or -AROUND, s.now + w.tries
+        return {run = -(toward + w.around), sideways = true}, w.tries == 1 and 'Something is in the way, going around it' or nil
+    end
+    return {run = -(toward + w.around), sideways = true}
+end
+
+-- Walk back to your camp after a fight. w is nil when there is no need to. The third result means it is done, there or not.
+function support.go_home(s, p, w)
+    if not s.on or not s.camp or not p.move.camp_back or s.engaged then return nil, nil, true end
+    if s.blocked or s.hold or s.ctx.held.moving then w.since = nil return end
+    local gap = far_from(s.camp, s.me)
+    if gap <= HOME then return nil, nil, true end
+    local go, text, stuck = approach(s, w, gap, s.camp)
+    return go, text or stuck and "Can't get back to your camp" or nil, stuck
+end
+
+-- m is remembered between calls. Returns {run = angle} or {turn = angle}, or nil to stand still, then a message worth logging,
+-- and whether it has given up on reaching this enemy.
 -- Angles are the game's: 0 is east and they go clockwise.
 function support.move(s, p, m)
     local v, t, me = p.move, s.target, s.me
-    if not s.on or not s.engaged or s.blocked or s.hold or s.ctx.held.moving then m.why = nil return end
+    if not s.on or not s.engaged or s.blocked or s.hold or s.ctx.held.moving then
+        m.why = nil
+        if m.path then m.path.since = nil end
+        return
+    end
     if m.target ~= t.id then
         for k in pairs(m) do m[k] = nil end
         m.target = t.id
@@ -146,11 +215,17 @@ function support.move(s, p, m)
     local dx, dy = t.x - me.x, t.y - me.y
     local toward = atan2(dy, dx)
     local gap = s.distance - s.body -- from its edge to yours
-    if s.distance > RUN_RANGE then m.why = nil return end
-
     local why, angle
     m.rest = m.rest or {} -- when to try each kind of move again
     local function may(kind) return s.now >= (m.rest[kind] or 0) end
+    local away = s.distance > math.max(20, v.range) + 5
+    local left_camp = s.camp and gap > v.far and far_from(s.camp, t) > v.camp_range + CHASE
+    if away or left_camp then
+        m.why, m.path = nil, nil
+        if not v.run or not may('close') then return end
+        m.rest.close = s.now + REST
+        return nil, t.name .. (away and ' got away' or ' is too far from your camp'), true
+    end
     local slack = m.why == 'close' and 0.5 or 0
     if v.run and gap > v.far - slack and may('close') then
         why, angle = 'close', toward
@@ -170,16 +245,22 @@ function support.move(s, p, m)
 
     if why ~= m.why then m.since, m.best = s.now, gap end
     m.why = why
+    if why == 'close' then
+        m.path = m.path or {}
+        local go, text, stuck = approach(s, m.path, gap, t)
+        if stuck then m.why, m.path, m.rest.close = nil, nil, s.now + REST end
+        return go, text or stuck and "Can't reach " .. t.name or nil, stuck
+    end
+    m.path = nil
     if why then
         -- Stop trying when it isn't working: a wall in the way, or an enemy that keeps turning to face you.
-        if why == 'close' and gap < m.best - 0.3 then m.since, m.best = s.now, gap end
         if why == 'back' and gap > m.best + 0.3 then m.since, m.best = s.now, gap end
         if s.now - m.since > GIVE_UP then
             m.why, m.rest[why] = nil, s.now + REST
             return nil, why == 'side' and ("Can't stay " .. (v.side == 'behind' and 'behind it' or v.side == 'front' and 'in front of it' or 'on its ' .. v.side) .. ', trying again soon')
                 or 'Something is in the way, trying again soon'
         end
-        return {run = -angle, sideways = why ~= 'close'}
+        return {run = -angle, sideways = true}
     end
     if v.face and not s.moving and s.now - (m.turned or 0) > 0.5 and math.abs(wrap(-toward - (me.heading or me.facing or 0))) > 0.35 then
         m.turned = s.now

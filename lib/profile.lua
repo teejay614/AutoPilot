@@ -2,7 +2,7 @@
 -- Anything the game doesn't know is dropped, so a stranger's file can only pick real abilities and weaponskills.
 local json = require('lib/json')
 local items = require('lib/items')
-local profile = {MAX_TRUSTS = 5}
+local profile = {MAX_TRUSTS = 5, MAX_ENEMIES = 50}
 
 local TIMING = {before_ws = true}
 local MODES = {off = true, auto = true, custom = true, ['2'] = true, ['3'] = true, ['4'] = true, ['5'] = true, ['6'] = true}
@@ -15,10 +15,27 @@ end
 local function each(t) return ipairs(type(t) == 'table' and t or {}) end
 
 local SIDES = {any = true, front = true, behind = true, left = true, right = true}
-local ENGAGE = {off = true, target = true, party = true}
+local ENGAGE = {off = true, target = true, party = true, assist = true, list = true, any = true}
 local function yalms(v, low, high, default) -- keeps one decimal
     if type(v) ~= 'number' or v ~= v then return default end
     return math.max(low, math.min(high, math.floor(v * 10 + 0.5) / 10))
+end
+-- The enemies to attack or leave alone, by name or by ID. They are only ever compared with what the game says.
+local function mob_text(v)
+    if type(v) == 'number' and v == math.floor(v) and v > 0 and v < 2^32 then v = ('%d'):format(v) end
+    v = type(v) == 'string' and v:match('^%s*(.-)%s*$') or ''
+    return #v <= 40 and v:match("^[%w_ '.,!&#:()-]+$") or nil
+end
+local function enemies(raw)
+    local out, seen = json.list({}), {}
+    for _, e in each(raw) do
+        local mob = type(e) == 'table' and mob_text(e.mob)
+        if #out < profile.MAX_ENEMIES and mob and not seen[mob:lower()] then
+            seen[mob:lower()] = true
+            out[#out + 1] = {mob = mob, name = mob:match('^%d+$') and mob_text(e.name) or nil, never = e.never == true or nil}
+        end
+    end
+    return out
 end
 local function optional(v, low, high) if type(v) == 'number' then return number(v, low, high) end end
 
@@ -92,7 +109,10 @@ function profile.extras(raw, names, dropped)
     if type(v.run) == 'boolean' then run = v.run end
     local far = yalms(v.far, 1, 18, 2.5)
     local move = {run = run, far = far, near = math.min(far - 1, yalms(v.near, 0, 17, 0)), face = v.face == true,
-        side = SIDES[v.side] and v.side or 'any', engage = ENGAGE[v.engage] and v.engage or 'off'}
+        side = SIDES[v.side] and v.side or 'any', engage = ENGAGE[v.engage] and v.engage or 'off',
+        range = yalms(v.range, 1, 30, 20), assist = type(v.assist) == 'string' and #v.assist <= 15 and v.assist:match('^%a+$') or '',
+        camp = v.camp == true, camp_range = yalms(v.camp_range, 5, 50, 25), camp_back = v.camp_back ~= false,
+        enemies = enemies(v.enemies)}
     return {trusts = trusts, medicine = medicine, move = move, priority = profile.priority(raw.priority)}
 end
 

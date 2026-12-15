@@ -196,8 +196,9 @@ function brain.decide(s, p)
         if action then return out(action, text) end
     end
     if not calling and not ctx.held.fights then
-        local fight = support.engage(s, p)
+        local fight, why_not = support.engage(s, p)
         if fight then return out(fight, 'Attacking ' .. fight.name) end
+        waiting = waiting or why_not
     end
     return out(nil, waiting or 'Ready. Engage something')
 end

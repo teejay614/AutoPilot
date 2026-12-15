@@ -79,6 +79,8 @@ function view.message(d)
     for _, t in ipairs(d.trusts) do L[#L + 1] = row('trust', t.name, t.state) end
     for _, m in ipairs(d.medicine) do L[#L + 1] = row('item', m.name, m.count, m.state) end
     for _, n in ipairs(d.party) do L[#L + 1] = row('party', n) end -- trusts that are out right now
+    L[#L + 1] = row('camp', d.camp) -- yalms from your camp, if there is one
+    for _, m in ipairs(d.near) do L[#L + 1] = row('near', m.id, m.name, m.yalms) end -- enemies around you, to pick from
     L[#L + 1] = row('rev', d.rev) -- goes up whenever the profile changes, so the page knows to read it again
     L[#L + 1] = row('opts', d.chase and 1 or 0, d.low_hp and 1 or 0, d.low_hp_at)
     for _, r in ipairs(view.steps(d)) do L[#L + 1] = row('step', r.name, r.result, r.who or '', r.state) end
