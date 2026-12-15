@@ -1,0 +1,78 @@
+# AutoPilot
+
+Keeps buffs up, weaponskills and skillchains for you. The addon makes every decision in game.
+The browser page shows what it is doing and edits your profile. Auto mode keeps running if you close the page.
+
+## Start
+
+1. Put this folder at `Windower/addons/AutoPilot`, then in FFXI: `//lua load AutoPilot`
+2. `//ap ui` opens the editor in your browser. No exe needed.
+3. Engage a monster, then press the Auto button on the page or type `//ap on`
+
+Auto always starts OFF. It also turns off when you change job or log out, and does nothing in towns.
+Turning it on switches off GearSwap's Auto Buff and stops Silmaril, so two tools don't act at once.
+
+## Skillchain modes
+
+| Mode | What it does |
+|---|---|
+| `off` | Weaponskills only |
+| `auto` | Closes a chain off any weaponskill it sees, yours or anyone else's |
+| `custom` | Your own order, set on the page or with `//ap chain` |
+| `2` to `6` | Plans a chain that long with your weapon, saves TP for it, and shows each step in order |
+
+Solo chains need 1000 TP again before the window shuts (about 10 seconds at first, shorter each step).
+If TP comes too slowly the chain ends early and it plans a new one.
+
+## Commands
+
+Type `//ap help` in game. The main ones:
+
+    //ap on | off | toggle
+    //ap ja berserk off
+    //ap ws first upheaval        (none = back to the profile order)
+    //ap ws use raging rush off
+    //ap ws tp 1000
+    //ap sc auto                  (off, auto, 2 to 6)
+    //ap sc tp 2000               TP to open chains of 3+ steps
+    //ap chain full break > upheaval > ukko's fury
+    //ap chain clear
+    //ap export                   writes exports/JOB_SUB.json
+    //ap import                   loads profiles/JOB_SUB.json
+    //ap overlay full             (full, small, off)
+    //ap reload                   after editing a profile
+
+If the game refuses the same link twice, AutoPilot stops trying it until you reload, and says so in its log.
+
+## Sharing profiles
+
+A profile is one `.json` file with no character name in it. It is only data, so loading one can't run code,
+and any name the game doesn't know is skipped.
+
+- Share: press Download on the page, or type `//ap export`
+- Use someone's: press Open file on the page, then Save to game.
+  Or save it as `profiles/WAR_SAM.json` (your own job and sub) and type `//ap import`
+- Undo: delete that `.json` file and type `//ap reload` to go back to the built-in `.lua` profile
+
+## The web editor
+
+`docs/` is a plain page with no server. GitHub Pages serves it from the `main` branch, `/docs` folder.
+The public page only edits files. Only the page opened by `//ap ui` can talk to your game.
+`SITE` near the top of the script in `docs/index.html` holds the public address, so share links work from `//ap ui` too.
+
+## Files
+
+- `profiles/WAR_SAM.lua`: the rules for WAR/SAM. Copy it to `JOB_SUB.lua` for another job.
+- `profiles/default.lua`: used for jobs with no profile (weaponskills and chains only).
+- `profiles/JOB_SUB.json`: your edited profile, used instead of the `.lua` one.
+- `data/`: your remembered choices. Delete a character's file to go back to the profile.
+- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/view.lua` builds the overlay and messages,
+  `lib/profile.lua` checks shared files, `lib/web.lua` serves the page.
+- `tools/make_site_data.py` rebuilds `docs/data.js` after a game update.
+- `app-source/`: an older, optional desktop app (status and toggles). Build it with `dotnet publish -c Release -o ../app` from that folder.
+
+## GearSwap (optional)
+
+Copy `gearswap/AutoPilot-Link.lua` to `GearSwap/data/`, then add `include('AutoPilot-Link')` as the last line of your job file.
+It lets the page show and AutoPilot change your gear and weapon modes. It expects `state.OffenseMode` and `state.WeaponMode`,
+as used by Mirdain's GearSwap files.
