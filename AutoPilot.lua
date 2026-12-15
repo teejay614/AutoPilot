@@ -151,7 +151,7 @@ local function save()
     f:write('},\n')
     f:write(('    ws_on = %s, ws_tp = %d, mode = %q, start_tp = %d, low_hp = %s,\n'):format(
         tostring(profile.ws.on), profile.ws.tp, profile.chain.mode, profile.chain.start_tp, tostring(profile.low_hp.on)))
-    f:write(('    extras = %q,\n'):format(json.encode({trusts = profile.trusts, medicine = profile.medicine, move = profile.move})))
+    f:write(('    extras = %q,\n'):format(json.encode({trusts = profile.trusts, medicine = profile.medicine, move = profile.move, priority = profile.priority})))
     f:write(('    zone_off = %s,\n'):format(tostring(profile.zone_off ~= false)))
     if saved.first then f:write(('    first = %q,\n'):format(saved.first)) end
     f:write('}\n')
@@ -847,6 +847,9 @@ local HELP = {
     'side any|front|behind|left|right   where to stand',
     'face [on|off]               turn to your enemy',
     'fight off|target|party      attack your target / join your party\'s fights',
+    'order <first> <second> ...  what goes first: medicine, trusts, abilities, weaponskills',
+    'hold <effect> <what>        hold back weaponskills, abilities, fights or moving (again to undo)',
+    'hold hp 30 <what>           the same, while your HP is below 30%',
     'zone [on|off]               turn Auto off when you zone',
     'overlay full|small|off      in-game display',
     'reload                      read the profile file again',
@@ -1046,6 +1049,45 @@ function handle(args)
             for _, r in ipairs(m.rules) do names[#names + 1] = r.item .. (r.on and '' or ' (off)') end
             say('Medicine ' .. (m.on and 'ON' or 'OFF') .. ': ' .. (#names > 0 and table.concat(names, ', ') or 'none picked yet'))
         end
+    elseif cmd == 'order' then
+        if a2 then
+            local order = {}
+            for i = 2, #args do
+                local g = pick(profiles.GROUPS, args[i], function(x) return x end)
+                if not g then return say('Use medicine, trusts, abilities and weaponskills') end
+                order[#order + 1] = g
+            end
+            profile.priority = profiles.priority({order = order, hold = profile.priority.hold})
+        end
+        say('Order: ' .. table.concat(profile.priority.order, ' > ') .. '. Doom always comes first')
+    elseif cmd == 'hold' then
+        local hold = profile.priority.hold
+        if a2 and a2 ~= 'list' then
+            local what = #args > 2 and pick(profiles.STOPS, args[#args], function(x) return x end)
+            local names = {}
+            for n in pairs(items.status) do names[#names + 1] = n end
+            table.sort(names)
+            local hpp = a2 == 'hp' and tonumber(args[3])
+            local when = hpp and 'HP' or pick(names, table.concat(args, ' ', 2, #args - 1), function(x) return x end)
+            if not what or not when then return say('Use //ap hold doom weaponskills, or //ap hold hp 30 abilities') end
+            local rule, at
+            for i, h in ipairs(hold) do if h.when == when then rule, at = h, i end end
+            if not rule then
+                rule, at = {when = when, stop = {}}, #hold + 1
+                hold[at] = rule
+            end
+            local same = not hpp or rule.hpp == hpp
+            rule.hpp = hpp or nil
+            local had
+            for i, x in ipairs(rule.stop) do if x == what then had = i end end
+            if had and same then table.remove(rule.stop, had) elseif not had then rule.stop[#rule.stop + 1] = what end
+            if #rule.stop == 0 then table.remove(hold, at) end
+            profile.priority = profiles.priority(profile.priority)
+        end
+        for _, h in ipairs(profile.priority.hold) do
+            say('While ' .. (h.hpp and 'HP is below ' .. h.hpp .. '%' or 'you have ' .. h.when) .. ', hold ' .. table.concat(h.stop, ', '))
+        end
+        if #profile.priority.hold == 0 then say('Nothing is held back') end
     elseif cmd == 'run' or cmd == 'chase' or cmd == 'back' or cmd == 'side' or cmd == 'face' or cmd == 'fight' then
         local new = {}
         for k, v in pairs(profile.move) do new[k] = v end

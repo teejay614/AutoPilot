@@ -22,6 +22,33 @@ local function yalms(v, low, high, default) -- keeps one decimal
 end
 local function optional(v, low, high) if type(v) == 'number' then return number(v, low, high) end end
 
+-- What goes first, and what to hold back while something is wrong.
+profile.GROUPS = {'medicine', 'trusts', 'abilities', 'weaponskills'}
+profile.STOPS = {'weaponskills', 'abilities', 'fights', 'moving'}
+function profile.priority(raw)
+    raw = type(raw) == 'table' and raw or {}
+    local wanted, order = {}, {}
+    for _, g in each(raw.order) do wanted[#wanted + 1] = g end
+    for _, g in ipairs(profile.GROUPS) do wanted[#wanted + 1] = g end -- anything left out goes last
+    for _, g in ipairs(wanted) do
+        local known, used = false, false
+        for _, k in ipairs(profile.GROUPS) do if k == g then known = true end end
+        for _, k in ipairs(order) do if k == g then used = true end end
+        if known and not used then order[#order + 1] = g end
+    end
+    local hold, seen = json.list({}), {}
+    for _, h in each(type(raw.hold) == 'table' and raw.hold or {{when = 'Doom', stop = {'weaponskills'}}}) do
+        if type(h) == 'table' and type(h.when) == 'string' and (h.when == 'HP' or items.status[h.when]) and not seen[h.when] then
+            seen[h.when] = true
+            local asked, stop = {}, json.list({})
+            for _, x in each(h.stop) do if type(x) == 'string' then asked[x] = true end end
+            for _, x in ipairs(profile.STOPS) do if asked[x] then stop[#stop + 1] = x end end
+            hold[#hold + 1] = {when = h.when, hpp = h.when == 'HP' and number(h.hpp, 1, 99, 30) or nil, stop = stop}
+        end
+    end
+    return {order = order, hold = hold}
+end
+
 -- Trusts, medicine and movement, for any profile: missing parts get safe defaults.
 function profile.extras(raw, names, dropped)
     dropped = dropped or {}
@@ -66,7 +93,7 @@ function profile.extras(raw, names, dropped)
     local far = yalms(v.far, 1, 18, 2.5)
     local move = {run = run, far = far, near = math.min(far - 1, yalms(v.near, 0, 17, 0)), face = v.face == true,
         side = SIDES[v.side] and v.side or 'any', engage = ENGAGE[v.engage] and v.engage or 'off'}
-    return {trusts = trusts, medicine = medicine, move = move}
+    return {trusts = trusts, medicine = medicine, move = move, priority = profile.priority(raw.priority)}
 end
 
 -- names: the abilities, weaponskills, skills, trusts and items a profile may mention, each {[name] = true}
@@ -138,7 +165,7 @@ end
 -- The text of a profile file. Never includes the character's name.
 function profile.encode(p, job, sub)
     return json.encode({app = 'AutoPilot', version = 1, job = job, sub = sub, abilities = json.list(p.abilities),
-        ws = p.ws, chain = p.chain, low_hp = p.low_hp, trusts = p.trusts, medicine = p.medicine, move = p.move,
+        ws = p.ws, chain = p.chain, low_hp = p.low_hp, trusts = p.trusts, medicine = p.medicine, move = p.move, priority = p.priority,
         zone_off = p.zone_off ~= false}) .. '\n'
 end
 

@@ -55,6 +55,15 @@ five effects and Echo Drops is always for Silence.
 - If an item is used up but doesn't fix the problem, it waits longer before each new try. Doom, HP and MP are exceptions.
 - Nothing except a Doom cure is used while you are Invisible.
 
+## Priorities
+
+When several things could be done at once, the Priorities tab decides which goes first. It starts as medicine, trusts, abilities,
+then weaponskills. Curing Doom always comes before everything, and abilities still wait when they would make you miss a skillchain.
+
+"Hold back" stops some things until a problem is gone. It starts with one rule: no weaponskills while you have Doom.
+Add your own for any status effect, Weakness or low HP, and hold weaponskills, abilities, starting fights or moving.
+Medicine is never held back.
+
 ## Moving and starting fights
 
 All of this is off until you turn it on, on the Combat tab or with the commands below.
@@ -110,6 +119,13 @@ Names can be typed in lower case. Type `//ap help` in game for a short list.
 | `//ap med add echo drops`, `med remove echo drops` | Change your list |
 | `//ap med remedy off` | Turn one item off or `on` |
 | `//ap med list` | Show the list |
+
+| Priorities | |
+|---|---|
+| `//ap order medicine abilities weaponskills trusts` | What goes first. Any you leave out go last |
+| `//ap hold doom weaponskills` | Hold weaponskills while you have Doom. The same again undoes it |
+| `//ap hold hp 30 abilities` | The same, while HP is below 30%. You can hold `weaponskills`, `abilities`, `fights` or `moving` |
+| `//ap hold list` | Show what is held back |
 
 | Moving and starting fights | |
 |---|---|

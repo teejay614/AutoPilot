@@ -70,8 +70,8 @@ header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10p
 .context { margin-bottom: 14px; }
 
 /* tabs */
-[role=tablist] { position: relative; display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 16px; overflow-x: auto; scrollbar-width: none; }
-[role=tab] { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--dim); padding: 8px 14px; min-height: 44px; white-space: nowrap; }
+[role=tablist] { position: relative; display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 16px; overflow-x: auto; scrollbar-width: none; }
+[role=tab] { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--dim); padding: 8px 12px; min-height: 44px; white-space: nowrap; }
 [role=tab]:hover { color: var(--text); }
 [role=tab][aria-selected=true] { color: var(--text); border-bottom-color: var(--accent); }
 [role=tab]:focus-visible { outline-offset: -3px; }
@@ -138,6 +138,7 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
 .effects { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px 16px; }
 .fields legend { padding: 0; margin-bottom: 8px; } .fields fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 #trusts li { border-top: 1px solid var(--line); padding: 8px 0; } #trusts .name { display: block; font-weight: 550; } #trusts .when { display: block; font-size: 13px; color: var(--dim); }
+.holding { flex: 1 1 140px; font-weight: 550; } .holding + .tools { order: 1; } .holds-what { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px 20px; }
 .here { color: var(--good) !important; }
 
 @media (max-width: 900px) {
@@ -150,7 +151,7 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
   header { position: static; }
   #status { flex-basis: 100%; order: 9; }
   .columns { grid-template-columns: 1fr; }
-  [role=tab] { padding: 8px 10px; } .indent { margin-left: 0; }
+  [role=tablist] { flex-wrap: nowrap; } [role=tab] { padding: 8px 10px; flex: none; } .indent { margin-left: 0; }
   #steps li { grid-template-columns: 30px 1fr auto; gap: 6px 10px; } #steps li > :nth-child(3) { grid-column: 2; grid-row: 2; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -190,13 +191,14 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
       <label class="field">Weapon <select id="weapon"></select></label>
     </div>
     <div role="tablist" aria-label="Profile">
-      <button role="tab" id="tab-chain" aria-controls="panel-chain">Skillchain</button>
       <button role="tab" id="tab-abilities" aria-controls="panel-abilities">Abilities</button>
-      <button role="tab" id="tab-ws" aria-controls="panel-ws">Weaponskills</button>
       <button role="tab" id="tab-combat" aria-controls="panel-combat">Combat</button>
-      <button role="tab" id="tab-trusts" aria-controls="panel-trusts">Trusts</button>
       <button role="tab" id="tab-medicine" aria-controls="panel-medicine">Medicine</button>
+      <button role="tab" id="tab-priorities" aria-controls="panel-priorities">Priorities</button>
       <button role="tab" id="tab-settings" aria-controls="panel-settings">Settings</button>
+      <button role="tab" id="tab-chain" aria-controls="panel-chain">Skillchain</button>
+      <button role="tab" id="tab-trusts" aria-controls="panel-trusts">Trusts</button>
+      <button role="tab" id="tab-ws" aria-controls="panel-ws">Weaponskills</button>
     </div>
 
     <div role="tabpanel" id="panel-chain" aria-labelledby="tab-chain">
@@ -327,6 +329,19 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
       </section>
     </div>
 
+    <div role="tabpanel" id="panel-priorities" aria-labelledby="tab-priorities" hidden>
+      <section class="card">
+        <div class="head"><h2>What goes first</h2><p class="note">When several things could be done at once, the one nearest the top happens first. Curing Doom always comes before everything.</p></div>
+        <ol id="order" class="list"></ol>
+      </section>
+      <section class="card">
+        <div class="head"><h2>Hold back</h2><p class="note">Stop doing some things until a problem is gone. Medicine is never held back.</p></div>
+        <ul id="holds" class="options"></ul>
+        <p class="note" id="holds-empty">Nothing is held back.</p>
+        <select id="hold-add" class="add" aria-label="Add a reason to hold back"></select>
+      </section>
+    </div>
+
     <div role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" hidden>
       <section class="card">
         <div class="head"><h2>Safety</h2></div>
@@ -423,6 +438,17 @@ const byKey = (v, keep) => Object.fromEntries(Object.entries(obj(v)).filter(([k]
 
 const SIDES = ['any', 'front', 'behind', 'left', 'right'], ENGAGE = ['off', 'target', 'party'], MAX_TRUSTS = 5, FOOD = new Set(FOODS);
 const tenths = (v, low, high, other) => typeof v === 'number' && isFinite(v) ? Math.round(Math.min(high, Math.max(low, v)) * 10) / 10 : other;
+const GROUPS = {medicine: 'Medicine and food', trusts: 'Calling trusts', abilities: 'Job abilities', weaponskills: 'Weaponskills'};
+const STOPS = {weaponskills: 'Weaponskills', abilities: 'Job abilities', fights: 'Starting fights', moving: 'Moving'};
+// Same rules as profile.priority in lib/profile.lua.
+function priority(raw) {
+  const r = obj(raw), seen = new Set();
+  return {
+    order: [...new Set([...(Array.isArray(r.order) ? r.order : []), ...Object.keys(GROUPS)])].filter(g => isText(g) && Object.hasOwn(GROUPS, g)),
+    hold: (Array.isArray(r.hold) ? r.hold : [{when: 'Doom', stop: ['weaponskills']}]).map(obj).filter(h => (h.when === 'HP' || STATUSES.includes(h.when)) && !seen.has(h.when) && seen.add(h.when))
+      .map(h => ({when: h.when, ...(h.when === 'HP' ? {hpp: num(h.hpp, 1, 99, 30)} : {}), stop: Object.keys(STOPS).filter(x => Array.isArray(h.stop) && h.stop.includes(x))})),
+  };
+}
 const options = item => Object.hasOwn(OPTIONS, item) ? OPTIONS[item] : {};
 // Trusts, medicine and movement. Same rules as profile.extras in lib/profile.lua.
 function extras(raw) {
@@ -440,6 +466,7 @@ function extras(raw) {
     })},
     move: {run: typeof v.run === 'boolean' ? v.run : raw.chase === true, far, near: Math.min(far - 1, tenths(v.near, 0, 17, 0)), face: v.face === true,
       side: SIDES.includes(v.side) ? v.side : 'any', engage: ENGAGE.includes(v.engage) ? v.engage : 'off'},
+    priority: priority(raw.priority),
   };
 }
 
@@ -527,7 +554,7 @@ function draw() {
   const file = `${profile.job}_${profile.sub}.json`;
   $('howto').textContent = live ? 'This page is connected to your game. With Auto sync on, your changes save as you make them.'
     : `To use it in game: download it, put it in AutoPilot/profiles as ${file}, then type //ap import. Or type //ap ui in game to edit live.`;
-  drawChain(); drawAbilities(); drawWs(); drawCombat(); drawTrusts(); drawMedicine();
+  drawChain(); drawAbilities(); drawWs(); drawCombat(); drawTrusts(); drawMedicine(); drawPriorities();
   $('low-on').checked = profile.low_hp.on; $('low-hpp').value = profile.low_hp.hpp; $('low-restore').value = profile.low_hp.restore;
   $('low-mode').value = profile.low_hp.mode; $('zone-off').checked = profile.zone_off;
   if (held && !document.activeElement?.getAttribute('aria-label')) document.querySelector(`[aria-label="${CSS.escape(held)}"]`)?.focus(); // keep your place after a list is redrawn
@@ -632,6 +659,29 @@ function drawCombat() {
     party: 'It targets and attacks the nearest one within 20 yalms. It never starts a new fight.'}[v.engage];
   $('far-note').textContent = v.far > 3 ? 'Measured from its edge to yours. Weaponskills need about 3 yalms, so they will wait at this distance.' : 'Measured from its edge to yours. 0 means never back away.';
   $('side-note').hidden = v.side === 'any';
+}
+
+function drawPriorities() {
+  const {order, hold} = profile.priority;
+  $('order').replaceChildren(...order.map((g, i) => {
+    const bar = tools(order, i, GROUPS[g]);
+    bar.lastChild.remove(); // these can be moved, not removed
+    return el('li', {}, el('span', {className: 'num', textContent: i + 1}), el('span', {textContent: GROUPS[g]}), bar);
+  }));
+  $('holds').replaceChildren(...hold.map((h, i) => {
+    const hp = h.when === 'HP', name = hp ? 'HP is low' : h.when;
+    const title = hp ? el('label', {className: 'holding'}, 'While HP is below', el('input', {type: 'number', min: 1, max: 99, value: h.hpp, onchange: e => { h.hpp = num(e.target.valueAsNumber, 1, 99, 30); changed(); }}), '%')
+      : el('span', {className: 'holding', textContent: `While you have ${h.when}`});
+    return el('li', {}, title, el('span', {className: 'tools'}, button('✕', `Stop holding back for ${name}`, () => { hold.splice(i, 1); changed(); })),
+      el('span', {className: 'holds-what', style: 'order:2'}, el('span', {className: 'dim', textContent: 'Hold'}), ...Object.entries(STOPS).map(([key, text]) => {
+        const box = el('input', {type: 'checkbox', checked: h.stop.includes(key), onchange: e => { h.stop = Object.keys(STOPS).filter(x => x === key ? e.target.checked : h.stop.includes(x)); changed(); }});
+        box.setAttribute('aria-label', `Hold ${text.toLowerCase()} while ${name}`);
+        return el('label', {}, box, text);
+      })));
+  }));
+  $('holds-empty').hidden = hold.length > 0;
+  fill($('hold-add'), 'Add a reason', ['HP', ...STATUSES].filter(n => !hold.some(h => h.when === n)));
+  if ($('hold-add').options[1]?.value === 'HP') $('hold-add').options[1].textContent = 'Low HP';
 }
 
 function drawTrusts() {
@@ -739,6 +789,7 @@ const setMove = (key, value) => { profile.move = extras({move: {...profile.move,
 for (const id of ['engage', 'side']) $(id).onchange = e => setMove(id, e.target.value);
 for (const id of ['run', 'face']) $(id).onchange = e => setMove(id, e.target.checked);
 for (const id of ['far', 'near']) $(id).onchange = e => setMove(id, e.target.value ? e.target.valueAsNumber : undefined);
+$('hold-add').onchange = e => { const when = e.target.value; profile.priority.hold.push({when, ...(when === 'HP' ? {hpp: 30} : {}), stop: ['weaponskills']}); changed(); };
 $('trusts-on').onchange = e => { profile.trusts.on = e.target.checked; changed(); };
 $('trust-add').onchange = e => { profile.trusts.list.push(e.target.value); changed(); };
 $('trust-save').onclick = () => { profile.trusts.list = game.party.slice(0, MAX_TRUSTS); changed(); };
@@ -773,7 +824,7 @@ tabs.forEach((t, i) => {
     showTab(next); next.focus();
   };
 });
-showTab(tabs[0]);
+showTab($('tab-chain'));
 
 const okToReplace = () => !unsaved || confirm('Replace your unsaved changes?');
 $('example').onclick = () => okToReplace() && load(EXAMPLES['WAR/SAM'], 'Loaded the WAR/SAM example.');

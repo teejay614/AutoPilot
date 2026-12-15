@@ -6,7 +6,7 @@ STATUS = {
     'Attack Down': [147, 557], 'Defense Down': [149, 558], 'Accuracy Down': [146, 561], 'Evasion Down': [148, 562],
     'Magic Def. Down': [167, 560], 'Magic Evasion Down': [404, 564], 'Magic Atk. Down': [175, 559], 'Magic Acc. Down': [174, 563],
     'Max HP Down': [144], 'Max MP Down': [145], 'Max TP Down': [189], 'STR Down': [136], 'DEX Down': [137], 'VIT Down': [138],
-    'AGI Down': [139], 'INT Down': [140], 'MND Down': [141], 'CHR Down': [142], 'Dia': [134], 'Bio': [135],
+    'AGI Down': [139], 'INT Down': [140], 'MND Down': [141], 'CHR Down': [142], 'Dia': [134], 'Bio': [135], 'Weakness': [1],
 }
 REMEDY = {'cures': ['Silence', 'Paralysis', 'Blindness', 'Poison', 'Disease']}
 WATER = {'cures': ['Doom', 'Curse']}

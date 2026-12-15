@@ -39,7 +39,7 @@ foods = sorted(foods | {n for n in usable if n.removesuffix(' +1') in foods or n
 def js(name, value):
     return f'const {name} = ' + json.dumps(value, ensure_ascii=False) + ';\n'
 out = js('WEAPONSKILLS', ws) + js('ABILITIES', ja) + js('ABILITY_JOB', {n: JOB_OF[n] for n in ja if n in JOB_OF}) \
-    + js('TRUSTS', trusts) + js('MEDICINES', MEDICINES) + js('OPTIONS', OPTIONS) + js('FOODS', foods)
+    + js('TRUSTS', trusts) + js('MEDICINES', MEDICINES) + js('OPTIONS', OPTIONS) + js('STATUSES', list(STATUS)) + js('FOODS', foods)
 (root / 'docs' / 'data.js').write_text(out, encoding='utf8', newline='\n')
 
 def lua(v):

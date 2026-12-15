@@ -69,6 +69,22 @@ function support.medicine(s, p)
     return pick
 end
 
+------------------------------------------------------------------ holding back
+
+-- What to hold back right now: {weaponskills = 'Doom', ...}
+function support.holds(s, p)
+    local held = {}
+    for _, h in ipairs(p.priority.hold) do
+        local why
+        if h.when == 'HP' then why = s.hpp > 0 and s.hpp < h.hpp and 'HP below ' .. h.hpp .. '%'
+        else
+            for _, id in ipairs(items.status[h.when] or {}) do if s.buffs[id] then why = h.when end end
+        end
+        if why then for _, x in ipairs(h.stop) do held[x] = held[x] or why end end
+    end
+    return held
+end
+
 ------------------------------------------------------------------ picking a fight
 
 -- 'target': the enemy you have targeted. 'party': also enemies already fighting you or your party.
@@ -100,7 +116,7 @@ local GIVE_UP, REST = 6, 15 -- seconds
 -- Angles are the game's: 0 is east and they go clockwise.
 function support.move(s, p, m)
     local v, t, me = p.move, s.target, s.me
-    if not s.on or not s.engaged or s.blocked or s.hold then m.why = nil return end
+    if not s.on or not s.engaged or s.blocked or s.hold or s.ctx.held.moving then m.why = nil return end
     if m.target ~= t.id then
         for k in pairs(m) do m[k] = nil end
         m.target = t.id
