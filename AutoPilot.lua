@@ -819,41 +819,65 @@ end
 
 local function tp_value(text) return math.max(1000, math.min(3000, math.floor(tonumber(text)))) end
 
+-- One line each, A to Z. The lists are what //ap help <command> adds.
 local HELP = {
-    'on / off / toggle           start or stop auto mode',
-    'ja <name> [on|off]          turn an ability on or off',
-    'ws [on|off]                 weaponskills on or off',
-    'ws first <name|none>        always prefer this weaponskill',
-    'ws use <name> [on|off]      allow or block one weaponskill',
-    'ws tp <1000-3000>           weaponskills at this TP',
-    'ws tp <1000-3000> <name>    a TP for one weaponskill (0 = back to the general one)',
-    'sc off|auto|custom|2-6      skillchain mode',
-    'spam <name>                 repeat one weaponskill with this weapon, no skillchains (again to undo)',
-    'spam [on|off]               the same, with the last one you picked or your top favourite',
-    'sc tp <1000-3000>           TP to open 3+ step chains at',
-    'chain <ws> > <ws> > ...     your own chain for this weapon (chain clear removes it)',
-    'ui                          open the editor in your browser',
-    'export / import             write exports/JOB_SUB.json / load profiles/JOB_SUB.json',
-    'gear <mode> / weapon <mode> change the GearSwap mode',
-    'lowhp [on|off]              safer gear when hurt',
-    'trust [on|off]              call your trusts when out of combat',
-    'trust add|remove <name>     change your trust party (trust list shows it)',
-    'trust save / clear          use the trusts you have out now / empty the list',
-    'med [on|off]                use medicine by itself',
-    'med <item> [on|off]         allow or block one medicine',
-    'med add|remove <item>       change the list (med list shows it)',
-    'run [on|off|yalms]          run to your enemy, and how close',
-    'back <yalms>                back away when closer than this (0 = never)',
-    'side any|front|behind|left|right   where to stand',
-    'face [on|off]               turn to your enemy',
-    'fight off|target|party      attack your target / join your party\'s fights',
-    'order <first> <second> ...  what goes first: medicine, trusts, abilities, weaponskills',
-    'hold <effect> <what>        hold back weaponskills, abilities, fights or moving (again to undo)',
-    'hold hp 30 <what>           the same, while your HP is below 30%',
-    'zone [on|off]               turn Auto off when you zone',
-    'overlay full|small|off      in-game display (overlay timers adds your job abilities)',
-    'reload                      read the profile file again',
+    {'back', 'back away when an enemy is too close', {'back <yalms>  back away when closer than this (0 = never)'}},
+    {'chain', 'your own skillchain for this weapon', {'chain <ws> > <ws> > ...  set it', 'chain clear  remove it'}},
+    {'export', 'save your profile to exports/JOB_SUB.json'},
+    {'face', 'turn to your enemy', {'face [on|off]'}},
+    {'fight', 'start fights for you', {'fight off', 'fight party  join your party\'s fights', 'fight target  attack your target'}},
+    {'gear', 'change the GearSwap gear mode', {'gear <mode>'}},
+    {'hold', 'stop doing things while you have Doom, low HP...', {'hold <effect> <what>  what: weaponskills, abilities, fights or moving (again to undo)',
+        'hold hp 30 <what>  the same, while your HP is below 30%', 'hold list  show what is held back'}},
+    {'import', 'load profiles/JOB_SUB.json'},
+    {'ja', 'turn a job ability on or off', {'ja <name> [on|off]'}},
+    {'lowhp', 'safer gear when hurt', {'lowhp [on|off]'}},
+    {'med', 'medicine and food', {'med [on|off]  use them for you', 'med <item> [on|off]  allow or block one', 'med add <item>', 'med list', 'med remove <item>'}},
+    {'on / off', 'start or stop Auto', {'toggle  switch between them'}},
+    {'order', 'what goes first', {'order <first> <second> ...  medicine, trusts, abilities, weaponskills'}},
+    {'overlay', 'the in-game box', {'overlay full', 'overlay off', 'overlay small', 'overlay timers  adds your job abilities'}},
+    {'reload', 'read your profile file again'},
+    {'run', 'run to your enemy', {'run [on|off]', 'run <yalms>  how close to get'}},
+    {'sc', 'skillchains', {'sc auto|custom|2-6|off  which kind', 'sc tp <1000-3000>  TP to open chains of 3 or more steps'}},
+    {'side', 'where to stand', {'side any|behind|front|left|right'}},
+    {'spam', 'repeat one weaponskill, no skillchains', {'spam <name>  (again to undo)', 'spam [on|off]  with the last one you picked or your top favourite'}},
+    {'trust', 'your trust party', {'trust [on|off]  call them when out of combat', 'trust add <name>', 'trust clear  empty the list', 'trust list',
+        'trust remove <name>', 'trust save  use the trusts you have out now'}},
+    {'weapon', 'change the GearSwap weapon mode', {'weapon <mode>'}},
+    {'ws', 'weaponskills', {'ws [on|off]', 'ws first <name|none>  always prefer this one', 'ws tp <1000-3000>  use them at this TP',
+        'ws tp <1000-3000> <name>  TP for just one (0 = back to the general one)', 'ws use <name> [on|off]  allow or block one'}},
+    {'zone', 'turn Auto off when you zone', {'zone [on|off]'}},
 }
+local SAME = {medicine = 'med', trusts = 'trust', chase = 'run', on = 'on / off', off = 'on / off', toggle = 'on / off'}
+local GREEN = 158
+
+local function help(word)
+    local function line(text, color) windower.add_to_chat(color or 207, '//ap ' .. text) end
+    local ui = 'ui  -  OPEN THE EDITOR in your browser. Nearly everything can be set there.'
+    if word == 'ui' then return line(ui, GREEN) end
+    if word then
+        local found = false
+        for _, h in ipairs(HELP) do
+            local about = h[1] == (SAME[word] or word)
+            if about or (h[1] .. ' ' .. h[2] .. ' ' .. table.concat(h[3] or {}, ' ')):lower():find(word, 1, true) and not SAME[word] then
+                if about then found = {h} break end
+                found = found or {}
+                found[#found + 1] = h
+            end
+        end
+        if not found then return say('Nothing about "' .. word .. '". Type //ap help for every command') end
+        for _, h in ipairs(found) do
+            line(h[1] .. '  -  ' .. h[2], #found == 1 and GREEN or nil)
+            if #found == 1 then
+                for _, d in ipairs(h[3] or {}) do line(d) end
+            end
+        end
+        return
+    end
+    for _, h in ipairs(HELP) do line(h[1] .. '  -  ' .. h[2]) end
+    say('More about one: //ap help ws')
+    line(ui, GREEN) -- last, so it is right above where you type
+end
 
 function handle(args)
     local cmd = args[1] and args[1]:lower():gsub('^[-/]+', '') or 'help' -- so -help and --help work too
@@ -867,14 +891,7 @@ function handle(args)
         gear[a2 == 'weapon' and 'weapon_modes' or 'offense_modes'] = table.concat(args, ' ', 3)
         return
     elseif cmd == 'help' then
-        local found = false
-        for _, l in ipairs(HELP) do
-            if not a2 or l:lower():find(a2, 1, true) then
-                windower.add_to_chat(207, '//ap ' .. l)
-                found = true
-            end
-        end
-        if not found then say('Nothing about "' .. a2 .. '". Type //ap help for every command') end
+        help(a2)
         return
     end
     if not profile then load_profile() end
