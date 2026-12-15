@@ -86,6 +86,7 @@ h4 { font-size: 15px; font-weight: 400; margin: 0 0 4px; }
   <button id="open">Open file</button>
   <button id="download">Download</button>
   <button id="share">Copy share link</button>
+  <label id="sync-label" hidden><input type="checkbox" id="sync"> Auto sync</label>
   <button id="save" class="main" hidden>Save profile</button>
 </div></header>
 <main>
@@ -121,6 +122,14 @@ h4 { font-size: 15px; font-weight: 400; margin: 0 0 4px; }
     <p class="dim">Put weaponskills in the order you want them used. Each weapon type has its own chain.</p>
     <div class="row">
       <label>Weapon <select id="weapon"></select></label>
+      <label><input type="checkbox" id="chain-on"> <span id="chain-on-text"></span></label>
+    </div>
+    <div id="spam-editor">
+      <div class="row"><label>Use only <select id="spam"></select></label></div>
+      <p class="dim" id="spam-note" style="margin:0"></p>
+    </div>
+    <div id="chain-editor">
+    <div class="row">
       <label>Chain mode <select id="mode">
         <option value="custom">My chain, in this order</option>
         <option value="auto">Auto: close any chain</option>
@@ -136,6 +145,7 @@ h4 { font-size: 15px; font-weight: 400; margin: 0 0 4px; }
     <h3 style="margin-top:14px" id="next-title"></h3>
     <div id="next"></div>
     <div class="row" style="margin:12px 0 0"><label>Or add any <select id="any"></select></label></div>
+    </div>
   </section>
 
   <section>
@@ -184,7 +194,8 @@ h4 { font-size: 15px; font-weight: 400; margin: 0 0 4px; }
       <input type="text" id="low-mode" size="8" aria-label="GearSwap mode">
       <label>until <input type="number" id="low-restore" min="2" max="100">%</label>
     </div>
-    <label><input type="checkbox" id="chase"> Run to the target while engaged</label>
+    <div class="row"><label><input type="checkbox" id="chase"> Run to the target while engaged</label></div>
+    <label><input type="checkbox" id="zone-off"> Turn Auto off when I zone</label>
   </section>
 </main>
 
@@ -279,9 +290,11 @@ function clean(raw) {
     ws: {on: ws.on !== false, tp: num(ws.tp, 1000, 3000, 1000), prefer: byKey(ws.prefer, isWeapon), prefer_by_mode: byKey(ws.prefer_by_mode, () => true), avoid: wsList(ws.avoid),
       tp_by: Object.fromEntries(Object.entries(obj(ws.tp_by)).filter(([k, v]) => Object.hasOwn(allWs, k) && typeof v === 'number').map(([k, v]) => [k, num(v, 1000, 3000, 1000)]))},
     chain: {mode: [...$('mode').options].some(o => o.value === String(c.mode)) ? String(c.mode) : 'auto', start_tp: num(c.start_tp, 1000, 3000, 2000), custom: byKey(c.custom, isWeapon),
+      off: Object.fromEntries(Object.entries(obj(c.off)).filter(([k, v]) => isWeapon(k) && v === true)),
+      spam: Object.fromEntries(Object.entries(obj(c.spam)).filter(([k, v]) => isWeapon(k) && isText(v) && Object.hasOwn(WEAPONSKILLS[k], v))),
       aeonic: Object.fromEntries(Object.entries(obj(c.aeonic)).filter(([k, v]) => isWeapon(k) && typeof v === 'boolean'))},
     low_hp: {on: l.on === true, hpp: num(l.hpp, 1, 99, 50), restore: num(l.restore, 2, 100, 80), mode: isText(l.mode) ? l.mode : 'DT'},
-    chase: raw.chase === true,
+    chase: raw.chase === true, zone_off: raw.zone_off !== false,
   };
   for (const k in p.chain.custom) p.chain.custom[k] = p.chain.custom[k].slice(0, MAX_ORDER);
   return p;
@@ -291,15 +304,22 @@ let game = {};
 let profile = clean(EXAMPLES['WAR/SAM']);
 let weapon = 'Great Axe', live = false, unsaved = false, openAbility = null;
 
+// Auto sync: the page saves your edits after a moment, and picks up changes made in game.
+const SYNC_WAIT = 800;
+let sync = true, opened = false, timer = 0, rev, rejected = '';
+try { sync = localStorage.autoSync !== 'off'; } catch {}
+
 function status(text, kind = '') { $('status').textContent = text; $('status').className = kind; }
 function changed() {
   unsaved = true;
-  if (live) status('You have unsaved changes.');
+  if (live && !syncSoon()) status(whyNotSynced() || 'You have unsaved changes.');
   draw();
 }
 function load(raw, message) {
   profile = clean(raw);
   unsaved = false;
+  opened = live; // the game keeps its own profile until you press Save profile
+  if (live) message += ' Press Save profile to use it in your game.';
   if (!profile.chain.custom[weapon]?.length && !profile.ws.prefer[weapon])
     weapon = Object.keys(profile.ws.prefer)[0] || Object.keys(profile.chain.custom)[0] || weapon;
   draw();
@@ -332,11 +352,11 @@ function draw() {
   $('job').value = profile.job; $('sub').value = profile.sub; $('weapon').value = weapon; $('mode').value = profile.chain.mode;
   $('who').textContent = `${profile.job}/${profile.sub}`;
   const file = `${profile.job}_${profile.sub}.json`;
-  $('howto').textContent = live ? 'This page is connected to your game. Press Save profile and your game uses the changes right away.'
+  $('howto').textContent = live ? 'This page is connected to your game. With Auto sync on, your changes save as you make them.'
     : `To use it in game: download it, put it in AutoPilot/profiles as ${file}, then type //ap import. Or type //ap ui in game to edit live.`;
   drawChain(); drawAbilities(); drawWs();
   $('low-on').checked = profile.low_hp.on; $('low-hpp').value = profile.low_hp.hpp; $('low-restore').value = profile.low_hp.restore;
-  $('low-mode').value = profile.low_hp.mode; $('chase').checked = profile.chase;
+  $('low-mode').value = profile.low_hp.mode; $('chase').checked = profile.chase; $('zone-off').checked = profile.zone_off;
 }
 
 function drawChain() {
@@ -350,6 +370,15 @@ function drawChain() {
       el('span', {className: 'makes' + (made || i === 0 ? '' : ' none'), textContent: made ? result(made) : i === 0 ? 'Opens the chain' : "Doesn't link, starts a new chain"}),
       tools(order, i, order[i]));
   }));
+  const spam = profile.chain.off[weapon] === true, favourite = profile.ws.prefer[weapon]?.[0], top = profile.chain.spam[weapon] || favourite;
+  $('chain-on').checked = !spam;
+  $('chain-on-text').textContent = `Skillchain with ${weapon}`;
+  $('chain-editor').hidden = spam;
+  $('spam-editor').hidden = !spam;
+  fill($('spam'), favourite ? `My top favourite (${favourite})` : 'Choose a weaponskill', [...names].sort((a, b) => a.localeCompare(b)));
+  $('spam').value = profile.chain.spam[weapon] || '';
+  $('spam-note').textContent = top ? `Skillchains are off for ${weapon}. It repeats ${top} every time you reach ${profile.ws.tp_by[top] || profile.ws.tp} TP.`
+    : `Skillchains are off for ${weapon}. Pick the weaponskill to repeat.`;
   const aeonic = AEONIC[weapon];
   $('aeonic-label').hidden = !aeonic;
   $('aeonic-note').hidden = !usingAeonic();
@@ -438,10 +467,12 @@ function drawWs() {
 // ---------------------------------------------------------------- controls
 for (const id of ['job', 'sub']) {
   $(id).append(...(id === 'sub' ? ['NONE', ...JOBS] : JOBS).map(j => el('option', {value: j, textContent: j === 'NONE' ? 'none' : j})));
-  $(id).onchange = e => { profile[id] = e.target.value; changed(); };
+  $(id).onchange = e => { profile[id] = e.target.value; opened = live; changed(); }; // never save over another job by itself
 }
 $('weapon').append(...Object.keys(WEAPONSKILLS).map(w => el('option', {textContent: w})));
 $('weapon').onchange = e => { weapon = e.target.value; draw(); };
+$('chain-on').onchange = e => { if (e.target.checked) delete profile.chain.off[weapon]; else profile.chain.off[weapon] = true; changed(); };
+$('spam').onchange = e => { if (e.target.value) profile.chain.spam[weapon] = e.target.value; else delete profile.chain.spam[weapon]; changed(); };
 $('mode').onchange = e => { profile.chain.mode = e.target.value; changed(); };
 $('aeonic').onchange = e => { profile.chain.aeonic[weapon] = e.target.checked; changed(); };
 $('use').onclick = () => { profile.chain.mode = 'custom'; changed(); };
@@ -453,6 +484,7 @@ bindNumber('low-restore', 2, 100, v => profile.low_hp.restore = v);
 $('low-mode').onchange = e => { profile.low_hp.mode = e.target.value.replace(/[^\w -]/g, '') || 'DT'; changed(); };
 $('ws-on').onchange = e => { profile.ws.on = e.target.checked; changed(); };
 $('low-on').onchange = e => { profile.low_hp.on = e.target.checked; changed(); };
+$('zone-off').onchange = e => { profile.zone_off = e.target.checked; changed(); };
 $('chase').onchange = e => { profile.chase = e.target.checked; changed(); };
 
 const okToReplace = () => !unsaved || confirm('Replace your unsaved changes?');
@@ -502,12 +534,17 @@ async function poll() {
     const rows = (await r.text()).split('\n').map(l => l.split('\t')), find = k => rows.find(x => x[0] === k) || [];
     if (rows[0][0] !== 'AUTOPILOT1') { showGame(null, 'Connected. Log in to a character.'); return; }
     const [, name, job] = find('char'), [, on, tp, hp, engaged, target, targetHp, note] = find('state');
-    const first = game.name !== name || game.job !== job, held = game.weapon;
+    const first = game.name !== name || game.job !== job, held = game.weapon, heldType = game.skill, newRev = find('rev')[1];
     game = {name, job, on: on === '1', weapon: find('gear')[1], skill: find('gear')[5], have: rows.filter(x => x[0] === 'skill').map(x => x[1])};
     showGame({note, text: `${name}  ${job}  TP ${tp}  HP ${hp}%` + (target ? `  ${target} ${targetHp}%${engaged === '1' ? '' : ' (not engaged)'}` : ''),
       steps: rows.filter(x => x[0] === 'step'), log: rows.filter(x => x[0] === 'log').reverse()});
-    if (first && !unsaved) await loadFromGame();
+    if (first && !unsaved && !opened) await loadFromGame();
+    else if (heldType !== game.skill && !typing() && Object.hasOwn(WEAPONSKILLS, game.skill)) { weapon = game.skill; draw(); } // follow weapon swaps
     else if (held !== game.weapon) drawChain();
+    if (first) { rev = newRev; rejected = ''; }
+    else if (rev !== newRev && sync && !opened && !unsaved && !typing()) { rev = newRev; await pull(); }
+    if (unsaved && !timer && JSON.stringify(profile) !== rejected) syncSoon(); // the game was away, or you were on another job
+    drawSync();
   } catch { showGame(null, 'Lost the game. Is AutoPilot still loaded?'); }
 }
 async function loadFromGame() {
@@ -534,17 +571,63 @@ async function post(path, body) {
   return text;
 }
 $('auto').onclick = () => post('auto', game.on ? 'off' : 'on').then(poll, e => status(e.message, 'bad'));
-$('save').onclick = async () => {
-  try { const message = await post('profile', JSON.stringify(profile)); unsaved = false; status(message + '. Your game is using it now.', 'good'); }
-  catch (e) { status("Couldn't save: " + e.message, 'bad'); }
+const typing = () => document.activeElement?.matches('input[type=number], input[type=text]');
+const whyNotSynced = () => sync && game.job && game.job !== gameJob() ? `Not synced. This profile is for ${gameJob()}, but you are ${game.job}.` : '';
+const gameJob = () => profile.job + '/' + (profile.sub === 'NONE' ? '-' : profile.sub);
+// The same profile, whatever order its parts are written in.
+const sorted = v => Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])])) : v;
+const same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+
+function syncSoon() {
+  clearTimeout(timer); timer = 0;
+  if (!live || !sync || opened || !game.job || whyNotSynced()) return false;
+  status('Saving…');
+  timer = setTimeout(() => push('Synced with your game.'), SYNC_WAIT);
+  return true;
+}
+async function push(done) {
+  clearTimeout(timer); timer = 0;
+  const text = JSON.stringify(profile);
+  try {
+    const message = await post('profile', text);
+    opened = false;
+    if (JSON.stringify(profile) === text) { unsaved = false; status(message === 'Saved' ? done : message, 'good'); }
+  } catch (e) {
+    if (!(e instanceof TypeError)) rejected = text; // the game said no, so don't ask again until something changes
+    status("Couldn't save: " + e.message, 'bad');
+  }
+  drawSync();
+}
+// Something changed in game, like //ap sc auto. Show it here.
+async function pull() {
+  const r = await fetch('profile');
+  if (!r.ok) return;
+  const theirs = clean(await r.json());
+  if (unsaved || same(theirs, profile)) return;
+  profile = theirs; draw();
+  status('Updated from your game.', 'good');
+}
+function drawSync() {
+  $('sync').checked = sync;
+  $('save').hidden = !live || (sync && !opened && !whyNotSynced());
+}
+$('sync').onchange = e => {
+  sync = e.target.checked;
+  try { localStorage.autoSync = sync ? 'on' : 'off'; } catch {}
+  if (!sync) { clearTimeout(timer); timer = 0; }
+  rev = undefined;
+  if (unsaved && !syncSoon()) status(whyNotSynced() || 'You have unsaved changes.');
+  drawSync();
 };
+$('save').onclick = () => push('Saved. Your game is using it now.');
 
 draw();
 const shared = openLink();
 if (local) {
   live = true;
-  unsaved = shared; // don't let the game's profile replace a shared one you just opened
-  $('live').hidden = $('save').hidden = false;
+  unsaved = opened = shared; // don't let the game's profile replace a shared one you just opened
+  $('live').hidden = $('sync-label').hidden = false;
+  drawSync();
   $('share').hidden = !SITE;
   draw();
   (async function loop() { await poll(); setTimeout(loop, 500); })();

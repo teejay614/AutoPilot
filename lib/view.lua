@@ -68,6 +68,7 @@ function view.message(d)
     L[#L + 1] = row('gear', d.weapon, d.gear, d.gear_weapon, d.gear_linked and 1 or 0, d.weapon_skill)
     L[#L + 1] = row('ws', d.ws_on and 1 or 0, d.ws_tp)
     L[#L + 1] = row('chain', d.mode, d.start_tp, d.window, d.custom_note)
+    L[#L + 1] = row('rev', d.rev) -- goes up whenever the profile changes, so the page knows to read it again
     L[#L + 1] = row('opts', d.chase and 1 or 0, d.low_hp and 1 or 0, d.low_hp_at)
     for _, r in ipairs(view.steps(d)) do L[#L + 1] = row('step', r.name, r.result, r.who or '', r.state) end
     for _, a in ipairs(d.abilities) do
