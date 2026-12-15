@@ -60,7 +60,13 @@ function profile.clean(raw, names)
     end
     local c = type(raw.chain) == 'table' and raw.chain or {}
     p.chain = {mode = MODES[tostring(c.mode)] and tostring(c.mode) or 'auto', start_tp = number(c.start_tp, 1000, 3000, 2000),
-        custom = by_key(c.custom, 12, names.skills), aeonic = {}}
+        custom = by_key(c.custom, 12, names.skills), aeonic = {}, off = {}, spam = {}}
+    for k, v in pairs(type(c.off) == 'table' and c.off or {}) do
+        if names.skills[k] and v == true then p.chain.off[k] = true end
+    end
+    for k, v in pairs(type(c.spam) == 'table' and c.spam or {}) do
+        if names.skills[k] and names.weaponskills[v] then p.chain.spam[k] = v end
+    end
     -- Only for the web page: which weapon types to preview with an aeonic weapon.
     for k, v in pairs(type(c.aeonic) == 'table' and c.aeonic or {}) do
         if names.skills[k] and type(v) == 'boolean' then p.chain.aeonic[k] = v end
@@ -69,13 +75,14 @@ function profile.clean(raw, names)
     p.low_hp = {on = l.on == true, hpp = number(l.hpp, 1, 99, 50), restore = number(l.restore, 2, 100, 80),
         mode = tostring(l.mode or 'DT'):match('^[%w _-]+$') or 'DT'}
     p.chase = raw.chase == true
+    p.zone_off = raw.zone_off ~= false
     return p, dropped
 end
 
 -- The text of a profile file. Never includes the character's name.
 function profile.encode(p, job, sub)
     return json.encode({app = 'AutoPilot', version = 1, job = job, sub = sub, abilities = json.list(p.abilities),
-        ws = p.ws, chain = p.chain, low_hp = p.low_hp, chase = p.chase == true}) .. '\n'
+        ws = p.ws, chain = p.chain, low_hp = p.low_hp, chase = p.chase == true, zone_off = p.zone_off ~= false}) .. '\n'
 end
 
 return profile

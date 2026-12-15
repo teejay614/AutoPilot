@@ -33,6 +33,7 @@ local busy_until, busy_text = 0, nil
 local backoff, fails, attempt = {}, {}, nil
 local gear = {offense = '', weapon = '', offense_modes = '', weapon_modes = '', linked = false, before_low = nil}
 local log, log_id = {}, 0
+local rev = 0                      -- goes up whenever the profile changes
 local refused, refusals = {}, {}  -- links the game didn't make, like Light>Light
 local tp_seen = {tp = 0, at = 0}  -- when TP last changed, and the most it reaches on this target
 local custom_pos = 1             -- next step of your own chain
@@ -106,6 +107,7 @@ end
 
 local function save()
     if not profile then return end
+    rev = rev + 1
     local f = io.open(state_file(), 'w')
     if not f then return say('Could not save your settings') end
     f:write('-- Saved by AutoPilot. Delete this file to go back to the profile.\nreturn {\n')
@@ -116,6 +118,10 @@ local function save()
     end
     f:write('    tp_by = {')
     for name, tp in pairs(profile.ws.tp_by) do f:write(('[%q] = %d, '):format(name, tp)) end
+    f:write('},\n    no_chain = {')
+    for skill in pairs(profile.chain.off) do f:write(('[%q] = true, '):format(skill)) end
+    f:write('},\n    spam = {')
+    for skill, name in pairs(profile.chain.spam) do f:write(('[%q] = %q, '):format(skill, name)) end
     f:write('},\n    custom = {')
     for skill, names in pairs(saved.custom) do
         f:write(('[%q] = {'):format(skill))
@@ -125,12 +131,13 @@ local function save()
     f:write('},\n')
     f:write(('    ws_on = %s, ws_tp = %d, mode = %q, start_tp = %d, chase = %s, low_hp = %s,\n'):format(
         tostring(profile.ws.on), profile.ws.tp, profile.chain.mode, profile.chain.start_tp, tostring(profile.chase), tostring(profile.low_hp.on)))
+    f:write(('    zone_off = %s,\n'):format(tostring(profile.zone_off ~= false)))
     if saved.first then f:write(('    first = %q,\n'):format(saved.first)) end
     f:write('}\n')
     f:close()
 end
 
-local function load_profile()
+local function load_profile(quiet)
     local p = windower.ffxi.get_player()
     if not p then return end
     saved = {abilities = {}, skills = {}, custom = {}}
@@ -167,6 +174,7 @@ local function load_profile()
     profile.chain.mode = tostring(profile.chain.mode)
     profile.chain.custom = profile.chain.custom or {}
     profile.ws.tp_by = profile.ws.tp_by or {}
+    profile.chain.off, profile.chain.spam = profile.chain.off or {}, profile.chain.spam or {}
     local f = windower.file_exists(state_file()) and loadfile(state_file())
     local ok, s = false, nil
     if f then ok, s = pcall(f) end
@@ -175,16 +183,20 @@ local function load_profile()
         for skill, names in pairs(saved.custom) do profile.chain.custom[skill] = names end
         if s.ws_on ~= nil then profile.ws.on = s.ws_on end
         if s.chase ~= nil then profile.chase = s.chase end
+        if s.zone_off ~= nil then profile.zone_off = s.zone_off end
         if s.low_hp ~= nil then profile.low_hp.on = s.low_hp end
         profile.ws.tp = s.ws_tp or profile.ws.tp
         profile.ws.tp_by = s.tp_by or profile.ws.tp_by
         profile.chain.mode = s.mode or profile.chain.mode
+        profile.chain.off = s.no_chain or profile.chain.off
+        profile.chain.spam = s.spam or profile.chain.spam
         profile.chain.start_tp = s.start_tp or profile.chain.start_tp
         for _, a in ipairs(profile.abilities) do
             if saved.abilities[a.name] ~= nil then a.on = saved.abilities[a.name] end
         end
     end
-    note('Loaded profile ' .. profile_name)
+    rev = rev + 1
+    if not quiet then note('Loaded profile ' .. profile_name) end
 end
 
 local function skill_of(ws_name)
@@ -233,7 +245,11 @@ local function import_text(text)
     f:write(profiles.encode(clean, p.main_job, sub))
     f:close()
     os.remove(state_file()) -- the new profile already holds every choice
-    load_profile()
+    -- The page saves as you edit, so keep what was learned about the game, and your place in a chain you didn't change.
+    local learned, counts, pos, order = refused, refusals, custom_pos, json.encode({profile.chain.mode, profile.chain.custom})
+    load_profile(true)
+    refused, refusals = learned, counts
+    if profile and json.encode({profile.chain.mode, profile.chain.custom}) == order then custom_pos = pos end
     return profile ~= nil, #dropped > 0 and ('Saved. Skipped, not in this game: ' .. table.concat(dropped, ', ')) or 'Saved'
 end
 
@@ -326,7 +342,7 @@ local function snapshot(now)
     s.aeonic_from = aeonic_from(player, s.weapon)
     s.ws, s.all_ws = weaponskills(abilities.weapon_skills, s.weapon, s.weapon_skill)
     s.broken, s.custom_pos, s.custom_note = refused, custom_pos, ''
-    if profile.chain.mode == 'custom' then
+    if profile.chain.mode == 'custom' and not profile.chain.off[s.weapon_skill] then
         local usable, steps = {}, {}
         for _, w in ipairs(s.all_ws) do usable[w.name] = w end
         for _, n in ipairs(profile.chain.custom[s.weapon_skill] or {}) do
@@ -427,11 +443,12 @@ local function low_hp_gear(s)
     end
 end
 
-local function set_on(value)
+local function set_on(value, why)
     if value == on then return end
     on = value
-    note(on and 'Auto ON' or 'Auto OFF')
-    say(on and 'Auto ON' or 'Auto OFF')
+    local text = (on and 'Auto ON' or 'Auto OFF') .. (why and (' (' .. why .. ')') or '')
+    note(text)
+    say(text)
     if on then
         windower.send_command('gs c autobuff OFF') -- GearSwap's own auto buff would compete with this
         if settings.stop_silmaril then windower.send_command('sm stop') end
@@ -524,9 +541,9 @@ end)
 local function describe(s, text, ctx)
     local d = {on = on, name = s.player.name, job = s.player.main_job .. '/' .. (s.player.sub_job or '-'), tp = s.tp, hpp = s.hpp,
         engaged = s.engaged, target = s.target and s.target.name or '', target_hpp = s.target and s.target.hpp or 0, note = text, ctx = ctx,
-        weapon = s.weapon, gear = gear.offense, gear_weapon = gear.weapon, gear_linked = gear.linked,
+        rev = rev, weapon = s.weapon, gear = gear.offense, gear_weapon = gear.weapon, gear_linked = gear.linked,
         offense_modes = gear.offense_modes, weapon_modes = gear.weapon_modes,
-        ws_on = profile.ws.on, ws_tp = profile.ws.tp, mode = profile.chain.mode, start_tp = profile.chain.start_tp,
+        ws_on = profile.ws.on, ws_tp = profile.ws.tp, mode = ctx.mode or profile.chain.mode, start_tp = profile.chain.start_tp,
         custom_note = s.custom_note, weapon_skill = s.weapon_skill,
         chase = profile.chase, low_hp = profile.low_hp.on, low_hp_at = profile.low_hp.hpp, log = log, abilities = {}, weaponskills = {}, window = ''}
     if ctx.live then
@@ -634,13 +651,16 @@ local HELP = {
     'ws use <name> [on|off]      allow or block one weaponskill',
     'ws tp <1000-3000>           weaponskills at this TP',
     'ws tp <1000-3000> <name>    a TP for one weaponskill (0 = back to the general one)',
-    'sc off|auto|2-6             skillchain mode',
+    'sc off|auto|custom|2-6      skillchain mode',
+    'spam <name>                 repeat one weaponskill with this weapon, no skillchains (again to undo)',
+    'spam [on|off]               the same, with the last one you picked or your top favourite',
     'sc tp <1000-3000>           TP to open 3+ step chains at',
     'chain <ws> > <ws> > ...     your own chain for this weapon (chain clear removes it)',
     'ui                          open the editor in your browser',
-    'export / import             write or load profiles/JOB_SUB.json',
+    'export / import             write exports/JOB_SUB.json / load profiles/JOB_SUB.json',
     'gear <mode> / weapon <mode> change the GearSwap mode',
     'lowhp / chase [on|off]      safer gear when hurt / run to target',
+    'zone [on|off]               turn Auto off when you zone',
     'overlay full|small|off      in-game display',
     'reload                      read the profile file again',
 }
@@ -713,6 +733,22 @@ function handle(args)
             profile.ws.on = on_off(a2, profile.ws.on)
             say('Weaponskills ' .. (profile.ws.on and 'ON' or 'OFF'))
         end
+    elseif cmd == 'spam' then
+        local _, skill = main_weapon()
+        if not skill then return say('Equip a weapon first') end
+        local off, spam = profile.chain.off, profile.chain.spam
+        if a2 and a2 ~= 'on' and a2 ~= 'off' then
+            local all = {}
+            for _, id in ipairs(windower.ffxi.get_abilities().weapon_skills) do all[#all + 1] = res.weapon_skills[id] end
+            local name = table.concat(args, ' ', 2)
+            local w = pick(all, name, function(x) return x.en end)
+            if not w then return say('You can\'t use ' .. name .. ' right now') end
+            off[skill] = not (off[skill] and spam[skill] == w.en) or nil -- the same one again goes back to skillchains
+            spam[skill] = w.en
+        else
+            off[skill] = on_off(a2, off[skill] == true) or nil
+        end
+        say(skill .. (off[skill] and (': using only ' .. (spam[skill] or 'your top favourite') .. ', no skillchains') or ': skillchains are back on'))
     elseif cmd == 'sc' and a2 then
         local n = tonumber(a2)
         if a2 == 'tp' and tonumber(args[3]) then
@@ -720,6 +756,8 @@ function handle(args)
             say('Long chains open at ' .. profile.chain.start_tp .. ' TP')
         elseif a2 == 'off' or a2 == 'auto' or a2 == 'custom' or (n and n >= 2 and n <= chain.MAX_STEPS and n % 1 == 0) then
             profile.chain.mode = a2
+            local _, skill = main_weapon()
+            if a2 ~= 'off' and skill then profile.chain.off[skill] = nil end
             say('Skillchains: ' .. view.chain_label(a2))
         else
             return say('Use //ap sc off, auto, custom, or 2 to 6')
@@ -738,6 +776,7 @@ function handle(args)
             end
         end
         profile.chain.custom[skill], saved.custom[skill], custom_pos = order, order, 1
+        if #order > 0 then profile.chain.off[skill] = nil end
         profile.chain.mode = #order > 0 and 'custom' or 'auto'
         say(#order > 0 and ('Your ' .. skill .. ' chain: ' .. table.concat(order, ' > ')) or 'Your chain is cleared, back to auto')
     elseif cmd == 'ui' then
@@ -771,6 +810,9 @@ function handle(args)
     elseif cmd == 'chase' then
         profile.chase = on_off(a2, profile.chase)
         say('Chase ' .. (profile.chase and 'ON' or 'OFF'))
+    elseif cmd == 'zone' then
+        profile.zone_off = on_off(a2, profile.zone_off ~= false)
+        say(profile.zone_off and 'Auto turns off when you zone' or 'Auto stays on when you zone')
     elseif cmd == 'lowhp' then
         profile.low_hp.on = on_off(a2, profile.low_hp.on)
         say('Safer gear when hurt ' .. (profile.low_hp.on and 'ON' or 'OFF'))
@@ -839,6 +881,7 @@ windower.register_event('zone change', function()
     chains = {}
     busy_until, busy_text = os.clock() + 5, 'Zoning'
     stop_running()
+    if profile and profile.zone_off ~= false then set_on(false, 'you zoned') end
 end)
 
 windower.register_event('logout', function()

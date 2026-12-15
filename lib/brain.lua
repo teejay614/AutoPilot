@@ -64,7 +64,7 @@ end
 
 -- Works out the weaponskill plan: what comes next, and whether a chain window is live.
 function brain.plan(s, p)
-    local mode = p.chain.mode
+    local mode = p.chain.off and p.chain.off[s.weapon_skill] and 'off' or p.chain.mode -- skillchains can be off for one weapon type
     local steps = tonumber(mode)
     local c = s.chain
     if c and (c.closed or s.now > c.close_at - CLOSE_MARGIN) then c = nil end
@@ -73,6 +73,12 @@ function brain.plan(s, p)
     if mode == 'custom' then
         if plan_custom(s, ctx, c, opt) then return ctx end
         mode = 'auto' -- no chain saved for this weapon
+    end
+    -- With skillchains off for this weapon, repeat the weaponskill picked for it.
+    local spam = p.chain.off and p.chain.off[s.weapon_skill] and p.chain.spam and p.chain.spam[s.weapon_skill]
+    if spam and find(s.all_ws, spam) then
+        ctx.path, ctx.more_steps = {{name = spam}}, false
+        return ctx
     end
     if #list == 0 then return ctx end
 
