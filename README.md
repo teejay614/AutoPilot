@@ -23,6 +23,7 @@ Turning it on switches off GearSwap's Auto Buff and stops Silmaril, so two tools
 
 Solo chains need 1000 TP again before the window shuts (about 10 seconds at first, shorter each step).
 If TP comes too slowly the chain ends early and it plans a new one.
+Chains of 3 or more steps wait for 2000 TP first. If TP stops rising for 10 seconds, they start with what you have.
 
 ## Commands
 

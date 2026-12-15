@@ -133,6 +133,8 @@ function brain.decide(s, p)
         if opens_in > 0 then return out(nil, ('Window opens in %.1fs, %s'):format(opens_in, label)) end
     else
         local need = ctx.long_chain and math.max(p.ws.tp, p.chain.start_tp) or p.ws.tp
+        -- Don't wait for TP that never comes: some targets hold it at 1000.
+        if s.tp_ceiling then need = math.max(p.ws.tp, math.min(need, s.tp_ceiling)) end
         label = ctx.steps and (#ctx.path .. '-step chain, opening with ' .. nxt.name) or nxt.name
         if ctx.custom then label = ('your chain, step %d: %s'):format(ctx.custom.pos, nxt.name) end
         if s.tp < need then return out(nil, ('Building TP to %d for %s'):format(need, label)) end

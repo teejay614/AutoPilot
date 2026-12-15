@@ -34,6 +34,7 @@ local backoff, fails, attempt = {}, {}, nil
 local gear = {offense = '', weapon = '', offense_modes = '', weapon_modes = '', linked = false, before_low = nil}
 local log, log_id = {}, 0
 local refused, refusals = {}, {}  -- links the game didn't make, like Light>Light
+local tp_seen = {tp = 0, at = 0}  -- when TP last changed, and the most it reaches on this target
 local custom_pos = 1             -- next step of your own chain
 local running = false
 local data                         -- last snapshot for the overlay and app
@@ -376,6 +377,22 @@ local function check_attempt(s)
     attempt = nil
 end
 
+-- Notice when TP has stopped rising in a fight, so a chain isn't held back for TP that will never come.
+local STALL_TIME = 10
+local function watch_tp(s)
+    local id = s.target and s.target.id
+    if tp_seen.target ~= id then tp_seen = {tp = s.tp, at = s.now, target = id} end
+    if s.tp ~= tp_seen.tp or not s.on or not s.engaged or not s.in_range or s.blocked or s.busy then
+        tp_seen.tp, tp_seen.at = s.tp, s.now
+    end
+    if tp_seen.ceiling and s.tp > tp_seen.ceiling then tp_seen.ceiling = nil end
+    if not tp_seen.ceiling and s.tp >= 1000 and s.tp < 3000 and s.now - tp_seen.at > STALL_TIME then
+        tp_seen.ceiling = s.tp
+        if s.tp < profile.chain.start_tp then note('TP stays at ' .. s.tp .. ' here, so chains start without waiting for more') end
+    end
+    s.tp_ceiling = tp_seen.ceiling
+end
+
 local function stop_running()
     if running then
         windower.ffxi.run(false)
@@ -561,6 +578,7 @@ windower.register_event('prerender', function()
         return
     end
     check_attempt(s)
+    watch_tp(s)
     local action, text, ctx = brain.decide(s, profile)
     s.ctx = ctx
     if action then act(action, s) end
