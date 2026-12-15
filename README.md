@@ -161,7 +161,8 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 - **Weaponskills** tab: the General TP is for all of them. Give any weaponskill its own TP below that. In a chain, only the
   first step waits for its TP. Later steps go as soon as the window opens and you have 1000.
 - **Abilities** tab: every ability your main and support job can have, A to Z. Switch on the ones you want used.
-  Merit abilities are marked, and with the game connected it says which ones your character doesn't have.
+  Merit abilities are marked. With the game connected, the ones you can't use right now are in their own section below,
+  and move up by themselves once you can. Level, master level and merits all count.
   "Which one goes first" sets the order they are used in.
 
 ## Sharing profiles
