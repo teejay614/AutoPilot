@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- To move to .NET 10 later: install its SDK and change this to net10.0-windows -->
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>AutoPilotPanel</AssemblyName>
+    <RootNamespace>AutoPilotPanel</RootNamespace>
+  </PropertyGroup>
+</Project>
