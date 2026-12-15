@@ -1,6 +1,6 @@
 # AutoPilot
 
-Keeps buffs up, weaponskills and skillchains for you. The addon makes every decision in game.
+Keeps buffs up, weaponskills and skillchains for you. It can also call your trusts, use medicine and move you in fights. The addon makes every decision in game.
 The browser page shows what it is doing and edits your profile. Auto mode keeps running if you close the page.
 
 ## Start
@@ -36,6 +36,48 @@ If the game refuses the same link twice, AutoPilot stops trying it until you rel
 To zerg with one weaponskill, turn off "Auto skillchain" on the page and pick it, or type `//ap spam savage blade`.
 This is remembered for each weapon type, so Sword can repeat Savage Blade while Great Axe keeps its chain.
 
+## Trusts
+
+Pick up to five on the Trusts tab, or get them out yourself and type `//ap trust save`. With this on, Auto calls any that are
+missing, from the top of the list down, while you are out of combat and standing still. Any that fall are called again after the fight.
+
+Auto has to be on. The Trusts tab says what it is waiting for, if anything.
+It waits while you are fighting, while enemies are on you, while you are Invisible or silenced, and in a party where someone else is the leader.
+If the game refuses, for example in an area that doesn't allow trusts, it tries less and less often.
+
+## Medicine and food
+
+Each item on the Medicine tab has its own reasons to be used: status effects, HP, MP or TP below a number, or no food active.
+Adding one fills in its usual reason. Press Edit to change it. You can only pick what that item can fix, so Remedy offers
+five effects and Echo Drops is always for Silence.
+
+- Items are checked from the top down. Doom always comes first.
+- Only items in your inventory (or temporary items) are used, and you need to be standing still. If AutoPilot is running for you, it stops first.
+- If an item is used up but doesn't fix the problem, it waits longer before each new try. Doom, HP and MP are exceptions.
+- Nothing except a Doom cure is used while you are Invisible.
+
+## Priorities
+
+When several things could be done at once, the Priorities tab decides which goes first. It starts as medicine, trusts, abilities,
+then weaponskills. Curing Doom always comes before everything, and abilities still wait when they would make you miss a skillchain.
+
+"Hold back" stops some things until a problem is gone. It starts with one rule: no weaponskills while you have Doom.
+Add your own for any status effect, Weakness or low HP, and hold weaponskills, abilities, starting fights or moving.
+Medicine is never held back.
+
+## Moving and starting fights
+
+All of this is off until you turn it on, on the Combat tab or with the commands below.
+
+- **Attack**: `target` attacks whatever enemy you target within 20 yalms, but not one claimed by others.
+  `party` joins fights that are already on you or your party. Neither one picks a new enemy for you.
+  If you stop attacking, it won't attack that enemy again until you target something else.
+- **Run to the enemy**: stops at the distance you choose, and can back away when too close. It isn't aware of walls. If it gets stuck it stops
+  for 15 seconds. Distance is from the enemy's edge to yours. Weaponskills need about 3 yalms.
+- **Stand**: behind, in front, left or right of the enemy. If it keeps turning to face you, AutoPilot stops trying for 15 seconds.
+  Going around an enemy or backing away releases your target lock.
+- **Keep facing the enemy**: turns you back when you are standing still.
+
 ## Commands
 
 Names can be typed in lower case. Type `//ap help` in game for a short list.
@@ -65,11 +107,40 @@ Names can be typed in lower case. Type `//ap help` in game for a short list.
 | `//ap ws use raging rush off` | Never pick this one. `on` allows it again |
 | `//ap ja berserk off` | Turn an ability off or `on` |
 
-| Gear and movement | |
+| Trusts | |
+|---|---|
+| `//ap trust on` or `off` | Call missing trusts for you |
+| `//ap trust add joachim`, `trust remove joachim` | Change your list |
+| `//ap trust save` | Use the trusts you have out now as your list |
+| `//ap trust list`, `trust clear` | Show or empty the list |
+
+| Medicine and food | |
+|---|---|
+| `//ap med on` or `off` | Use them for you |
+| `//ap med add echo drops`, `med remove echo drops` | Change your list |
+| `//ap med remedy off` | Turn one item off or `on` |
+| `//ap med list` | Show the list |
+
+| Priorities | |
+|---|---|
+| `//ap order medicine abilities weaponskills trusts` | What goes first. Any you leave out go last |
+| `//ap hold doom weaponskills` | Hold weaponskills while you have Doom. The same again undoes it |
+| `//ap hold hp 30 abilities` | The same, while HP is below 30%. You can hold `weaponskills`, `abilities`, `fights` or `moving` |
+| `//ap hold list` | Show what is held back |
+
+| Moving and starting fights | |
+|---|---|
+| `//ap fight target`, `party`, `off` | When to attack, see above |
+| `//ap run on` or `off` | Run to your enemy. `//ap chase` does the same |
+| `//ap run 2.5` | Run to it, and stop at this many yalms |
+| `//ap back 1` | Back away when closer than this. `0` is never |
+| `//ap side behind`, `front`, `left`, `right`, `any` | Where to stand |
+| `//ap face on` or `off` | Keep facing the enemy |
+
+| Gear | |
 |---|---|
 | `//ap gear DT`, `//ap weapon Chango` | Change your GearSwap modes (needs the GearSwap link below) |
 | `//ap lowhp on` or `off` | Switch to safer gear when HP is low |
-| `//ap chase on` or `off` | Run to the target while engaged |
 
 | Profiles | |
 |---|---|
@@ -111,9 +182,10 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `profiles/default.lua`: used for jobs with no profile (weaponskills and chains only).
 - `profiles/JOB_SUB.json`: your edited profile, used instead of the `.lua` one.
 - `data/`: your remembered choices. Delete a character's file to go back to the profile.
-- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/view.lua` builds the overlay and messages,
+- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/support.lua` handles trusts, medicine and movement, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page.
-- `tools/make_site_data.py` rebuilds `docs/data.js` after a game update.
+- `tools/make_site_data.py` rebuilds `docs/data.js` and `lib/items.lua` after a game update.
+  `tools/items.py` lists the medicines it may use and what each one is for.
   `tools/ability_jobs.py` lists which job has each ability, so add new abilities there.
 - `app-source/`: an older, optional desktop app (status and toggles). Build it with `dotnet publish -c Release -o ../app` from that folder.
 

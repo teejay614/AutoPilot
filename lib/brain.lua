@@ -1,5 +1,6 @@
 -- Decides the next action. Plain Lua: takes a snapshot of the game, returns what to do and why.
 local chain = require('lib/chain')
+local support = require('lib/support')
 local brain = {}
 
 local JA_TIME = 1.2        -- seconds one job ability costs
@@ -107,36 +108,18 @@ function brain.plan(s, p)
 end
 
 -- Returns action {kind='ja'|'ws', name, enemy} or nil, then a sentence saying what is going on.
-function brain.decide(s, p)
-    local ctx = brain.plan(s, p)
-    local function out(action, note) return action, note, ctx end
-
-    if not s.on then return out(nil, 'Auto is off') end
-    if s.blocked then return out(nil, 'Waiting: ' .. s.blocked) end
-    if s.busy then return out(nil, s.busy) end
-
+-- Weaponskills, and the abilities that go right before one. Returns an action and why, or nil and what it is waiting for.
+local function weaponskill(s, p, ctx, time_left, opens_in)
     local nxt, live = ctx.path[1], ctx.live
-    local ws_ok = p.ws.on and s.engaged and nxt ~= nil
-    local opens_in = live and live.open_at - s.now or 0
-    local time_left = live and live.close_at - CLOSE_MARGIN - s.now or 0
-    local linking = ws_ok and live and s.tp >= 1000
+    if not p.ws.on then return nil, 'Fighting (weaponskills are off)' end
+    if ctx.held.weaponskills then return nil, 'Holding weaponskills: ' .. ctx.held.weaponskills end
+    if not nxt then return nil, 'Fighting (no weaponskill available)' end
 
-    -- 1. Job abilities, unless they would make us miss a link we can afford.
-    if not linking or opens_in > JA_TIME then
-        local a = pick_ability(s, p, ctx, 'any')
-        if a then return out({kind = 'ja', name = a.name, enemy = a.enemy}, 'Using ' .. a.name) end
-    end
-
-    if not s.engaged then return out(nil, 'Ready. Engage something') end
-    if not p.ws.on then return out(nil, 'Fighting (weaponskills are off)') end
-    if not nxt then return out(nil, 'Fighting (no weaponskill available)') end
-
-    -- 2. Is it time to weaponskill?
     local label
     if live then
         label = ('step %d: %s for %s'):format(ctx.custom and ctx.custom.pos or live.step + 1, nxt.name, chain.title(nxt.result, nxt.level))
-        if s.tp < 1000 then return out(nil, ('Need 1000 TP for %s (%.0fs left)'):format(label, math.max(0, time_left))) end
-        if opens_in > 0 then return out(nil, ('Window opens in %.1fs, %s'):format(opens_in, label)) end
+        if s.tp < 1000 then return nil, ('Need 1000 TP for %s (%.0fs left)'):format(label, math.max(0, time_left)) end
+        if opens_in > 0 then return nil, ('Window opens in %.1fs, %s'):format(opens_in, label) end
     else
         local need = p.ws.tp_by and p.ws.tp_by[nxt.name] or p.ws.tp -- its own TP, or the general one
         if ctx.long_chain then need = math.max(need, p.chain.start_tp) end
@@ -145,17 +128,78 @@ function brain.decide(s, p)
         if s.tp_ceiling then need = math.min(need, s.tp_ceiling) end
         label = ctx.steps and (#ctx.path .. '-step chain, opening with ' .. nxt.name) or nxt.name
         if ctx.custom then label = ('your chain, step %d: %s'):format(ctx.custom.pos, nxt.name) end
-        if s.tp < need then return out(nil, ('Building TP to %d for %s'):format(need, label)) end
-        if ctx.wait_for then return out(nil, 'Chain done, letting the window close') end
+        if s.tp < need then return nil, ('Building TP to %d for %s'):format(need, label) end
+        if ctx.wait_for then return nil, 'Chain done, letting the window close' end
     end
-    if not s.in_range then return out(nil, 'Too far away for ' .. nxt.name) end
+    if not s.in_range then return nil, 'Too far away for ' .. nxt.name end
 
-    -- 3. Abilities that go right before a weaponskill.
-    if not live or time_left > JA_TIME * 2 then
+    if not ctx.held.abilities and (not live or time_left > JA_TIME * 2) then
         local a = pick_ability(s, p, ctx, 'before_ws')
-        if a then return out({kind = 'ja', name = a.name, enemy = a.enemy}, ('Using %s before %s'):format(a.name, nxt.name)) end
+        if a then return {kind = 'ja', name = a.name, enemy = a.enemy}, ('Using %s before %s'):format(a.name, nxt.name) end
     end
-    return out({kind = 'ws', name = nxt.name, enemy = true}, 'Weaponskill, ' .. label)
+    return {kind = 'ws', name = nxt.name, enemy = true}, 'Weaponskill, ' .. label
+end
+
+function brain.decide(s, p)
+    local ctx = brain.plan(s, p)
+    ctx.held = support.holds(s, p)
+    local function out(action, note) return action, note, ctx end
+
+    if not s.on then return out(nil, 'Auto is off') end
+    if s.blocked and s.no_items then return out(nil, 'Waiting: ' .. s.blocked) end
+    if s.busy then return out(nil, s.busy) end
+
+    local live = ctx.live
+    local opens_in = live and live.open_at - s.now or 0
+    local time_left = live and live.close_at - CLOSE_MARGIN - s.now or 0
+    local linking = p.ws.on and not ctx.held.weaponskills and s.engaged and ctx.path[1] and live and s.tp >= 1000
+    local cure = support.medicine(s, p)
+    local waiting, calling
+
+    -- Each returns an action and why, or nil. They are asked in the order set on the Priorities tab.
+    local groups = {}
+    function groups.medicine()
+        if not cure then return end
+        -- Medicine needs you to stand still. ctx.hold pauses our own running, but never yours.
+        ctx.hold = true
+        if not s.moving then return cure, ('Using %s (%s)'):format(cure.name, cure.why) end
+    end
+    function groups.trusts()
+        local trust, why_not = support.trust(s, p)
+        waiting = waiting or why_not
+        if not trust then return end
+        calling = true
+        if s.moving then waiting = 'Stand still to call ' .. trust.name return end
+        return trust, 'Calling ' .. trust.name
+    end
+    function groups.abilities()
+        -- Not when it would make us miss a link we can afford.
+        if ctx.held.abilities or (linking and opens_in <= JA_TIME) then return end
+        local a = pick_ability(s, p, ctx, 'any')
+        if a then return {kind = 'ja', name = a.name, enemy = a.enemy}, 'Using ' .. a.name end
+    end
+    function groups.weaponskills()
+        if not s.engaged then return end
+        local action, text = weaponskill(s, p, ctx, time_left, opens_in)
+        if not action then waiting = text end
+        return action, text
+    end
+
+    -- Doom is always first. When abilities are blocked, medicine is all that still works.
+    if cure and (cure.why == 'Doom' or s.blocked) then
+        local action, text = groups.medicine()
+        if action then return out(action, text) end
+    end
+    if s.blocked then return out(nil, 'Waiting: ' .. s.blocked) end
+    for _, name in ipairs(p.priority.order) do
+        local action, text = groups[name]()
+        if action then return out(action, text) end
+    end
+    if not calling and not ctx.held.fights then
+        local fight = support.engage(s, p)
+        if fight then return out(fight, 'Attacking ' .. fight.name) end
+    end
+    return out(nil, waiting or 'Ready. Engage something')
 end
 
 return brain
