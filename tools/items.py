@@ -1,4 +1,4 @@
-"""Medicines AutoPilot may use, with what each one is usually for, and the status effects you can pick."""
+"""Medicines AutoPilot may use, what each one is usually for, and everything you can choose for it."""
 # what you see: buff ids in the game
 STATUS = {
     'Doom': [15], 'Curse': [9, 20], 'Silence': [6], 'Paralysis': [4, 566], 'Blindness': [5], 'Poison': [3, 540],
@@ -27,3 +27,15 @@ for kind, use in (('Potion', {'hpp': 50}), ('Hi-Potion', {'hpp': 50}), ('X-Potio
     for plus in ('', ' +1', ' +2', ' +3'):
         MEDICINES[kind + plus] = use
 MEDICINES.update({'Hyper Potion': {'hpp': 50}, 'Hyper Ether': {'mpp': 30}})
+
+# What the page offers for an item: the effects it can remove, or which of HP, MP and TP it restores.
+AILMENTS = REMEDY['cures']
+ERASABLE = ['Bind', 'Weight', 'Slow', 'Elegy', 'Addle'] + [n for n in STATUS if n.endswith('Down')] + ['Dia', 'Bio']
+OPTIONS = {}
+for name, use in MEDICINES.items():
+    if 'cures' in use:
+        OPTIONS[name] = {'cures': ERASABLE if name == 'Panacea' else AILMENTS + ['Curse', 'Plague'] if name.startswith('Catholicon') else use['cures']}
+    elif 'Elixir' in name:
+        OPTIONS[name] = {'below': ['hpp', 'mpp']}
+    else:
+        OPTIONS[name] = {'below': [k for k in ('hpp', 'mpp', 'tp') if k in use]}

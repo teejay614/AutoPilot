@@ -1,6 +1,7 @@
 -- Turns a shared profile file into a safe profile, and a profile back into a file.
 -- Anything the game doesn't know is dropped, so a stranger's file can only pick real abilities and weaponskills.
 local json = require('lib/json')
+local items = require('lib/items')
 local profile = {MAX_TRUSTS = 5}
 
 local TIMING = {before_ws = true}
@@ -44,13 +45,15 @@ function profile.extras(raw, names, dropped)
         if i > 40 then break end
         if type(r) == 'table' and type(r.item) == 'string' and names.items[r.item] then
             if not seen[r.item] then
-                local cures = {}
-                for _, c in each(r.cures) do
-                    if names.status[c] and #cures < 40 then cures[#cures + 1] = c end
+                -- Only what this item can do: Echo Drops for Silence, potions for HP, food for having no food.
+                local can, wanted, cures, below = items.options[r.item] or {}, {}, {}, {}
+                for _, c in each(r.cures) do if type(c) == 'string' then wanted[c] = true end end
+                for _, c in ipairs(can.cures or {}) do
+                    if wanted[c] or #can.cures == 1 then cures[#cures + 1] = c end
                 end
+                for _, k in ipairs(can.below or {}) do below[k] = optional(r[k], 1, k == 'tp' and 3000 or 99) end
                 medicine.rules[#medicine.rules + 1] = {item = r.item, on = r.on == true, cures = #cures > 0 and cures or nil,
-                    hpp = optional(r.hpp, 1, 99), mpp = optional(r.mpp, 1, 99), tp = optional(r.tp, 1, 3000),
-                    food = r.food == true or nil, fight = r.fight == true or nil}
+                    hpp = below.hpp, mpp = below.mpp, tp = below.tp, food = not items.options[r.item] or nil, fight = r.fight == true or nil}
             end
             seen[r.item] = true
         else
@@ -66,7 +69,7 @@ function profile.extras(raw, names, dropped)
     return {trusts = trusts, medicine = medicine, move = move}
 end
 
--- names: the abilities, weaponskills, skills, trusts, items and status effects a profile may mention, each {[name] = true}
+-- names: the abilities, weaponskills, skills, trusts and items a profile may mention, each {[name] = true}
 -- Returns a full profile and a list of names that were dropped, or nil and a message.
 function profile.clean(raw, names)
     if type(raw) ~= 'table' or raw.app ~= 'AutoPilot' then return nil, 'This is not an AutoPilot profile' end

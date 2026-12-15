@@ -47,7 +47,8 @@ If the game refuses, for example in an area that doesn't allow trusts, it tries 
 ## Medicine and food
 
 Each item on the Medicine tab has its own reasons to be used: status effects, HP, MP or TP below a number, or no food active.
-Adding one fills in its usual reason, such as Silence for Echo Drops.
+Adding one fills in its usual reason. Press Edit to change it. You can only pick what that item can fix, so Remedy offers
+five effects and Echo Drops is always for Silence.
 
 - Items are checked from the top down. Doom always comes first.
 - Only items in your inventory (or temporary items) are used, and you need to be standing still. If AutoPilot is running for you, it stops first.

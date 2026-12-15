@@ -2,7 +2,7 @@
 Run again after a game update adds new ones:  python tools/make_site_data.py"""
 import json, pathlib, re
 from ability_jobs import JOB_OF
-from items import MEDICINES, STATUS
+from items import MEDICINES, OPTIONS, STATUS
 root = pathlib.Path(__file__).resolve().parent.parent
 res = root.parent.parent / 'res'
 
@@ -39,7 +39,7 @@ foods = sorted(foods | {n for n in usable if n.removesuffix(' +1') in foods or n
 def js(name, value):
     return f'const {name} = ' + json.dumps(value, ensure_ascii=False) + ';\n'
 out = js('WEAPONSKILLS', ws) + js('ABILITIES', ja) + js('ABILITY_JOB', {n: JOB_OF[n] for n in ja if n in JOB_OF}) \
-    + js('TRUSTS', trusts) + js('MEDICINES', MEDICINES) + js('STATUSES', list(STATUS)) + js('FOODS', foods)
+    + js('TRUSTS', trusts) + js('MEDICINES', MEDICINES) + js('OPTIONS', OPTIONS) + js('FOODS', foods)
 (root / 'docs' / 'data.js').write_text(out, encoding='utf8', newline='\n')
 
 def lua(v):
@@ -50,5 +50,6 @@ def lua(v):
     return str(v)
 (root / 'lib' / 'items.lua').write_text('-- Made by tools/make_site_data.py from tools/items.py and the game\'s item list.\nreturn {\n    status = '
     + lua(STATUS) + ',\n    medicines = {\n' + ''.join(f'        [{lua(k)}] = {lua(v)},\n' for k, v in MEDICINES.items())
+    + '    },\n    options = {\n' + ''.join(f'        [{lua(k)}] = {lua(v)},\n' for k, v in OPTIONS.items())
     + '    },\n    foods = ' + lua(foods) + ',\n}\n', encoding='utf8', newline='\n')
 print({k: len(v) for k, v in ws.items()}, len(ja), 'abilities', len(trusts), 'trusts', len(foods), 'foods', len(out), 'bytes')

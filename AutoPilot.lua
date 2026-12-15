@@ -93,7 +93,7 @@ for i, name in ipairs(SC) do SC_MESSAGE[287 + i] = name; SC_MESSAGE[384 + i] = n
 local WS_LANDED = set({185, 187, 802})
 
 local ja_by_name = {}
-local known = {abilities = {}, weaponskills = {}, skills = {}, trusts = {}, items = {}, status = {}} -- what a profile file may mention
+local known = {abilities = {}, weaponskills = {}, skills = {}, trusts = {}, items = {}} -- what a profile file may mention
 for _, ja in pairs(res.job_abilities) do
     if type(ja) == 'table' and ja.en and not ja_by_name[ja.en] then
         ja_by_name[ja.en] = ja
@@ -113,7 +113,6 @@ for _, sp in pairs(res.spells) do
         trust_by_name[sp.en], known.trusts[sp.en] = sp, true
     end
 end
-for effect in pairs(items.status) do known.status[effect] = true end
 for name in pairs(items.medicines) do known.items[name] = true end
 for _, name in ipairs(items.foods) do known.items[name] = true end
 -- Party names are compared without spaces or capitals.
