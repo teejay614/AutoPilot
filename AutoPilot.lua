@@ -20,7 +20,7 @@ local web = require('lib/web')
 local settings = config.load({
     port = 2626,      -- status messages for the old desktop app
     web_port = 2630,  -- the browser page; each extra game window uses the next number
-    overlay = 'full', -- full, small or off
+    overlay = 'full', -- full, small, timers or off
     stop_silmaril = true, -- tell Silmaril to stop acting when AutoPilot starts
     box = {pos = {x = 20, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
 })
@@ -741,7 +741,7 @@ local function draw()
         box:hide()
         return
     end
-    box:text(view.overlay(data, settings.overlay == 'full'))
+    box:text(view.overlay(data, settings.overlay))
     box:show()
 end
 
@@ -851,7 +851,7 @@ local HELP = {
     'hold <effect> <what>        hold back weaponskills, abilities, fights or moving (again to undo)',
     'hold hp 30 <what>           the same, while your HP is below 30%',
     'zone [on|off]               turn Auto off when you zone',
-    'overlay full|small|off      in-game display',
+    'overlay full|small|off      in-game display (overlay timers adds your job abilities)',
     'reload                      read the profile file again',
 }
 
@@ -1120,7 +1120,7 @@ function handle(args)
     elseif cmd == 'lowhp' then
         profile.low_hp.on = on_off(a2, profile.low_hp.on)
         say('Safer gear when hurt ' .. (profile.low_hp.on and 'ON' or 'OFF'))
-    elseif cmd == 'overlay' and (a2 == 'full' or a2 == 'small' or a2 == 'off') then
+    elseif cmd == 'overlay' and (a2 == 'full' or a2 == 'small' or a2 == 'timers' or a2 == 'off') then
         settings.overlay = a2
         config.save(settings)
         draw()

@@ -88,7 +88,8 @@ or `//ap help trust` for just the lines about trusts.
 | `//ap on`, `off`, `toggle` | Start or stop Auto |
 | `//ap zone on` or `off` | Whether Auto turns off when you zone |
 | `//ap ui` | Open the editor in your browser |
-| `//ap overlay full`, `small`, `off` | In-game display |
+| `//ap overlay full`, `small`, `off` | In-game display: what it is doing and the chain in progress, just what it is doing, or nothing |
+| `//ap overlay timers` | Same as full, plus your job abilities and their timers |
 
 | Skillchains | |
 |---|---|
