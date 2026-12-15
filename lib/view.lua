@@ -1,6 +1,7 @@
 -- Turns the current state into text: the in-game overlay and the messages for the desktop app.
 local chain = require('lib/chain')
 local view = {}
+local unpack = unpack or table.unpack
 
 local COLOR = {good = '120,230,140', bad = '240,110,110', dim = '150,150,150', head = '255,200,90', info = '130,200,255'}
 local function paint(c, text) return '\\cs(' .. COLOR[c] .. ')' .. text .. '\\cr' end
@@ -84,6 +85,7 @@ function view.message(d)
     for _, a in ipairs(d.abilities) do
         if a.known then L[#L + 1] = row('ja', a.name, a.on and 1 or 0, a.state) end
     end
+    L[#L + 1] = row('have', unpack(d.have)) -- every ability this character can use right now, merits included
     for _, w in ipairs(d.weaponskills) do L[#L + 1] = row('skill', w.name, w.on and 1 or 0, w.props) end
     L[#L + 1] = row('modes', 'offense', d.offense_modes)
     L[#L + 1] = row('modes', 'weapon', d.weapon_modes)
