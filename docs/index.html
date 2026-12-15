@@ -6,198 +6,282 @@
 <title>AutoPilot profile editor</title>
 <style>
 :root {
-  --back: #f3f2ee; --panel: #fff; --field: #fff; --line: #cfccc2; --text: #23221f; --dim: #68655c;
-  --accent: #8a5a00; --accent-text: #fff; --good: #1f7040; --bad: #a8322a; color-scheme: light;
+  --back: #f2f4f8; --panel: #fff; --raised: #f5f7fa; --field: #fff; --line: #d9dfe8; --edge: #8492a5; --text: #18212d; --dim: #566375;
+  --accent: #8a5a00; --accent-soft: #fbf1dc; --accent-text: #fff; --good: #17704a; --good-soft: #e0f3e9; --bad: #b3322b; --bad-soft: #fbe9e7;
+  --shadow: 0 1px 2px #18212d14, 0 4px 14px #18212d0d; color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --back: #1a1b1f; --panel: #24262c; --field: #2f323a; --line: #474b56; --text: #ecebe6; --dim: #a9a79f;
-    --accent: #e0a63a; --accent-text: #1a1b1f; --good: #7fd89a; --bad: #f0958c; color-scheme: dark;
+    --back: #0e131b; --panel: #171e29; --raised: #1e2734; --field: #111822; --line: #2a3545; --edge: #66768c; --text: #e9eef5; --dim: #9aa8ba;
+    --accent: #eab54a; --accent-soft: #332a17; --accent-text: #1b1405; --good: #5fd39b; --good-soft: #15332a; --bad: #ff9b90; --bad-soft: #3a2022;
+    --shadow: 0 1px 2px #0006; color-scheme: dark;
   }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--back); color: var(--text); font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
-main, header > div { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
-header { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line); }
-header > div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 10px; padding-bottom: 10px; }
-h1 { font-size: 18px; margin: 0 auto 0 0; }
-h2 { font-size: 18px; margin: 0 0 4px; }
-section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px; margin: 16px 0; }
-p { margin: 0 0 12px; }
-.dim { color: var(--dim); }
-button, select, input[type=number], input[type=text] { font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 5px; padding: 5px 10px; min-height: 34px; }
-select { max-width: 100%; }
-button { cursor: pointer; }
-button:hover:not(:disabled) { border-color: var(--text); }
-button:disabled { opacity: .4; cursor: default; }
-button.main, button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
-button.small { padding: 2px 9px; min-height: 28px; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-input[type=number] { width: 84px; }
-input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--accent); margin: 0; }
 [hidden] { display: none !important; }
-label { display: inline-flex; align-items: center; gap: 7px; }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+body { margin: 0; background: var(--back); color: var(--text); font: 15px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 17px; font-weight: 650; }
+h2 { font-size: 18px; font-weight: 650; }
+h3 { font-size: 14px; font-weight: 650; }
 ol, ul { list-style: none; margin: 0; padding: 0; }
-#status { min-height: 1.5em; margin: 12px 0 0; }
-#status.bad { color: var(--bad); } #status.good { color: var(--good); }
+.dim { color: var(--dim); }
+.note { color: var(--dim); font-size: 14px; max-width: 68ch; }
 
-#steps li { display: grid; grid-template-columns: 26px minmax(150px, 260px) 1fr auto; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); }
-#steps .makes { font-weight: 600; }
-#steps .none { color: var(--bad); font-weight: 400; }
-.tools { display: flex; gap: 4px; }
-#next { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
-#next button { text-align: left; }
-#next small { color: var(--dim); }
-
-.abilities li { border-bottom: 1px solid var(--line); padding: 7px 0; }
-.abilities .line { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 10px; }
-.abilities .when { grid-row: 2; margin-left: 24px; }
-.abilities .line .tools { grid-row: 1 / 3; grid-column: 2; }
-.abilities details { margin: 8px 0 4px 24px; }
-.abilities .off { color: var(--dim); }
-.fields { display: flex; flex-wrap: wrap; gap: 10px 20px; margin: 10px 0 4px 24px; }
-.columns { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-.columns:not(.abilities) li, #ability-order li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
-.columns:not(.abilities) li > :nth-child(2), #ability-order li > :nth-child(2) { margin-right: auto; }
-#ability-order { max-width: 420px; }
-summary { cursor: pointer; }
-h3 { font-size: 15px; margin: 0 0 4px; }
-h4 { font-size: 15px; font-weight: 400; margin: 0 0 4px; }
-#tp-by { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 24px; margin-bottom: 20px; }
-#tp-by label { display: flex; justify-content: space-between; }
-
-#live { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-#live[hidden] { display: none; }
-#doing { font-size: 17px; min-height: 3em; margin: 10px 0 4px; }
-#game-steps li, #log li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; color: var(--dim); }
-#game-steps .done { color: var(--good); } #game-steps .next { color: var(--text); font-weight: 600; }
-#log { max-height: 170px; overflow: auto; } #log li { justify-content: start; color: var(--text); }
-@media (max-width: 720px) {
-  #live, .columns { grid-template-columns: 1fr; }
-  #steps li { grid-template-columns: 22px 1fr auto; } #steps .makes { grid-column: 2; grid-row: 2; }
+/* controls */
+button, select, input[type=number], input[type=text] {
+  font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; min-height: 38px;
 }
+select, input[type=number], input[type=text] { border-color: var(--edge); }
+select { max-width: 100%; }
+input[type=number] { width: 88px; font-variant-numeric: tabular-nums; }
+button { cursor: pointer; background: var(--raised); font-weight: 550; transition: background .12s, border-color .12s; }
+button:hover:not(:disabled), select:hover { border-color: var(--accent); }
+button:disabled { opacity: .35; cursor: default; }
+button.main { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+button.small { padding: 2px 10px; min-height: 32px; min-width: 32px; font-size: 14px; background: none; border-color: transparent; color: var(--dim); }
+button.small:hover:not(:disabled) { background: var(--raised); color: var(--text); border-color: var(--line); }
+select.add { border-style: dashed; background: none; color: var(--dim); margin-top: 12px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+label { display: inline-flex; align-items: center; gap: 10px; }
+input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; flex: none; }
+input.switch { appearance: none; width: 38px; height: 22px; border-radius: 11px; background: var(--edge); position: relative; cursor: pointer; transition: background .15s; }
+input.switch::before { content: ""; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; border-radius: 50%; background: var(--panel); transition: transform .15s; }
+input.switch:checked { background: var(--accent); }
+input.switch:checked::before { transform: translateX(16px); }
+.field { display: grid; gap: 4px; justify-items: start; font-size: 13px; color: var(--dim); }
+.field select, .field input { font-size: 15px; color: var(--text); }
+.row { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; }
+
+/* page frame */
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+header { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line); }
+header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-height: 60px; padding-top: 10px; padding-bottom: 10px; }
+#who { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 13px; }
+#status { flex: 1 1 200px; font-size: 14px; color: var(--dim); min-height: 1.5em; }
+#status.bad { color: var(--bad); } #status.good { color: var(--good); }
+#sync-label { font-size: 14px; margin: 0 4px; }
+#layout { display: grid; gap: 20px; padding-top: 20px; padding-bottom: 48px; align-items: start; }
+#layout.live { grid-template-columns: 300px minmax(0, 1fr); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; box-shadow: var(--shadow); }
+.card + .card { margin-top: 16px; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin-bottom: 14px; }
+.head .note { flex-basis: 100%; max-width: none; margin-top: -4px; }
+.context { margin-bottom: 14px; }
+
+/* tabs */
+[role=tablist] { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 16px; overflow-x: auto; scrollbar-width: none; }
+[role=tab] { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--dim); padding: 8px 14px; min-height: 44px; white-space: nowrap; }
+[role=tab]:hover { color: var(--text); }
+[role=tab][aria-selected=true] { color: var(--text); border-bottom-color: var(--accent); }
+[role=tab]:focus-visible { outline-offset: -3px; }
+
+/* your game */
+#live { display: grid; gap: 18px; position: sticky; top: 80px; }
+#auto { width: 100%; min-height: 46px; font-size: 16px; font-weight: 650; }
+#auto.on { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+#doing { min-height: 3em; font-weight: 550; }
+.stat { display: grid; grid-template-columns: 28px 1fr 48px; align-items: center; gap: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.stat b { text-align: right; }
+.meter { height: 8px; border-radius: 4px; background: var(--raised); overflow: hidden; border: 1px solid var(--line); }
+.meter i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.meter.hp i { background: var(--good); }
+#live h3 { margin-bottom: 6px; }
+#game-steps li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 8px; border-radius: 6px; font-size: 14px; color: var(--dim); }
+#game-steps .done { color: var(--good); }
+#game-steps .next { background: var(--accent-soft); color: var(--text); font-weight: 600; }
+#log { max-height: 230px; overflow: auto; font-size: 13px; }
+#log li { display: flex; gap: 10px; padding: 3px 0; }
+#log .dim { font-variant-numeric: tabular-nums; }
+
+/* skillchain results, colored by their element */
+.sc { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; }
+.sc::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--sc, var(--edge)); flex: none; }
+[data-sc=Light], [data-sc=Radiance] { --sc: #f3cf57; } [data-sc=Darkness], [data-sc=Umbra] { --sc: #8d63d9; }
+[data-sc=Fusion] { --sc: #f07b3a; } [data-sc=Fragmentation] { --sc: #d668d8; } [data-sc=Distortion] { --sc: #3f9ce8; } [data-sc=Gravitation] { --sc: #a3763f; }
+[data-sc=Liquefaction] { --sc: #e5484d; } [data-sc=Induration] { --sc: #7cc8ec; } [data-sc=Reverberation] { --sc: #3a78d8; } [data-sc=Detonation] { --sc: #4fb56a; }
+[data-sc=Scission] { --sc: #b58a3c; } [data-sc=Impaction] { --sc: #a98cf0; } [data-sc=Transfixion] { --sc: #d9d3b8; } [data-sc=Compression] { --sc: #6b6f86; }
+
+#steps { margin-top: 16px; }
+#steps li { display: grid; grid-template-columns: 30px minmax(150px, 240px) 1fr auto; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.num { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--raised); border: 1px solid var(--line); font-size: 13px; font-weight: 650; }
+#steps .open { color: var(--dim); } #steps .none { color: var(--bad); }
+.tools { display: flex; gap: 2px; }
+#next-title { margin: 20px 0 8px; }
+#next { display: flex; flex-wrap: wrap; gap: 8px; }
+#next button { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; text-align: left; }
+#next small { font-size: 13px; color: var(--dim); font-weight: 500; }
+#unused { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; margin-top: 14px; }
+
+/* lists */
+.columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; }
+.abilities li { border-top: 1px solid var(--line); padding: 10px 0; }
+.abilities h3 { margin-bottom: 8px; }
+.abilities .line { display: flex; align-items: center; gap: 12px; }
+.abilities .line > label { flex: 1; align-items: flex-start; cursor: pointer; }
+.abilities .name { display: block; font-weight: 550; line-height: 22px; }
+.abilities .when { display: block; font-size: 13px; color: var(--dim); }
+.abilities .off .name { color: var(--dim); }
+.fields { display: grid; gap: 10px; margin: 12px 0 4px; padding: 14px; background: var(--raised); border-radius: 8px; }
+.list li { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+.list li > :nth-child(2) { margin-right: auto; }
+#avoid li > :first-child { margin-right: auto; }
+#ability-order { max-width: 460px; margin-top: 8px; }
+#tp-by { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 32px; }
+#tp-by label { display: flex; justify-content: space-between; }
+.options li { padding: 12px 0; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.options li:first-child { border-top: 0; padding-top: 0; }
+.options li:last-child { padding-bottom: 0; }
+
+@media (max-width: 900px) {
+  #layout.live { grid-template-columns: minmax(0, 1fr); }
+  #live { position: static; }
+  #log { max-height: 120px; }
+}
+@media (max-width: 640px) {
+  .wrap { padding-left: 14px; padding-right: 14px; } .card { padding: 16px; }
+  header { position: static; }
+  #status { flex-basis: 100%; order: 9; }
+  .columns { grid-template-columns: 1fr; }
+  [role=tab] { padding: 8px 10px; }
+  #steps li { grid-template-columns: 30px 1fr auto; gap: 6px 10px; } #steps li > :nth-child(3) { grid-column: 2; grid-row: 2; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
-<header><div>
-  <h1>AutoPilot <span class="dim" id="who"></span></h1>
+<header><div class="wrap">
+  <h1>AutoPilot <span id="who"></span></h1>
+  <p id="status" role="status"></p>
+  <label id="sync-label" hidden><input type="checkbox" class="switch" id="sync"> Auto sync</label>
   <input type="file" id="file" accept=".json" hidden>
   <button id="open">Open file</button>
   <button id="download">Download</button>
   <button id="share">Copy share link</button>
-  <label id="sync-label" hidden><input type="checkbox" id="sync"> Auto sync</label>
   <button id="save" class="main" hidden>Save profile</button>
 </div></header>
-<main>
-  <p id="status" role="status"></p>
 
-  <section id="live" hidden>
+<div id="layout" class="wrap">
+  <aside id="live" class="card" aria-label="Your game" hidden>
+    <button id="auto">Auto</button>
     <div>
-      <button id="auto" class="main">Auto</button>
       <p id="doing"></p>
-      <p class="dim" id="numbers"></p>
+      <p class="note" id="target"></p>
     </div>
-    <div>
-      <h3>Skillchain now</h3>
-      <ol id="game-steps"></ol>
-      <h3 style="margin-top:12px">What it did</h3>
-      <ul id="log"></ul>
+    <div id="stats">
+      <div class="stat"><span>TP</span><div class="meter"><i id="tp-fill"></i></div><b id="tp"></b></div>
+      <div class="stat"><span>HP</span><div class="meter hp"><i id="hp-fill"></i></div><b id="hp"></b></div>
     </div>
-  </section>
+    <div><h3>Skillchain now</h3><ol id="game-steps"></ol></div>
+    <div><h3>What it did</h3><ul id="log"></ul></div>
+  </aside>
 
-  <section>
-    <h2>Job</h2>
-    <div class="row">
-      <label>Main <select id="job"></select></label>
-      <label>Sub <select id="sub"></select></label>
-      <button id="example">Load the WAR/SAM example</button>
-      <button id="blank">Start empty</button>
+  <main>
+    <div class="row context">
+      <label class="field">Main job <select id="job"></select></label>
+      <label class="field">Support job <select id="sub"></select></label>
+      <label class="field">Weapon <select id="weapon"></select></label>
     </div>
-    <p class="dim" id="howto" style="margin:0"></p>
-  </section>
+    <div role="tablist" aria-label="Profile">
+      <button role="tab" id="tab-chain" aria-controls="panel-chain">Skillchain</button>
+      <button role="tab" id="tab-abilities" aria-controls="panel-abilities">Abilities</button>
+      <button role="tab" id="tab-ws" aria-controls="panel-ws">Weaponskills</button>
+      <button role="tab" id="tab-settings" aria-controls="panel-settings">Settings</button>
+    </div>
 
-  <section>
-    <h2>Your skillchain</h2>
-    <p class="dim">Put weaponskills in the order you want them used. Each weapon type has its own chain.</p>
-    <div class="row">
-      <label>Weapon <select id="weapon"></select></label>
-      <label><input type="checkbox" id="chain-on"> <span id="chain-on-text"></span></label>
+    <div role="tabpanel" id="panel-chain" aria-labelledby="tab-chain">
+      <section class="card">
+        <div class="head">
+          <h2 id="chain-title"></h2>
+          <label><input type="checkbox" class="switch" id="chain-on"> Auto skillchain</label>
+        </div>
+        <div id="spam-editor">
+          <label class="field">Use only <select id="spam"></select></label>
+          <p class="note" id="spam-note" style="margin-top:12px"></p>
+        </div>
+        <div id="chain-editor">
+          <div class="row" style="align-items:end">
+            <label class="field">How it chains <select id="mode">
+              <option value="custom">My chain, in this order</option>
+              <option value="auto">Close any chain it sees</option>
+              <option value="2">Plan 2 steps for me</option><option value="3">Plan 3 steps for me</option>
+              <option value="4">Plan 4 steps for me</option><option value="5">Plan 5 steps for me</option>
+              <option value="6">Plan 6 steps for me</option><option value="off">Never, on any weapon</option>
+            </select></label>
+            <label id="aeonic-label" style="min-height:38px"><input type="checkbox" class="switch" id="aeonic"> <span id="aeonic-text"></span></label>
+          </div>
+          <p class="note" id="aeonic-note" style="margin-top:12px"></p>
+          <p id="unused" hidden>This order isn't being used. <button id="use">Use my chain</button></p>
+          <ol id="steps"></ol>
+          <h3 id="next-title"></h3>
+          <div id="next"></div>
+          <select id="any" class="add" aria-label="Add any weaponskill"></select>
+        </div>
+      </section>
     </div>
-    <div id="spam-editor">
-      <div class="row"><label>Use only <select id="spam"></select></label></div>
-      <p class="dim" id="spam-note" style="margin:0"></p>
-    </div>
-    <div id="chain-editor">
-    <div class="row">
-      <label>Chain mode <select id="mode">
-        <option value="custom">My chain, in this order</option>
-        <option value="auto">Auto: close any chain</option>
-        <option value="2">Let it plan 2 steps</option><option value="3">Let it plan 3 steps</option>
-        <option value="4">Let it plan 4 steps</option><option value="5">Let it plan 5 steps</option>
-        <option value="6">Let it plan 6 steps</option><option value="off">Off: weaponskills only</option>
-      </select></label>
-      <label id="aeonic-label"><input type="checkbox" id="aeonic"> <span id="aeonic-text"></span></label>
-    </div>
-    <p class="dim" id="aeonic-note"></p>
-    <p id="unused" hidden>This order isn't being used. <button class="small" id="use">Use my chain</button></p>
-    <ol id="steps"></ol>
-    <h3 style="margin-top:14px" id="next-title"></h3>
-    <div id="next"></div>
-    <div class="row" style="margin:12px 0 0"><label>Or add any <select id="any"></select></label></div>
-    </div>
-  </section>
 
-  <section>
-    <h2>Abilities</h2>
-    <div class="columns abilities">
-      <div><h3 id="main-title"></h3><ul id="main-abilities"></ul><select id="main-add" style="margin-top:10px"></select></div>
-      <div><h3 id="sub-title"></h3><ul id="sub-abilities"></ul><select id="sub-add" style="margin-top:10px"></select></div>
+    <div role="tabpanel" id="panel-abilities" aria-labelledby="tab-abilities" hidden>
+      <section class="card">
+        <div class="columns abilities">
+          <div><h3 id="main-title"></h3><ul id="main-abilities"></ul><select id="main-add" class="add"></select></div>
+          <div><h3 id="sub-title"></h3><ul id="sub-abilities"></ul><select id="sub-add" class="add"></select></div>
+        </div>
+        <div class="abilities" id="other" style="margin-top:24px">
+          <h3>Other jobs</h3><p class="note" style="margin-bottom:8px">Neither of your jobs has these, so they won't be used.</p><ul id="other-abilities"></ul>
+        </div>
+      </section>
+      <section class="card">
+        <div class="head" style="margin-bottom:0"><h2>Which one goes first</h2><p class="note" style="margin-top:0">When several are ready, the one nearest the top gets used first.</p></div>
+        <ol id="ability-order" class="list"></ol>
+      </section>
     </div>
-    <div class="abilities" id="other" style="margin-top:14px">
-      <h3>Other jobs</h3><p class="dim">Neither of your jobs has these, so they won't be used.</p><ul id="other-abilities"></ul>
-    </div>
-    <details style="margin-top:16px">
-      <summary>Change which one goes first</summary>
-      <p class="dim" style="margin-top:8px">When several are ready, the one nearest the top gets used first.</p>
-      <ol id="ability-order"></ol>
-    </details>
-  </section>
 
-  <section>
-    <h2>Weaponskills</h2>
-    <h3>General</h3>
-    <p class="dim">For every weaponskill, unless you give one its own TP below.</p>
-    <div class="row">
-      <label><input type="checkbox" id="ws-on"> Use weaponskills</label>
-      <label>at <input type="number" id="ws-tp" min="1000" max="3000" step="50"> TP</label>
-      <label>Open chains of 3 or more at <input type="number" id="start-tp" min="1000" max="3000" step="50"> TP</label>
+    <div role="tabpanel" id="panel-ws" aria-labelledby="tab-ws" hidden>
+      <section class="card">
+        <div class="head">
+          <h2>General</h2>
+          <label><input type="checkbox" class="switch" id="ws-on"> Use weaponskills</label>
+          <p class="note">For every weaponskill, unless you give one its own TP below.</p>
+        </div>
+        <div class="row">
+          <label class="field">Use at this TP <input type="number" id="ws-tp" min="1000" max="3000" step="50"></label>
+          <label class="field">Open chains of 3 or more at <input type="number" id="start-tp" min="1000" max="3000" step="50"></label>
+        </div>
+      </section>
+      <section class="card">
+        <div class="head"><h2 id="tp-title"></h2><p class="note">Leave one blank to use the general TP. In a chain, only the first step waits for its TP. Later steps go as soon as the window opens and you have 1000.</p></div>
+        <ul id="tp-by"></ul>
+      </section>
+      <section class="card">
+        <div class="head"><h2 id="pick-title"></h2><p class="note">Used when it chooses weaponskills itself.</p></div>
+        <div class="columns">
+          <div><h3>Favourites, best first</h3><ol id="prefer" class="list"></ol><select id="prefer-add" class="add" aria-label="Add a favourite"></select></div>
+          <div><h3>Never pick</h3><ul id="avoid" class="list"></ul><select id="avoid-add" class="add" aria-label="Add one to never pick"></select></div>
+        </div>
+      </section>
     </div>
-    <h3 id="tp-title"></h3>
-    <p class="dim">Leave one blank to use the general TP. Chains of 3 or more also wait for the chain TP above. Once a chain is going, the next step goes as soon as its window opens and you have 1000 TP.</p>
-    <ul id="tp-by"></ul>
-    <h3 id="pick-title"></h3>
-    <p class="dim">Used when it chooses weaponskills itself.</p>
-    <div class="columns">
-      <div><h4>Favourites, best first</h4><ol id="prefer"></ol>
-        <select id="prefer-add" aria-label="Add a favourite" style="margin-top:8px"></select></div>
-      <div><h4>Never pick</h4><ul id="avoid"></ul>
-        <select id="avoid-add" aria-label="Add one to never pick" style="margin-top:8px"></select></div>
-    </div>
-  </section>
 
-  <section>
-    <h2>Extras</h2>
-    <div class="row">
-      <label><input type="checkbox" id="low-on"> When HP drops below</label>
-      <label><input type="number" id="low-hpp" min="1" max="99" aria-label="Low HP percent">%, use gear mode</label>
-      <input type="text" id="low-mode" size="8" aria-label="GearSwap mode">
-      <label>until <input type="number" id="low-restore" min="2" max="100">%</label>
+    <div role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" hidden>
+      <section class="card">
+        <div class="head"><h2>Safety and movement</h2></div>
+        <ul class="options">
+          <li><label><input type="checkbox" class="switch" id="zone-off"> Turn Auto off when I zone</label></li>
+          <li><label><input type="checkbox" class="switch" id="chase"> Run to the target while engaged</label></li>
+          <li><label><input type="checkbox" class="switch" id="low-on"> Change gear when HP is low</label>
+            <div class="row" style="flex-basis:100%;margin-left:48px">
+              <label class="field">Below HP % <input type="number" id="low-hpp" min="1" max="99"></label>
+              <label class="field">Gear mode <input type="text" id="low-mode" size="8"></label>
+              <label class="field">Until HP % <input type="number" id="low-restore" min="2" max="100"></label>
+            </div></li>
+        </ul>
+      </section>
+      <section class="card">
+        <div class="head"><h2>Profile</h2><p class="note" id="howto"></p></div>
+        <div class="row"><button id="example">Load the WAR/SAM example</button><button id="blank">Start empty</button></div>
+      </section>
     </div>
-    <div class="row"><label><input type="checkbox" id="chase"> Run to the target while engaged</label></div>
-    <label><input type="checkbox" id="zone-off"> Turn Auto off when I zone</label>
-  </section>
-</main>
+  </main>
+</div>
 
 <script src="data.js"></script>
 <script src="examples.js"></script>
@@ -260,6 +344,7 @@ function walk(names) {
   });
   return {steps, active, step};
 }
+const chip = (name, text = name) => { const e = el('span', {className: 'sc', textContent: text}); e.dataset.sc = name; return e; };
 const result = made => (made[1] === 4 && LINKS[made[0]] ? 'Double ' : '') + made[0];
 
 const allWs = Object.assign({}, ...Object.values(WEAPONSKILLS));
@@ -349,6 +434,7 @@ function fill(select, first, names) {
 }
 
 function draw() {
+  const held = document.activeElement?.matches('button, select, input[type=checkbox]') && document.activeElement.getAttribute('aria-label');
   $('job').value = profile.job; $('sub').value = profile.sub; $('weapon').value = weapon; $('mode').value = profile.chain.mode;
   $('who').textContent = `${profile.job}/${profile.sub}`;
   const file = `${profile.job}_${profile.sub}.json`;
@@ -357,6 +443,7 @@ function draw() {
   drawChain(); drawAbilities(); drawWs();
   $('low-on').checked = profile.low_hp.on; $('low-hpp').value = profile.low_hp.hpp; $('low-restore').value = profile.low_hp.restore;
   $('low-mode').value = profile.low_hp.mode; $('chase').checked = profile.chase; $('zone-off').checked = profile.zone_off;
+  if (held && !document.activeElement?.getAttribute('aria-label')) document.querySelector(`[aria-label="${CSS.escape(held)}"]`)?.focus(); // keep your place after a list is redrawn
 }
 
 function drawChain() {
@@ -366,13 +453,13 @@ function drawChain() {
       ...names.map(n => el('option', {value: n, textContent: n})));
     pick.value = order[i];
     pick.setAttribute('aria-label', `Step ${i + 1}`);
-    return el('li', {}, el('span', {className: 'dim', textContent: i + 1}), pick,
-      el('span', {className: 'makes' + (made || i === 0 ? '' : ' none'), textContent: made ? result(made) : i === 0 ? 'Opens the chain' : "Doesn't link, starts a new chain"}),
+    return el('li', {}, el('span', {className: 'num', textContent: i + 1}), pick,
+      made ? chip(made[0], result(made)) : el('span', {className: i === 0 ? 'open' : 'none', textContent: i === 0 ? 'Opens the chain' : "Doesn't link, starts a new chain"}),
       tools(order, i, order[i]));
   }));
   const spam = profile.chain.off[weapon] === true, favourite = profile.ws.prefer[weapon]?.[0], top = profile.chain.spam[weapon] || favourite;
   $('chain-on').checked = !spam;
-  $('chain-on-text').textContent = `Skillchain with ${weapon}`;
+  $('chain-title').textContent = `${weapon} skillchain`;
   $('chain-editor').hidden = spam;
   $('spam-editor').hidden = !spam;
   // In game, only list weaponskills this character has.
@@ -380,8 +467,8 @@ function drawChain() {
   fill($('spam'), 'Choose a weaponskill', [...owned].sort((a, b) => a.localeCompare(b)));
   if (top) $('spam').options[0].remove();
   $('spam').value = top || '';
-  $('spam-note').textContent = top ? `Skillchains are off for ${weapon}. It repeats ${top} every time you reach ${profile.ws.tp_by[top] || profile.ws.tp} TP.`
-    : `Skillchains are off for ${weapon}. Pick the weaponskill to repeat.`;
+  $('spam-note').textContent = top ? `Auto skillchain is off for ${weapon}. It repeats ${top} every time you reach ${profile.ws.tp_by[top] || profile.ws.tp} TP.`
+    : `Auto skillchain is off for ${weapon}. Pick the weaponskill to repeat.`;
   const aeonic = AEONIC[weapon];
   $('aeonic-label').hidden = !aeonic;
   $('aeonic-note').hidden = !usingAeonic();
@@ -400,9 +487,9 @@ function drawChain() {
     : choices.length ? 'What links next, strongest first' : active ? 'Nothing you can use on this weapon links from here. The order starts again from step 1.' : 'The chain ends here. The order starts again from step 1.';
   const shown = full ? [] : order.length ? choices : usable.map(n => ({n}));
   if (game.have && order.some(n => weapon === game.skill && !game.have.includes(n))) $('next-title').textContent = "This character can't use every step, so the game will use Auto instead.";
-  $('next').replaceChildren(...shown.map(({n, made}) => el('button', {onclick: () => add(n)}, n + ' ',
-    el('small', {textContent: made ? '→ ' + result(made) : WEAPONSKILLS[weapon][n].join(', ')}))));
-  fill($('any'), 'Choose a weaponskill', names);
+  $('next').replaceChildren(...shown.map(({n, made}) => el('button', {onclick: () => add(n)}, n,
+    made ? chip(made[0], result(made)) : el('small', {textContent: WEAPONSKILLS[weapon][n].join(', ')}))));
+  fill($('any'), 'Add any weaponskill', names);
   $('any').disabled = full;
   $('any').onchange = e => e.target.value && add(e.target.value);
 }
@@ -425,9 +512,10 @@ function drawAbilities() {
     const open = openAbility === a.name;
     const edit = button(open ? 'Close' : 'Edit', `${open ? 'Close' : 'Edit'} ${a.name}`, () => { openAbility = open ? null : a.name; draw(); });
     const bar = el('span', {className: 'tools'}, edit, button('✕', `Remove ${a.name}`, () => { list.splice(list.indexOf(a), 1); changed(); }));
+    const onOff = el('input', {type: 'checkbox', className: 'switch', checked: a.on, onchange: e => { a.on = e.target.checked; changed(); }});
+    onOff.setAttribute('aria-label', `Use ${a.name}`);
     return el('li', {}, el('div', {className: 'line' + (a.on ? '' : ' off')},
-      el('label', {}, el('input', {type: 'checkbox', checked: a.on, onchange: e => { a.on = e.target.checked; changed(); }}), a.name),
-      el('span', {className: 'dim when', textContent: when(a)}), bar),
+      el('label', {}, onOff, el('span', {}, el('span', {className: 'name', textContent: a.name}), el('span', {className: 'when', textContent: when(a)}))), bar),
       ...(open ? [el('div', {className: 'fields'}, tp('tp', 'Only at or above'), tp('max_tp', 'Only below'), check('when', 'Also out of combat', 'always'),
         check('timing', 'Right before a weaponskill', 'before_ws'), check('chain_only', 'Only if the chain continues (2000+ TP)'), check('fuel', 'Hold until a 3+ step chain starts'), check('enemy', 'Used on the enemy'))] : []));
   };
@@ -446,20 +534,20 @@ function drawAbilities() {
     $(group + '-add').hidden = !names.length;
     $(group + '-add').onchange = e => { const name = e.target.value; list.push({name, on: true, ...ABILITIES[name]}); openAbility = name; changed(); };
   }
-  $('ability-order').replaceChildren(...list.map((a, i) => el('li', {}, el('span', {className: 'dim', textContent: i + 1}), el('span', {textContent: a.name + (a.on ? '' : ' (off)')}), tools(list, i, a.name))));
+  $('ability-order').replaceChildren(...list.map((a, i) => el('li', {}, el('span', {className: 'num', textContent: i + 1}), el('span', {textContent: a.name + (a.on ? '' : ' (off)')}), tools(list, i, a.name))));
 }
 
 function drawWs() {
   $('ws-on').checked = profile.ws.on; $('ws-tp').value = profile.ws.tp; $('start-tp').value = profile.chain.start_tp;
   const names = Object.keys(WEAPONSKILLS[weapon]), prefer = profile.ws.prefer[weapon] || [], avoid = profile.ws.avoid;
   const own = profile.ws.tp_by, usable = game.have?.length && weapon === game.skill ? names.filter(n => game.have.includes(n) || own[n]) : names;
-  $('tp-title').textContent = `TP for each ${weapon} weaponskill`;
+  $('tp-title').textContent = `${weapon} TP`;
   $('pick-title').textContent = `${weapon} choices`;
   $('tp-by').replaceChildren(...[...usable].sort((a, b) => a.localeCompare(b)).map(n => el('li', {}, el('label', {}, el('span', {textContent: n}),
     el('input', {type: 'number', min: 1000, max: 3000, step: 50, value: own[n] ?? '', placeholder: profile.ws.tp,
       onchange: e => { if (e.target.value) own[n] = num(e.target.valueAsNumber, 1000, 3000, 1000); else delete own[n]; changed(); }})))));
-  $('prefer').replaceChildren(...prefer.map((n, i) => el('li', {}, el('span', {className: 'dim', textContent: i + 1}), el('span', {textContent: n}), tools(prefer, i, n))));
-  $('avoid').replaceChildren(...avoid.filter(n => names.includes(n)).map(n => el('li', {}, el('span'), el('span', {textContent: n}),
+  $('prefer').replaceChildren(...prefer.map((n, i) => el('li', {}, el('span', {className: 'num', textContent: i + 1}), el('span', {textContent: n}), tools(prefer, i, n))));
+  $('avoid').replaceChildren(...avoid.filter(n => names.includes(n)).map(n => el('li', {}, el('span', {textContent: n}),
     button('✕', `Allow ${n}`, () => { avoid.splice(avoid.indexOf(n), 1); changed(); }))));
   fill($('prefer-add'), 'Add a favourite', names.filter(n => !prefer.includes(n)));
   fill($('avoid-add'), 'Add one', names.filter(n => !avoid.includes(n)));
@@ -490,6 +578,26 @@ $('low-on').onchange = e => { profile.low_hp.on = e.target.checked; changed(); }
 $('zone-off').onchange = e => { profile.zone_off = e.target.checked; changed(); };
 $('chase').onchange = e => { profile.chase = e.target.checked; changed(); };
 
+const tabs = [...document.querySelectorAll('[role=tab]')];
+function showTab(tab) {
+  for (const t of tabs) {
+    t.setAttribute('aria-selected', t === tab);
+    t.tabIndex = t === tab ? 0 : -1;
+    $(t.getAttribute('aria-controls')).hidden = t !== tab;
+  }
+}
+tabs.forEach((t, i) => {
+  t.onclick = () => showTab(t);
+  t.onkeydown = e => {
+    const to = {ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: -1}[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    const next = tabs.at(to % tabs.length);
+    showTab(next); next.focus();
+  };
+});
+showTab(tabs[0]);
+
 const okToReplace = () => !unsaved || confirm('Replace your unsaved changes?');
 $('example').onclick = () => okToReplace() && load(EXAMPLES['WAR/SAM'], 'Loaded the WAR/SAM example.');
 $('blank').onclick = () => okToReplace() && load({app: 'AutoPilot', job: profile.job, sub: profile.sub}, 'Started an empty profile.');
@@ -508,25 +616,52 @@ $('download').onclick = () => {
   if (!live) unsaved = false;
   status(`Downloaded ${name}.`, 'good');
 };
+// Leave out whatever the page already knows, so links stay short. unpack puts it back.
+function pack(p) {
+  const isEmpty = v => v && typeof v === 'object' && !Object.keys(v).length;
+  const trim = o => Object.fromEntries(Object.entries(o).filter(([, v]) => !isEmpty(v)));
+  const abilities = p.abilities.map(a => {
+    const usual = {on: true, ...ABILITIES[a.name]}, o = {...a};
+    for (const k in usual) if (a[k] === usual[k]) delete o[k]; else if (!(k in a)) o[k] = null;
+    return Object.keys(o).length === 1 ? a.name : o;
+  });
+  return {...p, app: undefined, version: undefined, abilities, ws: trim(p.ws), chain: trim(p.chain)};
+}
+function unpack(raw) {
+  const abilities = (Array.isArray(raw.abilities) ? raw.abilities : []).map(a => isText(a) ? {name: a} : obj(a))
+    .map(a => ({on: true, ...(Object.hasOwn(ABILITIES, a.name) ? ABILITIES[a.name] : {}), ...a}));
+  return {...raw, app: 'AutoPilot', abilities};
+}
+const MAX_PROFILE = 200000; // characters, so a bad link can't fill your memory
+async function inflate(bytes) {
+  const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).pipeThrough(new TextDecoderStream()).getReader();
+  let text = '';
+  for (let part; !(part = await reader.read()).done;) {
+    text += part.value;
+    if (text.length > MAX_PROFILE) { reader.cancel(); throw new Error('Too big'); }
+  }
+  return text;
+}
 // The whole profile travels inside the link, after the #, so it never reaches a server.
 $('share').onclick = async () => {
-  const bytes = new TextEncoder().encode(JSON.stringify(profile));
+  const small = new Blob([JSON.stringify(pack(profile))]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  const bytes = new Uint8Array(await new Response(small).arrayBuffer());
   const code = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
-  const url = (local && SITE || location.href.split('#')[0]) + '#p=' + code;
+  const url = (local && SITE || location.href.split('#')[0]) + '#z=' + code;
   try { await navigator.clipboard.writeText(url); status('Share link copied. Anyone who opens it gets a copy of this profile.', 'good'); }
   catch { prompt('Copy this link:', url); }
 };
-function openLink() {
-  const code = location.hash.match(/^#p=([\w-]+)$/)?.[1];
+async function openLink() {
+  const [, kind, code] = location.hash.match(/^#([pz])=([\w-]+)$/) || []; // p is the older, longer kind
   if (!code) return false;
   history.replaceState(null, '', location.pathname);
   try {
-    const text = new TextDecoder().decode(Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
-    load(JSON.parse(text), 'Opened a shared profile.');
+    const bytes = Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    load(kind === 'z' ? unpack(obj(JSON.parse(await inflate(bytes)))) : JSON.parse(new TextDecoder().decode(bytes)), 'Opened a shared profile.');
     return true;
   } catch { status('That share link is damaged.', 'bad'); return false; }
 }
-window.onhashchange = () => { if (location.hash.startsWith('#p=') && okToReplace()) openLink(); };
+window.onhashchange = () => { if (/^#[pz]=/.test(location.hash) && okToReplace()) openLink(); };
 window.onbeforeunload = e => { if (unsaved) e.preventDefault(); };
 
 // ---------------------------------------------------------------- connected to the game
@@ -539,7 +674,7 @@ async function poll() {
     const [, name, job] = find('char'), [, on, tp, hp, engaged, target, targetHp, note] = find('state');
     const first = game.name !== name || game.job !== job, held = game.weapon, heldType = game.skill, newRev = find('rev')[1];
     game = {name, job, on: on === '1', weapon: find('gear')[1], skill: find('gear')[5], have: rows.filter(x => x[0] === 'skill').map(x => x[1])};
-    showGame({note, text: `${name}  ${job}  TP ${tp}  HP ${hp}%` + (target ? `  ${target} ${targetHp}%${engaged === '1' ? '' : ' (not engaged)'}` : ''),
+    showGame({note, tp, hp, target: name + (target ? (engaged === '1' ? ` fighting ${target} (${targetHp}%)` : `, not engaged. Target: ${target}`) : ', no target'),
       steps: rows.filter(x => x[0] === 'step'), log: rows.filter(x => x[0] === 'log').reverse()});
     if (first && !unsaved && !opened) await loadFromGame();
     else if (heldType !== game.skill && !typing() && Object.hasOwn(WEAPONSKILLS, game.skill)) { weapon = game.skill; draw(); } // follow weapon swaps
@@ -559,12 +694,15 @@ async function loadFromGame() {
 }
 function showGame(g, message) {
   $('doing').textContent = g ? g.note : message;
-  $('numbers').textContent = g ? g.text : '';
+  $('target').textContent = g ? g.target : '';
+  $('stats').hidden = !g;
+  $('tp').textContent = g?.tp; $('tp-fill').style.width = (g?.tp || 0) / 30 + '%';
+  $('hp').textContent = g?.hp + '%'; $('hp-fill').style.width = (g?.hp || 0) + '%';
   $('auto').disabled = !g;
   $('auto').textContent = g && game.on ? 'Auto is ON' : 'Auto is OFF';
-  $('auto').className = g && game.on ? 'main' : '';
+  $('auto').className = g && game.on ? 'on' : '';
   if (!g) game = {};
-  $('game-steps').replaceChildren(...(g?.steps || []).map((s, i) => el('li', {className: s[4]}, el('span', {textContent: `${i + 1}. ${s[1]}`}), el('span', {textContent: s[2]}))));
+  $('game-steps').replaceChildren(...(g?.steps || []).map((s, i) => el('li', {className: s[4]}, el('span', {textContent: `${i + 1}. ${s[1]}`}), /^[A-Z]/.test(s[2]) ? chip(s[2].split(' ').pop(), s[2]) : s[2] || '')));
   $('log').replaceChildren(...(g?.log || []).map(l => el('li', {}, el('span', {className: 'dim', textContent: l[2]}), el('span', {textContent: l[3]}))));
 }
 async function post(path, body) {
@@ -625,16 +763,17 @@ $('sync').onchange = e => {
 $('save').onclick = () => push('Saved. Your game is using it now.');
 
 draw();
-const shared = openLink();
-if (local) {
+openLink().then(shared => {
+  if (!local) return;
   live = true;
   unsaved = opened = shared; // don't let the game's profile replace a shared one you just opened
   $('live').hidden = $('sync-label').hidden = false;
+  $('layout').classList.add('live');
   drawSync();
   $('share').hidden = !SITE;
   draw();
   (async function loop() { await poll(); setTimeout(loop, 500); })();
-}
+});
 </script>
 </body>
 </html>

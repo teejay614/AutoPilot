@@ -10,7 +10,7 @@ The browser page shows what it is doing and edits your profile. Auto mode keeps 
 3. Engage a monster, then press the Auto button on the page or type `//ap on`
 
 Auto always starts OFF. It turns off when you zone, change job or log out, and does nothing in towns.
-To keep it on when you zone, untick "Turn Auto off when I zone" under Extras, or type `//ap zone off`.
+To keep it on when you zone, turn off "Turn Auto off when I zone" under Settings, or type `//ap zone off`.
 Turning it on switches off GearSwap's Auto Buff and stops Silmaril, so two tools don't act at once.
 
 ## Skillchain modes
@@ -33,7 +33,7 @@ If the game refuses the same link twice, AutoPilot stops trying it until you rel
 
 ### Repeat one weaponskill instead
 
-To zerg with one weaponskill, untick "Skillchain with ..." on the page and pick it, or type `//ap spam savage blade`.
+To zerg with one weaponskill, turn off "Auto skillchain" on the page and pick it, or type `//ap spam savage blade`.
 This is remembered for each weapon type, so Sword can repeat Savage Blade while Great Axe keeps its chain.
 
 ## Commands
@@ -82,18 +82,19 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 ## The editor page
 
 - **Auto sync** saves your edits about a second after you make them, and shows changes made with `//ap` commands.
-  Untick it to save only when you press Save profile.
+  Turn it off to save only when you press Save profile.
 - Opening a file, a shared link, the example or an empty profile never replaces yours until you press Save profile.
-- **Weaponskills**: the General TP is for all of them. Give any weaponskill its own TP below that. In a chain, only the
+- **Weaponskills** tab: the General TP is for all of them. Give any weaponskill its own TP below that. In a chain, only the
   first step waits for its TP. Later steps go as soon as the window opens and you have 1000.
-- **Abilities** are listed A to Z by main and support job. "Change which one goes first" sets the order they are used in.
+- **Abilities** tab: listed A to Z by main and support job. "Which one goes first" sets the order they are used in.
 
 ## Sharing profiles
 
 A profile is one `.json` file with no character name in it. It is only data, so loading one can't run code,
 and any name the game doesn't know is skipped.
 
-- Share: press Download on the page, or type `//ap export`
+- Share: press Copy share link, or Download for a file. `//ap export` also writes the file.
+  The whole profile is inside the link, so nothing is uploaded and the link never expires.
 - Use someone's: press Open file on the page, then Save profile.
   Or save it as `profiles/WAR_SAM.json` (your own job and sub) and type `//ap import`
 - Undo: delete that `.json` file and type `//ap reload` to go back to the built-in `.lua` profile
