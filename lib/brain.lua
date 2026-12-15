@@ -1,5 +1,6 @@
 -- Decides the next action. Plain Lua: takes a snapshot of the game, returns what to do and why.
 local chain = require('lib/chain')
+local support = require('lib/support')
 local brain = {}
 
 local JA_TIME = 1.2        -- seconds one job ability costs
@@ -112,8 +113,21 @@ function brain.decide(s, p)
     local function out(action, note) return action, note, ctx end
 
     if not s.on then return out(nil, 'Auto is off') end
-    if s.blocked then return out(nil, 'Waiting: ' .. s.blocked) end
+    if s.blocked and s.no_items then return out(nil, 'Waiting: ' .. s.blocked) end
     if s.busy then return out(nil, s.busy) end
+
+    -- Medicine and trusts need you to stand still. ctx.hold pauses our own running, but never yours.
+    local cure = support.medicine(s, p)
+    ctx.hold = cure ~= nil
+    if cure and not s.moving then return out(cure, ('Using %s (%s)'):format(cure.name, cure.why)) end
+    if s.blocked then return out(nil, 'Waiting: ' .. s.blocked) end
+    local trust, why_not = support.trust(s, p)
+    if trust then
+        if s.moving then return out(nil, 'Stand still to call ' .. trust.name) end
+        return out(trust, 'Calling ' .. trust.name)
+    end
+    local fight = support.engage(s, p)
+    if fight then return out(fight, 'Attacking ' .. fight.name) end
 
     local nxt, live = ctx.path[1], ctx.live
     local ws_ok = p.ws.on and s.engaged and nxt ~= nil
@@ -127,7 +141,7 @@ function brain.decide(s, p)
         if a then return out({kind = 'ja', name = a.name, enemy = a.enemy}, 'Using ' .. a.name) end
     end
 
-    if not s.engaged then return out(nil, 'Ready. Engage something') end
+    if not s.engaged then return out(nil, why_not or 'Ready. Engage something') end
     if not p.ws.on then return out(nil, 'Fighting (weaponskills are off)') end
     if not nxt then return out(nil, 'Fighting (no weaponskill available)') end
 

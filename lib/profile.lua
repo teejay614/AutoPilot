@@ -1,7 +1,7 @@
 -- Turns a shared profile file into a safe profile, and a profile back into a file.
 -- Anything the game doesn't know is dropped, so a stranger's file can only pick real abilities and weaponskills.
 local json = require('lib/json')
-local profile = {}
+local profile = {MAX_TRUSTS = 5}
 
 local TIMING = {before_ws = true}
 local MODES = {off = true, auto = true, custom = true, ['2'] = true, ['3'] = true, ['4'] = true, ['5'] = true, ['6'] = true}
@@ -13,7 +13,60 @@ end
 
 local function each(t) return ipairs(type(t) == 'table' and t or {}) end
 
--- names: {abilities = {[name] = true}, weaponskills = {[name] = true}, skills = {[name] = true}}
+local SIDES = {any = true, front = true, behind = true, left = true, right = true}
+local ENGAGE = {off = true, target = true, party = true}
+local function yalms(v, low, high, default) -- keeps one decimal
+    if type(v) ~= 'number' or v ~= v then return default end
+    return math.max(low, math.min(high, math.floor(v * 10 + 0.5) / 10))
+end
+local function optional(v, low, high) if type(v) == 'number' then return number(v, low, high) end end
+
+-- Trusts, medicine and movement, for any profile: missing parts get safe defaults.
+function profile.extras(raw, names, dropped)
+    dropped = dropped or {}
+    local function part(key) return type(raw[key]) == 'table' and raw[key] or {} end
+    local t, m, v = part('trusts'), part('medicine'), part('move')
+
+    local trusts, seen = {on = t.on == true, list = json.list({})}, {}
+    for _, n in each(t.list) do
+        if #trusts.list >= profile.MAX_TRUSTS then break end
+        if type(n) == 'string' and names.trusts[n] then
+            if not seen[n] then trusts.list[#trusts.list + 1] = n end
+            seen[n] = true
+        else
+            dropped[#dropped + 1] = tostring(n)
+        end
+    end
+
+    local medicine = {on = m.on == true, rules = json.list({})}
+    seen = {}
+    for i, r in each(m.rules) do
+        if i > 40 then break end
+        if type(r) == 'table' and type(r.item) == 'string' and names.items[r.item] then
+            if not seen[r.item] then
+                local cures = {}
+                for _, c in each(r.cures) do
+                    if names.status[c] and #cures < 40 then cures[#cures + 1] = c end
+                end
+                medicine.rules[#medicine.rules + 1] = {item = r.item, on = r.on == true, cures = #cures > 0 and cures or nil,
+                    hpp = optional(r.hpp, 1, 99), mpp = optional(r.mpp, 1, 99), tp = optional(r.tp, 1, 3000),
+                    food = r.food == true or nil, fight = r.fight == true or nil}
+            end
+            seen[r.item] = true
+        else
+            dropped[#dropped + 1] = tostring(type(r) == 'table' and r.item or r)
+        end
+    end
+
+    local run = raw.chase == true -- what older profiles called it
+    if type(v.run) == 'boolean' then run = v.run end
+    local far = yalms(v.far, 1, 18, 2.5)
+    local move = {run = run, far = far, near = math.min(far - 1, yalms(v.near, 0, 17, 0)), face = v.face == true,
+        side = SIDES[v.side] and v.side or 'any', engage = ENGAGE[v.engage] and v.engage or 'off'}
+    return {trusts = trusts, medicine = medicine, move = move}
+end
+
+-- names: the abilities, weaponskills, skills, trusts, items and status effects a profile may mention, each {[name] = true}
 -- Returns a full profile and a list of names that were dropped, or nil and a message.
 function profile.clean(raw, names)
     if type(raw) ~= 'table' or raw.app ~= 'AutoPilot' then return nil, 'This is not an AutoPilot profile' end
@@ -74,7 +127,7 @@ function profile.clean(raw, names)
     local l = type(raw.low_hp) == 'table' and raw.low_hp or {}
     p.low_hp = {on = l.on == true, hpp = number(l.hpp, 1, 99, 50), restore = number(l.restore, 2, 100, 80),
         mode = tostring(l.mode or 'DT'):match('^[%w _-]+$') or 'DT'}
-    p.chase = raw.chase == true
+    for k, v in pairs(profile.extras(raw, names, dropped)) do p[k] = v end
     p.zone_off = raw.zone_off ~= false
     return p, dropped
 end
@@ -82,7 +135,8 @@ end
 -- The text of a profile file. Never includes the character's name.
 function profile.encode(p, job, sub)
     return json.encode({app = 'AutoPilot', version = 1, job = job, sub = sub, abilities = json.list(p.abilities),
-        ws = p.ws, chain = p.chain, low_hp = p.low_hp, chase = p.chase == true, zone_off = p.zone_off ~= false}) .. '\n'
+        ws = p.ws, chain = p.chain, low_hp = p.low_hp, trusts = p.trusts, medicine = p.medicine, move = p.move,
+        zone_off = p.zone_off ~= false}) .. '\n'
 end
 
 return profile

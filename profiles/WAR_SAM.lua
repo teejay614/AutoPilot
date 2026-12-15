@@ -56,5 +56,10 @@ return {
 
     -- Optional: swap GearSwap to a safer mode when hurt, and back again after.
     low_hp = {on = false, hpp = 50, restore = 80, mode = 'DT'},
-    chase = false,             -- run to the target while engaged
+
+    -- Where to stand. Distances are yalms from the enemy's edge. engage: 'off', 'target' or 'party' (see the README).
+    move = {run = false, far = 2.5, near = 0, side = 'any', face = false, engage = 'off'},
+    -- Trusts and medicine are easiest to set up with //ap ui.
+    trusts = {on = false, list = {}},
+    medicine = {on = false, rules = {}},
 }

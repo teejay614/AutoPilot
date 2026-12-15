@@ -70,7 +70,7 @@ header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10p
 .context { margin-bottom: 14px; }
 
 /* tabs */
-[role=tablist] { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 16px; overflow-x: auto; scrollbar-width: none; }
+[role=tablist] { position: relative; display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 16px; overflow-x: auto; scrollbar-width: none; }
 [role=tab] { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--dim); padding: 8px 14px; min-height: 44px; white-space: nowrap; }
 [role=tab]:hover { color: var(--text); }
 [role=tab][aria-selected=true] { color: var(--text); border-bottom-color: var(--accent); }
@@ -132,6 +132,13 @@ header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10p
 .options li { padding: 12px 0; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .options li:first-child { border-top: 0; padding-top: 0; }
 .options li:last-child { padding-bottom: 0; }
+.options .note { flex-basis: 100%; }
+.indent { flex-basis: 100%; margin-left: 48px; }
+input.add { border-style: dashed; background: none; margin-top: 12px; max-width: 100%; }
+.effects { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px 16px; }
+.fields legend { padding: 0; margin-bottom: 8px; } .fields fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+#trusts li { border-top: 1px solid var(--line); padding: 8px 0; } #trusts .name { display: block; font-weight: 550; } #trusts .when { display: block; font-size: 13px; color: var(--dim); }
+.here { color: var(--good) !important; }
 
 @media (max-width: 900px) {
   #layout.live { grid-template-columns: minmax(0, 1fr); }
@@ -143,7 +150,7 @@ header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10p
   header { position: static; }
   #status { flex-basis: 100%; order: 9; }
   .columns { grid-template-columns: 1fr; }
-  [role=tab] { padding: 8px 10px; }
+  [role=tab] { padding: 8px 10px; } .indent { margin-left: 0; }
   #steps li { grid-template-columns: 30px 1fr auto; gap: 6px 10px; } #steps li > :nth-child(3) { grid-column: 2; grid-row: 2; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -186,6 +193,9 @@ header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10p
       <button role="tab" id="tab-chain" aria-controls="panel-chain">Skillchain</button>
       <button role="tab" id="tab-abilities" aria-controls="panel-abilities">Abilities</button>
       <button role="tab" id="tab-ws" aria-controls="panel-ws">Weaponskills</button>
+      <button role="tab" id="tab-combat" aria-controls="panel-combat">Combat</button>
+      <button role="tab" id="tab-trusts" aria-controls="panel-trusts">Trusts</button>
+      <button role="tab" id="tab-medicine" aria-controls="panel-medicine">Medicine</button>
       <button role="tab" id="tab-settings" aria-controls="panel-settings">Settings</button>
     </div>
 
@@ -261,14 +271,69 @@ header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10p
       </section>
     </div>
 
+    <div role="tabpanel" id="panel-combat" aria-labelledby="tab-combat" hidden>
+      <section class="card">
+        <div class="head"><h2>Starting a fight</h2></div>
+        <label class="field">Attack <select id="engage">
+          <option value="off">Never, I attack by myself</option>
+          <option value="target">Whatever I target</option>
+          <option value="party">Enemies already fighting me or my party</option>
+        </select></label>
+        <p class="note" id="engage-note" style="margin-top:12px"></p>
+      </section>
+      <section class="card">
+        <div class="head"><h2>Where you stand</h2></div>
+        <ul class="options">
+          <li><label><input type="checkbox" class="switch" id="run"> Run to the enemy</label>
+            <div class="row indent">
+              <label class="field">Stop at this many yalms <input type="number" id="far" min="1" max="18" step="0.5"></label>
+              <label class="field">Back away when closer than <input type="number" id="near" min="0" max="17" step="0.5"></label>
+            </div>
+            <p class="note indent" id="far-note"></p></li>
+          <li><label class="field">Stand <select id="side">
+              <option value="any">Anywhere</option><option value="behind">Behind it</option><option value="front">In front of it</option>
+              <option value="left">On its left</option><option value="right">On its right</option>
+            </select></label>
+            <p class="note" id="side-note">If it keeps turning to face you, AutoPilot stops trying for 15 seconds.</p></li>
+          <li><label><input type="checkbox" class="switch" id="face"> Keep facing the enemy</label></li>
+        </ul>
+      </section>
+    </div>
+
+    <div role="tabpanel" id="panel-trusts" aria-labelledby="tab-trusts" hidden>
+      <section class="card">
+        <div class="head">
+          <h2>Trust party</h2>
+          <label><input type="checkbox" class="switch" id="trusts-on"> Call them for me</label>
+          <p class="note">Called from the top down while you are out of combat and standing still. Any that fall are called again after the fight. In a party, only the leader can call them.</p>
+        </div>
+        <ol id="trusts" class="list"></ol>
+        <p class="note" id="trusts-empty">No trusts picked yet.</p>
+        <div class="row"><select id="trust-add" class="add" aria-label="Add a trust"></select><button id="trust-save" hidden>Use the trusts I have out now</button></div>
+      </section>
+    </div>
+
+    <div role="tabpanel" id="panel-medicine" aria-labelledby="tab-medicine" hidden>
+      <section class="card">
+        <div class="head">
+          <h2>Medicine and food</h2>
+          <label><input type="checkbox" class="switch" id="medicine-on"> Use them for me</label>
+          <p class="note">Checked from the top down. Doom always comes first. Only items in your inventory are used.</p>
+        </div>
+        <ol id="medicine" class="abilities"></ol>
+        <p class="note" id="medicine-empty">Nothing picked yet.</p>
+        <div class="row"><select id="medicine-add" class="add" aria-label="Add a medicine"></select>
+          <input type="text" id="food-add" class="add" list="foods" placeholder="Add a food, type its name" aria-label="Add a food" size="28"><datalist id="foods"></datalist></div>
+      </section>
+    </div>
+
     <div role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" hidden>
       <section class="card">
-        <div class="head"><h2>Safety and movement</h2></div>
+        <div class="head"><h2>Safety</h2></div>
         <ul class="options">
           <li><label><input type="checkbox" class="switch" id="zone-off"> Turn Auto off when I zone</label></li>
-          <li><label><input type="checkbox" class="switch" id="chase"> Run to the target while engaged</label></li>
           <li><label><input type="checkbox" class="switch" id="low-on"> Change gear when HP is low</label>
-            <div class="row" style="flex-basis:100%;margin-left:48px">
+            <div class="row indent">
               <label class="field">Below HP % <input type="number" id="low-hpp" min="1" max="99"></label>
               <label class="field">Gear mode <input type="text" id="low-mode" size="8"></label>
               <label class="field">Until HP % <input type="number" id="low-restore" min="2" max="100"></label>
@@ -356,6 +421,25 @@ const wsList = v => Array.isArray(v) ? v.filter(n => isText(n) && Object.hasOwn(
 const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 const byKey = (v, keep) => Object.fromEntries(Object.entries(obj(v)).filter(([k]) => keep(k)).map(([k, l]) => [k, wsList(l)]));
 
+const SIDES = ['any', 'front', 'behind', 'left', 'right'], ENGAGE = ['off', 'target', 'party'], MAX_TRUSTS = 5, FOOD = new Set(FOODS);
+const tenths = (v, low, high, other) => typeof v === 'number' && isFinite(v) ? Math.round(Math.min(high, Math.max(low, v)) * 10) / 10 : other;
+// Trusts, medicine and movement. Same rules as profile.extras in lib/profile.lua.
+function extras(raw) {
+  const t = obj(raw.trusts), m = obj(raw.medicine), v = obj(raw.move), list = l => Array.isArray(l) ? l : [], far = tenths(v.far, 1, 18, 2.5), seen = new Set();
+  return {
+    trusts: {on: t.on === true, list: [...new Set(list(t.list).filter(n => isText(n) && Object.hasOwn(TRUSTS, n)))].slice(0, MAX_TRUSTS)},
+    medicine: {on: m.on === true, rules: list(m.rules).map(obj).filter(r => isText(r.item) && (Object.hasOwn(MEDICINES, r.item) || FOOD.has(r.item)) && !seen.has(r.item) && seen.add(r.item)).slice(0, 40).map(r => {
+      const o = {item: r.item, on: r.on === true}, cures = list(r.cures).filter(c => STATUSES.includes(c));
+      if (cures.length) o.cures = cures;
+      for (const [k, high] of [['hpp', 99], ['mpp', 99], ['tp', 3000]]) if (typeof r[k] === 'number') o[k] = num(r[k], 1, high);
+      for (const k of ['food', 'fight']) if (r[k] === true) o[k] = true;
+      return o;
+    })},
+    move: {run: typeof v.run === 'boolean' ? v.run : raw.chase === true, far, near: Math.min(far - 1, tenths(v.near, 0, 17, 0)), face: v.face === true,
+      side: SIDES.includes(v.side) ? v.side : 'any', engage: ENGAGE.includes(v.engage) ? v.engage : 'off'},
+  };
+}
+
 // Read a file or link made by anyone: keep what we understand, ignore the rest.
 function clean(raw) {
   if (obj(raw).app !== 'AutoPilot') throw new Error("That isn't an AutoPilot profile.");
@@ -379,7 +463,7 @@ function clean(raw) {
       spam: Object.fromEntries(Object.entries(obj(c.spam)).filter(([k, v]) => isWeapon(k) && isText(v) && Object.hasOwn(WEAPONSKILLS[k], v))),
       aeonic: Object.fromEntries(Object.entries(obj(c.aeonic)).filter(([k, v]) => isWeapon(k) && typeof v === 'boolean'))},
     low_hp: {on: l.on === true, hpp: num(l.hpp, 1, 99, 50), restore: num(l.restore, 2, 100, 80), mode: isText(l.mode) ? l.mode : 'DT'},
-    chase: raw.chase === true, zone_off: raw.zone_off !== false,
+    zone_off: raw.zone_off !== false, ...extras(raw),
   };
   for (const k in p.chain.custom) p.chain.custom[k] = p.chain.custom[k].slice(0, MAX_ORDER);
   return p;
@@ -440,9 +524,9 @@ function draw() {
   const file = `${profile.job}_${profile.sub}.json`;
   $('howto').textContent = live ? 'This page is connected to your game. With Auto sync on, your changes save as you make them.'
     : `To use it in game: download it, put it in AutoPilot/profiles as ${file}, then type //ap import. Or type //ap ui in game to edit live.`;
-  drawChain(); drawAbilities(); drawWs();
+  drawChain(); drawAbilities(); drawWs(); drawCombat(); drawTrusts(); drawMedicine();
   $('low-on').checked = profile.low_hp.on; $('low-hpp').value = profile.low_hp.hpp; $('low-restore').value = profile.low_hp.restore;
-  $('low-mode').value = profile.low_hp.mode; $('chase').checked = profile.chase; $('zone-off').checked = profile.zone_off;
+  $('low-mode').value = profile.low_hp.mode; $('zone-off').checked = profile.zone_off;
   if (held && !document.activeElement?.getAttribute('aria-label')) document.querySelector(`[aria-label="${CSS.escape(held)}"]`)?.focus(); // keep your place after a list is redrawn
 }
 
@@ -537,6 +621,76 @@ function drawAbilities() {
   $('ability-order').replaceChildren(...list.map((a, i) => el('li', {}, el('span', {className: 'num', textContent: i + 1}), el('span', {textContent: a.name + (a.on ? '' : ' (off)')}), tools(list, i, a.name))));
 }
 
+function drawCombat() {
+  const v = profile.move;
+  $('engage').value = v.engage; $('run').checked = v.run; $('far').value = v.far; $('near').value = v.near; $('side').value = v.side; $('face').checked = v.face;
+  $('engage-note').textContent = {off: 'Auto waits until you engage something.',
+    target: 'Target an enemy within 20 yalms and it attacks. It leaves enemies claimed by others alone. If you stop attacking, it stays stopped until you target something else.',
+    party: 'It targets and attacks the nearest one within 20 yalms. It never starts a new fight.'}[v.engage];
+  $('far-note').textContent = v.far > 3 ? 'Measured from its edge to yours. Weaponskills need about 3 yalms, so they will wait at this distance.' : 'Measured from its edge to yours. 0 means never back away.';
+  $('side-note').hidden = v.side === 'any';
+}
+
+function drawTrusts() {
+  const t = profile.trusts, full = t.list.length >= MAX_TRUSTS;
+  $('trusts-on').checked = t.on;
+  $('trusts').replaceChildren(...t.list.map((n, i) => {
+    const state = game.trusts?.[n], note = el('span', {className: 'when' + (state === 'here' ? ' here' : ''), textContent: state || ''});
+    note.dataset.trust = n;
+    return el('li', {}, el('span', {className: 'num', textContent: i + 1}), el('span', {}, el('span', {className: 'name', textContent: n}), note), tools(t.list, i, n));
+  }));
+  $('trusts-empty').hidden = t.list.length > 0;
+  // Two versions of the same trust can't be out together.
+  const taken = new Set(t.list.map(n => TRUSTS[n]));
+  fill($('trust-add'), full ? 'Your list is full' : 'Add a trust', Object.keys(TRUSTS).filter(n => !taken.has(TRUSTS[n])).sort((a, b) => a.localeCompare(b)));
+  $('trust-add').disabled = full;
+  $('trust-save').hidden = !game.party?.length;
+}
+
+function needs(r) {
+  const t = [];
+  if (r.cures) t.push(r.cures.length > 4 ? `${r.cures.slice(0, 3).join(', ')} and ${r.cures.length - 3} more` : r.cures.join(', '));
+  if (r.hpp) t.push(`HP below ${r.hpp}%`);
+  if (r.mpp) t.push(`MP below ${r.mpp}%`);
+  if (r.tp) t.push(`TP below ${r.tp}`);
+  if (r.food) t.push('no food active');
+  return t.length ? t.join(', or ') + (r.fight ? ', only while fighting' : '') : 'Never used. Press Edit to choose when.';
+}
+let openRule = null;
+function drawMedicine() {
+  const m = profile.medicine, list = m.rules;
+  $('medicine-on').checked = m.on;
+  $('medicine').replaceChildren(...list.map((r, i) => {
+    const open = openRule === r.item, count = game.items?.[r.item];
+    const below = (key, text, unit, high) => el('label', {}, text, el('input', {type: 'number', min: 1, max: high, value: r[key] ?? '', placeholder: 'off',
+      onchange: e => { if (e.target.value) r[key] = num(+e.target.value, 1, high); else delete r[key]; changed(); }}), unit);
+    const check = (key, text) => el('label', {}, el('input', {type: 'checkbox', checked: r[key] === true, onchange: e => { if (e.target.checked) r[key] = true; else delete r[key]; changed(); }}), text);
+    const effect = name => el('label', {}, el('input', {type: 'checkbox', checked: !!r.cures?.includes(name), onchange: e => {
+      const cures = STATUSES.filter(x => x === name ? e.target.checked : r.cures?.includes(x));
+      if (cures.length) r.cures = cures; else delete r.cures;
+      changed(); }}), name);
+    const onOff = el('input', {type: 'checkbox', className: 'switch', checked: r.on, onchange: e => { r.on = e.target.checked; changed(); }});
+    onOff.setAttribute('aria-label', `Use ${r.item}`);
+    const bar = tools(list, i, r.item);
+    bar.prepend(button(open ? 'Close' : 'Edit', `${open ? 'Close' : 'Edit'} ${r.item}`, () => { openRule = open ? null : r.item; draw(); }));
+    const carried = el('span', {className: 'when', textContent: count === undefined ? '' : count ? `You have ${count}` : "You don't have any"});
+    carried.dataset.item = r.item;
+    const fields = open && el('div', {className: 'fields'}, below('hpp', 'HP below', '%', 99), below('mpp', 'MP below', '%', 99), below('tp', 'TP below', 'TP', 3000),
+      check('food', 'No food effect active'), check('fight', 'Only while fighting'),
+      el('fieldset', {}, el('legend', {textContent: 'When you have any of these'}), el('div', {className: 'effects'}, ...STATUSES.map(effect))));
+    return el('li', {}, el('div', {className: 'line' + (r.on ? '' : ' off')},
+      el('label', {}, onOff, el('span', {}, el('span', {className: 'name', textContent: r.item}), el('span', {className: 'when', textContent: needs(r)}), carried)), bar), ...(fields ? [fields] : []));
+  }));
+  $('medicine-empty').hidden = list.length > 0;
+  fill($('medicine-add'), 'Add a medicine', Object.keys(MEDICINES).filter(n => !list.some(r => r.item === n)));
+}
+// The game sends these twice a second. Change only the text, so nothing you are using jumps.
+function drawStock() {
+  for (const e of document.querySelectorAll('[data-trust]')) { e.textContent = game.trusts?.[e.dataset.trust] || ''; e.classList.toggle('here', e.textContent === 'here'); }
+  for (const e of document.querySelectorAll('[data-item]')) { const n = game.items?.[e.dataset.item]; e.textContent = n === undefined ? '' : n ? `You have ${n}` : "You don't have any"; }
+  $('trust-save').hidden = !game.party?.length;
+}
+
 function drawWs() {
   $('ws-on').checked = profile.ws.on; $('ws-tp').value = profile.ws.tp; $('start-tp').value = profile.chain.start_tp;
   const names = Object.keys(WEAPONSKILLS[weapon]), prefer = profile.ws.prefer[weapon] || [], avoid = profile.ws.avoid;
@@ -576,7 +730,23 @@ $('low-mode').onchange = e => { profile.low_hp.mode = e.target.value.replace(/[^
 $('ws-on').onchange = e => { profile.ws.on = e.target.checked; changed(); };
 $('low-on').onchange = e => { profile.low_hp.on = e.target.checked; changed(); };
 $('zone-off').onchange = e => { profile.zone_off = e.target.checked; changed(); };
-$('chase').onchange = e => { profile.chase = e.target.checked; changed(); };
+const setMove = (key, value) => { profile.move = extras({move: {...profile.move, [key]: value}}).move; changed(); };
+for (const id of ['engage', 'side']) $(id).onchange = e => setMove(id, e.target.value);
+for (const id of ['run', 'face']) $(id).onchange = e => setMove(id, e.target.checked);
+for (const id of ['far', 'near']) $(id).onchange = e => setMove(id, e.target.value ? e.target.valueAsNumber : undefined);
+$('trusts-on').onchange = e => { profile.trusts.on = e.target.checked; changed(); };
+$('trust-add').onchange = e => { profile.trusts.list.push(e.target.value); changed(); };
+$('trust-save').onclick = () => { profile.trusts.list = game.party.slice(0, MAX_TRUSTS); changed(); };
+$('medicine-on').onchange = e => { profile.medicine.on = e.target.checked; changed(); };
+const addRule = (item, use) => { profile.medicine.rules.push(structuredClone({item, on: true, ...use})); openRule = item; changed(); };
+$('medicine-add').onchange = e => addRule(e.target.value, MEDICINES[e.target.value]);
+$('foods').append(...FOODS.map(n => el('option', {value: n})));
+$('food-add').onchange = e => {
+  const item = FOODS.find(n => n.toLowerCase() === e.target.value.trim().toLowerCase());
+  if (!item) { if (e.target.value) status(`No food is called "${e.target.value}". Pick one from the list.`, 'bad'); return; }
+  e.target.value = '';
+  if (!profile.medicine.rules.some(r => r.item === item)) addRule(item, {food: true});
+};
 
 const tabs = [...document.querySelectorAll('[role=tab]')];
 function showTab(tab) {
@@ -585,6 +755,8 @@ function showTab(tab) {
     t.tabIndex = t === tab ? 0 : -1;
     $(t.getAttribute('aria-controls')).hidden = t !== tab;
   }
+  const bar = tab.parentElement; // on a phone the tabs scroll sideways, so keep the open one in view
+  if (tab.offsetLeft < bar.scrollLeft || tab.offsetLeft + tab.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = tab.offsetLeft - 40;
 }
 tabs.forEach((t, i) => {
   t.onclick = () => showTab(t);
@@ -625,7 +797,9 @@ function pack(p) {
     for (const k in usual) if (a[k] === usual[k]) delete o[k]; else if (!(k in a)) o[k] = null;
     return Object.keys(o).length === 1 ? a.name : o;
   });
-  return {...p, app: undefined, version: undefined, abilities, ws: trim(p.ws), chain: trim(p.chain)};
+  const usual = extras({}), more = {};
+  for (const k in usual) more[k] = same(p[k], usual[k]) ? undefined : p[k];
+  return {...p, ...more, app: undefined, version: undefined, abilities, ws: trim(p.ws), chain: trim(p.chain)};
 }
 function unpack(raw) {
   const abilities = (Array.isArray(raw.abilities) ? raw.abilities : []).map(a => isText(a) ? {name: a} : obj(a))
@@ -673,9 +847,12 @@ async function poll() {
     if (rows[0][0] !== 'AUTOPILOT1') { showGame(null, 'Connected. Log in to a character.'); return; }
     const [, name, job] = find('char'), [, on, tp, hp, engaged, target, targetHp, note] = find('state');
     const first = game.name !== name || game.job !== job, held = game.weapon, heldType = game.skill, newRev = find('rev')[1];
-    game = {name, job, on: on === '1', weapon: find('gear')[1], skill: find('gear')[5], have: rows.filter(x => x[0] === 'skill').map(x => x[1])};
+    game = {name, job, on: on === '1', weapon: find('gear')[1], skill: find('gear')[5], have: rows.filter(x => x[0] === 'skill').map(x => x[1]),
+      trusts: Object.fromEntries(rows.filter(x => x[0] === 'trust').map(x => [x[1], x[2]])), party: rows.filter(x => x[0] === 'party').map(x => x[1]),
+      items: Object.fromEntries(rows.filter(x => x[0] === 'item').map(x => [x[1], +x[2]]))};
     showGame({note, tp, hp, target: name + (target ? (engaged === '1' ? ` fighting ${target} (${targetHp}%)` : `, not engaged. Target: ${target}`) : ', no target'),
       steps: rows.filter(x => x[0] === 'step'), log: rows.filter(x => x[0] === 'log').reverse()});
+    drawStock();
     if (first && !unsaved && !opened) await loadFromGame();
     else if (heldType !== game.skill && !typing() && Object.hasOwn(WEAPONSKILLS, game.skill)) { weapon = game.skill; draw(); } // follow weapon swaps
     else if (held !== game.weapon) drawChain();
