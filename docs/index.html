@@ -154,7 +154,11 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
 .effects { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px 16px; }
 .fields legend { padding: 0; margin-bottom: 8px; } .fields fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 #trust-note { background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
-#trusts li { border-top: 1px solid var(--line); padding: 8px 0; } #trusts .name { display: block; font-weight: 550; } #trusts .when { display: block; font-size: 13px; color: var(--dim); }
+#trusts li, #enemies li, #near-list li { border-top: 1px solid var(--line); padding: 8px 0; }
+:is(#trusts, #enemies, #near-list) .name { display: block; font-weight: 550; } :is(#trusts, #enemies, #near-list) .when { display: block; font-size: 13px; color: var(--dim); }
+#enemies li { flex-wrap: wrap; } #enemies li > :nth-child(2) { flex: 1 1 130px; } #enemies { margin-bottom: 14px; }
+#near-box { margin-top: 24px; } #near-box h3 { margin-bottom: 8px; } #near-list { max-height: 340px; overflow-y: auto; scrollbar-width: thin; }
+#near-list li > :first-child { margin-right: auto; } #near-list .tools { flex: none; margin-right: 8px; gap: 8px; } #near-list .tools button { border-color: var(--line); }
 .holding { flex: 1 1 140px; font-weight: 550; } .holding + .tools { order: 1; } .holds-what { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px 20px; }
 .here { color: var(--good) !important; }
 
@@ -296,12 +300,32 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
     <div role="tabpanel" id="panel-combat" aria-labelledby="tab-combat" hidden>
       <section class="card">
         <div class="head"><h2>Starting a fight</h2></div>
-        <label class="field">Attack <select id="engage">
-          <option value="off">Never, I attack by myself</option>
-          <option value="target">Whatever I target</option>
-          <option value="party">Enemies already fighting me or my party</option>
-        </select></label>
+        <div class="row">
+          <label class="field">Attack <select id="engage">
+            <option value="off">Never, I attack by myself</option>
+            <option value="target">Whatever I target</option>
+            <option value="party">Enemies already fighting me or my party</option>
+            <option value="assist">What another player is fighting</option>
+            <option value="list">Only enemies on my list</option>
+            <option value="any">Any enemy, nearest first</option>
+          </select></label>
+          <label class="field" id="assist-label">Player to assist <input type="text" id="assist" maxlength="15" autocomplete="off" spellcheck="false"></label>
+          <label class="field" id="range-label">Within this many yalms <input type="number" id="range" min="1" max="30" step="0.5"></label>
+        </div>
         <p class="note" id="engage-note" style="margin-top:12px"></p>
+      </section>
+      <section class="card">
+        <div class="head"><h2>Enemy list</h2><p class="note" id="enemies-note"></p></div>
+        <ol id="enemies" class="list"></ol>
+        <p class="note" id="enemies-empty">No enemies on your list yet.</p>
+        <form class="row" id="enemy-form">
+          <label class="field">Name or ID <input type="text" id="enemy-add" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Goblin Shaman"></label><button>Add</button>
+        </form>
+        <div id="near-box" hidden>
+          <h3>Around you now</h3>
+          <ul id="near-list" class="list"></ul>
+          <p class="note" id="near-empty">No enemies within 50 yalms.</p>
+        </div>
       </section>
       <section class="card">
         <div class="head"><h2>Where you stand</h2></div>
@@ -457,8 +481,20 @@ const wsList = v => Array.isArray(v) ? v.filter(n => isText(n) && Object.hasOwn(
 const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 const byKey = (v, keep) => Object.fromEntries(Object.entries(obj(v)).filter(([k]) => keep(k)).map(([k, l]) => [k, wsList(l)]));
 
-const SIDES = ['any', 'front', 'behind', 'left', 'right'], ENGAGE = ['off', 'target', 'party'], MAX_TRUSTS = 5, FOOD = new Set(FOODS);
+const SIDES = ['any', 'front', 'behind', 'left', 'right'], ENGAGE = ['off', 'target', 'party', 'assist', 'list', 'any'], MAX_TRUSTS = 5, MAX_ENEMIES = 50, FOOD = new Set(FOODS);
 const tenths = (v, low, high, other) => typeof v === 'number' && isFinite(v) ? Math.round(Math.min(high, Math.max(low, v)) * 10) / 10 : other;
+// An enemy's name or ID, or nothing. Same rule as mob_text in lib/profile.lua.
+const mobText = v => { const t = (isText(v) || Number.isSafeInteger(v) && v > 0 ? String(v) : '').trim(); return t.length <= 40 && /^[\w '.,!&#:()-]+$/.test(t) ? t : undefined; };
+function enemies(raw) {
+  const seen = new Set(), out = [];
+  for (const e of (Array.isArray(raw) ? raw : []).map(obj)) {
+    const mob = mobText(e.mob), name = /^\d+$/.test(mob) && mobText(e.name);
+    if (!mob || seen.has(mob.toLowerCase()) || out.length >= MAX_ENEMIES) continue;
+    seen.add(mob.toLowerCase());
+    out.push({mob, ...(name ? {name} : {}), ...(e.never === true ? {never: true} : {})});
+  }
+  return out;
+}
 const GROUPS = {medicine: 'Medicine and food', trusts: 'Calling trusts', abilities: 'Job abilities', weaponskills: 'Weaponskills'};
 const STOPS = {weaponskills: 'Weaponskills', abilities: 'Job abilities', fights: 'Starting fights', moving: 'Moving'};
 // Same rules as profile.priority in lib/profile.lua.
@@ -486,7 +522,8 @@ function extras(raw) {
       return o;
     })},
     move: {run: typeof v.run === 'boolean' ? v.run : raw.chase === true, far, near: Math.min(far - 1, tenths(v.near, 0, 17, 0)), face: v.face === true,
-      side: SIDES.includes(v.side) ? v.side : 'any', engage: ENGAGE.includes(v.engage) ? v.engage : 'off'},
+      side: SIDES.includes(v.side) ? v.side : 'any', engage: ENGAGE.includes(v.engage) ? v.engage : 'off',
+      range: tenths(v.range, 1, 30, 20), assist: isText(v.assist) && /^[a-z]{1,15}$/i.test(v.assist) ? v.assist : '', enemies: enemies(v.enemies)},
     priority: priority(raw.priority),
   };
 }
@@ -682,9 +719,27 @@ function drawAbilities() {
 function drawCombat() {
   const v = profile.move;
   $('engage').value = v.engage; $('run').checked = v.run; $('far').value = v.far; $('near').value = v.near; $('side').value = v.side; $('face').checked = v.face;
+  $('range').value = v.range; $('range-label').hidden = v.engage === 'off'; $('assist').value = v.assist; $('assist-label').hidden = v.engage !== 'assist';
+  const picks = ' If you stop attacking, it stays stopped until you target another enemy.', far = v.range > 5 && !v.run ? ' Turn on "Run to the enemy" below, or it attacks from too far away to hit.' : '';
   $('engage-note').textContent = {off: 'Auto waits until you engage something.',
-    target: 'Target an enemy within 20 yalms and it attacks. It leaves enemies claimed by others alone. If you stop attacking, it stays stopped until you target something else.',
-    party: 'It targets and attacks the nearest one within 20 yalms. It never starts a new fight.'}[v.engage];
+    target: 'Target an enemy in range and it attacks. It leaves enemies claimed by others alone.' + picks,
+    party: 'It targets and attacks the nearest one in range. It never starts a new fight.',
+    assist: 'It targets and attacks whatever this player is fighting, once they start.',
+    list: 'It looks for the enemies on your list and fights them one after another. Whatever is already fighting you goes first, then the top of your list.' + picks,
+    any: 'It fights one enemy after another. Whatever is already fighting you goes first, then the ones on your list, then the nearest.' + picks}[v.engage] + (v.engage === 'off' ? '' : far);
+  const foes = v.enemies;
+  $('enemies-note').textContent = {list: 'It attacks only these, from the top down.', any: 'It attacks these before any other enemy, from the top down.'}[v.engage]
+    || 'Used when Attack is set to "Only enemies on my list" or "Any enemy". Enemies set to Never attack are left alone in every mode.';
+  $('enemies').replaceChildren(...foes.map((e, i) => {
+    const isId = /^\d+$/.test(e.mob), title = isId && e.name ? `${e.name} ${e.mob}` : e.mob;
+    const pick = el('select', {onchange: x => { if (x.target.value) e.never = true; else delete e.never; changed(); }},
+      el('option', {value: '', textContent: 'Attack'}), el('option', {value: 'never', textContent: 'Never attack'}));
+    pick.value = e.never ? 'never' : ''; pick.setAttribute('aria-label', `What to do with ${title}`);
+    return el('li', {}, el('span', {className: 'num', textContent: i + 1}),
+      el('span', {}, el('span', {className: 'name', textContent: isId ? e.name || 'Enemy' : e.mob}), el('span', {className: 'when', textContent: isId ? `Only ID ${e.mob}` : 'Every one with this name'})), pick, tools(foes, i, title));
+  }));
+  $('enemies-empty').hidden = foes.length > 0;
+  drawNear(true);
   $('far-note').textContent = v.far > 3 ? 'Measured from its edge to yours. Weaponskills need about 3 yalms, so they will wait at this distance.' : 'Measured from its edge to yours. 0 means never back away.';
   $('side-note').hidden = v.side === 'any';
 }
@@ -712,6 +767,32 @@ function drawPriorities() {
   if ($('hold-add').options[1]?.value === 'HP') $('hold-add').options[1].textContent = 'Low HP';
 }
 
+// Enemies the game sees around you. Sorted by name so the buttons don't jump about as they move.
+let nearKey;
+function drawNear(always) {
+  const list = [...game.near || []].sort((a, b) => a.name.localeCompare(b.name) || a.id - b.id), key = JSON.stringify(list.map(m => [m.id, m.name]));
+  $('near-box').hidden = !live || !game.job;
+  if (always || key !== nearKey) {
+    nearKey = key;
+    const listed = mob => profile.move.enemies.some(e => e.mob.toLowerCase() === mob.toLowerCase());
+    $('near-list').replaceChildren(...list.map(m => {
+      const yalms = el('span', {}); yalms.dataset.near = m.id;
+      const add = (text, label, e) => button(text, label, () => addEnemy(e), listed(e.mob));
+      return el('li', {}, el('span', {}, el('span', {className: 'name', textContent: m.name}), el('span', {className: 'when'}, `ID ${m.id}, `, yalms)),
+        el('span', {className: 'tools'}, add('Add all', `Add every ${m.name}`, {mob: m.name}), add('Add this one', `Add only ${m.name} ${m.id}`, {mob: m.id, name: m.name})));
+    }));
+    $('near-empty').hidden = list.length > 0;
+  }
+  for (const m of list) { const e = document.querySelector(`[data-near="${CSS.escape(m.id)}"]`), text = m.yalms + ' yalms away'; if (e && e.textContent !== text) e.textContent = text; }
+}
+function addEnemy(e) {
+  const list = profile.move.enemies, [ok] = enemies([e]);
+  if (!ok) return status(`"${e.mob}" is not a name or an ID.`, 'bad');
+  if (list.some(x => x.mob.toLowerCase() === ok.mob.toLowerCase())) return status(`${ok.mob} is already on your list.`);
+  if (list.length >= MAX_ENEMIES) return status('Your enemy list is full.', 'bad');
+  list.push(ok); changed();
+  return true;
+}
 function drawTrusts() {
   const t = profile.trusts, full = t.list.length >= MAX_TRUSTS;
   $('trusts-on').checked = t.on;
@@ -771,6 +852,7 @@ function drawMedicine() {
 function drawStock() {
   for (const e of document.querySelectorAll('[data-trust]')) { e.textContent = game.trusts?.[e.dataset.trust] || ''; e.classList.toggle('here', e.textContent === 'here'); }
   for (const e of document.querySelectorAll('[data-item]')) { const n = game.items?.[e.dataset.item]; e.textContent = n === undefined ? '' : n ? `You have ${n}` : "You don't have any"; }
+  drawNear();
   $('trust-save').hidden = !game.party?.length;
   if ($('trust-note').textContent !== (game.trustNote || '')) $('trust-note').textContent = game.trustNote || '';
   $('trust-note').hidden = !game.trustNote;
@@ -818,7 +900,13 @@ $('zone-off').onchange = e => { profile.zone_off = e.target.checked; changed(); 
 const setMove = (key, value) => { profile.move = extras({move: {...profile.move, [key]: value}}).move; changed(); };
 for (const id of ['engage', 'side']) $(id).onchange = e => setMove(id, e.target.value);
 for (const id of ['run', 'face']) $(id).onchange = e => setMove(id, e.target.checked);
-for (const id of ['far', 'near']) $(id).onchange = e => setMove(id, e.target.value ? e.target.valueAsNumber : undefined);
+$('assist').onchange = e => {
+  const name = e.target.value.trim();
+  if (name && !/^[a-z]{1,15}$/i.test(name)) { status('That is not a character name.', 'bad'); e.target.value = profile.move.assist; return; }
+  setMove('assist', name);
+};
+$('enemy-form').onsubmit = e => { e.preventDefault(); const box = $('enemy-add'); if (box.value.trim() && addEnemy({mob: box.value})) box.value = ''; };
+for (const id of ['far', 'near', 'range']) $(id).onchange = e => setMove(id, e.target.value ? e.target.valueAsNumber : undefined);
 $('hold-add').onchange = e => { const when = e.target.value; profile.priority.hold.push({when, ...(when === 'HP' ? {hpp: 30} : {}), stop: ['weaponskills']}); changed(); };
 $('trusts-on').onchange = e => { profile.trusts.on = e.target.checked; changed(); };
 $('trust-add').onchange = e => { profile.trusts.list.push(e.target.value); changed(); };
@@ -936,6 +1024,7 @@ async function poll() {
     game = {name, job, on: on === '1', weapon: find('gear')[1], skill: find('gear')[5], have: rows.filter(x => x[0] === 'skill').map(x => x[1]),
       trusts: Object.fromEntries(rows.filter(x => x[0] === 'trust').map(x => [x[1], x[2]])), trustNote: find('trustnote')[1], party: rows.filter(x => x[0] === 'party').map(x => x[1]),
       items: Object.fromEntries(rows.filter(x => x[0] === 'item').map(x => [x[1], +x[2]])),
+      near: rows.filter(x => x[0] === 'near').map(x => ({id: x[1], name: x[2], yalms: x[3]})),
       abilities: rows.find(x => x[0] === 'have')?.slice(1)};
     const knew = known; known = JSON.stringify(game.abilities);
     showGame({note, tp, hp, target: name + (target ? (engaged === '1' ? ` fighting ${target} (${targetHp}%)` : `, not engaged. Target: ${target}`) : ', no target'),

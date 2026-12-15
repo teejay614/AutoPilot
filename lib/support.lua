@@ -4,8 +4,6 @@ local items = require('lib/items')
 local support = {}
 
 support.MAX_PARTY = 6
-support.ENGAGE_RANGE = 20 -- yalms
-local RUN_RANGE = 20
 local INVISIBLE = 69
 local cos, sin, atan2, pi = math.cos, math.sin, math.atan2, math.pi
 
@@ -109,22 +107,52 @@ end
 
 ------------------------------------------------------------------ picking a fight
 
--- 'target': the enemy you have targeted. 'party': also enemies already fighting you or your party.
-function support.engage(s, p)
-    local mode = p.move.engage
-    if mode == 'off' or s.drawn or not ready(s, '#engage') then return end
-    local t = s.target
-    if t and s.distance <= support.ENGAGE_RANGE and t.id ~= s.left and (t.claim_id == 0 or s.party.ids[t.claim_id])
-        and (mode == 'target' or s.party.ids[t.claim_id]) then
-        return {kind = 'engage', name = t.name}
-    end
-    if mode == 'party' then
-        for _, m in ipairs(s.threats) do
-            if m.id ~= s.left and (not t or t.id ~= m.id) and math.sqrt(m.distance) <= support.ENGAGE_RANGE then
-                return {kind = 'target', name = m.name, mob = m}
-            end
+-- Where an enemy is on your list, and whether you never want to fight it. An entry is a name, a full ID, or the short ID of this zone.
+function support.listed(m, list)
+    local rank, never
+    for i, e in ipairs(list) do
+        local id = e.mob:match('^%d+$') and tonumber(e.mob)
+        if id and (id == m.id or id == m.index) or e.mob:lower() == m.name:lower() then
+            if e.never then never = true else rank = rank or i end
         end
     end
+    return rank, never
+end
+
+-- Attack your target, or pick one. s.enemies are the living enemies around you, nearest first.
+-- It leaves alone what others have claimed, what is on your never list, and the one you stopped fighting.
+-- Returns an action, or nil and why not.
+function support.engage(s, p)
+    local v, t = p.move, s.target
+    local mode = v.engage
+    if mode == 'off' or s.drawn then return end
+    local picks = mode == 'list' or mode == 'any'
+    if picks and s.left then return nil, 'You stopped fighting. Target another enemy to go on' end
+    if mode == 'assist' and not s.assist then return nil, v.assist == '' and 'Choose who to assist' or 'Waiting for ' .. v.assist .. ' to fight' end
+
+    local function ours(m) return s.party.ids[m.claim_id] end
+    local function wanted(m, distance)
+        local rank, never = support.listed(m, v.enemies)
+        if never or distance > v.range or m.id == s.left or not ready(s, '#' .. m.id) or not ready(s, '#see' .. m.id) then return end
+        if mode == 'assist' then return m.id == s.assist end
+        if mode == 'party' then return ours(m) end
+        return (m.claim_id == 0 or ours(m)) and (mode ~= 'list' or rank), rank
+    end
+    if t and wanted(t, s.distance) then return {kind = 'engage', name = t.name, mob = t} end
+    if mode == 'target' then return end
+
+    -- What is already fighting you comes first, then the order of your list, then the nearest.
+    local best, best_score
+    for i, m in ipairs(s.enemies) do
+        local yes, rank = wanted(m, math.sqrt(m.distance))
+        if yes and (not t or t.id ~= m.id) then
+            local score = (ours(m) and 0 or 1e6) + (rank or 999) * 1000 + i
+            if not best or score < best_score then best, best_score = m, score end
+        end
+    end
+    if best then return {kind = 'target', name = best.name, mob = best} end
+    if mode == 'list' then return nil, #v.enemies == 0 and 'Your enemy list is empty' or ('Nothing on your list within %g yalms'):format(v.range) end
+    if mode == 'any' then return nil, ('No enemy within %g yalms'):format(v.range) end
 end
 
 ------------------------------------------------------------------ where to stand
@@ -146,7 +174,8 @@ function support.move(s, p, m)
     local dx, dy = t.x - me.x, t.y - me.y
     local toward = atan2(dy, dx)
     local gap = s.distance - s.body -- from its edge to yours
-    if s.distance > RUN_RANGE then m.why = nil return end
+    if s.distance > math.max(20, v.range) + 5 then -- it got away
+        m.why = nil return end
 
     local why, angle
     m.rest = m.rest or {} -- when to try each kind of move again
