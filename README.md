@@ -5,9 +5,12 @@ The browser page shows what it is doing and edits your profile. Auto mode keeps 
 
 ## Start
 
-1. Put this folder at `Windower/addons/AutoPilot`, then in FFXI: `//lua load AutoPilot`
+1. Download `AutoPilot.zip` from [the latest release](https://github.com/teejay614/AutoPilot/releases/latest) and unzip it into `Windower/addons`,
+   so you have `Windower/addons/AutoPilot`. Then in FFXI: `//lua load AutoPilot`
 2. `//ap ui` opens the editor in your browser. No exe needed.
 3. Engage a monster, then press the Auto button on the page or type `//ap on`
+
+To update, unzip the new one over the old folder and type `//lua reload AutoPilot`. Profiles saved from the page are kept.
 
 Auto always starts OFF. It turns off when you zone, change job or log out, and does nothing in towns.
 To keep it on when you zone, turn off "Turn Auto off when I zone" under Settings, or type `//ap zone off`.
