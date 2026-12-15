@@ -80,7 +80,7 @@ h3 { font-size: 15px; margin: 0 0 4px; }
   <button id="open">Open file</button>
   <button id="download">Download</button>
   <button id="share">Copy share link</button>
-  <button id="save" class="main" hidden>Save to game</button>
+  <button id="save" class="main" hidden>Save profile</button>
 </div></header>
 <main>
   <p id="status" role="status"></p>
@@ -276,7 +276,7 @@ let weapon = 'Great Axe', live = false, unsaved = false, openAbility = null;
 function status(text, kind = '') { $('status').textContent = text; $('status').className = kind; }
 function changed() {
   unsaved = true;
-  if (live) status('Not saved to the game yet.');
+  if (live) status('You have unsaved changes.');
   draw();
 }
 function load(raw, message) {
@@ -314,7 +314,7 @@ function draw() {
   $('job').value = profile.job; $('sub').value = profile.sub; $('weapon').value = weapon; $('mode').value = profile.chain.mode;
   $('who').textContent = `${profile.job}/${profile.sub}`;
   const file = `${profile.job}_${profile.sub}.json`;
-  $('howto').textContent = live ? 'This page is connected to your game. Save to game uses your changes right away.'
+  $('howto').textContent = live ? 'This page is connected to your game. Press Save profile and your game uses the changes right away.'
     : `To use it in game: download it, put it in AutoPilot/profiles as ${file}, then type //ap import. Or type //ap ui in game to edit live.`;
   drawChain(); drawAbilities(); drawWs();
   $('low-on').checked = profile.low_hp.on; $('low-hpp').value = profile.low_hp.hpp; $('low-restore').value = profile.low_hp.restore;
@@ -509,7 +509,7 @@ async function post(path, body) {
 }
 $('auto').onclick = () => post('auto', game.on ? 'off' : 'on').then(poll, e => status(e.message, 'bad'));
 $('save').onclick = async () => {
-  try { const message = await post('profile', JSON.stringify(profile)); unsaved = false; status(message + ' to the game.', 'good'); }
+  try { const message = await post('profile', JSON.stringify(profile)); unsaved = false; status(message + '. Your game is using it now.', 'good'); }
   catch (e) { status("Couldn't save: " + e.message, 'bad'); }
 };
 

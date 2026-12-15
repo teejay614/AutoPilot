@@ -52,7 +52,7 @@ A profile is one `.json` file with no character name in it. It is only data, so 
 and any name the game doesn't know is skipped.
 
 - Share: press Download on the page, or type `//ap export`
-- Use someone's: press Open file on the page, then Save to game.
+- Use someone's: press Open file on the page, then Save profile.
   Or save it as `profiles/WAR_SAM.json` (your own job and sub) and type `//ap import`
 - Undo: delete that `.json` file and type `//ap reload` to go back to the built-in `.lua` profile
 
