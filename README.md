@@ -33,7 +33,8 @@ Type `//ap help` in game. The main ones:
     //ap ja berserk off
     //ap ws first upheaval        (none = back to the profile order)
     //ap ws use raging rush off
-    //ap ws tp 1000
+    //ap ws tp 1000               (every weaponskill)
+    //ap ws tp 1750 ukko's fury   (just this one, 0 = back to the general TP)
     //ap sc auto                  (off, auto, 2 to 6)
     //ap sc tp 2000               TP to open chains of 3+ steps
     //ap chain full break > upheaval > ukko's fury

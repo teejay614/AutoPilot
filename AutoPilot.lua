@@ -114,7 +114,9 @@ local function save()
         for k, v in pairs(saved[key]) do f:write(('[%q] = %s, '):format(k, tostring(v))) end
         f:write('},\n')
     end
-    f:write('    custom = {')
+    f:write('    tp_by = {')
+    for name, tp in pairs(profile.ws.tp_by) do f:write(('[%q] = %d, '):format(name, tp)) end
+    f:write('},\n    custom = {')
     for skill, names in pairs(saved.custom) do
         f:write(('[%q] = {'):format(skill))
         for _, n in ipairs(names) do f:write(('%q, '):format(n)) end
@@ -164,6 +166,7 @@ local function load_profile()
     if not profile then return end
     profile.chain.mode = tostring(profile.chain.mode)
     profile.chain.custom = profile.chain.custom or {}
+    profile.ws.tp_by = profile.ws.tp_by or {}
     local f = windower.file_exists(state_file()) and loadfile(state_file())
     local ok, s = false, nil
     if f then ok, s = pcall(f) end
@@ -174,6 +177,7 @@ local function load_profile()
         if s.chase ~= nil then profile.chase = s.chase end
         if s.low_hp ~= nil then profile.low_hp.on = s.low_hp end
         profile.ws.tp = s.ws_tp or profile.ws.tp
+        profile.ws.tp_by = s.tp_by or profile.ws.tp_by
         profile.chain.mode = s.mode or profile.chain.mode
         profile.chain.start_tp = s.start_tp or profile.chain.start_tp
         for _, a in ipairs(profile.abilities) do
@@ -388,7 +392,7 @@ local function watch_tp(s)
     if tp_seen.ceiling and s.tp > tp_seen.ceiling then tp_seen.ceiling = nil end
     if not tp_seen.ceiling and s.tp >= 1000 and s.tp < 3000 and s.now - tp_seen.at > STALL_TIME then
         tp_seen.ceiling = s.tp
-        if s.tp < profile.chain.start_tp then note('TP stays at ' .. s.tp .. ' here, so chains start without waiting for more') end
+        if s.tp < (tp_seen.need or 0) then note('TP stays at ' .. s.tp .. ' here, so it won\'t wait for more') end
     end
     s.tp_ceiling = tp_seen.ceiling
 end
@@ -580,7 +584,7 @@ windower.register_event('prerender', function()
     check_attempt(s)
     watch_tp(s)
     local action, text, ctx = brain.decide(s, profile)
-    s.ctx = ctx
+    s.ctx, tp_seen.need = ctx, ctx.need
     if action then act(action, s) end
     chase(s)
     low_hp_gear(s)
@@ -628,7 +632,8 @@ local HELP = {
     'ws [on|off]                 weaponskills on or off',
     'ws first <name|none>        always prefer this weaponskill',
     'ws use <name> [on|off]      allow or block one weaponskill',
-    'ws tp <1000-3000>           weaponskill at this TP',
+    'ws tp <1000-3000>           weaponskills at this TP',
+    'ws tp <1000-3000> <name>    a TP for one weaponskill (0 = back to the general one)',
     'sc off|auto|2-6             skillchain mode',
     'sc tp <1000-3000>           TP to open 3+ step chains at',
     'chain <ws> > <ws> > ...     your own chain for this weapon (chain clear removes it)',
@@ -669,8 +674,18 @@ function handle(args)
         say(a.name .. (a.on and ' ON' or ' OFF'))
     elseif cmd == 'ws' then
         if a2 == 'tp' and tonumber(args[3]) then
-            profile.ws.tp = tp_value(args[3])
-            say('Weaponskill at ' .. profile.ws.tp .. ' TP')
+            if args[4] then
+                local all = {}
+                for _, id in ipairs(windower.ffxi.get_abilities().weapon_skills) do all[#all + 1] = res.weapon_skills[id] end
+                local name = table.concat(args, ' ', 4)
+                local w = pick(all, name, function(x) return x.en end)
+                if not w then return say('You can\'t use ' .. name .. ' right now') end
+                profile.ws.tp_by[w.en] = tonumber(args[3]) > 0 and tp_value(args[3]) or nil
+                say(w.en .. ' at ' .. (profile.ws.tp_by[w.en] or profile.ws.tp .. ' (general)') .. ' TP')
+            else
+                profile.ws.tp = tp_value(args[3])
+                say('Weaponskills at ' .. profile.ws.tp .. ' TP')
+            end
         elseif (a2 == 'first' or a2 == 'use') and args[3] then
             local name, state = name_and_state(args, 3)
             if a2 == 'first' and name:lower() == 'none' then

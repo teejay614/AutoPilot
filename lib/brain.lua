@@ -132,9 +132,11 @@ function brain.decide(s, p)
         if s.tp < 1000 then return out(nil, ('Need 1000 TP for %s (%.0fs left)'):format(label, math.max(0, time_left))) end
         if opens_in > 0 then return out(nil, ('Window opens in %.1fs, %s'):format(opens_in, label)) end
     else
-        local need = ctx.long_chain and math.max(p.ws.tp, p.chain.start_tp) or p.ws.tp
+        local need = p.ws.tp_by and p.ws.tp_by[nxt.name] or p.ws.tp -- its own TP, or the general one
+        if ctx.long_chain then need = math.max(need, p.chain.start_tp) end
+        ctx.need = need
         -- Don't wait for TP that never comes: some targets hold it at 1000.
-        if s.tp_ceiling then need = math.max(p.ws.tp, math.min(need, s.tp_ceiling)) end
+        if s.tp_ceiling then need = math.min(need, s.tp_ceiling) end
         label = ctx.steps and (#ctx.path .. '-step chain, opening with ' .. nxt.name) or nxt.name
         if ctx.custom then label = ('your chain, step %d: %s'):format(ctx.custom.pos, nxt.name) end
         if s.tp < need then return out(nil, ('Building TP to %d for %s'):format(need, label)) end
