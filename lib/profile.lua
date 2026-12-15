@@ -57,7 +57,11 @@ function profile.clean(raw, names)
         prefer_by_mode = by_key(ws.prefer_by_mode, 30), avoid = ws_list(ws.avoid, 100)}
     local c = type(raw.chain) == 'table' and raw.chain or {}
     p.chain = {mode = MODES[tostring(c.mode)] and tostring(c.mode) or 'auto', start_tp = number(c.start_tp, 1000, 3000, 2000),
-        custom = by_key(c.custom, 12, names.skills)}
+        custom = by_key(c.custom, 12, names.skills), aeonic = {}}
+    -- Only for the web page: which weapon types to preview with an aeonic weapon.
+    for k, v in pairs(type(c.aeonic) == 'table' and c.aeonic or {}) do
+        if names.skills[k] and type(v) == 'boolean' then p.chain.aeonic[k] = v end
+    end
     local l = type(raw.low_hp) == 'table' and raw.low_hp or {}
     p.low_hp = {on = l.on == true, hpp = number(l.hpp, 1, 99, 50), restore = number(l.restore, 2, 100, 80),
         mode = tostring(l.mode or 'DT'):match('^[%w _-]+$') or 'DT'}

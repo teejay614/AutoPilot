@@ -42,6 +42,8 @@ Type `//ap help` in game. The main ones:
     //ap overlay full             (full, small, off)
     //ap reload                   after editing a profile
 
+Aeonic weapons such as Chango are supported: with aftermath up, Upheaval can follow Light and make Radiance.
+
 If the game refuses the same link twice, AutoPilot stops trying it until you reload, and says so in its log.
 
 ## Sharing profiles

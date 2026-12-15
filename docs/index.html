@@ -35,6 +35,7 @@ button.small { padding: 2px 9px; min-height: 28px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input[type=number] { width: 84px; }
 input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--accent); margin: 0; }
+[hidden] { display: none !important; }
 label { display: inline-flex; align-items: center; gap: 7px; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
 ol, ul { list-style: none; margin: 0; padding: 0; }
@@ -121,7 +122,9 @@ h3 { font-size: 15px; margin: 0 0 4px; }
         <option value="4">Let it plan 4 steps</option><option value="5">Let it plan 5 steps</option>
         <option value="6">Let it plan 6 steps</option><option value="off">Off: weaponskills only</option>
       </select></label>
+      <label id="aeonic-label"><input type="checkbox" id="aeonic"> <span id="aeonic-text"></span></label>
     </div>
+    <p class="dim" id="aeonic-note"></p>
     <p id="unused" hidden>This order isn't being used. <button class="small" id="use">Use my chain</button></p>
     <ol id="steps"></ol>
     <h3 style="margin-top:14px" id="next-title"></h3>
@@ -193,17 +196,35 @@ const LINKS = {
   Fragmentation: {Fusion: ['Light', 3], Distortion: ['Distortion', 2]},
   Light: {Light: ['Light', 4]}, Darkness: {Darkness: ['Darkness', 4]},
 };
+// Aeonic weapon, its weaponskill, and what that weaponskill gains while aftermath is up.
+const AEONIC = {
+  'Hand-to-Hand': ['Godhands', 'Shijin Spiral', 'Light'], Dagger: ['Aeneas', 'Exenterator', 'Light'],
+  Sword: ['Sequence', 'Requiescat', 'Darkness'], 'Great Sword': ['Lionheart', 'Resolution', 'Light'],
+  Axe: ['Tri-edge', 'Ruinator', 'Darkness'], 'Great Axe': ['Chango', 'Upheaval', 'Light'],
+  Scythe: ['Anguta', 'Entropy', 'Darkness'], Polearm: ['Trishula', 'Stardiver', 'Darkness'],
+  Katana: ['Heishi Shorinken', 'Blade: Shun', 'Light'], 'Great Katana': ['Dojikiri Yasutsuna', 'Tachi: Shoha', 'Light'],
+  Club: ['Tishtrya', 'Realmrazer', 'Light'], Staff: ['Khatvanga', 'Shattersoul', 'Darkness'],
+};
+const AFTERMATH_FROM = 3; // level 1 aftermath counts once 3 weaponskills are in the chain
 const MAX_LINKS = 6, MAX_ORDER = 12;
 
 function link(active, props) {
   for (const a of active) for (const b of props) if (LINKS[a]?.[b]) return LINKS[a][b];
   return null;
 }
+const usingAeonic = () => !!AEONIC[weapon] && (profile.chain.aeonic[weapon] ?? (game.weapon === AEONIC[weapon][0]));
+// The same, for a weaponskill used when `step` weaponskills are already in the chain.
+function linkWs(active, name, step) {
+  const props = allWs[name] || [];
+  if (step < AFTERMATH_FROM || !usingAeonic()) return link(active, props);
+  const [, own, gains] = AEONIC[weapon], made = link(active, name === own ? [...props, gains] : props);
+  return made?.[1] === 4 ? [{Light: 'Radiance', Darkness: 'Umbra'}[made[0]], 4] : made;
+}
 // What each step makes, and what is left on the enemy at the end.
 function walk(names) {
   let active = null, step = 0;
   const steps = names.map(name => {
-    const props = allWs[name] || [], made = active && link(active, props);
+    const props = allWs[name] || [], made = active && linkWs(active, name, step);
     step = made ? step + 1 : 1;
     active = made ? [made[0]] : props;
     if (made?.[1] === 4 || step >= MAX_LINKS) active = null;
@@ -211,7 +232,7 @@ function walk(names) {
   });
   return {steps, active, step};
 }
-const result = made => (made[1] === 4 ? 'Double ' : '') + made[0];
+const result = made => (made[1] === 4 && LINKS[made[0]] ? 'Double ' : '') + made[0];
 
 const allWs = Object.assign({}, ...Object.values(WEAPONSKILLS));
 ABILITIES.Sekkanoki && (ABILITIES.Sekkanoki.buff = 408); // missing from the game's ability list
@@ -239,7 +260,8 @@ function clean(raw) {
       return o;
     }),
     ws: {on: ws.on !== false, tp: num(ws.tp, 1000, 3000, 1000), prefer: byKey(ws.prefer, isWeapon), prefer_by_mode: byKey(ws.prefer_by_mode, () => true), avoid: wsList(ws.avoid)},
-    chain: {mode: [...$('mode').options].some(o => o.value === String(c.mode)) ? String(c.mode) : 'auto', start_tp: num(c.start_tp, 1000, 3000, 2000), custom: byKey(c.custom, isWeapon)},
+    chain: {mode: [...$('mode').options].some(o => o.value === String(c.mode)) ? String(c.mode) : 'auto', start_tp: num(c.start_tp, 1000, 3000, 2000), custom: byKey(c.custom, isWeapon),
+      aeonic: Object.fromEntries(Object.entries(obj(c.aeonic)).filter(([k, v]) => isWeapon(k) && typeof v === 'boolean'))},
     low_hp: {on: l.on === true, hpp: num(l.hpp, 1, 99, 50), restore: num(l.restore, 2, 100, 80), mode: isText(l.mode) ? l.mode : 'DT'},
     chase: raw.chase === true,
   };
@@ -310,12 +332,20 @@ function drawChain() {
       el('span', {className: 'makes' + (made || i === 0 ? '' : ' none'), textContent: made ? result(made) : i === 0 ? 'Opens the chain' : "Doesn't link, starts a new chain"}),
       tools(order, i, order[i]));
   }));
+  const aeonic = AEONIC[weapon];
+  $('aeonic-label').hidden = !aeonic;
+  $('aeonic-note').hidden = !usingAeonic();
+  if (aeonic) {
+    $('aeonic').checked = usingAeonic();
+    $('aeonic-text').textContent = `Using ${aeonic[0]}`;
+    $('aeonic-note').textContent = `With aftermath up, ${aeonic[1]} gains ${aeonic[2]} from step ${AFTERMATH_FROM + 1} on. Using ${aeonic[1]} gives you the aftermath.`;
+  }
   $('unused').hidden = !order.length || profile.chain.mode === 'custom';
   const full = order.length >= MAX_ORDER;
   const add = n => { (profile.chain.custom[weapon] ||= []).push(n); profile.chain.mode = 'custom'; changed(); };
   // In game, only suggest weaponskills this character has.
   const usable = game.have?.length && weapon === game.skill ? names.filter(n => game.have.includes(n)) : names;
-  const choices = active ? usable.map(n => ({n, made: link(active, WEAPONSKILLS[weapon][n])})).filter(c => c.made).sort((a, b) => b.made[1] - a.made[1]) : [];
+  const choices = active ? usable.map(n => ({n, made: linkWs(active, n, step)})).filter(c => c.made).sort((a, b) => b.made[1] - a.made[1]) : [];
   $('next-title').textContent = full ? 'That is the longest order it can hold.' : !order.length ? 'Pick the first weaponskill'
     : choices.length ? 'What links next, strongest first' : active ? 'Nothing you can use on this weapon links from here. The order starts again from step 1.' : 'The chain ends here. The order starts again from step 1.';
   const shown = full ? [] : order.length ? choices : usable.map(n => ({n}));
@@ -374,6 +404,7 @@ for (const id of ['job', 'sub']) {
 $('weapon').append(...Object.keys(WEAPONSKILLS).map(w => el('option', {textContent: w})));
 $('weapon').onchange = e => { weapon = e.target.value; draw(); };
 $('mode').onchange = e => { profile.chain.mode = e.target.value; changed(); };
+$('aeonic').onchange = e => { profile.chain.aeonic[weapon] = e.target.checked; changed(); };
 $('use').onclick = () => { profile.chain.mode = 'custom'; changed(); };
 $('ability-list').append(...Object.keys(ABILITIES).sort().map(n => el('option', {value: n})));
 const bindNumber = (id, low, high, set) => $(id).onchange = e => { set(num(e.target.valueAsNumber, low, high, low)); changed(); };
@@ -445,11 +476,12 @@ async function poll() {
     const rows = (await r.text()).split('\n').map(l => l.split('\t')), find = k => rows.find(x => x[0] === k) || [];
     if (rows[0][0] !== 'AUTOPILOT1') { showGame(null, 'Connected. Log in to a character.'); return; }
     const [, name, job] = find('char'), [, on, tp, hp, engaged, target, targetHp, note] = find('state');
-    const first = game.name !== name || game.job !== job;
-    game = {name, job, on: on === '1', skill: find('gear')[5], have: rows.filter(x => x[0] === 'skill').map(x => x[1])};
+    const first = game.name !== name || game.job !== job, held = game.weapon;
+    game = {name, job, on: on === '1', weapon: find('gear')[1], skill: find('gear')[5], have: rows.filter(x => x[0] === 'skill').map(x => x[1])};
     showGame({note, text: `${name}  ${job}  TP ${tp}  HP ${hp}%` + (target ? `  ${target} ${targetHp}%${engaged === '1' ? '' : ' (not engaged)'}` : ''),
       steps: rows.filter(x => x[0] === 'step'), log: rows.filter(x => x[0] === 'log').reverse()});
     if (first && !unsaved) await loadFromGame();
+    else if (held !== game.weapon) drawChain();
   } catch { showGame(null, 'Lost the game. Is AutoPilot still loaded?'); }
 }
 async function loadFromGame() {

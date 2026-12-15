@@ -19,6 +19,7 @@ chain.links = {
     Darkness      = {Darkness = {'Darkness', 4}},
 }
 
+chain.ULTIMATE = {Light = 'Radiance', Darkness = 'Umbra'}
 chain.MAX_STEPS = 6
 chain.OPEN_DELAY = 3       -- seconds after a weaponskill before the next one can link
 
@@ -28,26 +29,44 @@ function chain.window(step)
 end
 
 -- `broken` holds links the game has refused before, like 'Light>Light'. A link onto a finished skillchain
--- (step 2 or later) is remembered apart from the same link onto a plain weaponskill.
-function chain.link(active, props, broken, step)
+-- (step 2 or later) is remembered apart from the same link onto a plain weaponskill, and so is one made with
+-- aeonic aftermath (aftermath = true), which turns Double Light into Radiance and Double Darkness into Umbra.
+function chain.link(active, props, broken, step, aftermath)
     for _, a in ipairs(active) do
         for _, b in ipairs(props) do
             local r = chain.links[a] and chain.links[a][b]
-            local pair = ((step or 1) > 1 and 'chain ' or '') .. a .. '>' .. b
-            if r and not (broken and broken[pair]) then return r[1], r[2], pair end
+            local pair = (aftermath and 'aeonic ' or '') .. ((step or 1) > 1 and 'chain ' or '') .. a .. '>' .. b
+            if r and not (broken and broken[pair]) then
+                return aftermath and r[2] == 4 and chain.ULTIMATE[r[1]] or r[1], r[2], pair
+            end
         end
     end
 end
 
+-- What to show for a result: level 4 Light is called Double Light.
+function chain.title(result, level)
+    return (level == 4 and chain.ULTIMATE[result] and 'Double ' or '') .. result
+end
+
+-- Aeonic aftermath level 1 counts from step 3 on the enemy, level 2 from step 2, level 3 always.
+local function has_aftermath(step, opt)
+    return opt.aeonic_from ~= nil and step >= opt.aeonic_from
+end
+
 -- A weaponskill's properties at a given step (an aeonic weapon with aftermath adds one).
 local function props_at(ws, step, opt)
-    if ws.aeonic and opt.aeonic_from and step >= opt.aeonic_from then
+    if ws.aeonic and has_aftermath(step, opt) then
         local t = {}
         for _, p in ipairs(ws.props) do t[#t + 1] = p end
         t[#t + 1] = ws.aeonic
         return t
     end
     return ws.props
+end
+
+-- Link a weaponskill onto what is on the enemy, aftermath included. Same results as chain.link.
+function chain.link_ws(active, ws, step, opt)
+    return chain.link(active, props_at(ws, step, opt), opt.broken, step, has_aftermath(step, opt))
 end
 
 local NOTHING = {len = 0, score = 0, path = {}}
@@ -69,7 +88,7 @@ local function extend(active, step, remaining, list, opt, memo)
     if memo[key] then return memo[key] end
     local best = NOTHING
     for _, ws in ipairs(list) do
-        local result, level = chain.link(active, props_at(ws, step, opt), opt.broken, step)
+        local result, level = chain.link_ws(active, ws, step, opt)
         if result then
             local rest = level >= 4 and NOTHING or extend({result}, step + 1, remaining - 1, list, opt, memo)
             local score = level * level * 10 + (ws.bonus or 0) + rest.score
@@ -92,13 +111,15 @@ end
 
 -- Follow a fixed order of weaponskills and work out what each step makes (nothing if it doesn't link).
 function chain.walk(list, opt)
-    opt = opt or {}
+    opt = {broken = opt and opt.broken, aeonic_from = opt and opt.aeonic_from}
     local path, active, step = {}, nil, 0
     for _, ws in ipairs(list) do
         local result, level
-        if active then result, level = chain.link(active, props_at(ws, step, opt), opt.broken, step) end
+        if active then result, level = chain.link_ws(active, ws, step, opt) end
         step = result and step + 1 or 1
-        active = result and {result} or ws.props
+        active = result and {result} or props_at(ws, 1, opt)
+        -- Using an aeonic weapon's own weaponskill gives at least level 1 aftermath for the steps after it.
+        if ws.aeonic then opt.aeonic_from = math.min(opt.aeonic_from or 3, 3) end
         if level == 4 or step >= chain.MAX_STEPS then active = nil end
         path[#path + 1] = {name = ws.name, result = result, level = level}
     end

@@ -69,12 +69,15 @@ local TOWNS = set({"Ru'Lude Gardens", "Upper Jeuno", "Lower Jeuno", "Port Jeuno"
 -- Aeonic weapons add a property to one weaponskill while their aftermath is up.
 local AEONIC = {
     ['Chango'] = {"Upheaval", 'Light'}, ['Godhands'] = {"Shijin Spiral", 'Light'}, ['Lionheart'] = {"Resolution", 'Light'},
-    ['Tri-edge'] = {"Ruinator", 'Darkness'},
+    ['Tri-edge'] = {"Ruinator", 'Darkness'}, ['Anguta'] = {"Entropy", 'Darkness'}, ['Trishula'] = {"Stardiver", 'Darkness'},
+    ['Heishi Shorinken'] = {"Blade: Shun", 'Light'}, ['Dojikiri Yasutsuna'] = {"Tachi: Shoha", 'Light'},
+    ['Tishtrya'] = {"Realmrazer", 'Light'}, ['Khatvanga'] = {"Shattersoul", 'Darkness'}, ['Aeneas'] = {"Exenterator", 'Light'},
+    ['Sequence'] = {"Requiescat", 'Darkness'},
 }
 
 local SC = {'Light', 'Darkness', 'Gravitation', 'Fragmentation', 'Distortion', 'Fusion', 'Compression', 'Liquefaction',
     'Induration', 'Reverberation', 'Transfixion', 'Scission', 'Detonation', 'Impaction'}
-local SC_MESSAGE = {[767] = 'Light', [768] = 'Darkness', [769] = 'Light', [770] = 'Darkness'}
+local SC_MESSAGE = {[767] = 'Radiance', [768] = 'Umbra', [769] = 'Radiance', [770] = 'Umbra'}
 for i, name in ipairs(SC) do SC_MESSAGE[287 + i] = name; SC_MESSAGE[384 + i] = name end
 local WS_LANDED = set({185, 187, 802})
 
@@ -240,6 +243,14 @@ local function main_weapon()
     return item.en, item.skill and res.skills[item.skill] and res.skills[item.skill].en or ''
 end
 
+-- The chain step your aeonic aftermath counts from, or nil without one.
+local function aeonic_from(player, weapon)
+    if not AEONIC[weapon] then return end
+    for _, b in ipairs(player.buffs) do
+        if b >= 270 and b <= 272 then return 273 - b end
+    end
+end
+
 local function properties(r)
     local t = {}
     for _, k in ipairs({'skillchain_a', 'skillchain_b', 'skillchain_c'}) do
@@ -291,7 +302,6 @@ local function snapshot(now)
     for _, b in ipairs(player.buffs) do
         s.buffs[b] = true
         if BLOCKED[b] then s.blocked = BLOCKED[b] end
-        if b >= 270 and b <= 272 then s.aeonic_from = 273 - b end
     end
     local zone = res.zones[info.zone]
     if player.status == 2 or player.status == 3 then s.blocked = 'knocked out'
@@ -308,6 +318,7 @@ local function snapshot(now)
         s.recast[a.name] = ja and recasts[ja.recast_id] or 0
     end
     s.weapon, s.weapon_skill = main_weapon()
+    s.aeonic_from = aeonic_from(player, s.weapon)
     s.ws, s.all_ws = weaponskills(abilities.weapon_skills, s.weapon, s.weapon_skill)
     s.broken, s.custom_pos, s.custom_note = refused, custom_pos, ''
     if profile.chain.mode == 'custom' then
@@ -441,18 +452,21 @@ windower.register_event('action', function(a)
     local mine = a.actor_id == player.id and a.category == 3 and skill
     if mine and profile then
         -- Move along your own chain when the weaponskill it was waiting for lands.
-        local _, weapon_skill = main_weapon()
+        local weapon, weapon_skill = main_weapon()
+        local a = AEONIC[weapon]
+        local used = {props = props, aeonic = a and a[1] == skill.en and a[2] or nil}
         local order = profile.chain.custom[weapon_skill] or {}
         if order[custom_pos] == skill.en then custom_pos = custom_pos % #order + 1
         else custom_pos = order[1] == skill.en and #order > 1 and 2 or 1 end
         -- Learn which links this game doesn't make, instead of trying them forever.
         if old and not old.closed and now > old.open_at + 0.3 and now < old.close_at - 0.5 then
-            local expected, _, pair = chain.link(old.props, props, refused, old.step)
-            if expected and made == expected then
+            local expected, level, pair = chain.link_ws(old.props, used, old.step,
+                {broken = refused, aeonic_from = aeonic_from(player, weapon)})
+            if expected and made then
                 refusals[pair] = nil
             elseif expected and not made then
                 refusals[pair] = (refusals[pair] or 0) + 1
-                note(('No %s from %s (%s, game message %s)'):format(expected, skill.en, pair, tostring(hit.has_add_effect and hit.add_effect_message or 'none')))
+                note(('No %s from %s (%s, game message %s)'):format(chain.title(expected, level), skill.en, pair, tostring(hit.has_add_effect and hit.add_effect_message or 'none')))
                 if refusals[pair] >= 2 then
                     refused[pair] = true
                     note(pair .. ' never links here, so it will pick something else')
@@ -469,8 +483,11 @@ windower.register_event('action', function(a)
         local double = predicted == made and level == 4 -- nothing can follow a level 4
         c = {props = {made}, step = step, closed = double or hit.add_effect_message >= 767 or step >= chain.MAX_STEPS,
             history = old and old.history or {{name = '?', who = '?'}}}
-        note(('Skillchain: %s, step %d by %s'):format((double and 'Double ' or '') .. made, step, entry.who))
+        note(('Skillchain: %s, step %d by %s'):format(chain.title(made, double and 4), step, entry.who))
     elseif #props > 0 then
+        local weapon = main_weapon()
+        local a = AEONIC[weapon]
+        if mine and a and a[1] == skill.en and aeonic_from(player, weapon) == 1 then props[#props + 1] = a[2] end
         c = {props = props, step = 1, history = {}}
     else
         return
