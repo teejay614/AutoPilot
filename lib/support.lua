@@ -37,6 +37,28 @@ function support.trust(s, p)
     return {kind = 'trust', name = nxt}
 end
 
+-- What trusts are waiting for, for the page. Empty when they are off or none are picked.
+function support.trust_note(s, p)
+    if not p.trusts.on or #p.trusts.list == 0 then return '' end
+    local missing, can = 0, 0
+    for _, name in ipairs(p.trusts.list) do
+        local state = support.trust_state(name, s)
+        if state ~= 'here' then missing = missing + 1 end
+        if state == 'ready' then can = can + 1 end
+    end
+    if missing == 0 then return 'Everyone is out.' end
+    if not s.on then return 'Waiting: Auto is off. Turn it on to call them.' end
+    if s.blocked then return 'Waiting: you are ' .. s.blocked .. '.' end
+    if s.drawn then return "Waiting: you are fighting. The game doesn't allow calling trusts in combat." end
+    if s.party.alliance then return "Waiting: trusts can't be called in an alliance." end
+    if not s.party.leader then return 'Waiting: only the party leader can call trusts.' end
+    if s.party.count >= support.MAX_PARTY then return 'Your party is full.' end
+    if can == 0 then return 'Waiting for the trusts below.' end
+    local trust, why = support.trust(s, p)
+    if not trust then return why and why .. '.' or '' end
+    return s.moving and 'Waiting: stand still.' or 'Calling ' .. trust.name .. '.'
+end
+
 ------------------------------------------------------------------ medicine
 
 -- Why this medicine is needed right now, or nil.

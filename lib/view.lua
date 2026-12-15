@@ -68,6 +68,7 @@ function view.message(d)
     L[#L + 1] = row('gear', d.weapon, d.gear, d.gear_weapon, d.gear_linked and 1 or 0, d.weapon_skill)
     L[#L + 1] = row('ws', d.ws_on and 1 or 0, d.ws_tp)
     L[#L + 1] = row('chain', d.mode, d.start_tp, d.window, d.custom_note)
+    L[#L + 1] = row('trustnote', d.trust_note)
     for _, t in ipairs(d.trusts) do L[#L + 1] = row('trust', t.name, t.state) end
     for _, m in ipairs(d.medicine) do L[#L + 1] = row('item', m.name, m.count, m.state) end
     for _, n in ipairs(d.party) do L[#L + 1] = row('party', n) end -- trusts that are out right now

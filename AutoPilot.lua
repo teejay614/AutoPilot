@@ -716,7 +716,7 @@ local function describe(s, text, ctx)
         offense_modes = gear.offense_modes, weapon_modes = gear.weapon_modes,
         ws_on = profile.ws.on, ws_tp = profile.ws.tp, mode = ctx.mode or profile.chain.mode, start_tp = profile.chain.start_tp,
         custom_note = s.custom_note, weapon_skill = s.weapon_skill,
-        trusts = {}, medicine = {}, party = s.trusts_out,
+        trusts = {}, trust_note = support.trust_note(s, profile), medicine = {}, party = s.trusts_out,
         chase = profile.move.run, low_hp = profile.low_hp.on, low_hp_at = profile.low_hp.hpp, log = log, abilities = {}, weaponskills = {}, window = ''}
     if ctx.live then
         local wait = ctx.live.open_at - s.now
@@ -1018,6 +1018,7 @@ function handle(args)
             t.list = json.list({})
             for _, n in ipairs(data.party) do t.list[#t.list + 1] = n end
         elseif a2 ~= 'list' then t.on = on_off(a2, t.on) end
+        if t.on and not on and a2 ~= 'list' then say('Auto is off. Trusts are called once you turn it on') end
         say('Trusts ' .. (t.on and 'ON' or 'OFF') .. ': ' .. (#t.list > 0 and table.concat(t.list, ', ') or 'none picked yet'))
     elseif cmd == 'med' or cmd == 'medicine' then
         local m = profile.medicine

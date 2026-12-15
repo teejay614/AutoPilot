@@ -150,6 +150,7 @@ header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10p
 input.add { border-style: dashed; background: none; margin-top: 12px; max-width: 100%; }
 .effects { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px 16px; }
 .fields legend { padding: 0; margin-bottom: 8px; } .fields fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+#trust-note { background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
 #trusts li { border-top: 1px solid var(--line); padding: 8px 0; } #trusts .name { display: block; font-weight: 550; } #trusts .when { display: block; font-size: 13px; color: var(--dim); }
 .holding { flex: 1 1 140px; font-weight: 550; } .holding + .tools { order: 1; } .holds-what { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px 20px; }
 .here { color: var(--good) !important; }
@@ -319,9 +320,10 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
       <section class="card">
         <div class="head">
           <h2>Trust party</h2>
-          <label><input type="checkbox" class="switch" id="trusts-on"> Call them for me</label>
-          <p class="note">Called from the top down while you are out of combat and standing still. Any that fall are called again after the fight. In a party, only the leader can call them.</p>
+          <label><input type="checkbox" class="switch" id="trusts-on"> Enable trusts</label>
+          <p class="note">While Auto is on, they are called from the top down whenever you are out of combat and standing still. Any that fall are called again after the fight. In a party, only the leader can call them.</p>
         </div>
+        <p id="trust-note" role="status" hidden></p>
         <ol id="trusts" class="list"></ol>
         <p class="note" id="trusts-empty">No trusts picked yet.</p>
         <div class="row"><select id="trust-add" class="add" aria-label="Add a trust"></select><button id="trust-save" hidden>Use the trusts I have out now</button></div>
@@ -332,7 +334,7 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
       <section class="card">
         <div class="head">
           <h2>Medicine and food</h2>
-          <label><input type="checkbox" class="switch" id="medicine-on"> Use them for me</label>
+          <label><input type="checkbox" class="switch" id="medicine-on"> Enable medicine</label>
           <p class="note">Checked from the top down. Doom always comes first. Only items in your inventory are used.</p>
         </div>
         <ol id="medicine" class="abilities"></ol>
@@ -757,6 +759,8 @@ function drawStock() {
   for (const e of document.querySelectorAll('[data-trust]')) { e.textContent = game.trusts?.[e.dataset.trust] || ''; e.classList.toggle('here', e.textContent === 'here'); }
   for (const e of document.querySelectorAll('[data-item]')) { const n = game.items?.[e.dataset.item]; e.textContent = n === undefined ? '' : n ? `You have ${n}` : "You don't have any"; }
   $('trust-save').hidden = !game.party?.length;
+  if ($('trust-note').textContent !== (game.trustNote || '')) $('trust-note').textContent = game.trustNote || '';
+  $('trust-note').hidden = !game.trustNote;
 }
 
 function drawWs() {
@@ -917,7 +921,7 @@ async function poll() {
     const [, name, job] = find('char'), [, on, tp, hp, engaged, target, targetHp, note] = find('state');
     const first = game.name !== name || game.job !== job, held = game.weapon, heldType = game.skill, newRev = find('rev')[1];
     game = {name, job, on: on === '1', weapon: find('gear')[1], skill: find('gear')[5], have: rows.filter(x => x[0] === 'skill').map(x => x[1]),
-      trusts: Object.fromEntries(rows.filter(x => x[0] === 'trust').map(x => [x[1], x[2]])), party: rows.filter(x => x[0] === 'party').map(x => x[1]),
+      trusts: Object.fromEntries(rows.filter(x => x[0] === 'trust').map(x => [x[1], x[2]])), trustNote: find('trustnote')[1], party: rows.filter(x => x[0] === 'party').map(x => x[1]),
       items: Object.fromEntries(rows.filter(x => x[0] === 'item').map(x => [x[1], +x[2]]))};
     showGame({note, tp, hp, target: name + (target ? (engaged === '1' ? ` fighting ${target} (${targetHp}%)` : `, not engaged. Target: ${target}`) : ', no target'),
       steps: rows.filter(x => x[0] === 'step'), log: rows.filter(x => x[0] === 'log').reverse()});

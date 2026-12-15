@@ -41,7 +41,8 @@ This is remembered for each weapon type, so Sword can repeat Savage Blade while 
 Pick up to five on the Trusts tab, or get them out yourself and type `//ap trust save`. With this on, Auto calls any that are
 missing, from the top of the list down, while you are out of combat and standing still. Any that fall are called again after the fight.
 
-It waits while enemies are on you, while you are Invisible or silenced, and in a party where someone else is the leader.
+Auto has to be on. The Trusts tab says what it is waiting for, if anything.
+It waits while you are fighting, while enemies are on you, while you are Invisible or silenced, and in a party where someone else is the leader.
 If the game refuses, for example in an area that doesn't allow trusts, it tries less and less often.
 
 ## Medicine and food
