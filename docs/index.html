@@ -375,8 +375,11 @@ function drawChain() {
   $('chain-on-text').textContent = `Skillchain with ${weapon}`;
   $('chain-editor').hidden = spam;
   $('spam-editor').hidden = !spam;
-  fill($('spam'), favourite ? `My top favourite (${favourite})` : 'Choose a weaponskill', [...names].sort((a, b) => a.localeCompare(b)));
-  $('spam').value = profile.chain.spam[weapon] || '';
+  // In game, only list weaponskills this character has.
+  const owned = game.have?.length && weapon === game.skill ? names.filter(n => game.have.includes(n) || n === top) : names;
+  fill($('spam'), 'Choose a weaponskill', [...owned].sort((a, b) => a.localeCompare(b)));
+  if (top) $('spam').options[0].remove();
+  $('spam').value = top || '';
   $('spam-note').textContent = top ? `Skillchains are off for ${weapon}. It repeats ${top} every time you reach ${profile.ws.tp_by[top] || profile.ws.tp} TP.`
     : `Skillchains are off for ${weapon}. Pick the weaponskill to repeat.`;
   const aeonic = AEONIC[weapon];
@@ -471,8 +474,8 @@ for (const id of ['job', 'sub']) {
 }
 $('weapon').append(...Object.keys(WEAPONSKILLS).map(w => el('option', {textContent: w})));
 $('weapon').onchange = e => { weapon = e.target.value; draw(); };
-$('chain-on').onchange = e => { if (e.target.checked) delete profile.chain.off[weapon]; else profile.chain.off[weapon] = true; changed(); };
-$('spam').onchange = e => { if (e.target.value) profile.chain.spam[weapon] = e.target.value; else delete profile.chain.spam[weapon]; changed(); };
+$('chain-on').onchange = e => { if (e.target.checked) delete profile.chain.off[weapon]; else { profile.chain.off[weapon] = true; const top = profile.ws.prefer[weapon]?.[0]; if (top) profile.chain.spam[weapon] ||= top; } changed(); };
+$('spam').onchange = e => { profile.chain.spam[weapon] = e.target.value; changed(); };
 $('mode').onchange = e => { profile.chain.mode = e.target.value; changed(); };
 $('aeonic').onchange = e => { profile.chain.aeonic[weapon] = e.target.checked; changed(); };
 $('use').onclick = () => { profile.chain.mode = 'custom'; changed(); };
