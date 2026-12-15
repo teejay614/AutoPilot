@@ -47,9 +47,9 @@ local function plan_custom(s, ctx, c, opt)
     if full[pos].result then
         -- This step needs a link. If the window is gone, start over.
         local result, level
-        if c then result, level = chain.link(c.props, list[pos].props, opt.broken, c.step) end
-        if result or (c and c.props[1] == full[pos - 1].result) then
-            full[pos].result, full[pos].level = result or full[pos].result, level or full[pos].level
+        if c then result, level = chain.link_ws(c.props, list[pos], c.step, opt) end
+        if result then
+            full[pos].result, full[pos].level = result, level
             ctx.live = c
         else
             pos = 1
@@ -92,7 +92,7 @@ function brain.plan(s, p)
         ctx.path = chain.plan(steps, list, opt)
         ctx.more_steps = #ctx.path > 1
         -- The last chain is finished. Don't let a new opener tack onto it by accident.
-        if c and ctx.path[1] and chain.link(c.props, find(list, ctx.path[1].name).props, s.broken, c.step) then ctx.wait_for = c end
+        if c and ctx.path[1] and chain.link_ws(c.props, find(list, ctx.path[1].name), c.step, opt) then ctx.wait_for = c end
     else
         ctx.path = {{name = list[1].name}}
         ctx.more_steps = mode == 'auto'
@@ -128,11 +128,15 @@ function brain.decide(s, p)
     -- 2. Is it time to weaponskill?
     local label
     if live then
-        label = ('step %d: %s for %s'):format(ctx.custom and ctx.custom.pos or live.step + 1, nxt.name, nxt.result)
+        label = ('step %d: %s for %s'):format(ctx.custom and ctx.custom.pos or live.step + 1, nxt.name, chain.title(nxt.result, nxt.level))
         if s.tp < 1000 then return out(nil, ('Need 1000 TP for %s (%.0fs left)'):format(label, math.max(0, time_left))) end
         if opens_in > 0 then return out(nil, ('Window opens in %.1fs, %s'):format(opens_in, label)) end
     else
-        local need = ctx.long_chain and math.max(p.ws.tp, p.chain.start_tp) or p.ws.tp
+        local need = p.ws.tp_by and p.ws.tp_by[nxt.name] or p.ws.tp -- its own TP, or the general one
+        if ctx.long_chain then need = math.max(need, p.chain.start_tp) end
+        ctx.need = need
+        -- Don't wait for TP that never comes: some targets hold it at 1000.
+        if s.tp_ceiling then need = math.min(need, s.tp_ceiling) end
         label = ctx.steps and (#ctx.path .. '-step chain, opening with ' .. nxt.name) or nxt.name
         if ctx.custom then label = ('your chain, step %d: %s'):format(ctx.custom.pos, nxt.name) end
         if s.tp < need then return out(nil, ('Building TP to %d for %s'):format(need, label)) end

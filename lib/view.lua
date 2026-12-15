@@ -1,4 +1,5 @@
 -- Turns the current state into text: the in-game overlay and the messages for the desktop app.
+local chain = require('lib/chain')
 local view = {}
 
 local COLOR = {good = '120,230,140', bad = '240,110,110', dim = '150,150,150', head = '255,200,90', info = '130,200,255'}
@@ -10,7 +11,7 @@ function view.steps(d)
     if d.ctx and d.ctx.custom then
         for i, n in ipairs(d.ctx.custom.full) do
             local pos = d.ctx.custom.pos
-            rows[i] = {name = n.name, result = n.result and ((n.level == 4 and 'Double ' or '') .. n.result) or (i == 1 and 'opener' or 'no link'),
+            rows[i] = {name = n.name, result = n.result and chain.title(n.result, n.level) or (i == 1 and 'opener' or 'no link'),
                 who = '', state = i < pos and 'done' or i == pos and 'next' or 'planned'}
         end
         return rows
@@ -21,7 +22,7 @@ function view.steps(d)
         end
     end
     for i, n in ipairs(d.ctx and d.ctx.path or {}) do
-        rows[#rows + 1] = {name = n.name, result = n.result and ((n.level == 4 and 'Double ' or '') .. n.result) or 'opener', who = '', state = i == 1 and 'next' or 'planned'}
+        rows[#rows + 1] = {name = n.name, result = n.result and chain.title(n.result, n.level) or 'opener', who = '', state = i == 1 and 'next' or 'planned'}
     end
     return rows
 end

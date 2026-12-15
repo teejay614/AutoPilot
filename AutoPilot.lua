@@ -34,6 +34,7 @@ local backoff, fails, attempt = {}, {}, nil
 local gear = {offense = '', weapon = '', offense_modes = '', weapon_modes = '', linked = false, before_low = nil}
 local log, log_id = {}, 0
 local refused, refusals = {}, {}  -- links the game didn't make, like Light>Light
+local tp_seen = {tp = 0, at = 0}  -- when TP last changed, and the most it reaches on this target
 local custom_pos = 1             -- next step of your own chain
 local running = false
 local data                         -- last snapshot for the overlay and app
@@ -69,12 +70,15 @@ local TOWNS = set({"Ru'Lude Gardens", "Upper Jeuno", "Lower Jeuno", "Port Jeuno"
 -- Aeonic weapons add a property to one weaponskill while their aftermath is up.
 local AEONIC = {
     ['Chango'] = {"Upheaval", 'Light'}, ['Godhands'] = {"Shijin Spiral", 'Light'}, ['Lionheart'] = {"Resolution", 'Light'},
-    ['Tri-edge'] = {"Ruinator", 'Darkness'},
+    ['Tri-edge'] = {"Ruinator", 'Darkness'}, ['Anguta'] = {"Entropy", 'Darkness'}, ['Trishula'] = {"Stardiver", 'Darkness'},
+    ['Heishi Shorinken'] = {"Blade: Shun", 'Light'}, ['Dojikiri Yasutsuna'] = {"Tachi: Shoha", 'Light'},
+    ['Tishtrya'] = {"Realmrazer", 'Light'}, ['Khatvanga'] = {"Shattersoul", 'Darkness'}, ['Aeneas'] = {"Exenterator", 'Light'},
+    ['Sequence'] = {"Requiescat", 'Darkness'},
 }
 
 local SC = {'Light', 'Darkness', 'Gravitation', 'Fragmentation', 'Distortion', 'Fusion', 'Compression', 'Liquefaction',
     'Induration', 'Reverberation', 'Transfixion', 'Scission', 'Detonation', 'Impaction'}
-local SC_MESSAGE = {[767] = 'Light', [768] = 'Darkness', [769] = 'Light', [770] = 'Darkness'}
+local SC_MESSAGE = {[767] = 'Radiance', [768] = 'Umbra', [769] = 'Radiance', [770] = 'Umbra'}
 for i, name in ipairs(SC) do SC_MESSAGE[287 + i] = name; SC_MESSAGE[384 + i] = name end
 local WS_LANDED = set({185, 187, 802})
 
@@ -110,7 +114,9 @@ local function save()
         for k, v in pairs(saved[key]) do f:write(('[%q] = %s, '):format(k, tostring(v))) end
         f:write('},\n')
     end
-    f:write('    custom = {')
+    f:write('    tp_by = {')
+    for name, tp in pairs(profile.ws.tp_by) do f:write(('[%q] = %d, '):format(name, tp)) end
+    f:write('},\n    custom = {')
     for skill, names in pairs(saved.custom) do
         f:write(('[%q] = {'):format(skill))
         for _, n in ipairs(names) do f:write(('%q, '):format(n)) end
@@ -160,6 +166,7 @@ local function load_profile()
     if not profile then return end
     profile.chain.mode = tostring(profile.chain.mode)
     profile.chain.custom = profile.chain.custom or {}
+    profile.ws.tp_by = profile.ws.tp_by or {}
     local f = windower.file_exists(state_file()) and loadfile(state_file())
     local ok, s = false, nil
     if f then ok, s = pcall(f) end
@@ -170,6 +177,7 @@ local function load_profile()
         if s.chase ~= nil then profile.chase = s.chase end
         if s.low_hp ~= nil then profile.low_hp.on = s.low_hp end
         profile.ws.tp = s.ws_tp or profile.ws.tp
+        profile.ws.tp_by = s.tp_by or profile.ws.tp_by
         profile.chain.mode = s.mode or profile.chain.mode
         profile.chain.start_tp = s.start_tp or profile.chain.start_tp
         for _, a in ipairs(profile.abilities) do
@@ -240,6 +248,14 @@ local function main_weapon()
     return item.en, item.skill and res.skills[item.skill] and res.skills[item.skill].en or ''
 end
 
+-- The chain step your aeonic aftermath counts from, or nil without one.
+local function aeonic_from(player, weapon)
+    if not AEONIC[weapon] then return end
+    for _, b in ipairs(player.buffs) do
+        if b >= 270 and b <= 272 then return 273 - b end
+    end
+end
+
 local function properties(r)
     local t = {}
     for _, k in ipairs({'skillchain_a', 'skillchain_b', 'skillchain_c'}) do
@@ -291,7 +307,6 @@ local function snapshot(now)
     for _, b in ipairs(player.buffs) do
         s.buffs[b] = true
         if BLOCKED[b] then s.blocked = BLOCKED[b] end
-        if b >= 270 and b <= 272 then s.aeonic_from = 273 - b end
     end
     local zone = res.zones[info.zone]
     if player.status == 2 or player.status == 3 then s.blocked = 'knocked out'
@@ -308,6 +323,7 @@ local function snapshot(now)
         s.recast[a.name] = ja and recasts[ja.recast_id] or 0
     end
     s.weapon, s.weapon_skill = main_weapon()
+    s.aeonic_from = aeonic_from(player, s.weapon)
     s.ws, s.all_ws = weaponskills(abilities.weapon_skills, s.weapon, s.weapon_skill)
     s.broken, s.custom_pos, s.custom_note = refused, custom_pos, ''
     if profile.chain.mode == 'custom' then
@@ -363,6 +379,22 @@ local function check_attempt(s)
         backoff[n] = s.now + math.min(60, 5 * fails[n])
     end
     attempt = nil
+end
+
+-- Notice when TP has stopped rising in a fight, so a chain isn't held back for TP that will never come.
+local STALL_TIME = 10
+local function watch_tp(s)
+    local id = s.target and s.target.id
+    if tp_seen.target ~= id then tp_seen = {tp = s.tp, at = s.now, target = id} end
+    if s.tp ~= tp_seen.tp or not s.on or not s.engaged or not s.in_range or s.blocked or s.busy then
+        tp_seen.tp, tp_seen.at = s.tp, s.now
+    end
+    if tp_seen.ceiling and s.tp > tp_seen.ceiling then tp_seen.ceiling = nil end
+    if not tp_seen.ceiling and s.tp >= 1000 and s.tp < 3000 and s.now - tp_seen.at > STALL_TIME then
+        tp_seen.ceiling = s.tp
+        if s.tp < (tp_seen.need or 0) then note('TP stays at ' .. s.tp .. ' here, so it won\'t wait for more') end
+    end
+    s.tp_ceiling = tp_seen.ceiling
 end
 
 local function stop_running()
@@ -441,18 +473,21 @@ windower.register_event('action', function(a)
     local mine = a.actor_id == player.id and a.category == 3 and skill
     if mine and profile then
         -- Move along your own chain when the weaponskill it was waiting for lands.
-        local _, weapon_skill = main_weapon()
+        local weapon, weapon_skill = main_weapon()
+        local a = AEONIC[weapon]
+        local used = {props = props, aeonic = a and a[1] == skill.en and a[2] or nil}
         local order = profile.chain.custom[weapon_skill] or {}
         if order[custom_pos] == skill.en then custom_pos = custom_pos % #order + 1
         else custom_pos = order[1] == skill.en and #order > 1 and 2 or 1 end
         -- Learn which links this game doesn't make, instead of trying them forever.
         if old and not old.closed and now > old.open_at + 0.3 and now < old.close_at - 0.5 then
-            local expected, _, pair = chain.link(old.props, props, refused, old.step)
-            if expected and made == expected then
+            local expected, level, pair = chain.link_ws(old.props, used, old.step,
+                {broken = refused, aeonic_from = aeonic_from(player, weapon)})
+            if expected and made then
                 refusals[pair] = nil
             elseif expected and not made then
                 refusals[pair] = (refusals[pair] or 0) + 1
-                note(('No %s from %s (%s, game message %s)'):format(expected, skill.en, pair, tostring(hit.has_add_effect and hit.add_effect_message or 'none')))
+                note(('No %s from %s (%s, game message %s)'):format(chain.title(expected, level), skill.en, pair, tostring(hit.has_add_effect and hit.add_effect_message or 'none')))
                 if refusals[pair] >= 2 then
                     refused[pair] = true
                     note(pair .. ' never links here, so it will pick something else')
@@ -469,8 +504,11 @@ windower.register_event('action', function(a)
         local double = predicted == made and level == 4 -- nothing can follow a level 4
         c = {props = {made}, step = step, closed = double or hit.add_effect_message >= 767 or step >= chain.MAX_STEPS,
             history = old and old.history or {{name = '?', who = '?'}}}
-        note(('Skillchain: %s, step %d by %s'):format((double and 'Double ' or '') .. made, step, entry.who))
+        note(('Skillchain: %s, step %d by %s'):format(chain.title(made, double and 4), step, entry.who))
     elseif #props > 0 then
+        local weapon = main_weapon()
+        local a = AEONIC[weapon]
+        if mine and a and a[1] == skill.en and aeonic_from(player, weapon) == 1 then props[#props + 1] = a[2] end
         c = {props = props, step = 1, history = {}}
     else
         return
@@ -544,8 +582,9 @@ windower.register_event('prerender', function()
         return
     end
     check_attempt(s)
+    watch_tp(s)
     local action, text, ctx = brain.decide(s, profile)
-    s.ctx = ctx
+    s.ctx, tp_seen.need = ctx, ctx.need
     if action then act(action, s) end
     chase(s)
     low_hp_gear(s)
@@ -593,7 +632,8 @@ local HELP = {
     'ws [on|off]                 weaponskills on or off',
     'ws first <name|none>        always prefer this weaponskill',
     'ws use <name> [on|off]      allow or block one weaponskill',
-    'ws tp <1000-3000>           weaponskill at this TP',
+    'ws tp <1000-3000>           weaponskills at this TP',
+    'ws tp <1000-3000> <name>    a TP for one weaponskill (0 = back to the general one)',
     'sc off|auto|2-6             skillchain mode',
     'sc tp <1000-3000>           TP to open 3+ step chains at',
     'chain <ws> > <ws> > ...     your own chain for this weapon (chain clear removes it)',
@@ -634,8 +674,18 @@ function handle(args)
         say(a.name .. (a.on and ' ON' or ' OFF'))
     elseif cmd == 'ws' then
         if a2 == 'tp' and tonumber(args[3]) then
-            profile.ws.tp = tp_value(args[3])
-            say('Weaponskill at ' .. profile.ws.tp .. ' TP')
+            if args[4] then
+                local all = {}
+                for _, id in ipairs(windower.ffxi.get_abilities().weapon_skills) do all[#all + 1] = res.weapon_skills[id] end
+                local name = table.concat(args, ' ', 4)
+                local w = pick(all, name, function(x) return x.en end)
+                if not w then return say('You can\'t use ' .. name .. ' right now') end
+                profile.ws.tp_by[w.en] = tonumber(args[3]) > 0 and tp_value(args[3]) or nil
+                say(w.en .. ' at ' .. (profile.ws.tp_by[w.en] or profile.ws.tp .. ' (general)') .. ' TP')
+            else
+                profile.ws.tp = tp_value(args[3])
+                say('Weaponskills at ' .. profile.ws.tp .. ' TP')
+            end
         elseif (a2 == 'first' or a2 == 'use') and args[3] then
             local name, state = name_and_state(args, 3)
             if a2 == 'first' and name:lower() == 'none' then

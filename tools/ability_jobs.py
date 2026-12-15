@@ -1,0 +1,26 @@
+"""Which job each ability belongs to. Windower's resource files don't say."""
+BY_JOB = {
+    'WAR': "Mighty Strikes, Brazen Rush, Berserk, Warcry, Defender, Aggressor, Provoke, Warrior's Charge, Tomahawk, Retaliation, Restraint, Blood Rage",
+    'MNK': "Hundred Fists, Inner Strength, Focus, Dodge, Chakra, Boost, Counterstance, Chi Blast, Mantra, Formless Strikes, Footwork, Perfect Counter, Impetus",
+    'WHM': "Benediction, Asylum, Divine Seal, Martyr, Devotion, Afflatus Solace, Afflatus Misery, Divine Caress, Sacrosanctity",
+    'BLM': "Manafont, Subtle Sorcery, Elemental Seal, Mana Wall, Enmity Douse, Manawell, Cascade",
+    'RDM': "Chainspell, Stymie, Convert, Composure, Saboteur, Spontaneity",
+    'THF': "Perfect Dodge, Larceny, Steal, Flee, Hide, Sneak Attack, Mug, Trick Attack, Accomplice, Assassin's Charge, Feint, Despoil, Collaborator, Conspirator, Bully",
+    'PLD': "Invincible, Intervene, Shield Bash, Holy Circle, Sentinel, Cover, Rampart, Fealty, Chivalry, Divine Emblem, Sepulcher, Palisade, Majesty",
+    'DRK': "Blood Weapon, Soul Enslavement, Souleater, Arcane Circle, Last Resort, Weapon Bash, Dark Seal, Diabolic Eye, Nether Void, Arcane Crest, Scarlet Delirium, Consume Mana",
+    'BST': "Familiar, Unleash, Charm, Gauge, Tame, Fight, Heel, Leave, Sic, Stay, Reward, Call Beast, Feral Howl, Killer Instinct, Snarl, Ready, Spur, Run Wild, Bestial Loyalty",
+    'BRD': "Soul Voice, Clarion Call, Nightingale, Troubadour, Pianissimo, Tenuto, Marcato",
+    'RNG': "Eagle Eye Shot, Overkill, Scavenge, Shadowbind, Camouflage, Sharpshot, Barrage, Unlimited Shot, Stealth Shot, Flashy Shot, Velocity Shot, Double Shot, Bounty Shot, Decoy Shot, Hover Shot",
+    'SAM': "Meikyo Shisui, Yaegasumi, Third Eye, Meditate, Warding Circle, Shikikoyo, Blade Bash, Hasso, Seigan, Sekkanoki, Sengikori, Hamanoha, Hagakure, Konzen-ittai",
+    'NIN': "Mijin Gakure, Mikage, Sange, Yonin, Innin, Futae, Issekigan",
+    'DRG': "Spirit Surge, Fly High, Ancient Circle, Call Wyvern, Jump, High Jump, Super Jump, Spirit Link, Dismiss, Deep Breathing, Angon, Spirit Jump, Dragon Breaker, Soul Jump, Steady Wing, Smiting Breath, Restoring Breath, Spirit Bond",
+    'SMN': "Astral Flow, Astral Conduit, Assault, Retreat, Release, Blood Pact: Rage, Blood Pact: Ward, Elemental Siphon, Avatar's Favor, Mana Cede, Apogee",
+    'BLU': "Azure Lore, Unbridled Wisdom, Chain Affinity, Burst Affinity, Convergence, Diffusion, Efflux, Unbridled Learning",
+    'COR': "Wild Card, Cutting Cards, Phantom Roll, Double-Up, Quick Draw, Random Deal, Snake Eye, Fold, Triple Shot, Crooked Cards",
+    'PUP': "Overdrive, Heady Artifice, Activate, Repair, Deploy, Deactivate, Retrieve, Fire Maneuver, Ice Maneuver, Wind Maneuver, Earth Maneuver, Thunder Maneuver, Water Maneuver, Light Maneuver, Dark Maneuver, Role Reversal, Ventriloquy, Tactical Switch, Cooldown, Deus Ex Automata, Maintenance",
+    'DNC': "Trance, Grand Pas, Drain Samba, Drain Samba II, Drain Samba III, Aspir Samba, Aspir Samba II, Haste Samba, Spectral Jig, Chocobo Jig, Chocobo Jig II, Quickstep, Box Step, Stutter Step, Feather Step, Saber Dance, Fan Dance, No Foot Rise, Presto, Contradance",
+    'SCH': "Tabula Rasa, Caper Emissarius, Light Arts, Dark Arts, Modus Veritas, Penury, Celerity, Rapture, Accession, Parsimony, Alacrity, Ebullience, Manifestation, Sublimation, Addendum: White, Addendum: Black, Altruism, Focalization, Tranquility, Equanimity, Enlightenment, Libra, Perpetuance, Immanence",
+    'GEO': "Bolster, Widened Compass, Full Circle, Lasting Emanation, Ecliptic Attrition, Collimated Fervor, Life Cycle, Blaze of Glory, Dematerialize, Theurgic Focus, Concentric Pulse, Mending Halation, Radial Arcana, Relinquish, Entrust",
+    'RUN': "Elemental Sforzo, Odyllic Subterfuge, Ignis, Gelus, Flabra, Tellus, Sulpor, Unda, Lux, Tenebrae, Vallation, Swordplay, Lunge, Swipe, Pflug, Embolden, Valiance, Gambit, Liement, One for All, Rayke, Battuta, Vivacious Pulse",
+}
+JOB_OF = {name: job for job, names in BY_JOB.items() for name in names.split(', ')}

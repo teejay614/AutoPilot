@@ -1,6 +1,7 @@
 """Builds docs/data.js (weaponskills and abilities) from Windower's own resource files.
 Run again after a game update adds new ones:  python tools/make_site_data.py"""
 import json, pathlib, re
+from ability_jobs import JOB_OF
 root = pathlib.Path(__file__).resolve().parent.parent
 res = root.parent.parent / 'res'
 
@@ -22,6 +23,6 @@ ja = {}
 for r in rows('job_abilities'):
     if r.get('type') in ('JobAbility', 'PetCommand', 'Samba', 'Step', 'Jig', 'Rune', 'Scholar', 'Ward', 'Effusion') and r['en'] not in ja:
         ja[r['en']] = {k: v for k, v in (('buff', r.get('status')), ('enemy', r.get('targets') == 32)) if v}
-out = 'const WEAPONSKILLS = ' + json.dumps(ws, ensure_ascii=False) + ';\nconst ABILITIES = ' + json.dumps(ja, ensure_ascii=False) + ';\n'
+out = 'const WEAPONSKILLS = ' + json.dumps(ws, ensure_ascii=False) + ';\nconst ABILITIES = ' + json.dumps(ja, ensure_ascii=False) + ';\nconst ABILITY_JOB = ' + json.dumps({n: JOB_OF[n] for n in ja if n in JOB_OF}, ensure_ascii=False) + ';\n'
 (root / 'docs' / 'data.js').write_text(out, encoding='utf8')
 print({k: len(v) for k, v in ws.items()}, len(ja), 'abilities', len(out), 'bytes')

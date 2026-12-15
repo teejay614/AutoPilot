@@ -23,6 +23,7 @@ Turning it on switches off GearSwap's Auto Buff and stops Silmaril, so two tools
 
 Solo chains need 1000 TP again before the window shuts (about 10 seconds at first, shorter each step).
 If TP comes too slowly the chain ends early and it plans a new one.
+Chains of 3 or more steps wait for 2000 TP first. If TP stops rising for 10 seconds, they start with what you have.
 
 ## Commands
 
@@ -32,7 +33,8 @@ Type `//ap help` in game. The main ones:
     //ap ja berserk off
     //ap ws first upheaval        (none = back to the profile order)
     //ap ws use raging rush off
-    //ap ws tp 1000
+    //ap ws tp 1000               (every weaponskill)
+    //ap ws tp 1750 ukko's fury   (just this one, 0 = back to the general TP)
     //ap sc auto                  (off, auto, 2 to 6)
     //ap sc tp 2000               TP to open chains of 3+ steps
     //ap chain full break > upheaval > ukko's fury
@@ -42,6 +44,8 @@ Type `//ap help` in game. The main ones:
     //ap overlay full             (full, small, off)
     //ap reload                   after editing a profile
 
+Aeonic weapons such as Chango are supported: with aftermath up, Upheaval can follow Light and make Radiance.
+
 If the game refuses the same link twice, AutoPilot stops trying it until you reload, and says so in its log.
 
 ## Sharing profiles
@@ -50,7 +54,7 @@ A profile is one `.json` file with no character name in it. It is only data, so 
 and any name the game doesn't know is skipped.
 
 - Share: press Download on the page, or type `//ap export`
-- Use someone's: press Open file on the page, then Save to game.
+- Use someone's: press Open file on the page, then Save profile.
   Or save it as `profiles/WAR_SAM.json` (your own job and sub) and type `//ap import`
 - Undo: delete that `.json` file and type `//ap reload` to go back to the built-in `.lua` profile
 
