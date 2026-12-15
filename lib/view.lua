@@ -33,21 +33,27 @@ function view.chain_label(mode)
     return mode .. ' steps'
 end
 
-function view.overlay(d, full)
-    local L = {}
-    L[#L + 1] = paint('head', 'AutoPilot ') .. (d.on and paint('good', 'ON') or paint('bad', 'OFF')) .. '  ' .. d.job .. '  TP ' .. d.tp
-    L[#L + 1] = paint('info', d.note)
-    if not full then return table.concat(L, '\n') end
-    L[#L + 1] = 'Weapon ' .. d.weapon .. (d.gear ~= '' and ('   Gear ' .. d.gear) or '')
-    L[#L + 1] = 'WS ' .. (d.ws_on and (d.ws_tp .. '+ TP') or 'off') .. '   Chain ' .. view.chain_label(d.mode) .. (d.custom_note ~= '' and (' (' .. d.custom_note .. ')') or '')
-    for i, r in ipairs(view.steps(d)) do
-        local line = (' %d %s  %s'):format(i, r.name, r.result)
-        L[#L + 1] = r.state == 'done' and paint('good', line) or r.state == 'next' and paint('head', line .. ' <') or paint('dim', line)
+-- What the game box shows: 'small' is the first two lines, 'full' adds the chain, 'timers' adds job abilities.
+function view.overlay(d, size)
+    local L = {paint('head', 'AutoPilot ') .. (d.on and paint('good', 'ON') or paint('bad', 'OFF'))}
+    if d.on then L[#L + 1] = paint('info', d.note) end
+    if size == 'small' then return table.concat(L, '\n') end
+    L[#L + 1] = 'Auto skillchain ' .. (d.mode == 'off' and paint('dim', 'OFF') or paint('good', 'ON'))
+    local steps = view.steps(d)
+    if d.on and steps[1] and steps[1].state == 'done' then -- only while a chain is going
+        for i, r in ipairs(steps) do
+            local line = r.name .. (i > 1 and '  ' .. r.result or '')
+            if r.state == 'done' then L[#L + 1] = paint('good', ' Done  ' .. line)
+            elseif r.state == 'next' then L[#L + 1] = paint('head', ' Next  ' .. line)
+            else L[#L + 1] = paint('dim', ' Then  ' .. line) end
+        end
     end
-    for _, a in ipairs(d.abilities) do
-        if a.known and a.on then
-            local c = a.state == 'active' and 'good' or a.state == 'ready' and 'info' or 'dim'
-            L[#L + 1] = paint(c, (' %-17s %s'):format(a.name, a.state))
+    if size == 'timers' then
+        for _, a in ipairs(d.abilities) do
+            if a.known and a.on then
+                local c = a.state == 'active' and 'good' or a.state == 'ready' and 'info' or 'dim'
+                L[#L + 1] = paint(c, (' %-17s %s'):format(a.name, a.state))
+            end
         end
     end
     return table.concat(L, '\n')
