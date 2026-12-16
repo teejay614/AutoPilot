@@ -86,6 +86,7 @@ function view.message(d)
     for _, m in ipairs(d.medicine) do L[#L + 1] = row('item', m.name, m.count, m.state) end
     for _, n in ipairs(d.party) do L[#L + 1] = row('party', n) end -- trusts that are out right now
     L[#L + 1] = row('fishing', d.fishing.on and 1 or 0, d.fishing.line, d.fishing.today, d.fishing.rev)
+    for _, key in ipairs({'gear', 'skillchains', 'scoreboard'}) do L[#L + 1] = row('show', key, d.show[key] and 1 or 0) end -- see lib/displays.lua
     L[#L + 1] = row('camp', d.camp) -- yalms from your camp, if there is one
     for _, m in ipairs(d.near) do L[#L + 1] = row('near', m.id, m.name, m.yalms) end -- enemies around you, to pick from
     L[#L + 1] = row('rev', d.rev) -- goes up whenever the profile changes, so the page knows to read it again

@@ -23,6 +23,7 @@ local view = require('lib/view')
 local profiles = require('lib/profile')
 local json = require('lib/json')
 local web = require('lib/web')
+local displays = require('lib/displays')
 local fishing = require('lib/fishing')
 local fisher = require('lib/fisher')
 
@@ -30,6 +31,7 @@ local settings = config.load({
     port = 2626,      -- status messages for the old desktop app
     web_port = 2630,  -- the browser page; each extra game window uses the next number
     overlay = 'full', -- full, small, timers or off
+    show = {gear = false, skillchains = false, scoreboard = false}, -- the displays in lib/displays.lua
     stop_silmaril = true, -- tell Silmaril to stop acting when AutoPilot starts
     box = {pos = {x = 20, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
 })
@@ -1178,6 +1180,7 @@ local function describe(s, text, ctx)
     table.sort(d.have)
     for _, name in ipairs(profile.trusts.list) do d.trusts[#d.trusts + 1] = {name = name, state = support.trust_state(name, s)} end
     d.fishing = {on = rod.on, line = fisher.line(rod), today = fish_day and fishing.tally(fish_day).caught or 0, rev = fish_rev}
+    d.show = settings.show
     d.camp = camp and ('%.0f'):format(math.sqrt((camp.x - s.me.x) ^ 2 + (camp.y - s.me.y) ^ 2)) or ''
     for i = 1, math.min(15, #s.enemies) do
         local m = s.enemies[i]
@@ -1232,6 +1235,7 @@ windower.register_event('prerender', function()
         box:hide()
         return
     end
+    displays.sync(settings.show, function(text) note(text) say(text) end)
     check_attempt(s)
     check_cast(now)
     check_ws(s)
@@ -1320,6 +1324,8 @@ local HELP = {
     {'reload', 'read your profile file again'},
     {'run', 'run to your enemy', {'run [on|off]', 'run close  get close enough to hit', 'run <yalms>  stop at your own distance'}},
     {'sc', 'skillchains', {'sc auto|custom|2-6|off  which kind', 'sc tp <1000-3000>  TP to open chains of 3 or more steps'}},
+    {'show', 'equipment, skillchain and damage displays', {'show <gear|skillchains|scoreboard|all> [on|off]', 'show list',
+        'once one is on: //ev, //sc or //sb, as in the addon it comes from'}},
     {'side', 'where to stand', {'side any|behind|front|left|right'}},
     {'spam', 'repeat one weaponskill, no skillchains', {'spam <name>  (again to undo)', 'spam [on|off]  with the last one you picked or your top favourite'}},
     {'status', 'remove status effects with magic', {'status [on|off]', 'status <effect> [on|off]  like status paralysis off', 'status first <effect>  remove it before the others', 'status list'}},
@@ -1330,7 +1336,7 @@ local HELP = {
         'ws tp <1000-3000> <name>  TP for just one (0 = back to the general one)', 'ws use <name> [on|off]  allow or block one'}},
     {'zone', 'turn Auto off when you zone', {'zone [on|off]'}},
 }
-local SAME = {bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
+local SAME = {display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
 local GREEN = 158
 
 local function help(word)
@@ -1403,6 +1409,31 @@ local function fish_command(a2, args)
     if rod.on and a2 ~= 'list' then say('This counts from the next time you start fishing') end
 end
 
+-- Returns false if there is no such display.
+local function show_display(which, state)
+    local one = displays.find(which)
+    if not one and which ~= 'all' then return false end
+    local all_on = true
+    for _, d in ipairs(displays.LIST) do all_on = all_on and settings.show[d.key] end
+    for _, d in ipairs(displays.LIST) do
+        if not one or d == one then
+            settings.show[d.key] = on_off(state, one and settings.show[d.key] or not one and all_on)
+            d.failed = false -- try again
+        end
+    end
+    config.save(settings)
+    return true
+end
+
+local function show_command(which, state)
+    if which and which ~= 'list' and (state and state ~= 'on' and state ~= 'off' or not show_display(which, state)) then
+        return say('Use //ap show gear, skillchains, scoreboard or all, then on or off')
+    end
+    local t = {}
+    for _, d in ipairs(displays.LIST) do t[#t + 1] = d.name .. (settings.show[d.key] and ' ON' or ' OFF') end
+    say('Displays: ' .. table.concat(t, ', '))
+end
+
 function handle(args)
     local cmd = args[1] and args[1]:lower():gsub('^[-/]+', '') or 'help' -- so -help and --help work too
     if cmd == '' or cmd == '?' or cmd == 'h' then cmd = 'help' end
@@ -1419,6 +1450,9 @@ function handle(args)
         return
     elseif cmd == 'fish' or cmd == 'fishing' then
         fish_command(a2, args)
+        return
+    elseif cmd == 'show' then
+        show_command(a2, args[3] and args[3]:lower())
         return
     end
     if not profile then load_profile() end
@@ -1922,6 +1956,11 @@ end
 
 windower.register_event('addon command', function(...) handle({...}) end)
 
+-- Something typed with // that no addon answers to. The displays' own commands end up here.
+windower.register_event('unhandled command', function(name, ...)
+    if name and displays.command(name, ...) then return true end
+end)
+
 ------------------------------------------------------------------ the browser page
 
 local function page_file(name, kind)
@@ -1973,6 +2012,11 @@ local web_routes = {
         local problem = start_fishing()
         return problem and 400 or 200, 'txt', problem or 'OK'
     end,
+    ['POST /show'] = function(body) -- like "gear on"
+        local key, state = body:match('^(%l+) (%l+)$')
+        if not key or state ~= 'on' and state ~= 'off' or not show_display(key, state) then return 400, 'txt', 'No such display' end
+        return 200, 'txt', 'OK'
+    end,
     ['POST /auto'] = function(body)
         if not profile then return 400, 'txt', 'Log in first' end
         set_on(body == 'on')
@@ -2022,12 +2066,14 @@ end)
 windower.register_event('logout', function()
     fisher.stop(rod, 'you logged out')
     set_on(false)
+    displays.stop_all()
     profile, data, chains = nil, nil, {}
     box:hide()
 end)
 
 windower.register_event('unload', function()
     fisher.stop(rod)
+    displays.stop_all()
     stop_running()
     web.stop()
     udp:close()

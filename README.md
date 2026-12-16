@@ -196,6 +196,20 @@ All of this is off until you turn it on, on the Combat tab or with the commands 
 - You don't need the separate fisher addon any more. Don't run both at once.
 - If it keeps losing fish, type `//ap fish trace`, fish for a while, then type it again. What happened is in `data/fishing_trace.txt`.
 
+## Displays
+
+AutoPilot comes with three well known displays, so you don't need them as separate addons. All are off until you turn them on, under Settings on the page or with `//ap show`.
+
+| Display | Turn it on | Move it | Its own commands |
+|---|---|---|---|
+| Equipment: what you are wearing, as icons | `//ap show gear` | `//ev pos 1600 900` | `//ev help` |
+| Skillchains: the chain on your target, its timer and what can close it | `//ap show skillchains` | `//sc move`, then drag it | `//sc` |
+| Scoreboard: damage for everyone in your alliance | `//ap show scoreboard` | drag it | `//sb help` |
+
+- If you used equipviewer, Skillchains or scoreboard before, your positions and choices are copied the first time.
+- Turning one on closes the separate addon, because two would draw over each other. Take the separate ones out of the Windower launcher, or they load again next time.
+- They work with Auto on or off. Your choices are saved for each character, not in the profile. They start once you are logged in.
+
 ## Commands
 
 Names can be typed in lower case. You only need `//ap ui`: it opens the editor, and almost everything below can be set there.
@@ -208,6 +222,8 @@ or `//ap help trust` for everything about trusts.
 | `//ap zone on` or `off` | Whether Auto turns off when you zone |
 | `//ap ui` | Open the editor in your browser |
 | `//ap overlay full`, `small`, `off` | In-game display: what it is doing and the chain in progress, just what it is doing, or nothing |
+| `//ap show gear`, `skillchains`, `scoreboard`, `all` | Turn a [display](#displays) on or off. Add `on` or `off` to be exact |
+| `//ap show list` | Which displays are on |
 | `//ap overlay timers` | Same as full, plus your job abilities and their timers |
 
 | Skillchains | |
@@ -355,6 +371,10 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 - **What does this do?** Point at the name of an ability, spell, weaponskill, medicine or food to read the game's own description.
   With a keyboard, Tab to its switch. On a touch screen, press the ? next to it.
 
+- **Order**: drag a row to move it in its list, or use its arrows. On a touch screen, drag it by the dots.
+- **Menu**: on the left, A to Z. On a small screen it is a row on top.
+- **Back** in your browser returns to the tab you were on before.
+
 ## Sharing profiles
 
 A profile is one `.json` file. Your own name isn't in it, but names you picked are, such as who gets Haste or who you assist. It is only data, so loading one can't run code,
@@ -385,6 +405,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `data/`: your remembered choices, and your fishing picks. Delete a character's file to go back to the profile.
 - `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishdata.lua` knows every fish and rod, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page.
+- `displays/`: the three displays, by their own authors. `lib/displays.lua` runs each one apart from the rest. Their settings are in `data/`.
 - `tools/make_site_data.py` rebuilds `docs/data.js`, `lib/items.lua` and `lib/spells.lua` after a game update.
   `tools/items.py` lists the medicines it may use and what each one is for, and `tools/spells.py` does the same for spells.
   `tools/ability_jobs.py` lists which job has each ability, so add new abilities there.
@@ -404,3 +425,6 @@ stays under the same licence, with its source.
 
 The fishing comes from [fisher](https://svanheulen.gitlab.io/fisher/fisher.zip) by Seth VanHeulen, under the same licence. `lib/fisher.lua` is a changed version of it
 and `lib/fishdata.lua` is its data.
+
+The displays keep their authors' own BSD licence, which is in each file: Equipviewer by Tako and Rubenator, SkillChains by Ivaar,
+and Scoreboard by Suji (Jerry Hebert).
