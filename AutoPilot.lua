@@ -67,6 +67,7 @@ local casting                      -- the spell being cast: {name, key, at, star
 local refused_casts = 0            -- spells refused in a row
 local powers = {}                  -- HP your own cures restore, learned as you cast them
 local speed, immune = {}, {}       -- how fast you cast with each magic skill, and which enemies can't get which debuffs
+local hunter = {}                  -- Treasure Hunter on each enemy, by its number
 local rod                          -- the fishing going on, see lib/fisher.lua
 local moving = {}                  -- what lib/support.lua remembers about where it is going
 
@@ -376,6 +377,7 @@ end
 local function pick_fish(raw)
     fish_picks, fish_rev = fishing.clean(raw, catches), fish_rev + 1
     save_fish()
+    fisher.pick(rod, fishing.picks(fish_picks, catches)) -- also counts if it is fishing already
 end
 
 rod = fisher.new(function(what, why)
@@ -1035,8 +1037,19 @@ end
 
 ------------------------------------------------------------------ skillchain tracking
 
+-- The game only says so when Treasure Hunter goes up: 603 from a hit, 608 from an ability. What your gear starts it at stays unknown.
+local function hunted(a)
+    for _, t in ipairs(a.targets or {}) do
+        for _, hit in ipairs(t.actions or {}) do
+            if hit.message == 603 or hit.message == 608 then hunter[t.id] = hit.param end
+            if hit.add_effect_message == 603 or hit.add_effect_message == 608 then hunter[t.id] = hit.add_effect_param end
+        end
+    end
+end
+
 windower.register_event('action', function(a)
     fisher.action(rod, a)
+    hunted(a)
     local player = windower.ffxi.get_player()
     if not player or not a.targets or not a.targets[1] then return end
     local lasts = a.category == 4 and res.spells[a.param] and res.spells[a.param].duration
@@ -1181,6 +1194,9 @@ local function describe(s, text, ctx)
     for _, name in ipairs(profile.trusts.list) do d.trusts[#d.trusts + 1] = {name = name, state = support.trust_state(name, s)} end
     d.fishing = {on = rod.on, line = fisher.line(rod), today = fish_day and fishing.tally(fish_day).caught or 0, rev = fish_rev}
     d.show = settings.show
+    d.hunter = s.target and hunter[s.target.id] or ''
+    local zone = res.zones[windower.ffxi.get_info().zone]
+    d.zone = zone and zone.en or '' -- the page looks it up on BG Wiki
     d.camp = camp and ('%.0f'):format(math.sqrt((camp.x - s.me.x) ^ 2 + (camp.y - s.me.y) ^ 2)) or ''
     for i = 1, math.min(15, #s.enemies) do
         local m = s.enemies[i]
@@ -1195,11 +1211,27 @@ local function describe(s, text, ctx)
     return d
 end
 
+-- What is switched on and has something to do, in your order. For the box in the game.
+local function working()
+    local m, v = profile.magic, profile.move
+    local function any(list) for _, x in ipairs(list) do if x.on then return true end end end
+    local on = {
+        cures = m.cures.on, raise = m.raise.on, trusts = profile.trusts.on and #profile.trusts.list > 0,
+        removal = m.removal.on and any(m.removal.list), burst = m.burst.on and any(m.burst.list), debuffs = m.debuffs.on and any(m.debuffs.list),
+        buffs = m.buffs.on and any(m.buffs.list), medicine = profile.medicine.on and any(profile.medicine.rules),
+        abilities = profile.priority.abilities and (any(profile.abilities) or m.helpers.on and #m.helpers.list > 0),
+        weaponskills = profile.ws.on, combat = profile.priority.combat and (v.engage ~= 'off' or v.run or v.side ~= 'any' or v.face)}
+    local out = {}
+    for _, g in ipairs(profile.priority.order) do if on[g] then out[#out + 1] = g end end
+    return out
+end
+
 local function draw()
     if settings.overlay == 'off' or not data then
         box:hide()
         return
     end
+    data.working = data.on and profile and working() or {}
     box:text(view.overlay(data, settings.overlay))
     box:show()
 end
@@ -1341,7 +1373,7 @@ local GREEN = 158
 
 local function help(word)
     local function line(text, color) windower.add_to_chat(color or 207, '//ap ' .. text) end
-    local ui = 'ui  -  OPEN THE EDITOR in your browser. Nearly everything can be set there.'
+    local ui = 'ui  -  OPEN THE EDITOR in your browser, unless it is open already (ui new opens one more). Nearly everything can be set there.'
     if word == 'ui' then return line(ui, GREEN) end
     if word then
         local found = false
@@ -1366,6 +1398,9 @@ local function help(word)
     say('More about one: //ap help ws')
     line(ui, GREEN) -- last, so it is right above where you type
 end
+
+local page_seen -- when the open page last asked for news, or nil once it is closed
+local PAGE_GONE = 65 -- browsers let a page in the background ask only once a minute
 
 local function fish_command(a2, args)
     if a2 == 'off' or a2 == 'stop' or not a2 and rod.on then
@@ -1406,7 +1441,6 @@ local function fish_command(a2, args)
     local f = fish_picks
     say('Keep: ' .. (#f.fish > 0 and table.concat(f.fish, ', ') or 'nothing picked') .. '. Bait: ' .. (#f.bait > 0 and table.concat(f.bait, ', ') or 'none picked')
         .. (f.limit > 0 and '. Stop after ' .. f.limit or ''))
-    if rod.on and a2 ~= 'list' then say('This counts from the next time you start fishing') end
 end
 
 -- Returns false if there is no such display.
@@ -1563,6 +1597,9 @@ function handle(args)
     elseif cmd == 'ui' then
         if not web.port then return say('The editor page could not start. Try //lua reload AutoPilot') end
         local url = 'http://127.0.0.1:' .. web.port .. '/'
+        if a2 ~= 'new' and page_seen and os.clock() - page_seen < PAGE_GONE then
+            return say('Already open in your browser: ' .. url .. '  For one more: //ap ui new')
+        end
         say('Editor: ' .. url)
         if windower.open_url then windower.open_url(url) end
         return
@@ -1977,7 +2014,14 @@ local web_routes = {
     ['GET /examples.js'] = page_file('examples.js', 'js'),
     ['GET /'] = page_file('index.html', 'html'),
     ['GET /data.js'] = page_file('data.js', 'js'),
-    ['GET /state'] = function() return 200, 'txt', data and view.message(data) or '' end,
+    ['GET /state'] = function()
+        page_seen = os.clock()
+        return 200, 'txt', data and view.message(data) or ''
+    end,
+    ['POST /bye'] = function() -- the page is closing. If another is open, it asks for news within a second
+        page_seen = nil
+        return 200, 'txt', 'OK'
+    end,
     ['GET /profile'] = function()
         if not profile then return 404, 'txt', 'Log in first' end
         return 200, 'json', export_text()
@@ -2041,7 +2085,7 @@ windower.register_event('outgoing chunk', function(id, data, _, injected) fisher
 
 windower.register_event('action message', function(_, target, _, _, message, param)
     status.message(target, message, param, os.clock())
-    if message == 6 or message == 20 or message == 97 then status.forget(target) end -- it died, and its number is used again
+    if message == 6 or message == 20 or message == 97 then status.forget(target) hunter[target] = nil end -- it died, and its number is used again
 end)
 
 windower.register_event('job change', function()
@@ -2059,6 +2103,7 @@ windower.register_event('zone change', function()
     camp, homeward, unreachable = nil, nil, {}
     casting, refused_casts = nil, 0
     status.clear()
+    hunter = {}
     stop_running()
     if profile and profile.zone_off ~= false then set_on(false, 'you zoned') end
 end)
@@ -2067,7 +2112,7 @@ windower.register_event('logout', function()
     fisher.stop(rod, 'you logged out')
     set_on(false)
     displays.stop_all()
-    profile, data, chains = nil, nil, {}
+    profile, data, chains, hunter = nil, nil, {}, {}
     box:hide()
 end)
 

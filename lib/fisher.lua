@@ -218,6 +218,15 @@ function fisher.start(f, picks, now, status)
     later(f, 0, function() cast(f, 0, 0) end)
 end
 
+-- New picks while it is fishing. They count from the next bite or cast.
+function fisher.pick(f, picks)
+    if not f.on then return end
+    f.fish, f.bait, f.limit, f.names = picks.fish, picks.bait, picks.limit, picks.names
+    if not next(f.fish) then fisher.stop(f, 'no fish picked')
+    elseif not next(f.bait) then fisher.stop(f, 'no bait picked')
+    elseif f.limit > 0 and f.caught >= f.limit then fisher.stop(f, 'that was the number you wanted') end
+end
+
 local function changed(f, old, status)
     trace(f, 'status ' .. status)
     if status == 58 or status == 61 then

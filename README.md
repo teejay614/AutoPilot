@@ -181,6 +181,15 @@ All of this is off until you turn it on, on the Combat tab or with the commands 
   Going around an enemy or backing away releases your target lock.
 - **Keep facing the enemy**: turns you back when you are standing still.
 
+## The zone you are in
+
+The Zone tab shows what BG Wiki knows about where you are: the fish and the skill each one needs, monsters and bosses with what they drop, people and quests. It changes when you zone.
+
+- Press Keep next to a fish to add it to your fishing list.
+- Monsters that attack you come first. "Not known" means the wiki doesn't say, so be careful around those.
+- Players write the wiki, so things can be missing or wrong. The link at the top opens the whole page. A few battlefields and special areas have no lists.
+- Your browser asks bg-wiki.com for the page, only while the Zone tab is open. It keeps a copy and asks again after a week, or when you press Read it again.
+
 ## Fishing
 
 1. On the Fishing tab, pick what to keep and which bait to use. Anything else that bites is let go.
@@ -192,7 +201,7 @@ All of this is off until you turn it on, on the Combat tab or with the commands 
 - The page shows how many you caught and why it stopped, for example a full inventory, no bait left or an enemy attacking you. If Auto is on, it carries on
   from there.
 - The stamina bar stays full until the fish is in. It doesn't press the arrows: it waits about as long as the fight would take, then reels in.
-- Your picks are saved for each character, not in the profile. If you used the separate fisher addon, they start as what you had picked there.
+- Your picks are saved for each character, not in the profile. If you used the separate fisher addon, they start as what you had picked there. Changes count right away, also while you are fishing.
 - You don't need the separate fisher addon any more. Don't run both at once.
 - If it keeps losing fish, type `//ap fish trace`, fish for a while, then type it again. What happened is in `data/fishing_trace.txt`.
 
@@ -220,8 +229,10 @@ or `//ap help trust` for everything about trusts.
 |---|---|
 | `//ap on`, `off`, `toggle` | Start or stop Auto |
 | `//ap zone on` or `off` | Whether Auto turns off when you zone |
-| `//ap ui` | Open the editor in your browser |
-| `//ap overlay full`, `small`, `off` | In-game display: what it is doing and the chain in progress, just what it is doing, or nothing |
+| `//ap ui` | Open the editor in your browser. If it is open already, it tells you so instead of opening another |
+| `//ap ui new` | Open one more anyway |
+| `//ap overlay full`, `small`, `off` | In-game display: what it is doing, what is on in your priority order and the chain in progress, just what it is doing, or nothing |
+| | Both show `TH 6` next to ON when the game says Treasure Hunter went up on your target. So does the page. The game doesn't say what it starts at |
 | `//ap show gear`, `skillchains`, `scoreboard`, `all` | Turn a [display](#displays) on or off. Add `on` or `off` to be exact |
 | `//ap show list` | Which displays are on |
 | `//ap overlay timers` | Same as full, plus your job abilities and their timers |
@@ -425,6 +436,8 @@ stays under the same licence, with its source.
 
 The fishing comes from [fisher](https://svanheulen.gitlab.io/fisher/fisher.zip) by Seth VanHeulen, under the same licence. `lib/fisher.lua` is a changed version of it
 and `lib/fishdata.lua` is its data.
+
+The Zone tab shows text from [BG Wiki](https://www.bg-wiki.com), which its writers share under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). None of it is part of AutoPilot: your browser gets it from there.
 
 The displays keep their authors' own BSD licence, which is in each file: Equipviewer by Tako and Rubenator, SkillChains by Ivaar,
 and Scoreboard by Suji (Jerry Hebert).

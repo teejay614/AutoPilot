@@ -154,6 +154,13 @@ section.card { scroll-margin-top: 76px; transition: border-color .4s; } section.
 :is(#avoid, #fish, #bait) li > :first-child { margin-right: auto; }
 :is(#fish, #bait) li > :nth-child(2) { margin-right: 0; }
 #fish-limit { width: 100px; }
+#zone-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 18px; margin: 0; } #zone-facts:empty { display: none; } #zone-facts dt { color: var(--dim); } #zone-facts dd { margin: 0; }
+#zone-cards { margin-top: 16px; } #zone-cards a, #zone-note a { color: var(--accent); }
+#zone-cards li { display: flex; align-items: center; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--line); } #zone-cards li > :first-child { flex: 1; min-width: 0; }
+#zone-cards .name { font-weight: 550; } #zone-cards .when { display: block; font-size: 13px; color: var(--dim); overflow-wrap: anywhere; } #zone-cards .level { color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#zone-cards .tag.bad { color: var(--bad); background: none; border: 1px solid; } #zone-cards .tag.unsure { color: var(--dim); background: var(--raised); } #zone-cards .tag.good { color: var(--good); background: var(--good-soft); }
+#zone-cards .keep button { border-color: var(--line); color: var(--text); } #zone-cards .keep:empty { display: none; }
+#zone-cards summary { cursor: pointer; font-size: 18px; font-weight: 650; } #zone-cards details[open] summary { margin-bottom: 14px; }
 /* dragging a row to a new place */
 .grip { align-self: center; padding: 6px 8px; color: var(--dim); cursor: grab; touch-action: none; user-select: none; }
 .dragging-on, .dragging-on * { cursor: grabbing !important; user-select: none; }
@@ -234,6 +241,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
     <button role="tab" id="tab-chain" aria-controls="panel-chain">Skillchain</button>
     <button role="tab" id="tab-trusts" aria-controls="panel-trusts">Trusts</button>
     <button role="tab" id="tab-ws" aria-controls="panel-ws">Weaponskills</button>
+    <button role="tab" id="tab-zone" aria-controls="panel-zone">Zone</button>
   </div>
 
   <aside id="live" class="card" aria-label="Your game" hidden>
@@ -445,7 +453,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <p class="note" id="fish-problem"></p>
         <div id="fish-setup" hidden>
           <label class="field">Stop after this many catches <input type="number" id="fish-limit" min="1" max="200" step="1" placeholder="No limit"></label>
-          <p class="note">Your picks belong to this character, not to a job, so they aren't part of your profile or share links. They save by themselves and count from the next time you start.</p>
+          <p class="note">Your picks belong to this character, not to a job, so they aren't part of your profile or share links. They save by themselves and count right away, also while you are fishing.</p>
         </div>
       </section>
       <section class="card" id="fish-card" hidden>
@@ -460,6 +468,15 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <p class="note" id="bait-empty">No bait picked yet.</p>
         <select id="bait-add" class="add" aria-label="Add a bait"></select>
       </section>
+    </div>
+
+    <div role="tabpanel" id="panel-zone" aria-labelledby="tab-zone" hidden>
+      <section class="card">
+        <div class="head"><h2 id="zone-name">Zone</h2><button id="zone-again" class="small" hidden>Read it again</button>
+          <p class="note" id="zone-note" role="status"></p></div>
+        <dl id="zone-facts"></dl>
+      </section>
+      <div id="zone-cards"></div>
     </div>
 
     <div role="tabpanel" id="panel-magic" aria-labelledby="tab-magic" hidden>
@@ -1161,6 +1178,10 @@ async function loadFishing() {
   if (!r.ok) return;
   fishing = await r.json(); drawFishing();
 }
+async function saveFishing() {
+  drawFishing();
+  try { await post('fishing', JSON.stringify(fishing.choices)); status('Fishing choices saved.', 'good'); } catch (e) { status("Couldn't save: " + e.message, 'bad'); }
+}
 function drawFishing() {
   const ready = live && !!game.job && !!fishing?.choices;
   $('fish-go').hidden = $('fish-setup').hidden = $('fish-card').hidden = $('bait-card').hidden = !ready;
@@ -1170,10 +1191,7 @@ function drawFishing() {
     return;
   }
   const c = fishing.choices;
-  const save = async () => {
-    drawFishing();
-    try { await post('fishing', JSON.stringify(c)); status('Fishing choices saved.', 'good'); } catch (e) { status("Couldn't save: " + e.message, 'bad'); }
-  };
+  const save = saveFishing;
   const list = (key, groups, first) => {
     $(key).replaceChildren(...c[key].map((n, i) => el('li', {}, el('span', {textContent: n}), button('✕', `Remove ${n}`, () => { c[key].splice(i, 1); save(); }))));
     $(key + '-empty').hidden = c[key].length > 0;
@@ -1184,6 +1202,7 @@ function drawFishing() {
   };
   list('fish', [['Fish', fishing.fish], ['Other catches', fishing.other]], 'Add a catch');
   list('bait', [['Bait', fishing.bait]], 'Add a bait');
+  drawZoneFish();
   const limit = $('fish-limit');
   if (document.activeElement !== limit) limit.value = c.limit || '';
   limit.onchange = () => { c.limit = limit.value ? num(limit.valueAsNumber, 1, 200, 0) : 0; limit.value = c.limit || ''; save(); };
@@ -1195,6 +1214,152 @@ function drawFishNote() {
   $('fish-note').hidden = !text;
 }
 
+// ---- the zone you are in, read from its page on BG Wiki (CC BY-NC-SA 3.0)
+const WIKI = 'https://www.bg-wiki.com', ZONE_DAYS = 7, ALL_FISH = 'Category:Fishing/Zone';
+const ZONE_PAGES = { // where the wiki uses another name than the game
+  'Ship bound for Mhaura': 'Ferry - Mhaura/Selbina', 'Ship bound for Selbina': 'Ferry - Mhaura/Selbina',
+  'Open sea route to Al Zahbi': 'Ferry - Mhaura/Al Zahbi', 'Open sea route to Mhaura': 'Ferry - Mhaura/Al Zahbi',
+  'Silver Sea route to Al Zahbi': 'Ferry - Nashmau/Al Zahbi', 'Silver Sea route to Nashmau': 'Ferry - Nashmau/Al Zahbi',
+  'Bastok-Jeuno Airship': 'Airship, Jeuno - Bastok', 'Kazham-Jeuno Airship': 'Airship, Jeuno - Kazham',
+  "San d'Oria-Jeuno Airship": "Airship, Jeuno - San d'Oria", 'Windurst-Jeuno Airship': 'Airship, Jeuno - Windurst',
+  'Maquette Abdhaljs-LegionA': 'Maquette Abdhaljs-Legion', 'Maquette Abdhaljs-LegionB': 'Maquette Abdhaljs-Legion',
+  "Outer Ra'Kaznar [U1]": "Outer Ra'Kaznar (U)", "Outer Ra'Kaznar [U2]": "Outer Ra'Kaznar (U)", "Outer Ra'Kaznar [U3]": "Outer Ra'Kaznar (U)",
+  'Throne Room [V]': 'Throne Room', 'Walk of Echoes [P1]': 'Walk of Echoes', 'Walk of Echoes [P2]': 'Walk of Echoes'};
+const zonePage = name => ZONE_PAGES[name] || name.replace(/\[(.*?)\]/g, '($1)').replace('#', ''); // the wiki can't have [ ] or # in a name
+let zone = null, zoneName = '', zoneBusy = ''; // what the wiki says, for which zone, and the one being read
+
+// The wiki's pages are text with {{Template|field=value}} in it. This finds every use of one template, as {field: value}.
+function templates(text, name) {
+  const out = [], start = new RegExp(`\\{\\{\\s*${name}\\s*(?=[|}])`, 'g');
+  for (let m; (m = start.exec(text));) {
+    let deep = 0, from = start.lastIndex + 1, i = start.lastIndex;
+    const parts = [];
+    for (; i < text.length; i++) {
+      const two = text.substr(i, 2);
+      if (two === '{{' || two === '[[') { deep++; i++; }
+      else if (two === '}}' && !deep) break;
+      else if (two === '}}' || two === ']]') { deep = Math.max(0, deep - 1); i++; }
+      else if (text[i] === '|' && !deep && i >= from) { parts.push(text.slice(from, i)); from = i + 1; }
+    }
+    parts.push(text.slice(from, i));
+    out.push(Object.fromEntries(parts.map(x => x.split(/=([^]*)/)).filter(x => x.length > 1).map(x => [x[0].trim(), x[1].trim()])));
+    start.lastIndex = i;
+  }
+  return out;
+}
+// Wiki text as you would read it. DOMParser runs and loads nothing, and only its text is used.
+function plain(text = '') {
+  let t = text.replace(/<!--[^]*?-->/g, '').replace(/\[\[(?:File|Image):[^\[\]]*\]\]/gi, '').replace(/\[\[(?:[^\[\]|]*\|)?([^\[\]]*)\]\]/g, '$1');
+  for (let was; was !== t;) {
+    was = t;
+    t = t.replace(/\{\{([^{}]*)\}\}/g, (_, inside) => {
+      const [name, first = ''] = inside.split('|'), key = name.trim().toLowerCase();
+      return key === 'tooltip' ? inside.match(/\|\s*text=([^|]*)/)?.[1] || first.replace(/^\w+=.*/, '') : key === 'imgpop' ? first : key === 'ki' ? 'key item' : key === 'question' ? '?' : key === '!' ? '|' : /^(fire|ice|wind|earth|lightning|thunder|water|light|dark)$/.test(key) ? key : ''; // the rest are pictures
+    });
+  }
+  t = t.replace(/:?Category:(?:[^|,]*\|)?/g, ' ').replace(/[^|:,]*\|/g, ' ').replace(/<br\s*\/?>/gi, ' ').replace(/'{2,}/g, '').replace(/\[https?:\S+ ([^\]]*)\]/g, '$1').replace(/<(?=[^a-z/])/gi, '&lt;');
+  return new DOMParser().parseFromString(t, 'text/html').body.textContent.replace(/\(\s*[,\s]*\)/g, '').replace(/\s+/g, ' ').replace(/ ([,.;:)])/g, '$1').trim();
+}
+const icons = text => [...new Set([...(text || '').matchAll(/\{\{\s*([^|{}]+?)\s*[|}]/g)].map(m => m[1].toLowerCase()))];
+function readZone(text, allFish, title) {
+  const monster = (m, kind) => {
+    const f = key => m[`${kind}.${key}`] || '', low = plain(f('Minimum_Level')), high = plain(f('Maximum_Level'));
+    const level = (f('Level') ? plain(f('Level')) : low + (high && high !== low ? '-' + high : '')).replace(/^[?\-]*$/, ''), senses = icons(f('Detects')).filter(x => /^((true )?(sight|sound)|scent|hp|magic|ja|links)$/.test(x));
+    // Blank mostly means it leaves you alone, but not when nobody filled in the rest either.
+    const mood = /^y/i.test(f('Aggressive')) ? 'aggressive' : /^n/i.test(f('Aggressive')) || level || senses.length ? 'passive' : 'unknown';
+    return {name: plain(f('Name')), level, senses, mood, family: plain(f('Family')), jobs: [plain(f('Main')), plain(f('Sub'))].filter(Boolean).join('/'),
+      why: plain(f('Spawn_Condition')).replace(/:?\s*\?\s*min\.?/, '').replace(/^(Timed|TODO):?$/, ''), at: plain(f('Position')).replace(/^\(([^()]*)\)/, '$1'),
+      drops: f('Treasure').split(/(?:^|\n)\s*\*+/).map(plain).filter(Boolean).join(', ')};
+  };
+  const mood = {aggressive: 0, unknown: 1, passive: 2}, sorted = list => list.filter(m => m.name).sort((a, b) => mood[a.mood] - mood[b.mood]);
+  const about = templates(text, 'Zone Description Table')[0] || {}, facts = [['Region', about['Description.Region']], ['Map', about['Description.Map_Acquisition']], ['To get in', about['Description.Requires']]].map(([k, v]) => [k, plain(v)]);
+  facts.push(['Weather', icons(about['Description.Weather']).map(x => x[0].toUpperCase() + x.slice(1)).join(', ')]);
+  const waters = text.match(/transcludesection=([^}|\n]*)Fishing/)?.[1].trim() || title, here = waters ? allFish.split(`transcludesection|${waters} Fishing}}}`)[1]?.split('</onlyinclude>')[0] || '' : '';
+  const quest = (name, fame, npc, at, reward) => ({name: plain(name), fame: plain(fame), npc: plain(npc), at: plain(at), reward: plain(reward)});
+  return {
+    facts: facts.filter(([, v]) => v && !/^(—|-|none)$/i.test(v)),
+    fish: templates(here, 'Zone Fishing Row').map(f => ({name: plain(f.Catch), cap: plain(f.Cap), where: plain(f['Body of Water'])})).filter(f => f.name),
+    bosses: sorted(templates(text, 'Zone NM Row 2').map(m => monster(m, 'NM'))),
+    monsters: sorted(templates(text, 'Zone Adversaries Row 2').map(m => monster(m, 'Adversaries'))),
+    npcs: templates(text, 'Zone NPC Row').map(n => ({name: plain(n['NPC.Name']), at: plain(n['NPC.Position']), note: plain(n['NPC.Notes'])})).filter(n => n.name),
+    quests: [...templates(text, 'Zone Quests').map(q => quest(q['Quest Name'], q['Fame Level'], q['Quest Giver Name'], q['Position (pos)'], q.Reward)),
+      ...templates(text, 'Zone Quest Row').map(q => quest(q.Name, q.Fame, q.NPC, q.Position, q.Reward))].filter(q => q.name)};
+}
+function keptZone(name) { try { return JSON.parse(localStorage.getItem('zone:' + name)); } catch { return null; } }
+function keepZone(name, kept) {
+  for (let i = 0; i < 2; i++) try { localStorage.setItem('zone:' + name, JSON.stringify(kept)); return; }
+  catch { try { Object.keys(localStorage).filter(k => k.startsWith('zone:')).forEach(k => localStorage.removeItem(k)); } catch { return; } } // full: start over
+}
+const zoneOpen = () => !$('panel-zone').hidden;
+// Asks the wiki only while this tab is open, and at most once a week for each zone.
+async function loadZone(again) {
+  const name = game.zone || '';
+  if (!zoneOpen()) return;
+  if (!name || zoneBusy === name || !again && zoneName === name) return drawZone();
+  const kept = keptZone(name);
+  zoneName = name; zone = kept; drawZone();
+  if (kept && !again && Date.now() - kept.read < ZONE_DAYS * 864e5) return;
+  zoneBusy = name; drawZone();
+  let got;
+  try {
+    const ask = new URLSearchParams({action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main', redirects: 1, titles: `${zonePage(name)}|${ALL_FISH}`, format: 'json', formatversion: 2, origin: '*'});
+    const r = await fetch(`${WIKI}/api.php?${ask}`, {signal: AbortSignal.timeout(20000), credentials: 'omit', referrerPolicy: 'no-referrer'});
+    if (!r.ok) throw 0;
+    const pages = (await r.json()).query.pages, text = p => p?.revisions?.[0].slots.main.content, page = pages.find(p => p.title !== ALL_FISH);
+    got = page.missing ? {missing: true} : {...readZone(text(page), text(pages.find(p => p.title === ALL_FISH)) || '', page.title), title: page.title};
+    got.read = Date.now();
+    if (!got.missing) keepZone(name, got);
+  } catch { got = null; }
+  if (zoneBusy === name) zoneBusy = '';
+  if (zoneName !== name) return; // you have moved on
+  zone = got || (kept ? {...kept, old: true} : {failed: true});
+  drawZone();
+}
+$('zone-again').onclick = () => loadZone(true);
+function drawZone() {
+  const here = game.zone && zoneName === game.zone, z = here ? zone : null, busy = here && zoneBusy === zoneName;
+  $('zone-name').textContent = game.zone || 'Zone';
+  $('zone-again').hidden = !z || busy;
+  const link = el('a', {href: `${WIKI}/ffxi/${encodeURIComponent((z?.title || zonePage(game.zone || '')).replace(/ /g, '_'))}`, target: '_blank', rel: 'noopener noreferrer', textContent: 'BG Wiki'});
+  const note = !live ? ['Type //ap ui in game to see the zone you are in.'] : !game.zone ? ['Log in to a character to see the zone you are in.']
+    : busy ? ['Reading ', link, '…'] : !z ? [] : z.missing ? ['BG Wiki has no page for this zone.']
+    : z.failed ? ["Couldn't reach ", link, '. Check your connection, then press Read it again.']
+    : [z.old ? "Couldn't reach the wiki, so this is from last time. " : '', 'From ', link, `, read ${new Date(z.read).toLocaleDateString()}. Players write it, so some of it may be missing or wrong.`];
+  $('zone-note').replaceChildren(...note);
+  const full = z && !z.missing && !z.failed;
+  $('zone-facts').replaceChildren(...(full ? z.facts : []).flatMap(([k, v]) => [el('dt', {textContent: k}), el('dd', {textContent: v})]));
+  const card = (title, list, row, about, folded) => {
+    if (!list.length) return [];
+    const ul = el('ul', {}, ...list.map(row)), text = about ? [el('p', {className: 'note', textContent: about})] : [];
+    return [folded ? el('section', {className: 'card'}, el('details', {}, el('summary', {textContent: `${title} (${list.length})`}), ...text, ul))
+      : el('section', {className: 'card'}, el('div', {className: 'head'}, el('h2', {textContent: title}), ...text), ul)];
+  };
+  const line = (name, small, ...more) => el('li', {}, el('div', {}, el('span', {className: 'name', textContent: name}), ...more, ...small.filter(Boolean).map(t => el('span', {className: 'when', textContent: t}))));
+  const monster = m => {
+    const tag = el('span', {className: 'tag ' + {aggressive: 'bad', unknown: 'unsure', passive: 'good'}[m.mood], textContent: {aggressive: 'Attacks you', unknown: 'Not known', passive: 'Leaves you alone'}[m.mood]});
+    const noticed = m.senses.filter(s => s !== 'links').map(s => ({hp: 'low HP', ja: 'abilities'}[s] || s)).join(', ');
+    const row = line(m.name, [[m.family, m.jobs, m.mood === 'aggressive' && noticed ? 'notices you by ' + noticed : '', m.senses.includes('links') ? 'links' : ''].filter(Boolean).join(' · '), m.why, m.drops ? 'Drops: ' + m.drops : '', m.at && m.at !== 'Map 1' && 'Where: ' + m.at], tag);
+    if (m.level) row.append(el('span', {className: 'level', textContent: 'Lv. ' + m.level}));
+    return row;
+  };
+  const cards = !full ? [] : [
+    ...card('Fish', z.fish, f => { const li = line(f.name, [f.where]); li.dataset.fish = f.name; li.append(el('span', {className: 'level', textContent: f.cap ? 'Skill ' + f.cap : ''}), el('span', {className: 'keep'})); return li; }, 'The skill is where it stops raising yours.'),
+    ...card('Bosses', z.bosses, monster, 'Notorious monsters. Most are not around all the time.'),
+    ...card('Monsters', z.monsters, monster, 'The ones that attack are first. "Not known" means the wiki doesn\'t say, so be careful.'),
+    ...card('People', z.npcs, n => line(n.name, [[n.at, n.note].filter(Boolean).join(' · ')]), '', true),
+    ...card('Quests', z.quests, q => line(q.name, [[q.npc, q.at].filter(Boolean).join(' · '), q.fame ? 'Fame: ' + q.fame : '', q.reward ? 'Reward: ' + q.reward : '']), '', true)];
+  if (full && !cards.length) cards.push(el('section', {className: 'card'}, el('p', {className: 'note', textContent: 'This one has no lists of fish, monsters or people. Open the link above to read its page.'})));
+  $('zone-cards').replaceChildren(...cards);
+  drawZoneFish();
+}
+// A button next to each fish that AutoPilot can keep for you.
+function drawZoneFish() {
+  for (const li of $('zone-cards').querySelectorAll('[data-fish]')) {
+    const mine = fishing?.choices?.fish, name = mine && fishing.fish.concat(fishing.other).find(n => n.toLowerCase() === li.dataset.fish.toLowerCase());
+    li.lastChild.replaceChildren(...(!name ? [] : mine.includes(name) ? [el('span', {className: 'tag', textContent: 'Keeping'})]
+      : [button('Keep', `Keep ${name} when fishing`, () => { mine.push(name); saveFishing(); }, mine.length >= fishing.max)]));
+  }
+}
 function needs(r) {
   const t = [];
   if (r.cures) t.push(r.cures.length > 4 ? `${r.cures.slice(0, 3).join(', ')} and ${r.cures.length - 3} more` : r.cures.join(', '));
@@ -1461,6 +1626,7 @@ function showTab(tab) {
     t.tabIndex = t === tab ? 0 : -1;
     $(t.getAttribute('aria-controls')).hidden = t !== tab;
   }
+  if (tab.id === 'tab-zone') loadZone();
   const bar = tab.parentElement; // on a phone the tabs scroll sideways, so keep the open one in view
   if (tab.offsetLeft < bar.scrollLeft || tab.offsetLeft + tab.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = tab.offsetLeft - 40;
 }
@@ -1572,12 +1738,14 @@ async function poll() {
       items: Object.fromEntries(rows.filter(x => x[0] === 'item').map(x => [x[1], +x[2]])),
       fishing: {on: find('fishing')[1] === '1', line: find('fishing')[2], today: find('fishing')[3], rev: find('fishing')[4]},
       shows: rows.filter(x => x[0] === 'show').map(x => [x[1], x[2] === '1']),
+      zone: find('zone')[1] || (game.name === name && game.zone) || '', // empty while you zone
       camp: find('camp')[1], near: rows.filter(x => x[0] === 'near').map(x => ({id: x[1], name: x[2], yalms: x[3]})),
       abilities: rows.find(x => x[0] === 'have')?.slice(1)};
     const knew = known; known = JSON.stringify([game.abilities, game.castable, game.members]);
-    showGame({note: game.fishing.on ? game.fishing.line : note, tp, hp, target: name + (target ? (engaged === '1' ? ` fighting ${target} (${targetHp}%)` : `, not engaged. Target: ${target}`) : ', no target'),
+    showGame({note: game.fishing.on ? game.fishing.line : note, tp, hp, target: name + (target ? (engaged === '1' ? ` fighting ${target} (${targetHp}%)` : `, not engaged. Target: ${target}`) + (find('hunter')[1] ? `. Treasure Hunter ${find('hunter')[1]}` : '') : ', no target'),
       steps: rows.filter(x => x[0] === 'step'), log: rows.filter(x => x[0] === 'log').reverse()});
     drawStock();
+    if (zoneOpen() && (first || game.zone !== zoneName)) loadZone();
     if (first || fishRev !== game.fishing.rev && !typing()) { await loadFishing(); fishRev = fishing?.choices ? String(fishing.rev) : game.fishing.rev; }
     if (first && !unsaved && !opened) await loadFromGame();
     else if (heldType !== game.skill && !typing() && Object.hasOwn(WEAPONSKILLS, game.skill)) { weapon = game.skill; draw(); } // follow weapon swaps
@@ -1605,7 +1773,7 @@ function showGame(g, message) {
   $('auto').disabled = !g;
   $('auto').textContent = g && game.on ? 'Auto is ON' : 'Auto is OFF';
   $('auto').className = g && game.on ? 'on' : '';
-  if (!g) { game = {}; drawFishing(); drawFishNote(); }
+  if (!g) { game = {}; drawFishing(); drawFishNote(); if (zoneOpen()) drawZone(); }
   $('shows-card').hidden = !game.shows?.length;
   for (const [key, on] of game.shows || []) if ($('show-' + key)) $('show-' + key).checked = on;
   $('game-steps').replaceChildren(...(g?.steps || []).map((s, i) => el('li', {className: s[4]}, el('span', {textContent: `${i + 1}. ${s[1]}`}), /^[A-Z]/.test(s[2]) ? chip(s[2].split(' ').pop(), s[2]) : s[2] || '')));
@@ -1682,6 +1850,7 @@ openLink().then(shared => {
   drawSync();
   $('share').hidden = !SITE;
   draw();
+  addEventListener('pagehide', () => navigator.sendBeacon('bye', '')); // so //ap ui knows to open a new one
   (async function loop() { await poll(); setTimeout(loop, 500); })();
 });
 </script>
