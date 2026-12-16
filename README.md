@@ -98,8 +98,8 @@ All of this is off until you turn it on, on the Combat tab or with the commands 
   to choose your own distance, and to back away when too close. It can't see walls, only that it isn't getting any
   closer. Then it steps around to the left and right, a little further each time. That gets past rocks, trees and corners, not long walls.
   If it still can't get there it waits 15 seconds. In `list` and `any` it stops attacking instead, and picks another.
-  It leaves that enemy and any within 10 yalms of it alone for a minute, then longer each time, up to 10. Moving 30 yalms away
-  or turning Auto off and on makes it try again. Distance is from the enemy's edge to yours. Weaponskills need about 3 yalms.
+  It leaves that enemy and any within 10 yalms of it alone for a minute. If it fails there again, it skips them until you move
+  30 yalms away, zone, or turn Auto off and on. Distance is from the enemy's edge to yours. Weaponskills need about 3 yalms.
 - Weaponskills wait until you are about 2.7 yalms from its edge, or closer while it is moving away from you. If the game refuses one,
   AutoPilot gets closer before it tries again.
 - **Stand**: behind, in front, left or right of the enemy. If it keeps turning to face you, AutoPilot stops trying for 15 seconds.

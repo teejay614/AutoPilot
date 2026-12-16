@@ -662,11 +662,10 @@ local function move(s)
             place = {times = 0}
             unreachable[#unreachable + 1] = place
         end
-        place.x, place.y, place.from, place.times = t.x, t.y, {x = s.me.x, y = s.me.y}, math.min(4, place.times + 1)
-        local minutes = ({1, 2, 5, 10})[place.times] -- longer each time
-        place.till, backoff['#' .. t.id] = s.now + minutes * 60, s.now + minutes * 60
+        place.x, place.y, place.from, place.times = t.x, t.y, {x = s.me.x, y = s.me.y}, place.times + 1
+        place.till = place.times == 1 and s.now + 60 or math.huge -- one more try, then not until you go somewhere else
         busy_until, busy_text = s.now + LEAVE_TIME, 'Looking for another enemy'
-        problem = problem .. (', leaving it alone for %d minute%s'):format(minutes, minutes > 1 and 's' or '')
+        problem = problem .. (place.times == 1 and ', leaving it alone for a minute' or ', skipping it until you move away from here')
     elseif gave_up then problem = problem .. ', trying again soon' end
     if problem then note(problem) end
     if go and go.run then

@@ -141,7 +141,7 @@ function support.engage(s, p)
         if never or distance > v.range or m.id == s.left or not ready(s, '#' .. m.id) or not ready(s, '#see' .. m.id) then return end
         -- Stay near your camp, unless it is already hitting you.
         if s.camp and far_from(s.camp, m) > v.camp_range and not (ours(m) and distance < 6) then return end
-        if picks and not (ours(m) and distance < 6) then
+        if picks and not (ours(m) and distance <= 3 + (m.model_size or 0) + (s.me.model_size or 0)) then -- unless it came to you
             for _, u in ipairs(s.unreachable) do if far_from(u, m) < SAME_WALL then return end end
         end
         if mode == 'assist' then return m.id == s.assist end
