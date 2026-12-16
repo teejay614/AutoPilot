@@ -138,6 +138,7 @@ header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10p
 .missing { margin-top: 24px; }
 .missing h3 { color: var(--dim); }
 .tag { font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 5px; padding: 1px 7px; margin-left: 8px; }
+.role { font-size: 13px; font-weight: 400; color: var(--dim); margin-left: 8px; }
 .fields { display: grid; gap: 10px; margin: 12px 0 4px; padding: 14px; background: var(--raised); border-radius: 8px; }
 .list li { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
 .list li > :nth-child(2) { margin-right: auto; }
@@ -823,12 +824,13 @@ function drawTrusts() {
   $('trusts').replaceChildren(...t.list.map((n, i) => {
     const state = game.trusts?.[n], note = el('span', {className: 'when' + (state === 'here' ? ' here' : ''), textContent: state || ''});
     note.dataset.trust = n;
-    return el('li', {}, el('span', {className: 'num', textContent: i + 1}), el('span', {}, el('span', {className: 'name', textContent: n}), note), tools(t.list, i, n));
+    return el('li', {}, el('span', {className: 'num', textContent: i + 1}), el('span', {}, el('span', {className: 'name'}, n, ...(TRUST_JOBS[n] ? [el('span', {className: 'tag', textContent: TRUST_JOBS[n][0]}), el('span', {className: 'role', textContent: TRUST_JOBS[n][1]})] : [])), note), tools(t.list, i, n));
   }));
   $('trusts-empty').hidden = t.list.length > 0;
   // Two versions of the same trust can't be out together.
   const taken = new Set(t.list.map(n => TRUSTS[n]));
   fill($('trust-add'), full ? 'Your list is full' : 'Add a trust', Object.keys(TRUSTS).filter(n => !taken.has(TRUSTS[n])).sort((a, b) => a.localeCompare(b)));
+  for (const o of $('trust-add').options) if (TRUST_JOBS[o.value]) o.textContent = `${o.value} (${TRUST_JOBS[o.value].join(', ')})`;
   $('trust-add').disabled = full;
   $('trust-save').hidden = !game.party?.length;
 }

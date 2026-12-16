@@ -3,6 +3,7 @@ Run again after a game update adds new ones:  python tools/make_site_data.py"""
 import json, pathlib, re
 from ability_jobs import JOB_OF
 from items import MEDICINES, OPTIONS, STATUS
+from trust_jobs import TRUST_JOBS
 root = pathlib.Path(__file__).resolve().parent.parent
 res = root.parent.parent / 'res'
 
@@ -31,6 +32,7 @@ job_of = {n: JOB_OF[n] for n in ja if n in JOB_OF and n not in MENUS}
 merits = [r['en'] for r in rows('merit_points') if r['en'] in job_of]
 
 trusts = {r['en']: r['party_name'] for r in rows('spells') if r.get('type') == 'Trust'}
+print('Trusts without a job:', [n for n in trusts if n not in TRUST_JOBS] or 'none', ' Unknown names:', [n for n in TRUST_JOBS if n not in trusts] or 'none')
 spells = {r['en'] for r in rows('spells')}
 about = {r['id']: r['en'] for r in rows('item_descriptions')}
 usable = {r['en']: r for r in rows('items') if r.get('category') == 'Usable' and r['targets'] & 1}
@@ -44,7 +46,7 @@ foods = sorted(foods | {n for n in usable if n.removesuffix(' +1') in foods or n
 def js(name, value):
     return f'const {name} = ' + json.dumps(value, ensure_ascii=False) + ';\n'
 out = js('WEAPONSKILLS', ws) + js('ABILITIES', ja) + js('ABILITY_JOB', job_of) + js('MERITS', merits) \
-    + js('TRUSTS', trusts) + js('MEDICINES', MEDICINES) + js('OPTIONS', OPTIONS) + js('STATUSES', list(STATUS)) + js('FOODS', foods)
+    + js('TRUSTS', trusts) + js('TRUST_JOBS', TRUST_JOBS) + js('MEDICINES', MEDICINES) + js('OPTIONS', OPTIONS) + js('STATUSES', list(STATUS)) + js('FOODS', foods)
 (root / 'docs' / 'data.js').write_text(out, encoding='utf8', newline='\n')
 
 def lua(v):
