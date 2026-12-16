@@ -1,4 +1,5 @@
 """Writes the starter profile of every job: profiles/JOB.lua for the game and docs/examples.js for the page.
+The page also gets the profiles in examples/, which are people's own. See tools/examples.py.
 Change them here, not in those files, then run:  python tools/starters.py   (after tools/make_site_data.py, if you run both)
 
 Where the choices come from: the community job guides on BG Wiki, and FFXIAH's guides where those are empty or thin (NIN, GEO, SMN, BST,
@@ -285,5 +286,11 @@ for job, p in out.items():
     (root / f'profiles/{job}.lua').write_text(text + 'return ' + lua(p) + '\n', encoding='utf8', newline='\n')
 page = ''.join(f'  {job}: ' + json.dumps({'app': 'AutoPilot', 'job': job, **p}, ensure_ascii=False, separators=(',', ':')) + ',\n' for job, p in out.items())
 left_out = {job: j['left_out'] for job, j in JOBS.items() if 'left_out' in j}
-(root / 'docs/examples.js').write_text('// Made by tools/starters.py\nconst STARTERS = {\n' + page + '};\nconst LEFT_OUT = ' + json.dumps(left_out, ensure_ascii=False) + ';\n', encoding='utf8', newline='\n')
-print(f'{len(out)} starter profiles')
+examples = {}
+for f in sorted((root / 'examples').glob('*.json')):  # JOB_SUB.json, or JOB_SUB_something.json for a second one
+    p, name = json.loads(f.read_text(encoding='utf8')), re.fullmatch(r'([A-Z]{3})_([A-Z]{3,4})(?:_([\w-]+))?', f.stem)
+    assert name and p.get('app') == 'AutoPilot' and (p['job'], p['sub']) == name.groups()[:2], f'{f.name}: the name must match the job and support job inside'
+    examples[f'{name[1]}/{name[2]}' + (f' {name[3]}' if name[3] else '')] = p
+shared = ''.join(f'  {json.dumps(k)}: ' + json.dumps(p, ensure_ascii=False, separators=(',', ':')) + ',\n' for k, p in examples.items())
+(root / 'docs/examples.js').write_text('// Made by tools/starters.py\nconst STARTERS = {\n' + page + '};\nconst LEFT_OUT = ' + json.dumps(left_out, ensure_ascii=False) + ';\nconst EXAMPLES = {\n' + shared + '};\n', encoding='utf8', newline='\n')
+print(f'{len(out)} starter profiles, {len(examples)} examples')
