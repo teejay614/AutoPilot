@@ -16,6 +16,22 @@ Auto always starts OFF. It turns off when you zone, change job or log out, and d
 To keep it on when you zone, turn off "Turn Auto off when I zone" under Settings, or type `//ap zone off`.
 Turning it on switches off GearSwap's Auto Buff and stops Silmaril, so two tools don't act at once.
 
+## Starter profiles
+
+Every job starts with a filled in profile: which weaponskills to favour with each weapon, and which abilities of your main and support job to use.
+Mages, tanks and healers also get buffs, debuffs, cures and burst spells that suit them. Medicine and all magic start switched off.
+
+You get it by itself the first time you play a job. Once you change something, your own version is used instead. To go back, open `//ap ui`,
+press "Load the WAR starter" (it names your job) under Settings, then Save profile.
+
+They follow the job guides on BG Wiki and FFXIAH. Some of those are old, and many don't rank weaponskills, so where they don't, the order is
+common practice. The best choice depends on your gear: change what you like.
+
+- Strong or risky abilities start off, such as Mighty Strikes, Souleater, Sentinel, and anything that uses up an item.
+- Weaponskills that hit an area are never picked by themselves. Neither are ranged ones, which use ammo, except for Ranger and for Corsair with a dagger.
+- Some things a job does are still up to you: songs, rolls, shooting, blue magic, avatars and other pets, ninjutsu, Indi and Geo spells, runes, waltzes
+  and flourishes. AutoPilot can't do those yet.
+
 ## Skillchain modes
 
 | Mode | What it does |
@@ -78,7 +94,7 @@ It waits while you are silenced, asleep, out of MP, resting or riding a mount, a
 still recharging. If the game refuses a spell, it tries less and less often. While you are Invisible and not fighting, it only casts for
 Doom or someone in danger.
 
-White Mage comes with a profile already filled in (`profiles/WHM.lua`), with every main switch off until you turn it on.
+The starter profiles have these filled in for jobs with magic, with every main switch off until you turn it on.
 
 ## Medicine and food
 
@@ -332,9 +348,8 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 
 ## Files
 
-- `profiles/WAR_SAM.lua`: the rules for WAR/SAM. Copy it to `JOB_SUB.lua` for another job.
-- `profiles/WHM.lua`: a filled in healer profile for White Mage with any support job.
-- `profiles/default.lua`: used for jobs with no profile (weaponskills and chains only).
+- `profiles/JOB.lua`: the starter profile of each job. Made by `tools/starters.py`, which also makes `docs/examples.js` for the page.
+- `profiles/default.lua`: explains the settings in these files. Only used if a job's file is gone.
 - `profiles/JOB_SUB.json`: your edited profile, used instead of the `.lua` one.
 - `data/`: your remembered choices. Delete a character's file to go back to the profile.
 - `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/support.lua` handles trusts, medicine and movement, `lib/view.lua` builds the overlay and messages,

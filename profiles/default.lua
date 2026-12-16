@@ -1,7 +1,19 @@
--- Used for any job without its own profile: weaponskills and chains only.
--- Copy WAR_SAM.lua to JOB_SUB.lua (for example RDM_NIN.lua) to add abilities for a job.
+-- Weaponskills and chains only. Every job has its own starter profile (profiles/JOB.lua), so this is only used if that file is gone.
+-- It also explains the settings. The easy way to change them is //ap ui. If you edit a file, type //ap reload in game.
+--
+-- Abilities are checked from the top down; the first one that is ready gets used.
+--   on        starting on/off state (the page and //ap ja change it, and that is remembered)
+--   buff      buff id it gives, so it is not used while already up
+--   tp        only use at or above this TP        max_tp  only use below this TP
+--   when      'always' = also outside combat (never in town). Leave out = only while engaged
+--   timing    'before_ws' = right before a weaponskill
+--   chain_only = only when another chain step follows and you have 2000+ TP
+--   fuel      = in 3+ step chain modes, hold it until the chain has started
+--   enemy     = used on your target               blocked_by  skip while one of these buffs is up
+-- For example: {name = 'Berserk', on = true, buff = 56, tp = 1000},
 return {
     abilities = {},
+    support = {},              -- abilities to add for each support job, like {SAM = {{name = 'Hasso', on = true, buff = 353}}}
 
     ws = {
         on = true,
@@ -11,15 +23,12 @@ return {
             ['Great Axe'] = {"Upheaval", "Ukko's Fury", "King's Justice", "Full Break", "Steel Cyclone"},
             ['Polearm']   = {"Impulse Drive", "Stardiver"},
             ['Sword']     = {"Savage Blade"},
-            ['Axe']       = {"Decimation", "Ruinator", "Cloudsplitter"},
-            ['Dagger']    = {"Aeolian Edge", "Evisceration"},
+            ['Axe']       = {"Decimation", "Ruinator"},
+            ['Dagger']    = {"Evisceration"},
         },
-        -- GearSwap weapon modes that should change the favourites.
-        prefer_by_mode = {
-            ['Ukonvasara'] = {"Ukko's Fury", "Upheaval", "King's Justice", "Full Break"},
-        },
+        prefer_by_mode = {},   -- GearSwap weapon modes that should change the favourites
         -- Area weaponskills: never picked on their own, because they can pull extra enemies.
-        avoid = {"Fell Cleave", "Circle Blade", "Cyclone", "Sonic Thrust"},
+        avoid = {"Aeolian Edge", "Cyclone", "Circle Blade", "Shockwave", "Fell Cleave", "Spinning Scythe", "Sonic Thrust", "Spinning Attack", "Earth Crusher", "Cataclysm"},
     },
 
     chain = {
