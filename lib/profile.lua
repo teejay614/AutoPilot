@@ -10,7 +10,7 @@ local MODES = {off = true, auto = true, custom = true, ['2'] = true, ['3'] = tru
 
 local function number(v, low, high, default)
     if type(v) ~= 'number' or v ~= v then return default end
-    return math.max(low, math.min(high, math.floor(v)))
+    return math.max(low, math.min(high, math.floor(v + 0.5)))
 end
 
 local function each(t) return ipairs(type(t) == 'table' and t or {}) end
@@ -41,12 +41,16 @@ end
 local function optional(v, low, high) if type(v) == 'number' then return number(v, low, high) end end
 
 -- What goes first, and what to hold back while something is wrong.
-profile.GROUPS = {'cures', 'removal', 'medicine', 'trusts', 'abilities', 'weaponskills', 'buffs', 'combat'}
+profile.GROUPS = {'cures', 'removal', 'raise', 'medicine', 'trusts', 'abilities', 'weaponskills', 'buffs', 'combat'}
 profile.STOPS = {'weaponskills', 'abilities', 'healing', 'buffs', 'fights', 'moving'}
 function profile.priority(raw)
     raw = type(raw) == 'table' and raw or {}
     local wanted, order = {}, {}
-    for _, g in each(raw.order) do wanted[#wanted + 1] = g end
+    local raises = false
+    for _, g in each(raw.order) do
+        wanted[#wanted + 1] = g
+        if g == 'raise' then raises = true end
+    end
     local old = true -- orders from before version 0.5 have no magic in them: healing goes first
     for _, g in ipairs(wanted) do if g == 'cures' or g == 'removal' or g == 'buffs' then old = false end end
     if old then
@@ -59,6 +63,13 @@ function profile.priority(raw)
         for _, k in ipairs(profile.GROUPS) do if k == g then known = true end end
         for _, k in ipairs(order) do if k == g then used = true end end
         if known and not used then order[#order + 1] = g end
+    end
+    if not raises then -- an order from before it could raise: right after removing status effects
+        local at
+        for i, g in ipairs(order) do if g == 'raise' then at = i end end
+        table.remove(order, at)
+        for i, g in ipairs(order) do if g == 'removal' then at = i + 1 end end
+        table.insert(order, at, 'raise')
     end
     local hold, seen = json.list({}), {}
     for _, h in each(type(raw.hold) == 'table' and raw.hold or {{when = 'Doom', stop = {'weaponskills'}}}) do
@@ -83,7 +94,18 @@ end
 -- Healing and buffs. Everything is off until you switch it on.
 function profile.magic(raw, dropped)
     local function part(t, key) return type(t) == 'table' and type(t[key]) == 'table' and t[key] or {} end
-    local c, w, r, b, h = part(raw, 'cures'), part(raw, 'who'), part(raw, 'removal'), part(raw, 'buffs'), part(raw, 'helpers')
+    local c, w, r, b, h, up = part(raw, 'cures'), part(raw, 'who'), part(raw, 'removal'), part(raw, 'buffs'), part(raw, 'helpers'), part(raw, 'raise')
+    local function people(list)
+        local names, used = json.list({}), {}
+        for _, n in each(list) do
+            n = who_text(n)
+            if n and not used[n:lower()] and #names < profile.MAX_NAMES then
+                used[n:lower()] = true
+                names[#names + 1] = n
+            end
+        end
+        return names
+    end
     local hpp = number(c.hpp, 1, 99, 75)
     local out = {
         cures = {on = c.on == true, hpp = hpp, danger = math.min(hpp, number(c.danger, 1, 99, 40)),
@@ -91,8 +113,13 @@ function profile.magic(raw, dropped)
         who = {me = w.me ~= false, players = w.players ~= false, trusts = w.trusts ~= false, alliance = w.alliance ~= false},
         removal = {on = r.on == true, list = json.list({})},
         buffs = {on = b.on == true, mpp = number(b.mpp, 0, 99, 30), list = json.list({})},
-        helpers = {on = h.on == true, list = json.list({})},
+        helpers = {on = h.on == true, list = json.list({}), martyr = number(h.martyr, 1, 99, 30), devotion = number(h.devotion, 1, 99, 30), devotion_to = people(h.devotion_to)},
+        raise = {on = up.on == true, mpp = number(up.mpp, 0, 99, 30), fight = up.fight ~= false, players = up.players ~= false, alliance = up.alliance ~= false, list = json.list({})},
     }
+    local picked = type(up.list) ~= 'table' and spells.raises or up.list
+    for _, n in ipairs(spells.raises) do
+        for _, x in each(picked) do if x == n then out.raise.list[#out.raise.list + 1] = n break end end
+    end
     local known, seen = {}, {}
     for _, x in ipairs(spells.removals) do known[x.name] = true end
     for _, x in each(r.list) do
@@ -109,17 +136,9 @@ function profile.magic(raw, dropped)
         local def = type(x) == 'table' and type(x.name) == 'string' and spells.buffs[x.name]
         if def and not seen[x.name] then
             seen[x.name] = true
-            local entry = {name = x.name, on = x.on == true, fight = x.fight == true or nil}
+            local entry = {name = x.name, on = x.on == true, fight = x.fight == true or nil, accession = def.accession and x.accession == true or nil}
             if def.to == 'one' then
-                local names, used = json.list({}), {}
-                for _, n in each(x.names) do
-                    n = who_text(n)
-                    if n and not used[n:lower()] and #names < profile.MAX_NAMES then
-                        used[n:lower()] = true
-                        names[#names + 1] = n
-                    end
-                end
-                entry.me, entry.everyone, entry.names = x.me ~= false, x.everyone == true, names
+                entry.me, entry.everyone, entry.names = x.me ~= false, x.everyone == true, people(x.names)
             end
             out.buffs.list[#out.buffs.list + 1] = entry
         elseif not def and dropped then

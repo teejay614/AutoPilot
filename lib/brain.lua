@@ -7,7 +7,7 @@ local brain = {}
 local JA_TIME = 1.2        -- seconds one job ability costs
 local CLOSE_MARGIN = 1.6   -- a weaponskill takes over a second to land, so don't start one this close to the end
 
-local WHILE_BLOCKED = {medicine = true, cures = true, removal = true, buffs = true}
+local WHILE_BLOCKED = {medicine = true, cures = true, removal = true, raise = true, buffs = true}
 
 local function find(list, name)
     for _, ws in ipairs(list) do if ws.name == name then return ws end end
@@ -146,6 +146,7 @@ end
 function brain.decide(s, p)
     local ctx = brain.plan(s, p)
     ctx.held = support.holds(s, p)
+    s.no_ja = s.blocked or ctx.held.abilities
     local function out(action, note) return action, note, ctx end
 
     if not s.on then return out(nil, 'Auto is off') end
@@ -183,7 +184,15 @@ function brain.decide(s, p)
         end
         return action, ('Casting %s on %s%s'):format(action.name, action.who, action.buff and '' or ' (' .. action.why .. ')')
     end
-    function groups.cures() if not ctx.held.healing then return cast(magic.cure(s, p)) end end
+    function groups.cures()
+        if ctx.held.healing then return end
+        if p.magic.cures.on then
+            local martyr, text = magic.martyr(s, p)
+            if martyr then return martyr, text end
+        end
+        return cast(magic.cure(s, p))
+    end
+    function groups.raise() if not ctx.held.healing then return cast(magic.raise(s, p)) end end
     function groups.removal() if not ctx.held.healing then return cast(magic.remove(s, p)) end end
     function groups.buffs()
         if ctx.held.buffs or linking then return end -- a long cast would make us miss the link

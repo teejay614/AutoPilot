@@ -62,8 +62,19 @@ REMOVALS = [
 CURES = {'Cure': 90, 'Cure II': 200, 'Cure III': 450, 'Cure IV': 900, 'Cure V': 1100, 'Cure VI': 1400}
 CURAGAS = {'Curaga': 150, 'Curaga II': 300, 'Curaga III': 450, 'Curaga IV': 1100, 'Curaga V': 1500}
 
-# Job abilities that help with magic. buff: what shows they worked.
+# Strongest first.
+RAISES = ['Arise', 'Raise III', 'Raise II', 'Raise']
+
+# What Accession can spread to your party. Not Haste, Reraise or raises, nor what only another main job can cast.
+ACCESSION = {*(tiers('Cure', 4)), 'Erase', 'Paralyna', 'Poisona', 'Blindna', 'Silena', 'Stona', 'Viruna', 'Cursna', *tiers('Protect', 5), *tiers('Shell', 5),
+             *tiers('Regen', 5), 'Refresh', 'Adloquium', 'Phalanx', 'Stoneskin', 'Blink', 'Aquaveil',
+             *(n for name, b in BUFFS.items() if b.get('group') == 'storm' for n in b['spells']), *(b['spells'][-1] for b in BUFFS.values() if b.get('group') == 'enspell')}
+
+# Job abilities that help with magic. buff: what shows they worked, 0 = nothing does.
 HELPERS = {
+    'Accession': {'jobs': ['SCH'], 'buff': 366, 'about': 'Spreads a cure, a status removal or a buff to your party. Costs double MP and one stratagem'},
+    'Devotion': {'jobs': ['WHM'], 'main': True, 'buff': 0, 'about': 'Gives someone MP for a quarter of your HP, while you are above 70% HP'},
+    'Martyr': {'jobs': ['WHM'], 'main': True, 'buff': 0, 'about': 'Heals someone at once for a quarter of your HP, while you are above 60% HP'},
     'Addendum: White': {'jobs': ['SCH'], 'buff': 401, 'about': 'Keeps it up after Light Arts. Scholars need it to remove status effects'},
     'Afflatus Solace': {'jobs': ['WHM'], 'buff': 417, 'about': 'Keeps it up, for stronger cures. Not while Afflatus Misery is up'},
     'Divine Caress': {'jobs': ['WHM'], 'buff': 453, 'about': 'Right before removing a status effect, so it is resisted next time'},

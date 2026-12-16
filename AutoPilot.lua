@@ -137,6 +137,7 @@ do
     for name in pairs(spells.cures) do add(name) end
     for name in pairs(spells.curagas) do add(name) end
     for _, r in ipairs(spells.removals) do add(r.spell) end
+    for _, name in ipairs(spells.raises) do add(name) end
     for _, b in pairs(spells.buffs) do
         for _, name in ipairs(b.spells) do add(name) end
         for _, name in ipairs(b.area or {}) do add(name) end
@@ -430,7 +431,7 @@ end
 local function read_members(player, me, buffs, now)
     local party, zone, out = windower.ffxi.get_party() or {}, windower.ffxi.get_info().zone, {}
     local places = {'p0', 'p1', 'p2', 'p3', 'p4', 'p5'}
-    if profile.magic.who.alliance then
+    if profile.magic.who.alliance or profile.magic.raise.on and profile.magic.raise.alliance then
         for i = 10, 25 do if i < 16 or i > 19 then places[#places + 1] = 'a' .. i end end
     end
     for _, place in ipairs(places) do
@@ -441,9 +442,10 @@ local function read_members(player, me, buffs, now)
             if i == 0 then hp, hpp = player.vitals.hp or hp, player.vitals.hpp end
             if hp == 0 then hp = hpp * 20 end -- the game didn't say, so take 2000 as their full HP
             local most = i == 0 and player.vitals.max_hp or hpp > 0 and hp * 100 / hpp or 0
-            if hpp == 0 then status.forget(mob.id) end
+            if hpp == 0 then status.forget(mob.id) else backoff['raise:' .. mob.id], fails['raise:' .. mob.id] = nil, nil end -- back on their feet
             out[#out + 1] = {target = i == 0 and '<me>' or '<' .. place .. '>', id = mob.id, name = m.name, me = i == 0, trust = i > 0 and mob.is_npc == true,
                 ally = place:sub(1, 1) == 'a', -- in your alliance, but not in your own party
+                dead = hpp == 0 and (mob.hpp or 0) == 0, mpp = m.mpp or 0,
                 hpp = hpp, missing = math.max(0, most - hp), status = i == 0 and buffs or status.of(mob.id, now),
                 x = mob.x, y = mob.y, far = i == 0 and 0 or math.sqrt(mob.distance or 1e6)}
         end
@@ -635,6 +637,7 @@ local function stop_running()
 end
 
 local START_TIME = 2 -- seconds for the game to accept a spell, lag and gear swaps included
+local RAISE_WAIT = 120 -- seconds before raising the same person again
 local AFTER_CAST = 2.6 -- seconds after a spell before the game takes the next one
 
 -- Wait before trying the same spell on the same person again, longer each time.
@@ -667,7 +670,8 @@ local function spell_landed(a, now)
     for _, t in ipairs(a.targets) do
         local hit = t.actions and t.actions[1] or {}
         local nothing = hit.message == status.NO_EFFECT
-        if mine.cures then
+        if mine.raises then fails[c.key], backoff[c.key] = nil, now + RAISE_WAIT -- they still have to accept it
+        elseif mine.cures then
             local missing, amount = mine.cures[t.id], (hit.param or 0) / c.boost
             local old = powers[c.name] or spells.cures[c.name] or spells.curagas[c.name]
             -- It only shows what was missing, so a smaller number means something when there was more to fill.
@@ -717,7 +721,7 @@ local function act(action, s)
         local sp = CASTS[action.name]
         windower.chat.input('/ma "' .. action.name .. '" ' .. action.target)
         -- The game says when it starts casting. Until then, give it a moment.
-        casting = {name = action.name, id = sp.id, key = action.key, at = s.now, action = action, boost = s.buffs[78] and 2 or 1, time = sp.cast_time}
+        casting = {name = action.name, id = sp.id, key = action.key, at = s.now, action = action, boost = s.buffs[78] and 2 or 1, time = sp.cast_time * (s.buffs[366] and 2 or 1)}
         busy_until, busy_text, hold_until = s.now + START_TIME + 0.2, ('Casting %s on %s'):format(action.name, action.who), s.now + START_TIME
         note(('%s on %s (%s)'):format(action.name, action.who, action.why))
     elseif action.kind == 'item' then
@@ -746,12 +750,12 @@ local function act(action, s)
         attempt = {name = '#' .. action.mob.id, at = s.now, wait = 1.9, worked = function(x) return x.engaged end}
         note('Attacking ' .. action.name)
     else
-        windower.chat.input('/ja "' .. action.name .. '" ' .. (action.enemy and '<t>' or '<me>'))
+        windower.chat.input('/ja "' .. action.name .. '" ' .. (action.target or action.enemy and '<t>' or '<me>'))
         busy_until, busy_text = s.now + 1.2, 'Using ' .. action.name
         attempt = {name = action.name, at = s.now}
         if action.helper then -- it worked if its effect shows up. Stratagems share a timer, so that says nothing
             attempt.wait, busy_until = 1.7, s.now + 1.8
-            attempt.worked = function(x) return x.buffs[action.buff] or action.name ~= 'Addendum: White' and (x.recast[action.name] or 0) > 0 end
+            attempt.worked = function(x) return x.buffs[action.buff] or action.name ~= 'Addendum: White' and action.name ~= 'Accession' and (x.recast[action.name] or 0) > 0 end
         end
         note(action.name)
     end
@@ -895,13 +899,26 @@ windower.register_event('action', function(a)
     if a.category == 4 or a.category == 3 or a.category == 11 or a.category == 1 or a.category == 6 or a.category == 14 or a.category == 5 then
         status.action(a, os.clock(), lasts)
     end
+    -- Someone else is raising them, or just did: don't waste yours.
+    if a.actor_id ~= player.id and (a.category == 8 and a.param == 24931 or a.category == 4) then
+        local t = a.targets[1]
+        local id = a.category == 4 and a.param or t.actions and t.actions[1] and t.actions[1].param
+        for _, name in ipairs(spells.raises) do
+            if id == spell_by_name[name].id then
+                local key = 'raise:' .. t.id
+                backoff[key] = math.max(backoff[key] or 0, os.clock() + (a.category == 4 and RAISE_WAIT or 20))
+            end
+        end
+    end
     if a.actor_id == player.id then
         local now = os.clock()
         if a.category == 8 and a.param == 24931 then -- started casting, by us or by you: stand still until it is done
             local hit = a.targets[1].actions and a.targets[1].actions[1]
             local sp = hit and res.spells[hit.param]
             if casting and sp and sp.id == casting.id then casting.started = true end
-            local done = now + (sp and sp.cast_time or 3) + 1
+            local slow = 1 -- Accession doubles the casting time
+            for _, b in ipairs(player.buffs) do if b == 366 then slow = 2 end end
+            local done = now + (sp and sp.cast_time or 3) * slow + 1
             busy_until, hold_until = math.max(busy_until, done), math.max(hold_until, done)
             busy_text = 'Casting ' .. (sp and sp.en or 'a spell') .. (casting and casting.started and ' on ' .. casting.action.who or '')
         elseif a.category == 8 and a.param == 28787 then
@@ -1114,7 +1131,7 @@ local function tp_value(text) return math.max(1000, math.min(3000, math.floor(to
 -- One line each, A to Z. The lists are what //ap help <command> adds.
 local HELP = {
     {'back', 'back away when an enemy is too close', {'back <yalms>  back away when closer than this (0 = never)'}},
-    {'buff', 'keep buffs up with magic', {'buff [on|off]  cast them for you', 'buff <name> [on|off]  like buff haste on', 'buff fight <name> [on|off]  only while fighting', 'buff first <name>  cast it before the others',
+    {'buff', 'keep buffs up with magic', {'buff [on|off]  cast them for you', 'buff accession <name> [on|off]  spread it to your party', 'buff <name> [on|off]  like buff haste on', 'buff fight <name> [on|off]  only while fighting', 'buff first <name>  cast it before the others',
         'buff list', 'buff mp <0-99>  stop below this MP%, to save it for cures', 'buff who <name> <me|everyone|a name>  who gets it (again to undo)'}},
     {'camp', 'stay near one spot when it picks enemies', {'camp [on|off]', 'camp <5-50>  how many yalms from it to fight', 'camp back [on|off]  walk back after each fight', 'camp here  set it where you stand'}},
     {'chain', 'your own skillchain for this weapon', {'chain <ws> > <ws> > ...  set it', 'chain clear  remove it'}},
@@ -1128,7 +1145,8 @@ local HELP = {
     {'fight', 'start fights for you', {'fight any  attack the nearest enemy', 'fight assist <name>  attack what they fight',
         'fight list  attack only what is on your list (//ap enemy)', 'fight off', 'fight party  join your party\'s fights', 'fight target  attack your target'}},
     {'gear', 'change the GearSwap gear mode', {'gear <mode>'}},
-    {'helper', 'abilities that help your magic', {'helper [on|off]  use them', 'helper <name> [on|off]  like helper divine seal on', 'helper list'}},
+    {'helper', 'abilities that help your magic', {'helper [on|off]  use them', 'helper <name> [on|off]  like helper divine seal on', 'helper devotion <1-99>  give MP below this MP%',
+        'helper devotion who <name>  only to them (again to undo)', 'helper list', 'helper martyr <1-99>  use it below this HP%'}},
     {'hold', 'stop doing things while you have Doom, low HP...', {'hold <effect> <what>  what: weaponskills, abilities, healing, buffs, fights or moving (again to undo)',
         'hold hp 30 <what>  the same, while your HP is below 30%', 'hold list  show what is held back'}},
     {'import', 'load profiles/JOB_SUB.json'},
@@ -1136,8 +1154,9 @@ local HELP = {
     {'lowhp', 'safer gear when hurt', {'lowhp [on|off]'}},
     {'med', 'medicine and food', {'med [on|off]  use them for you', 'med <item> [on|off]  allow or block one', 'med add <item>', 'med list', 'med remove <item>'}},
     {'on / off', 'start or stop Auto', {'toggle  switch between them'}},
-    {'order', 'what goes first', {'order <first> <second> ...  cures, removal, medicine, trusts, abilities, weaponskills, buffs, combat'}},
+    {'order', 'what goes first', {'order <first> <second> ...  cures, removal, raise, medicine, trusts, abilities, weaponskills, buffs, combat'}},
     {'overlay', 'the in-game box', {'overlay full', 'overlay off', 'overlay small', 'overlay timers  adds your job abilities'}},
+    {'raise', 'raise people', {'raise [on|off]', 'raise <spell> [on|off]  like raise arise off', 'raise fight [on|off]  also during fights', 'raise list', 'raise mp <0-99>  stop below this MP%', 'raise who <players|alliance> [on|off]'}},
     {'range', 'how far away it may attack from', {'range <1-30>  in yalms'}},
     {'reload', 'read your profile file again'},
     {'run', 'run to your enemy', {'run [on|off]', 'run close  get close enough to hit', 'run <yalms>  stop at your own distance'}},
@@ -1432,11 +1451,14 @@ function handle(args)
             return b.list[#b.list]
         end
         if a2 == 'mp' and tonumber(args[3]) then b.mpp = tonumber(args[3])
-        elseif a2 == 'fight' or a2 == 'first' then
+        elseif a2 == 'fight' or a2 == 'first' or a2 == 'accession' then
             local name, state = name_and_state(args, 3)
             local x = buff(name)
             if not x then return end
             if a2 == 'fight' then x.fight = on_off(state, x.fight == true) or nil
+            elseif a2 == 'accession' then
+                if not spells.buffs[x.name].accession then return say('Accession doesn\'t work on ' .. x.name) end
+                x.accession = on_off(state, x.accession == true) or nil
             else
                 for i, v in ipairs(b.list) do if v == x then table.remove(b.list, i) break end end
                 table.insert(b.list, 1, x)
@@ -1468,10 +1490,45 @@ function handle(args)
                 if x.me then who[1] = 'you' end
                 if x.everyone then who[#who + 1] = 'everyone' end
                 for _, n in ipairs(x.names or {}) do who[#who + 1] = n end
-                names[#names + 1] = x.name .. (x.me ~= nil and ' (' .. (#who > 0 and table.concat(who, ', ') or 'nobody') .. ')' or '') .. (x.fight and ' in fights' or '')
+                names[#names + 1] = x.name .. (x.me ~= nil and ' (' .. (#who > 0 and table.concat(who, ', ') or 'nobody') .. ')' or '') .. (x.fight and ' in fights' or '') .. (x.accession and ' with Accession' or '')
             end
         end
         say(('Buffs %s, down to %d%% MP: %s'):format(b.on and 'ON' or 'OFF', b.mpp, #names > 0 and table.concat(names, ', ') or 'none picked yet'))
+    elseif cmd == 'raise' then
+        local r = profile.magic.raise
+        local n, a3 = tonumber(args[3]), args[3] and args[3]:lower()
+        if a2 == 'mp' and n then r.mpp = n
+        elseif a2 == 'fight' then r.fight = on_off(a3, r.fight)
+        elseif a2 == 'who' then
+            local key = a3 and pick({'players', 'alliance'}, a3, function(x) return x end)
+            if not key then return say('Use //ap raise who players or alliance') end
+            r[key] = on_off(args[4] and args[4]:lower(), r[key])
+        elseif a2 and a2 ~= 'on' and a2 ~= 'off' and a2 ~= 'list' then
+            local text, state = name_and_state(args, 2)
+            text = ({['1'] = 'Raise', ['2'] = 'Raise II', ['3'] = 'Raise III'})[text] or text
+            local name = pick(spells.raises, text, function(x) return x end) or pick(spells.raises, 'raise ' .. text, function(x) return x end)
+            if not name then return say('Use ' .. table.concat(spells.raises, ', ')) end
+            local now_on = set(r.list)
+            now_on[name] = on_off(state, now_on[name] == true) or nil
+            r.list = {}
+            for _, x in ipairs(spells.raises) do if now_on[x] then r.list[#r.list + 1] = x end end
+        elseif a2 ~= 'list' then r.on = on_off(a2, r.on) end
+        profile.magic = profiles.magic(profile.magic)
+        r = profile.magic.raise
+        local who = (r.players and 'party' or '') .. (r.players and r.alliance and ' and ' or '') .. (r.alliance and 'alliance' or '')
+        say(('Raising %s: %s. For: %s, %s, down to %d%% MP'):format(r.on and 'ON' or 'OFF', #r.list > 0 and table.concat(r.list, ' > ') or 'no spell picked',
+            who ~= '' and who or 'nobody', r.fight and 'also in fights' or 'only after fights', r.mpp))
+    elseif (cmd == 'helper' or cmd == 'helpers') and (a2 == 'martyr' or a2 == 'devotion') and (tonumber(args[3]) or args[3] and args[3]:lower() == 'who' and args[4]) then
+        local h = profile.magic.helpers
+        if tonumber(args[3]) then h[a2] = tonumber(args[3])
+        else
+            local at
+            for i, n in ipairs(h.devotion_to) do if n:lower() == args[4]:lower() then at = i end end
+            if at then table.remove(h.devotion_to, at) else h.devotion_to[#h.devotion_to + 1] = args[4] end
+        end
+        profile.magic = profiles.magic(profile.magic)
+        h = profile.magic.helpers
+        say(('Martyr below %d%% HP. Devotion below %d%% MP, for %s'):format(h.martyr, h.devotion, #h.devotion_to > 0 and table.concat(h.devotion_to, ', ') or 'anyone in your party'))
     elseif cmd == 'helper' or cmd == 'helpers' then
         local h = profile.magic.helpers
         local names, set_now = {}, set(h.list)

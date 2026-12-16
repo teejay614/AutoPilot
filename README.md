@@ -61,17 +61,22 @@ on the Magic tab, and all of them start off.
   Your own party goes first unless someone in the alliance is in danger. Curaga, Erase and buffs only work on your own party.
 - **Remove status effects**: Cursna, Stona, Paralyna, Erase and so on, in the order of the list. Sleep is woken with a cure.
   If a spell doesn't help, it waits longer before each new try. Doom is always tried again.
+- **Raise**: raises players who are knocked out, in your party first and then the alliance, with the strongest spell you picked that is
+  ready. Pick any of Arise, Raise III, Raise II and Raise. It gives people two minutes to accept before trying again, and leaves
+  them alone if someone else is raising them. It can wait until the fight is over, and stops below 30% MP. Cures come first.
 - **Buffs**: pick the ones you want and they are cast again when they wear off, in the strongest version you have. Press Edit to choose
   who gets one (you, everyone, or only some people) and whether it is only for fights. Buffs stop below 30% MP, to save it for cures.
 - **Abilities that help**: Afflatus Solace, Light Arts, Addendum: White and Sublimation are kept up. Divine Seal is used right before
   curing someone in danger, and Divine Caress right before removing a status effect.
+  - **Accession** spreads one spell to your party, for double MP and one stratagem, while Light Arts or Addendum: White is up. It is used when
+    several people share a status effect, when several are hurt and you have no Curaga ready, and for buffs you tick it for under Edit.
+  - **Martyr** heals a party member below 30% HP at once, for a quarter of your HP. Only while you are above 60% HP and cures are on.
+  - **Devotion** gives MP to a party member below 30% MP, for a quarter of your HP. Only while you are above 70% HP. You can name who gets it.
 
 It only casts while you are standing still. If AutoPilot is running for you, it stops first, but it never stops your own running.
 It waits while you are silenced, asleep, out of MP, resting or riding a mount, and skips spells you don't know, can't use on this job or that are
 still recharging. If the game refuses a spell, it tries less and less often. While you are Invisible and not fighting, it only casts for
 Doom or someone in danger.
-
-It doesn't raise anyone.
 
 White Mage comes with a profile already filled in (`profiles/WHM.lua`), with every main switch off until you turn it on.
 
@@ -89,7 +94,7 @@ five effects and Echo Drops is always for Silence.
 ## Priorities
 
 When several things could be done at once, the Priorities tab decides which goes first. It starts as cures, removing
-status effects, medicine, trusts, abilities, weaponskills, buffs, then combat. Medicine for Doom always comes before everything, and abilities still wait when they would make you miss a skillchain.
+status effects, raising, medicine, trusts, abilities, weaponskills, buffs, then combat. Medicine for Doom always comes before everything, and abilities still wait when they would make you miss a skillchain.
 
 Each one has the same on and off switch as on its own tab, and a line saying what it is set to. Press the name to go to its settings.
 
@@ -197,15 +202,25 @@ or `//ap help trust` for everything about trusts.
 | `//ap status paralysis off` | Leave this one alone, or `on` to go back to removing it |
 | `//ap status first silence` | Remove this one before the others |
 | `//ap status list` | Show the list |
+| `//ap raise on` or `off` | Raise people for you |
+| `//ap raise arise off` | Leave this spell out, or `on` to use it: `arise`, `3`, `2` or `1` |
+| `//ap raise who alliance off` | Who gets raised: `players` or `alliance`, `on` or `off` |
+| `//ap raise fight off` | Wait until the fight is over |
+| `//ap raise mp 30` | Don't raise below this MP% |
+| `//ap raise list` | Show your raises |
 | `//ap buff on` or `off` | Keep buffs up for you |
 | `//ap buff haste on` | Pick a buff, or `off` to drop it |
 | `//ap buff who haste everyone` | Who gets it: `me`, `everyone` or a name. The same again undoes it |
 | `//ap buff fight haste on` | Cast it only while fighting |
+| `//ap buff accession regen on` | Spread it to your party with Accession |
 | `//ap buff first reraise` | Cast it before the others |
 | `//ap buff mp 30` | Stop buffs below this MP% |
 | `//ap buff list` | Show your buffs |
 | `//ap helper on` or `off` | Use the abilities that help your magic |
 | `//ap helper divine seal on` | Pick one, or `off` to drop it |
+| `//ap helper martyr 30` | Use Martyr on someone below this HP% |
+| `//ap helper devotion 30` | Use Devotion on someone below this MP% |
+| `//ap helper devotion who Bob` | Only give MP to these people. The same again undoes it |
 | `//ap helper list` | Show them |
 
 | Priorities | |

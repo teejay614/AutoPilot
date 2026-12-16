@@ -423,6 +423,18 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           <p class="note">The one nearest the top goes first. If a spell doesn't help, it waits longer before each new try. Doom is always tried again.</p></div>
         <ol id="removal" class="list"></ol>
       </section>
+      <section class="card" id="raise-card">
+        <div class="head"><h2>Raise</h2><label><input type="checkbox" class="switch" id="raise-on"> Enable raising</label>
+          <p class="note">Raises players who are knocked out, with the strongest spell you picked that is ready. It gives them two minutes to accept before trying again, and leaves them alone if someone else is raising them. Trusts can't be raised.</p></div>
+        <ul id="raises" class="abilities"></ul>
+        <ul class="options" style="margin-top:14px">
+          <li><div class="who">
+            <label><input type="checkbox" class="switch" id="raise-players"> Players in my party</label>
+            <label><input type="checkbox" class="switch" id="raise-alliance"> Alliance</label>
+            <label><input type="checkbox" class="switch" id="raise-fight"> Also during fights</label></div></li>
+          <li><label class="field">Stop below MP % <input type="number" id="raise-mpp" min="0" max="99"></label></li>
+        </ul>
+      </section>
       <section class="card">
         <div class="head"><h2>Buffs</h2><label><input type="checkbox" class="switch" id="buffs-on"> Enable buffs</label>
           <p class="note">Cast again when they wear off, always the strongest version you have. Press Edit to choose who gets one. <span class="hint">Point at a name to see what it does.</span></p></div>
@@ -580,13 +592,15 @@ function enemies(raw) {
   }
   return out;
 }
-const GROUPS = {cures: 'Cures', removal: 'Removing status effects', medicine: 'Medicine and food', trusts: 'Calling trusts', abilities: 'Job abilities', weaponskills: 'Weaponskills', buffs: 'Casting buffs', combat: 'Combat'};
+const GROUPS = {cures: 'Cures', removal: 'Removing status effects', raise: 'Raising', medicine: 'Medicine and food', trusts: 'Calling trusts', abilities: 'Job abilities', weaponskills: 'Weaponskills', buffs: 'Casting buffs', combat: 'Combat'};
 const STOPS = {weaponskills: 'Weaponskills', abilities: 'Job abilities', healing: 'Healing', buffs: 'Casting buffs', fights: 'Starting fights', moving: 'Moving'};
 // Same rules as profile.priority in lib/profile.lua.
 function priority(raw) {
   const r = obj(raw), seen = new Set(), asked = Array.isArray(r.order) ? r.order : [], old = !asked.some(g => ['cures', 'removal', 'buffs'].includes(g)); // from before there was magic: healing goes first
+  const order = [...new Set([...(old ? ['cures', 'removal'] : []), ...asked, ...Object.keys(GROUPS)])].filter(g => isText(g) && Object.hasOwn(GROUPS, g));
+  if (!asked.includes('raise')) { order.splice(order.indexOf('raise'), 1); order.splice(order.indexOf('removal') + 1, 0, 'raise'); } // from before it could raise
   return {
-    order: [...new Set([...(old ? ['cures', 'removal'] : []), ...asked, ...Object.keys(GROUPS)])].filter(g => isText(g) && Object.hasOwn(GROUPS, g)),
+    order,
     hold: (Array.isArray(r.hold) ? r.hold : [{when: 'Doom', stop: ['weaponskills']}]).map(obj).filter(h => (h.when === 'HP' || STATUSES.includes(h.when)) && !seen.has(h.when) && seen.add(h.when))
       .map(h => ({when: h.when, ...(h.when === 'HP' ? {hpp: num(h.hpp, 1, 99, 30)} : {}), stop: Object.keys(STOPS).filter(x => Array.isArray(h.stop) && h.stop.includes(x))})),
     abilities: r.abilities !== false, combat: r.combat !== false,
@@ -597,19 +611,21 @@ const MAX_NAMES = 10;
 const whoText = v => { const t = isText(v) ? v.trim() : ''; return t.length <= 20 && /^[a-z][\w' -]*$/i.test(t) ? t : undefined; };
 // Healing and buffs. Same rules as profile.magic in lib/profile.lua.
 function magic(raw) {
-  const m = obj(raw), c = obj(m.cures), w = obj(m.who), r = obj(m.removal), b = obj(m.buffs), h = obj(m.helpers), list = l => Array.isArray(l) ? l.map(obj) : [], once = () => { const seen = new Set(); return n => !seen.has(n) && !!seen.add(n); };
+  const m = obj(raw), c = obj(m.cures), w = obj(m.who), r = obj(m.removal), b = obj(m.buffs), h = obj(m.helpers), up = obj(m.raise), people = l => { const first = once(); return (Array.isArray(l) ? l : []).map(whoText).filter(n => n && first(n.toLowerCase())).slice(0, MAX_NAMES); }, list = l => Array.isArray(l) ? l.map(obj) : [], once = () => { const seen = new Set(); return n => !seen.has(n) && !!seen.add(n); };
   const hpp = num(c.hpp, 1, 99, 75), firstRemoval = once(), firstBuff = once();
   return {
     cures: {on: c.on === true, hpp, danger: Math.min(hpp, num(c.danger, 1, 99, 40)), group: c.group !== false, group_hpp: num(c.group_hpp, 1, 99, 80), group_count: num(c.group_count, 2, 6, 3)},
     who: {me: w.me !== false, players: w.players !== false, trusts: w.trusts !== false, alliance: w.alliance !== false},
     removal: {on: r.on === true, list: [...list(r.list), ...REMOVALS.map(x => ({name: x.name}))].filter(x => REMOVALS.some(y => y.name === x.name) && firstRemoval(x.name)).map(x => ({name: x.name, on: x.on !== false}))},
     buffs: {on: b.on === true, mpp: num(b.mpp, 0, 99, 30), list: list(b.list).filter(x => isText(x.name) && Object.hasOwn(BUFFS, x.name) && firstBuff(x.name)).map(x => {
-      const o = {name: x.name, on: x.on === true}, first = once();
+      const o = {name: x.name, on: x.on === true};
       if (x.fight === true) o.fight = true;
-      if (BUFFS[x.name].to === 'one') Object.assign(o, {me: x.me !== false, everyone: x.everyone === true, names: (Array.isArray(x.names) ? x.names : []).map(whoText).filter(n => n && first(n.toLowerCase())).slice(0, MAX_NAMES)});
+      if (BUFFS[x.name].accession && x.accession === true) o.accession = true;
+      if (BUFFS[x.name].to === 'one') Object.assign(o, {me: x.me !== false, everyone: x.everyone === true, names: people(x.names)});
       return o;
     })},
-    helpers: {on: h.on === true, list: Object.keys(HELPERS).filter(n => Array.isArray(h.list) && h.list.includes(n))},
+    helpers: {on: h.on === true, list: Object.keys(HELPERS).filter(n => Array.isArray(h.list) && h.list.includes(n)), martyr: num(h.martyr, 1, 99, 30), devotion: num(h.devotion, 1, 99, 30), devotion_to: people(h.devotion_to)},
+    raise: {on: up.on === true, mpp: num(up.mpp, 0, 99, 30), fight: up.fight !== false, players: up.players !== false, alliance: up.alliance !== false, list: Object.keys(RAISES).filter(n => !up.list || typeof up.list !== 'object' || Array.isArray(up.list) && up.list.includes(n))},
   };
 }
 // Trusts, medicine, movement and magic. Same rules as profile.extras in lib/profile.lua.
@@ -906,6 +922,7 @@ const few = (names, none = 'Nothing picked yet') => !names.length ? none : names
 const PLACES = {
   cures: {tab: 'tab-magic', at: 'cures-on', of: () => profile.magic.cures, about: () => !can(CURE_JOBS) ? "Your jobs can't cast Cure" : `Below ${profile.magic.cures.hpp}% HP${profile.magic.cures.group && can(CURAGA_JOBS) ? `, Curaga when ${profile.magic.cures.group_count} are hurt` : ''}`},
   removal: {tab: 'tab-magic', at: 'removal-on', of: () => profile.magic.removal, about: () => few(profile.magic.removal.list.filter(x => x.on && can(REMOVALS.find(r => r.name === x.name).jobs)).map(x => x.name), "Nothing your jobs can remove")},
+  raise: {tab: 'tab-magic', at: 'raise-on', of: () => profile.magic.raise, about: () => Object.keys(RAISES).some(canRaise) ? few(profile.magic.raise.list.filter(canRaise)) : "Your jobs can't raise anyone"},
   medicine: {tab: 'tab-medicine', at: 'medicine-on', of: () => profile.medicine, about: () => few(profile.medicine.rules.filter(r => r.on).map(r => r.item))},
   trusts: {tab: 'tab-trusts', at: 'trusts-on', of: () => profile.trusts, about: () => few(profile.trusts.list)},
   abilities: {tab: 'tab-abilities', at: 'abilities-on', of: () => profile.priority, key: 'abilities', about: () => few([...new Set([...profile.abilities.filter(a => a.on && [profile.job, profile.sub].includes(ABILITY_JOB[a.name])).map(a => a.name), ...(profile.magic.helpers.on ? profile.magic.helpers.list.filter(n => can(HELPERS[n].jobs)) : [])])])},
@@ -1038,6 +1055,8 @@ function drawMedicine() {
   $('medicine-empty').hidden = list.length > 0;
   fill($('medicine-add'), 'Add a medicine', Object.keys(MEDICINES).filter(n => !list.some(r => r.item === n)));
 }
+const canRaise = n => profile.job in RAISES[n] || RAISES[n][profile.sub] <= 59; // the highest a support job goes
+const canHelp = h => h.main ? h.jobs.includes(profile.job) : can(h.jobs);
 const can = jobs => jobs.includes(profile.job) || jobs.includes(profile.sub);
 let openBuff = null;
 function drawMagic() {
@@ -1058,6 +1077,15 @@ function drawMagic() {
       el('span', {className: 'when', textContent: usable ? def.about || `With ${def.spell}` : `Your jobs don't have ${def.spell}`}))), def.spell), bar);
   }));
 
+  const raises = Object.keys(RAISES).filter(canRaise);
+  $('raise-card').hidden = !raises.length; $('raise-on').checked = m.raise.on; $('raise-mpp').value = m.raise.mpp;
+  for (const k of ['players', 'alliance', 'fight']) $('raise-' + k).checked = m.raise[k];
+  $('raises').replaceChildren(...raises.map(n => {
+    const on = m.raise.list.includes(n), box = el('input', {type: 'checkbox', className: 'switch', checked: on, onchange: e => { m.raise.list = Object.keys(RAISES).filter(x => x === n ? e.target.checked : m.raise.list.includes(x)); changed(); }});
+    box.setAttribute('aria-label', `Use ${n}`);
+    return el('li', {}, el('div', {className: 'line' + (on ? '' : ' off')}, about(el('label', {}, box, el('span', {className: 'name', textContent: n})), n)));
+  }));
+
   $('buffs-on').checked = m.buffs.on; $('buffs-mpp').value = m.buffs.mpp;
   const item = name => {
     const def = BUFFS[name], listed = b.find(x => x.name === name), x = listed || magic({buffs: {list: [{name}]}}).buffs.list[0], open = x.on && openBuff === name;
@@ -1069,7 +1097,7 @@ function drawMagic() {
       changed(); }});
     onOff.setAttribute('aria-label', `Cast ${name}`);
     const who = def.to === 'me' ? '' : [...(x.me ? ['me'] : []), ...(x.everyone ? ['everyone in my party'] : x.names)].join(', ');
-    const text = !x.on ? def.about : [def.to === 'me' ? def.about : who ? 'On ' + who : 'Nobody picked. Press Edit', ...(x.fight ? ['only while fighting'] : [])].join(', ');
+    const text = !x.on ? def.about : [def.to === 'me' ? def.about : who ? 'On ' + who : 'Nobody picked. Press Edit', ...(x.fight ? ['only while fighting'] : []), ...(x.accession && can(HELPERS.Accession.jobs) ? ['with Accession'] : [])].join(', ');
     const check = (checked, label, set, title) => { const e = el('input', {type: 'checkbox', checked, onchange: v => { set(v.target.checked); changed(); }}); if (title) e.setAttribute('aria-label', title); return el('label', {}, e, label); };
     const fight = check(x.fight === true, 'Only while fighting', v => { if (v) x.fight = true; else delete x.fight; }, `${name} only while fighting`);
     let fields = [];
@@ -1082,7 +1110,8 @@ function drawMagic() {
       if (box) { box.setAttribute('aria-label', `Add someone for ${name}`); box.setAttribute('list', 'members'); }
       fields = [el('div', {className: 'fields'}, ...(def.to === 'one' ? [el('fieldset', {}, el('legend', {textContent: 'Cast it on'}), el('div', {className: 'who'},
         check(x.me, 'Me', v => x.me = v, `${name} on me`), check(x.everyone, 'Everyone in my party', v => x.everyone = v, `${name} on everyone`),
-        ...(x.everyone ? [] : [...x.names.map(n => check(true, n, () => x.names.splice(x.names.indexOf(n), 1), `${name} on ${n}`)), ...near.map(n => check(false, n.name, () => x.names.push(n.name), `${name} on ${n.name}`)), box])))] : []), fight)];
+        ...(x.everyone ? [] : [...x.names.map(n => check(true, n, () => x.names.splice(x.names.indexOf(n), 1), `${name} on ${n}`)), ...near.map(n => check(false, n.name, () => x.names.push(n.name), `${name} on ${n.name}`)), box])))] : []), fight,
+        ...(def.accession && can(HELPERS.Accession.jobs) ? [check(x.accession === true, 'Spread it to my party with Accession', v => { if (v) x.accession = true; else delete x.accession; }, `${name} with Accession`)] : []))];
     }
     const edit = x.on ? [el('span', {className: 'tools'}, button(open ? 'Close' : 'Edit', `${open ? 'Close' : 'Edit'} ${name}`, () => { openBuff = open ? null : name; draw(); }))] : [];
     return el('li', {}, el('div', {className: 'line' + (x.on ? '' : ' off')}, about(el('label', {}, onOff, el('span', {}, el('span', {className: 'name', textContent: name}), el('span', {className: 'when', textContent: text}))), name), ...edit), ...fields);
@@ -1099,13 +1128,24 @@ function drawMagic() {
   $('buff-order').replaceChildren(...used.map((x, i) => el('li', {}, el('span', {className: 'num', textContent: i + 1}), named(x.name), el('span', {className: 'tools'},
     button('↑', `Move ${x.name} up`, () => swap(i, -1), i === 0), button('↓', `Move ${x.name} down`, () => swap(i, 1), i === used.length - 1)))));
 
-  const help = Object.keys(HELPERS).filter(n => can(HELPERS[n].jobs));
+  const limits = n => {
+    const key = {Martyr: 'martyr', Devotion: 'devotion'}[n];
+    if (!key) return [];
+    const at = el('input', {type: 'number', min: 1, max: 99, value: m.helpers[key], onchange: e => { m.helpers[key] = e.target.value ? e.target.valueAsNumber : undefined; profile.magic = magic(m); changed(); }});
+    const row = [el('label', {className: 'field'}, key === 'martyr' ? 'For someone below HP % ' : 'For someone below MP % ', at)];
+    if (key === 'devotion') {
+      const names = el('input', {type: 'text', size: 24, placeholder: 'Anyone in my party', autocomplete: 'off', spellcheck: false, value: m.helpers.devotion_to.join(', '), onchange: e => { m.helpers.devotion_to = e.target.value.split(','); profile.magic = magic(m); changed(); }});
+      row.push(el('label', {className: 'field'}, 'Only these people ', names));
+    }
+    return [el('div', {className: 'fields'}, el('div', {className: 'row'}, ...row))];
+  };
+  const help = Object.keys(HELPERS).filter(n => canHelp(HELPERS[n]));
   $('helpers-card').hidden = !help.length; $('helpers-on').checked = m.helpers.on;
   $('helpers-off').hidden = !m.helpers.on || profile.priority.abilities;
   $('helpers').replaceChildren(...help.map(n => {
     const on = m.helpers.list.includes(n), box = el('input', {type: 'checkbox', className: 'switch', checked: on, onchange: e => { m.helpers.list = Object.keys(HELPERS).filter(x => x === n ? e.target.checked : m.helpers.list.includes(x)); changed(); }});
     box.setAttribute('aria-label', `Use ${n}`);
-    return el('li', {}, el('div', {className: 'line' + (on ? '' : ' off')}, about(el('label', {}, box, el('span', {}, el('span', {className: 'name', textContent: n}), el('span', {className: 'when', textContent: HELPERS[n].about}))), n)));
+    return el('li', {}, el('div', {className: 'line' + (on ? '' : ' off')}, about(el('label', {}, box, el('span', {}, el('span', {className: 'name', textContent: n}), el('span', {className: 'when', textContent: HELPERS[n].about}))), n)), ...(on ? limits(n) : []));
   }));
 }
 // The game sends these twice a second. Change only the text, so nothing you are using jumps.
@@ -1171,7 +1211,9 @@ $('assist').onchange = e => {
 $('enemy-form').onsubmit = e => { e.preventDefault(); const box = $('enemy-add'); if (box.value.trim() && addEnemy({mob: box.value})) box.value = ''; };
 for (const id of ['far', 'near', 'range', 'camp_range']) $(id).onchange = e => setMove(id, e.target.value ? e.target.valueAsNumber : undefined);
 $('hold-add').onchange = e => { const when = e.target.value; profile.priority.hold.push({when, ...(when === 'HP' ? {hpp: 30} : {}), stop: ['weaponskills']}); changed(); };
-for (const k of ['cures', 'removal', 'buffs', 'helpers']) $(k + '-on').onchange = e => { profile.magic[k].on = e.target.checked; changed(); };
+for (const k of ['cures', 'removal', 'raise', 'buffs', 'helpers']) $(k + '-on').onchange = e => { profile.magic[k].on = e.target.checked; changed(); };
+for (const k of ['players', 'alliance', 'fight']) $('raise-' + k).onchange = e => { profile.magic.raise[k] = e.target.checked; changed(); };
+$('raise-mpp').onchange = e => { profile.magic.raise.mpp = num(e.target.value ? e.target.valueAsNumber : undefined, 0, 99, 30); changed(); };
 for (const k of ['me', 'players', 'trusts', 'alliance']) $('who-' + k).onchange = e => { profile.magic.who[k] = e.target.checked; changed(); };
 const setCure = (key, value) => { profile.magic = magic({...profile.magic, cures: {...profile.magic.cures, [key]: value}}); changed(); };
 for (const [id, key] of [['cure-hpp', 'hpp'], ['cure-danger', 'danger'], ['cure-count', 'group_count'], ['cure-group-hpp', 'group_hpp']]) $(id).onchange = e => setCure(key, e.target.value ? e.target.valueAsNumber : undefined);

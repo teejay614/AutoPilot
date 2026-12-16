@@ -4,7 +4,7 @@ import json, pathlib, re
 from ability_jobs import JOB_OF
 import descriptions
 from items import MEDICINES, OPTIONS, STATUS
-from spells import BUFFS, CURAGAS, CURES, HELPERS, REMOVALS
+from spells import ACCESSION, BUFFS, CURAGAS, CURES, HELPERS, RAISES, REMOVALS
 from trust_jobs import TRUST_JOBS
 root = pathlib.Path(__file__).resolve().parent.parent
 res = root.parent.parent / 'res'
@@ -37,9 +37,11 @@ trusts = {r['en']: r['party_name'] for r in rows('spells') if r.get('type') == '
 print('Trusts without a job:', [n for n in trusts if n not in TRUST_JOBS] or 'none', ' Unknown names:', [n for n in TRUST_JOBS if n not in trusts] or 'none')
 spells = {r['en'] for r in rows('spells')}
 jobs = {r['id']: r['ens'] for r in rows('jobs')}
+raises = {n: {} for n in RAISES}
 levels = {} # which jobs learn each spell
 for line in (res / 'spells.lua').read_text(encoding='utf8').splitlines():
     m = re.search(r'en="([^"]+)".*?levels=\{([^}]*)\}', line)
+    if m and m[1] in RAISES: raises[m[1]] = {jobs[int(i)]: int(v) for i, v in re.findall(r'\[(\d+)\]=(\d+)', m[2])}
     if m: levels[m[1]] = [jobs[int(i)] for i in re.findall(r'\[(\d+)\]', m[2])]
 status = {}
 for r in rows('spells'): status.setdefault(r['en'], r.get('status'))
@@ -52,6 +54,9 @@ BUFFS['Flurry']['status'] = [265, 581]
 for name, b in BUFFS.items(): assert b['status'] and b['jobs'], name
 for r in REMOVALS: r['jobs'] = jobs_for([r['spell']])
 cure_jobs = jobs_for(CURES)
+assert not [n for n in ACCESSION if n not in levels]
+for b in BUFFS.values():
+    if any(n in ACCESSION for n in b['spells']): b['accession'] = True
 about = {r['id']: r['en'] for r in rows('item_descriptions')}
 usable = {r['en']: r for r in rows('items') if r.get('category') == 'Usable' and r['targets'] & 1}
 missing = [n for n in MEDICINES if n not in usable]
@@ -65,7 +70,7 @@ foods = sorted(foods | {n for n in usable if n.removesuffix(' +1') in foods or n
 said = descriptions.read()
 info = {n: said['abilities'].get(n) for n in [*job_of, *(n for group in ws.values() for n in group)]}
 info |= {n: said['spells'].get(n) or said['spells'].get(b['spells'][-1]) for n, b in BUFFS.items()}
-info |= {r['spell']: said['spells'].get(r['spell']) for r in REMOVALS}
+info |= {r['spell']: said['spells'].get(r['spell']) for r in REMOVALS} | {n: said['spells'].get(n) for n in RAISES} | {n: said['abilities'].get(n) for n in HELPERS}
 def item_text(r):
     lines = about.get(r['id'], '').replace('\\"', '"').split('\\n')
     if r['en'] in MEDICINES: return ' '.join(lines)
@@ -79,9 +84,9 @@ def js(name, value):
     return f'const {name} = ' + json.dumps(value, ensure_ascii=False) + ';\n'
 out = js('WEAPONSKILLS', ws) + js('ABILITIES', ja) + js('ABILITY_JOB', job_of) + js('MERITS', merits) \
     + js('TRUSTS', trusts) + js('TRUST_JOBS', TRUST_JOBS) + js('MEDICINES', MEDICINES) + js('OPTIONS', OPTIONS) + js('STATUSES', list(STATUS)) + js('FOODS', foods) \
-    + js('BUFFS', {n: {k: b[k] for k in ('to', 'group', 'jobs', 'about') if k in b} for n, b in sorted(BUFFS.items())}) \
+    + js('BUFFS', {n: {k: b[k] for k in ('to', 'group', 'jobs', 'about', 'accession') if k in b} for n, b in sorted(BUFFS.items())}) \
     + js('REMOVALS', [{k: r[k] for k in ('name', 'spell', 'jobs', 'about') if k in r} for r in REMOVALS]) \
-    + js('HELPERS', {n: {'jobs': h['jobs'], 'about': h['about']} for n, h in HELPERS.items()}) + js('CURE_JOBS', cure_jobs) + js('CURAGA_JOBS', jobs_for(CURAGAS)) + js('INFO', info)
+    + js('HELPERS', {n: {k: h[k] for k in ('jobs', 'main', 'about') if k in h} for n, h in sorted(HELPERS.items())}) + js('CURE_JOBS', cure_jobs) + js('CURAGA_JOBS', jobs_for(CURAGAS)) + js('RAISES', raises) + js('INFO', info)
 (root / 'docs' / 'data.js').write_text(out, encoding='utf8', newline='\n')
 
 def lua(v):
@@ -96,8 +101,9 @@ def lua(v):
     + '    },\n    foods = ' + lua(foods) + ',\n}\n', encoding='utf8', newline='\n')
 def table(d): return '{\n' + ''.join(f'        [{lua(k)}] = {lua(v)},\n' for k, v in d.items()) + '    }'
 (root / 'lib' / 'spells.lua').write_text('-- Made by tools/make_site_data.py from tools/spells.py and the game\'s spell list.\nreturn {\n    buffs = '
-    + table({n: {k: b[k] for k in ('spells', 'area', 'to', 'group', 'status') if k in b} for n, b in sorted(BUFFS.items())})
+    + table({n: {k: b[k] for k in ('spells', 'area', 'to', 'group', 'status', 'accession') if k in b} for n, b in sorted(BUFFS.items())})
     + ',\n    removals = {\n' + ''.join(f"        {lua({k: r[k] for k in ('name', 'spell', 'status')})},\n" for r in REMOVALS)
     + '    },\n    cures = ' + lua(CURES) + ',\n    curagas = ' + lua(CURAGAS)
+    + ',\n    raises = ' + lua(RAISES) + ',\n    accession = ' + lua({n: True for n in sorted(ACCESSION)})
     + ',\n    helpers = ' + lua({n: h['buff'] for n, h in HELPERS.items()}) + ',\n}\n', encoding='utf8', newline='\n')
 print({k: len(v) for k, v in ws.items()}, len(ja), 'abilities', len(trusts), 'trusts', len(foods), 'foods', len(out), 'bytes')

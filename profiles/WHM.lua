@@ -1,6 +1,6 @@
 -- White Mage with any support job. What your jobs can't cast is skipped. Edit freely, then type //ap reload in game.
 -- Cures, status removal, buffs and medicine are filled in but switched off: turn them on with //ap ui (Magic and Medicine tabs),
--- or //ap cure on, //ap status on, //ap buff on, //ap helper on and //ap med on.
+-- or //ap cure on, //ap status on, //ap buff on, //ap raise on, //ap helper on and //ap med on.
 return {
     abilities = {},
 
@@ -29,19 +29,20 @@ return {
             {name = 'Reraise', on = true},
             {name = 'Haste', on = true, me = true},
             {name = 'Shell', on = true, me = true},
-            {name = 'Regen', on = true, me = true, fight = true},
-            {name = 'Blink', on = true},
+            {name = 'Regen', on = true, me = true, fight = true, accession = true},
+            {name = 'Blink', on = true, accession = true},
             {name = 'Klimaform', on = true},
-            {name = 'Aquaveil', on = true},
-            {name = 'Stoneskin', on = true},
+            {name = 'Aquaveil', on = true, accession = true},
+            {name = 'Stoneskin', on = true, accession = true},
             {name = 'Auspice', on = true, fight = true},
             {name = 'Boost-STR', on = true, fight = true},
             {name = 'Ice Spikes', on = true},
             {name = 'Barfira', on = true},
             {name = 'Barsleepra', on = true},
-            {name = 'Aurorastorm', on = true, me = true},
+            {name = 'Aurorastorm', on = true, me = true, accession = true},
         }},
-        helpers = {on = false, list = {'Addendum: White', 'Afflatus Solace', 'Divine Caress', 'Light Arts', 'Sublimation'}},
+        helpers = {on = false, list = {'Accession', 'Addendum: White', 'Afflatus Solace', 'Devotion', 'Divine Caress', 'Light Arts', 'Martyr', 'Sublimation'}},
+        raise = {on = false, mpp = 30, list = {'Arise', 'Raise III'}}, -- the strongest one that is ready
     },
 
     medicine = {on = false, rules = {
@@ -50,5 +51,5 @@ return {
         {item = 'Pear Crepe', on = true, food = true},
     }},
 
-    priority = {order = {'cures', 'abilities', 'removal', 'buffs', 'medicine', 'trusts', 'weaponskills'}},
+    priority = {order = {'cures', 'abilities', 'removal', 'buffs', 'raise', 'medicine', 'trusts', 'weaponskills'}},
 }

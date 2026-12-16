@@ -7,6 +7,7 @@ local magic = {}
 magic.REACH, magic.AREA = 20, 10 -- yalms: how far a spell goes, and how far it spreads
 local INVISIBLE = 69
 local SEAL, SUB_ON, SUB_FULL, REFRESHING = 78, 187, 188, 43
+local ACCESSION = spells.helpers.Accession
 local LIGHT, DARK, ADDENDUM_BLACK, MISERY = 358, 359, 402, 418
 local ENOUGH = 0.85 -- a cure that fills this much of what is missing will do
 
@@ -20,20 +21,20 @@ local function has(m, ids)
 end
 local function apart(a, b) return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2) end
 
-local function usable(s, name)
+local function usable(s, name, times)
     local sp = s.spells[name]
-    return sp and sp.recast <= 0 and s.mp >= sp.cost
+    return sp and sp.recast <= 0 and s.mp >= sp.cost * (times or 1)
 end
 -- The best version you have of something like Regen, strongest first.
 local function best(s, list)
     for _, name in ipairs(list) do if s.spells[name] then return name end end
 end
 -- The smallest one that does the job and can be cast now, or else the strongest.
-local function pick(s, powers, need)
+local function pick(s, powers, need, spread) -- spread: only what Accession works on, at its price
     local small, strong
     local function power(name) return (s.powers[name] or powers[name]) * (s.buffs[SEAL] and 2 or 1) end
     for name in pairs(powers) do
-        if usable(s, name) then
+        if (not spread or spells.accession[name]) and usable(s, name, spread and 2) then
             if power(name) >= need and (not small or power(name) < power(small)) then small = name end
             if not strong or power(name) > power(strong) then strong = name end
         end
@@ -74,6 +75,19 @@ local function cast(name, m, key, more)
     return a
 end
 
+-- Whether you picked this ability and can use it now.
+local function helps(s, p, name)
+    local on
+    for _, n in ipairs(p.magic.helpers.on and p.magic.helpers.list or {}) do if n == name then on = true end end
+    if not on or s.no_ja or not s.have[name] or not ready(s, name) then return false end
+    if name == 'Addendum: White' or name == 'Accession' then return (s.charges or 0) > 0 end -- they share a timer with the other stratagems
+    return (s.recast[name] or 0) <= 0
+end
+-- Accession spreads your next white spell. It needs Light Arts or its addendum.
+local function can_spread(s, p)
+    return s.buffs[ACCESSION] or (s.buffs[LIGHT] or s.buffs[spells.helpers['Addendum: White']]) and helps(s, p, 'Accession')
+end
+
 ------------------------------------------------------------------ cures
 
 -- Returns a spell to cast, or nil and what it is waiting for.
@@ -112,11 +126,16 @@ function magic.cure(s, p)
     if worst then single, strength = pick(s, spells.cures, worst.missing * (danger and 1 or ENOUGH)) end
     if middle then
         local name, power = pick(s, spells.curagas, total / #reached * ENOUGH)
+        local spread = (s.buffs[ACCESSION] or not name) and can_spread(s, p)
+        if spread then
+            local other, strong = pick(s, spells.cures, total / #reached * ENOUGH, true)
+            if other then name, power = other, strong else spread = nil end
+        end
         -- Someone in danger comes first when Curaga would miss them or do too little.
         if name and not (danger and single and (not reached[worst.id] or power < worst.missing and power < strength)) then
             local missing = {}
             for _, m in ipairs(reached) do missing[m.id] = m.missing end
-            return cast(name, middle, 'cure:' .. middle.id, {why = #reached .. ' hurt', cures = missing, danger = danger})
+            return cast(name, middle, 'cure:' .. middle.id, {why = #reached .. ' hurt', cures = missing, danger = danger, spread = spread and true or nil})
         end
     end
     if not worst then return end
@@ -127,6 +146,41 @@ function magic.cure(s, p)
         return nil, ('No cure ready for %s (MP %d)'):format(worst.me and 'you' or worst.name, s.mp)
     end
     return nil, "Your jobs can't cast Cure"
+end
+
+-- Martyr heals at once, so it works while you move, are silenced or have no MP.
+function magic.martyr(s, p)
+    if s.hpp < 60 or s.buffs[INVISIBLE] or not helps(s, p, 'Martyr') then return end
+    local worst
+    for _, m in ipairs(patients(s, p.magic.who)) do
+        if not m.me and not m.ally and m.hpp < p.magic.helpers.martyr and (not worst or m.hpp < worst.hpp) then worst = m end
+    end
+    if worst then return {kind = 'ja', name = 'Martyr', target = worst.target}, ('Using Martyr on %s (HP %d%%)'):format(worst.name, worst.hpp) end
+end
+
+------------------------------------------------------------------ raising
+
+-- Your own party first, then whoever is nearest, with the strongest raise you picked.
+function magic.raise(s, p)
+    local r = p.magic.raise
+    if not r.on then return end
+    local who
+    for _, m in ipairs(s.members) do
+        local wanted = m.dead and not m.me and not m.trust and (m.ally and r.alliance or not m.ally and r.players)
+        if wanted and m.far <= magic.REACH and ready(s, 'raise:' .. m.id)
+            and (not who or who.ally and not m.ally or (who.ally or false) == (m.ally or false) and m.far < who.far) then who = m end
+    end
+    if not who then return end
+    local best_one = best(s, r.list)
+    if not best_one then return nil, "Can't raise " .. who.name .. ' with what you picked' end
+    if s.fighting and not r.fight then return nil, 'Raising ' .. who.name .. ' after the fight' end
+    local why = stopped(s)
+    if why then return nil, "Can't raise " .. who.name .. ', ' .. why end
+    if s.mpp < r.mpp then return nil, 'Saving MP, not raising ' .. who.name .. ' yet' end
+    for _, name in ipairs(r.list) do
+        if usable(s, name) then return cast(name, who, 'raise:' .. who.id, {why = 'knocked out', raises = true}) end
+    end
+    return nil, ('No raise ready for %s (MP %d)'):format(who.name, s.mp)
 end
 
 ------------------------------------------------------------------ status effects
@@ -149,8 +203,12 @@ function magic.remove(s, p)
             local why = stopped(s, row.name == 'Doom')
             if why then waiting = waiting or "Can't remove " .. row.name .. ', ' .. why
             elseif usable(s, spell) then
+                -- Two or more of your party with the same thing: one spell for all of them.
+                local near = 1
+                for _, x in ipairs(ill) do if x ~= m and not x.ally and not m.ally and apart(m, x) <= magic.AREA then near = near + 1 end end
+                local spread = near > 1 and not asleep and spells.accession[spell] and usable(s, spell, 2) and can_spread(s, p)
                 return cast(spell, m, 'remove:' .. m.id .. ':' .. row.name, {why = row.name, removes = rule.status, quick = row.name == 'Doom' or nil,
-                    caress = not asleep and spell ~= 'Erase' and row.name ~= 'Doom'})
+                    caress = not asleep and spell ~= 'Erase' and row.name ~= 'Doom', spread = spread and true or nil})
             end
         end
     end
@@ -196,6 +254,11 @@ function magic.buff(s, p)
                 if area and #close > 1 then
                     if usable(s, area) then return cast(area, s.members[1], 'buff:' .. s.members[1].id .. key, more) end
                 elseif usable(s, name) then
+                    if x.accession and spells.accession[name] and usable(s, name, 2) and can_spread(s, p) then
+                        for _, m in ipairs(s.members) do -- is there anyone near who would get it too?
+                            if m.id ~= need[1].id and m.hpp > 0 and not m.ally and apart(m, need[1]) <= magic.AREA and not has(m, def.status) then more.spread = true end
+                        end
+                    end
                     return cast(name, need[1], 'buff:' .. need[1].id .. key, more)
                 end
             end
@@ -205,13 +268,6 @@ end
 
 ------------------------------------------------------------------ job abilities that help
 
-local function helps(s, p, name)
-    local on
-    for _, n in ipairs(p.magic.helpers.on and p.magic.helpers.list or {}) do if n == name then on = true end end
-    if not on or not s.have[name] or not ready(s, name) then return false end
-    if name == 'Addendum: White' then return (s.charges or 0) > 0 end -- it shares its timer with the other stratagems
-    return (s.recast[name] or 0) <= 0
-end
 local function use(name, text) return {kind = 'ja', name = name, buff = spells.helpers[name], helper = true}, text or 'Using ' .. name end
 
 -- Ones to keep up, like Afflatus Solace.
@@ -226,10 +282,22 @@ function magic.upkeep(s, p)
         if b[SUB_FULL] and s.mpp < 50 or b[SUB_ON] and s.mpp < 20 then return use('Sublimation', 'Using Sublimation for MP') end
         if not b[SUB_ON] and not b[SUB_FULL] and not b[REFRESHING] and s.hpp > 60 then return use('Sublimation', 'Storing MP with Sublimation') end
     end
+    if s.hpp > 70 and helps(s, p, 'Devotion') then
+        local h, best_for = p.magic.helpers, nil
+        for _, m in ipairs(s.members) do
+            local wanted = #h.devotion_to == 0
+            for _, n in ipairs(h.devotion_to) do if n:lower() == m.name:lower() then wanted = true end end
+            -- No MP at all is a job without any. Players go before trusts.
+            if wanted and not m.me and not m.ally and m.hpp > 0 and m.mpp > 0 and m.mpp < h.devotion and m.far <= magic.AREA
+                and (not best_for or best_for.trust and not m.trust or (best_for.trust or false) == (m.trust or false) and m.mpp < best_for.mpp) then best_for = m end
+        end
+        if best_for then return {kind = 'ja', name = 'Devotion', target = best_for.target}, ('Using Devotion on %s (MP %d%%)'):format(best_for.name, best_for.mpp) end
+    end
 end
 
 -- One to use right before this spell.
 function magic.before(s, p, action)
+    if action.spread and not s.buffs[ACCESSION] then return use('Accession', 'Using Accession before ' .. action.name) end
     if action.cures and action.danger and not s.buffs[SEAL] and helps(s, p, 'Divine Seal') then return use('Divine Seal', 'Using Divine Seal before ' .. action.name) end
     if action.caress and not s.buffs[spells.helpers['Divine Caress']] and helps(s, p, 'Divine Caress') then
         return use('Divine Caress', 'Using Divine Caress before ' .. action.name)
@@ -241,7 +309,7 @@ end
 -- Why magic isn't doing anything, if it is on. Empty when there is nothing to say.
 function magic.note(s, p)
     local m = p.magic
-    if not (m.cures.on or m.removal.on or m.buffs.on) then return '' end
+    if not (m.cures.on or m.removal.on or m.buffs.on or m.raise.on) then return '' end
     if not next(s.spells) then return "Your jobs can't cast any of these spells right now." end
     if not s.on then return 'Waiting: Auto is off. Turn it on to start casting.' end
     if s.no_magic then return 'Waiting: ' .. s.no_magic .. '.' end
