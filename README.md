@@ -186,6 +186,7 @@ All of this is off until you turn it on, on the Combat tab or with the commands 
 The Zone tab shows what BG Wiki knows about where you are: the fish and the skill each one needs, monsters and bosses with what they drop, people and quests. It changes when you zone.
 
 - Press Keep next to a fish to add it to your fishing list.
+- A name opens its page on BG Wiki. Names without a page there aren't links. AH next to an item opens its prices on FFXIAH, for items the auction house takes.
 - Monsters that attack you come first. "Not known" means the wiki doesn't say, so be careful around those.
 - Players write the wiki, so things can be missing or wrong. The link at the top opens the whole page. A few battlefields and special areas have no lists.
 - Your browser asks bg-wiki.com for the page, only while the Zone tab is open. It keeps a copy and asks again after a week, or when you press Read it again.
@@ -193,9 +194,10 @@ The Zone tab shows what BG Wiki knows about where you are: the fish and the skil
 ## Fishing
 
 1. On the Fishing tab, pick what to keep and which bait to use. Anything else that bites is let go.
-2. Stand at the water with your rod on, then press Start fishing or type `//ap fish on`.
+2. Stand at the water, then press Start fishing or type `//ap fish on`.
 
-- It puts your bait on from your inventory or any wardrobe, casts, and reels in or lets go. With a full inventory, it moves your catches to your satchel, sack or case.
+- It puts your rod and bait on from your inventory or any wardrobe, casts, and reels in or lets go. With a full inventory, it moves your catches to your satchel, sack or case.
+- With GearSwap, it locks the range and ammo slots while you fish, so your rod stays on, and unlocks them when it stops.
 - Everything else AutoPilot does waits until the fishing stops, because doing anything else ends it. Auto can be on or off, and towns are fine.
   It also waits while you fish by hand.
 - The page shows how many you caught and why it stopped, for example a full inventory, no bait left or an enemy attacking you. If Auto is on, it carries on
@@ -414,7 +416,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `profiles/JOB_SUB.json`: your edited profile, used instead of the `.lua` one.
 - `examples/JOB_SUB.json`: profiles people share. `tools/examples.py` copies yours there and adds them to the page.
 - `data/`: your remembered choices, and your fishing picks. Delete a character's file to go back to the profile.
-- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishdata.lua` knows every fish and rod, `lib/view.lua` builds the overlay and messages,
+- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page.
 - `displays/`: the three displays, by their own authors. `lib/displays.lua` runs each one apart from the rest. Their settings are in `data/`.
 - `tools/make_site_data.py` rebuilds `docs/data.js`, `lib/items.lua` and `lib/spells.lua` after a game update.

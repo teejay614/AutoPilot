@@ -25,6 +25,7 @@ local json = require('lib/json')
 local web = require('lib/web')
 local displays = require('lib/displays')
 local fishing = require('lib/fishing')
+local auction = require('lib/auction')
 local fisher = require('lib/fisher')
 
 local settings = config.load({
@@ -387,6 +388,7 @@ rod = fisher.new(function(what, why)
         fish_day.caught = fish_day.caught + 1
         save_fish()
     else
+        windower.send_command('gs enable range ammo')
         note('Fishing stopped: ' .. why)
         say('Fishing stopped: ' .. why)
     end
@@ -398,8 +400,9 @@ local function start_fishing()
     problem = problem or fisher.start(rod, fishing.picks(choices, catches), os.clock(), windower.ffxi.get_player().status)
     if problem then return problem end
     note('Fishing')
-    windower.send_command('gs c autobuff OFF') -- fishing ends as soon as anything else acts for you
-    windower.send_command('fisher stop')       -- the separate addon, if you still have it loaded
+    windower.send_command('gs disable range ammo') -- first, or GearSwap takes your rod off again
+    windower.send_command('gs c autobuff OFF')     -- fishing ends as soon as anything else acts for you
+    windower.send_command('fisher stop')           -- the separate addon, if you still have it loaded
     if settings.stop_silmaril then windower.send_command('sm stop') end
 end
 
@@ -2022,6 +2025,7 @@ local function page_file(name, kind)
     end
 end
 
+local for_sale -- names and numbers of what the auction house takes, made when the page first asks
 local web_routes = {
     ['GET /examples.js'] = page_file('examples.js', 'js'),
     ['GET /'] = page_file('index.html', 'html'),
@@ -2059,6 +2063,10 @@ local web_routes = {
         if type(raw) ~= 'table' then return 400, 'txt', err or 'Not a list' end
         pick_fish(raw)
         return 200, 'txt', 'OK'
+    end,
+    ['POST /items'] = function(body) -- names, one on each line. Answers with the numbers of those you can sell
+        for_sale = for_sale or auction.index(res.items)
+        return 200, 'json', json.encode(auction.find(for_sale, body))
     end,
     ['POST /fish'] = function(body)
         if body ~= 'on' then

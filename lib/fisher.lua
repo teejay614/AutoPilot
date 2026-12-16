@@ -4,7 +4,8 @@ Copyright 2026 teejay614
 
 This file is part of AutoPilot. It is a changed version of fisher.lua from the fisher addon, version 6.0.0.0
 (https://svanheulen.gitlab.io/fisher/). Changed by teejay614 in December 2026: it is a library inside
-AutoPilot instead of an addon, with one timer instead of coroutines, and it looks in Wardrobes 5 to 8.
+AutoPilot instead of an addon, with one timer instead of coroutines, it looks in Wardrobes 5 to 8, and it
+puts your rod on.
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -20,7 +21,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.
 --]]
 
--- Does the fishing: puts bait on, casts, works out what is biting, then reels it in or lets it go.
+-- Does the fishing: puts your rod and bait on, casts, works out what is biting, then reels it in or lets it go.
 -- It never presses the arrows. It waits about as long as the fight would take, then tells the game the stamina is gone.
 local bit = require('bit')
 require('pack') -- adds string.pack and string.unpack
@@ -29,6 +30,7 @@ local fisher = {}
 
 -- Seconds, unless it says otherwise.
 local EQUIP, EQUIP_TRIES = 2, 3
+local START = 1     -- GearSwap may still be changing your gear when you start
 local CAST, CAST_TRIES = 3, 3
 local RECAST, RELEASE = 3, 3
 local CATCH_MIN, CATCH_TWEAK = 3, 15
@@ -36,6 +38,7 @@ local NO_BITES = 20 -- casts in a row
 local HAND = 6      -- you are still fishing by hand this long after the last cast
 
 local PENGUIN_RING, MMM_ROD, MMM_ZONE = 15556, 19319, 86 -- that rod only works in that one zone
+local BEST = {19321, 17011, 19320, 17386} -- rods to look for first: Ebisu and Lu Shang's
 local BAGS = {{0, 'inventory'}, {8, 'wardrobe'}, {10, 'wardrobe2'}, {11, 'wardrobe3'}, {12, 'wardrobe4'}, {13, 'wardrobe5'}, {14, 'wardrobe6'}, {15, 'wardrobe7'}, {16, 'wardrobe8'}}
 local BAG = {}
 for _, b in ipairs(BAGS) do BAG[b[1]] = b[2] end
@@ -72,29 +75,41 @@ local function equipped(slot, items)
     return item and item.id
 end
 
--- Returns the rod's numbers, or nil if it can't fish with what you have on.
-local function rod(items)
-    if equipped('left_ring', items) == PENGUIN_RING or equipped('right_ring', items) == PENGUIN_RING then return end
-    local id = equipped('range', items)
-    if id == MMM_ROD and windower.ffxi.get_info().zone ~= MMM_ZONE then return end
-    return data.rod_modifiers_by_id[id], id
+local function ring(items)
+    return equipped('left_ring', items) == PENGUIN_RING or equipped('right_ring', items) == PENGUIN_RING
 end
 
--- Returns 'on', 'wait' after putting some on, or nil without any.
-local function bait(f, items)
-    if f.bait[equipped('ammo', items)] then return 'on' end
+local function works(id)
+    return data.rod_modifiers_by_id[id] and (id ~= MMM_ROD or windower.ffxi.get_info().zone == MMM_ZONE)
+end
+
+-- Returns the numbers of the rod you have on, or nil if it can't fish.
+local function rod(items)
+    local id = equipped('range', items)
+    if works(id) and not ring(items) then return data.rod_modifiers_by_id[id], id end
+end
+
+-- Puts on the first item that fits, from your inventory and wardrobes. Returns whether you have one.
+local function wear(f, items, slot, fits)
     for i, b in ipairs(BAGS) do
         if items[b[2]] and (i <= 3 or items['enabled_' .. b[2]]) then
-            for slot = 1, items['max_' .. b[2]] do
-                local item = items[b[2]][slot]
-                if item and item.status == 0 and f.bait[item.id] then
-                    trace(f, ('bait %d from %s'):format(item.id, b[2]))
-                    windower.ffxi.set_equip(item.slot, 3, b[1])
-                    return 'wait'
+            for n = 1, items['max_' .. b[2]] do
+                local item = items[b[2]][n]
+                if item and item.status == 0 and fits(item.id) then
+                    trace(f, ('put on %d from %s'):format(item.id, b[2]))
+                    windower.ffxi.set_equip(item.slot, slot, b[1])
+                    return true
                 end
             end
         end
     end
+end
+
+local function wear_rod(f, items)
+    for _, best in ipairs(BEST) do
+        if wear(f, items, 2, function(id) return id == best end) then return true end
+    end
+    return wear(f, items, 2, works)
 end
 
 -- With a full inventory, your catches go in your satchel, sack or case. Returns whether there is room now.
@@ -117,20 +132,25 @@ local function room(f, items)
     return moved
 end
 
-local function cast(f, tries, equips)
+-- rods and baits count how often each was put on for this cast.
+local function cast(f, tries, rods, baits)
     local items = windower.ffxi.get_items()
-    if not rod(items) then return fisher.stop(f, "you can't fish with this rod here, or you are wearing a Penguin Ring") end
-    local state = bait(f, items)
-    if not state then return fisher.stop(f, 'no bait left') end
-    if state == 'wait' then
-        if equips >= EQUIP_TRIES then return fisher.stop(f, "the bait won't go on") end
-        return later(f, EQUIP, function() cast(f, tries, equips + 1) end)
+    if ring(items) then return fisher.stop(f, 'take off your Penguin Ring first') end
+    if not rod(items) then
+        if rods >= EQUIP_TRIES then return fisher.stop(f, "your fishing rod won't stay on") end
+        if not wear_rod(f, items) then return fisher.stop(f, 'no fishing rod in your inventory or wardrobes') end
+        return later(f, EQUIP, function() cast(f, tries, rods + 1, baits) end)
+    end
+    if not f.bait[equipped('ammo', items)] then
+        if baits >= EQUIP_TRIES then return fisher.stop(f, "the bait won't go on") end
+        if not wear(f, items, 3, function(id) return f.bait[id] end) then return fisher.stop(f, 'no bait left') end
+        return later(f, EQUIP, function() cast(f, tries, rods, baits + 1) end)
     end
     if not room(f, items) then return fisher.stop(f, 'your inventory is full') end
     if tries >= CAST_TRIES then return fisher.stop(f, "you can't fish here") end
     trace(f, 'cast')
     windower.send_command('input /fish')
-    later(f, CAST, function() cast(f, tries + 1, 0) end)
+    later(f, CAST, function() cast(f, tries + 1, 0, 0) end)
 end
 
 ------------------------------------------------------------------ what is biting
@@ -190,7 +210,7 @@ end
 local function bite(f, p)
     trace(f, 'bite ' .. table.concat(p, ','))
     local modifiers, rod_id = rod(windower.ffxi.get_items())
-    if not modifiers then return fisher.stop(f, "you can't fish with this rod here, or you are wearing a Penguin Ring") end
+    if not modifiers then return fisher.stop(f, 'your fishing rod came off') end
     local names, keep = {}, false
     for _, item in ipairs(identify(p, modifiers, rod_id)) do
         names[#names + 1] = (f.names[item.id] or item.name) .. (item.count and ' x' .. item.count or '')
@@ -215,7 +235,7 @@ function fisher.start(f, picks, now, status)
     f.now, f.on, f.status, f.caught, f.hooked, f.empty, f.over = now, true, status, 0, nil, 0, nil
     f.note = 'Fishing'
     trace(f, 'start')
-    later(f, 0, function() cast(f, 0, 0) end)
+    later(f, START, function() cast(f, 0, 0, 0) end)
 end
 
 -- New picks while it is fishing. They count from the next bite or cast.
@@ -235,7 +255,7 @@ local function changed(f, old, status)
         if f.on and f.limit > 0 and f.caught >= f.limit then fisher.stop(f, 'that was the number you wanted') end
     end
     if not f.on then return end
-    if status == 0 then later(f, RECAST, function() cast(f, 0, 0) end)
+    if status == 0 then later(f, RECAST, function() cast(f, 0, 0, 0) end)
     elseif status == 56 then f.job = nil
     elseif status == 57 then f.empty = 0
     elseif status == 62 and old ~= 57 then

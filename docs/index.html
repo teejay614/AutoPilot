@@ -155,7 +155,7 @@ section.card { scroll-margin-top: 76px; transition: border-color .4s; } section.
 :is(#fish, #bait) li > :nth-child(2) { margin-right: 0; }
 #fish-limit { width: 100px; }
 #zone-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 18px; margin: 0; } #zone-facts:empty { display: none; } #zone-facts dt { color: var(--dim); } #zone-facts dd { margin: 0; }
-#zone-cards { margin-top: 16px; } #zone-cards a, #zone-note a { color: var(--accent); }
+#zone-cards { margin-top: 16px; } #zone-cards a, #zone-note a { color: var(--accent); } #zone-cards .name a, #zone-cards .when a { color: inherit; text-decoration: underline; text-decoration-color: var(--dim); text-underline-offset: 3px; } #zone-cards .name a:hover, #zone-cards .when a:hover { color: var(--accent); text-decoration-color: currentColor; } #zone-cards a.ah { color: var(--accent); font-size: 12px; font-weight: 650; text-decoration: none; padding: 2px 3px; } #zone-cards a.ah:hover { text-decoration: underline; }
 #zone-cards li { display: flex; align-items: center; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--line); } #zone-cards li > :first-child { flex: 1; min-width: 0; }
 #zone-cards .name { font-weight: 550; } #zone-cards .when { display: block; font-size: 13px; color: var(--dim); overflow-wrap: anywhere; } #zone-cards .level { color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #zone-cards .tag.bad { color: var(--bad); background: none; border: 1px solid; } #zone-cards .tag.unsure { color: var(--dim); background: var(--raised); } #zone-cards .tag.good { color: var(--good); background: var(--good-soft); }
@@ -447,7 +447,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <div class="head">
           <h2>Fishing</h2>
           <button id="fish-go" hidden>Start fishing</button>
-          <p class="note">Stand at the water with your rod on, then start. It puts on your bait, casts and reels in by itself. Everything else AutoPilot does waits until you stop, because doing anything else ends the fishing. The stamina bar stays full until the fish is in. That is normal.</p>
+          <p class="note">Stand at the water, then start. It puts on your rod and bait, casts and reels in by itself. Everything else AutoPilot does waits until you stop, because doing anything else ends the fishing. The stamina bar stays full until the fish is in. That is normal.</p>
         </div>
         <p id="fish-note" role="status" hidden></p>
         <p class="note" id="fish-problem"></p>
@@ -1215,7 +1215,7 @@ function drawFishNote() {
 }
 
 // ---- the zone you are in, read from its page on BG Wiki (CC BY-NC-SA 3.0)
-const WIKI = 'https://www.bg-wiki.com', ZONE_DAYS = 7, ALL_FISH = 'Category:Fishing/Zone';
+const WIKI = 'https://www.bg-wiki.com', AUCTION = 'https://www.ffxiah.com/item/', ZONE_DAYS = 7, ALL_FISH = 'Category:Fishing/Zone';
 const ZONE_PAGES = { // where the wiki uses another name than the game
   'Ship bound for Mhaura': 'Ferry - Mhaura/Selbina', 'Ship bound for Selbina': 'Ferry - Mhaura/Selbina',
   'Open sea route to Al Zahbi': 'Ferry - Mhaura/Al Zahbi', 'Open sea route to Mhaura': 'Ferry - Mhaura/Al Zahbi',
@@ -1226,7 +1226,7 @@ const ZONE_PAGES = { // where the wiki uses another name than the game
   "Outer Ra'Kaznar [U1]": "Outer Ra'Kaznar (U)", "Outer Ra'Kaznar [U2]": "Outer Ra'Kaznar (U)", "Outer Ra'Kaznar [U3]": "Outer Ra'Kaznar (U)",
   'Throne Room [V]': 'Throne Room', 'Walk of Echoes [P1]': 'Walk of Echoes', 'Walk of Echoes [P2]': 'Walk of Echoes'};
 const zonePage = name => ZONE_PAGES[name] || name.replace(/\[(.*?)\]/g, '($1)').replace('#', ''); // the wiki can't have [ ] or # in a name
-let zone = null, zoneName = '', zoneBusy = ''; // what the wiki says, for which zone, and the one being read
+let zoneDrawn = '', zone = null, zoneName = '', zoneBusy = ''; // what the wiki says, for which zone, and the one being read
 
 // The wiki's pages are text with {{Template|field=value}} in it. This finds every use of one template, as {field: value}.
 function templates(text, name) {
@@ -1260,6 +1260,13 @@ function plain(text = '') {
   t = t.replace(/:?Category:(?:[^|,]*\|)?/g, ' ').replace(/[^|:,]*\|/g, ' ').replace(/<br\s*\/?>/gi, ' ').replace(/'{2,}/g, '').replace(/\[https?:\S+ ([^\]]*)\]/g, '$1').replace(/<(?=[^a-z/])/gi, '&lt;');
   return new DOMParser().parseFromString(t, 'text/html').body.textContent.replace(/\(\s*[,\s]*\)/g, '').replace(/\s+/g, ' ').replace(/ ([,.;:)])/g, '$1').trim();
 }
+const pageOf = (text = '') => plain(text.split('{{!}}')[0]).replace(/_/g, ' '); // the wiki page a name belongs to
+// One thing a monster drops: what to show, and the part of it that is the item.
+function drop(text) {
+  const [, page = '', label] = text.match(/\[\[(?!File:|Image:)([^\]|]*)(?:\|([^\]]*))?\]\]/i) || [], item = text.match(/\{\{\s*ItemIcon\s*\|([^|}]*)/)?.[1] || '';
+  const shown = plain(text), name = plain(label || page) || plain(item), at = page.replace(/^:/, '').replace(/#.*/, '').replace(/_/g, ' ').trim();
+  return {text: shown, name: name && shown.includes(name) ? name : '', page: at || (page ? '' : plain(item))};
+}
 const icons = text => [...new Set([...(text || '').matchAll(/\{\{\s*([^|{}]+?)\s*[|}]/g)].map(m => m[1].toLowerCase()))];
 function readZone(text, allFish, title) {
   const monster = (m, kind) => {
@@ -1267,28 +1274,28 @@ function readZone(text, allFish, title) {
     const level = (f('Level') ? plain(f('Level')) : low + (high && high !== low ? '-' + high : '')).replace(/^[?\-]*$/, ''), senses = icons(f('Detects')).filter(x => /^((true )?(sight|sound)|scent|hp|magic|ja|links)$/.test(x));
     // Blank mostly means it leaves you alone, but not when nobody filled in the rest either.
     const mood = /^y/i.test(f('Aggressive')) ? 'aggressive' : /^n/i.test(f('Aggressive')) || level || senses.length ? 'passive' : 'unknown';
-    return {name: plain(f('Name')), level, senses, mood, family: plain(f('Family')), jobs: [plain(f('Main')), plain(f('Sub'))].filter(Boolean).join('/'),
+    return {name: plain(f('Name')), page: pageOf(f('Name')), level, senses, mood, family: plain(f('Family')), jobs: [plain(f('Main')), plain(f('Sub'))].filter(Boolean).join('/'),
       why: plain(f('Spawn_Condition')).replace(/:?\s*\?\s*min\.?/, '').replace(/^(Timed|TODO):?$/, ''), at: plain(f('Position')).replace(/^\(([^()]*)\)/, '$1'),
-      drops: f('Treasure').split(/(?:^|\n)\s*\*+/).map(plain).filter(Boolean).join(', ')};
+      drops: f('Treasure').split(/(?:^|\n)\s*\*+/).map(drop).filter(d => d.text)};
   };
   const mood = {aggressive: 0, unknown: 1, passive: 2}, sorted = list => list.filter(m => m.name).sort((a, b) => mood[a.mood] - mood[b.mood]);
   const about = templates(text, 'Zone Description Table')[0] || {}, facts = [['Region', about['Description.Region']], ['Map', about['Description.Map_Acquisition']], ['To get in', about['Description.Requires']]].map(([k, v]) => [k, plain(v)]);
   facts.push(['Weather', icons(about['Description.Weather']).map(x => x[0].toUpperCase() + x.slice(1)).join(', ')]);
   const waters = text.match(/transcludesection=([^}|\n]*)Fishing/)?.[1].trim() || title, here = waters ? allFish.split(`transcludesection|${waters} Fishing}}}`)[1]?.split('</onlyinclude>')[0] || '' : '';
-  const quest = (name, fame, npc, at, reward) => ({name: plain(name), fame: plain(fame), npc: plain(npc), at: plain(at), reward: plain(reward)});
+  const quest = (name, fame, npc, at, reward) => ({name: plain(name), page: pageOf(name), fame: plain(fame), npc: plain(npc), at: plain(at), reward: plain(reward)});
   return {
     facts: facts.filter(([, v]) => v && !/^(—|-|none)$/i.test(v)),
     fish: templates(here, 'Zone Fishing Row').map(f => ({name: plain(f.Catch), cap: plain(f.Cap), where: plain(f['Body of Water'])})).filter(f => f.name),
     bosses: sorted(templates(text, 'Zone NM Row 2').map(m => monster(m, 'NM'))),
     monsters: sorted(templates(text, 'Zone Adversaries Row 2').map(m => monster(m, 'Adversaries'))),
-    npcs: templates(text, 'Zone NPC Row').map(n => ({name: plain(n['NPC.Name']), at: plain(n['NPC.Position']), note: plain(n['NPC.Notes'])})).filter(n => n.name),
+    npcs: templates(text, 'Zone NPC Row').map(n => ({name: plain(n['NPC.Name']), page: pageOf(n['NPC.Name']), at: plain(n['NPC.Position']), note: plain(n['NPC.Notes'])})).filter(n => n.name),
     quests: [...templates(text, 'Zone Quests').map(q => quest(q['Quest Name'], q['Fame Level'], q['Quest Giver Name'], q['Position (pos)'], q.Reward)),
       ...templates(text, 'Zone Quest Row').map(q => quest(q.Name, q.Fame, q.NPC, q.Position, q.Reward))].filter(q => q.name)};
 }
-function keptZone(name) { try { return JSON.parse(localStorage.getItem('zone:' + name)); } catch { return null; } }
+function keptZone(name) { try { return JSON.parse(localStorage.getItem('zone2:' + name)); } catch { return null; } }
 function keepZone(name, kept) {
-  for (let i = 0; i < 2; i++) try { localStorage.setItem('zone:' + name, JSON.stringify(kept)); return; }
-  catch { try { Object.keys(localStorage).filter(k => k.startsWith('zone:')).forEach(k => localStorage.removeItem(k)); } catch { return; } } // full: start over
+  for (let i = 0; i < 2; i++) try { localStorage.setItem('zone2:' + name, JSON.stringify(kept)); return; }
+  catch { try { Object.keys(localStorage).filter(k => /^zone2?:/.test(k)).forEach(k => localStorage.removeItem(k)); } catch { return; } } // full: start over
 }
 const zoneOpen = () => !$('panel-zone').hidden;
 // Asks the wiki only while this tab is open, and at most once a week for each zone.
@@ -1303,10 +1310,15 @@ async function loadZone(again) {
   let got;
   try {
     const ask = new URLSearchParams({action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main', redirects: 1, titles: `${zonePage(name)}|${ALL_FISH}`, format: 'json', formatversion: 2, origin: '*'});
-    const r = await fetch(`${WIKI}/api.php?${ask}`, {signal: AbortSignal.timeout(20000), credentials: 'omit', referrerPolicy: 'no-referrer'});
-    if (!r.ok) throw 0;
-    const pages = (await r.json()).query.pages, text = p => p?.revisions?.[0].slots.main.content, page = pages.find(p => p.title !== ALL_FISH);
-    got = page.missing ? {missing: true} : {...readZone(text(page), text(pages.find(p => p.title === ALL_FISH)) || '', page.title), title: page.title};
+    const links = new URLSearchParams({action: 'query', generator: 'links', gplnamespace: 0, gpllimit: 500, prop: 'info', redirects: 1, titles: zonePage(name), format: 'json', formatversion: 2, origin: '*'});
+    const read = async what => {
+      const r = await fetch(`${WIKI}/api.php?${what}`, {signal: AbortSignal.timeout(20000), credentials: 'omit', referrerPolicy: 'no-referrer'});
+      if (!r.ok) throw 0;
+      return r.json();
+    };
+    const [source, linked] = await Promise.all([read(ask), read(links).catch(() => null)]); // without the second, some links may go nowhere
+    const pages = source.query.pages, text = p => p?.revisions?.[0].slots.main.content, page = pages.find(p => p.title !== ALL_FISH);
+    got = page.missing ? {missing: true} : {...readZone(text(page), text(pages.find(p => p.title === ALL_FISH)) || '', page.title), title: page.title, gone: (linked?.query?.pages || []).filter(p => p.missing).map(p => p.title)};
     got.read = Date.now();
     if (!got.missing) keepZone(name, got);
   } catch { got = null; }
@@ -1316,15 +1328,29 @@ async function loadZone(again) {
   drawZone();
 }
 $('zone-again').onclick = () => loadZone(true);
+const wikiLink = (page, text) => el('a', {href: `${WIKI}/ffxi/${encodeURIComponent(page.replace(/ /g, '_')).replace(/%2F/g, '/')}`, target: '_blank', rel: 'noopener noreferrer', textContent: text}); // the wiki wants a real /
+let forSale = {}; // item numbers for FFXIAH, by name. null for what you can't sell there
+async function findItems(z) {
+  const names = [...z.fish.map(f => f.name), ...[...z.bosses, ...z.monsters].flatMap(m => m.drops.flatMap(d => [d.name, d.page]))];
+  const ask = [...new Set(names)].filter(n => n && !(n in forSale));
+  if (!ask.length || !live) return;
+  ask.forEach(n => forSale[n] = null);
+  try {
+    const r = await fetch('items', {method: 'POST', body: ask.join('\n')});
+    if (!r.ok) return; // an older AutoPilot in game
+    Object.assign(forSale, await r.json());
+    drawZone();
+  } catch { ask.forEach(n => delete forSale[n]); }
+}
 function drawZone() {
   const here = game.zone && zoneName === game.zone, z = here ? zone : null, busy = here && zoneBusy === zoneName;
   $('zone-name').textContent = game.zone || 'Zone';
   $('zone-again').hidden = !z || busy;
-  const link = el('a', {href: `${WIKI}/ffxi/${encodeURIComponent((z?.title || zonePage(game.zone || '')).replace(/ /g, '_'))}`, target: '_blank', rel: 'noopener noreferrer', textContent: 'BG Wiki'});
+  const link = wikiLink(z?.title || zonePage(game.zone || ''), 'BG Wiki');
   const note = !live ? ['Type //ap ui in game to see the zone you are in.'] : !game.zone ? ['Log in to a character to see the zone you are in.']
     : busy ? ['Reading ', link, '…'] : !z ? [] : z.missing ? ['BG Wiki has no page for this zone.']
     : z.failed ? ["Couldn't reach ", link, '. Check your connection, then press Read it again.']
-    : [z.old ? "Couldn't reach the wiki, so this is from last time. " : '', 'From ', link, `, read ${new Date(z.read).toLocaleDateString()}. Players write it, so some of it may be missing or wrong.`];
+    : [z.old ? "Couldn't reach the wiki, so this is from last time. " : '', 'From ', link, `, read ${new Date(z.read).toLocaleDateString()}. Players write it, so some of it may be missing or wrong. Names open their page there, and AH opens an item\'s prices on FFXIAH.`];
   $('zone-note').replaceChildren(...note);
   const full = z && !z.missing && !z.failed;
   $('zone-facts').replaceChildren(...(full ? z.facts : []).flatMap(([k, v]) => [el('dt', {textContent: k}), el('dd', {textContent: v})]));
@@ -1334,23 +1360,36 @@ function drawZone() {
     return [folded ? el('section', {className: 'card'}, el('details', {}, el('summary', {textContent: `${title} (${list.length})`}), ...text, ul))
       : el('section', {className: 'card'}, el('div', {className: 'head'}, el('h2', {textContent: title}), ...text), ul)];
   };
-  const line = (name, small, ...more) => el('li', {}, el('div', {}, el('span', {className: 'name', textContent: name}), ...more, ...small.filter(Boolean).map(t => el('span', {className: 'when', textContent: t}))));
+  const wiki = (page, text) => page && !z.gone?.includes(page[0].toUpperCase() + page.slice(1)) ? wikiLink(page, text) : text;
+  const prices = (...names) => {
+    const name = names.find(n => forSale[n]);
+    return name ? [' ', el('a', {className: 'ah', href: AUCTION + forSale[name], target: '_blank', rel: 'noopener noreferrer', title: `${name} on FFXIAH`, ariaLabel: `${name} on FFXIAH`, textContent: 'AH'})] : [];
+  };
+  const drops = list => list.flatMap((d, i) => {
+    const name = d.name || d.text, at = d.text.indexOf(name);
+    return [i ? ', ' : 'Drops: ', d.text.slice(0, at), wiki(d.page, name), ...prices(d.name, d.page), d.text.slice(at + name.length)];
+  });
+  const line = (name, small, ...more) => el('li', {}, el('div', {}, el('span', {className: 'name'}, name), ...more, ...small.filter(t => t.length).map(t => el('span', {className: 'when'}, ...[t].flat()))));
   const monster = m => {
     const tag = el('span', {className: 'tag ' + {aggressive: 'bad', unknown: 'unsure', passive: 'good'}[m.mood], textContent: {aggressive: 'Attacks you', unknown: 'Not known', passive: 'Leaves you alone'}[m.mood]});
     const noticed = m.senses.filter(s => s !== 'links').map(s => ({hp: 'low HP', ja: 'abilities'}[s] || s)).join(', ');
-    const row = line(m.name, [[m.family, m.jobs, m.mood === 'aggressive' && noticed ? 'notices you by ' + noticed : '', m.senses.includes('links') ? 'links' : ''].filter(Boolean).join(' · '), m.why, m.drops ? 'Drops: ' + m.drops : '', m.at && m.at !== 'Map 1' && 'Where: ' + m.at], tag);
+    const row = line(wiki(m.page, m.name), [[m.family, m.jobs, m.mood === 'aggressive' && noticed ? 'notices you by ' + noticed : '', m.senses.includes('links') ? 'links' : ''].filter(Boolean).join(' · '), m.why, drops(m.drops), m.at && m.at !== 'Map 1' ? 'Where: ' + m.at : ''], tag);
     if (m.level) row.append(el('span', {className: 'level', textContent: 'Lv. ' + m.level}));
     return row;
   };
   const cards = !full ? [] : [
-    ...card('Fish', z.fish, f => { const li = line(f.name, [f.where]); li.dataset.fish = f.name; li.append(el('span', {className: 'level', textContent: f.cap ? 'Skill ' + f.cap : ''}), el('span', {className: 'keep'})); return li; }, 'The skill is where it stops raising yours.'),
+    ...card('Fish', z.fish, f => { const li = line(wiki(f.name, f.name), [f.where], ...prices(f.name)); li.dataset.fish = f.name; li.append(el('span', {className: 'level', textContent: f.cap ? 'Skill ' + f.cap : ''}), el('span', {className: 'keep'})); return li; }, 'The skill is where it stops raising yours.'),
     ...card('Bosses', z.bosses, monster, 'Notorious monsters. Most are not around all the time.'),
     ...card('Monsters', z.monsters, monster, 'The ones that attack are first. "Not known" means the wiki doesn\'t say, so be careful.'),
-    ...card('People', z.npcs, n => line(n.name, [[n.at, n.note].filter(Boolean).join(' · ')]), '', true),
-    ...card('Quests', z.quests, q => line(q.name, [[q.npc, q.at].filter(Boolean).join(' · '), q.fame ? 'Fame: ' + q.fame : '', q.reward ? 'Reward: ' + q.reward : '']), '', true)];
+    ...card('People', z.npcs, n => line(wiki(n.page, n.name), [[n.at, n.note].filter(Boolean).join(' · ')]), '', true),
+    ...card('Quests', z.quests, q => line(wiki(q.page, q.name), [[q.npc, q.at].filter(Boolean).join(' · '), q.fame ? 'Fame: ' + q.fame : '', q.reward ? 'Reward: ' + q.reward : '']), '', true)];
   if (full && !cards.length) cards.push(el('section', {className: 'card'}, el('p', {className: 'note', textContent: 'This one has no lists of fish, monsters or people. Open the link above to read its page.'})));
+  const open = [...$('zone-cards').querySelectorAll('details')].map(d => d.open && zoneDrawn === zoneName && d.firstChild.textContent);
   $('zone-cards').replaceChildren(...cards);
+  for (const d of $('zone-cards').querySelectorAll('details')) d.open = open.includes(d.firstChild.textContent);
+  zoneDrawn = zoneName;
   drawZoneFish();
+  if (full) findItems(z);
 }
 // A button next to each fish that AutoPilot can keep for you.
 function drawZoneFish() {
