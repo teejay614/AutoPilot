@@ -231,7 +231,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap zone on` or `off` | Whether Auto turns off when you zone |
 | `//ap ui` | Open the editor in your browser. If it is open already, it tells you so instead of opening another |
 | `//ap ui new` | Open one more anyway |
-| `//ap overlay full`, `small`, `off` | In-game display: what it is doing, what is on in your priority order and the chain in progress, just what it is doing, or nothing |
+| `//ap overlay full`, `small`, `off` | In-game display: what it is doing, what is on in your priority order, what combat, weaponskills and fishing are up to, and the chain in progress, just what it is doing, or nothing |
 | | Both show `TH 6` next to ON when the game says Treasure Hunter went up on your target. So does the page. The game doesn't say what it starts at |
 | `//ap show gear`, `skillchains`, `scoreboard`, `all` | Turn a [display](#displays) on or off. Add `on` or `off` to be exact |
 | `//ap show list` | Which displays are on |

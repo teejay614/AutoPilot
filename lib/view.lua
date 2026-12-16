@@ -43,8 +43,15 @@ function view.overlay(d, size)
     if d.fishing and d.fishing.on then L[#L + 1] = paint('info', d.fishing.line)
     elseif d.on then L[#L + 1] = paint('info', d.note) end
     if size == 'small' then return table.concat(L, '\n') end
-    for i, g in ipairs(d.working or {}) do L[#L + 1] = paint('dim', (' %d  '):format(i)) .. GROUPS[g] end
-    L[#L + 1] = 'Auto skillchain ' .. (d.mode == 'off' and paint('dim', 'OFF') or paint('good', 'ON'))
+    local fishing, chains = d.fishing and d.fishing.on, false
+    if fishing then L[#L + 1] = paint('good', ' >  Fishing') .. paint('info', '  ' .. (d.fishing.about or '')) end
+    for i, w in ipairs(d.working or {}) do
+        local name, about = GROUPS[w[1]], w[2] and '  ' .. w[2] or ''
+        chains = chains or w[1] == 'weaponskills'
+        if fishing then L[#L + 1] = paint('dim', (' %d  %s  waits'):format(i, name)) -- nothing else may act while you fish
+        else L[#L + 1] = paint('dim', (' %d  '):format(i)) .. name .. paint('info', about) end
+    end
+    if not chains then L[#L + 1] = 'Auto skillchain ' .. (d.mode == 'off' and paint('dim', 'OFF') or paint('good', 'ON')) end
     local steps = view.steps(d)
     if d.on and steps[1] and steps[1].state == 'done' then -- only while a chain is going
         for i, r in ipairs(steps) do

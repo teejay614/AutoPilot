@@ -1211,7 +1211,10 @@ local function describe(s, text, ctx)
     return d
 end
 
--- What is switched on and has something to do, in your order. For the box in the game.
+local FIGHTS = {target = 'attacks your target', party = 'helps your party', list = 'attacks your list', any = 'attacks anything near'}
+local SIDES = {behind = 'stands behind it', front = 'stands in front', left = 'stands on its left', right = 'stands on its right'}
+
+-- What is switched on and has something to do, in your order, with what it is up to. For the box in the game.
 local function working()
     local m, v = profile.magic, profile.move
     local function any(list) for _, x in ipairs(list) do if x.on then return true end end end
@@ -1221,8 +1224,13 @@ local function working()
         buffs = m.buffs.on and any(m.buffs.list), medicine = profile.medicine.on and any(profile.medicine.rules),
         abilities = profile.priority.abilities and (any(profile.abilities) or m.helpers.on and #m.helpers.list > 0),
         weaponskills = profile.ws.on, combat = profile.priority.combat and (v.engage ~= 'off' or v.run or v.side ~= 'any' or v.face)}
+    local skill, about = data.weapon_skill, {}
+    if data.engaged and data.target ~= '' then about.combat = ('fighting %s, %d%%'):format(data.target, data.target_hpp)
+    else about.combat = v.engage == 'assist' and 'helps ' .. (v.assist ~= '' and v.assist or 'another player') or FIGHTS[v.engage] or v.run and 'runs to your enemy' or SIDES[v.side] or 'keeps facing it' end
+    about.weaponskills = (data.mode == 'off' and (profile.chain.off[skill] and profile.chain.spam[skill] and 'only ' .. profile.chain.spam[skill] or 'no skillchains')
+        or data.mode == 'custom' and 'your skillchain' or data.mode == 'auto' and 'auto skillchain' or data.mode .. '-step skillchains')
     local out = {}
-    for _, g in ipairs(profile.priority.order) do if on[g] then out[#out + 1] = g end end
+    for _, g in ipairs(profile.priority.order) do if on[g] then out[#out + 1] = {g, about[g]} end end
     return out
 end
 
@@ -1232,6 +1240,10 @@ local function draw()
         return
     end
     data.working = data.on and profile and working() or {}
+    if rod.on and fish_picks then
+        local f = fish_picks.fish
+        data.fishing.about = ('%s%s. %d of 200 today'):format(table.concat(f, ', ', 1, math.min(3, #f)), #f > 3 and ' and ' .. #f - 3 .. ' more' or '', data.fishing.today)
+    end
     box:text(view.overlay(data, settings.overlay))
     box:show()
 end
