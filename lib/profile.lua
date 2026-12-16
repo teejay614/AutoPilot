@@ -41,7 +41,7 @@ end
 local function optional(v, low, high) if type(v) == 'number' then return number(v, low, high) end end
 
 -- What goes first, and what to hold back while something is wrong.
-profile.GROUPS = {'cures', 'removal', 'medicine', 'trusts', 'abilities', 'weaponskills', 'buffs'}
+profile.GROUPS = {'cures', 'removal', 'medicine', 'trusts', 'abilities', 'weaponskills', 'buffs', 'combat'}
 profile.STOPS = {'weaponskills', 'abilities', 'healing', 'buffs', 'fights', 'moving'}
 function profile.priority(raw)
     raw = type(raw) == 'table' and raw or {}
@@ -53,7 +53,7 @@ function profile.priority(raw)
         table.insert(wanted, 1, 'cures')
         table.insert(wanted, 2, 'removal')
     end
-    for _, g in ipairs(profile.GROUPS) do wanted[#wanted + 1] = g end -- anything left out goes last
+    for _, g in ipairs(profile.GROUPS) do wanted[#wanted + 1] = g end -- anything left out goes last, as combat did before it was in the list
     for _, g in ipairs(wanted) do
         local known, used = false, false
         for _, k in ipairs(profile.GROUPS) do if k == g then known = true end end
@@ -70,7 +70,8 @@ function profile.priority(raw)
             hold[#hold + 1] = {when = h.when, hpp = h.when == 'HP' and number(h.hpp, 1, 99, 30) or nil, stop = stop}
         end
     end
-    return {order = order, hold = hold}
+    -- The others have their own switch: profile.magic.cures.on and so on.
+    return {order = order, hold = hold, abilities = raw.abilities ~= false, combat = raw.combat ~= false}
 end
 
 -- A player's or trust's name, to choose who gets a buff.

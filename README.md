@@ -89,7 +89,12 @@ five effects and Echo Drops is always for Silence.
 ## Priorities
 
 When several things could be done at once, the Priorities tab decides which goes first. It starts as cures, removing
-status effects, medicine, trusts, abilities, weaponskills, then buffs. Medicine for Doom always comes before everything, and abilities still wait when they would make you miss a skillchain.
+status effects, medicine, trusts, abilities, weaponskills, buffs, then combat. Medicine for Doom always comes before everything, and abilities still wait when they would make you miss a skillchain.
+
+Each one has the same on and off switch as on its own tab, and a line saying what it is set to. Press the name to go to its settings.
+
+Combat is starting fights and moving. Anything above it can stop AutoPilot's running, like a cure on the way to an enemy.
+Anything below it that needs you to stand still waits until it gets there. Last is how it worked before it was in the list.
 
 "Hold back" stops some things until a problem is gone. It starts with one rule: no weaponskills while you have Doom.
 Add your own for any status effect, Weakness or low HP, and hold weaponskills, abilities, healing, buffs, starting fights or moving.
@@ -164,6 +169,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap ws first upheaval` | Always prefer this one. `none` goes back to the profile order |
 | `//ap ws use raging rush off` | Never pick this one. `on` allows it again |
 | `//ap ja berserk off` | Turn an ability off or `on` |
+| `//ap ja on` or `off` | All abilities at once. Your choices are kept |
 
 | Trusts | |
 |---|---|
@@ -204,13 +210,14 @@ or `//ap help trust` for everything about trusts.
 
 | Priorities | |
 |---|---|
-| `//ap order cures removal medicine` | What goes first. Any you leave out follow in the order they had. The others are `trusts`, `abilities`, `weaponskills` and `buffs` |
+| `//ap order cures removal medicine` | What goes first. Any you leave out follow in the order they had. The others are `trusts`, `abilities`, `weaponskills`, `buffs` and `combat` |
 | `//ap hold doom weaponskills` | Hold weaponskills while you have Doom. The same again undoes it |
 | `//ap hold hp 30 abilities` | The same, while HP is below 30%. You can hold `weaponskills`, `abilities`, `healing`, `buffs`, `fights` or `moving` |
 | `//ap hold list` | Show what is held back |
 
 | Moving and starting fights | |
 |---|---|
+| `//ap combat on` or `off` | Starting fights and moving, all of it. Your choices are kept |
 | `//ap fight target`, `party`, `list`, `any`, `off` | What to attack, see above |
 | `//ap fight assist clumps` | Attack what this player is fighting |
 | `//ap range 12` | How many yalms away it may attack from |

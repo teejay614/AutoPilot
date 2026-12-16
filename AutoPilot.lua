@@ -509,7 +509,7 @@ local function snapshot(now)
     local abilities = windower.ffxi.get_abilities()
     local recasts = windower.ffxi.get_ability_recasts()
     if not player or not me or not info.logged_in or not abilities or not recasts then return end
-    local s = {now = now, on = on, tp = player.vitals.tp, hpp = player.vitals.hpp, have = {}, recast = {}, buffs = {}, backoff = backoff}
+    local s = {now = now, on = on, tp = player.vitals.tp, hpp = player.vitals.hpp, have = {}, recast = {}, buffs = {}, backoff = backoff, running = running, path = moving}
     s.player, s.me = player, me
     s.engaged, s.drawn = player.status == 1, player.status == 1
     s.mpp, s.mp = player.vitals.mpp or 100, player.vitals.mp or 0
@@ -1118,6 +1118,7 @@ local HELP = {
         'buff list', 'buff mp <0-99>  stop below this MP%, to save it for cures', 'buff who <name> <me|everyone|a name>  who gets it (again to undo)'}},
     {'camp', 'stay near one spot when it picks enemies', {'camp [on|off]', 'camp <5-50>  how many yalms from it to fight', 'camp back [on|off]  walk back after each fight', 'camp here  set it where you stand'}},
     {'chain', 'your own skillchain for this weapon', {'chain <ws> > <ws> > ...  set it', 'chain clear  remove it'}},
+    {'combat', 'start fights and move you, all of it', {'combat [on|off]  your choices are kept'}},
     {'cure', 'heal yourself, your party, trusts and alliance', {'cure [on|off]', 'cure hp <1-99>  cure people below this HP%', 'cure danger <1-99>  below this they go before anything else',
         'cure group [on|off]  Curaga', 'cure group <2-6>  how many must be hurt', 'cure group hp <1-99>  below this HP% they count', 'cure who <me|players|trusts|alliance> [on|off]'}},
     {'enemy', 'your list of enemies to attack or leave alone', {'enemy add [name or ID]  attack it (no name = all like your target)', 'enemy clear  empty the list',
@@ -1131,11 +1132,11 @@ local HELP = {
     {'hold', 'stop doing things while you have Doom, low HP...', {'hold <effect> <what>  what: weaponskills, abilities, healing, buffs, fights or moving (again to undo)',
         'hold hp 30 <what>  the same, while your HP is below 30%', 'hold list  show what is held back'}},
     {'import', 'load profiles/JOB_SUB.json'},
-    {'ja', 'turn a job ability on or off', {'ja <name> [on|off]'}},
+    {'ja', 'turn a job ability on or off', {'ja <name> [on|off]', 'ja [on|off]  all of them, your choices are kept'}},
     {'lowhp', 'safer gear when hurt', {'lowhp [on|off]'}},
     {'med', 'medicine and food', {'med [on|off]  use them for you', 'med <item> [on|off]  allow or block one', 'med add <item>', 'med list', 'med remove <item>'}},
     {'on / off', 'start or stop Auto', {'toggle  switch between them'}},
-    {'order', 'what goes first', {'order <first> <second> ...  cures, removal, medicine, trusts, abilities, weaponskills, buffs'}},
+    {'order', 'what goes first', {'order <first> <second> ...  cures, removal, medicine, trusts, abilities, weaponskills, buffs, combat'}},
     {'overlay', 'the in-game box', {'overlay full', 'overlay off', 'overlay small', 'overlay timers  adds your job abilities'}},
     {'range', 'how far away it may attack from', {'range <1-30>  in yalms'}},
     {'reload', 'read your profile file again'},
@@ -1203,7 +1204,12 @@ function handle(args)
     if cmd == 'on' or cmd == 'off' or cmd == 'toggle' then
         set_on(on_off(cmd, on))
         return
-    elseif cmd == 'ja' and a2 then
+    elseif cmd == 'combat' or cmd == 'ja' and (not a2 or a2 == 'on' or a2 == 'off') then
+        local key = cmd == 'ja' and 'abilities' or 'combat'
+        if a2 and a2 ~= 'on' and a2 ~= 'off' then return say('Use //ap combat on or off') end
+        profile.priority[key] = on_off(a2, profile.priority[key])
+        say((key == 'combat' and 'Starting fights and moving ' or 'Job abilities ') .. (profile.priority[key] and 'ON' or 'OFF'))
+    elseif cmd == 'ja' then
         local name, state = name_and_state(args, 2)
         local a = pick(profile.abilities, name, function(x) return x.name end)
         if not a then return say('No ability called ' .. name .. ' in this profile') end
@@ -1490,7 +1496,7 @@ function handle(args)
                 order[#order + 1], named[g] = g, true
             end
             for _, g in ipairs(profile.priority.order) do if not named[g] then order[#order + 1] = g end end
-            profile.priority = profiles.priority({order = order, hold = profile.priority.hold})
+            profile.priority = profiles.priority({order = order, hold = profile.priority.hold, abilities = profile.priority.abilities, combat = profile.priority.combat})
         end
         say('Order: ' .. table.concat(profile.priority.order, ' > ') .. '. Medicine for Doom always comes first')
     elseif cmd == 'hold' then
@@ -1542,6 +1548,7 @@ function handle(args)
         if cmd == 'fight' and v.engage ~= a2 then return say('Use //ap fight off, target, party, assist <name>, list or any') end
         if v.engage == 'assist' and v.assist == '' then return say('Use //ap fight assist <name>') end
         profile.move = v
+        if not profile.priority.combat then say('Combat is switched off. Type //ap combat on to use this') end
         say(('Run to enemy %s (%s), stand: %s, face enemy %s, attack: %s within %s yalms'):format(v.run and 'ON' or 'OFF',
             v.close and 'close enough to hit' or 'stop at ' .. v.far .. ' yalms' .. (v.near > 0 and ', back away under ' .. v.near or ''), v.side, v.face and 'ON' or 'OFF', v.engage == 'assist' and 'assist ' .. v.assist or v.engage, v.range))
     elseif cmd == 'camp' then

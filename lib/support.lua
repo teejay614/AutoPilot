@@ -94,6 +94,8 @@ end
 -- What to hold back right now: {weaponskills = 'Doom', ...}
 function support.holds(s, p)
     local held = {}
+    if p.priority.abilities == false then held.abilities = 'switched off' end
+    if p.priority.combat == false then held.fights, held.moving = 'switched off', 'switched off' end
     for _, h in ipairs(p.priority.hold) do
         local why
         if h.when == 'HP' then why = s.hpp > 0 and s.hpp < h.hpp and 'HP below ' .. h.hpp .. '%'
@@ -202,6 +204,16 @@ function support.go_home(s, p, w)
     if gap <= HOME then return nil, nil, true end
     local go, text, stuck = approach(s, w, gap, s.camp)
     return go, text or stuck and "Can't get back to your camp" or nil, stuck
+end
+
+-- Whether it still has some running to do: on its way already, or too far from the enemy. m is what support.move remembers.
+function support.on_the_way(s, p, m, held)
+    if held.moving or s.blocked then return false end
+    if s.running then return true end
+    if not p.move.run or not s.engaged or s.now < (m.rest and m.rest.close or 0) then return false end
+    local t, far = s.target, p.move.close and HIT or p.move.far
+    if s.distance > math.max(20, p.move.range) + 5 or s.camp and far_from(s.camp, t) > p.move.camp_range + CHASE then return false end
+    return s.distance - s.body > far + 0.5
 end
 
 -- m is remembered between calls. Returns {run = angle} or {turn = angle}, or nil to stand still, then a message worth logging,

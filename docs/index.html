@@ -145,6 +145,11 @@ header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10p
 .fields { display: grid; gap: 10px; margin: 12px 0 4px; padding: 14px; background: var(--raised); border-radius: 8px; }
 .list li { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
 .list li > :nth-child(2) { margin-right: auto; }
+section.card { scroll-margin-top: 76px; transition: border-color .4s; } section.card.found { border-color: var(--accent); }
+#order li { padding: 8px 0; border-top: 1px solid var(--line); }
+#order .go { background: none; border: 0; padding: 4px 8px; min-height: 0; text-align: left; border-radius: 8px; flex: 1; font-weight: 400; min-width: 0; }
+#order .go:hover { background: var(--raised); } #order .name { display: block; font-weight: 550; } #order .name::after { content: "\00a0›"; color: var(--dim); } #order .go:hover .name { color: var(--accent); }
+#order .when { display: block; font-size: 13px; color: var(--dim); } #order .off .name { color: var(--dim); }
 #avoid li > :first-child { margin-right: auto; }
 #ability-order { max-width: 460px; margin-top: 8px; }
 #tp-by { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 32px; }
@@ -268,7 +273,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
 
     <div role="tabpanel" id="panel-abilities" aria-labelledby="tab-abilities" hidden>
       <section class="card">
-        <div class="head"><h2>Job abilities</h2><p class="note" style="margin-top:0">Every ability your jobs can have. Switch on the ones you want used for you. <span class="hint">Point at a name to see what it does.</span></p></div>
+        <div class="head"><h2>Job abilities</h2><label><input type="checkbox" class="switch" id="abilities-on"> Use job abilities</label><p class="note" style="margin-top:0">Every ability your jobs can have. Switch on the ones you want used for you. <span class="hint">Point at a name to see what it does.</span></p></div>
         <div class="columns abilities">
           <div><h3 id="main-title"></h3><ul id="main-abilities"></ul>
             <div id="main-missing" class="missing" hidden><h3>You don't have these yet</h3><ul id="main-missing-abilities"></ul></div></div>
@@ -312,7 +317,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
 
     <div role="tabpanel" id="panel-combat" aria-labelledby="tab-combat" hidden>
       <section class="card">
-        <div class="head"><h2>Starting a fight</h2></div>
+        <div class="head"><h2>Starting a fight</h2><label><input type="checkbox" class="switch" id="combat-on"> Enable combat</label><p class="note">Switching this off stops everything on this tab and keeps your choices.</p></div>
         <div class="row">
           <label class="field">Attack <select id="engage">
             <option value="off">Never, I attack by myself</option>
@@ -432,6 +437,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       </section>
       <section class="card" id="helpers-card">
         <div class="head"><h2>Abilities that help</h2><label><input type="checkbox" class="switch" id="helpers-on"> Enable these abilities</label></div>
+        <p class="note" id="helpers-off" hidden>Job abilities are switched off on the Priorities tab, so these wait too.</p>
         <ul id="helpers" class="abilities"></ul>
       </section>
     </div>
@@ -452,8 +458,9 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
 
     <div role="tabpanel" id="panel-priorities" aria-labelledby="tab-priorities" hidden>
       <section class="card">
-        <div class="head"><h2>What goes first</h2><p class="note">When several things could be done at once, the one nearest the top happens first. Medicine for Doom always comes before everything.</p></div>
+        <div class="head"><h2>What goes first</h2><p class="note">When several things could be done at once, the one nearest the top happens first. Press a name to open its settings. Medicine for Doom always comes before everything.</p></div>
         <ol id="order" class="list"></ol>
+        <p class="note" style="margin-top:12px">Anything above Combat can stop AutoPilot's running, like a cure on the way to an enemy. Anything below Combat waits until it gets there.</p>
       </section>
       <section class="card">
         <div class="head"><h2>Hold back</h2><p class="note">Stop doing some things until a problem is gone. Medicine is never held back.</p></div>
@@ -573,7 +580,7 @@ function enemies(raw) {
   }
   return out;
 }
-const GROUPS = {cures: 'Cures', removal: 'Removing status effects', medicine: 'Medicine and food', trusts: 'Calling trusts', abilities: 'Job abilities', weaponskills: 'Weaponskills', buffs: 'Casting buffs'};
+const GROUPS = {cures: 'Cures', removal: 'Removing status effects', medicine: 'Medicine and food', trusts: 'Calling trusts', abilities: 'Job abilities', weaponskills: 'Weaponskills', buffs: 'Casting buffs', combat: 'Combat'};
 const STOPS = {weaponskills: 'Weaponskills', abilities: 'Job abilities', healing: 'Healing', buffs: 'Casting buffs', fights: 'Starting fights', moving: 'Moving'};
 // Same rules as profile.priority in lib/profile.lua.
 function priority(raw) {
@@ -582,6 +589,7 @@ function priority(raw) {
     order: [...new Set([...(old ? ['cures', 'removal'] : []), ...asked, ...Object.keys(GROUPS)])].filter(g => isText(g) && Object.hasOwn(GROUPS, g)),
     hold: (Array.isArray(r.hold) ? r.hold : [{when: 'Doom', stop: ['weaponskills']}]).map(obj).filter(h => (h.when === 'HP' || STATUSES.includes(h.when)) && !seen.has(h.when) && seen.add(h.when))
       .map(h => ({when: h.when, ...(h.when === 'HP' ? {hpp: num(h.hpp, 1, 99, 30)} : {}), stop: Object.keys(STOPS).filter(x => Array.isArray(h.stop) && h.stop.includes(x))})),
+    abilities: r.abilities !== false, combat: r.combat !== false,
   };
 }
 const options = item => Object.hasOwn(OPTIONS, item) ? OPTIONS[item] : {};
@@ -819,6 +827,7 @@ function when(a) {
   return t.join(', ');
 }
 function drawAbilities() {
+  $('abilities-on').checked = profile.priority.abilities;
   const list = profile.abilities;
   const item = a => {
     const check = (key, text, on = true) => el('label', {}, el('input', {type: 'checkbox', checked: a[key] === on, onchange: e => { if (e.target.checked) a[key] = on; else delete a[key]; changed(); }}), text);
@@ -860,6 +869,7 @@ function drawAbilities() {
 
 function drawCombat() {
   const v = profile.move;
+  $('combat-on').checked = profile.priority.combat;
   $('engage').value = v.engage; $('run').checked = v.run; $('far').value = v.far; $('near').value = v.near; $('side').value = v.side; $('face').checked = v.face;
   $('close').checked = v.close; $('far-row').hidden = v.close;
   $('range').value = v.range; $('range-label').hidden = v.engage === 'off'; $('assist').value = v.assist; $('assist-label').hidden = v.engage !== 'assist';
@@ -891,12 +901,39 @@ function drawCombat() {
   $('side-note').hidden = v.side === 'any';
 }
 
+// What each one is set to, where its switch is kept, and where its settings are.
+const few = (names, none = 'Nothing picked yet') => !names.length ? none : names.slice(0, 4).join(', ') + (names.length > 4 ? ` and ${names.length - 4} more` : '');
+const PLACES = {
+  cures: {tab: 'tab-magic', at: 'cures-on', of: () => profile.magic.cures, about: () => !can(CURE_JOBS) ? "Your jobs can't cast Cure" : `Below ${profile.magic.cures.hpp}% HP${profile.magic.cures.group && can(CURAGA_JOBS) ? `, Curaga when ${profile.magic.cures.group_count} are hurt` : ''}`},
+  removal: {tab: 'tab-magic', at: 'removal-on', of: () => profile.magic.removal, about: () => few(profile.magic.removal.list.filter(x => x.on && can(REMOVALS.find(r => r.name === x.name).jobs)).map(x => x.name), "Nothing your jobs can remove")},
+  medicine: {tab: 'tab-medicine', at: 'medicine-on', of: () => profile.medicine, about: () => few(profile.medicine.rules.filter(r => r.on).map(r => r.item))},
+  trusts: {tab: 'tab-trusts', at: 'trusts-on', of: () => profile.trusts, about: () => few(profile.trusts.list)},
+  abilities: {tab: 'tab-abilities', at: 'abilities-on', of: () => profile.priority, key: 'abilities', about: () => few([...new Set([...profile.abilities.filter(a => a.on && [profile.job, profile.sub].includes(ABILITY_JOB[a.name])).map(a => a.name), ...(profile.magic.helpers.on ? profile.magic.helpers.list.filter(n => can(HELPERS[n].jobs)) : [])])])},
+  weaponskills: {tab: 'tab-ws', at: 'ws-on', of: () => profile.ws, about: () => `At ${profile.ws.tp} TP${profile.chain.off[weapon] || profile.chain.mode === 'off' ? '' : ', with skillchains'}`},
+  buffs: {tab: 'tab-magic', at: 'buffs-on', of: () => profile.magic.buffs, about: () => few(profile.magic.buffs.list.filter(x => x.on && can(BUFFS[x.name].jobs)).map(x => x.name))},
+  combat: {tab: 'tab-combat', at: 'combat-on', of: () => profile.priority, key: 'combat', about: () => { const v = profile.move, t = [
+    ...(v.engage === 'off' ? [] : ['attacks ' + {target: 'what you target', party: 'enemies fighting your party', assist: `what ${v.assist || 'another player'} is fighting`, list: 'enemies on your list', any: 'any enemy'}[v.engage]]),
+    ...(v.run ? ['runs to the enemy'] : []), ...(v.side === 'any' ? [] : [{behind: 'stands behind it', front: 'stands in front of it', left: 'stands on its left', right: 'stands on its right'}[v.side]]), ...(v.face ? ['keeps facing it'] : [])].join(', ');
+    return t ? t[0].toUpperCase() + t.slice(1) : 'Starting fights and moving. Nothing picked yet'; }},
+};
+function openPlace(p) {
+  showTab($(p.tab));
+  const box = $(p.at), card = box.closest('section');
+  card.scrollIntoView({block: 'start'});
+  box.focus({preventScroll: true});
+  card.classList.add('found');
+  setTimeout(() => card.classList.remove('found'), 1500);
+}
 function drawPriorities() {
   const {order, hold} = profile.priority;
   $('order').replaceChildren(...order.map((g, i) => {
     const bar = tools(order, i, GROUPS[g]);
     bar.lastChild.remove(); // these can be moved, not removed
-    return el('li', {}, el('span', {className: 'num', textContent: i + 1}), el('span', {textContent: GROUPS[g]}), bar);
+    const p = PLACES[g], key = p.key || 'on', on = p.of()[key];
+    const onOff = el('input', {type: 'checkbox', className: 'switch', checked: on, onchange: e => { p.of()[key] = e.target.checked; changed(); }});
+    onOff.setAttribute('aria-label', `Use ${GROUPS[g]}`);
+    const go = el('button', {className: 'go' + (on ? '' : ' off'), onclick: () => openPlace(p)}, el('span', {className: 'name', textContent: GROUPS[g]}), el('span', {className: 'when', textContent: p.about()}));
+    return el('li', {}, el('span', {className: 'num', textContent: i + 1}), onOff, go, bar);
   }));
   $('holds').replaceChildren(...hold.map((h, i) => {
     const hp = h.when === 'HP', name = hp ? 'HP is low' : h.when;
@@ -1064,6 +1101,7 @@ function drawMagic() {
 
   const help = Object.keys(HELPERS).filter(n => can(HELPERS[n].jobs));
   $('helpers-card').hidden = !help.length; $('helpers-on').checked = m.helpers.on;
+  $('helpers-off').hidden = !m.helpers.on || profile.priority.abilities;
   $('helpers').replaceChildren(...help.map(n => {
     const on = m.helpers.list.includes(n), box = el('input', {type: 'checkbox', className: 'switch', checked: on, onchange: e => { m.helpers.list = Object.keys(HELPERS).filter(x => x === n ? e.target.checked : m.helpers.list.includes(x)); changed(); }});
     box.setAttribute('aria-label', `Use ${n}`);
@@ -1139,6 +1177,7 @@ const setCure = (key, value) => { profile.magic = magic({...profile.magic, cures
 for (const [id, key] of [['cure-hpp', 'hpp'], ['cure-danger', 'danger'], ['cure-count', 'group_count'], ['cure-group-hpp', 'group_hpp']]) $(id).onchange = e => setCure(key, e.target.value ? e.target.valueAsNumber : undefined);
 $('cure-group').onchange = e => setCure('group', e.target.checked);
 bindNumber('buffs-mpp', 0, 99, v => profile.magic.buffs.mpp = v);
+for (const k of ['abilities', 'combat']) $(k + '-on').onchange = e => { profile.priority[k] = e.target.checked; changed(); };
 $('trusts-on').onchange = e => { profile.trusts.on = e.target.checked; changed(); };
 $('trust-add').onchange = e => { profile.trusts.list.push(e.target.value); changed(); };
 $('trust-save').onclick = () => { profile.trusts.list = game.party.slice(0, MAX_TRUSTS); changed(); };
