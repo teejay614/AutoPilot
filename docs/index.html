@@ -397,11 +397,12 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
         </ul>
       </section>
       <section class="card">
-        <div class="head"><h2>Who to look after</h2><p class="note">For cures and removing status effects.</p></div>
+        <div class="head"><h2>Who to look after</h2><p class="note">For cures and removing status effects. Your own party goes before the alliance, unless someone is in danger. Curaga and Erase can't reach the alliance.</p></div>
         <div class="who">
           <label><input type="checkbox" class="switch" id="who-me"> Me</label>
           <label><input type="checkbox" class="switch" id="who-players"> Players in my party</label>
           <label><input type="checkbox" class="switch" id="who-trusts"> Trusts</label>
+          <label><input type="checkbox" class="switch" id="who-alliance"> Alliance</label>
         </div>
       </section>
       <section class="card">
@@ -583,7 +584,7 @@ function magic(raw) {
   const hpp = num(c.hpp, 1, 99, 75), firstRemoval = once(), firstBuff = once();
   return {
     cures: {on: c.on === true, hpp, danger: Math.min(hpp, num(c.danger, 1, 99, 40)), group: c.group !== false, group_hpp: num(c.group_hpp, 1, 99, 80), group_count: num(c.group_count, 2, 6, 3)},
-    who: {me: w.me !== false, players: w.players !== false, trusts: w.trusts !== false},
+    who: {me: w.me !== false, players: w.players !== false, trusts: w.trusts !== false, alliance: w.alliance !== false},
     removal: {on: r.on === true, list: [...list(r.list), ...REMOVALS.map(x => ({name: x.name}))].filter(x => REMOVALS.some(y => y.name === x.name) && firstRemoval(x.name)).map(x => ({name: x.name, on: x.on !== false}))},
     buffs: {on: b.on === true, mpp: num(b.mpp, 0, 99, 30), list: list(b.list).filter(x => isText(x.name) && Object.hasOwn(BUFFS, x.name) && firstBuff(x.name)).map(x => {
       const o = {name: x.name, on: x.on === true}, first = once();
@@ -953,7 +954,7 @@ function drawMagic() {
   const m = profile.magic, c = m.cures, b = m.buffs.list;
   $('cures-on').checked = c.on; $('cure-hpp').value = c.hpp; $('cure-danger').value = c.danger; $('cure-group').checked = c.group; $('cure-count').value = c.group_count; $('cure-group-hpp').value = c.group_hpp;
   $('curaga-more').hidden = !c.group; $('cure-group').closest('li').hidden = !can(CURAGA_JOBS);
-  for (const k of ['me', 'players', 'trusts']) $('who-' + k).checked = m.who[k];
+  for (const k of ['me', 'players', 'trusts', 'alliance']) $('who-' + k).checked = m.who[k];
   const cures = can(CURE_JOBS);
   $('magic-none').hidden = cures; $('magic-none').textContent = `${profile.job}${profile.sub === 'NONE' ? '' : '/' + profile.sub} has no cures. White Mage, Red Mage, Paladin and Scholar do, as main or support job.`;
   $('removal-on').checked = m.removal.on;
@@ -1079,7 +1080,7 @@ $('enemy-form').onsubmit = e => { e.preventDefault(); const box = $('enemy-add')
 for (const id of ['far', 'near', 'range', 'camp_range']) $(id).onchange = e => setMove(id, e.target.value ? e.target.valueAsNumber : undefined);
 $('hold-add').onchange = e => { const when = e.target.value; profile.priority.hold.push({when, ...(when === 'HP' ? {hpp: 30} : {}), stop: ['weaponskills']}); changed(); };
 for (const k of ['cures', 'removal', 'buffs', 'helpers']) $(k + '-on').onchange = e => { profile.magic[k].on = e.target.checked; changed(); };
-for (const k of ['me', 'players', 'trusts']) $('who-' + k).onchange = e => { profile.magic.who[k] = e.target.checked; changed(); };
+for (const k of ['me', 'players', 'trusts', 'alliance']) $('who-' + k).onchange = e => { profile.magic.who[k] = e.target.checked; changed(); };
 const setCure = (key, value) => { profile.magic = magic({...profile.magic, cures: {...profile.magic.cures, [key]: value}}); changed(); };
 for (const [id, key] of [['cure-hpp', 'hpp'], ['cure-danger', 'danger'], ['cure-count', 'group_count'], ['cure-group-hpp', 'group_hpp']]) $(id).onchange = e => setCure(key, e.target.value ? e.target.valueAsNumber : undefined);
 $('cure-group').onchange = e => setCure('group', e.target.checked);

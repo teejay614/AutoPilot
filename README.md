@@ -57,7 +57,8 @@ on the Magic tab, and all of them start off.
 
 - **Cures**: anyone below 75% HP gets the smallest cure that does the job. Below 40% they are in danger: they go first and get the
   strongest cure they need. Curaga is used when 3 or more are below 80% and close enough together. You can change all of these numbers.
-- **Who to look after**: you, players in your party, and trusts. This is for cures and removing status effects.
+- **Who to look after**: you, players in your party, trusts, and the rest of your alliance. This is for cures and removing status effects.
+  Your own party goes first unless someone in the alliance is in danger. Curaga, Erase and buffs only work on your own party.
 - **Remove status effects**: Cursna, Stona, Paralyna, Erase and so on, in the order of the list. Sleep is woken with a cure.
   If a spell doesn't help, it waits longer before each new try. Doom is always tried again.
 - **Buffs**: pick the ones you want and they are cast again when they wear off, in the strongest version you have. Press Edit to choose
@@ -70,7 +71,7 @@ It waits while you are silenced, asleep, out of MP, resting or riding a mount, a
 still recharging. If the game refuses a spell, it tries less and less often. While you are Invisible and not fighting, it only casts for
 Doom or someone in danger.
 
-It doesn't raise anyone. Only your own party is looked after, not the rest of an alliance.
+It doesn't raise anyone.
 
 White Mage comes with a profile already filled in (`profiles/WHM.lua`), with every main switch off until you turn it on.
 
@@ -185,7 +186,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap cure danger 40` | Below this they go before anything else |
 | `//ap cure group on` or `off` | Use Curaga |
 | `//ap cure group 3`, `cure group hp 80` | How many must be hurt, and below which HP% |
-| `//ap cure who trusts off` | Who to look after: `me`, `players` or `trusts`, `on` or `off` |
+| `//ap cure who trusts off` | Who to look after: `me`, `players`, `trusts` or `alliance`, `on` or `off` |
 | `//ap status on` or `off` | Remove status effects for you |
 | `//ap status paralysis off` | Leave this one alone, or `on` to go back to removing it |
 | `//ap status first silence` | Remove this one before the others |

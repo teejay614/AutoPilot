@@ -87,7 +87,7 @@ function profile.magic(raw, dropped)
     local out = {
         cures = {on = c.on == true, hpp = hpp, danger = math.min(hpp, number(c.danger, 1, 99, 40)),
             group = c.group ~= false, group_hpp = number(c.group_hpp, 1, 99, 80), group_count = number(c.group_count, 2, 6, 3)},
-        who = {me = w.me ~= false, players = w.players ~= false, trusts = w.trusts ~= false},
+        who = {me = w.me ~= false, players = w.players ~= false, trusts = w.trusts ~= false, alliance = w.alliance ~= false},
         removal = {on = r.on == true, list = json.list({})},
         buffs = {on = b.on == true, mpp = number(b.mpp, 0, 99, 30), list = json.list({})},
         helpers = {on = h.on == true, list = json.list({})},

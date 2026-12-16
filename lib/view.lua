@@ -79,7 +79,7 @@ function view.message(d)
     L[#L + 1] = row('magicnote', d.magic_note)
     L[#L + 1] = row('castable', unpack(d.castable)) -- buffs these jobs can cast right now
     for _, m in ipairs(d.members) do -- who you can pick for a buff, without you
-        if not m.me then L[#L + 1] = row('member', m.name, m.trust and 'trust' or 'player') end
+        if not m.me and not m.ally then L[#L + 1] = row('member', m.name, m.trust and 'trust' or 'player') end
     end
     for _, t in ipairs(d.trusts) do L[#L + 1] = row('trust', t.name, t.state) end
     for _, m in ipairs(d.medicine) do L[#L + 1] = row('item', m.name, m.count, m.state) end

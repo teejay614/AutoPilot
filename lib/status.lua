@@ -1,4 +1,4 @@
--- Remembers which status effects your party has. The game lists them for players, but says nothing about trusts,
+-- Remembers which status effects your party has. The game lists them for players, but says nothing about trusts or the alliance,
 -- so for those we note every "gains the effect of" and "wears off" that goes by.
 local status = {}
 

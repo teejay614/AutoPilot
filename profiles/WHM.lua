@@ -23,7 +23,7 @@ return {
     magic = {
         -- Cure people below hpp. Below danger they come before Curaga and get Divine Seal.
         cures = {on = false, hpp = 75, danger = 40, group = true, group_hpp = 80, group_count = 3},
-        who = {me = true, players = true, trusts = true},
+        who = {me = true, players = true, trusts = true, alliance = true},
         removal = {on = false}, -- in the usual order, Doom first. See tools/spells.py
         buffs = {on = false, mpp = 30, list = { -- the first one missing is cast first
             {name = 'Reraise', on = true},

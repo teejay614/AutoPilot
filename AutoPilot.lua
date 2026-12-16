@@ -429,15 +429,21 @@ end
 -- You and your party, for healing: who is here, how hurt they are and what is on them.
 local function read_members(player, me, buffs, now)
     local party, zone, out = windower.ffxi.get_party() or {}, windower.ffxi.get_info().zone, {}
-    for i = 0, 5 do
-        local m = party['p' .. i]
+    local places = {'p0', 'p1', 'p2', 'p3', 'p4', 'p5'}
+    if profile.magic.who.alliance then
+        for i = 10, 25 do if i < 16 or i > 19 then places[#places + 1] = 'a' .. i end end
+    end
+    for _, place in ipairs(places) do
+        local m, i = party[place], place == 'p0' and 0 or 1
         local mob = i == 0 and me or m and m.mob
         if m and mob and m.name and m.name ~= '' and (not m.zone or m.zone == zone) and (i == 0 or mob.valid_target ~= false) and not mob.charmed then
             local hp, hpp = m.hp or 0, m.hpp or 0
             if i == 0 then hp, hpp = player.vitals.hp or hp, player.vitals.hpp end
+            if hp == 0 then hp = hpp * 20 end -- the game didn't say, so take 2000 as their full HP
             local most = i == 0 and player.vitals.max_hp or hpp > 0 and hp * 100 / hpp or 0
             if hpp == 0 then status.forget(mob.id) end
-            out[#out + 1] = {target = i == 0 and '<me>' or '<p' .. i .. '>', id = mob.id, name = m.name, me = i == 0, trust = i > 0 and mob.is_npc == true,
+            out[#out + 1] = {target = i == 0 and '<me>' or '<' .. place .. '>', id = mob.id, name = m.name, me = i == 0, trust = i > 0 and mob.is_npc == true,
+                ally = place:sub(1, 1) == 'a', -- in your alliance, but not in your own party
                 hpp = hpp, missing = math.max(0, most - hp), status = i == 0 and buffs or status.of(mob.id, now),
                 x = mob.x, y = mob.y, far = i == 0 and 0 or math.sqrt(mob.distance or 1e6)}
         end
@@ -1112,8 +1118,8 @@ local HELP = {
         'buff list', 'buff mp <0-99>  stop below this MP%, to save it for cures', 'buff who <name> <me|everyone|a name>  who gets it (again to undo)'}},
     {'camp', 'stay near one spot when it picks enemies', {'camp [on|off]', 'camp <5-50>  how many yalms from it to fight', 'camp back [on|off]  walk back after each fight', 'camp here  set it where you stand'}},
     {'chain', 'your own skillchain for this weapon', {'chain <ws> > <ws> > ...  set it', 'chain clear  remove it'}},
-    {'cure', 'heal yourself, your party and trusts', {'cure [on|off]', 'cure hp <1-99>  cure people below this HP%', 'cure danger <1-99>  below this they go before anything else',
-        'cure group [on|off]  Curaga', 'cure group <2-6>  how many must be hurt', 'cure group hp <1-99>  below this HP% they count', 'cure who <me|players|trusts> [on|off]'}},
+    {'cure', 'heal yourself, your party, trusts and alliance', {'cure [on|off]', 'cure hp <1-99>  cure people below this HP%', 'cure danger <1-99>  below this they go before anything else',
+        'cure group [on|off]  Curaga', 'cure group <2-6>  how many must be hurt', 'cure group hp <1-99>  below this HP% they count', 'cure who <me|players|trusts|alliance> [on|off]'}},
     {'enemy', 'your list of enemies to attack or leave alone', {'enemy add [name or ID]  attack it (no name = all like your target)', 'enemy clear  empty the list',
         'enemy id  attack only the exact one you target', 'enemy list', 'enemy never [name or ID]  leave it alone', 'enemy remove <name or ID>'}},
     {'export', 'save your profile to exports/JOB_SUB.json'},
@@ -1380,15 +1386,15 @@ function handle(args)
             local a3 = args[3] and args[3]:lower()
             if a3 == 'hp' and n then c.group_hpp = n elseif n then c.group, c.group_count = true, n else c.group = on_off(a3, c.group) end
         elseif a2 == 'who' and args[3] then
-            local key = pick({'me', 'players', 'trusts'}, args[3], function(x) return x end)
-            if not key then return say('Use me, players or trusts') end
+            local key = pick({'me', 'players', 'trusts', 'alliance'}, args[3], function(x) return x end)
+            if not key then return say('Use me, players, trusts or alliance') end
             who[key] = on_off(args[4] and args[4]:lower(), who[key])
         elseif a2 and a2 ~= 'on' and a2 ~= 'off' then return say('Type //ap help cure')
         else c.on = on_off(a2, c.on) end
         profile.magic = profiles.magic(profile.magic)
         c, who = profile.magic.cures, profile.magic.who
         local names = {}
-        for _, k in ipairs({'me', 'players', 'trusts'}) do if who[k] then names[#names + 1] = k end end
+        for _, k in ipairs({'me', 'players', 'trusts', 'alliance'}) do if who[k] then names[#names + 1] = k end end
         say(('Cures %s: below %d%% HP, in danger below %d%%. Curaga %s. For: %s'):format(c.on and 'ON' or 'OFF', c.hpp, c.danger,
             c.group and ('when %d are below %d%%'):format(c.group_count, c.group_hpp) or 'OFF', #names > 0 and table.concat(names, ', ') or 'nobody'))
         if c.on and not on then say('Auto is off. Cures start once you turn it on') end

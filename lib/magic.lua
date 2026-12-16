@@ -1,5 +1,5 @@
 -- Healing and buffs: who needs what, and which spell to cast. It only decides. AutoPilot.lua reads the game and casts.
--- s.members = you and your party: {target = '<p1>', id, name, me, trust, hpp, missing, status = {[buff id] = true}, x, y, far}
+-- s.members = you, your party and your alliance (ally = true): {target = '<p1>', id, name, me, trust, hpp, missing, status = {[buff id] = true}, x, y, far}
 -- s.spells[name] = {cost, recast, time} for every spell you can cast with these jobs. s.mp, s.no_magic, s.fighting, s.powers.
 local spells = require('lib/spells')
 local magic = {}
@@ -53,10 +53,19 @@ end
 local function patients(s, who)
     local out = {}
     for _, m in ipairs(s.members) do
-        local wanted = m.me and who.me or m.trust and who.trusts or not m.me and not m.trust and who.players
+        local wanted = m.ally and who.alliance or not m.ally and (m.me and who.me or m.trust and who.trusts or not m.me and not m.trust and who.players)
         if wanted and m.hpp > 0 and m.far <= magic.REACH then out[#out + 1] = m end
     end
     return out
+end
+
+-- Who needs a cure most: people in danger, then your own party before the alliance, then the lowest HP.
+local function first(a, b, danger)
+    if not b then return true end
+    local x, y = a.hpp < danger, b.hpp < danger
+    if x ~= y then return x end
+    if (a.ally or false) ~= (b.ally or false) then return not a.ally end
+    return a.hpp < b.hpp
 end
 
 local function cast(name, m, key, more)
@@ -73,16 +82,18 @@ function magic.cure(s, p)
     if not c.on then return end
     local all, worst, in_danger = patients(s, p.magic.who), nil, false
     for _, m in ipairs(all) do
-        if m.hpp < c.hpp and ready(s, 'cure:' .. m.id) and (not worst or m.hpp < worst.hpp) then worst = m end
+        if m.hpp < c.hpp and ready(s, 'cure:' .. m.id) and first(m, worst, c.danger) then worst = m end
         if m.hpp < c.danger then in_danger = true end
     end
 
-    -- Several hurt and close together: the spot that reaches the most of them.
+    -- Several hurt and close together: the spot that reaches the most of them. Curaga only works on your own party.
     local middle, reached, total = nil, {}, 0
     if c.group then
-        for _, spot in ipairs(all) do
+        local own = {}
+        for _, m in ipairs(all) do if not m.ally then own[#own + 1] = m end end
+        for _, spot in ipairs(own) do
             local near, missing = {}, 0
-            for _, m in ipairs(all) do
+            for _, m in ipairs(own) do
                 if m.hpp < c.group_hpp and apart(spot, m) <= magic.AREA then
                     near[#near + 1], near[m.id], missing = m, true, missing + m.missing
                 end
@@ -130,10 +141,10 @@ function magic.remove(s, p)
         local asleep = row.name == 'Sleep'
         local ill = {}
         for _, m in ipairs(row.on and all or {}) do
-            if has(m, rule.status) and not (asleep and m.me) and ready(s, 'remove:' .. m.id .. ':' .. row.name) then ill[#ill + 1] = m end
+            if has(m, rule.status) and not (asleep and m.me) and not (m.ally and rule.spell == 'Erase') and ready(s, 'remove:' .. m.id .. ':' .. row.name) then ill[#ill + 1] = m end
         end
         local m, spell = ill[1], rule.spell
-        if m and asleep and #ill > 1 and apart(m, ill[2]) <= magic.AREA and usable(s, 'Curaga') then spell = 'Curaga' end
+        if m and asleep and #ill > 1 and not m.ally and not ill[2].ally and apart(m, ill[2]) <= magic.AREA and usable(s, 'Curaga') then spell = 'Curaga' end
         if m then
             local why = stopped(s, row.name == 'Doom')
             if why then waiting = waiting or "Can't remove " .. row.name .. ', ' .. why
@@ -168,7 +179,7 @@ function magic.buff(s, p)
             local need, close = {}, {}
             for _, m in ipairs(s.members) do
                 local kind = def.group and def.group .. m.id
-                if m.hpp > 0 and wants(x, def, m) and not (kind and taken[kind]) then
+                if m.hpp > 0 and not m.ally and wants(x, def, m) and not (kind and taken[kind]) then
                     if kind then taken[kind] = true end
                     local useless = x.name == 'Refresh' and (m.status[SUB_ON] or m.status[SUB_FULL])
                     if m.far <= magic.REACH and not useless and not has(m, def.status) and ready(s, 'buff:' .. m.id .. key) then
