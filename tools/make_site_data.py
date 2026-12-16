@@ -1,8 +1,9 @@
-"""Builds docs/data.js (weaponskills, abilities, trusts, items) and lib/items.lua from Windower's own resource files.
+"""Builds docs/data.js (weaponskills, abilities, trusts, items, spells), lib/items.lua and lib/spells.lua from Windower's own resource files.
 Run again after a game update adds new ones:  python tools/make_site_data.py"""
 import json, pathlib, re
 from ability_jobs import JOB_OF
 from items import MEDICINES, OPTIONS, STATUS
+from spells import BUFFS, CURAGAS, CURES, HELPERS, REMOVALS
 from trust_jobs import TRUST_JOBS
 root = pathlib.Path(__file__).resolve().parent.parent
 res = root.parent.parent / 'res'
@@ -34,6 +35,22 @@ merits = [r['en'] for r in rows('merit_points') if r['en'] in job_of]
 trusts = {r['en']: r['party_name'] for r in rows('spells') if r.get('type') == 'Trust'}
 print('Trusts without a job:', [n for n in trusts if n not in TRUST_JOBS] or 'none', ' Unknown names:', [n for n in TRUST_JOBS if n not in trusts] or 'none')
 spells = {r['en'] for r in rows('spells')}
+jobs = {r['id']: r['ens'] for r in rows('jobs')}
+levels = {} # which jobs learn each spell
+for line in (res / 'spells.lua').read_text(encoding='utf8').splitlines():
+    m = re.search(r'en="([^"]+)".*?levels=\{([^}]*)\}', line)
+    if m: levels[m[1]] = [jobs[int(i)] for i in re.findall(r'\[(\d+)\]', m[2])]
+status = {}
+for r in rows('spells'): status.setdefault(r['en'], r.get('status'))
+def jobs_for(names): return [j for j in jobs.values() if any(j in levels[n] for n in names)]
+for name, b in BUFFS.items():
+    b['status'] = sorted({status[n] for n in b['spells'] if status[n]})
+    b['jobs'] = jobs_for(b['spells'])
+BUFFS['Boost-CHR']['status'] = [86, 125] # the game's spell list and buff list disagree
+BUFFS['Flurry']['status'] = [265, 581]
+for name, b in BUFFS.items(): assert b['status'] and b['jobs'], name
+for r in REMOVALS: r['jobs'] = jobs_for([r['spell']])
+cure_jobs = jobs_for(CURES)
 about = {r['id']: r['en'] for r in rows('item_descriptions')}
 usable = {r['en']: r for r in rows('items') if r.get('category') == 'Usable' and r['targets'] & 1}
 missing = [n for n in MEDICINES if n not in usable]
@@ -46,7 +63,10 @@ foods = sorted(foods | {n for n in usable if n.removesuffix(' +1') in foods or n
 def js(name, value):
     return f'const {name} = ' + json.dumps(value, ensure_ascii=False) + ';\n'
 out = js('WEAPONSKILLS', ws) + js('ABILITIES', ja) + js('ABILITY_JOB', job_of) + js('MERITS', merits) \
-    + js('TRUSTS', trusts) + js('TRUST_JOBS', TRUST_JOBS) + js('MEDICINES', MEDICINES) + js('OPTIONS', OPTIONS) + js('STATUSES', list(STATUS)) + js('FOODS', foods)
+    + js('TRUSTS', trusts) + js('TRUST_JOBS', TRUST_JOBS) + js('MEDICINES', MEDICINES) + js('OPTIONS', OPTIONS) + js('STATUSES', list(STATUS)) + js('FOODS', foods) \
+    + js('BUFFS', {n: {k: b[k] for k in ('to', 'group', 'jobs', 'about') if k in b} for n, b in sorted(BUFFS.items())}) \
+    + js('REMOVALS', [{k: r[k] for k in ('name', 'spell', 'jobs', 'about') if k in r} for r in REMOVALS]) \
+    + js('HELPERS', {n: {'jobs': h['jobs'], 'about': h['about']} for n, h in HELPERS.items()}) + js('CURE_JOBS', cure_jobs) + js('CURAGA_JOBS', jobs_for(CURAGAS))
 (root / 'docs' / 'data.js').write_text(out, encoding='utf8', newline='\n')
 
 def lua(v):
@@ -59,4 +79,10 @@ def lua(v):
     + lua(STATUS) + ',\n    medicines = {\n' + ''.join(f'        [{lua(k)}] = {lua(v)},\n' for k, v in MEDICINES.items())
     + '    },\n    options = {\n' + ''.join(f'        [{lua(k)}] = {lua(v)},\n' for k, v in OPTIONS.items())
     + '    },\n    foods = ' + lua(foods) + ',\n}\n', encoding='utf8', newline='\n')
+def table(d): return '{\n' + ''.join(f'        [{lua(k)}] = {lua(v)},\n' for k, v in d.items()) + '    }'
+(root / 'lib' / 'spells.lua').write_text('-- Made by tools/make_site_data.py from tools/spells.py and the game\'s spell list.\nreturn {\n    buffs = '
+    + table({n: {k: b[k] for k in ('spells', 'area', 'to', 'group', 'status') if k in b} for n, b in sorted(BUFFS.items())})
+    + ',\n    removals = {\n' + ''.join(f"        {lua({k: r[k] for k in ('name', 'spell', 'status')})},\n" for r in REMOVALS)
+    + '    },\n    cures = ' + lua(CURES) + ',\n    curagas = ' + lua(CURAGAS)
+    + ',\n    helpers = ' + lua({n: h['buff'] for n, h in HELPERS.items()}) + ',\n}\n', encoding='utf8', newline='\n')
 print({k: len(v) for k, v in ws.items()}, len(ja), 'abilities', len(trusts), 'trusts', len(foods), 'foods', len(out), 'bytes')

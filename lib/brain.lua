@@ -1,10 +1,13 @@
 -- Decides the next action. Plain Lua: takes a snapshot of the game, returns what to do and why.
 local chain = require('lib/chain')
 local support = require('lib/support')
+local magic = require('lib/magic')
 local brain = {}
 
 local JA_TIME = 1.2        -- seconds one job ability costs
 local CLOSE_MARGIN = 1.6   -- a weaponskill takes over a second to land, so don't start one this close to the end
+
+local WHILE_BLOCKED = {medicine = true, cures = true, removal = true, buffs = true}
 
 local function find(list, name)
     for _, ws in ipairs(list) do if ws.name == name then return ws end end
@@ -146,7 +149,7 @@ function brain.decide(s, p)
     local function out(action, note) return action, note, ctx end
 
     if not s.on then return out(nil, 'Auto is off') end
-    if s.blocked and s.no_items then return out(nil, 'Waiting: ' .. s.blocked) end
+    if s.blocked and s.no_items and s.no_magic then return out(nil, 'Waiting: ' .. s.blocked) end
     if s.busy then return out(nil, s.busy) end
 
     local live = ctx.live
@@ -164,6 +167,24 @@ function brain.decide(s, p)
         ctx.hold = true
         if not s.moving then return cure, ('Using %s (%s)'):format(cure.name, cure.why) end
     end
+    -- Casting needs you to stand still too. Our own running stops for it, but never yours.
+    local function cast(action, why_not)
+        waiting = waiting or why_not
+        if not action then return end
+        ctx.hold = true
+        if s.moving then waiting = ('Stand still to cast %s on %s'):format(action.name, action.who) return end
+        if not s.blocked and not ctx.held.abilities then
+            local first, text = magic.before(s, p, action)
+            if first then return first, text end
+        end
+        return action, ('Casting %s on %s%s'):format(action.name, action.who, action.buff and '' or ' (' .. action.why .. ')')
+    end
+    function groups.cures() if not ctx.held.healing then return cast(magic.cure(s, p)) end end
+    function groups.removal() if not ctx.held.healing then return cast(magic.remove(s, p)) end end
+    function groups.buffs()
+        if ctx.held.buffs or linking then return end -- a long cast would make us miss the link
+        return cast(magic.buff(s, p))
+    end
     function groups.trusts()
         local trust, why_not = support.trust(s, p)
         waiting = waiting or why_not
@@ -175,6 +196,8 @@ function brain.decide(s, p)
     function groups.abilities()
         -- Not when it would make us miss a link we can afford.
         if ctx.held.abilities or (linking and opens_in <= JA_TIME) then return end
+        local helper, text = magic.upkeep(s, p)
+        if helper then return helper, text end
         local a = pick_ability(s, p, ctx, 'any')
         if a then return {kind = 'ja', name = a.name, enemy = a.enemy}, 'Using ' .. a.name end
     end
@@ -185,16 +208,18 @@ function brain.decide(s, p)
         return action, text
     end
 
-    -- Doom is always first. When abilities are blocked, medicine is all that still works.
-    if cure and (cure.why == 'Doom' or s.blocked) then
+    -- Doom is always first. When abilities are blocked, medicine and magic still work.
+    if cure and cure.why == 'Doom' then
         local action, text = groups.medicine()
         if action then return out(action, text) end
     end
-    if s.blocked then return out(nil, 'Waiting: ' .. s.blocked) end
     for _, name in ipairs(p.priority.order) do
-        local action, text = groups[name]()
-        if action then return out(action, text) end
+        if not s.blocked or WHILE_BLOCKED[name] then
+            local action, text = groups[name]()
+            if action then return out(action, text) end
+        end
     end
+    if s.blocked then return out(nil, waiting or 'Waiting: ' .. s.blocked) end
     if not calling and not ctx.held.fights then
         local fight, why_not = support.engage(s, p)
         if fight then return out(fight, 'Attacking ' .. fight.name) end

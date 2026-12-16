@@ -12,6 +12,9 @@ local chain = require('lib/chain')
 local brain = require('lib/brain')
 local support = require('lib/support')
 local items = require('lib/items')
+local magic = require('lib/magic')
+local spells = require('lib/spells')
+local status = require('lib/status')
 local view = require('lib/view')
 local profiles = require('lib/profile')
 local json = require('lib/json')
@@ -52,6 +55,9 @@ local drift = {}                   -- how far the enemy was a moment ago, to see
 local ws_try, ws_gap               -- the last weaponskill, until we know it went off, and how close this enemy needs you
 local trust_fails = 0              -- trusts refused in a row
 local hold_until = 0               -- stand still for an item or a trust
+local casting                      -- the spell being cast: {name, key, at, started = the game accepted it}
+local refused_casts = 0            -- spells refused in a row
+local powers = {}                  -- HP your own cures restore, learned as you cast them
 local moving = {}                  -- what lib/support.lua remembers about where it is going
 
 local udp = socket.udp()
@@ -75,7 +81,9 @@ end
 local BLOCKED = {[0] = 'knocked out', [2] = 'asleep', [7] = 'petrified', [10] = 'stunned', [14] = 'charmed',
     [16] = 'amnesia', [17] = 'charmed', [19] = 'asleep', [28] = 'terrorized', [261] = 'impaired'}
 local ITEMS_STILL_WORK = {[16] = true, [261] = true} -- these only stop abilities
+local MAGIC_STILL_WORKS = {[16] = true, [261] = true}
 local MUDDLE = 473 -- stops items
+local SILENCED = {[6] = true, [29] = true}
 
 local TOWNS = set({"Ru'Lude Gardens", "Upper Jeuno", "Lower Jeuno", "Port Jeuno", "Port Windurst", "Windurst Waters",
     "Windurst Woods", "Windurst Walls", "Heavens Tower", "Port San d'Oria", "Northern San d'Oria", "Southern San d'Oria",
@@ -119,6 +127,21 @@ for _, sp in pairs(res.spells) do
         trust_by_name[sp.en], known.trusts[sp.en] = sp, true
     end
 end
+local spell_by_name = {}
+for _, sp in pairs(res.spells) do
+    if type(sp) == 'table' and (sp.type == 'WhiteMagic' or sp.type == 'BlackMagic') and not spell_by_name[sp.en] then spell_by_name[sp.en] = sp end
+end
+local CASTS = {} -- every spell lib/magic.lua may ask for
+do
+    local function add(name) if spell_by_name[name] then CASTS[name] = spell_by_name[name] end end
+    for name in pairs(spells.cures) do add(name) end
+    for name in pairs(spells.curagas) do add(name) end
+    for _, r in ipairs(spells.removals) do add(r.spell) end
+    for _, b in pairs(spells.buffs) do
+        for _, name in ipairs(b.spells) do add(name) end
+        for _, name in ipairs(b.area or {}) do add(name) end
+    end
+end
 for name in pairs(items.medicines) do known.items[name] = true end
 for _, name in ipairs(items.foods) do known.items[name] = true end
 -- Party names are compared without spaces or capitals.
@@ -157,7 +180,7 @@ local function save()
     f:write('},\n')
     f:write(('    ws_on = %s, ws_tp = %d, mode = %q, start_tp = %d, low_hp = %s,\n'):format(
         tostring(profile.ws.on), profile.ws.tp, profile.chain.mode, profile.chain.start_tp, tostring(profile.low_hp.on)))
-    f:write(('    extras = %q,\n'):format(json.encode({trusts = profile.trusts, medicine = profile.medicine, move = profile.move, priority = profile.priority})))
+    f:write(('    extras = %q,\n'):format(json.encode({trusts = profile.trusts, medicine = profile.medicine, move = profile.move, magic = profile.magic, priority = profile.priority})))
     f:write(('    zone_off = %s,\n'):format(tostring(profile.zone_off ~= false)))
     if saved.first then f:write(('    first = %q,\n'):format(saved.first)) end
     f:write('}\n')
@@ -198,6 +221,15 @@ local function load_profile(quiet)
         end
     end
     if not profile then return end
+    if not profile.magic then -- saved before there was magic: start from the built-in choices, which are switched off
+        for _, name in ipairs({p.main_job .. '_' .. (p.sub_job or 'NONE'), p.main_job}) do
+            local path = windower.addon_path .. 'profiles/' .. name .. '.lua'
+            local chunk = not profile.magic and windower.file_exists(path) and loadfile(path)
+            local ok, built_in = false, nil
+            if chunk then ok, built_in = pcall(chunk) end
+            if ok and type(built_in) == 'table' then profile.magic = built_in.magic end
+        end
+    end
     profile.chain.mode = tostring(profile.chain.mode)
     profile.chain.custom = profile.chain.custom or {}
     profile.ws.tp_by = profile.ws.tp_by or {}
@@ -213,6 +245,7 @@ local function load_profile(quiet)
         if s.chase ~= nil then profile.move.run = s.chase end -- from before version 0.3
         local extras = s.extras and json.decode(s.extras)
         if type(extras) == 'table' then
+            extras.magic = extras.magic or profile.magic
             for k, v in pairs(profiles.extras(extras, known)) do profile[k] = v end
         end
         if s.zone_off ~= nil then profile.zone_off = s.zone_off end
@@ -356,6 +389,62 @@ local function count_items(now)
     return bag
 end
 
+-- Can these jobs cast it, at this level? SCH needs Addendum: White or Tabula Rasa for some of them.
+local function can_cast(sp, player, known_spells, buffs)
+    if not known_spells[sp.id] then return false end
+    local main, sub = sp.levels[player.main_job_id], sp.levels[player.sub_job_id]
+    if main and main >= 100 then -- bought with job points
+        local jp = player.job_points and player.job_points[res.jobs[player.main_job_id].ens:lower()]
+        main = jp and (jp.jp_spent or 0) >= main and 0 or nil
+    end
+    if main and main > player.main_job_level then main = nil end
+    if sub and sub > (player.sub_job_level or 0) then sub = nil end
+    local addendum = math.floor((sp.requirements or 0) / 4) % 2 == 1 and not buffs[401] and not buffs[377]
+    if addendum and main and player.main_job == 'SCH' then main = nil end
+    if addendum and sub and player.sub_job == 'SCH' then sub = nil end
+    return main ~= nil or sub ~= nil
+end
+
+-- Every spell you could cast right now, with what it costs and how long until it is ready.
+local function read_spells(player, known_spells, recasts, buffs)
+    local out = {}
+    local light, dark = buffs[358] or buffs[401], buffs[359] or buffs[402] -- arts make their own magic cheaper, and the other kind dearer
+    local white, black = light and 0.9 or dark and 1.2 or 1, dark and 0.9 or light and 1.2 or 1
+    for name, sp in pairs(CASTS) do
+        if can_cast(sp, player, known_spells, buffs) then
+            out[name] = {cost = math.ceil(sp.mp_cost * (sp.type == 'WhiteMagic' and white or black)), recast = (recasts[sp.recast_id] or 0) / 60, time = sp.cast_time}
+        end
+    end
+    return out
+end
+
+-- Scholar stratagems you have left. The timer counts until all of them are back.
+local function read_charges(player, recasts)
+    local level = player.main_job == 'SCH' and player.main_job_level or player.sub_job == 'SCH' and player.sub_job_level or 0
+    if level < 10 then return 0 end
+    local most = math.min(5, math.floor((level - 10) / 20) + 1)
+    return most - math.ceil((recasts[231] or 0) / (240 / most) - 0.01)
+end
+
+-- You and your party, for healing: who is here, how hurt they are and what is on them.
+local function read_members(player, me, buffs, now)
+    local party, zone, out = windower.ffxi.get_party() or {}, windower.ffxi.get_info().zone, {}
+    for i = 0, 5 do
+        local m = party['p' .. i]
+        local mob = i == 0 and me or m and m.mob
+        if m and mob and m.name and m.name ~= '' and (not m.zone or m.zone == zone) and (i == 0 or mob.valid_target ~= false) and not mob.charmed then
+            local hp, hpp = m.hp or 0, m.hpp or 0
+            if i == 0 then hp, hpp = player.vitals.hp or hp, player.vitals.hpp end
+            local most = i == 0 and player.vitals.max_hp or hpp > 0 and hp * 100 / hpp or 0
+            if hpp == 0 then status.forget(mob.id) end
+            out[#out + 1] = {target = i == 0 and '<me>' or '<p' .. i .. '>', id = mob.id, name = m.name, me = i == 0, trust = i > 0 and mob.is_npc == true,
+                hpp = hpp, missing = math.max(0, most - hp), status = i == 0 and buffs or status.of(mob.id, now),
+                x = mob.x, y = mob.y, far = i == 0 and 0 or math.sqrt(mob.distance or 1e6)}
+        end
+    end
+    return out
+end
+
 local function read_party(player)
     local party = windower.ffxi.get_party() or {}
     local out = {count = 0, names = {}, ids = {[player.id] = true}, out = {}}
@@ -417,12 +506,14 @@ local function snapshot(now)
     local s = {now = now, on = on, tp = player.vitals.tp, hpp = player.vitals.hpp, have = {}, recast = {}, buffs = {}, backoff = backoff}
     s.player, s.me = player, me
     s.engaged, s.drawn = player.status == 1, player.status == 1
-    s.mpp = player.vitals.mpp or 100
+    s.mpp, s.mp = player.vitals.mpp or 100, player.vitals.mp or 0
     for _, b in ipairs(player.buffs) do
         s.buffs[b] = true
         if BLOCKED[b] then
             s.blocked = BLOCKED[b]
             if not ITEMS_STILL_WORK[b] then s.no_items = true end
+            if not MAGIC_STILL_WORKS[b] then s.no_magic = 'you are ' .. BLOCKED[b] end
+        elseif SILENCED[b] then s.no_magic = s.no_magic or 'you are silenced'
         end
     end
     if s.buffs[MUDDLE] then s.no_items = true end
@@ -431,7 +522,7 @@ local function snapshot(now)
     if player.status == 2 or player.status == 3 then away = 'knocked out'
     elseif player.status ~= 0 and player.status ~= 1 then away = 'busy or resting'
     elseif info.mog_house or (zone and TOWNS[zone.en]) then away = 'in town' end
-    if away then s.blocked, s.no_items = away, true end
+    if away then s.blocked, s.no_items, s.no_magic = away, true, 'you are ' .. away end
     if math.abs(me.x - still.x) + math.abs(me.y - still.y) > 0.05 then still.x, still.y, still.at = me.x, me.y, now end
     s.moving = now - still.at < 0.4
     if now < busy_until then s.busy = busy_text or 'Busy' end
@@ -444,6 +535,7 @@ local function snapshot(now)
         local ja = ja_by_name[a.name]
         s.recast[a.name] = ja and recasts[ja.recast_id] or 0
     end
+    for name in pairs(spells.helpers) do s.recast[name] = (recasts[ja_by_name[name].recast_id] or 0) end
     s.items = #profile.medicine.rules > 0 and count_items(now) or {}
     s.party, s.trusts = read_party(player), {}
     look_around(now, me, s.party)
@@ -461,17 +553,20 @@ local function snapshot(now)
     for _, u in ipairs(unreachable) do if now < u.till then s.unreachable[#s.unreachable + 1] = u end end
     s.camp = profile.move.camp and profile.move.engage ~= 'off' and profile.move.engage ~= 'target' and camp or nil
     s.enemies, s.threats = enemies, s.engaged and {} or threats
+    s.fighting = s.drawn or #threats > 0
     if profile.move.engage == 'assist' and profile.move.assist ~= '' then
         local friend = windower.ffxi.get_mob_by_name((profile.move.assist:lower():gsub('^%l', string.upper)))
         local enemy = friend and friend.status == 1 and (friend.target_index or 0) > 0 and windower.ffxi.get_mob_by_index(friend.target_index)
         s.assist = enemy and enemy.id
     end
-    local spells, cast = windower.ffxi.get_spells() or {}, windower.ffxi.get_spell_recasts() or {}
+    local spells_known, cast = windower.ffxi.get_spells() or {}, windower.ffxi.get_spell_recasts() or {}
+    s.spells, s.charges, s.powers = read_spells(player, spells_known, cast, s.buffs), read_charges(player, recasts), powers
+    s.members = read_members(player, me, s.buffs, now)
     for _, name in ipairs(profile.trusts.list) do
         local sp = trust_by_name[name]
-        s.trusts[name] = {party_name = plain(sp.party_name), known = spells[sp.id], recast = (cast[sp.recast_id] or 0) / 60}
+        s.trusts[name] = {party_name = plain(sp.party_name), known = spells_known[sp.id], recast = (cast[sp.recast_id] or 0) / 60}
     end
-    s.trusts_out = trusts_out(s.party, spells)
+    s.trusts_out = trusts_out(s.party, spells_known)
     s.weapon, s.weapon_skill = main_weapon()
     s.aeonic_from = aeonic_from(player, s.weapon)
     s.ws, s.all_ws = weaponskills(abilities.weapon_skills, s.weapon, s.weapon_skill)
@@ -533,6 +628,61 @@ local function stop_running()
     end
 end
 
+local START_TIME = 2 -- seconds for the game to accept a spell, lag and gear swaps included
+local AFTER_CAST = 2.6 -- seconds after a spell before the game takes the next one
+
+-- Wait before trying the same spell on the same person again, longer each time.
+local function rest(key, now, first, most)
+    fails[key] = (fails[key] or 0) + 1
+    backoff[key] = now + math.min(most, first * fails[key])
+end
+
+-- A spell that never started was refused: out of sight, too far, or not allowed here.
+local function check_cast(now)
+    if not casting then return end
+    if not casting.started and now - casting.at > START_TIME then
+        rest(casting.key, now, 3, 60)
+        refused_casts = refused_casts + 1
+        if refused_casts > 1 then backoff['#magic'] = now + math.min(30, 3 * refused_casts) end -- probably not about this person
+        if fails[casting.key] == 1 then note(('The game refused %s on %s'):format(casting.name, casting.action.who)) end
+        casting = nil
+    elseif casting.started and now - casting.at > casting.time + START_TIME + 3 then
+        rest(casting.key, now, 3, 60)
+        casting = nil
+    end
+end
+
+-- What your spell did to each target: learn how strong your cures are, and don't repeat what didn't help.
+local function spell_landed(a, now)
+    local c, mine = casting, casting.action
+    casting, refused_casts = nil, 0
+    if mine.cures then fails[c.key] = nil end
+    local learned
+    for _, t in ipairs(a.targets) do
+        local hit = t.actions and t.actions[1] or {}
+        local nothing = hit.message == status.NO_EFFECT
+        if mine.cures then
+            local missing, amount = mine.cures[t.id], (hit.param or 0) / c.boost
+            local old = powers[c.name] or spells.cures[c.name] or spells.curagas[c.name]
+            -- It only shows what was missing, so a smaller number means something when there was more to fill.
+            if missing and amount > 0 and not learned and (amount > old or hit.param < missing * 0.9) then
+                learned = true
+                powers[c.name] = amount > old and amount or (old + amount) / 2
+            end
+        elseif mine.buff then
+            -- Give the game a moment to show it. No effect means something as good is already on.
+            backoff['buff:' .. t.id .. ':' .. mine.buff] = now + (nothing and 120 or 5)
+        elseif mine.removes then
+            if nothing then for _, b in ipairs(mine.removes) do status.message(t.id, 206, b, now) end end
+            if t.id == a.targets[1].id then
+                if status.REMOVED[hit.message] then fails[c.key], backoff[c.key] = nil, now + 2
+                elseif mine.quick then backoff[c.key] = now + 1 -- Doom: keep trying
+                else rest(c.key, now, nothing and 10 or 4, 60) end
+            end
+        end
+    end
+end
+
 local function act(action, s)
     if action.kind == 'ws' then
         ws_try = {name = action.name, id = s.target.id, tp = s.tp, at = s.now}
@@ -557,6 +707,13 @@ local function act(action, s)
             return state == 'here' or state:sub(1, 8) == 'ready in'
         end}
         note('Called ' .. action.name)
+    elseif action.kind == 'spell' then
+        local sp = CASTS[action.name]
+        windower.chat.input('/ma "' .. action.name .. '" ' .. action.target)
+        -- The game says when it starts casting. Until then, give it a moment.
+        casting = {name = action.name, id = sp.id, key = action.key, at = s.now, action = action, boost = s.buffs[78] and 2 or 1, time = sp.cast_time}
+        busy_until, busy_text, hold_until = s.now + START_TIME + 0.2, ('Casting %s on %s'):format(action.name, action.who), s.now + START_TIME
+        note(('%s on %s (%s)'):format(action.name, action.who, action.why))
     elseif action.kind == 'item' then
         local had = s.items[action.name]
         windower.chat.input('/item "' .. action.name .. '" <me>')
@@ -586,6 +743,10 @@ local function act(action, s)
         windower.chat.input('/ja "' .. action.name .. '" ' .. (action.enemy and '<t>' or '<me>'))
         busy_until, busy_text = s.now + 1.2, 'Using ' .. action.name
         attempt = {name = action.name, at = s.now}
+        if action.helper then -- it worked if its effect shows up. Stratagems share a timer, so that says nothing
+            attempt.wait, busy_until = 1.7, s.now + 1.8
+            attempt.worked = function(x) return x.buffs[action.buff] or action.name ~= 'Addendum: White' and (x.recast[action.name] or 0) > 0 end
+        end
         note(action.name)
     end
 end
@@ -707,6 +868,7 @@ end
 local function set_on(value, why)
     if value == on then return end
     on, left, homeward, camp_check, unreachable = value, nil, nil, true, {}
+    casting, refused_casts = nil, 0
     local text = (on and 'Auto ON' or 'Auto OFF') .. (why and (' (' .. why .. ')') or '')
     note(text)
     say(text)
@@ -723,8 +885,30 @@ end
 windower.register_event('action', function(a)
     local player = windower.ffxi.get_player()
     if not player or not a.targets or not a.targets[1] then return end
+    local lasts = a.category == 4 and res.spells[a.param] and res.spells[a.param].duration
+    if a.category == 4 or a.category == 3 or a.category == 11 or a.category == 1 or a.category == 6 or a.category == 14 or a.category == 5 then
+        status.action(a, os.clock(), lasts)
+    end
     if a.actor_id == player.id then
-        if a.category == 3 then
+        local now = os.clock()
+        if a.category == 8 and a.param == 24931 then -- started casting, by us or by you: stand still until it is done
+            local hit = a.targets[1].actions and a.targets[1].actions[1]
+            local sp = hit and res.spells[hit.param]
+            if casting and sp and sp.id == casting.id then casting.started = true end
+            local done = now + (sp and sp.cast_time or 3) + 1
+            busy_until, hold_until = math.max(busy_until, done), math.max(hold_until, done)
+            busy_text = 'Casting ' .. (sp and sp.en or 'a spell') .. (casting and casting.started and ' on ' .. casting.action.who or '')
+        elseif a.category == 8 and a.param == 28787 then
+            busy_until, busy_text, hold_until = now + AFTER_CAST, 'Casting was interrupted', now
+            if casting then
+                note(casting.name .. ' was interrupted')
+                rest(casting.key, now, 1, 10)
+                casting = nil
+            end
+        elseif a.category == 4 and casting and a.param == casting.id then
+            spell_landed(a, now)
+            busy_until, busy_text, hold_until = now + AFTER_CAST, 'Recovering from casting', now
+        elseif a.category == 3 then
             busy_until, busy_text = os.clock() + 1.8, 'Recovering from weaponskill'
         elseif a.category == 6 or a.category == 14 or a.category == 15 then
             busy_until = os.clock() + 0.9
@@ -806,6 +990,7 @@ local function describe(s, text, ctx)
         engaged = s.engaged, target = s.target and s.target.name or '', target_hpp = s.target and s.target.hpp or 0, note = text, ctx = ctx,
         rev = rev, weapon = s.weapon, gear = gear.offense, gear_weapon = gear.weapon, gear_linked = gear.linked,
         offense_modes = gear.offense_modes, weapon_modes = gear.weapon_modes,
+        castable = magic.castable(s), members = s.members, magic_note = magic.note(s, profile),
         ws_on = profile.ws.on, ws_tp = profile.ws.tp, mode = ctx.mode or profile.chain.mode, start_tp = profile.chain.start_tp,
         custom_note = s.custom_note, weapon_skill = s.weapon_skill,
         near = {}, trusts = {}, trust_note = support.trust_note(s, profile), medicine = {}, party = s.trusts_out,
@@ -874,6 +1059,7 @@ windower.register_event('prerender', function()
         return
     end
     check_attempt(s)
+    check_cast(now)
     check_ws(s)
     watch_tp(s)
     local action, text, ctx = brain.decide(s, profile)
@@ -922,8 +1108,12 @@ local function tp_value(text) return math.max(1000, math.min(3000, math.floor(to
 -- One line each, A to Z. The lists are what //ap help <command> adds.
 local HELP = {
     {'back', 'back away when an enemy is too close', {'back <yalms>  back away when closer than this (0 = never)'}},
+    {'buff', 'keep buffs up with magic', {'buff [on|off]  cast them for you', 'buff <name> [on|off]  like buff haste on', 'buff fight <name> [on|off]  only while fighting', 'buff first <name>  cast it before the others',
+        'buff list', 'buff mp <0-99>  stop below this MP%, to save it for cures', 'buff who <name> <me|everyone|a name>  who gets it (again to undo)'}},
     {'camp', 'stay near one spot when it picks enemies', {'camp [on|off]', 'camp <5-50>  how many yalms from it to fight', 'camp back [on|off]  walk back after each fight', 'camp here  set it where you stand'}},
     {'chain', 'your own skillchain for this weapon', {'chain <ws> > <ws> > ...  set it', 'chain clear  remove it'}},
+    {'cure', 'heal yourself, your party and trusts', {'cure [on|off]', 'cure hp <1-99>  cure people below this HP%', 'cure danger <1-99>  below this they go before anything else',
+        'cure group [on|off]  Curaga', 'cure group <2-6>  how many must be hurt', 'cure group hp <1-99>  below this HP% they count', 'cure who <me|players|trusts> [on|off]'}},
     {'enemy', 'your list of enemies to attack or leave alone', {'enemy add [name or ID]  attack it (no name = all like your target)', 'enemy clear  empty the list',
         'enemy id  attack only the exact one you target', 'enemy list', 'enemy never [name or ID]  leave it alone', 'enemy remove <name or ID>'}},
     {'export', 'save your profile to exports/JOB_SUB.json'},
@@ -931,14 +1121,15 @@ local HELP = {
     {'fight', 'start fights for you', {'fight any  attack the nearest enemy', 'fight assist <name>  attack what they fight',
         'fight list  attack only what is on your list (//ap enemy)', 'fight off', 'fight party  join your party\'s fights', 'fight target  attack your target'}},
     {'gear', 'change the GearSwap gear mode', {'gear <mode>'}},
-    {'hold', 'stop doing things while you have Doom, low HP...', {'hold <effect> <what>  what: weaponskills, abilities, fights or moving (again to undo)',
+    {'helper', 'abilities that help your magic', {'helper [on|off]  use them', 'helper <name> [on|off]  like helper divine seal on', 'helper list'}},
+    {'hold', 'stop doing things while you have Doom, low HP...', {'hold <effect> <what>  what: weaponskills, abilities, healing, buffs, fights or moving (again to undo)',
         'hold hp 30 <what>  the same, while your HP is below 30%', 'hold list  show what is held back'}},
     {'import', 'load profiles/JOB_SUB.json'},
     {'ja', 'turn a job ability on or off', {'ja <name> [on|off]'}},
     {'lowhp', 'safer gear when hurt', {'lowhp [on|off]'}},
     {'med', 'medicine and food', {'med [on|off]  use them for you', 'med <item> [on|off]  allow or block one', 'med add <item>', 'med list', 'med remove <item>'}},
     {'on / off', 'start or stop Auto', {'toggle  switch between them'}},
-    {'order', 'what goes first', {'order <first> <second> ...  medicine, trusts, abilities, weaponskills'}},
+    {'order', 'what goes first', {'order <first> <second> ...  cures, removal, medicine, trusts, abilities, weaponskills, buffs'}},
     {'overlay', 'the in-game box', {'overlay full', 'overlay off', 'overlay small', 'overlay timers  adds your job abilities'}},
     {'range', 'how far away it may attack from', {'range <1-30>  in yalms'}},
     {'reload', 'read your profile file again'},
@@ -946,6 +1137,7 @@ local HELP = {
     {'sc', 'skillchains', {'sc auto|custom|2-6|off  which kind', 'sc tp <1000-3000>  TP to open chains of 3 or more steps'}},
     {'side', 'where to stand', {'side any|behind|front|left|right'}},
     {'spam', 'repeat one weaponskill, no skillchains', {'spam <name>  (again to undo)', 'spam [on|off]  with the last one you picked or your top favourite'}},
+    {'status', 'remove status effects with magic', {'status [on|off]', 'status <effect> [on|off]  like status paralysis off', 'status first <effect>  remove it before the others', 'status list'}},
     {'trust', 'your trust party', {'trust [on|off]  call them when out of combat', 'trust add <name>', 'trust clear  empty the list', 'trust list',
         'trust remove <name>', 'trust save  use the trusts you have out now'}},
     {'weapon', 'change the GearSwap weapon mode', {'weapon <mode>'}},
@@ -953,7 +1145,7 @@ local HELP = {
         'ws tp <1000-3000> <name>  TP for just one (0 = back to the general one)', 'ws use <name> [on|off]  allow or block one'}},
     {'zone', 'turn Auto off when you zone', {'zone [on|off]'}},
 }
-local SAME = {medicine = 'med', trusts = 'trust', chase = 'run', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
+local SAME = {cures = 'cure', heal = 'cure', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', medicine = 'med', trusts = 'trust', chase = 'run', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
 local GREEN = 158
 
 local function help(word)
@@ -1180,17 +1372,121 @@ function handle(args)
             for _, r in ipairs(m.rules) do names[#names + 1] = r.item .. (r.on and '' or ' (off)') end
             say('Medicine ' .. (m.on and 'ON' or 'OFF') .. ': ' .. (#names > 0 and table.concat(names, ', ') or 'none picked yet'))
         end
+    elseif cmd == 'cure' or cmd == 'cures' or cmd == 'heal' then
+        local c, who = profile.magic.cures, profile.magic.who
+        local n = tonumber(args[#args])
+        if (a2 == 'hp' or a2 == 'danger') and n then c[a2 == 'hp' and 'hpp' or 'danger'] = n
+        elseif a2 == 'group' then
+            local a3 = args[3] and args[3]:lower()
+            if a3 == 'hp' and n then c.group_hpp = n elseif n then c.group, c.group_count = true, n else c.group = on_off(a3, c.group) end
+        elseif a2 == 'who' and args[3] then
+            local key = pick({'me', 'players', 'trusts'}, args[3], function(x) return x end)
+            if not key then return say('Use me, players or trusts') end
+            who[key] = on_off(args[4] and args[4]:lower(), who[key])
+        elseif a2 and a2 ~= 'on' and a2 ~= 'off' then return say('Type //ap help cure')
+        else c.on = on_off(a2, c.on) end
+        profile.magic = profiles.magic(profile.magic)
+        c, who = profile.magic.cures, profile.magic.who
+        local names = {}
+        for _, k in ipairs({'me', 'players', 'trusts'}) do if who[k] then names[#names + 1] = k end end
+        say(('Cures %s: below %d%% HP, in danger below %d%%. Curaga %s. For: %s'):format(c.on and 'ON' or 'OFF', c.hpp, c.danger,
+            c.group and ('when %d are below %d%%'):format(c.group_count, c.group_hpp) or 'OFF', #names > 0 and table.concat(names, ', ') or 'nobody'))
+        if c.on and not on then say('Auto is off. Cures start once you turn it on') end
+    elseif cmd == 'status' or cmd == 'removal' then
+        local r = profile.magic.removal
+        if a2 and a2 ~= 'on' and a2 ~= 'off' and a2 ~= 'list' then
+            local name, state = name_and_state(args, a2 == 'first' and 3 or 2)
+            local x = name ~= '' and pick(r.list, name, function(v) return v.name end)
+            if not x then return say('No such status effect. Type //ap status list') end
+            if a2 == 'first' then
+                for i, v in ipairs(r.list) do if v == x then table.remove(r.list, i) break end end
+                table.insert(r.list, 1, x)
+            else x.on = on_off(state, x.on) end
+        elseif a2 ~= 'list' then r.on = on_off(a2, r.on) end
+        local names = {}
+        for _, x in ipairs(r.list) do names[#names + 1] = x.name .. (x.on and '' or ' (off)') end
+        say('Removing status effects ' .. (r.on and 'ON' or 'OFF') .. ': ' .. table.concat(names, ' > '))
+    elseif cmd == 'buff' or cmd == 'buffs' then
+        local b = profile.magic.buffs
+        local all = {}
+        for n in pairs(spells.buffs) do all[#all + 1] = n end
+        table.sort(all)
+        local function buff(text) -- its entry, added if it is new
+            local name = text ~= '' and pick(all, text, function(x) return x end)
+            if not name then say('No buff with that name. See the Magic tab in //ap ui') return end
+            for _, x in ipairs(b.list) do if x.name == name then return x end end
+            b.list[#b.list + 1] = {name = name, on = false}
+            b.list = profiles.magic(profile.magic).buffs.list
+            return b.list[#b.list]
+        end
+        if a2 == 'mp' and tonumber(args[3]) then b.mpp = tonumber(args[3])
+        elseif a2 == 'fight' or a2 == 'first' then
+            local name, state = name_and_state(args, 3)
+            local x = buff(name)
+            if not x then return end
+            if a2 == 'fight' then x.fight = on_off(state, x.fight == true) or nil
+            else
+                for i, v in ipairs(b.list) do if v == x then table.remove(b.list, i) break end end
+                table.insert(b.list, 1, x)
+            end
+        elseif a2 == 'who' then
+            local x = #args > 3 and buff(table.concat(args, ' ', 3, #args - 1))
+            if not x then return say('Use //ap buff who haste everyone') end
+            if x.me == nil then return say(x.name .. ' is always cast on yourself') end
+            local who = args[#args]
+            if who:lower() == 'me' or who:lower() == 'everyone' then x[who:lower()] = not x[who:lower()]
+            else
+                local at
+                for i, n in ipairs(x.names) do if n:lower() == who:lower() then at = i end end
+                if at then table.remove(x.names, at) else x.names[#x.names + 1] = who end
+            end
+            x.on = true
+        elseif a2 and a2 ~= 'on' and a2 ~= 'off' and a2 ~= 'list' then
+            local name, state = name_and_state(args, 2)
+            local x = buff(name)
+            if not x then return end
+            x.on = on_off(state, x.on)
+        elseif a2 ~= 'list' then b.on = on_off(a2, b.on) end
+        profile.magic = profiles.magic(profile.magic)
+        b = profile.magic.buffs
+        local names = {}
+        for _, x in ipairs(b.list) do
+            if x.on then
+                local who = {}
+                if x.me then who[1] = 'you' end
+                if x.everyone then who[#who + 1] = 'everyone' end
+                for _, n in ipairs(x.names or {}) do who[#who + 1] = n end
+                names[#names + 1] = x.name .. (x.me ~= nil and ' (' .. (#who > 0 and table.concat(who, ', ') or 'nobody') .. ')' or '') .. (x.fight and ' in fights' or '')
+            end
+        end
+        say(('Buffs %s, down to %d%% MP: %s'):format(b.on and 'ON' or 'OFF', b.mpp, #names > 0 and table.concat(names, ', ') or 'none picked yet'))
+    elseif cmd == 'helper' or cmd == 'helpers' then
+        local h = profile.magic.helpers
+        local names, set_now = {}, set(h.list)
+        for n in pairs(spells.helpers) do names[#names + 1] = n end
+        table.sort(names)
+        if not a2 or a2 == 'on' or a2 == 'off' then h.on = on_off(a2, h.on)
+        elseif a2 ~= 'list' then
+            local text, state = name_and_state(args, 2)
+            local name = pick(names, text, function(x) return x end)
+            if not name then return say('Use ' .. table.concat(names, ', ')) end
+            set_now[name] = on_off(state, set_now[name] == true) or nil
+            h.list = json.list({})
+            for _, n in ipairs(names) do if set_now[n] then h.list[#h.list + 1] = n end end
+        end
+        say('Helping abilities ' .. (h.on and 'ON' or 'OFF') .. ': ' .. (#h.list > 0 and table.concat(h.list, ', ') or 'none picked yet'))
     elseif cmd == 'order' then
         if a2 then
-            local order = {}
+            local order, named = {}, {}
             for i = 2, #args do
                 local g = pick(profiles.GROUPS, args[i], function(x) return x end)
-                if not g then return say('Use medicine, trusts, abilities and weaponskills') end
-                order[#order + 1] = g
+                if not g then return say('Use ' .. table.concat(profiles.GROUPS, ', ')) end
+                order[#order + 1], named[g] = g, true
             end
+            for _, g in ipairs(profile.priority.order) do if not named[g] then order[#order + 1] = g end end
             profile.priority = profiles.priority({order = order, hold = profile.priority.hold})
         end
-        say('Order: ' .. table.concat(profile.priority.order, ' > ') .. '. Doom always comes first')
+        say('Order: ' .. table.concat(profile.priority.order, ' > ') .. '. Medicine for Doom always comes first')
     elseif cmd == 'hold' then
         local hold = profile.priority.hold
         if a2 and a2 ~= 'list' then
@@ -1349,13 +1645,23 @@ local web_routes = {
 
 windower.register_event('load', function()
     web.start(socket, settings.web_port, web_routes)
+    local last = windower.packets.last_incoming(0x076) -- what your party has on right now
+    if last then status.packet(last) end
     if windower.ffxi.get_player() then load_profile() end
     windower.send_command('wait 1;gs c autopilot') -- ask GearSwap for its current modes
 end)
 
+windower.register_event('incoming chunk', function(id, data)
+    if id == 0x076 then status.packet(data) end
+end)
+
+windower.register_event('action message', function(_, target, _, _, message, param)
+    status.message(target, message, param, os.clock())
+end)
+
 windower.register_event('job change', function()
     set_on(false)
-    profile = nil
+    profile, casting, powers = nil, nil, {}
     gear.linked, gear.before_low = false, nil
 end)
 
@@ -1364,6 +1670,8 @@ windower.register_event('zone change', function()
     busy_until, busy_text = os.clock() + 5, 'Zoning'
     backoff, fails, attempt, trust_fails, fighting, left, leaving = {}, {}, nil, 0, nil, nil, nil
     camp, homeward, unreachable = nil, nil, {}
+    casting, refused_casts = nil, 0
+    status.clear()
     stop_running()
     if profile and profile.zone_off ~= false then set_on(false, 'you zoned') end
 end)

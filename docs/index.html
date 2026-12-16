@@ -139,6 +139,9 @@ header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10p
 .missing h3 { color: var(--dim); }
 .tag { font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 5px; padding: 1px 7px; margin-left: 8px; }
 .role { font-size: 13px; font-weight: 400; color: var(--dim); margin-left: 8px; }
+.who { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+#removal li { padding: 6px 0; border-top: 1px solid var(--line); } #removal .off { color: var(--dim); } #removal .name { display: block; } #removal .when { display: block; font-size: 13px; color: var(--dim); }
+#panel-magic .note[role=status] { color: var(--text); background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; max-width: none; }
 .fields { display: grid; gap: 10px; margin: 12px 0 4px; padding: 14px; background: var(--raised); border-radius: 8px; }
 .list li { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
 .list li > :nth-child(2) { margin-right: auto; }
@@ -215,6 +218,7 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
     <div role="tablist" aria-label="Profile">
       <button role="tab" id="tab-abilities" aria-controls="panel-abilities">Abilities</button>
       <button role="tab" id="tab-combat" aria-controls="panel-combat">Combat</button>
+      <button role="tab" id="tab-magic" aria-controls="panel-magic">Magic</button>
       <button role="tab" id="tab-medicine" aria-controls="panel-medicine">Medicine</button>
       <button role="tab" id="tab-priorities" aria-controls="panel-priorities">Priorities</button>
       <button role="tab" id="tab-settings" aria-controls="panel-settings">Settings</button>
@@ -374,6 +378,55 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
       </section>
     </div>
 
+    <div role="tabpanel" id="panel-magic" aria-labelledby="tab-magic" hidden>
+      <p class="note" role="status" id="magic-note" hidden></p>
+      <p class="note" role="status" id="magic-none" hidden></p>
+      <section class="card">
+        <div class="head"><h2>Cures</h2><label><input type="checkbox" class="switch" id="cures-on"> Enable cures</label>
+          <p class="note">Picks the smallest cure that does the job. You have to stand still to cast. If AutoPilot is running for you, it stops first.</p></div>
+        <ul class="options">
+          <li><div class="row">
+            <label class="field">Cure below HP % <input type="number" id="cure-hpp" min="1" max="99"></label>
+            <label class="field">In danger below HP % <input type="number" id="cure-danger" min="1" max="99"></label></div>
+            <p class="note">Whoever is in danger goes first, and gets the strongest cure they need.</p></li>
+          <li><label><input type="checkbox" class="switch" id="cure-group"> Use Curaga when several are hurt</label>
+            <div class="row indent" id="curaga-more">
+              <label class="field">How many <input type="number" id="cure-count" min="2" max="6"></label>
+              <label class="field">Below HP % <input type="number" id="cure-group-hpp" min="1" max="99"></label>
+            </div></li>
+        </ul>
+      </section>
+      <section class="card">
+        <div class="head"><h2>Who to look after</h2><p class="note">For cures and removing status effects.</p></div>
+        <div class="who">
+          <label><input type="checkbox" class="switch" id="who-me"> Me</label>
+          <label><input type="checkbox" class="switch" id="who-players"> Players in my party</label>
+          <label><input type="checkbox" class="switch" id="who-trusts"> Trusts</label>
+        </div>
+      </section>
+      <section class="card">
+        <div class="head"><h2>Remove status effects</h2><label><input type="checkbox" class="switch" id="removal-on"> Enable removing</label>
+          <p class="note">The one nearest the top goes first. If a spell doesn't help, it waits longer before each new try. Doom is always tried again.</p></div>
+        <ol id="removal" class="list"></ol>
+      </section>
+      <section class="card">
+        <div class="head"><h2>Buffs</h2><label><input type="checkbox" class="switch" id="buffs-on"> Enable buffs</label>
+          <p class="note">Cast again when they wear off, always the strongest version you have. Press Edit to choose who gets one.</p></div>
+        <label class="field" style="margin-bottom:14px">Stop below MP %, to save it for cures <input type="number" id="buffs-mpp" min="0" max="99"></label>
+        <ul id="buffs" class="abilities columns" style="gap:0 32px"></ul>
+        <div id="buffs-missing" class="missing" hidden><h3>You can't cast these right now</h3><ul id="buffs-missing-list" class="abilities columns" style="gap:0 32px"></ul></div>
+        <datalist id="members"></datalist>
+      </section>
+      <section class="card" id="buff-first">
+        <div class="head" style="margin-bottom:0"><h2>Which buff goes first</h2><p class="note" style="margin-top:0">When several are missing, the one nearest the top is cast first.</p></div>
+        <ol id="buff-order" class="list" style="max-width:460px;margin-top:8px"></ol>
+      </section>
+      <section class="card" id="helpers-card">
+        <div class="head"><h2>Abilities that help</h2><label><input type="checkbox" class="switch" id="helpers-on"> Enable these abilities</label></div>
+        <ul id="helpers" class="abilities"></ul>
+      </section>
+    </div>
+
     <div role="tabpanel" id="panel-medicine" aria-labelledby="tab-medicine" hidden>
       <section class="card">
         <div class="head">
@@ -390,7 +443,7 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
 
     <div role="tabpanel" id="panel-priorities" aria-labelledby="tab-priorities" hidden>
       <section class="card">
-        <div class="head"><h2>What goes first</h2><p class="note">When several things could be done at once, the one nearest the top happens first. Curing Doom always comes before everything.</p></div>
+        <div class="head"><h2>What goes first</h2><p class="note">When several things could be done at once, the one nearest the top happens first. Medicine for Doom always comes before everything.</p></div>
         <ol id="order" class="list"></ol>
       </section>
       <section class="card">
@@ -510,19 +563,38 @@ function enemies(raw) {
   }
   return out;
 }
-const GROUPS = {medicine: 'Medicine and food', trusts: 'Calling trusts', abilities: 'Job abilities', weaponskills: 'Weaponskills'};
-const STOPS = {weaponskills: 'Weaponskills', abilities: 'Job abilities', fights: 'Starting fights', moving: 'Moving'};
+const GROUPS = {cures: 'Cures', removal: 'Removing status effects', medicine: 'Medicine and food', trusts: 'Calling trusts', abilities: 'Job abilities', weaponskills: 'Weaponskills', buffs: 'Casting buffs'};
+const STOPS = {weaponskills: 'Weaponskills', abilities: 'Job abilities', healing: 'Healing', buffs: 'Casting buffs', fights: 'Starting fights', moving: 'Moving'};
 // Same rules as profile.priority in lib/profile.lua.
 function priority(raw) {
-  const r = obj(raw), seen = new Set();
+  const r = obj(raw), seen = new Set(), asked = Array.isArray(r.order) ? r.order : [], old = !asked.some(g => ['cures', 'removal', 'buffs'].includes(g)); // from before there was magic: healing goes first
   return {
-    order: [...new Set([...(Array.isArray(r.order) ? r.order : []), ...Object.keys(GROUPS)])].filter(g => isText(g) && Object.hasOwn(GROUPS, g)),
+    order: [...new Set([...(old ? ['cures', 'removal'] : []), ...asked, ...Object.keys(GROUPS)])].filter(g => isText(g) && Object.hasOwn(GROUPS, g)),
     hold: (Array.isArray(r.hold) ? r.hold : [{when: 'Doom', stop: ['weaponskills']}]).map(obj).filter(h => (h.when === 'HP' || STATUSES.includes(h.when)) && !seen.has(h.when) && seen.add(h.when))
       .map(h => ({when: h.when, ...(h.when === 'HP' ? {hpp: num(h.hpp, 1, 99, 30)} : {}), stop: Object.keys(STOPS).filter(x => Array.isArray(h.stop) && h.stop.includes(x))})),
   };
 }
 const options = item => Object.hasOwn(OPTIONS, item) ? OPTIONS[item] : {};
-// Trusts, medicine and movement. Same rules as profile.extras in lib/profile.lua.
+const MAX_NAMES = 10;
+const whoText = v => { const t = isText(v) ? v.trim() : ''; return t.length <= 20 && /^[a-z][\w' -]*$/i.test(t) ? t : undefined; };
+// Healing and buffs. Same rules as profile.magic in lib/profile.lua.
+function magic(raw) {
+  const m = obj(raw), c = obj(m.cures), w = obj(m.who), r = obj(m.removal), b = obj(m.buffs), h = obj(m.helpers), list = l => Array.isArray(l) ? l.map(obj) : [], once = () => { const seen = new Set(); return n => !seen.has(n) && !!seen.add(n); };
+  const hpp = num(c.hpp, 1, 99, 75), firstRemoval = once(), firstBuff = once();
+  return {
+    cures: {on: c.on === true, hpp, danger: Math.min(hpp, num(c.danger, 1, 99, 40)), group: c.group !== false, group_hpp: num(c.group_hpp, 1, 99, 80), group_count: num(c.group_count, 2, 6, 3)},
+    who: {me: w.me !== false, players: w.players !== false, trusts: w.trusts !== false},
+    removal: {on: r.on === true, list: [...list(r.list), ...REMOVALS.map(x => ({name: x.name}))].filter(x => REMOVALS.some(y => y.name === x.name) && firstRemoval(x.name)).map(x => ({name: x.name, on: x.on !== false}))},
+    buffs: {on: b.on === true, mpp: num(b.mpp, 0, 99, 30), list: list(b.list).filter(x => isText(x.name) && Object.hasOwn(BUFFS, x.name) && firstBuff(x.name)).map(x => {
+      const o = {name: x.name, on: x.on === true}, first = once();
+      if (x.fight === true) o.fight = true;
+      if (BUFFS[x.name].to === 'one') Object.assign(o, {me: x.me !== false, everyone: x.everyone === true, names: (Array.isArray(x.names) ? x.names : []).map(whoText).filter(n => n && first(n.toLowerCase())).slice(0, MAX_NAMES)});
+      return o;
+    })},
+    helpers: {on: h.on === true, list: Object.keys(HELPERS).filter(n => Array.isArray(h.list) && h.list.includes(n))},
+  };
+}
+// Trusts, medicine, movement and magic. Same rules as profile.extras in lib/profile.lua.
 function extras(raw) {
   const t = obj(raw.trusts), m = obj(raw.medicine), v = obj(raw.move), list = l => Array.isArray(l) ? l : [], far = tenths(v.far, 1, 18, 2.5), near = Math.min(far - 1, tenths(v.near, 0, 17, 0)), seen = new Set();
   return {
@@ -539,6 +611,7 @@ function extras(raw) {
     move: {run: typeof v.run === 'boolean' ? v.run : raw.chase === true, close: typeof v.close === 'boolean' ? v.close : far === 2.5 && near === 0, far, near, face: v.face === true,
       side: SIDES.includes(v.side) ? v.side : 'any', engage: ENGAGE.includes(v.engage) ? v.engage : 'off',
       range: tenths(v.range, 1, 30, 20), assist: isText(v.assist) && /^[a-z]{1,15}$/i.test(v.assist) ? v.assist : '', camp: v.camp === true, camp_range: tenths(v.camp_range, 5, 50, 25), camp_back: v.camp_back !== false, enemies: enemies(v.enemies)},
+    magic: magic(raw.magic),
     priority: priority(raw.priority),
   };
 }
@@ -627,7 +700,7 @@ function draw() {
   const file = `${profile.job}_${profile.sub}.json`;
   $('howto').textContent = live ? 'This page is connected to your game. With Auto sync on, your changes save as you make them.'
     : `To use it in game: download it, put it in AutoPilot/profiles as ${file}, then type //ap import. Or type //ap ui in game to edit live.`;
-  drawChain(); drawAbilities(); drawWs(); drawCombat(); drawTrusts(); drawMedicine(); drawPriorities();
+  drawChain(); drawAbilities(); drawWs(); drawCombat(); drawTrusts(); drawMedicine(); drawMagic(); drawPriorities();
   $('low-on').checked = profile.low_hp.on; $('low-hpp').value = profile.low_hp.hpp; $('low-restore').value = profile.low_hp.restore;
   $('low-mode').value = profile.low_hp.mode; $('zone-off').checked = profile.zone_off;
   if (held && !document.activeElement?.getAttribute('aria-label')) document.querySelector(`[aria-label="${CSS.escape(held)}"]`)?.focus(); // keep your place after a list is redrawn
@@ -874,6 +947,75 @@ function drawMedicine() {
   $('medicine-empty').hidden = list.length > 0;
   fill($('medicine-add'), 'Add a medicine', Object.keys(MEDICINES).filter(n => !list.some(r => r.item === n)));
 }
+const can = jobs => jobs.includes(profile.job) || jobs.includes(profile.sub);
+let openBuff = null;
+function drawMagic() {
+  const m = profile.magic, c = m.cures, b = m.buffs.list;
+  $('cures-on').checked = c.on; $('cure-hpp').value = c.hpp; $('cure-danger').value = c.danger; $('cure-group').checked = c.group; $('cure-count').value = c.group_count; $('cure-group-hpp').value = c.group_hpp;
+  $('curaga-more').hidden = !c.group; $('cure-group').closest('li').hidden = !can(CURAGA_JOBS);
+  for (const k of ['me', 'players', 'trusts']) $('who-' + k).checked = m.who[k];
+  const cures = can(CURE_JOBS);
+  $('magic-none').hidden = cures; $('magic-none').textContent = `${profile.job}${profile.sub === 'NONE' ? '' : '/' + profile.sub} has no cures. White Mage, Red Mage, Paladin and Scholar do, as main or support job.`;
+  $('removal-on').checked = m.removal.on;
+  $('removal').replaceChildren(...m.removal.list.map((x, i) => {
+    const def = REMOVALS.find(r => r.name === x.name), usable = can(def.jobs);
+    const onOff = el('input', {type: 'checkbox', className: 'switch', checked: x.on, onchange: e => { x.on = e.target.checked; changed(); }});
+    onOff.setAttribute('aria-label', `Remove ${x.name}`);
+    const bar = tools(m.removal.list, i, x.name);
+    bar.lastChild.remove(); // these can be moved, not removed
+    return el('li', {}, el('span', {className: 'num', textContent: i + 1}), el('label', {className: x.on ? '' : 'off'}, onOff, el('span', {}, el('span', {className: 'name', textContent: x.name}),
+      el('span', {className: 'when', textContent: usable ? def.about || `With ${def.spell}` : `Your jobs don't have ${def.spell}`}))), bar);
+  }));
+
+  $('buffs-on').checked = m.buffs.on; $('buffs-mpp').value = m.buffs.mpp;
+  const item = name => {
+    const def = BUFFS[name], listed = b.find(x => x.name === name), x = listed || magic({buffs: {list: [{name}]}}).buffs.list[0], open = x.on && openBuff === name;
+    const onOff = el('input', {type: 'checkbox', className: 'switch', checked: x.on, onchange: e => {
+      x.on = e.target.checked;
+      if (!listed) b.push(x);
+      if (x.on && def.group && def.to === 'me') for (const y of b) if (y !== x && BUFFS[y.name].group === def.group) y.on = false; // the game only keeps one of these up
+      if (x.on && def.to === 'one') openBuff = name;
+      changed(); }});
+    onOff.setAttribute('aria-label', `Cast ${name}`);
+    const who = def.to === 'me' ? '' : [...(x.me ? ['me'] : []), ...(x.everyone ? ['everyone in my party'] : x.names)].join(', ');
+    const text = !x.on ? def.about : [def.to === 'me' ? def.about : who ? 'On ' + who : 'Nobody picked. Press Edit', ...(x.fight ? ['only while fighting'] : [])].join(', ');
+    const check = (checked, label, set, title) => { const e = el('input', {type: 'checkbox', checked, onchange: v => { set(v.target.checked); changed(); }}); if (title) e.setAttribute('aria-label', title); return el('label', {}, e, label); };
+    const fight = check(x.fight === true, 'Only while fighting', v => { if (v) x.fight = true; else delete x.fight; }, `${name} only while fighting`);
+    let fields = [];
+    if (open) {
+      const near = (game.members || []).filter(n => !(x.names || []).some(y => y.toLowerCase() === n.name.toLowerCase()));
+      const addName = e => { const n = whoText(e.target.value); if (!n) { if (e.target.value) status('That is not a character name.', 'bad'); return; }
+        if (x.names.length >= MAX_NAMES) return status('That list is full.', 'bad');
+        if (!x.names.some(y => y.toLowerCase() === n.toLowerCase())) x.names.push(n); changed(); };
+      const box = def.to === 'one' && el('input', {type: 'text', size: 18, maxLength: 20, placeholder: 'Add a name', autocomplete: 'off', spellcheck: false, onchange: addName});
+      if (box) { box.setAttribute('aria-label', `Add someone for ${name}`); box.setAttribute('list', 'members'); }
+      fields = [el('div', {className: 'fields'}, ...(def.to === 'one' ? [el('fieldset', {}, el('legend', {textContent: 'Cast it on'}), el('div', {className: 'who'},
+        check(x.me, 'Me', v => x.me = v, `${name} on me`), check(x.everyone, 'Everyone in my party', v => x.everyone = v, `${name} on everyone`),
+        ...(x.everyone ? [] : [...x.names.map(n => check(true, n, () => x.names.splice(x.names.indexOf(n), 1), `${name} on ${n}`)), ...near.map(n => check(false, n.name, () => x.names.push(n.name), `${name} on ${n.name}`)), box])))] : []), fight)];
+    }
+    const edit = x.on ? [el('span', {className: 'tools'}, button(open ? 'Close' : 'Edit', `${open ? 'Close' : 'Edit'} ${name}`, () => { openBuff = open ? null : name; draw(); }))] : [];
+    return el('li', {}, el('div', {className: 'line' + (x.on ? '' : ' off')}, el('label', {}, onOff, el('span', {}, el('span', {className: 'name', textContent: name}), el('span', {className: 'when', textContent: text}))), ...edit), ...fields);
+  };
+  // What your jobs can learn. With the game connected, what you can't cast right now goes below.
+  const names = Object.keys(BUFFS).filter(n => can(BUFFS[n].jobs)).sort((a, c) => a.localeCompare(c)), known = game.castable && game.job === gameJob() ? game.castable : names;
+  $('buffs').replaceChildren(...names.filter(n => known.includes(n)).map(item));
+  const missing = names.filter(n => !known.includes(n));
+  $('buffs-missing').hidden = !missing.length; $('buffs-missing-list').replaceChildren(...missing.map(item));
+  $('members').replaceChildren(...(game.members || []).map(n => el('option', {value: n.name})));
+  const used = b.filter(x => x.on && can(BUFFS[x.name].jobs));
+  const swap = (i, by) => { const x = b.indexOf(used[i]), y = b.indexOf(used[i + by]); [b[x], b[y]] = [b[y], b[x]]; changed(); };
+  $('buff-first').hidden = used.length < 2;
+  $('buff-order').replaceChildren(...used.map((x, i) => el('li', {}, el('span', {className: 'num', textContent: i + 1}), el('span', {textContent: x.name}), el('span', {className: 'tools'},
+    button('↑', `Move ${x.name} up`, () => swap(i, -1), i === 0), button('↓', `Move ${x.name} down`, () => swap(i, 1), i === used.length - 1)))));
+
+  const help = Object.keys(HELPERS).filter(n => can(HELPERS[n].jobs));
+  $('helpers-card').hidden = !help.length; $('helpers-on').checked = m.helpers.on;
+  $('helpers').replaceChildren(...help.map(n => {
+    const on = m.helpers.list.includes(n), box = el('input', {type: 'checkbox', className: 'switch', checked: on, onchange: e => { m.helpers.list = Object.keys(HELPERS).filter(x => x === n ? e.target.checked : m.helpers.list.includes(x)); changed(); }});
+    box.setAttribute('aria-label', `Use ${n}`);
+    return el('li', {}, el('div', {className: 'line' + (on ? '' : ' off')}, el('label', {}, box, el('span', {}, el('span', {className: 'name', textContent: n}), el('span', {className: 'when', textContent: HELPERS[n].about})))));
+  }));
+}
 // The game sends these twice a second. Change only the text, so nothing you are using jumps.
 function drawStock() {
   for (const e of document.querySelectorAll('[data-trust]')) { e.textContent = game.trusts?.[e.dataset.trust] || ''; e.classList.toggle('here', e.textContent === 'here'); }
@@ -882,6 +1024,8 @@ function drawStock() {
   $('trust-save').hidden = !game.party?.length;
   if ($('trust-note').textContent !== (game.trustNote || '')) $('trust-note').textContent = game.trustNote || '';
   $('trust-note').hidden = !game.trustNote;
+  if ($('magic-note').textContent !== (game.magicNote || '')) $('magic-note').textContent = game.magicNote || '';
+  $('magic-note').hidden = !game.magicNote;
 }
 
 function drawWs() {
@@ -934,6 +1078,12 @@ $('assist').onchange = e => {
 $('enemy-form').onsubmit = e => { e.preventDefault(); const box = $('enemy-add'); if (box.value.trim() && addEnemy({mob: box.value})) box.value = ''; };
 for (const id of ['far', 'near', 'range', 'camp_range']) $(id).onchange = e => setMove(id, e.target.value ? e.target.valueAsNumber : undefined);
 $('hold-add').onchange = e => { const when = e.target.value; profile.priority.hold.push({when, ...(when === 'HP' ? {hpp: 30} : {}), stop: ['weaponskills']}); changed(); };
+for (const k of ['cures', 'removal', 'buffs', 'helpers']) $(k + '-on').onchange = e => { profile.magic[k].on = e.target.checked; changed(); };
+for (const k of ['me', 'players', 'trusts']) $('who-' + k).onchange = e => { profile.magic.who[k] = e.target.checked; changed(); };
+const setCure = (key, value) => { profile.magic = magic({...profile.magic, cures: {...profile.magic.cures, [key]: value}}); changed(); };
+for (const [id, key] of [['cure-hpp', 'hpp'], ['cure-danger', 'danger'], ['cure-count', 'group_count'], ['cure-group-hpp', 'group_hpp']]) $(id).onchange = e => setCure(key, e.target.value ? e.target.valueAsNumber : undefined);
+$('cure-group').onchange = e => setCure('group', e.target.checked);
+bindNumber('buffs-mpp', 0, 99, v => profile.magic.buffs.mpp = v);
 $('trusts-on').onchange = e => { profile.trusts.on = e.target.checked; changed(); };
 $('trust-add').onchange = e => { profile.trusts.list.push(e.target.value); changed(); };
 $('trust-save').onclick = () => { profile.trusts.list = game.party.slice(0, MAX_TRUSTS); changed(); };
@@ -1048,18 +1198,18 @@ async function poll() {
     const [, name, job] = find('char'), [, on, tp, hp, engaged, target, targetHp, note] = find('state');
     const first = game.name !== name || game.job !== job, held = game.weapon, heldType = game.skill, newRev = find('rev')[1];
     game = {name, job, on: on === '1', weapon: find('gear')[1], skill: find('gear')[5], have: rows.filter(x => x[0] === 'skill').map(x => x[1]),
-      trusts: Object.fromEntries(rows.filter(x => x[0] === 'trust').map(x => [x[1], x[2]])), trustNote: find('trustnote')[1], party: rows.filter(x => x[0] === 'party').map(x => x[1]),
+      trusts: Object.fromEntries(rows.filter(x => x[0] === 'trust').map(x => [x[1], x[2]])), trustNote: find('trustnote')[1], magicNote: find('magicnote')[1], castable: rows.find(x => x[0] === 'castable')?.slice(1), members: rows.filter(x => x[0] === 'member').map(x => ({name: x[1], trust: x[2] === 'trust'})), party: rows.filter(x => x[0] === 'party').map(x => x[1]),
       items: Object.fromEntries(rows.filter(x => x[0] === 'item').map(x => [x[1], +x[2]])),
       camp: find('camp')[1], near: rows.filter(x => x[0] === 'near').map(x => ({id: x[1], name: x[2], yalms: x[3]})),
       abilities: rows.find(x => x[0] === 'have')?.slice(1)};
-    const knew = known; known = JSON.stringify(game.abilities);
+    const knew = known; known = JSON.stringify([game.abilities, game.castable, game.members]);
     showGame({note, tp, hp, target: name + (target ? (engaged === '1' ? ` fighting ${target} (${targetHp}%)` : `, not engaged. Target: ${target}`) : ', no target'),
       steps: rows.filter(x => x[0] === 'step'), log: rows.filter(x => x[0] === 'log').reverse()});
     drawStock();
     if (first && !unsaved && !opened) await loadFromGame();
     else if (heldType !== game.skill && !typing() && Object.hasOwn(WEAPONSKILLS, game.skill)) { weapon = game.skill; draw(); } // follow weapon swaps
     else if (held !== game.weapon) drawChain();
-    if (knew !== known && !typing()) drawAbilities();
+    if (knew !== known && !typing()) { drawAbilities(); drawMagic(); }
     if (first) { rev = newRev; rejected = ''; }
     else if (rev !== newRev && sync && !opened && !unsaved && !typing()) { rev = newRev; await pull(); }
     if (unsaved && !timer && JSON.stringify(profile) !== rejected) syncSoon(); // the game was away, or you were on another job

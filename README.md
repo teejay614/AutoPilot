@@ -1,6 +1,6 @@
 # AutoPilot
 
-Keeps buffs up, weaponskills and skillchains for you. It can also call your trusts, use medicine and move you in fights. The addon makes every decision in game.
+Keeps buffs up, weaponskills and skillchains for you. It can also heal and buff with magic, call your trusts, use medicine and move you in fights. The addon makes every decision in game.
 The browser page shows what it is doing and edits your profile. Auto mode keeps running if you close the page.
 
 ## Start
@@ -45,9 +45,34 @@ Pick up to five on the Trusts tab, or get them out yourself and type `//ap trust
 missing, from the top of the list down, while you are out of combat and standing still. Any that fall are called again after the fight.
 
 The list shows each trust's job and what it does in a party, like RDM/WHM, support.
+
 Auto has to be on. The Trusts tab says what it is waiting for, if anything.
 It waits while you are fighting, while enemies are on you, while you are Invisible or silenced, and in a party where someone else is the leader.
 If the game refuses, for example in an area that doesn't allow trusts, it tries less and less often.
+
+## Magic
+
+Cures, status removal, buffs and the abilities that go with them, for any job that has the spells. Each part has its own switch
+on the Magic tab, and all of them start off.
+
+- **Cures**: anyone below 75% HP gets the smallest cure that does the job. Below 40% they are in danger: they go first and get the
+  strongest cure they need. Curaga is used when 3 or more are below 80% and close enough together. You can change all of these numbers.
+- **Who to look after**: you, players in your party, and trusts. This is for cures and removing status effects.
+- **Remove status effects**: Cursna, Stona, Paralyna, Erase and so on, in the order of the list. Sleep is woken with a cure.
+  If a spell doesn't help, it waits longer before each new try. Doom is always tried again.
+- **Buffs**: pick the ones you want and they are cast again when they wear off, in the strongest version you have. Press Edit to choose
+  who gets one (you, everyone, or only some people) and whether it is only for fights. Buffs stop below 30% MP, to save it for cures.
+- **Abilities that help**: Afflatus Solace, Light Arts, Addendum: White and Sublimation are kept up. Divine Seal is used right before
+  curing someone in danger, and Divine Caress right before removing a status effect.
+
+It only casts while you are standing still. If AutoPilot is running for you, it stops first, but it never stops your own running.
+It waits while you are silenced, asleep, out of MP, resting or riding a mount, and skips spells you don't know, can't use on this job or that are
+still recharging. If the game refuses a spell, it tries less and less often. While you are Invisible and not fighting, it only casts for
+Doom or someone in danger.
+
+It doesn't raise anyone. Only your own party is looked after, not the rest of an alliance.
+
+White Mage comes with a profile already filled in (`profiles/WHM.lua`), with every main switch off until you turn it on.
 
 ## Medicine and food
 
@@ -62,11 +87,11 @@ five effects and Echo Drops is always for Silence.
 
 ## Priorities
 
-When several things could be done at once, the Priorities tab decides which goes first. It starts as medicine, trusts, abilities,
-then weaponskills. Curing Doom always comes before everything, and abilities still wait when they would make you miss a skillchain.
+When several things could be done at once, the Priorities tab decides which goes first. It starts as cures, removing
+status effects, medicine, trusts, abilities, weaponskills, then buffs. Medicine for Doom always comes before everything, and abilities still wait when they would make you miss a skillchain.
 
 "Hold back" stops some things until a problem is gone. It starts with one rule: no weaponskills while you have Doom.
-Add your own for any status effect, Weakness or low HP, and hold weaponskills, abilities, starting fights or moving.
+Add your own for any status effect, Weakness or low HP, and hold weaponskills, abilities, healing, buffs, starting fights or moving.
 Medicine is never held back.
 
 ## Moving and starting fights
@@ -153,11 +178,34 @@ or `//ap help trust` for everything about trusts.
 | `//ap med remedy off` | Turn one item off or `on` |
 | `//ap med list` | Show the list |
 
+| Magic | |
+|---|---|
+| `//ap cure on` or `off` | Cure people for you |
+| `//ap cure hp 75` | Cure people below this HP% |
+| `//ap cure danger 40` | Below this they go before anything else |
+| `//ap cure group on` or `off` | Use Curaga |
+| `//ap cure group 3`, `cure group hp 80` | How many must be hurt, and below which HP% |
+| `//ap cure who trusts off` | Who to look after: `me`, `players` or `trusts`, `on` or `off` |
+| `//ap status on` or `off` | Remove status effects for you |
+| `//ap status paralysis off` | Leave this one alone, or `on` to go back to removing it |
+| `//ap status first silence` | Remove this one before the others |
+| `//ap status list` | Show the list |
+| `//ap buff on` or `off` | Keep buffs up for you |
+| `//ap buff haste on` | Pick a buff, or `off` to drop it |
+| `//ap buff who haste everyone` | Who gets it: `me`, `everyone` or a name. The same again undoes it |
+| `//ap buff fight haste on` | Cast it only while fighting |
+| `//ap buff first reraise` | Cast it before the others |
+| `//ap buff mp 30` | Stop buffs below this MP% |
+| `//ap buff list` | Show your buffs |
+| `//ap helper on` or `off` | Use the abilities that help your magic |
+| `//ap helper divine seal on` | Pick one, or `off` to drop it |
+| `//ap helper list` | Show them |
+
 | Priorities | |
 |---|---|
-| `//ap order medicine abilities weaponskills trusts` | What goes first. Any you leave out go last |
+| `//ap order cures removal medicine` | What goes first. Any you leave out follow in the order they had. The others are `trusts`, `abilities`, `weaponskills` and `buffs` |
 | `//ap hold doom weaponskills` | Hold weaponskills while you have Doom. The same again undoes it |
-| `//ap hold hp 30 abilities` | The same, while HP is below 30%. You can hold `weaponskills`, `abilities`, `fights` or `moving` |
+| `//ap hold hp 30 abilities` | The same, while HP is below 30%. You can hold `weaponskills`, `abilities`, `healing`, `buffs`, `fights` or `moving` |
 | `//ap hold list` | Show what is held back |
 
 | Moving and starting fights | |
@@ -208,7 +256,7 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 
 ## Sharing profiles
 
-A profile is one `.json` file with no character name in it. It is only data, so loading one can't run code,
+A profile is one `.json` file. Your own name isn't in it, but names you picked are, such as who gets Haste or who you assist. It is only data, so loading one can't run code,
 and any name the game doesn't know is skipped.
 
 - Share: press Copy share link, or Download for a file. `//ap export` also writes the file.
@@ -226,14 +274,15 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 ## Files
 
 - `profiles/WAR_SAM.lua`: the rules for WAR/SAM. Copy it to `JOB_SUB.lua` for another job.
+- `profiles/WHM.lua`: a filled in healer profile for White Mage with any support job.
 - `profiles/default.lua`: used for jobs with no profile (weaponskills and chains only).
 - `profiles/JOB_SUB.json`: your edited profile, used instead of the `.lua` one.
 - `data/`: your remembered choices. Delete a character's file to go back to the profile.
-- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/support.lua` handles trusts, medicine and movement, `lib/view.lua` builds the overlay and messages,
+- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/support.lua` handles trusts, medicine and movement, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page.
-- `tools/make_site_data.py` rebuilds `docs/data.js` and `lib/items.lua` after a game update.
-  `tools/items.py` lists the medicines it may use and what each one is for.
-  `tools/ability_jobs.py` lists which job has each ability, so add new abilities there.
+- `tools/make_site_data.py` rebuilds `docs/data.js`, `lib/items.lua` and `lib/spells.lua` after a game update.
+  `tools/items.py` lists the medicines it may use and what each one is for, and `tools/spells.py` does the same for spells.
+  `tools/ability_jobs.py` lists which job has each ability, so add new abilities there. `tools/trust_jobs.py` has each trust's job.
 - `app-source/`: an older, optional desktop app (status and toggles). Build it with `dotnet publish -c Release -o ../app` from that folder.
 
 ## GearSwap (optional)

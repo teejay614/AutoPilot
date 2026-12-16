@@ -2,7 +2,8 @@
 -- Anything the game doesn't know is dropped, so a stranger's file can only pick real abilities and weaponskills.
 local json = require('lib/json')
 local items = require('lib/items')
-local profile = {MAX_TRUSTS = 5, MAX_ENEMIES = 50}
+local spells = require('lib/spells')
+local profile = {MAX_TRUSTS = 5, MAX_ENEMIES = 50, MAX_NAMES = 10}
 
 local TIMING = {before_ws = true}
 local MODES = {off = true, auto = true, custom = true, ['2'] = true, ['3'] = true, ['4'] = true, ['5'] = true, ['6'] = true}
@@ -40,12 +41,18 @@ end
 local function optional(v, low, high) if type(v) == 'number' then return number(v, low, high) end end
 
 -- What goes first, and what to hold back while something is wrong.
-profile.GROUPS = {'medicine', 'trusts', 'abilities', 'weaponskills'}
-profile.STOPS = {'weaponskills', 'abilities', 'fights', 'moving'}
+profile.GROUPS = {'cures', 'removal', 'medicine', 'trusts', 'abilities', 'weaponskills', 'buffs'}
+profile.STOPS = {'weaponskills', 'abilities', 'healing', 'buffs', 'fights', 'moving'}
 function profile.priority(raw)
     raw = type(raw) == 'table' and raw or {}
     local wanted, order = {}, {}
     for _, g in each(raw.order) do wanted[#wanted + 1] = g end
+    local old = true -- orders from before version 0.5 have no magic in them: healing goes first
+    for _, g in ipairs(wanted) do if g == 'cures' or g == 'removal' or g == 'buffs' then old = false end end
+    if old then
+        table.insert(wanted, 1, 'cures')
+        table.insert(wanted, 2, 'removal')
+    end
     for _, g in ipairs(profile.GROUPS) do wanted[#wanted + 1] = g end -- anything left out goes last
     for _, g in ipairs(wanted) do
         local known, used = false, false
@@ -66,7 +73,67 @@ function profile.priority(raw)
     return {order = order, hold = hold}
 end
 
--- Trusts, medicine and movement, for any profile: missing parts get safe defaults.
+-- A player's or trust's name, to choose who gets a buff.
+local function who_text(v)
+    v = type(v) == 'string' and v:match('^%s*(.-)%s*$') or ''
+    return #v <= 20 and v:match("^%a[%w_' -]*$") or nil
+end
+
+-- Healing and buffs. Everything is off until you switch it on.
+function profile.magic(raw, dropped)
+    local function part(t, key) return type(t) == 'table' and type(t[key]) == 'table' and t[key] or {} end
+    local c, w, r, b, h = part(raw, 'cures'), part(raw, 'who'), part(raw, 'removal'), part(raw, 'buffs'), part(raw, 'helpers')
+    local hpp = number(c.hpp, 1, 99, 75)
+    local out = {
+        cures = {on = c.on == true, hpp = hpp, danger = math.min(hpp, number(c.danger, 1, 99, 40)),
+            group = c.group ~= false, group_hpp = number(c.group_hpp, 1, 99, 80), group_count = number(c.group_count, 2, 6, 3)},
+        who = {me = w.me ~= false, players = w.players ~= false, trusts = w.trusts ~= false},
+        removal = {on = r.on == true, list = json.list({})},
+        buffs = {on = b.on == true, mpp = number(b.mpp, 0, 99, 30), list = json.list({})},
+        helpers = {on = h.on == true, list = json.list({})},
+    }
+    local known, seen = {}, {}
+    for _, x in ipairs(spells.removals) do known[x.name] = true end
+    for _, x in each(r.list) do
+        if type(x) == 'table' and known[x.name] and not seen[x.name] then
+            seen[x.name] = true
+            out.removal.list[#out.removal.list + 1] = {name = x.name, on = x.on ~= false}
+        end
+    end
+    for _, x in ipairs(spells.removals) do -- anything left out goes last
+        if not seen[x.name] then out.removal.list[#out.removal.list + 1] = {name = x.name, on = true} end
+    end
+    seen = {}
+    for _, x in each(b.list) do
+        local def = type(x) == 'table' and type(x.name) == 'string' and spells.buffs[x.name]
+        if def and not seen[x.name] then
+            seen[x.name] = true
+            local entry = {name = x.name, on = x.on == true, fight = x.fight == true or nil}
+            if def.to == 'one' then
+                local names, used = json.list({}), {}
+                for _, n in each(x.names) do
+                    n = who_text(n)
+                    if n and not used[n:lower()] and #names < profile.MAX_NAMES then
+                        used[n:lower()] = true
+                        names[#names + 1] = n
+                    end
+                end
+                entry.me, entry.everyone, entry.names = x.me ~= false, x.everyone == true, names
+            end
+            out.buffs.list[#out.buffs.list + 1] = entry
+        elseif not def and dropped then
+            dropped[#dropped + 1] = tostring(type(x) == 'table' and x.name or x)
+        end
+    end
+    local asked, names = {}, {}
+    for _, n in each(h.list) do if type(n) == 'string' then asked[n] = true end end
+    for n in pairs(spells.helpers) do if asked[n] then names[#names + 1] = n end end
+    table.sort(names)
+    for _, n in ipairs(names) do out.helpers.list[#out.helpers.list + 1] = n end
+    return out
+end
+
+-- Trusts, medicine, movement and magic, for any profile: missing parts get safe defaults.
 function profile.extras(raw, names, dropped)
     dropped = dropped or {}
     local function part(key) return type(raw[key]) == 'table' and raw[key] or {} end
@@ -116,7 +183,7 @@ function profile.extras(raw, names, dropped)
         range = yalms(v.range, 1, 30, 20), assist = type(v.assist) == 'string' and #v.assist <= 15 and v.assist:match('^%a+$') or '',
         camp = v.camp == true, camp_range = yalms(v.camp_range, 5, 50, 25), camp_back = v.camp_back ~= false,
         enemies = enemies(v.enemies)}
-    return {trusts = trusts, medicine = medicine, move = move, priority = profile.priority(raw.priority)}
+    return {trusts = trusts, medicine = medicine, move = move, magic = profile.magic(raw.magic, dropped), priority = profile.priority(raw.priority)}
 end
 
 -- names: the abilities, weaponskills, skills, trusts and items a profile may mention, each {[name] = true}
@@ -181,6 +248,7 @@ function profile.clean(raw, names)
     p.low_hp = {on = l.on == true, hpp = number(l.hpp, 1, 99, 50), restore = number(l.restore, 2, 100, 80),
         mode = tostring(l.mode or 'DT'):match('^[%w _-]+$') or 'DT'}
     for k, v in pairs(profile.extras(raw, names, dropped)) do p[k] = v end
+    if raw.magic == nil then p.magic = nil end -- so the built-in choices for this job can be used
     p.zone_off = raw.zone_off ~= false
     return p, dropped
 end
@@ -188,7 +256,7 @@ end
 -- The text of a profile file. Never includes the character's name.
 function profile.encode(p, job, sub)
     return json.encode({app = 'AutoPilot', version = 1, job = job, sub = sub, abilities = json.list(p.abilities),
-        ws = p.ws, chain = p.chain, low_hp = p.low_hp, trusts = p.trusts, medicine = p.medicine, move = p.move, priority = p.priority,
+        ws = p.ws, chain = p.chain, low_hp = p.low_hp, trusts = p.trusts, medicine = p.medicine, move = p.move, magic = p.magic, priority = p.priority,
         zone_off = p.zone_off ~= false}) .. '\n'
 end
 
