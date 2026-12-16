@@ -186,10 +186,11 @@ All of this is off until you turn it on, on the Combat tab or with the commands 
 The Zone tab shows what BG Wiki knows about where you are: the fish and the skill each one needs, monsters and bosses with what they drop, people and quests. It changes when you zone.
 
 - Press Keep next to a fish to add it to your fishing list.
-- A name opens its page on BG Wiki. Names without a page there aren't links. AH next to an item opens its prices on FFXIAH, for items the auction house takes.
+- A name opens its page on BG Wiki. Names without a page there aren't links. The same goes for what quests give you. AH next to an item opens its prices on FFXIAH, for items the auction house takes.
 - Monsters that attack you come first. "Not known" means the wiki doesn't say, so be careful around those.
 - Players write the wiki, so things can be missing or wrong. The link at the top opens the whole page. A few battlefields and special areas have no lists.
 - Your browser asks bg-wiki.com for the page, only while the Zone tab is open. It keeps a copy and asks again after a week, or when you press Read it again.
+- The wiki sometimes turns programs away. Then the tab shows its last copy if it has one, and the link still opens the page in your browser.
 
 ## Fishing
 

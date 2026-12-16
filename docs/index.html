@@ -1267,6 +1267,12 @@ function drop(text) {
   const shown = plain(text), name = plain(label || page) || plain(item), at = page.replace(/^:/, '').replace(/#.*/, '').replace(/_/g, ' ').trim();
   return {text: shown, name: name && shown.includes(name) ? name : '', page: at || (page ? '' : plain(item))};
 }
+// Text with more than one link in it, like what a quest gives you.
+function linkedText(text = '') {
+  const shown = plain(text.replace(/<br\s*\/?>|\n\**/gi, (_, at, all) => all.slice(0, at).trim() && all.slice(at).replace(/^(<br\s*\/?>|[\s*])+/i, '') ? ', ' : ' ')).replace(/(, ?)+/g, ', ').replace(/^, |, $/g, '');
+  const links = [...text.matchAll(/\[\[(?!File:|Image:)([^\]|]*)(?:\|([^\]]*))?\]\]/gi)].map(([, page, label]) => ({name: plain(label || page), page: page.replace(/^:/, '').replace(/#.*/, '').replace(/_/g, ' ').trim()}));
+  return {text: shown, links: links.filter(l => l.name && l.page)};
+}
 const icons = text => [...new Set([...(text || '').matchAll(/\{\{\s*([^|{}]+?)\s*[|}]/g)].map(m => m[1].toLowerCase()))];
 function readZone(text, allFish, title) {
   const monster = (m, kind) => {
@@ -1282,7 +1288,7 @@ function readZone(text, allFish, title) {
   const about = templates(text, 'Zone Description Table')[0] || {}, facts = [['Region', about['Description.Region']], ['Map', about['Description.Map_Acquisition']], ['To get in', about['Description.Requires']]].map(([k, v]) => [k, plain(v)]);
   facts.push(['Weather', icons(about['Description.Weather']).map(x => x[0].toUpperCase() + x.slice(1)).join(', ')]);
   const waters = text.match(/transcludesection=([^}|\n]*)Fishing/)?.[1].trim() || title, here = waters ? allFish.split(`transcludesection|${waters} Fishing}}}`)[1]?.split('</onlyinclude>')[0] || '' : '';
-  const quest = (name, fame, npc, at, reward) => ({name: plain(name), page: pageOf(name), fame: plain(fame), npc: plain(npc), at: plain(at), reward: plain(reward)});
+  const quest = (name, fame, npc, at, reward) => ({name: plain(name), page: pageOf(name), fame: plain(fame), npc: plain(npc), at: plain(at), reward: linkedText(reward)});
   return {
     facts: facts.filter(([, v]) => v && !/^(—|-|none)$/i.test(v)),
     fish: templates(here, 'Zone Fishing Row').map(f => ({name: plain(f.Catch), cap: plain(f.Cap), where: plain(f['Body of Water'])})).filter(f => f.name),
@@ -1331,7 +1337,7 @@ $('zone-again').onclick = () => loadZone(true);
 const wikiLink = (page, text) => el('a', {href: `${WIKI}/ffxi/${encodeURIComponent(page.replace(/ /g, '_')).replace(/%2F/g, '/')}`, target: '_blank', rel: 'noopener noreferrer', textContent: text}); // the wiki wants a real /
 let forSale = {}; // item numbers for FFXIAH, by name. null for what you can't sell there
 async function findItems(z) {
-  const names = [...z.fish.map(f => f.name), ...[...z.bosses, ...z.monsters].flatMap(m => m.drops.flatMap(d => [d.name, d.page]))];
+  const names = [...z.fish.map(f => f.name), ...[...z.bosses, ...z.monsters].flatMap(m => m.drops.flatMap(d => [d.name, d.page])), ...z.quests.flatMap(q => q.reward.links.flatMap(l => [l.name, l.page]))];
   const ask = [...new Set(names)].filter(n => n && !(n in forSale));
   if (!ask.length || !live) return;
   ask.forEach(n => forSale[n] = null);
@@ -1349,8 +1355,8 @@ function drawZone() {
   const link = wikiLink(z?.title || zonePage(game.zone || ''), 'BG Wiki');
   const note = !live ? ['Type //ap ui in game to see the zone you are in.'] : !game.zone ? ['Log in to a character to see the zone you are in.']
     : busy ? ['Reading ', link, '…'] : !z ? [] : z.missing ? ['BG Wiki has no page for this zone.']
-    : z.failed ? ["Couldn't reach ", link, '. Check your connection, then press Read it again.']
-    : [z.old ? "Couldn't reach the wiki, so this is from last time. " : '', 'From ', link, `, read ${new Date(z.read).toLocaleDateString()}. Players write it, so some of it may be missing or wrong. Names open their page there, and AH opens an item\'s prices on FFXIAH.`];
+    : z.failed ? ["Couldn't read ", link, ". It may be down, or turning AutoPilot away for now. The link still opens the page in your browser. Try Read it again later."]
+    : [z.old ? "Couldn't read the wiki just now, so this is from last time. " : '', 'From ', link, `, read ${new Date(z.read).toLocaleDateString()}. Players write it, so some of it may be missing or wrong. Names open their page there, and AH opens an item\'s prices on FFXIAH.`];
   $('zone-note').replaceChildren(...note);
   const full = z && !z.missing && !z.failed;
   $('zone-facts').replaceChildren(...(full ? z.facts : []).flatMap(([k, v]) => [el('dt', {textContent: k}), el('dd', {textContent: v})]));
@@ -1369,6 +1375,17 @@ function drawZone() {
     const name = d.name || d.text, at = d.text.indexOf(name);
     return [i ? ', ' : 'Drops: ', d.text.slice(0, at), wiki(d.page, name), ...prices(d.name, d.page), d.text.slice(at + name.length)];
   });
+  const withLinks = ({text, links}) => {
+    const out = [];
+    let from = 0;
+    for (const l of links) {
+      const at = text.indexOf(l.name, from);
+      if (at < 0) continue;
+      out.push(text.slice(from, at), wiki(l.page, l.name), ...prices(l.name, l.page));
+      from = at + l.name.length;
+    }
+    return [...out, text.slice(from)];
+  };
   const line = (name, small, ...more) => el('li', {}, el('div', {}, el('span', {className: 'name'}, name), ...more, ...small.filter(t => t.length).map(t => el('span', {className: 'when'}, ...[t].flat()))));
   const monster = m => {
     const tag = el('span', {className: 'tag ' + {aggressive: 'bad', unknown: 'unsure', passive: 'good'}[m.mood], textContent: {aggressive: 'Attacks you', unknown: 'Not known', passive: 'Leaves you alone'}[m.mood]});
@@ -1382,7 +1399,7 @@ function drawZone() {
     ...card('Bosses', z.bosses, monster, 'Notorious monsters. Most are not around all the time.'),
     ...card('Monsters', z.monsters, monster, 'The ones that attack are first. "Not known" means the wiki doesn\'t say, so be careful.'),
     ...card('People', z.npcs, n => line(wiki(n.page, n.name), [[n.at, n.note].filter(Boolean).join(' · ')]), '', true),
-    ...card('Quests', z.quests, q => line(wiki(q.page, q.name), [[q.npc, q.at].filter(Boolean).join(' · '), q.fame ? 'Fame: ' + q.fame : '', q.reward ? 'Reward: ' + q.reward : '']), '', true)];
+    ...card('Quests', z.quests, q => line(wiki(q.page, q.name), [q.npc ? [wiki(q.npc, q.npc), q.at ? ' · ' + q.at : ''] : q.at, q.fame ? 'Fame: ' + q.fame : '', q.reward.text ? ['Reward: ', ...withLinks(q.reward)] : '']), '', true)];
   if (full && !cards.length) cards.push(el('section', {className: 'card'}, el('p', {className: 'note', textContent: 'This one has no lists of fish, monsters or people. Open the link above to read its page.'})));
   const open = [...$('zone-cards').querySelectorAll('details')].map(d => d.open && zoneDrawn === zoneName && d.firstChild.textContent);
   $('zone-cards').replaceChildren(...cards);
