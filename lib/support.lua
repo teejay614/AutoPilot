@@ -121,6 +121,8 @@ end
 
 local function far_from(camp, m) return math.sqrt((m.x - camp.x) ^ 2 + (m.y - camp.y) ^ 2) end
 
+local SAME_WALL = 10 -- yalms: enemies this close to one that can't be reached are probably behind the same wall
+
 -- Attack your target, or pick one. s.enemies are the living enemies around you, nearest first.
 -- It leaves alone what others have claimed, what is on your never list, and the one you stopped fighting.
 -- Returns an action, or nil and why not.
@@ -139,6 +141,9 @@ function support.engage(s, p)
         if never or distance > v.range or m.id == s.left or not ready(s, '#' .. m.id) or not ready(s, '#see' .. m.id) then return end
         -- Stay near your camp, unless it is already hitting you.
         if s.camp and far_from(s.camp, m) > v.camp_range and not (ours(m) and distance < 6) then return end
+        if picks and not (ours(m) and distance < 6) then
+            for _, u in ipairs(s.unreachable) do if far_from(u, m) < SAME_WALL then return end end
+        end
         if mode == 'assist' then return m.id == s.assist end
         if mode == 'party' then return ours(m) end
         return (m.claim_id == 0 or ours(m)) and (mode ~= 'list' or rank), rank
@@ -166,24 +171,24 @@ local function wrap(a) return (a + pi) % (2 * pi) - pi end
 local SIDE = {front = 0, left = pi / 2, behind = pi, right = -pi / 2}
 local LOOSE, TIGHT = math.rad(40), math.rad(15) -- start moving when this far off your side, stop when this close
 local GIVE_UP, REST = 6, 15 -- seconds
-local STUCK, TRIES, AROUND = 1.5, 4, math.rad(80) -- no closer for this long: go around, left then right, a little further each time
+local STUCK, AROUND, ASIDE, LONGEST = 1.5, math.rad(80), {1, 2.5, 4.5}, 15 -- no closer for this long: go left, right, then further left, for so many seconds
 local CHASE, HOME = 5, 2 -- yalms: how far past your camp to follow an enemy, and how close counts as back
-support.SKIP = 60 -- how long to leave an enemy alone that can't be reached
 
 -- Run to something, stepping around what is in the way. Windower doesn't know where walls are: all we can see is that running
 -- gets us no closer. w is remembered between calls. Returns a step and a message worth logging, or nil, nil, true when it gives up.
 local function approach(s, w, gap, to)
     local toward = atan2(to.y - s.me.y, to.x - s.me.x)
-    if not w.closest or gap < w.closest - 1 then w.closest, w.tries = gap, 0 end
+    if not w.closest or gap < w.closest - 1 then w.closest, w.tries, w.first = gap, 0, nil end
+    if w.first and s.now - w.first > LONGEST then return nil, nil, true end
     if w.around and s.now >= w.around_until then w.around, w.since = nil, nil end
     if not w.around then
         if not w.since or gap < w.best - 0.3 then w.since, w.best, w.x, w.y = s.now, gap, to.x, to.y end
         local it_moved = math.abs(to.x - w.x) + math.abs(to.y - w.y) > 1 -- then it may just be walking away
         if s.now - w.since <= (it_moved and GIVE_UP or STUCK) then return {run = -toward} end
-        w.tries = w.tries + 1
-        if w.tries > TRIES then return nil, nil, true end
-        w.around, w.around_until = w.tries % 2 == 1 and AROUND or -AROUND, s.now + w.tries
-        return {run = -(toward + w.around), sideways = true}, w.tries == 1 and 'Something is in the way, going around it' or nil
+        w.tries, w.first = w.tries + 1, w.first or s.now
+        if w.tries > #ASIDE then return nil, nil, true end
+        w.around, w.around_until = w.tries % 2 == 1 and AROUND or -AROUND, s.now + ASIDE[w.tries]
+        return {run = -(toward + w.around), sideways = true}, w.first == s.now and 'Something is in the way, going around it' or nil
     end
     return {run = -(toward + w.around), sideways = true}
 end

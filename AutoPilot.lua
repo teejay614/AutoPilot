@@ -47,6 +47,7 @@ local fighting, left               -- the enemy you are on, and one you chose to
 local picked, leaving              -- the enemy it attacked by itself, and one it is leaving because it can't get there
 local camp, camp_check             -- where you set up camp, and whether to see if it is still close
 local homeward                     -- what lib/support.lua remembers while it walks back there
+local unreachable = {}             -- places it couldn't get to, {x, y, from = where you were, till, times}
 local trust_fails = 0              -- trusts refused in a row
 local hold_until = 0               -- stand still for an item or a trust
 local moving = {}                  -- what lib/support.lua remembers about where it is going
@@ -449,6 +450,12 @@ local function snapshot(now)
         camp = {x = me.x, y = me.y}
         note('Camp set where you are')
     end
+    for i = #unreachable, 1, -1 do -- try again later, or once you have gone somewhere else
+        local u = unreachable[i]
+        if (u.from.x - me.x) ^ 2 + (u.from.y - me.y) ^ 2 > 30 ^ 2 then table.remove(unreachable, i) end
+    end
+    s.unreachable = {}
+    for _, u in ipairs(unreachable) do if now < u.till then s.unreachable[#s.unreachable + 1] = u end end
     s.camp = profile.move.camp and profile.move.engage ~= 'off' and profile.move.engage ~= 'target' and camp or nil
     s.enemies, s.threats = enemies, s.engaged and {} or threats
     if profile.move.engage == 'assist' and profile.move.assist ~= '' then
@@ -559,8 +566,8 @@ local function act(action, s)
         attempt = {name = '#see' .. action.mob.id, at = s.now, wait = 0.5, worked = function(x) return x.target and x.target.id == action.mob.id end}
     elseif action.kind == 'engage' then
         windower.chat.input('/attack <t>')
-        busy_until, busy_text = s.now + 1.5, 'Attacking ' .. action.name
-        attempt = {name = '#' .. action.mob.id, at = s.now, wait = 1.4, worked = function(x) return x.engaged end}
+        busy_until, busy_text = s.now + 2, 'Attacking ' .. action.name
+        attempt = {name = '#' .. action.mob.id, at = s.now, wait = 1.9, worked = function(x) return x.engaged end}
         picked = action.mob.id
         note('Attacking ' .. action.name)
     else
@@ -584,6 +591,7 @@ local function check_attempt(s)
     else
         fails[n] = (fails[n] or 0) + 1
         backoff[n] = s.now + math.min(60, 5 * fails[n])
+        if n:sub(1, 1) == '#' and fails[n] == 1 then backoff[n] = s.now + 0.5 end -- attacking: may just have been too soon
         if trust_by_name[n] then -- probably not allowed here, so give the others a rest too
             trust_fails = trust_fails + 1
             backoff['#trust'] = s.now + math.min(60, 5 * trust_fails)
@@ -611,9 +619,10 @@ local function watch_tp(s)
 end
 
 local unlocked_at = 0
+local LEAVE_TIME = 3 -- the game refuses a new attack right after you stop one
 local function move(s)
     s.hold = s.ctx.hold or s.now < hold_until
-    local go, problem, unreachable = support.move(s, profile, moving)
+    local go, problem, gave_up = support.move(s, profile, moving)
     if s.engaged then homeward = {}
     elseif homeward then
         local done
@@ -621,12 +630,21 @@ local function move(s)
         if done then homeward = nil end
     end
     local mode = profile.move.engage
-    if unreachable and not s.in_range and s.target.id == picked and (mode == 'list' or mode == 'any') then
+    if gave_up and not s.in_range and s.target.id == picked and (mode == 'list' or mode == 'any') then
         windower.chat.input('/attack off')
-        leaving, backoff['#' .. picked] = picked, s.now + support.SKIP
-        busy_until, busy_text = s.now + 1.5, 'Looking for another enemy'
-        problem = problem .. ', leaving it alone for a minute'
-    elseif unreachable then problem = problem .. ', trying again soon' end
+        leaving = picked
+        local t, place = s.target, nil
+        for _, u in ipairs(unreachable) do if (u.x - t.x) ^ 2 + (u.y - t.y) ^ 2 < 25 then place = u end end
+        if not place then
+            place = {times = 0}
+            unreachable[#unreachable + 1] = place
+        end
+        place.x, place.y, place.from, place.times = t.x, t.y, {x = s.me.x, y = s.me.y}, math.min(4, place.times + 1)
+        local minutes = ({1, 2, 5, 10})[place.times] -- longer each time
+        place.till, backoff['#' .. picked] = s.now + minutes * 60, s.now + minutes * 60
+        busy_until, busy_text = s.now + LEAVE_TIME, 'Looking for another enemy'
+        problem = problem .. (', leaving it alone for %d minute%s'):format(minutes, minutes > 1 and 's' or '')
+    elseif gave_up then problem = problem .. ', trying again soon' end
     if problem then note(problem) end
     if go and go.run then
         -- While locked on, the game turns your run toward the enemy, so sidesteps need the lock off.
@@ -666,7 +684,7 @@ end
 
 local function set_on(value, why)
     if value == on then return end
-    on, left, homeward, camp_check = value, nil, nil, true
+    on, left, homeward, camp_check, unreachable = value, nil, nil, true, {}
     local text = (on and 'Auto ON' or 'Auto OFF') .. (why and (' (' .. why .. ')') or '')
     note(text)
     say(text)
@@ -1320,7 +1338,7 @@ windower.register_event('zone change', function()
     chains = {}
     busy_until, busy_text = os.clock() + 5, 'Zoning'
     backoff, fails, attempt, trust_fails, fighting, left, picked, leaving = {}, {}, nil, 0, nil, nil, nil, nil
-    camp, homeward = nil, nil
+    camp, homeward, unreachable = nil, nil, {}
     stop_running()
     if profile and profile.zone_off ~= false then set_on(false, 'you zoned') end
 end)

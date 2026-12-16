@@ -96,7 +96,9 @@ All of this is off until you turn it on, on the Combat tab or with the commands 
   The short ID some addons show (the enemy's index, like 192) works too, but means a different enemy in each zone.
 - **Run to the enemy**: stops at the distance you choose, and can back away when too close. It can't see walls, only that it isn't getting any
   closer. Then it steps around to the left and right, a little further each time. That gets past rocks, trees and corners, not long walls.
-  If it still can't get there it waits 15 seconds. In `list` and `any` it leaves that enemy alone for a minute and picks another. Distance is from the enemy's edge to yours. Weaponskills need about 3 yalms.
+  If it still can't get there it waits 15 seconds. In `list` and `any` it stops attacking instead, and picks another.
+  It leaves that enemy and any within 10 yalms of it alone for a minute, then longer each time, up to 10. Moving 30 yalms away
+  or turning Auto off and on makes it try again. Distance is from the enemy's edge to yours. Weaponskills need about 3 yalms.
 - **Stand**: behind, in front, left or right of the enemy. If it keeps turning to face you, AutoPilot stops trying for 15 seconds.
   Going around an enemy or backing away releases your target lock.
 - **Keep facing the enemy**: turns you back when you are standing still.
