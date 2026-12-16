@@ -254,6 +254,8 @@ After updating the addon itself, use `//lua reload AutoPilot`.
   Merit abilities are marked. With the game connected, the ones you can't use right now are in their own section below,
   and move up by themselves once you can. Level, master level and merits all count.
   "Which one goes first" sets the order they are used in.
+- **What does this do?** Point at the name of an ability, spell, weaponskill, medicine or food to read the game's own description.
+  With a keyboard, Tab to its switch. On a touch screen, press the ? next to it.
 
 ## Sharing profiles
 
@@ -283,7 +285,8 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page.
 - `tools/make_site_data.py` rebuilds `docs/data.js`, `lib/items.lua` and `lib/spells.lua` after a game update.
   `tools/items.py` lists the medicines it may use and what each one is for, and `tools/spells.py` does the same for spells.
-  `tools/ability_jobs.py` lists which job has each ability, so add new abilities there. `tools/trust_jobs.py` has each trust's job.
+  `tools/ability_jobs.py` lists which job has each ability, so add new abilities there.
+  `tools/descriptions.py` reads the game's help texts from your FFXI folder. `tools/trust_jobs.py` has each trust's job.
 - `app-source/`: an older, optional desktop app (status and toggles). Build it with `dotnet publish -c Release -o ../app` from that folder.
 
 ## GearSwap (optional)

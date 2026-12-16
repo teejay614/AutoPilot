@@ -2,6 +2,7 @@
 Run again after a game update adds new ones:  python tools/make_site_data.py"""
 import json, pathlib, re
 from ability_jobs import JOB_OF
+import descriptions
 from items import MEDICINES, OPTIONS, STATUS
 from spells import BUFFS, CURAGAS, CURES, HELPERS, REMOVALS
 from trust_jobs import TRUST_JOBS
@@ -60,13 +61,27 @@ STAT = re.compile(r'[Pp]izza|\b(HP|MP|STR|DEX|VIT|AGI|INT|MND|CHR|Attack|Accurac
 foods = {n for n, r in usable.items() if r['flags'] & 8 and n not in spells and STAT.search(about.get(r['id'], '')) and not re.search(r'\[\d+s', about[r['id']])}
 foods = sorted(foods | {n for n in usable if n.removesuffix(' +1') in foods or n + ' +1' in foods}) # the +1 of a food sometimes has no stats in its text
 
+# What the game says about everything on the page.
+said = descriptions.read()
+info = {n: said['abilities'].get(n) for n in [*job_of, *(n for group in ws.values() for n in group)]}
+info |= {n: said['spells'].get(n) or said['spells'].get(b['spells'][-1]) for n, b in BUFFS.items()}
+info |= {r['spell']: said['spells'].get(r['spell']) for r in REMOVALS}
+def item_text(r):
+    lines = about.get(r['id'], '').replace('\\"', '"').split('\\n')
+    if r['en'] in MEDICINES: return ' '.join(lines)
+    while not STAT.search(lines[0]) and len(lines) > 1: lines.pop(0) # foods: only what they do for you
+    return '\n'.join(lines)
+info |= {n: item_text(r) for n, r in usable.items() if n in MEDICINES or n in foods}
+print('Without help text:', [n for n, text in info.items() if not text] or 'none')
+info = {n: text for n, text in info.items() if text}
+
 def js(name, value):
     return f'const {name} = ' + json.dumps(value, ensure_ascii=False) + ';\n'
 out = js('WEAPONSKILLS', ws) + js('ABILITIES', ja) + js('ABILITY_JOB', job_of) + js('MERITS', merits) \
     + js('TRUSTS', trusts) + js('TRUST_JOBS', TRUST_JOBS) + js('MEDICINES', MEDICINES) + js('OPTIONS', OPTIONS) + js('STATUSES', list(STATUS)) + js('FOODS', foods) \
     + js('BUFFS', {n: {k: b[k] for k in ('to', 'group', 'jobs', 'about') if k in b} for n, b in sorted(BUFFS.items())}) \
     + js('REMOVALS', [{k: r[k] for k in ('name', 'spell', 'jobs', 'about') if k in r} for r in REMOVALS]) \
-    + js('HELPERS', {n: {'jobs': h['jobs'], 'about': h['about']} for n, h in HELPERS.items()}) + js('CURE_JOBS', cure_jobs) + js('CURAGA_JOBS', jobs_for(CURAGAS))
+    + js('HELPERS', {n: {'jobs': h['jobs'], 'about': h['about']} for n, h in HELPERS.items()}) + js('CURE_JOBS', cure_jobs) + js('CURAGA_JOBS', jobs_for(CURAGAS)) + js('INFO', info)
 (root / 'docs' / 'data.js').write_text(out, encoding='utf8', newline='\n')
 
 def lua(v):

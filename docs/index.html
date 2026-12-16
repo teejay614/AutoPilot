@@ -166,6 +166,14 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
 .holding { flex: 1 1 140px; font-weight: 550; } .holding + .tools { order: 1; } .holds-what { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px 20px; }
 .here { color: var(--good) !important; }
 
+/* what the game says about something, next to its name */
+#tip { position: fixed; z-index: 50; left: 0; top: 0; max-width: min(340px, calc(100vw - 24px)); padding: 10px 14px; border-radius: 10px; background: var(--panel); border: 1px solid var(--edge);
+  box-shadow: 0 8px 28px #0006; font-size: 14px; line-height: 1.45; white-space: pre-line; pointer-events: none; }
+#tip strong { display: block; font-weight: 650; }
+[data-about]:hover :is(.name, .about), [data-about].about:hover { text-decoration: underline dotted var(--dim); text-underline-offset: 4px; }
+@media (hover: none) { .hint { display: none; } }
+button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width: 30px; margin-left: 8px; border-radius: 50%; font-size: 14px; color: var(--dim); } label > button.why { margin-left: auto; }
+
 @media (max-width: 900px) {
   #layout.live { grid-template-columns: minmax(0, 1fr); }
   #live { position: static; }
@@ -260,7 +268,7 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
 
     <div role="tabpanel" id="panel-abilities" aria-labelledby="tab-abilities" hidden>
       <section class="card">
-        <div class="head"><h2>Job abilities</h2><p class="note" style="margin-top:0">Every ability your jobs can have. Switch on the ones you want used for you.</p></div>
+        <div class="head"><h2>Job abilities</h2><p class="note" style="margin-top:0">Every ability your jobs can have. Switch on the ones you want used for you. <span class="hint">Point at a name to see what it does.</span></p></div>
         <div class="columns abilities">
           <div><h3 id="main-title"></h3><ul id="main-abilities"></ul>
             <div id="main-missing" class="missing" hidden><h3>You don't have these yet</h3><ul id="main-missing-abilities"></ul></div></div>
@@ -290,14 +298,14 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
         </div>
       </section>
       <section class="card">
-        <div class="head"><h2 id="tp-title"></h2><p class="note">Leave one blank to use the general TP. In a chain, only the first step waits for its TP. Later steps go as soon as the window opens and you have 1000.</p></div>
+        <div class="head"><h2 id="tp-title"></h2><p class="note" id="tp-note"></p></div>
         <ul id="tp-by"></ul>
       </section>
       <section class="card">
-        <div class="head"><h2 id="pick-title"></h2><p class="note">Used when it chooses weaponskills itself.</p></div>
+        <div class="head"><h2 id="pick-title"></h2><p class="note">Optional. When AutoPilot picks a weaponskill for you, it goes for your favourites and never uses the ones on the right.</p></div>
         <div class="columns">
           <div><h3>Favourites, best first</h3><ol id="prefer" class="list"></ol><select id="prefer-add" class="add" aria-label="Add a favourite"></select></div>
-          <div><h3>Never pick</h3><ul id="avoid" class="list"></ul><select id="avoid-add" class="add" aria-label="Add one to never pick"></select></div>
+          <div><h3>Never use</h3><ul id="avoid" class="list"></ul><select id="avoid-add" class="add" aria-label="Add one to never use"></select></div>
         </div>
       </section>
     </div>
@@ -412,7 +420,7 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
       </section>
       <section class="card">
         <div class="head"><h2>Buffs</h2><label><input type="checkbox" class="switch" id="buffs-on"> Enable buffs</label>
-          <p class="note">Cast again when they wear off, always the strongest version you have. Press Edit to choose who gets one.</p></div>
+          <p class="note">Cast again when they wear off, always the strongest version you have. Press Edit to choose who gets one. <span class="hint">Point at a name to see what it does.</span></p></div>
         <label class="field" style="margin-bottom:14px">Stop below MP %, to save it for cures <input type="number" id="buffs-mpp" min="0" max="99"></label>
         <ul id="buffs" class="abilities columns" style="gap:0 32px"></ul>
         <div id="buffs-missing" class="missing" hidden><h3>You can't cast these right now</h3><ul id="buffs-missing-list" class="abilities columns" style="gap:0 32px"></ul></div>
@@ -476,6 +484,7 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
   </main>
 </div>
 
+<div id="tip" role="tooltip" hidden></div>
 <script src="data.js"></script>
 <script src="examples.js"></script>
 <script>
@@ -683,6 +692,49 @@ function button(text, label, click, off) {
   b.setAttribute('aria-label', label);
   return b;
 }
+// ---- what the game says about it: point at a name, Tab to its switch, or press ? on a touch screen
+const TOUCH = matchMedia('(hover: none)').matches;
+let tipFor = null, tipTimer, byKeys = false;
+function about(node, name) {
+  if (!INFO[name]) return node;
+  node.dataset.about = name;
+  if (TOUCH && !node.matches('button')) {
+    const why = el('button', {className: 'why', type: 'button', textContent: '?', onclick: e => { e.preventDefault(); e.stopPropagation(); if (tipFor === why) hideTip(); else showTip(why, name); }});
+    why.setAttribute('aria-label', `What ${name} does`);
+    node.append(why);
+  }
+  return node;
+}
+function named(name) { return about(el('span', {className: 'about', textContent: name}), name); }
+function hideTip() { clearTimeout(tipTimer); $('tip').hidden = true; document.querySelector('[aria-describedby=tip]')?.removeAttribute('aria-describedby'); tipFor = null; }
+function showTip(node, name) {
+  hideTip();
+  if (!node.isConnected) return;
+  tipFor = node;
+  const tip = $('tip'), at = (node.querySelector('.name, .about') || node).getBoundingClientRect();
+  tip.replaceChildren(el('strong', {textContent: name}), INFO[name]);
+  tip.hidden = false;
+  const {width, height} = tip.getBoundingClientRect(), below = at.bottom + 8, fits = below + height < innerHeight - 8;
+  tip.style.left = Math.max(12, Math.min(at.left, document.documentElement.clientWidth - width - 12)) + 'px';
+  tip.style.top = (fits ? below : Math.max(8, at.top - height - 8)) + 'px';
+}
+if (!TOUCH) document.addEventListener('mouseover', e => {
+  const node = e.target.closest?.('[data-about]');
+  if (node === tipFor) return;
+  hideTip();
+  if (node) { tipFor = node; tipTimer = setTimeout(() => showTip(node, node.dataset.about), 300); }
+});
+document.addEventListener('focusin', e => {
+  if (!byKeys || e.target.matches('.why')) return;
+  const node = e.target.closest('[data-about]') || e.target.closest('label')?.querySelector('[data-about]');
+  if (!node) return hideTip();
+  showTip(node, node.dataset.about);
+  e.target.setAttribute('aria-describedby', 'tip');
+});
+document.addEventListener('keydown', e => { byKeys = true; if (e.key === 'Escape') hideTip(); });
+document.addEventListener('pointerdown', e => { byKeys = false; if (!e.target.closest?.('.why')) hideTip(); });
+document.addEventListener('scroll', hideTip, {passive: true, capture: true});
+
 function move(list, i, by) { const [x] = list.splice(i, 1); list.splice(i + by, 0, x); changed(); }
 function tools(list, i, name) {
   return el('span', {className: 'tools'},
@@ -704,6 +756,7 @@ function draw() {
   drawChain(); drawAbilities(); drawWs(); drawCombat(); drawTrusts(); drawMedicine(); drawMagic(); drawPriorities();
   $('low-on').checked = profile.low_hp.on; $('low-hpp').value = profile.low_hp.hpp; $('low-restore').value = profile.low_hp.restore;
   $('low-mode').value = profile.low_hp.mode; $('zone-off').checked = profile.zone_off;
+  if (tipFor && !tipFor.isConnected) hideTip();
   if (held && !document.activeElement?.getAttribute('aria-label')) document.querySelector(`[aria-label="${CSS.escape(held)}"]`)?.focus(); // keep your place after a list is redrawn
 }
 
@@ -748,8 +801,8 @@ function drawChain() {
     : choices.length ? 'What links next, strongest first' : active ? 'Nothing you can use on this weapon links from here. The order starts again from step 1.' : 'The chain ends here. The order starts again from step 1.';
   const shown = full ? [] : order.length ? choices : usable.map(n => ({n}));
   if (game.have && order.some(n => weapon === game.skill && !game.have.includes(n))) $('next-title').textContent = "This character can't use every step, so the game will use Auto instead.";
-  $('next').replaceChildren(...shown.map(({n, made}) => el('button', {onclick: () => add(n)}, n,
-    made ? chip(made[0], result(made)) : el('small', {textContent: WEAPONSKILLS[weapon][n].join(', ')}))));
+  $('next').replaceChildren(...shown.map(({n, made}) => about(el('button', {onclick: () => add(n)}, el('span', {className: 'about', textContent: n}),
+    made ? chip(made[0], result(made)) : el('small', {textContent: WEAPONSKILLS[weapon][n].join(', ')})), n)));
   fill($('any'), 'Add any weaponskill', names);
   $('any').disabled = full;
   $('any').onchange = e => e.target.value && add(e.target.value);
@@ -777,8 +830,8 @@ function drawAbilities() {
     const onOff = el('input', {type: 'checkbox', className: 'switch', checked: a.on, onchange: e => { a.on = e.target.checked; if (!listed) list.push(a); changed(); }});
     onOff.setAttribute('aria-label', `Use ${a.name}`);
     return el('li', {}, el('div', {className: 'line' + (a.on ? '' : ' off')},
-      el('label', {}, onOff, el('span', {}, el('span', {className: 'name'}, a.name, ...(merit ? [el('span', {className: 'tag', textContent: 'Merit'})] : [])),
-        ...(missing && merit && groupOf(a.name) === 'main' ? [el('span', {className: 'when', textContent: 'Costs merit points'})] : missing && a.on ? [el('span', {className: 'when', textContent: 'On. Used once you have it.'})] : a.on ? [el('span', {className: 'when', textContent: when(a)})] : []))), bar),
+      about(el('label', {}, onOff, el('span', {}, el('span', {className: 'name'}, a.name, ...(merit ? [el('span', {className: 'tag', textContent: 'Merit'})] : [])),
+        ...(missing && merit && groupOf(a.name) === 'main' ? [el('span', {className: 'when', textContent: 'Costs merit points'})] : missing && a.on ? [el('span', {className: 'when', textContent: 'On. Used once you have it.'})] : a.on ? [el('span', {className: 'when', textContent: when(a)})] : []))), a.name), bar),
       ...(open ? [el('div', {className: 'fields'}, tp('tp', 'Only at or above'), tp('max_tp', 'Only below'), check('when', 'Also out of combat', 'always'),
         check('timing', 'Right before a weaponskill', 'before_ws'), check('chain_only', 'Only if the chain continues (2000+ TP)'), check('fuel', 'Hold until a 3+ step chain starts'), check('enemy', 'Used on the enemy'))] : []));
   };
@@ -801,7 +854,7 @@ function drawAbilities() {
   const used = list.filter(a => a.on); // moving one swaps it with the next one that is on
   const swap = (i, by) => { const x = list.indexOf(used[i]), y = list.indexOf(used[i + by]); [list[x], list[y]] = [list[y], list[x]]; changed(); };
   $('ability-first').hidden = used.length < 2;
-  $('ability-order').replaceChildren(...used.map((a, i) => el('li', {}, el('span', {className: 'num', textContent: i + 1}), el('span', {textContent: a.name}), el('span', {className: 'tools'},
+  $('ability-order').replaceChildren(...used.map((a, i) => el('li', {}, el('span', {className: 'num', textContent: i + 1}), named(a.name), el('span', {className: 'tools'},
     button('↑', `Move ${a.name} up`, () => swap(i, -1), i === 0), button('↓', `Move ${a.name} down`, () => swap(i, 1), i === used.length - 1)))));
 }
 
@@ -943,7 +996,7 @@ function drawMedicine() {
       ...numbers.map(k => k === 'tp' ? below(k, 'TP below', 'TP', 3000) : below(k, k === 'hpp' ? 'HP below' : 'MP below', '%', 99)),
       check('fight', 'Only while fighting'));
     return el('li', {}, el('div', {className: 'line' + (r.on ? '' : ' off')},
-      el('label', {}, onOff, el('span', {}, el('span', {className: 'name', textContent: r.item}), el('span', {className: 'when', textContent: needs(r)}), carried)), bar), ...(fields ? [fields] : []));
+      about(el('label', {}, onOff, el('span', {}, el('span', {className: 'name', textContent: r.item}), el('span', {className: 'when', textContent: needs(r)}), carried)), r.item), bar), ...(fields ? [fields] : []));
   }));
   $('medicine-empty').hidden = list.length > 0;
   fill($('medicine-add'), 'Add a medicine', Object.keys(MEDICINES).filter(n => !list.some(r => r.item === n)));
@@ -964,8 +1017,8 @@ function drawMagic() {
     onOff.setAttribute('aria-label', `Remove ${x.name}`);
     const bar = tools(m.removal.list, i, x.name);
     bar.lastChild.remove(); // these can be moved, not removed
-    return el('li', {}, el('span', {className: 'num', textContent: i + 1}), el('label', {className: x.on ? '' : 'off'}, onOff, el('span', {}, el('span', {className: 'name', textContent: x.name}),
-      el('span', {className: 'when', textContent: usable ? def.about || `With ${def.spell}` : `Your jobs don't have ${def.spell}`}))), bar);
+    return el('li', {}, el('span', {className: 'num', textContent: i + 1}), about(el('label', {className: x.on ? '' : 'off'}, onOff, el('span', {}, el('span', {className: 'name', textContent: x.name}),
+      el('span', {className: 'when', textContent: usable ? def.about || `With ${def.spell}` : `Your jobs don't have ${def.spell}`}))), def.spell), bar);
   }));
 
   $('buffs-on').checked = m.buffs.on; $('buffs-mpp').value = m.buffs.mpp;
@@ -995,7 +1048,7 @@ function drawMagic() {
         ...(x.everyone ? [] : [...x.names.map(n => check(true, n, () => x.names.splice(x.names.indexOf(n), 1), `${name} on ${n}`)), ...near.map(n => check(false, n.name, () => x.names.push(n.name), `${name} on ${n.name}`)), box])))] : []), fight)];
     }
     const edit = x.on ? [el('span', {className: 'tools'}, button(open ? 'Close' : 'Edit', `${open ? 'Close' : 'Edit'} ${name}`, () => { openBuff = open ? null : name; draw(); }))] : [];
-    return el('li', {}, el('div', {className: 'line' + (x.on ? '' : ' off')}, el('label', {}, onOff, el('span', {}, el('span', {className: 'name', textContent: name}), el('span', {className: 'when', textContent: text}))), ...edit), ...fields);
+    return el('li', {}, el('div', {className: 'line' + (x.on ? '' : ' off')}, about(el('label', {}, onOff, el('span', {}, el('span', {className: 'name', textContent: name}), el('span', {className: 'when', textContent: text}))), name), ...edit), ...fields);
   };
   // What your jobs can learn. With the game connected, what you can't cast right now goes below.
   const names = Object.keys(BUFFS).filter(n => can(BUFFS[n].jobs)).sort((a, c) => a.localeCompare(c)), known = game.castable && game.job === gameJob() ? game.castable : names;
@@ -1006,7 +1059,7 @@ function drawMagic() {
   const used = b.filter(x => x.on && can(BUFFS[x.name].jobs));
   const swap = (i, by) => { const x = b.indexOf(used[i]), y = b.indexOf(used[i + by]); [b[x], b[y]] = [b[y], b[x]]; changed(); };
   $('buff-first').hidden = used.length < 2;
-  $('buff-order').replaceChildren(...used.map((x, i) => el('li', {}, el('span', {className: 'num', textContent: i + 1}), el('span', {textContent: x.name}), el('span', {className: 'tools'},
+  $('buff-order').replaceChildren(...used.map((x, i) => el('li', {}, el('span', {className: 'num', textContent: i + 1}), named(x.name), el('span', {className: 'tools'},
     button('↑', `Move ${x.name} up`, () => swap(i, -1), i === 0), button('↓', `Move ${x.name} down`, () => swap(i, 1), i === used.length - 1)))));
 
   const help = Object.keys(HELPERS).filter(n => can(HELPERS[n].jobs));
@@ -1014,7 +1067,7 @@ function drawMagic() {
   $('helpers').replaceChildren(...help.map(n => {
     const on = m.helpers.list.includes(n), box = el('input', {type: 'checkbox', className: 'switch', checked: on, onchange: e => { m.helpers.list = Object.keys(HELPERS).filter(x => x === n ? e.target.checked : m.helpers.list.includes(x)); changed(); }});
     box.setAttribute('aria-label', `Use ${n}`);
-    return el('li', {}, el('div', {className: 'line' + (on ? '' : ' off')}, el('label', {}, box, el('span', {}, el('span', {className: 'name', textContent: n}), el('span', {className: 'when', textContent: HELPERS[n].about})))));
+    return el('li', {}, el('div', {className: 'line' + (on ? '' : ' off')}, about(el('label', {}, box, el('span', {}, el('span', {className: 'name', textContent: n}), el('span', {className: 'when', textContent: HELPERS[n].about}))), n)));
   }));
 }
 // The game sends these twice a second. Change only the text, so nothing you are using jumps.
@@ -1033,13 +1086,14 @@ function drawWs() {
   $('ws-on').checked = profile.ws.on; $('ws-tp').value = profile.ws.tp; $('start-tp').value = profile.chain.start_tp;
   const names = Object.keys(WEAPONSKILLS[weapon]), prefer = profile.ws.prefer[weapon] || [], avoid = profile.ws.avoid;
   const own = profile.ws.tp_by, usable = game.have?.length && weapon === game.skill ? names.filter(n => game.have.includes(n) || own[n]) : names;
-  $('tp-title').textContent = `${weapon} TP`;
-  $('pick-title').textContent = `${weapon} choices`;
-  $('tp-by').replaceChildren(...[...usable].sort((a, b) => a.localeCompare(b)).map(n => el('li', {}, el('label', {}, el('span', {textContent: n}),
+  $('tp-title').textContent = `TP for each ${weapon} weaponskill`;
+  $('tp-note').textContent = `Optional. How much TP to save up before using each one. Leave it blank to use ${profile.ws.tp}, the number above. In a skillchain only the first one waits for this.`;
+  $('pick-title').textContent = `${weapon} weaponskills to prefer or avoid`;
+  $('tp-by').replaceChildren(...[...usable].sort((a, b) => a.localeCompare(b)).map(n => el('li', {}, el('label', {}, named(n),
     el('input', {type: 'number', min: 1000, max: 3000, step: 50, value: own[n] ?? '', placeholder: profile.ws.tp,
       onchange: e => { if (e.target.value) own[n] = num(e.target.valueAsNumber, 1000, 3000, 1000); else delete own[n]; changed(); }})))));
-  $('prefer').replaceChildren(...prefer.map((n, i) => el('li', {}, el('span', {className: 'num', textContent: i + 1}), el('span', {textContent: n}), tools(prefer, i, n))));
-  $('avoid').replaceChildren(...avoid.filter(n => names.includes(n)).map(n => el('li', {}, el('span', {textContent: n}),
+  $('prefer').replaceChildren(...prefer.map((n, i) => el('li', {}, el('span', {className: 'num', textContent: i + 1}), named(n), tools(prefer, i, n))));
+  $('avoid').replaceChildren(...avoid.filter(n => names.includes(n)).map(n => el('li', {}, named(n),
     button('✕', `Allow ${n}`, () => { avoid.splice(avoid.indexOf(n), 1); changed(); }))));
   fill($('prefer-add'), 'Add a favourite', names.filter(n => !prefer.includes(n)));
   fill($('avoid-add'), 'Add one', names.filter(n => !avoid.includes(n)));
