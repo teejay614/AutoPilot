@@ -44,7 +44,7 @@ local running = false
 local data                         -- last snapshot for the overlay and app
 local last_tick, last_draw, last_send = 0, 0, 0
 local fighting, left               -- the enemy you are on, and one you chose to leave
-local picked, leaving              -- the enemy it attacked by itself, and one it is leaving because it can't get there
+local leaving                      -- an enemy it stopped fighting because it can't get there
 local camp, camp_check             -- where you set up camp, and whether to see if it is still close
 local homeward                     -- what lib/support.lua remembers while it walks back there
 local unreachable = {}             -- places it couldn't get to, {x, y, from = where you were, till, times}
@@ -581,7 +581,6 @@ local function act(action, s)
         windower.chat.input('/attack <t>')
         busy_until, busy_text = s.now + 2, 'Attacking ' .. action.name
         attempt = {name = '#' .. action.mob.id, at = s.now, wait = 1.9, worked = function(x) return x.engaged end}
-        picked = action.mob.id
         note('Attacking ' .. action.name)
     else
         windower.chat.input('/ja "' .. action.name .. '" ' .. (action.enemy and '<t>' or '<me>'))
@@ -654,9 +653,9 @@ local function move(s)
         if done then homeward = nil end
     end
     local mode = profile.move.engage
-    if gave_up and not s.in_range and s.target.id == picked and (mode == 'list' or mode == 'any') then
+    if gave_up and not s.in_range and (mode == 'list' or mode == 'any') then
         windower.chat.input('/attack off')
-        leaving = picked
+        leaving = s.target.id
         local t, place = s.target, nil
         for _, u in ipairs(unreachable) do if (u.x - t.x) ^ 2 + (u.y - t.y) ^ 2 < 25 then place = u end end
         if not place then
@@ -665,7 +664,7 @@ local function move(s)
         end
         place.x, place.y, place.from, place.times = t.x, t.y, {x = s.me.x, y = s.me.y}, math.min(4, place.times + 1)
         local minutes = ({1, 2, 5, 10})[place.times] -- longer each time
-        place.till, backoff['#' .. picked] = s.now + minutes * 60, s.now + minutes * 60
+        place.till, backoff['#' .. t.id] = s.now + minutes * 60, s.now + minutes * 60
         busy_until, busy_text = s.now + LEAVE_TIME, 'Looking for another enemy'
         problem = problem .. (', leaving it alone for %d minute%s'):format(minutes, minutes > 1 and 's' or '')
     elseif gave_up then problem = problem .. ', trying again soon' end
@@ -1364,7 +1363,7 @@ end)
 windower.register_event('zone change', function()
     chains = {}
     busy_until, busy_text = os.clock() + 5, 'Zoning'
-    backoff, fails, attempt, trust_fails, fighting, left, picked, leaving = {}, {}, nil, 0, nil, nil, nil, nil
+    backoff, fails, attempt, trust_fails, fighting, left, leaving = {}, {}, nil, 0, nil, nil, nil
     camp, homeward, unreachable = nil, nil, {}
     stop_running()
     if profile and profile.zone_off ~= false then set_on(false, 'you zoned') end
