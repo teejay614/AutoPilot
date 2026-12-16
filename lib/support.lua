@@ -169,6 +169,7 @@ end
 
 local function wrap(a) return (a + pi) % (2 * pi) - pi end
 local SIDE = {front = 0, left = pi / 2, behind = pi, right = -pi / 2}
+local HIT = 1.5 -- yalms from its edge to yours. Attacks and weaponskills reach about 3, so this leaves room for it to move
 local LOOSE, TIGHT = math.rad(40), math.rad(15) -- start moving when this far off your side, stop when this close
 local GIVE_UP, REST = 6, 15 -- seconds
 local STUCK, AROUND, ASIDE, LONGEST = 1.5, math.rad(80), {1, 2.5, 4.5}, 15 -- no closer for this long: go left, right, then further left, for so many seconds
@@ -220,11 +221,13 @@ function support.move(s, p, m)
     local dx, dy = t.x - me.x, t.y - me.y
     local toward = atan2(dy, dx)
     local gap = s.distance - s.body -- from its edge to yours
+    local far, near = v.far, v.near
+    if v.close then far, near = HIT, 0 end
     local why, angle
     m.rest = m.rest or {} -- when to try each kind of move again
     local function may(kind) return s.now >= (m.rest[kind] or 0) end
     local away = s.distance > math.max(20, v.range) + 5
-    local left_camp = s.camp and gap > v.far and far_from(s.camp, t) > v.camp_range + CHASE
+    local left_camp = s.camp and gap > far and far_from(s.camp, t) > v.camp_range + CHASE
     if away or left_camp then
         m.why, m.path = nil, nil
         if not v.run or not may('close') then return end
@@ -232,16 +235,16 @@ function support.move(s, p, m)
         return nil, t.name .. (away and ' got away' or ' is too far from your camp'), true
     end
     local slack = m.why == 'close' and 0.5 or 0
-    if v.run and gap > v.far - slack and may('close') then
+    if v.run and gap > far - slack and may('close') then
         why, angle = 'close', toward
-    elseif v.run and v.near > 0 and may('back') and gap < v.near + (m.why == 'back' and 0.3 or 0) then
+    elseif v.run and near > 0 and may('back') and gap < near + (m.why == 'back' and 0.3 or 0) then
         why, angle = 'back', toward + pi
-    elseif SIDE[v.side] and gap <= v.far + 0.5 and may('side') then
+    elseif SIDE[v.side] and gap <= far + 0.5 and may('side') then
         local bearing = atan2(-dy, -dx) -- from the enemy to you
         local off = wrap(SIDE[v.side] - (bearing + (t.heading or 0)))
         if math.abs(off) > (m.why == 'side' and TIGHT or LOOSE) then
             -- Go around it in short hops, not through it, at the distance you started from.
-            if m.why ~= 'side' then m.gap = math.max(v.near + 0.3, math.min(gap, v.far - 0.5)) end
+            if m.why ~= 'side' then m.gap = math.max(near + 0.3, math.min(gap, far - 0.5)) end
             local hop = math.max(-0.5, math.min(0.5, off))
             local to, r = bearing + hop, (s.body + m.gap) / cos(hop)
             why, angle = 'side', atan2(t.y + r * sin(to) - me.y, t.x + r * cos(to) - me.x)

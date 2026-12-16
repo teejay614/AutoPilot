@@ -108,7 +108,10 @@ function profile.extras(raw, names, dropped)
     local run = raw.chase == true -- what older profiles called it
     if type(v.run) == 'boolean' then run = v.run end
     local far = yalms(v.far, 1, 18, 2.5)
-    local move = {run = run, far = far, near = math.min(far - 1, yalms(v.near, 0, 17, 0)), face = v.face == true,
+    local near = math.min(far - 1, yalms(v.near, 0, 17, 0))
+    local close = far == 2.5 and near == 0 -- older profiles: on, unless you had set your own distance
+    if type(v.close) == 'boolean' then close = v.close end
+    local move = {run = run, close = close, far = far, near = near, face = v.face == true,
         side = SIDES[v.side] and v.side or 'any', engage = ENGAGE[v.engage] and v.engage or 'off',
         range = yalms(v.range, 1, 30, 20), assist = type(v.assist) == 'string' and #v.assist <= 15 and v.assist:match('^%a+$') or '',
         camp = v.camp == true, camp_range = yalms(v.camp_range, 5, 50, 25), camp_back = v.camp_back ~= false,

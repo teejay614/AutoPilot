@@ -94,11 +94,14 @@ All of this is off until you turn it on, on the Combat tab or with the commands 
 - **Enemy list**: add an enemy by name for every one of them, or by ID for exactly one. With the game connected, the Combat tab shows
   the enemies around you with their IDs, ready to add. The order is who goes first. `Never attack` leaves one alone in every mode.
   The short ID some addons show (the enemy's index, like 192) works too, but means a different enemy in each zone.
-- **Run to the enemy**: stops at the distance you choose, and can back away when too close. It can't see walls, only that it isn't getting any
+- **Run to the enemy**: with "Get close enough to hit" on, as it is at first, it stops about 1 yalm from the enemy's edge. Turn that off
+  to choose your own distance, and to back away when too close. It can't see walls, only that it isn't getting any
   closer. Then it steps around to the left and right, a little further each time. That gets past rocks, trees and corners, not long walls.
   If it still can't get there it waits 15 seconds. In `list` and `any` it stops attacking instead, and picks another.
   It leaves that enemy and any within 10 yalms of it alone for a minute, then longer each time, up to 10. Moving 30 yalms away
   or turning Auto off and on makes it try again. Distance is from the enemy's edge to yours. Weaponskills need about 3 yalms.
+- Weaponskills wait until you are about 2.7 yalms from its edge, or closer while it is moving away from you. If the game refuses one,
+  AutoPilot gets closer before it tries again.
 - **Stand**: behind, in front, left or right of the enemy. If it keeps turning to face you, AutoPilot stops trying for 15 seconds.
   Going around an enemy or backing away releases your target lock.
 - **Keep facing the enemy**: turns you back when you are standing still.
@@ -171,7 +174,8 @@ or `//ap help trust` for everything about trusts.
 | `//ap enemy remove goblin shaman` | Take one off the list |
 | `//ap enemy list`, `enemy clear` | Show or empty the list |
 | `//ap run on` or `off` | Run to your enemy. `//ap chase` does the same |
-| `//ap run 2.5` | Run to it, and stop at this many yalms |
+| `//ap run close` | Run to it, close enough to hit |
+| `//ap run 10` | Run to it, and stop at this many yalms instead |
 | `//ap back 1` | Back away when closer than this. `0` is never |
 | `//ap side behind`, `front`, `left`, `right`, `any` | Where to stand |
 | `//ap face on` or `off` | Keep facing the enemy |

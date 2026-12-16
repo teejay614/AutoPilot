@@ -48,6 +48,8 @@ local picked, leaving              -- the enemy it attacked by itself, and one i
 local camp, camp_check             -- where you set up camp, and whether to see if it is still close
 local homeward                     -- what lib/support.lua remembers while it walks back there
 local unreachable = {}             -- places it couldn't get to, {x, y, from = where you were, till, times}
+local drift = {}                   -- how far the enemy was a moment ago, to see it moving away
+local ws_try, ws_gap               -- the last weaponskill, until we know it went off, and how close this enemy needs you
 local trust_fails = 0              -- trusts refused in a row
 local hold_until = 0               -- stand still for an item or a trust
 local moving = {}                  -- what lib/support.lua remembers about where it is going
@@ -372,6 +374,7 @@ local function read_party(player)
     return out
 end
 
+local WS_REACH = 2.7 -- yalms
 local enemies, threats, looked_at = {}, {}, 0 -- living enemies around you, and those fighting you or your party, nearest first
 local function look_around(now, me, party)
     if now - looked_at < 0.5 and now >= looked_at then return end
@@ -491,6 +494,15 @@ local function snapshot(now)
         s.body = (t.model_size or 0) + (me.model_size or 0)
         s.reach = 3 + s.body
         s.in_range = s.distance <= s.reach
+        -- Weaponskills reach about 3 yalms from edge to edge. Leave some room, and more when it is moving away from you.
+        local gap = s.distance - s.body
+        if drift.id ~= t.id then drift, ws_gap = {id = t.id, gap = gap, at = now, speed = 0}, nil
+        elseif now - drift.at >= 0.2 then
+            drift.speed = (gap - drift.gap) / (now - drift.at)
+            drift.gap, drift.at = gap, now
+        end
+        s.ws_range = gap + math.max(0, drift.speed) * 0.5 <= (ws_gap or WS_REACH)
+        s.leaving = not s.ws_range and gap <= (ws_gap or WS_REACH)
         s.chain = chains[t.id]
     else
         s.engaged = false
@@ -523,6 +535,7 @@ end
 
 local function act(action, s)
     if action.kind == 'ws' then
+        ws_try = {name = action.name, id = s.target.id, tp = s.tp, at = s.now}
         -- A weaponskill needs you to see the enemy, so stop going around it and turn back first.
         if running or profile.move.face then
             stop_running()
@@ -616,6 +629,17 @@ local function watch_tp(s)
         if s.tp < (tp_seen.need or 0) then note('TP stays at ' .. s.tp .. ' here, so it won\'t wait for more') end
     end
     s.tp_ceiling = tp_seen.ceiling
+end
+
+-- TP that isn't spent means the game refused the weaponskill, nearly always for being too far. Get closer before the next one.
+local function check_ws(s)
+    if not ws_try or s.now - ws_try.at < 2.5 then return end
+    local refused_it = s.engaged and s.target.id == ws_try.id and s.tp >= ws_try.tp
+    if refused_it and profile.move.run and profile.move.close then
+        ws_gap = math.max(1.6, (ws_gap or WS_REACH) - 0.5)
+        note(ws_try.name .. " didn't go off, getting closer first")
+    end
+    ws_try = nil
 end
 
 local unlocked_at = 0
@@ -852,6 +876,7 @@ windower.register_event('prerender', function()
         return
     end
     check_attempt(s)
+    check_ws(s)
     watch_tp(s)
     local action, text, ctx = brain.decide(s, profile)
     s.ctx, tp_seen.need = ctx, ctx.need
@@ -919,7 +944,7 @@ local HELP = {
     {'overlay', 'the in-game box', {'overlay full', 'overlay off', 'overlay small', 'overlay timers  adds your job abilities'}},
     {'range', 'how far away it may attack from', {'range <1-30>  in yalms'}},
     {'reload', 'read your profile file again'},
-    {'run', 'run to your enemy', {'run [on|off]', 'run <yalms>  how close to get'}},
+    {'run', 'run to your enemy', {'run [on|off]', 'run close  get close enough to hit', 'run <yalms>  stop at your own distance'}},
     {'sc', 'skillchains', {'sc auto|custom|2-6|off  which kind', 'sc tp <1000-3000>  TP to open chains of 3 or more steps'}},
     {'side', 'where to stand', {'side any|behind|front|left|right'}},
     {'spam', 'repeat one weaponskill, no skillchains', {'spam <name>  (again to undo)', 'spam [on|off]  with the last one you picked or your top favourite'}},
@@ -1202,21 +1227,23 @@ function handle(args)
         if cmd == 'back' then
             if not tonumber(a2) then return say('Use //ap back <yalms>, 0 for never') end
             new.near = tonumber(a2)
+            if new.near > 0 then new.close = false end
         elseif cmd == 'side' then new.side = a2
         elseif cmd == 'face' then new.face = on_off(a2, new.face)
         elseif cmd == 'fight' then new.engage, new.assist = a2, a2 == 'assist' and args[3] or new.assist
         elseif cmd == 'range' then
             if not tonumber(a2) then return say('Use //ap range <yalms>, from 1 to 30') end
             new.range = tonumber(a2)
-        elseif tonumber(a2) then new.run, new.far = true, tonumber(a2)
+        elseif a2 == 'close' then new.run, new.close = true, true
+        elseif tonumber(a2) then new.run, new.close, new.far = true, false, tonumber(a2)
         else new.run = on_off(a2, new.run) end
         local v = profiles.extras({move = new}, known).move
         if cmd == 'side' and v.side ~= a2 then return say('Use //ap side any, front, behind, left or right') end
         if cmd == 'fight' and v.engage ~= a2 then return say('Use //ap fight off, target, party, assist <name>, list or any') end
         if v.engage == 'assist' and v.assist == '' then return say('Use //ap fight assist <name>') end
         profile.move = v
-        say(('Run to enemy %s (stop at %s yalms%s), stand: %s, face enemy %s, attack: %s within %s yalms'):format(v.run and 'ON' or 'OFF', v.far,
-            v.near > 0 and ', back away under ' .. v.near or '', v.side, v.face and 'ON' or 'OFF', v.engage == 'assist' and 'assist ' .. v.assist or v.engage, v.range))
+        say(('Run to enemy %s (%s), stand: %s, face enemy %s, attack: %s within %s yalms'):format(v.run and 'ON' or 'OFF',
+            v.close and 'close enough to hit' or 'stop at ' .. v.far .. ' yalms' .. (v.near > 0 and ', back away under ' .. v.near or ''), v.side, v.face and 'ON' or 'OFF', v.engage == 'assist' and 'assist ' .. v.assist or v.engage, v.range))
     elseif cmd == 'camp' then
         local v = profile.move
         if a2 == 'here' then
