@@ -94,7 +94,7 @@ five effects and Echo Drops is always for Silence.
 ## Priorities
 
 When several things could be done at once, the Priorities tab decides which goes first. It starts as cures, removing
-status effects, raising, medicine, trusts, abilities, weaponskills, buffs, then combat. Medicine for Doom always comes before everything, and abilities still wait when they would make you miss a skillchain.
+status effects, raising, medicine, trusts, abilities, magic bursts, weaponskills, debuffs, buffs, then combat. Medicine for Doom always comes before everything, and abilities still wait when they would make you miss a skillchain.
 
 Each one has the same on and off switch as on its own tab, and a line saying what it is set to. Press the name to go to its settings.
 
@@ -102,8 +102,29 @@ Combat is starting fights and moving. Anything above it can stop AutoPilot's run
 Anything below it that needs you to stand still waits until it gets there. Last is how it worked before it was in the list.
 
 "Hold back" stops some things until a problem is gone. It starts with one rule: no weaponskills while you have Doom.
-Add your own for any status effect, Weakness or low HP, and hold weaponskills, abilities, healing, buffs, starting fights or moving.
+Add your own for any status effect, Weakness or low HP, and hold weaponskills, abilities, healing, buffs, attack magic, starting fights or moving.
 Medicine is never held back.
+
+## Attack magic
+
+Debuffs and magic bursts, for any job that has the spells. Both are on the Attack magic tab, and both start off.
+
+They are cast on your target while you or your party are fighting it. With no target, they go on whatever your party is fighting, so a healer
+can stay back. Enemies claimed by others are left alone.
+
+- **Magic bursts**: when anyone makes a skillchain on that enemy, it casts spells of the right element until the 10 seconds are over.
+  - Choose how many spells per skillchain, from 1 to 6. How many really fit depends on your casting speed: usually two, or three with fast casting.
+  - The first spell on your list that fits the skillchain is cast, in its strongest version that is ready. The next one uses a different version or
+    the next spell, like Holy II, then Holy, then Banish III.
+  - You can leave out single versions, for example Thunder V because it is slow.
+  - It learns how fast you cast, and skips a spell that wouldn't land in time. Another weaponskill on the enemy ends the burst early.
+  - "Debuffs first" uses one of them for a debuff you picked, because those land more easily in a burst.
+- **Debuffs**: Dia, Slow, Paralyze, Addle, Silence and more, in the order of your list, and again when they wear off.
+  - If the enemy resists, it waits longer before each new try. If it is immune, that debuff is left out for that kind of enemy.
+  - It doesn't cast on enemies below 25% HP, and stops below 40% MP. A sleeping enemy is never woken.
+  - Dia and Bio can't both be on an enemy, so it leaves the one that is there.
+
+White magic only bursts on Light, Fusion and Transfixion skillchains. With another element you need the black magic of your jobs.
 
 ## Moving and starting fights
 
@@ -208,6 +229,19 @@ or `//ap help trust` for everything about trusts.
 | `//ap raise fight off` | Wait until the fight is over |
 | `//ap raise mp 30` | Don't raise below this MP% |
 | `//ap raise list` | Show your raises |
+| `//ap burst on` or `off` | Magic burst on skillchains |
+| `//ap burst 3` | How many spells in one skillchain, 1 to 6 |
+| `//ap burst holy on` | Pick a spell, or `off` to drop it. `//ap burst banish ii off` leaves out one version |
+| `//ap burst first banish` | Try it before the others |
+| `//ap burst debuffs on` | Your debuffs go first in a burst |
+| `//ap burst mp 20` | Stop bursts below this MP% |
+| `//ap burst list` | Show your bursts |
+| `//ap debuff on` or `off` | Weaken enemies for you |
+| `//ap debuff slow on` | Pick a debuff, or `off` to drop it |
+| `//ap debuff first dia` | Cast it before the others |
+| `//ap debuff hp 25` | Not on enemies below this HP% |
+| `//ap debuff mp 40` | Stop debuffs below this MP% |
+| `//ap debuff list` | Show your debuffs |
 | `//ap buff on` or `off` | Keep buffs up for you |
 | `//ap buff haste on` | Pick a buff, or `off` to drop it |
 | `//ap buff who haste everyone` | Who gets it: `me`, `everyone` or a name. The same again undoes it |

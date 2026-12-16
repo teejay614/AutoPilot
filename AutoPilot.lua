@@ -13,6 +13,7 @@ local brain = require('lib/brain')
 local support = require('lib/support')
 local items = require('lib/items')
 local magic = require('lib/magic')
+local attack = require('lib/attack')
 local spells = require('lib/spells')
 local status = require('lib/status')
 local view = require('lib/view')
@@ -58,6 +59,7 @@ local hold_until = 0               -- stand still for an item or a trust
 local casting                      -- the spell being cast: {name, key, at, started = the game accepted it}
 local refused_casts = 0            -- spells refused in a row
 local powers = {}                  -- HP your own cures restore, learned as you cast them
+local speed, immune = {}, {}       -- how fast you cast with each magic skill, and which enemies can't get which debuffs
 local moving = {}                  -- what lib/support.lua remembers about where it is going
 
 local udp = socket.udp()
@@ -138,6 +140,7 @@ do
     for name in pairs(spells.curagas) do add(name) end
     for _, r in ipairs(spells.removals) do add(r.spell) end
     for _, name in ipairs(spells.raises) do add(name) end
+    for name in pairs(spells.elements) do add(name) end -- debuffs and magic bursts
     for _, b in pairs(spells.buffs) do
         for _, name in ipairs(b.spells) do add(name) end
         for _, name in ipairs(b.area or {}) do add(name) end
@@ -413,7 +416,7 @@ local function read_spells(player, known_spells, recasts, buffs)
     local white, black = light and 0.9 or dark and 1.2 or 1, dark and 0.9 or light and 1.2 or 1
     for name, sp in pairs(CASTS) do
         if can_cast(sp, player, known_spells, buffs) then
-            out[name] = {cost = math.ceil(sp.mp_cost * (sp.type == 'WhiteMagic' and white or black)), recast = (recasts[sp.recast_id] or 0) / 60, time = sp.cast_time}
+            out[name] = {cost = math.ceil(sp.mp_cost * (sp.type == 'WhiteMagic' and white or black)), recast = (recasts[sp.recast_id] or 0) / 60, time = sp.cast_time, skill = sp.skill}
         end
     end
     return out
@@ -425,6 +428,19 @@ local function read_charges(player, recasts)
     if level < 10 then return 0 end
     local most = math.min(5, math.floor((level - 10) / 20) + 1)
     return most - math.ceil((recasts[231] or 0) / (240 / most) - 0.01)
+end
+
+-- The enemy to cast on: your target if your side is fighting it, or else the one your party is fighting.
+local function read_foe(s, now)
+    if not profile.magic.debuffs.on and not profile.magic.burst.on then return end
+    local party, ours = windower.ffxi.get_party() or {}, {}
+    for id in pairs(s.party.ids) do ours[id] = true end
+    for _, m in pairs(party) do if type(m) == 'table' and m.mob then ours[m.mob.id] = true end end
+    local function alive(m) return m and m.spawn_type == 16 and m.valid_target and m.hpp > 0 end
+    local m, target = s.target, '<t>'
+    if not alive(m) or not (ours[m.claim_id] or s.engaged and m.claim_id == 0) then m, target = windower.ffxi.get_mob_by_target('bt'), '<bt>' end
+    if not alive(m) or target == '<bt>' and not ours[m.claim_id] then return end
+    return {id = m.id, name = m.name, target = target, far = math.sqrt(m.distance), hpp = m.hpp, status = status.of(m.id, now), chain = chains[m.id]}
 end
 
 -- You and your party, for healing: who is here, how hurt they are and what is on them.
@@ -624,6 +640,7 @@ local function snapshot(now)
         if not m or not m.valid_target or m.hpp == 0 then left = nil end
     end
     s.left = left
+    s.foe, s.speed, s.immune = read_foe(s, now), speed, immune
     return s
 end
 
@@ -652,7 +669,8 @@ local function check_cast(now)
     if not casting.started and now - casting.at > START_TIME then
         rest(casting.key, now, 3, 60)
         refused_casts = refused_casts + 1
-        if refused_casts > 1 then backoff['#magic'] = now + math.min(30, 3 * refused_casts) end -- probably not about this person
+        if casting.action.enemy then backoff['#enemy'] = now + math.min(30, 2 * refused_casts) -- cures can go on
+        elseif refused_casts > 1 then backoff['#magic'] = now + math.min(30, 3 * refused_casts) end -- probably not about this person
         if fails[casting.key] == 1 then note(('The game refused %s on %s'):format(casting.name, casting.action.who)) end
         casting = nil
     elseif casting.started and now - casting.at > casting.time + START_TIME + 3 then
@@ -661,11 +679,42 @@ local function check_cast(now)
     end
 end
 
+local RESISTED, IMMUNOBREAK, IMMUNE, NOTHING = set({85, 284}), set({653, 654}), set({655, 656}), set({75, 283})
+local BURSTED = set({252, 265, 268, 269, 271, 272, 274, 275, 650})
+-- A debuff or a magic burst. A resisted debuff is tried again, unless this kind of enemy can't get it at all.
+local function enemy_landed(a, c, now)
+    local mine, hit = c.action, a.targets[1].actions and a.targets[1].actions[1] or {}
+    local who, message = mine.who, hit.message
+    if mine.burst then
+        mine.burst.bursts = (mine.burst.bursts or 0) + 1
+        note(BURSTED[message] and ('Magic burst: %s%s'):format(c.name, mine.debuff and '' or ', ' .. (hit.param or 0)) or c.name .. ' did not burst')
+    end
+    if not mine.debuff then return end
+    local id = a.targets[1].id
+    if IMMUNE[message] then
+        immune[who] = immune[who] or {}
+        immune[who][mine.debuff] = true
+        note(who .. ' is immune to ' .. mine.debuff .. ', leaving it out')
+    elseif RESISTED[message] then rest(c.key, now, 5, 60)
+    elseif IMMUNOBREAK[message] then fails[c.key], backoff[c.key] = nil, now + 1 -- it resists less now
+    elseif NOTHING[message] then backoff[c.key] = now + 60 -- something as good is already on
+    else
+        fails[c.key], backoff[c.key] = nil, now + 2
+        status.heard(id, mine.gives, now + (CASTS[c.name].duration or 60))
+    end
+end
+
 -- What your spell did to each target: learn how strong your cures are, and don't repeat what didn't help.
 local function spell_landed(a, now)
     local c, mine = casting, casting.action
     casting, refused_casts = nil, 0
     if mine.cures then fails[c.key] = nil end
+    local skill = CASTS[c.name].skill
+    if c.began and c.time >= (speed[skill] and 2 or 1) then -- learn how fast you really cast with it. Short ones say less
+        local took = math.max(0.2, math.min(1, (now - c.began) / c.time))
+        speed[skill] = speed[skill] and (speed[skill] + took) / 2 or took
+    end
+    if mine.enemy then return enemy_landed(a, c, now) end
     local learned
     for _, t in ipairs(a.targets) do
         local hit = t.actions and t.actions[1] or {}
@@ -898,6 +947,11 @@ windower.register_event('action', function(a)
     local lasts = a.category == 4 and res.spells[a.param] and res.spells[a.param].duration
     if a.category == 4 or a.category == 3 or a.category == 11 or a.category == 1 or a.category == 6 or a.category == 14 or a.category == 5 then
         status.action(a, os.clock(), lasts)
+        local sp = a.category == 4 and res.spells[a.param]
+        for _, t in ipairs(sp and sp.status and a.targets or {}) do
+            local hit = t.actions and t.actions[1]
+            if hit then status.lingers(t.id, hit.message, sp.status, os.clock() + (lasts or 60)) end
+        end
     end
     -- Someone else is raising them, or just did: don't waste yours.
     if a.actor_id ~= player.id and (a.category == 8 and a.param == 24931 or a.category == 4) then
@@ -915,7 +969,7 @@ windower.register_event('action', function(a)
         if a.category == 8 and a.param == 24931 then -- started casting, by us or by you: stand still until it is done
             local hit = a.targets[1].actions and a.targets[1].actions[1]
             local sp = hit and res.spells[hit.param]
-            if casting and sp and sp.id == casting.id then casting.started = true end
+            if casting and sp and sp.id == casting.id then casting.started, casting.began = true, casting.began or now end
             local slow = 1 -- Accession doubles the casting time
             for _, b in ipairs(player.buffs) do if b == 366 then slow = 2 end end
             local done = now + (sp and sp.cast_time or 3) * slow + 1
@@ -1003,6 +1057,7 @@ windower.register_event('action', function(a)
     c.history[#c.history + 1] = entry
     c.open_at = now + chain.OPEN_DELAY
     c.close_at = c.open_at + chain.window(c.step)
+    c.made, c.burst_until = made or nil, now + attack.BURST_TIME
     chains[target.id] = c
 end)
 
@@ -1133,6 +1188,8 @@ local HELP = {
     {'back', 'back away when an enemy is too close', {'back <yalms>  back away when closer than this (0 = never)'}},
     {'buff', 'keep buffs up with magic', {'buff [on|off]  cast them for you', 'buff accession <name> [on|off]  spread it to your party', 'buff <name> [on|off]  like buff haste on', 'buff fight <name> [on|off]  only while fighting', 'buff first <name>  cast it before the others',
         'buff list', 'buff mp <0-99>  stop below this MP%, to save it for cures', 'buff who <name> <me|everyone|a name>  who gets it (again to undo)'}},
+    {'burst', 'magic burst on skillchains', {'burst [on|off]', 'burst <1-6>  how many spells in one skillchain', 'burst <name> [on|off]  like burst holy on, or burst holy ii off for one version', 'burst debuffs [on|off]  your debuffs go first',
+        'burst first <name>  try it before the others', 'burst list', 'burst mp <0-99>  stop below this MP%'}},
     {'camp', 'stay near one spot when it picks enemies', {'camp [on|off]', 'camp <5-50>  how many yalms from it to fight', 'camp back [on|off]  walk back after each fight', 'camp here  set it where you stand'}},
     {'chain', 'your own skillchain for this weapon', {'chain <ws> > <ws> > ...  set it', 'chain clear  remove it'}},
     {'combat', 'start fights and move you, all of it', {'combat [on|off]  your choices are kept'}},
@@ -1152,9 +1209,10 @@ local HELP = {
     {'import', 'load profiles/JOB_SUB.json'},
     {'ja', 'turn a job ability on or off', {'ja <name> [on|off]', 'ja [on|off]  all of them, your choices are kept'}},
     {'lowhp', 'safer gear when hurt', {'lowhp [on|off]'}},
+    {'debuff', 'weaken enemies with magic', {'debuff [on|off]', 'debuff <name> [on|off]  like debuff slow on', 'debuff first <name>  cast it before the others', 'debuff hp <0-99>  not on enemies below this HP%', 'debuff list', 'debuff mp <0-99>  stop below this MP%'}},
     {'med', 'medicine and food', {'med [on|off]  use them for you', 'med <item> [on|off]  allow or block one', 'med add <item>', 'med list', 'med remove <item>'}},
     {'on / off', 'start or stop Auto', {'toggle  switch between them'}},
-    {'order', 'what goes first', {'order <first> <second> ...  cures, removal, raise, medicine, trusts, abilities, weaponskills, buffs, combat'}},
+    {'order', 'what goes first', {'order <first> <second> ...  cures, removal, raise, medicine, trusts, abilities, burst, weaponskills, debuffs, buffs, combat'}},
     {'overlay', 'the in-game box', {'overlay full', 'overlay off', 'overlay small', 'overlay timers  adds your job abilities'}},
     {'raise', 'raise people', {'raise [on|off]', 'raise <spell> [on|off]  like raise arise off', 'raise fight [on|off]  also during fights', 'raise list', 'raise mp <0-99>  stop below this MP%', 'raise who <players|alliance> [on|off]'}},
     {'range', 'how far away it may attack from', {'range <1-30>  in yalms'}},
@@ -1171,7 +1229,7 @@ local HELP = {
         'ws tp <1000-3000> <name>  TP for just one (0 = back to the general one)', 'ws use <name> [on|off]  allow or block one'}},
     {'zone', 'turn Auto off when you zone', {'zone [on|off]'}},
 }
-local SAME = {cures = 'cure', heal = 'cure', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', medicine = 'med', trusts = 'trust', chase = 'run', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
+local SAME = {bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', medicine = 'med', trusts = 'trust', chase = 'run', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
 local GREEN = 158
 
 local function help(word)
@@ -1494,6 +1552,48 @@ function handle(args)
             end
         end
         say(('Buffs %s, down to %d%% MP: %s'):format(b.on and 'ON' or 'OFF', b.mpp, #names > 0 and table.concat(names, ', ') or 'none picked yet'))
+    elseif cmd == 'burst' or cmd == 'bursts' or cmd == 'mb' or cmd == 'debuff' or cmd == 'debuffs' then
+        local burst = cmd:sub(1, 1) ~= 'd'
+        local m = profile.magic
+        local x = burst and m.burst or m.debuffs
+        local n, a3 = tonumber(args[3]), args[3] and args[3]:lower()
+        if a2 == 'mp' and n then x.mpp = n
+        elseif burst and tonumber(a2) then x.count = tonumber(a2)
+        elseif burst and a2 == 'debuffs' then x.debuffs = on_off(a3, x.debuffs)
+        elseif not burst and a2 == 'hp' and n then x.hpp = n
+        elseif a2 and a2 ~= 'on' and a2 ~= 'off' and a2 ~= 'list' then
+            local name, state = name_and_state(args, a2 == 'first' and 3 or 2)
+            local entry = name ~= '' and pick(x.list, name, function(v) return v.name end)
+            local version
+            for _, g in ipairs(burst and not entry and spells.nukes or {}) do
+                local found = name ~= '' and pick(g.spells, name, function(v) return v end)
+                if found and not version then
+                    version = found
+                    for _, v in ipairs(x.list) do if v.name == g.name then entry = v end end
+                end
+            end
+            if not entry then return say('No ' .. (burst and 'burst' or 'debuff') .. ' with that name. Type //ap ' .. (burst and 'burst' or 'debuff') .. ' list') end
+            if a2 == 'first' then
+                for i, v in ipairs(x.list) do if v == entry then table.remove(x.list, i) break end end
+                table.insert(x.list, 1, entry)
+            elseif version then
+                local skip = set(entry.skip)
+                skip[version] = not on_off(state, not skip[version]) or nil
+                entry.skip = {}
+                for v in pairs(skip) do entry.skip[#entry.skip + 1] = v end
+            else entry.on = on_off(state, entry.on) end
+        elseif a2 ~= 'list' then x.on = on_off(a2, x.on) end
+        profile.magic = profiles.magic(m)
+        x = burst and profile.magic.burst or profile.magic.debuffs
+        local names, others = {}, {}
+        for _, v in ipairs(x.list) do
+            if v.on then names[#names + 1] = v.name .. (burst and #v.skip > 0 and ' (not ' .. table.concat(v.skip, ', ') .. ')' or '')
+            else others[#others + 1] = v.name end
+        end
+        local picked = #names > 0 and table.concat(names, ' > ') or 'none picked yet'
+        if burst then say(('Magic bursts %s, up to %d per skillchain%s, down to %d%% MP: %s'):format(x.on and 'ON' or 'OFF', x.count, x.debuffs and ', debuffs first' or '', x.mpp, picked))
+        else say(('Debuffs %s, on enemies above %d%% HP, down to %d%% MP: %s'):format(x.on and 'ON' or 'OFF', x.hpp, x.mpp, picked)) end
+        if a2 == 'list' then say('Others: ' .. table.concat(others, ', ')) end
     elseif cmd == 'raise' then
         local r = profile.magic.raise
         local n, a3 = tonumber(args[3]), args[3] and args[3]:lower()
@@ -1727,11 +1827,12 @@ end)
 
 windower.register_event('action message', function(_, target, _, _, message, param)
     status.message(target, message, param, os.clock())
+    if message == 6 or message == 20 or message == 97 then status.forget(target) end -- it died, and its number is used again
 end)
 
 windower.register_event('job change', function()
     set_on(false)
-    profile, casting, powers = nil, nil, {}
+    profile, casting, powers, speed = nil, nil, {}, {}
     gear.linked, gear.before_low = false, nil
 end)
 

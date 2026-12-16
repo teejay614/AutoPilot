@@ -1,6 +1,6 @@
 -- White Mage with any support job. What your jobs can't cast is skipped. Edit freely, then type //ap reload in game.
 -- Cures, status removal, buffs and medicine are filled in but switched off: turn them on with //ap ui (Magic and Medicine tabs),
--- or //ap cure on, //ap status on, //ap buff on, //ap raise on, //ap helper on and //ap med on.
+-- or //ap cure on, //ap status on, //ap buff on, //ap raise on, //ap debuff on, //ap burst on, //ap helper on and //ap med on.
 return {
     abilities = {},
 
@@ -42,6 +42,8 @@ return {
             {name = 'Aurorastorm', on = true, me = true, accession = true},
         }},
         helpers = {on = false, list = {'Accession', 'Addendum: White', 'Afflatus Solace', 'Devotion', 'Divine Caress', 'Light Arts', 'Martyr', 'Sublimation'}},
+        burst = {on = false, count = 3, mpp = 20, debuffs = false, list = {{name = 'Holy', on = true}, {name = 'Banish', on = true}}},
+        debuffs = {on = false, mpp = 40, hpp = 25, list = {{name = 'Dia', on = true}, {name = 'Slow', on = true}, {name = 'Paralyze', on = true}, {name = 'Addle', on = true}}},
         raise = {on = false, mpp = 30, list = {'Arise', 'Raise III'}}, -- the strongest one that is ready
     },
 
@@ -51,5 +53,5 @@ return {
         {item = 'Pear Crepe', on = true, food = true},
     }},
 
-    priority = {order = {'cures', 'abilities', 'removal', 'buffs', 'raise', 'medicine', 'trusts', 'weaponskills'}},
+    priority = {order = {'cures', 'abilities', 'removal', 'burst', 'buffs', 'raise', 'medicine', 'trusts', 'weaponskills', 'debuffs'}},
 }

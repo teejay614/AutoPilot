@@ -2,12 +2,13 @@
 local chain = require('lib/chain')
 local support = require('lib/support')
 local magic = require('lib/magic')
+local attack = require('lib/attack')
 local brain = {}
 
 local JA_TIME = 1.2        -- seconds one job ability costs
 local CLOSE_MARGIN = 1.6   -- a weaponskill takes over a second to land, so don't start one this close to the end
 
-local WHILE_BLOCKED = {medicine = true, cures = true, removal = true, raise = true, buffs = true}
+local WHILE_BLOCKED = {medicine = true, cures = true, removal = true, raise = true, buffs = true, burst = true, debuffs = true}
 
 local function find(list, name)
     for _, ws in ipairs(list) do if ws.name == name then return ws end end
@@ -182,7 +183,7 @@ function brain.decide(s, p)
             local first, text = magic.before(s, p, action)
             if first then return first, text end
         end
-        return action, ('Casting %s on %s%s'):format(action.name, action.who, action.buff and '' or ' (' .. action.why .. ')')
+        return action, ('Casting %s on %s%s'):format(action.name, action.who, (action.buff or action.debuff and not action.burst) and '' or ' (' .. action.why .. ')')
     end
     function groups.cures()
         if ctx.held.healing then return end
@@ -197,6 +198,16 @@ function brain.decide(s, p)
     function groups.buffs()
         if ctx.held.buffs or linking then return end -- a long cast would make us miss the link
         return cast(magic.buff(s, p))
+    end
+    function groups.burst()
+        if ctx.held.attack then return end
+        return cast(attack.burst(s, p))
+    end
+    function groups.debuffs()
+        if ctx.held.attack or linking then return end
+        local c = p.magic.burst.on and attack.window(s)
+        if c and (c.bursts or 0) < p.magic.burst.count and attack.burst(s, p) then return end -- a burst comes first, even from lower in the order
+        return cast(attack.debuff(s, p))
     end
     function groups.trusts()
         local trust, why_not = support.trust(s, p)

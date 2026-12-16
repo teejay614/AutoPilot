@@ -82,3 +82,27 @@ HELPERS = {
     'Light Arts': {'jobs': ['SCH'], 'buff': 358, 'about': 'Keeps it up, for cheaper and faster white magic. Not while Dark Arts is up'},
     'Sublimation': {'jobs': ['SCH'], 'buff': 187, 'about': 'Stores MP slowly, and gives it back when you are below 50% MP'},
 }
+
+# What to cast on enemies to weaken them, strongest first. Not sleep, bind or break: those stop a fight instead of helping it.
+DEBUFFS = {
+    'Dia': {'spells': ['Dia III', 'Dia II', 'Dia'], 'status': [134, 135], 'about': 'Lowers defense and hurts it slowly. Not while Bio is on it'},
+    'Slow': {'spells': ['Slow II', 'Slow'], 'status': [13, 194], 'about': 'It attacks less often'},
+    'Paralyze': {'spells': ['Paralyze II', 'Paralyze'], 'status': [4], 'about': 'It sometimes loses its turn'},
+    'Silence': {'spells': ['Silence'], 'status': [6], 'about': "It can't cast spells"},
+    'Addle': {'spells': ['Addle II', 'Addle'], 'status': [21], 'about': 'It casts slower and less accurately'},
+    'Blind': {'spells': ['Blind II', 'Blind'], 'status': [5], 'about': 'It misses more often'},
+    'Distract': {'spells': ['Distract III', 'Distract II', 'Distract'], 'status': [148], 'about': 'Easier to hit'},
+    'Frazzle': {'spells': ['Frazzle III', 'Frazzle II', 'Frazzle'], 'status': [404], 'about': 'Easier to hit with magic'},
+    'Inundation': {'spells': ['Inundation'], 'status': [597], 'about': 'Stronger skillchains when people use different weapon types'},
+    'Gravity': {'spells': ['Gravity II', 'Gravity'], 'status': [12], 'about': 'It moves slower and dodges less'},
+    'Poison': {'spells': ['Poison II', 'Poison'], 'status': [3], 'about': 'Hurts it slowly'},
+    'Bio': {'spells': ['Bio III', 'Bio II', 'Bio'], 'status': [135, 134], 'about': 'Lowers attack and hurts it slowly. Not while Dia is on it'},
+}
+
+# Damage for magic bursts, strongest first. Nothing that hits a whole group.
+NUKES = {
+    'Holy': ['Holy II', 'Holy'], 'Banish': ['Banish III', 'Banish II', 'Banish'],
+    **{n: [n + ' VI', *tiers(n, 5)] for n in ('Thunder', 'Blizzard', 'Fire', 'Aero', 'Water', 'Stone')},
+    'Helix': [h + t for t in (' II', '') for h in ('Luminohelix', 'Noctohelix', 'Ionohelix', 'Cryohelix', 'Pyrohelix', 'Anemohelix', 'Hydrohelix', 'Geohelix')],
+    'Comet': ['Comet'], 'Drain': ['Drain III', 'Drain II', 'Drain'], 'Aspir': ['Aspir III', 'Aspir II', 'Aspir'],
+}

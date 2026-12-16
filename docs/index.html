@@ -140,10 +140,11 @@ header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10p
 .tag { font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 5px; padding: 1px 7px; margin-left: 8px; }
 .role { font-size: 13px; font-weight: 400; color: var(--dim); margin-left: 8px; }
 .who { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
-#removal li { padding: 6px 0; border-top: 1px solid var(--line); } #removal .off { color: var(--dim); } #removal .name { display: block; } #removal .when { display: block; font-size: 13px; color: var(--dim); }
-#panel-magic .note[role=status] { color: var(--text); background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; max-width: none; }
+:is(#removal, #bursts, #debuffs) li { padding: 6px 0; border-top: 1px solid var(--line); } :is(#removal, #bursts, #debuffs) .off { color: var(--dim); } :is(#removal, #bursts, #debuffs) .name { display: block; } :is(#removal, #bursts, #debuffs) .when { display: block; font-size: 13px; color: var(--dim); }
+#panel-magic .note[role=status], #panel-attack .note[role=status] { color: var(--text); background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; max-width: none; }
 .fields { display: grid; gap: 10px; margin: 12px 0 4px; padding: 14px; background: var(--raised); border-radius: 8px; }
 .list li { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+:is(#bursts, #debuffs) li { display: grid; grid-template-columns: auto 1fr auto; } .list .versions { grid-column: 1 / -1; margin: 0 0 6px 40px; }
 .list li > :nth-child(2) { margin-right: auto; }
 section.card { scroll-margin-top: 76px; transition: border-color .4s; } section.card.found { border-color: var(--accent); }
 #order li { padding: 8px 0; border-top: 1px solid var(--line); }
@@ -230,6 +231,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
     </div>
     <div role="tablist" aria-label="Profile">
       <button role="tab" id="tab-abilities" aria-controls="panel-abilities">Abilities</button>
+      <button role="tab" id="tab-attack" aria-controls="panel-attack">Attack magic</button>
       <button role="tab" id="tab-combat" aria-controls="panel-combat">Combat</button>
       <button role="tab" id="tab-magic" aria-controls="panel-magic">Magic</button>
       <button role="tab" id="tab-medicine" aria-controls="panel-medicine">Medicine</button>
@@ -312,6 +314,33 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           <div><h3>Favourites, best first</h3><ol id="prefer" class="list"></ol><select id="prefer-add" class="add" aria-label="Add a favourite"></select></div>
           <div><h3>Never use</h3><ul id="avoid" class="list"></ul><select id="avoid-add" class="add" aria-label="Add one to never use"></select></div>
         </div>
+      </section>
+    </div>
+
+    <div role="tabpanel" id="panel-attack" aria-labelledby="tab-attack" hidden>
+      <p class="note" role="status" id="attack-note" hidden></p>
+      <p class="note" role="status" id="attack-none" hidden></p>
+      <section class="card" id="burst-card">
+        <div class="head"><h2>Magic bursts</h2><label><input type="checkbox" class="switch" id="burst-on"> Enable magic bursts</label>
+          <p class="note">After anyone's skillchain on your enemy, casts spells of the right element until the 10 seconds are over. It learns how fast you cast, and skips what wouldn't land in time. You need to be standing still.</p></div>
+        <ul class="options">
+          <li><label class="field">Spells per skillchain <input type="number" id="burst-count" min="1" max="6"></label>
+            <label class="field">Stop below MP % <input type="number" id="burst-mpp" min="0" max="99"></label></li>
+          <li><label><input type="checkbox" class="switch" id="burst-debuffs"> Debuffs first</label>
+            <p class="note">Debuffs you picked below land more easily in a burst. They count as one of the spells.</p></li>
+        </ul>
+        <h3 style="margin:14px 0 0">What to burst with</h3>
+        <p class="note">The first one that fits the skillchain is cast, in its strongest version that is ready. Then the next, while there is time: most people get two or three in, and fast casting helps.</p>
+        <ol id="bursts" class="list"></ol>
+      </section>
+      <section class="card" id="debuffs-card">
+        <div class="head"><h2>Debuffs</h2><label><input type="checkbox" class="switch" id="debuffs-on"> Enable debuffs</label>
+          <p class="note">Weakens the enemy you or your party are fighting, and casts again when it wears off. If it resists, it waits longer before each new try. If it is immune, that debuff is left out for that kind of enemy.</p></div>
+        <ul class="options">
+          <li><label class="field">Not on enemies below HP % <input type="number" id="debuffs-hpp" min="0" max="99"></label>
+            <label class="field">Stop below MP % <input type="number" id="debuffs-mpp" min="0" max="99"></label></li>
+        </ul>
+        <ol id="debuffs" class="list" style="margin-top:14px"></ol>
       </section>
     </div>
 
@@ -592,13 +621,16 @@ function enemies(raw) {
   }
   return out;
 }
-const GROUPS = {cures: 'Cures', removal: 'Removing status effects', raise: 'Raising', medicine: 'Medicine and food', trusts: 'Calling trusts', abilities: 'Job abilities', weaponskills: 'Weaponskills', buffs: 'Casting buffs', combat: 'Combat'};
-const STOPS = {weaponskills: 'Weaponskills', abilities: 'Job abilities', healing: 'Healing', buffs: 'Casting buffs', fights: 'Starting fights', moving: 'Moving'};
+const GROUPS = {cures: 'Cures', removal: 'Removing status effects', raise: 'Raising', medicine: 'Medicine and food', trusts: 'Calling trusts', abilities: 'Job abilities', burst: 'Magic bursts', weaponskills: 'Weaponskills', debuffs: 'Debuffs', buffs: 'Casting buffs', combat: 'Combat'};
+const STOPS = {weaponskills: 'Weaponskills', abilities: 'Job abilities', healing: 'Healing', buffs: 'Casting buffs', attack: 'Debuffs and bursts', fights: 'Starting fights', moving: 'Moving'};
 // Same rules as profile.priority in lib/profile.lua.
 function priority(raw) {
   const r = obj(raw), seen = new Set(), asked = Array.isArray(r.order) ? r.order : [], old = !asked.some(g => ['cures', 'removal', 'buffs'].includes(g)); // from before there was magic: healing goes first
   const order = [...new Set([...(old ? ['cures', 'removal'] : []), ...asked, ...Object.keys(GROUPS)])].filter(g => isText(g) && Object.hasOwn(GROUPS, g));
-  if (!asked.includes('raise')) { order.splice(order.indexOf('raise'), 1); order.splice(order.indexOf('removal') + 1, 0, 'raise'); } // from before it could raise
+  const place = (g, at) => { if (!asked.includes(g)) { order.splice(order.indexOf(g), 1); order.splice(at(), 0, g); } }; // for orders from before these existed
+  place('raise', () => order.indexOf('removal') + 1);
+  place('burst', () => order.findIndex(g => g === 'weaponskills' || g === 'buffs'));
+  place('debuffs', () => order.indexOf('weaponskills') + 1);
   return {
     order,
     hold: (Array.isArray(r.hold) ? r.hold : [{when: 'Doom', stop: ['weaponskills']}]).map(obj).filter(h => (h.when === 'HP' || STATUSES.includes(h.when)) && !seen.has(h.when) && seen.add(h.when))
@@ -611,7 +643,7 @@ const MAX_NAMES = 10;
 const whoText = v => { const t = isText(v) ? v.trim() : ''; return t.length <= 20 && /^[a-z][\w' -]*$/i.test(t) ? t : undefined; };
 // Healing and buffs. Same rules as profile.magic in lib/profile.lua.
 function magic(raw) {
-  const m = obj(raw), c = obj(m.cures), w = obj(m.who), r = obj(m.removal), b = obj(m.buffs), h = obj(m.helpers), up = obj(m.raise), people = l => { const first = once(); return (Array.isArray(l) ? l : []).map(whoText).filter(n => n && first(n.toLowerCase())).slice(0, MAX_NAMES); }, list = l => Array.isArray(l) ? l.map(obj) : [], once = () => { const seen = new Set(); return n => !seen.has(n) && !!seen.add(n); };
+  const m = obj(raw), c = obj(m.cures), w = obj(m.who), r = obj(m.removal), b = obj(m.buffs), h = obj(m.helpers), up = obj(m.raise), mb = obj(m.burst), d = obj(m.debuffs), fill = (l, names) => { const first = once(); return [...list(l), ...names.map(name => ({name}))].filter(x => names.includes(x.name) && first(x.name)); }, people = l => { const first = once(); return (Array.isArray(l) ? l : []).map(whoText).filter(n => n && first(n.toLowerCase())).slice(0, MAX_NAMES); }, list = l => Array.isArray(l) ? l.map(obj) : [], once = () => { const seen = new Set(); return n => !seen.has(n) && !!seen.add(n); };
   const hpp = num(c.hpp, 1, 99, 75), firstRemoval = once(), firstBuff = once();
   return {
     cures: {on: c.on === true, hpp, danger: Math.min(hpp, num(c.danger, 1, 99, 40)), group: c.group !== false, group_hpp: num(c.group_hpp, 1, 99, 80), group_count: num(c.group_count, 2, 6, 3)},
@@ -625,7 +657,9 @@ function magic(raw) {
       return o;
     })},
     helpers: {on: h.on === true, list: Object.keys(HELPERS).filter(n => Array.isArray(h.list) && h.list.includes(n)), martyr: num(h.martyr, 1, 99, 30), devotion: num(h.devotion, 1, 99, 30), devotion_to: people(h.devotion_to)},
-    raise: {on: up.on === true, mpp: num(up.mpp, 0, 99, 30), fight: up.fight !== false, players: up.players !== false, alliance: up.alliance !== false, list: Object.keys(RAISES).filter(n => !up.list || typeof up.list !== 'object' || Array.isArray(up.list) && up.list.includes(n))},
+    burst: {on: mb.on === true, count: num(mb.count, 1, 6, 2), mpp: num(mb.mpp, 0, 99, 20), debuffs: mb.debuffs === true, list: fill(mb.list, Object.keys(NUKES)).map(x => ({name: x.name, on: x.on === true, skip: NUKES[x.name].filter(n => Array.isArray(x.skip) && x.skip.includes(n))}))},
+    debuffs: {on: d.on === true, mpp: num(d.mpp, 0, 99, 40), hpp: num(d.hpp, 0, 99, 25), list: fill(d.list, Object.keys(DEBUFFS)).map(x => ({name: x.name, on: x.on === true}))},
+    raise: {on: up.on === true, mpp: num(up.mpp, 0, 99, 30), fight: up.fight !== false, players: up.players !== false, alliance: up.alliance !== false, list: RAISES.filter(n => !up.list || typeof up.list !== 'object' || Array.isArray(up.list) && up.list.includes(n))},
   };
 }
 // Trusts, medicine, movement and magic. Same rules as profile.extras in lib/profile.lua.
@@ -777,7 +811,7 @@ function draw() {
   const file = `${profile.job}_${profile.sub}.json`;
   $('howto').textContent = live ? 'This page is connected to your game. With Auto sync on, your changes save as you make them.'
     : `To use it in game: download it, put it in AutoPilot/profiles as ${file}, then type //ap import. Or type //ap ui in game to edit live.`;
-  drawChain(); drawAbilities(); drawWs(); drawCombat(); drawTrusts(); drawMedicine(); drawMagic(); drawPriorities();
+  drawChain(); drawAbilities(); drawWs(); drawCombat(); drawTrusts(); drawMedicine(); drawAttack(); drawMagic(); drawPriorities();
   $('low-on').checked = profile.low_hp.on; $('low-hpp').value = profile.low_hp.hpp; $('low-restore').value = profile.low_hp.restore;
   $('low-mode').value = profile.low_hp.mode; $('zone-off').checked = profile.zone_off;
   if (tipFor && !tipFor.isConnected) hideTip();
@@ -922,7 +956,9 @@ const few = (names, none = 'Nothing picked yet') => !names.length ? none : names
 const PLACES = {
   cures: {tab: 'tab-magic', at: 'cures-on', of: () => profile.magic.cures, about: () => !can(CURE_JOBS) ? "Your jobs can't cast Cure" : `Below ${profile.magic.cures.hpp}% HP${profile.magic.cures.group && can(CURAGA_JOBS) ? `, Curaga when ${profile.magic.cures.group_count} are hurt` : ''}`},
   removal: {tab: 'tab-magic', at: 'removal-on', of: () => profile.magic.removal, about: () => few(profile.magic.removal.list.filter(x => x.on && can(REMOVALS.find(r => r.name === x.name).jobs)).map(x => x.name), "Nothing your jobs can remove")},
-  raise: {tab: 'tab-magic', at: 'raise-on', of: () => profile.magic.raise, about: () => Object.keys(RAISES).some(canRaise) ? few(profile.magic.raise.list.filter(canRaise)) : "Your jobs can't raise anyone"},
+  raise: {tab: 'tab-magic', at: 'raise-on', of: () => profile.magic.raise, about: () => RAISES.some(canLearn) ? few(profile.magic.raise.list.filter(canLearn)) : "Your jobs can't raise anyone"},
+  burst: {tab: 'tab-attack', at: 'burst-on', of: () => profile.magic.burst, about: () => { const on = profile.magic.burst.list.filter(x => x.on && NUKES[x.name].some(canLearn)); return on.length ? `${few(on.map(x => x.name))}, up to ${profile.magic.burst.count} per skillchain` : 'Nothing picked yet'; }},
+  debuffs: {tab: 'tab-attack', at: 'debuffs-on', of: () => profile.magic.debuffs, about: () => few(profile.magic.debuffs.list.filter(x => x.on && DEBUFFS[x.name].spells.some(canLearn)).map(x => x.name))},
   medicine: {tab: 'tab-medicine', at: 'medicine-on', of: () => profile.medicine, about: () => few(profile.medicine.rules.filter(r => r.on).map(r => r.item))},
   trusts: {tab: 'tab-trusts', at: 'trusts-on', of: () => profile.trusts, about: () => few(profile.trusts.list)},
   abilities: {tab: 'tab-abilities', at: 'abilities-on', of: () => profile.priority, key: 'abilities', about: () => few([...new Set([...profile.abilities.filter(a => a.on && [profile.job, profile.sub].includes(ABILITY_JOB[a.name])).map(a => a.name), ...(profile.magic.helpers.on ? profile.magic.helpers.list.filter(n => can(HELPERS[n].jobs)) : [])])])},
@@ -1055,10 +1091,46 @@ function drawMedicine() {
   $('medicine-empty').hidden = list.length > 0;
   fill($('medicine-add'), 'Add a medicine', Object.keys(MEDICINES).filter(n => !list.some(r => r.item === n)));
 }
-const canRaise = n => profile.job in RAISES[n] || RAISES[n][profile.sub] <= 59; // the highest a support job goes
+const canLearn = n => profile.job in LEARN[n] || LEARN[n][profile.sub] <= 59; // the highest a support job goes
 const canHelp = h => h.main ? h.jobs.includes(profile.job) : can(h.jobs);
 const can = jobs => jobs.includes(profile.job) || jobs.includes(profile.sub);
 let openBuff = null;
+// Which skillchains each element bursts on. The addon has the same list in lib/attack.lua.
+const BURSTS_ON = {Light: 'Light, Fusion and Transfixion', Fire: 'Light, Fusion and Liquefaction', Wind: 'Light, Fragmentation and Detonation', Thunder: 'Light, Fragmentation and Impaction',
+  Dark: 'Darkness, Gravitation and Compression', Earth: 'Darkness, Gravitation and Scission', Ice: 'Darkness, Distortion and Induration', Water: 'Darkness, Distortion and Reverberation'};
+function drawAttack() {
+  const m = profile.magic, b = m.burst, d = m.debuffs;
+  const draw = (id, all, what, learn, text, more) => {
+    const shown = all.filter(x => learn(x.name));
+    const swap = (i, by) => { const x = all.indexOf(shown[i]), y = all.indexOf(shown[i + by]); [all[x], all[y]] = [all[y], all[x]]; changed(); };
+    $(id).replaceChildren(...shown.map((x, i) => {
+      const box = el('input', {type: 'checkbox', className: 'switch', checked: x.on, onchange: e => { x.on = e.target.checked; changed(); }});
+      box.setAttribute('aria-label', `${what} ${x.name}`);
+      const strongest = (all === b.list ? NUKES[x.name] : DEBUFFS[x.name].spells).find(canLearn);
+      const li = el('li', {}, el('span', {className: 'num', textContent: i + 1}), about(el('label', {className: x.on ? '' : 'off'}, box, el('span', {}, el('span', {className: 'name', textContent: x.name}), el('span', {className: 'when', textContent: text(x.name)}))), strongest),
+        el('span', {className: 'tools'}, button('↑', `Move ${x.name} up`, () => swap(i, -1), i === 0), button('↓', `Move ${x.name} down`, () => swap(i, 1), i === shown.length - 1)), ...more(x));
+      return li;
+    }));
+    return shown.length > 0;
+  };
+  const nuke = n => NUKES[n].some(canLearn), weaken = n => DEBUFFS[n].spells.some(canLearn);
+  const burstText = n => { const kinds = new Set(NUKES[n].map(x => ELEMENTS[x])); return kinds.size > 1 ? 'The one that fits the skillchain' : `${[...kinds][0]}. For ${BURSTS_ON[[...kinds][0]]} skillchains`; };
+  const versions = x => {
+    const all = NUKES[x.name].filter(canLearn);
+    if (!x.on || all.length < 2) return [];
+    return [el('div', {className: 'who versions'}, ...all.map(n => {
+      const box = el('input', {type: 'checkbox', checked: !x.skip.includes(n), onchange: e => { x.skip = NUKES[x.name].filter(y => y === n ? !e.target.checked : x.skip.includes(y)); changed(); }});
+      box.setAttribute('aria-label', `Burst with ${n}`);
+      return el('label', {}, box, n);
+    }))];
+  };
+  const bursts = draw('bursts', b.list, 'Burst with', nuke, burstText, versions), weakens = draw('debuffs', d.list, 'Cast', weaken, n => DEBUFFS[n].about, () => []);
+  $('burst-card').hidden = !bursts && !weakens; $('debuffs-card').hidden = !weakens;
+  $('attack-none').hidden = bursts || weakens; $('attack-none').textContent = `${profile.job}${profile.sub === 'NONE' ? '' : '/' + profile.sub} has no debuffs or spells to burst with.`;
+  $('burst-on').checked = b.on; $('burst-count').value = b.count; $('burst-mpp').value = b.mpp; $('burst-debuffs').checked = b.debuffs; $('burst-debuffs').closest('li').hidden = !weakens;
+  $('debuffs-on').checked = d.on; $('debuffs-mpp').value = d.mpp; $('debuffs-hpp').value = d.hpp;
+}
+
 function drawMagic() {
   const m = profile.magic, c = m.cures, b = m.buffs.list;
   $('cures-on').checked = c.on; $('cure-hpp').value = c.hpp; $('cure-danger').value = c.danger; $('cure-group').checked = c.group; $('cure-count').value = c.group_count; $('cure-group-hpp').value = c.group_hpp;
@@ -1077,11 +1149,11 @@ function drawMagic() {
       el('span', {className: 'when', textContent: usable ? def.about || `With ${def.spell}` : `Your jobs don't have ${def.spell}`}))), def.spell), bar);
   }));
 
-  const raises = Object.keys(RAISES).filter(canRaise);
+  const raises = RAISES.filter(canLearn);
   $('raise-card').hidden = !raises.length; $('raise-on').checked = m.raise.on; $('raise-mpp').value = m.raise.mpp;
   for (const k of ['players', 'alliance', 'fight']) $('raise-' + k).checked = m.raise[k];
   $('raises').replaceChildren(...raises.map(n => {
-    const on = m.raise.list.includes(n), box = el('input', {type: 'checkbox', className: 'switch', checked: on, onchange: e => { m.raise.list = Object.keys(RAISES).filter(x => x === n ? e.target.checked : m.raise.list.includes(x)); changed(); }});
+    const on = m.raise.list.includes(n), box = el('input', {type: 'checkbox', className: 'switch', checked: on, onchange: e => { m.raise.list = RAISES.filter(x => x === n ? e.target.checked : m.raise.list.includes(x)); changed(); }});
     box.setAttribute('aria-label', `Use ${n}`);
     return el('li', {}, el('div', {className: 'line' + (on ? '' : ' off')}, about(el('label', {}, box, el('span', {className: 'name', textContent: n})), n)));
   }));
@@ -1158,6 +1230,8 @@ function drawStock() {
   $('trust-note').hidden = !game.trustNote;
   if ($('magic-note').textContent !== (game.magicNote || '')) $('magic-note').textContent = game.magicNote || '';
   $('magic-note').hidden = !game.magicNote;
+  if ($('attack-note').textContent !== (game.magicNote || '')) $('attack-note').textContent = game.magicNote || '';
+  $('attack-note').hidden = !game.magicNote;
 }
 
 function drawWs() {
@@ -1211,7 +1285,10 @@ $('assist').onchange = e => {
 $('enemy-form').onsubmit = e => { e.preventDefault(); const box = $('enemy-add'); if (box.value.trim() && addEnemy({mob: box.value})) box.value = ''; };
 for (const id of ['far', 'near', 'range', 'camp_range']) $(id).onchange = e => setMove(id, e.target.value ? e.target.valueAsNumber : undefined);
 $('hold-add').onchange = e => { const when = e.target.value; profile.priority.hold.push({when, ...(when === 'HP' ? {hpp: 30} : {}), stop: ['weaponskills']}); changed(); };
-for (const k of ['cures', 'removal', 'raise', 'buffs', 'helpers']) $(k + '-on').onchange = e => { profile.magic[k].on = e.target.checked; changed(); };
+for (const [id, part, key, low, high, other] of [['burst-count', 'burst', 'count', 1, 6, 2], ['burst-mpp', 'burst', 'mpp', 0, 99, 20], ['debuffs-mpp', 'debuffs', 'mpp', 0, 99, 40], ['debuffs-hpp', 'debuffs', 'hpp', 0, 99, 25]])
+  $(id).onchange = e => { profile.magic[part][key] = num(e.target.value ? e.target.valueAsNumber : undefined, low, high, other); changed(); };
+$('burst-debuffs').onchange = e => { profile.magic.burst.debuffs = e.target.checked; changed(); };
+for (const k of ['cures', 'removal', 'raise', 'buffs', 'helpers', 'burst', 'debuffs']) $(k + '-on').onchange = e => { profile.magic[k].on = e.target.checked; changed(); };
 for (const k of ['players', 'alliance', 'fight']) $('raise-' + k).onchange = e => { profile.magic.raise[k] = e.target.checked; changed(); };
 $('raise-mpp').onchange = e => { profile.magic.raise.mpp = num(e.target.value ? e.target.valueAsNumber : undefined, 0, 99, 30); changed(); };
 for (const k of ['me', 'players', 'trusts', 'alliance']) $('who-' + k).onchange = e => { profile.magic.who[k] = e.target.checked; changed(); };

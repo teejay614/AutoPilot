@@ -50,6 +50,8 @@ local function stopped(s, urgent)
     if s.buffs[INVISIBLE] and not urgent and not s.fighting then return 'you are Invisible' end
 end
 
+magic.ready, magic.has, magic.usable, magic.best, magic.stopped = ready, has, usable, best, stopped -- for lib/attack.lua
+
 -- Living people you look after and can reach.
 local function patients(s, who)
     local out = {}
@@ -309,12 +311,13 @@ end
 -- Why magic isn't doing anything, if it is on. Empty when there is nothing to say.
 function magic.note(s, p)
     local m = p.magic
-    if not (m.cures.on or m.removal.on or m.buffs.on or m.raise.on) then return '' end
+    if not (m.cures.on or m.removal.on or m.buffs.on or m.raise.on or m.debuffs.on or m.burst.on) then return '' end
     if not next(s.spells) then return "Your jobs can't cast any of these spells right now." end
     if not s.on then return 'Waiting: Auto is off. Turn it on to start casting.' end
     if s.no_magic then return 'Waiting: ' .. s.no_magic .. '.' end
     if not ready(s, '#magic') then return 'The game is refusing spells, trying again soon.' end
     if s.buffs[INVISIBLE] and not s.fighting then return 'Waiting: you are Invisible.' end
+    if (m.debuffs.on or m.burst.on) and not ready(s, '#enemy') then return 'The game is refusing spells on the enemy, trying again soon.' end
     return ''
 end
 

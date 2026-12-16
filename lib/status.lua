@@ -13,6 +13,14 @@ local EXTRA = set({160, 164}) -- "Additional effect: poison"
 status.REMOVED, status.NO_EFFECT = set({83, 341, 342, 343, 344, 647}), 75
 local FORGET = 120 -- seconds
 
+-- Spells that only say how much damage they did, but leave an effect: Dia and Bio.
+local DAMAGE, LINGERS = set({2, 252, 264, 265}), {[134] = 135, [135] = 134}
+function status.lingers(id, message, buff, till)
+    if not DAMAGE[message] or not LINGERS[buff] then return end
+    status.heard(id, buff, till)
+    heard[id][LINGERS[buff]] = nil -- only one of them at a time
+end
+
 function status.clear() listed, heard = {}, {} end
 function status.forget(id) heard[id] = nil end
 function status.heard(id, buff, till)

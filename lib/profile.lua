@@ -41,15 +41,17 @@ end
 local function optional(v, low, high) if type(v) == 'number' then return number(v, low, high) end end
 
 -- What goes first, and what to hold back while something is wrong.
-profile.GROUPS = {'cures', 'removal', 'raise', 'medicine', 'trusts', 'abilities', 'weaponskills', 'buffs', 'combat'}
-profile.STOPS = {'weaponskills', 'abilities', 'healing', 'buffs', 'fights', 'moving'}
+profile.GROUPS = {'cures', 'removal', 'raise', 'medicine', 'trusts', 'abilities', 'burst', 'weaponskills', 'debuffs', 'buffs', 'combat'}
+profile.STOPS = {'weaponskills', 'abilities', 'healing', 'buffs', 'attack', 'fights', 'moving'}
+-- Orders from before these existed get them here: right after one of these, or before the first of those.
+local NEWER = {{'raise', after = 'removal'}, {'burst', before = {weaponskills = true, buffs = true}}, {'debuffs', after = 'weaponskills'}}
 function profile.priority(raw)
     raw = type(raw) == 'table' and raw or {}
     local wanted, order = {}, {}
-    local raises = false
+    local named = {}
     for _, g in each(raw.order) do
         wanted[#wanted + 1] = g
-        if g == 'raise' then raises = true end
+        if type(g) == 'string' then named[g] = true end
     end
     local old = true -- orders from before version 0.5 have no magic in them: healing goes first
     for _, g in ipairs(wanted) do if g == 'cures' or g == 'removal' or g == 'buffs' then old = false end end
@@ -64,12 +66,17 @@ function profile.priority(raw)
         for _, k in ipairs(order) do if k == g then used = true end end
         if known and not used then order[#order + 1] = g end
     end
-    if not raises then -- an order from before it could raise: right after removing status effects
-        local at
-        for i, g in ipairs(order) do if g == 'raise' then at = i end end
-        table.remove(order, at)
-        for i, g in ipairs(order) do if g == 'removal' then at = i + 1 end end
-        table.insert(order, at, 'raise')
+    for _, new in ipairs(NEWER) do
+        if not named[new[1]] then
+            local at
+            for i, g in ipairs(order) do if g == new[1] then at = i end end
+            table.remove(order, at)
+            at = nil
+            for i, g in ipairs(order) do
+                if not at and g == new.after then at = i + 1 elseif not at and new.before and new.before[g] then at = i end
+            end
+            table.insert(order, at, new[1])
+        end
     end
     local hold, seen = json.list({}), {}
     for _, h in each(type(raw.hold) == 'table' and raw.hold or {{when = 'Doom', stop = {'weaponskills'}}}) do
@@ -95,6 +102,7 @@ end
 function profile.magic(raw, dropped)
     local function part(t, key) return type(t) == 'table' and type(t[key]) == 'table' and t[key] or {} end
     local c, w, r, b, h, up = part(raw, 'cures'), part(raw, 'who'), part(raw, 'removal'), part(raw, 'buffs'), part(raw, 'helpers'), part(raw, 'raise')
+    local mb, d = part(raw, 'burst'), part(raw, 'debuffs')
     local function people(list)
         local names, used = json.list({}), {}
         for _, n in each(list) do
@@ -116,6 +124,26 @@ function profile.magic(raw, dropped)
         helpers = {on = h.on == true, list = json.list({}), martyr = number(h.martyr, 1, 99, 30), devotion = number(h.devotion, 1, 99, 30), devotion_to = people(h.devotion_to)},
         raise = {on = up.on == true, mpp = number(up.mpp, 0, 99, 30), fight = up.fight ~= false, players = up.players ~= false, alliance = up.alliance ~= false, list = json.list({})},
     }
+    out.burst = {on = mb.on == true, count = number(mb.count, 1, 6, 2), mpp = number(mb.mpp, 0, 99, 20), debuffs = mb.debuffs == true, list = json.list({})}
+    out.debuffs = {on = d.on == true, mpp = number(d.mpp, 0, 99, 40), hpp = number(d.hpp, 0, 99, 25), list = json.list({})}
+    local function fill(list, raw_list, all, more) -- your order first, then the ones you left out, switched off
+        local def, used = {}, {}
+        for _, x in ipairs(all) do def[x.name] = x end
+        local function add(x)
+            used[x.name] = true
+            list[#list + 1] = {name = x.name, on = x.on == true}
+            if more then more(list[#list], x, def[x.name]) end
+        end
+        for _, x in each(raw_list) do if type(x) == 'table' and def[x.name] and not used[x.name] then add(x) end end
+        for _, x in ipairs(all) do if not used[x.name] then add({name = x.name}) end end
+    end
+    fill(out.debuffs.list, d.list, spells.debuffs)
+    fill(out.burst.list, mb.list, spells.nukes, function(entry, x, def)
+        entry.skip = json.list({})
+        for _, n in ipairs(def.spells) do
+            for _, y in each(x.skip) do if y == n then entry.skip[#entry.skip + 1] = n break end end
+        end
+    end)
     local picked = type(up.list) ~= 'table' and spells.raises or up.list
     for _, n in ipairs(spells.raises) do
         for _, x in each(picked) do if x == n then out.raise.list[#out.raise.list + 1] = n break end end
