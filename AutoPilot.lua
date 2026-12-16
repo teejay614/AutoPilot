@@ -44,9 +44,12 @@ local running = false
 local data                         -- last snapshot for the overlay and app
 local last_tick, last_draw, last_send = 0, 0, 0
 local fighting, left               -- the enemy you are on, and one you chose to leave
-local picked, leaving              -- the enemy it attacked by itself, and one it is leaving because it can't get there
+local leaving                      -- an enemy it stopped fighting because it can't get there
 local camp, camp_check             -- where you set up camp, and whether to see if it is still close
 local homeward                     -- what lib/support.lua remembers while it walks back there
+local unreachable = {}             -- places it couldn't get to, {x, y, from = where you were, till, times}
+local drift = {}                   -- how far the enemy was a moment ago, to see it moving away
+local ws_try, ws_gap               -- the last weaponskill, until we know it went off, and how close this enemy needs you
 local trust_fails = 0              -- trusts refused in a row
 local hold_until = 0               -- stand still for an item or a trust
 local moving = {}                  -- what lib/support.lua remembers about where it is going
@@ -371,6 +374,7 @@ local function read_party(player)
     return out
 end
 
+local WS_REACH = 2.7 -- yalms
 local enemies, threats, looked_at = {}, {}, 0 -- living enemies around you, and those fighting you or your party, nearest first
 local function look_around(now, me, party)
     if now - looked_at < 0.5 and now >= looked_at then return end
@@ -449,6 +453,12 @@ local function snapshot(now)
         camp = {x = me.x, y = me.y}
         note('Camp set where you are')
     end
+    for i = #unreachable, 1, -1 do -- try again later, or once you have gone somewhere else
+        local u = unreachable[i]
+        if (u.from.x - me.x) ^ 2 + (u.from.y - me.y) ^ 2 > 30 ^ 2 then table.remove(unreachable, i) end
+    end
+    s.unreachable = {}
+    for _, u in ipairs(unreachable) do if now < u.till then s.unreachable[#s.unreachable + 1] = u end end
     s.camp = profile.move.camp and profile.move.engage ~= 'off' and profile.move.engage ~= 'target' and camp or nil
     s.enemies, s.threats = enemies, s.engaged and {} or threats
     if profile.move.engage == 'assist' and profile.move.assist ~= '' then
@@ -484,6 +494,15 @@ local function snapshot(now)
         s.body = (t.model_size or 0) + (me.model_size or 0)
         s.reach = 3 + s.body
         s.in_range = s.distance <= s.reach
+        -- Weaponskills reach about 3 yalms from edge to edge. Leave some room, and more when it is moving away from you.
+        local gap = s.distance - s.body
+        if drift.id ~= t.id then drift, ws_gap = {id = t.id, gap = gap, at = now, speed = 0}, nil
+        elseif now - drift.at >= 0.2 then
+            drift.speed = (gap - drift.gap) / (now - drift.at)
+            drift.gap, drift.at = gap, now
+        end
+        s.ws_range = gap + math.max(0, drift.speed) * 0.5 <= (ws_gap or WS_REACH)
+        s.leaving = not s.ws_range and gap <= (ws_gap or WS_REACH)
         s.chain = chains[t.id]
     else
         s.engaged = false
@@ -516,6 +535,7 @@ end
 
 local function act(action, s)
     if action.kind == 'ws' then
+        ws_try = {name = action.name, id = s.target.id, tp = s.tp, at = s.now}
         -- A weaponskill needs you to see the enemy, so stop going around it and turn back first.
         if running or profile.move.face then
             stop_running()
@@ -559,9 +579,8 @@ local function act(action, s)
         attempt = {name = '#see' .. action.mob.id, at = s.now, wait = 0.5, worked = function(x) return x.target and x.target.id == action.mob.id end}
     elseif action.kind == 'engage' then
         windower.chat.input('/attack <t>')
-        busy_until, busy_text = s.now + 1.5, 'Attacking ' .. action.name
-        attempt = {name = '#' .. action.mob.id, at = s.now, wait = 1.4, worked = function(x) return x.engaged end}
-        picked = action.mob.id
+        busy_until, busy_text = s.now + 2, 'Attacking ' .. action.name
+        attempt = {name = '#' .. action.mob.id, at = s.now, wait = 1.9, worked = function(x) return x.engaged end}
         note('Attacking ' .. action.name)
     else
         windower.chat.input('/ja "' .. action.name .. '" ' .. (action.enemy and '<t>' or '<me>'))
@@ -584,6 +603,7 @@ local function check_attempt(s)
     else
         fails[n] = (fails[n] or 0) + 1
         backoff[n] = s.now + math.min(60, 5 * fails[n])
+        if n:sub(1, 1) == '#' and fails[n] == 1 then backoff[n] = s.now + 0.5 end -- attacking: may just have been too soon
         if trust_by_name[n] then -- probably not allowed here, so give the others a rest too
             trust_fails = trust_fails + 1
             backoff['#trust'] = s.now + math.min(60, 5 * trust_fails)
@@ -610,10 +630,22 @@ local function watch_tp(s)
     s.tp_ceiling = tp_seen.ceiling
 end
 
+-- TP that isn't spent means the game refused the weaponskill, nearly always for being too far. Get closer before the next one.
+local function check_ws(s)
+    if not ws_try or s.now - ws_try.at < 2.5 then return end
+    local refused_it = s.engaged and s.target.id == ws_try.id and s.tp >= ws_try.tp
+    if refused_it and profile.move.run and profile.move.close then
+        ws_gap = math.max(1.6, (ws_gap or WS_REACH) - 0.5)
+        note(ws_try.name .. " didn't go off, getting closer first")
+    end
+    ws_try = nil
+end
+
 local unlocked_at = 0
+local LEAVE_TIME = 3 -- the game refuses a new attack right after you stop one
 local function move(s)
     s.hold = s.ctx.hold or s.now < hold_until
-    local go, problem, unreachable = support.move(s, profile, moving)
+    local go, problem, gave_up = support.move(s, profile, moving)
     if s.engaged then homeward = {}
     elseif homeward then
         local done
@@ -621,12 +653,20 @@ local function move(s)
         if done then homeward = nil end
     end
     local mode = profile.move.engage
-    if unreachable and not s.in_range and s.target.id == picked and (mode == 'list' or mode == 'any') then
+    if gave_up and not s.in_range and (mode == 'list' or mode == 'any') then
         windower.chat.input('/attack off')
-        leaving, backoff['#' .. picked] = picked, s.now + support.SKIP
-        busy_until, busy_text = s.now + 1.5, 'Looking for another enemy'
-        problem = problem .. ', leaving it alone for a minute'
-    elseif unreachable then problem = problem .. ', trying again soon' end
+        leaving = s.target.id
+        local t, place = s.target, nil
+        for _, u in ipairs(unreachable) do if (u.x - t.x) ^ 2 + (u.y - t.y) ^ 2 < 25 then place = u end end
+        if not place then
+            place = {times = 0}
+            unreachable[#unreachable + 1] = place
+        end
+        place.x, place.y, place.from, place.times = t.x, t.y, {x = s.me.x, y = s.me.y}, place.times + 1
+        place.till = place.times == 1 and s.now + 60 or math.huge -- one more try, then not until you go somewhere else
+        busy_until, busy_text = s.now + LEAVE_TIME, 'Looking for another enemy'
+        problem = problem .. (place.times == 1 and ', leaving it alone for a minute' or ', skipping it until you move away from here')
+    elseif gave_up then problem = problem .. ', trying again soon' end
     if problem then note(problem) end
     if go and go.run then
         -- While locked on, the game turns your run toward the enemy, so sidesteps need the lock off.
@@ -666,7 +706,7 @@ end
 
 local function set_on(value, why)
     if value == on then return end
-    on, left, homeward, camp_check = value, nil, nil, true
+    on, left, homeward, camp_check, unreachable = value, nil, nil, true, {}
     local text = (on and 'Auto ON' or 'Auto OFF') .. (why and (' (' .. why .. ')') or '')
     note(text)
     say(text)
@@ -834,6 +874,7 @@ windower.register_event('prerender', function()
         return
     end
     check_attempt(s)
+    check_ws(s)
     watch_tp(s)
     local action, text, ctx = brain.decide(s, profile)
     s.ctx, tp_seen.need = ctx, ctx.need
@@ -901,7 +942,7 @@ local HELP = {
     {'overlay', 'the in-game box', {'overlay full', 'overlay off', 'overlay small', 'overlay timers  adds your job abilities'}},
     {'range', 'how far away it may attack from', {'range <1-30>  in yalms'}},
     {'reload', 'read your profile file again'},
-    {'run', 'run to your enemy', {'run [on|off]', 'run <yalms>  how close to get'}},
+    {'run', 'run to your enemy', {'run [on|off]', 'run close  get close enough to hit', 'run <yalms>  stop at your own distance'}},
     {'sc', 'skillchains', {'sc auto|custom|2-6|off  which kind', 'sc tp <1000-3000>  TP to open chains of 3 or more steps'}},
     {'side', 'where to stand', {'side any|behind|front|left|right'}},
     {'spam', 'repeat one weaponskill, no skillchains', {'spam <name>  (again to undo)', 'spam [on|off]  with the last one you picked or your top favourite'}},
@@ -1184,21 +1225,23 @@ function handle(args)
         if cmd == 'back' then
             if not tonumber(a2) then return say('Use //ap back <yalms>, 0 for never') end
             new.near = tonumber(a2)
+            if new.near > 0 then new.close = false end
         elseif cmd == 'side' then new.side = a2
         elseif cmd == 'face' then new.face = on_off(a2, new.face)
         elseif cmd == 'fight' then new.engage, new.assist = a2, a2 == 'assist' and args[3] or new.assist
         elseif cmd == 'range' then
             if not tonumber(a2) then return say('Use //ap range <yalms>, from 1 to 30') end
             new.range = tonumber(a2)
-        elseif tonumber(a2) then new.run, new.far = true, tonumber(a2)
+        elseif a2 == 'close' then new.run, new.close = true, true
+        elseif tonumber(a2) then new.run, new.close, new.far = true, false, tonumber(a2)
         else new.run = on_off(a2, new.run) end
         local v = profiles.extras({move = new}, known).move
         if cmd == 'side' and v.side ~= a2 then return say('Use //ap side any, front, behind, left or right') end
         if cmd == 'fight' and v.engage ~= a2 then return say('Use //ap fight off, target, party, assist <name>, list or any') end
         if v.engage == 'assist' and v.assist == '' then return say('Use //ap fight assist <name>') end
         profile.move = v
-        say(('Run to enemy %s (stop at %s yalms%s), stand: %s, face enemy %s, attack: %s within %s yalms'):format(v.run and 'ON' or 'OFF', v.far,
-            v.near > 0 and ', back away under ' .. v.near or '', v.side, v.face and 'ON' or 'OFF', v.engage == 'assist' and 'assist ' .. v.assist or v.engage, v.range))
+        say(('Run to enemy %s (%s), stand: %s, face enemy %s, attack: %s within %s yalms'):format(v.run and 'ON' or 'OFF',
+            v.close and 'close enough to hit' or 'stop at ' .. v.far .. ' yalms' .. (v.near > 0 and ', back away under ' .. v.near or ''), v.side, v.face and 'ON' or 'OFF', v.engage == 'assist' and 'assist ' .. v.assist or v.engage, v.range))
     elseif cmd == 'camp' then
         local v = profile.move
         if a2 == 'here' then
@@ -1319,8 +1362,8 @@ end)
 windower.register_event('zone change', function()
     chains = {}
     busy_until, busy_text = os.clock() + 5, 'Zoning'
-    backoff, fails, attempt, trust_fails, fighting, left, picked, leaving = {}, {}, nil, 0, nil, nil, nil, nil
-    camp, homeward = nil, nil
+    backoff, fails, attempt, trust_fails, fighting, left, leaving = {}, {}, nil, 0, nil, nil, nil
+    camp, homeward, unreachable = nil, nil, {}
     stop_running()
     if profile and profile.zone_off ~= false then set_on(false, 'you zoned') end
 end)

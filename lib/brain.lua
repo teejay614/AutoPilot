@@ -131,7 +131,7 @@ local function weaponskill(s, p, ctx, time_left, opens_in)
         if s.tp < need then return nil, ('Building TP to %d for %s'):format(need, label) end
         if ctx.wait_for then return nil, 'Chain done, letting the window close' end
     end
-    if not s.in_range then return nil, 'Too far away for ' .. nxt.name end
+    if not s.ws_range then return nil, (s.leaving and 'It is moving away, holding ' or 'Too far away for ') .. nxt.name end
 
     if not ctx.held.abilities and (not live or time_left > JA_TIME * 2) then
         local a = pick_ability(s, p, ctx, 'before_ws')

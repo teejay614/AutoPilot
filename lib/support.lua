@@ -121,6 +121,8 @@ end
 
 local function far_from(camp, m) return math.sqrt((m.x - camp.x) ^ 2 + (m.y - camp.y) ^ 2) end
 
+local SAME_WALL = 10 -- yalms: enemies this close to one that can't be reached are probably behind the same wall
+
 -- Attack your target, or pick one. s.enemies are the living enemies around you, nearest first.
 -- It leaves alone what others have claimed, what is on your never list, and the one you stopped fighting.
 -- Returns an action, or nil and why not.
@@ -139,6 +141,9 @@ function support.engage(s, p)
         if never or distance > v.range or m.id == s.left or not ready(s, '#' .. m.id) or not ready(s, '#see' .. m.id) then return end
         -- Stay near your camp, unless it is already hitting you.
         if s.camp and far_from(s.camp, m) > v.camp_range and not (ours(m) and distance < 6) then return end
+        if picks and not (ours(m) and distance <= 3 + (m.model_size or 0) + (s.me.model_size or 0)) then -- unless it came to you
+            for _, u in ipairs(s.unreachable) do if far_from(u, m) < SAME_WALL then return end end
+        end
         if mode == 'assist' then return m.id == s.assist end
         if mode == 'party' then return ours(m) end
         return (m.claim_id == 0 or ours(m)) and (mode ~= 'list' or rank), rank
@@ -164,26 +169,27 @@ end
 
 local function wrap(a) return (a + pi) % (2 * pi) - pi end
 local SIDE = {front = 0, left = pi / 2, behind = pi, right = -pi / 2}
+local HIT = 1.5 -- yalms from its edge to yours. Attacks and weaponskills reach about 3, so this leaves room for it to move
 local LOOSE, TIGHT = math.rad(40), math.rad(15) -- start moving when this far off your side, stop when this close
 local GIVE_UP, REST = 6, 15 -- seconds
-local STUCK, TRIES, AROUND = 1.5, 4, math.rad(80) -- no closer for this long: go around, left then right, a little further each time
+local STUCK, AROUND, ASIDE, LONGEST = 1.5, math.rad(80), {1, 2.5, 4.5}, 15 -- no closer for this long: go left, right, then further left, for so many seconds
 local CHASE, HOME = 5, 2 -- yalms: how far past your camp to follow an enemy, and how close counts as back
-support.SKIP = 60 -- how long to leave an enemy alone that can't be reached
 
 -- Run to something, stepping around what is in the way. Windower doesn't know where walls are: all we can see is that running
 -- gets us no closer. w is remembered between calls. Returns a step and a message worth logging, or nil, nil, true when it gives up.
 local function approach(s, w, gap, to)
     local toward = atan2(to.y - s.me.y, to.x - s.me.x)
-    if not w.closest or gap < w.closest - 1 then w.closest, w.tries = gap, 0 end
+    if not w.closest or gap < w.closest - 1 then w.closest, w.tries, w.first = gap, 0, nil end
+    if w.first and s.now - w.first > LONGEST then return nil, nil, true end
     if w.around and s.now >= w.around_until then w.around, w.since = nil, nil end
     if not w.around then
         if not w.since or gap < w.best - 0.3 then w.since, w.best, w.x, w.y = s.now, gap, to.x, to.y end
         local it_moved = math.abs(to.x - w.x) + math.abs(to.y - w.y) > 1 -- then it may just be walking away
         if s.now - w.since <= (it_moved and GIVE_UP or STUCK) then return {run = -toward} end
-        w.tries = w.tries + 1
-        if w.tries > TRIES then return nil, nil, true end
-        w.around, w.around_until = w.tries % 2 == 1 and AROUND or -AROUND, s.now + w.tries
-        return {run = -(toward + w.around), sideways = true}, w.tries == 1 and 'Something is in the way, going around it' or nil
+        w.tries, w.first = w.tries + 1, w.first or s.now
+        if w.tries > #ASIDE then return nil, nil, true end
+        w.around, w.around_until = w.tries % 2 == 1 and AROUND or -AROUND, s.now + ASIDE[w.tries]
+        return {run = -(toward + w.around), sideways = true}, w.first == s.now and 'Something is in the way, going around it' or nil
     end
     return {run = -(toward + w.around), sideways = true}
 end
@@ -215,11 +221,13 @@ function support.move(s, p, m)
     local dx, dy = t.x - me.x, t.y - me.y
     local toward = atan2(dy, dx)
     local gap = s.distance - s.body -- from its edge to yours
+    local far, near = v.far, v.near
+    if v.close then far, near = HIT, 0 end
     local why, angle
     m.rest = m.rest or {} -- when to try each kind of move again
     local function may(kind) return s.now >= (m.rest[kind] or 0) end
     local away = s.distance > math.max(20, v.range) + 5
-    local left_camp = s.camp and gap > v.far and far_from(s.camp, t) > v.camp_range + CHASE
+    local left_camp = s.camp and gap > far and far_from(s.camp, t) > v.camp_range + CHASE
     if away or left_camp then
         m.why, m.path = nil, nil
         if not v.run or not may('close') then return end
@@ -227,16 +235,16 @@ function support.move(s, p, m)
         return nil, t.name .. (away and ' got away' or ' is too far from your camp'), true
     end
     local slack = m.why == 'close' and 0.5 or 0
-    if v.run and gap > v.far - slack and may('close') then
+    if v.run and gap > far - slack and may('close') then
         why, angle = 'close', toward
-    elseif v.run and v.near > 0 and may('back') and gap < v.near + (m.why == 'back' and 0.3 or 0) then
+    elseif v.run and near > 0 and may('back') and gap < near + (m.why == 'back' and 0.3 or 0) then
         why, angle = 'back', toward + pi
-    elseif SIDE[v.side] and gap <= v.far + 0.5 and may('side') then
+    elseif SIDE[v.side] and gap <= far + 0.5 and may('side') then
         local bearing = atan2(-dy, -dx) -- from the enemy to you
         local off = wrap(SIDE[v.side] - (bearing + (t.heading or 0)))
         if math.abs(off) > (m.why == 'side' and TIGHT or LOOSE) then
             -- Go around it in short hops, not through it, at the distance you started from.
-            if m.why ~= 'side' then m.gap = math.max(v.near + 0.3, math.min(gap, v.far - 0.5)) end
+            if m.why ~= 'side' then m.gap = math.max(near + 0.3, math.min(gap, far - 0.5)) end
             local hop = math.max(-0.5, math.min(0.5, off))
             local to, r = bearing + hop, (s.body + m.gap) / cos(hop)
             why, angle = 'side', atan2(t.y + r * sin(to) - me.y, t.x + r * cos(to) - me.x)

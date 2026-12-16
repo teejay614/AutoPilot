@@ -343,7 +343,8 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
         <div class="head"><h2>Where you stand</h2></div>
         <ul class="options">
           <li><label><input type="checkbox" class="switch" id="run"> Run to the enemy</label>
-            <div class="row indent">
+            <label class="indent"><input type="checkbox" class="switch" id="close"> Get close enough to hit</label>
+            <div class="row indent" id="far-row">
               <label class="field">Stop at this many yalms <input type="number" id="far" min="1" max="18" step="0.5"></label>
               <label class="field">Back away when closer than <input type="number" id="near" min="0" max="17" step="0.5"></label>
             </div>
@@ -521,7 +522,7 @@ function priority(raw) {
 const options = item => Object.hasOwn(OPTIONS, item) ? OPTIONS[item] : {};
 // Trusts, medicine and movement. Same rules as profile.extras in lib/profile.lua.
 function extras(raw) {
-  const t = obj(raw.trusts), m = obj(raw.medicine), v = obj(raw.move), list = l => Array.isArray(l) ? l : [], far = tenths(v.far, 1, 18, 2.5), seen = new Set();
+  const t = obj(raw.trusts), m = obj(raw.medicine), v = obj(raw.move), list = l => Array.isArray(l) ? l : [], far = tenths(v.far, 1, 18, 2.5), near = Math.min(far - 1, tenths(v.near, 0, 17, 0)), seen = new Set();
   return {
     trusts: {on: t.on === true, list: [...new Set(list(t.list).filter(n => isText(n) && Object.hasOwn(TRUSTS, n)))].slice(0, MAX_TRUSTS)},
     medicine: {on: m.on === true, rules: list(m.rules).map(obj).filter(r => isText(r.item) && (Object.hasOwn(MEDICINES, r.item) || FOOD.has(r.item)) && !seen.has(r.item) && seen.add(r.item)).slice(0, 40).map(r => {
@@ -533,7 +534,7 @@ function extras(raw) {
       if (r.fight === true) o.fight = true;
       return o;
     })},
-    move: {run: typeof v.run === 'boolean' ? v.run : raw.chase === true, far, near: Math.min(far - 1, tenths(v.near, 0, 17, 0)), face: v.face === true,
+    move: {run: typeof v.run === 'boolean' ? v.run : raw.chase === true, close: typeof v.close === 'boolean' ? v.close : far === 2.5 && near === 0, far, near, face: v.face === true,
       side: SIDES.includes(v.side) ? v.side : 'any', engage: ENGAGE.includes(v.engage) ? v.engage : 'off',
       range: tenths(v.range, 1, 30, 20), assist: isText(v.assist) && /^[a-z]{1,15}$/i.test(v.assist) ? v.assist : '', camp: v.camp === true, camp_range: tenths(v.camp_range, 5, 50, 25), camp_back: v.camp_back !== false, enemies: enemies(v.enemies)},
     priority: priority(raw.priority),
@@ -731,6 +732,7 @@ function drawAbilities() {
 function drawCombat() {
   const v = profile.move;
   $('engage').value = v.engage; $('run').checked = v.run; $('far').value = v.far; $('near').value = v.near; $('side').value = v.side; $('face').checked = v.face;
+  $('close').checked = v.close; $('far-row').hidden = v.close;
   $('range').value = v.range; $('range-label').hidden = v.engage === 'off'; $('assist').value = v.assist; $('assist-label').hidden = v.engage !== 'assist';
   const picks = ' If you stop attacking, it stays stopped until you target another enemy.', far = v.range > 5 && !v.run ? ' Turn on "Run to the enemy" below, or it attacks from too far away to hit.' : '';
   $('engage-note').textContent = {off: 'Auto waits until you engage something.',
@@ -755,7 +757,8 @@ function drawCombat() {
   }));
   $('enemies-empty').hidden = foes.length > 0;
   drawNear(true);
-  $('far-note').textContent = v.far > 3 ? 'Measured from its edge to yours. Weaponskills need about 3 yalms, so they will wait at this distance.' : 'Measured from its edge to yours. 0 means never back away.';
+  $('far-note').textContent = v.close ? 'It stops about 1 yalm from its edge, near enough for attacks and weaponskills to land. Turn this off to set your own distance, like for magic or ranged attacks.'
+    : v.far > 3 ? 'Measured from its edge to yours. Weaponskills need about 3 yalms, so they will wait at this distance.' : 'Measured from its edge to yours. 0 means never back away.';
   $('side-note').hidden = v.side === 'any';
 }
 
@@ -919,7 +922,7 @@ $('low-on').onchange = e => { profile.low_hp.on = e.target.checked; changed(); }
 $('zone-off').onchange = e => { profile.zone_off = e.target.checked; changed(); };
 const setMove = (key, value) => { profile.move = extras({move: {...profile.move, [key]: value}}).move; changed(); };
 for (const id of ['engage', 'side']) $(id).onchange = e => setMove(id, e.target.value);
-for (const id of ['run', 'face', 'camp', 'camp_back']) $(id).onchange = e => setMove(id, e.target.checked);
+for (const id of ['run', 'close', 'face', 'camp', 'camp_back']) $(id).onchange = e => setMove(id, e.target.checked);
 $('assist').onchange = e => {
   const name = e.target.value.trim();
   if (name && !/^[a-z]{1,15}$/i.test(name)) { status('That is not a character name.', 'bad'); e.target.value = profile.move.assist; return; }
