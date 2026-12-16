@@ -1,6 +1,6 @@
 # AutoPilot
 
-Keeps buffs up, weaponskills and skillchains for you. It can also heal and buff with magic, call your trusts, use medicine and move you in fights. The addon makes every decision in game.
+Keeps buffs up, weaponskills and skillchains for you. It can also heal and buff with magic, call your trusts, use medicine, move you in fights and go fishing. The addon makes every decision in game.
 The browser page shows what it is doing and edits your profile. Auto mode keeps running if you close the page.
 
 ## Start
@@ -181,6 +181,21 @@ All of this is off until you turn it on, on the Combat tab or with the commands 
   Going around an enemy or backing away releases your target lock.
 - **Keep facing the enemy**: turns you back when you are standing still.
 
+## Fishing
+
+1. On the Fishing tab, pick what to keep and which bait to use. Anything else that bites is let go.
+2. Stand at the water with your rod on, then press Start fishing or type `//ap fish on`.
+
+- It puts your bait on from your inventory or any wardrobe, casts, and reels in or lets go. With a full inventory, it moves your catches to your satchel, sack or case.
+- Everything else AutoPilot does waits until the fishing stops, because doing anything else ends it. Auto can be on or off, and towns are fine.
+  It also waits while you fish by hand.
+- The page shows how many you caught and why it stopped, for example a full inventory, no bait left or an enemy attacking you. If Auto is on, it carries on
+  from there.
+- The stamina bar stays full until the fish is in. It doesn't press the arrows: it waits about as long as the fight would take, then reels in.
+- Your picks are saved for each character, not in the profile. If you used the separate fisher addon, they start as what you had picked there.
+- You don't need the separate fisher addon any more. Don't run both at once.
+- If it keeps losing fish, type `//ap fish trace`, fish for a while, then type it again. What happened is in `data/fishing_trace.txt`.
+
 ## Commands
 
 Names can be typed in lower case. You only need `//ap ui`: it opens the editor, and almost everything below can be set there.
@@ -303,6 +318,16 @@ or `//ap help trust` for everything about trusts.
 | `//ap side behind`, `front`, `left`, `right`, `any` | Where to stand |
 | `//ap face on` or `off` | Keep facing the enemy |
 
+| Fishing | |
+|---|---|
+| `//ap fish on` or `off` | Start or stop fishing |
+| `//ap fish add moat carp` | Keep this fish or other catch. `any fish` is all of them |
+| `//ap fish bait insect ball` | Use this bait. The same again undoes it |
+| `//ap fish remove moat carp` | Take a catch or bait off your lists |
+| `//ap fish limit 50` | Stop after this many catches, up to 200. `0` keeps going |
+| `//ap fish list`, `fish clear` | Show or empty your lists |
+| `//ap fish trace` | Write down what happens while you fish, to find a problem. Again to stop |
+
 | Gear | |
 |---|---|
 | `//ap gear DT`, `//ap weapon Chango` | Change your GearSwap modes (needs the GearSwap link below) |
@@ -357,8 +382,8 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `profiles/default.lua`: explains the settings in these files. Only used if a job's file is gone.
 - `profiles/JOB_SUB.json`: your edited profile, used instead of the `.lua` one.
 - `examples/JOB_SUB.json`: profiles people share. `tools/examples.py` copies yours there and adds them to the page.
-- `data/`: your remembered choices. Delete a character's file to go back to the profile.
-- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/support.lua` handles trusts, medicine and movement, `lib/view.lua` builds the overlay and messages,
+- `data/`: your remembered choices, and your fishing picks. Delete a character's file to go back to the profile.
+- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishdata.lua` knows every fish and rod, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page.
 - `tools/make_site_data.py` rebuilds `docs/data.js`, `lib/items.lua` and `lib/spells.lua` after a game update.
   `tools/items.py` lists the medicines it may use and what each one is for, and `tools/spells.py` does the same for spells.
@@ -371,3 +396,11 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 Copy `gearswap/AutoPilot-Link.lua` to `GearSwap/data/`, then add `include('AutoPilot-Link')` as the last line of your job file.
 It lets the page show and AutoPilot change your gear and weapon modes. It expects `state.OffenseMode` and `state.WeaponMode`,
 as used by Mirdain's GearSwap files.
+
+## Licence
+
+AutoPilot is free software under the [GNU General Public License](LICENSE), version 3 or later. You can use, change and share it, as long as what you share
+stays under the same licence, with its source.
+
+The fishing comes from [fisher](https://svanheulen.gitlab.io/fisher/fisher.zip) by Seth VanHeulen, under the same licence. `lib/fisher.lua` is a changed version of it
+and `lib/fishdata.lua` is its data.

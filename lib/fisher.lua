@@ -1,0 +1,293 @@
+--[[
+Copyright 2019-2020 Seth VanHeulen
+Copyright 2026 teejay614
+
+This file is part of AutoPilot. It is a changed version of fisher.lua from the fisher addon, version 6.0.0.0
+(https://svanheulen.gitlab.io/fisher/). Changed by teejay614 in December 2026: it is a library inside
+AutoPilot instead of an addon, with one timer instead of coroutines, and it looks in Wardrobes 5 to 8.
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+--]]
+
+-- Does the fishing: puts bait on, casts, works out what is biting, then reels it in or lets it go.
+-- It never presses the arrows. It waits about as long as the fight would take, then tells the game the stamina is gone.
+local bit = require('bit')
+require('pack') -- adds string.pack and string.unpack
+local data = require('lib/fishdata')
+local fisher = {}
+
+-- Seconds, unless it says otherwise.
+local EQUIP, EQUIP_TRIES = 2, 3
+local CAST, CAST_TRIES = 3, 3
+local RECAST, RELEASE = 3, 3
+local CATCH_MIN, CATCH_TWEAK = 3, 15
+local NO_BITES = 20 -- casts in a row
+local HAND = 6      -- you are still fishing by hand this long after the last cast
+
+local PENGUIN_RING, MMM_ROD, MMM_ZONE = 15556, 19319, 86 -- that rod only works in that one zone
+local BAGS = {{0, 'inventory'}, {8, 'wardrobe'}, {10, 'wardrobe2'}, {11, 'wardrobe3'}, {12, 'wardrobe4'}, {13, 'wardrobe5'}, {14, 'wardrobe6'}, {15, 'wardrobe7'}, {16, 'wardrobe8'}}
+local BAG = {}
+for _, b in ipairs(BAGS) do BAG[b[1]] = b[2] end
+
+-- The game's numbers for what you are doing: 56 to 62 are fishing, 57 is a bite, 58 and 61 a catch, 62 nothing.
+local function at_it(status) return status >= 56 and status <= 62 end
+
+-- tell(what, value) hears 'caught' for every catch, yours by hand too, and 'stopped' with why.
+function fisher.new(tell)
+    return {tell = tell, on = false, caught = 0, note = '', now = 0}
+end
+
+-- Writes down what happens, for finding out what went wrong. f.trace is an open file.
+local function trace(f, text)
+    if f.trace then f.trace:write(('%.2f %s\r\n'):format(f.now, text)) f.trace:flush() end
+end
+
+local function later(f, seconds, run) f.job = {at = f.now + seconds, run = run} end -- there is only ever one
+
+function fisher.stop(f, why)
+    if not f.on then return end
+    why = why or 'you stopped it'
+    f.on, f.job, f.hand, f.over = false, nil, nil, true
+    f.note = 'Stopped: ' .. why
+    trace(f, f.note)
+    f.tell('stopped', why)
+end
+
+------------------------------------------------------------------ your rod, bait and bags
+
+local function equipped(slot, items)
+    local bag = items and items.equipment and items[BAG[items.equipment[slot .. '_bag']]]
+    local item = bag and bag[items.equipment[slot]]
+    return item and item.id
+end
+
+-- Returns the rod's numbers, or nil if it can't fish with what you have on.
+local function rod(items)
+    if equipped('left_ring', items) == PENGUIN_RING or equipped('right_ring', items) == PENGUIN_RING then return end
+    local id = equipped('range', items)
+    if id == MMM_ROD and windower.ffxi.get_info().zone ~= MMM_ZONE then return end
+    return data.rod_modifiers_by_id[id], id
+end
+
+-- Returns 'on', 'wait' after putting some on, or nil without any.
+local function bait(f, items)
+    if f.bait[equipped('ammo', items)] then return 'on' end
+    for i, b in ipairs(BAGS) do
+        if items[b[2]] and (i <= 3 or items['enabled_' .. b[2]]) then
+            for slot = 1, items['max_' .. b[2]] do
+                local item = items[b[2]][slot]
+                if item and item.status == 0 and f.bait[item.id] then
+                    trace(f, ('bait %d from %s'):format(item.id, b[2]))
+                    windower.ffxi.set_equip(item.slot, 3, b[1])
+                    return 'wait'
+                end
+            end
+        end
+    end
+end
+
+-- With a full inventory, your catches go in your satchel, sack or case. Returns whether there is room now.
+local function room(f, items)
+    if items.count_inventory < items.max_inventory then return true end
+    local free = {}
+    for _, b in ipairs({{5, 'satchel'}, {6, 'sack'}, {7, 'case'}}) do
+        free[#free + 1] = {b[1], items['enabled_' .. b[2]] and items['max_' .. b[2]] - items['count_' .. b[2]] or 0}
+    end
+    local moved = false
+    for slot = 1, items.max_inventory do
+        local item = items.inventory[slot]
+        if item and item.status == 0 and f.fish[item.id] then
+            while free[1] and free[1][2] <= 0 do table.remove(free, 1) end
+            if not free[1] then break end
+            windower.ffxi.put_item(free[1][1], item.slot, item.count)
+            free[1][2], moved = free[1][2] - 1, true
+        end
+    end
+    return moved
+end
+
+local function cast(f, tries, equips)
+    local items = windower.ffxi.get_items()
+    if not rod(items) then return fisher.stop(f, "you can't fish with this rod here, or you are wearing a Penguin Ring") end
+    local state = bait(f, items)
+    if not state then return fisher.stop(f, 'no bait left') end
+    if state == 'wait' then
+        if equips >= EQUIP_TRIES then return fisher.stop(f, "the bait won't go on") end
+        return later(f, EQUIP, function() cast(f, tries, equips + 1) end)
+    end
+    if not room(f, items) then return fisher.stop(f, 'your inventory is full') end
+    if tries >= CAST_TRIES then return fisher.stop(f, "you can't fish here") end
+    trace(f, 'cast')
+    windower.send_command('input /fish')
+    later(f, CAST, function() cast(f, tries + 1, 0) end)
+end
+
+------------------------------------------------------------------ what is biting
+
+-- What the game would send for this catch with this rod.
+local function fingerprint(item, normal, legendary, rod_size)
+    local stamina, duration, frequency, size = item.stamina, item.arrow_duration, item.arrow_frequency, item.size or 0
+    if item.count then
+        local more = 1 + 0.1 * (item.count - 1)
+        stamina, duration, frequency = math.floor(stamina * more), math.floor(duration * more), math.floor(frequency * more)
+    end
+    if rod_size == 0 and size == 1 then duration, frequency = math.max(duration - 1, 1), frequency + 2
+    elseif rod_size == 1 and size == 0 then duration, frequency = math.max(duration - 2, 1), math.max(frequency - 1, 1) end
+    local depletion = item.stamina_depletion
+    local by = item.legendary and (legendary or normal) or not item.legendary and normal
+    if by then depletion = math.floor(depletion * by) end
+    return table.concat({stamina, math.min(duration, 15), math.min(frequency, 15), depletion * 20, size}, ',')
+end
+
+local known = {} -- by rod, then by fingerprint
+
+local function identify(p, modifiers, rod_id)
+    if not known[rod_id] then
+        known[rod_id] = {}
+        for _, item in ipairs(data.item_fishing_parameters) do
+            local key = fingerprint(item, unpack(modifiers, 1, 3))
+            known[rod_id][key] = known[rod_id][key] or {}
+            table.insert(known[rod_id][key], item)
+        end
+    end
+    local continent = data.continent_by_zone[windower.ffxi.get_info().zone] or 1
+    local found = {}
+    for i = 95, 105 do -- the stamina varies by 5% either way
+        if p[1] % i == 0 then
+            for _, item in ipairs(known[rod_id][table.concat({p[1] / i, p[2], p[4], p[5], p[8] % 2}, ',')] or {}) do
+                if not item.continent or bit.band(item.continent, continent) ~= 0 then found[#found + 1] = item end
+            end
+        end
+    end
+    if #found == 0 then found[1] = data.unknown_item end
+    return found
+end
+
+-- About as long as the fight would take, but before the line snaps.
+local function fight_time(p)
+    local regen = (p[3] - 128) * 60 - p[1] / CATCH_TWEAK
+    local wait = p[7] - 4
+    if regen < 0 then wait = math.min(math.abs(p[1] / regen), wait) end
+    return math.max(CATCH_MIN, wait)
+end
+
+local function reel(f, stamina, gold)
+    local me = windower.ffxi.get_player()
+    windower.packets.inject_outgoing(0x110, string.pack('IIIHHI', 0xB10, me.id, stamina, me.index, 3, gold))
+end
+
+local function bite(f, p)
+    trace(f, 'bite ' .. table.concat(p, ','))
+    local modifiers, rod_id = rod(windower.ffxi.get_items())
+    if not modifiers then return fisher.stop(f, "you can't fish with this rod here, or you are wearing a Penguin Ring") end
+    local names, keep = {}, false
+    for _, item in ipairs(identify(p, modifiers, rod_id)) do
+        names[#names + 1] = (f.names[item.id] or item.name) .. (item.count and ' x' .. item.count or '')
+        keep = keep or f.fish[item.id]
+    end
+    f.hooked = table.concat(names, ' or ') .. (keep and '' or ', let go')
+    trace(f, f.hooked)
+    if keep then later(f, fight_time(p), function() reel(f, 0, p[9]) end)
+    else later(f, RELEASE, function() reel(f, 200, 0) end) end
+end
+
+------------------------------------------------------------------ from AutoPilot
+
+-- picks = {fish = {[id] = true}, bait = {[id] = true}, limit, names = {[id] = name}}. status is what the game says you are doing.
+-- Returns nil, or why it can't start.
+function fisher.start(f, picks, now, status)
+    if f.on then return 'Already fishing' end
+    if not next(picks.fish) then return 'Pick a fish first' end
+    if not next(picks.bait) then return 'Pick your bait first' end
+    if status ~= 0 then return 'Stand up and finish what you are doing first' end
+    f.fish, f.bait, f.limit, f.names = picks.fish, picks.bait, picks.limit, picks.names
+    f.now, f.on, f.status, f.caught, f.hooked, f.empty, f.over = now, true, status, 0, nil, 0, nil
+    f.note = 'Fishing'
+    trace(f, 'start')
+    later(f, 0, function() cast(f, 0, 0) end)
+end
+
+local function changed(f, old, status)
+    trace(f, 'status ' .. status)
+    if status == 58 or status == 61 then
+        f.tell('caught')
+        f.caught = f.caught + 1
+        if f.on and f.limit > 0 and f.caught >= f.limit then fisher.stop(f, 'that was the number you wanted') end
+    end
+    if not f.on then return end
+    if status == 0 then later(f, RECAST, function() cast(f, 0, 0) end)
+    elseif status == 56 then f.job = nil
+    elseif status == 57 then f.empty = 0
+    elseif status == 62 and old ~= 57 then
+        f.empty = f.empty + 1
+        if f.empty >= NO_BITES then fisher.stop(f, 'nothing was biting') end
+    elseif status == 1 then fisher.stop(f, 'you are in a fight')
+    elseif not at_it(status) then fisher.stop(f, 'you did something else') end
+end
+
+-- Call this often, fishing or not.
+function fisher.update(f, now, status)
+    f.now = now
+    local old = f.status
+    f.status = status
+    if old and old ~= status then changed(f, old, status) end
+    if status == 0 then f.over = nil
+    elseif not at_it(status) then f.hand = nil
+    elseif not f.on and not f.over then f.hand = now end
+    if f.on and f.job and now >= f.job.at then
+        local job = f.job
+        f.job = nil
+        job.run()
+    end
+end
+
+-- Whether everything else has to wait: it is fishing, or you are, by hand.
+function fisher.busy(f) return f.on or f.hand ~= nil and f.now - f.hand < HAND end
+
+function fisher.incoming(f, id, packet)
+    if not f.on and not f.trace then return end
+    if id == 0x115 then
+        local p = {string.unpack(packet, 'HHHHHHHHI', 5)}
+        if f.on then bite(f, p) else trace(f, 'bite by hand ' .. table.concat(p, ',')) end
+    elseif id == 0x00B then fisher.stop(f, packet:byte(5) == 1 and 'you logged out' or 'you zoned')
+    elseif id == 0x017 and packet:byte(6) % 2 == 1 then fisher.stop(f, 'a GM sent you a message') end
+end
+
+function fisher.outgoing(f, id, packet, injected)
+    if not f.on and not f.trace then return end
+    if id == 0x01A then
+        if packet:byte(11) ~= 14 then fisher.stop(f, 'you did something else') end
+    elseif id == 0x110 then
+        local _, stamina, _, kind = string.unpack(packet, 'IIHHI', 5)
+        trace(f, ('sent stamina %d, kind %d%s'):format(stamina, kind, injected and '' or ', by the game'))
+        if kind == 3 and stamina == 300 then fisher.stop(f, 'the fish got away')
+        elseif kind == 3 and not injected then fisher.stop(f, 'you took over the rod') end
+    end
+end
+
+function fisher.action(f, action)
+    if not f.on then return end
+    local me = windower.ffxi.get_player()
+    for _, target in pairs(action.targets or {}) do
+        if me and target.id == me.id then return fisher.stop(f, 'something was used on you') end
+    end
+end
+
+-- One line for the page and the overlay.
+function fisher.line(f)
+    if not f.on then return f.note end
+    return ('Fishing, %d caught%s'):format(f.caught, f.hooked and '. Last bite: ' .. f.hooked or '')
+end
+
+return fisher

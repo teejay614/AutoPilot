@@ -37,7 +37,8 @@ end
 -- What the game box shows: 'small' is the first two lines, 'full' adds the chain, 'timers' adds job abilities.
 function view.overlay(d, size)
     local L = {paint('head', 'AutoPilot ') .. (d.on and paint('good', 'ON') or paint('bad', 'OFF'))}
-    if d.on then L[#L + 1] = paint('info', d.note) end
+    if d.fishing and d.fishing.on then L[#L + 1] = paint('info', d.fishing.line)
+    elseif d.on then L[#L + 1] = paint('info', d.note) end
     if size == 'small' then return table.concat(L, '\n') end
     L[#L + 1] = 'Auto skillchain ' .. (d.mode == 'off' and paint('dim', 'OFF') or paint('good', 'ON'))
     local steps = view.steps(d)
@@ -84,6 +85,7 @@ function view.message(d)
     for _, t in ipairs(d.trusts) do L[#L + 1] = row('trust', t.name, t.state) end
     for _, m in ipairs(d.medicine) do L[#L + 1] = row('item', m.name, m.count, m.state) end
     for _, n in ipairs(d.party) do L[#L + 1] = row('party', n) end -- trusts that are out right now
+    L[#L + 1] = row('fishing', d.fishing.on and 1 or 0, d.fishing.line, d.fishing.today, d.fishing.rev)
     L[#L + 1] = row('camp', d.camp) -- yalms from your camp, if there is one
     for _, m in ipairs(d.near) do L[#L + 1] = row('near', m.id, m.name, m.yalms) end -- enemies around you, to pick from
     L[#L + 1] = row('rev', d.rev) -- goes up whenever the profile changes, so the page knows to read it again
