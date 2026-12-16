@@ -1230,8 +1230,10 @@ local function working()
     local skill, about = data.weapon_skill, {}
     if data.engaged and data.target ~= '' then about.combat = ('fighting %s, %d%%'):format(data.target, data.target_hpp)
     else about.combat = v.engage == 'assist' and 'helps ' .. (v.assist ~= '' and v.assist or 'another player') or FIGHTS[v.engage] or v.run and 'runs to your enemy' or SIDES[v.side] or 'keeps facing it' end
-    about.weaponskills = (data.mode == 'off' and (profile.chain.off[skill] and profile.chain.spam[skill] and 'only ' .. profile.chain.spam[skill] or 'no skillchains')
-        or data.mode == 'custom' and 'your skillchain' or data.mode == 'auto' and 'auto skillchain' or data.mode .. '-step skillchains')
+    if data.mode ~= 'auto' then -- closing any chain goes without saying
+        about.weaponskills = data.mode == 'custom' and 'your skillchain' or data.mode ~= 'off' and data.mode .. '-step skillchains'
+            or profile.chain.off[skill] and profile.chain.spam[skill] and 'only ' .. profile.chain.spam[skill] or 'no skillchains'
+    end
     local out = {}
     for _, g in ipairs(profile.priority.order) do if on[g] then out[#out + 1] = {g, about[g]} end end
     return out
