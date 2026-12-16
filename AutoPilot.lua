@@ -219,6 +219,10 @@ local function load_profile(quiet)
             if chunk then ok, result = pcall(chunk) end
             if ok and type(result) == 'table' then
                 profile, profile_name = result, name
+                -- A starter profile has the abilities of each support job apart. Add the ones for yours.
+                for _, a in ipairs(type(result.support) == 'table' and result.support[p.sub_job] or {}) do
+                    result.abilities[#result.abilities + 1] = a
+                end
                 break
             end
             say('Problem in profile ' .. name .. ': ' .. tostring(result))
@@ -551,9 +555,11 @@ local function snapshot(now)
     s.moving = now - still.at < 0.4
     if now < busy_until then s.busy = busy_text or 'Busy' end
 
-    for _, id in ipairs(abilities.job_abilities) do
-        local ja = res.job_abilities[id]
-        if ja then s.have[ja.en] = true end
+    for _, list in ipairs({abilities.job_abilities, abilities.pet_commands or {}}) do -- the game keeps pet commands apart
+        for _, id in ipairs(list) do
+            local ja = res.job_abilities[id]
+            if ja then s.have[ja.en] = true end
+        end
     end
     for _, a in ipairs(profile.abilities) do
         local ja = ja_by_name[a.name]
@@ -799,7 +805,8 @@ local function act(action, s)
         attempt = {name = '#' .. action.mob.id, at = s.now, wait = 1.9, worked = function(x) return x.engaged end}
         note('Attacking ' .. action.name)
     else
-        windower.chat.input('/ja "' .. action.name .. '" ' .. (action.target or action.enemy and '<t>' or '<me>'))
+        local how = ja_by_name[action.name] and ja_by_name[action.name].prefix == '/pet' and '/pet' or '/ja' -- pet commands and maneuvers
+        windower.chat.input(how .. ' "' .. action.name .. '" ' .. (action.target or action.enemy and '<t>' or '<me>'))
         busy_until, busy_text = s.now + 1.2, 'Using ' .. action.name
         attempt = {name = action.name, at = s.now}
         if action.helper then -- it worked if its effect shows up. Stratagems share a timer, so that says nothing

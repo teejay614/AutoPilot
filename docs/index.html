@@ -526,7 +526,8 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       </section>
       <section class="card">
         <div class="head"><h2>Profile</h2><p class="note" id="howto"></p></div>
-        <div class="row"><button id="example">Load the WAR/SAM example</button><button id="blank">Start empty</button></div>
+        <p class="note" id="starter-note"></p>
+        <div class="row"><button id="starter"></button><button id="blank">Start empty</button></div>
       </section>
     </div>
   </main>
@@ -714,7 +715,12 @@ function clean(raw) {
 }
 
 let game = {}, known; // known: the abilities the character has, to notice when that changes
-let profile = clean(EXAMPLES['WAR/SAM']);
+// A starter profile for every job, with the abilities of your support job added.
+function starter(job, sub) {
+  const s = STARTERS[job];
+  return {...s, sub, abilities: [...s.abilities, ...(s.support[sub] || [])]};
+}
+let profile = clean(starter('WAR', 'SAM'));
 let weapon = 'Great Axe', live = false, unsaved = false, openAbility = null;
 
 // Auto sync: the page saves your edits after a moment, and picks up changes made in game.
@@ -809,6 +815,8 @@ function draw() {
   $('job').value = profile.job; $('sub').value = profile.sub; $('weapon').value = weapon; $('mode').value = profile.chain.mode;
   $('who').textContent = `${profile.job}/${profile.sub}`;
   const file = `${profile.job}_${profile.sub}.json`;
+  $('starter').textContent = `Load the ${profile.job} starter`;
+  $('starter-note').textContent = 'A filled in profile for your main job, picked at the top of the page. It goes by the job guides, so change what you like.' + (LEFT_OUT[profile.job] ? ` AutoPilot doesn't do ${LEFT_OUT[profile.job]}.` : '') + ' Healing, buffs, debuffs, magic bursts and medicine start switched off.';
   $('howto').textContent = live ? 'This page is connected to your game. With Auto sync on, your changes save as you make them.'
     : `To use it in game: download it, put it in AutoPilot/profiles as ${file}, then type //ap import. Or type //ap ui in game to edit live.`;
   drawChain(); drawAbilities(); drawWs(); drawCombat(); drawTrusts(); drawMedicine(); drawAttack(); drawMagic(); drawPriorities();
@@ -1334,7 +1342,7 @@ tabs.forEach((t, i) => {
 showTab($('tab-chain'));
 
 const okToReplace = () => !unsaved || confirm('Replace your unsaved changes?');
-$('example').onclick = () => okToReplace() && load(EXAMPLES['WAR/SAM'], 'Loaded the WAR/SAM example.');
+$('starter').onclick = () => okToReplace() && load(starter(profile.job, profile.sub), `Loaded the starter profile for ${profile.job}.`);
 $('blank').onclick = () => okToReplace() && load({app: 'AutoPilot', job: profile.job, sub: profile.sub}, 'Started an empty profile.');
 $('open').onclick = () => $('file').click();
 $('file').onchange = async e => {
