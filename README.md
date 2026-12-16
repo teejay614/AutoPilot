@@ -30,7 +30,7 @@ If TP comes too slowly the chain ends early and it plans a new one.
 Chains of 3 or more steps wait for 2000 TP first. If TP stops rising for 10 seconds, they start with what you have.
 
 Each weapon type has its own chain. Aeonic weapons such as Chango are supported: with aftermath up, Upheaval can
-follow Light and make Radiance.
+follow Light and make Radiance. With the game connected, the page goes by the weapon you are holding.
 
 If the game refuses the same link twice, AutoPilot stops trying it until you reload, and says so in its log.
 

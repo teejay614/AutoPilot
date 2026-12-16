@@ -462,7 +462,8 @@ function link(active, props) {
   for (const a of active) for (const b of props) if (LINKS[a]?.[b]) return LINKS[a][b];
   return null;
 }
-const usingAeonic = () => !!AEONIC[weapon] && (profile.chain.aeonic[weapon] ?? (game.weapon === AEONIC[weapon][0]));
+const held = () => live && !!game.job && weapon === game.skill; // the game says what you are holding, so there is nothing to choose
+const usingAeonic = () => !!AEONIC[weapon] && (held() ? game.weapon === AEONIC[weapon][0] : profile.chain.aeonic[weapon] ?? false);
 // The same, for a weaponskill used when `step` weaponskills are already in the chain.
 function linkWs(active, name, step) {
   const props = allWs[name] || [];
@@ -655,12 +656,12 @@ function drawChain() {
   $('spam-note').textContent = top ? `Auto skillchain is off for ${weapon}. It repeats ${top} every time you reach ${profile.ws.tp_by[top] || profile.ws.tp} TP.`
     : `Auto skillchain is off for ${weapon}. Pick the weaponskill to repeat.`;
   const aeonic = AEONIC[weapon];
-  $('aeonic-label').hidden = !aeonic;
+  $('aeonic-label').hidden = !aeonic || held();
   $('aeonic-note').hidden = !usingAeonic();
   if (aeonic) {
     $('aeonic').checked = usingAeonic();
     $('aeonic-text').textContent = `Using ${aeonic[0]}`;
-    $('aeonic-note').textContent = `With aftermath up, ${aeonic[1]} gains ${aeonic[2]} from step ${AFTERMATH_FROM + 1} on. Using ${aeonic[1]} gives you the aftermath.`;
+    $('aeonic-note').textContent = `${held() ? `You are holding ${aeonic[0]}. ` : ''}With aftermath up, ${aeonic[1]} gains ${aeonic[2]} from step ${AFTERMATH_FROM + 1} on. Using ${aeonic[1]} gives you the aftermath.`;
   }
   $('unused').hidden = !order.length || profile.chain.mode === 'custom';
   const full = order.length >= MAX_ORDER;
