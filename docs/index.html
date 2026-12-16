@@ -526,8 +526,12 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       </section>
       <section class="card">
         <div class="head"><h2>Profile</h2><p class="note" id="howto"></p></div>
-        <p class="note" id="starter-note"></p>
+        <p class="note" id="starter-note" style="margin-bottom: 12px"></p>
         <div class="row"><button id="starter"></button><button id="blank">Start empty</button></div>
+      </section>
+      <section class="card" id="examples-card">
+        <div class="head"><h2>Examples</h2><p class="note">Profiles people really play with, with their own switches on. Pick one to look at it or start from it. Your own stays as it is until you press Save profile.</p></div>
+        <div class="row" id="examples"></div>
       </section>
     </div>
   </main>
@@ -1343,6 +1347,8 @@ showTab($('tab-chain'));
 
 const okToReplace = () => !unsaved || confirm('Replace your unsaved changes?');
 $('starter').onclick = () => okToReplace() && load(starter(profile.job, profile.sub), `Loaded the starter profile for ${profile.job}.`);
+$('examples').append(...Object.keys(EXAMPLES).map(name => el('button', {textContent: name, onclick: () => okToReplace() && load(EXAMPLES[name], `Loaded the ${name} example.`)})));
+$('examples-card').hidden = !Object.keys(EXAMPLES).length;
 $('blank').onclick = () => okToReplace() && load({app: 'AutoPilot', job: profile.job, sub: profile.sub}, 'Started an empty profile.');
 $('open').onclick = () => $('file').click();
 $('file').onchange = async e => {

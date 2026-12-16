@@ -10,7 +10,8 @@ The browser page shows what it is doing and edits your profile. Auto mode keeps 
 2. `//ap ui` opens the editor in your browser. No exe needed.
 3. Engage a monster, then press the Auto button on the page or type `//ap on`
 
-To update, unzip the new one over the old folder and type `//lua reload AutoPilot`. Profiles saved from the page are kept.
+To update, unzip the new one over the old folder and type `//lua reload AutoPilot`, or use `git pull` if you cloned it.
+Profiles saved from the page are kept: an update never contains or changes them.
 
 Auto always starts OFF. It turns off when you zone, change job or log out, and does nothing in towns.
 To keep it on when you zone, turn off "Turn Auto off when I zone" under Settings, or type `//ap zone off`.
@@ -319,7 +320,7 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 
 - **Auto sync** saves your edits about a second after you make them, and shows changes made with `//ap` commands.
   Turn it off to save only when you press Save profile.
-- Opening a file, a shared link, the example or an empty profile never replaces yours until you press Save profile.
+- Opening a file, a shared link, a starter, an example or an empty profile never replaces yours until you press Save profile.
 - **Weaponskills** tab: the General TP is for all of them. Give any weaponskill its own TP below that. In a chain, only the
   first step waits for its TP. Later steps go as soon as the window opens and you have 1000.
 - **Abilities** tab: every ability your main and support job can have, A to Z. Switch on the ones you want used.
@@ -338,6 +339,10 @@ and any name the game doesn't know is skipped.
   The whole profile is inside the link, so nothing is uploaded and the link never expires.
 - Use someone's: press Open file on the page, then Save profile.
   Or save it as `profiles/WAR_SAM.json` (your own job and sub) and type `//ap import`
+- Try a real one: the buttons under **Examples** in Settings load the profiles in the `examples/` folder, which people play with themselves.
+  They are only copies to start from. The game never reads that folder, so updating it can't change your setup.
+- Add yours to the examples: `python tools/examples.py WAR_SAM` copies your saved WAR/SAM profile there without other players' names.
+  Then open a pull request. If that name is taken, call the file something like `WAR_SAM_tank.json` and run `python tools/starters.py`.
 - Undo: delete that `.json` file and type `//ap reload` to go back to the built-in `.lua` profile
 
 ## Hosting the page
@@ -351,6 +356,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `profiles/JOB.lua`: the starter profile of each job. Made by `tools/starters.py`, which also makes `docs/examples.js` for the page.
 - `profiles/default.lua`: explains the settings in these files. Only used if a job's file is gone.
 - `profiles/JOB_SUB.json`: your edited profile, used instead of the `.lua` one.
+- `examples/JOB_SUB.json`: profiles people share. `tools/examples.py` copies yours there and adds them to the page.
 - `data/`: your remembered choices. Delete a character's file to go back to the profile.
 - `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/support.lua` handles trusts, medicine and movement, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page.
