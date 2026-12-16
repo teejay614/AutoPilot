@@ -1,6 +1,6 @@
 # AutoPilot
 
-Keeps buffs up, weaponskills and skillchains for you. It can also call your trusts, use medicine and move you in fights. The addon makes every decision in game.
+Keeps buffs up, weaponskills and skillchains for you. It can also heal and buff with magic, call your trusts, use medicine and move you in fights. The addon makes every decision in game.
 The browser page shows what it is doing and edits your profile. Auto mode keeps running if you close the page.
 
 ## Start
@@ -30,7 +30,7 @@ If TP comes too slowly the chain ends early and it plans a new one.
 Chains of 3 or more steps wait for 2000 TP first. If TP stops rising for 10 seconds, they start with what you have.
 
 Each weapon type has its own chain. Aeonic weapons such as Chango are supported: with aftermath up, Upheaval can
-follow Light and make Radiance.
+follow Light and make Radiance. With the game connected, the page goes by the weapon you are holding.
 
 If the game refuses the same link twice, AutoPilot stops trying it until you reload, and says so in its log.
 
@@ -44,9 +44,41 @@ This is remembered for each weapon type, so Sword can repeat Savage Blade while 
 Pick up to five on the Trusts tab, or get them out yourself and type `//ap trust save`. With this on, Auto calls any that are
 missing, from the top of the list down, while you are out of combat and standing still. Any that fall are called again after the fight.
 
+The list shows each trust's job and what it does in a party, like RDM/WHM, support.
+
 Auto has to be on. The Trusts tab says what it is waiting for, if anything.
 It waits while you are fighting, while enemies are on you, while you are Invisible or silenced, and in a party where someone else is the leader.
 If the game refuses, for example in an area that doesn't allow trusts, it tries less and less often.
+
+## Magic
+
+Cures, status removal, buffs and the abilities that go with them, for any job that has the spells. Each part has its own switch
+on the Magic tab, and all of them start off.
+
+- **Cures**: anyone below 75% HP gets the smallest cure that does the job. Below 40% they are in danger: they go first and get the
+  strongest cure they need. Curaga is used when 3 or more are below 80% and close enough together. You can change all of these numbers.
+- **Who to look after**: you, players in your party, trusts, and the rest of your alliance. This is for cures and removing status effects.
+  Your own party goes first unless someone in the alliance is in danger. Curaga, Erase and buffs only work on your own party.
+- **Remove status effects**: Cursna, Stona, Paralyna, Erase and so on, in the order of the list. Sleep is woken with a cure.
+  If a spell doesn't help, it waits longer before each new try. Doom is always tried again.
+- **Raise**: raises players who are knocked out, in your party first and then the alliance, with the strongest spell you picked that is
+  ready. Pick any of Arise, Raise III, Raise II and Raise. It gives people two minutes to accept before trying again, and leaves
+  them alone if someone else is raising them. It can wait until the fight is over, and stops below 30% MP. Cures come first.
+- **Buffs**: pick the ones you want and they are cast again when they wear off, in the strongest version you have. Press Edit to choose
+  who gets one (you, everyone, or only some people) and whether it is only for fights. Buffs stop below 30% MP, to save it for cures.
+- **Abilities that help**: Afflatus Solace, Light Arts, Addendum: White and Sublimation are kept up. Divine Seal is used right before
+  curing someone in danger, and Divine Caress right before removing a status effect.
+  - **Accession** spreads one spell to your party, for double MP and one stratagem, while Light Arts or Addendum: White is up. It is used when
+    several people share a status effect, when several are hurt and you have no Curaga ready, and for buffs you tick it for under Edit.
+  - **Martyr** heals a party member below 30% HP at once, for a quarter of your HP. Only while you are above 60% HP and cures are on.
+  - **Devotion** gives MP to a party member below 30% MP, for a quarter of your HP. Only while you are above 70% HP. You can name who gets it.
+
+It only casts while you are standing still. If AutoPilot is running for you, it stops first, but it never stops your own running.
+It waits while you are silenced, asleep, out of MP, resting or riding a mount, and skips spells you don't know, can't use on this job or that are
+still recharging. If the game refuses a spell, it tries less and less often. While you are Invisible and not fighting, it only casts for
+Doom or someone in danger.
+
+White Mage comes with a profile already filled in (`profiles/WHM.lua`), with every main switch off until you turn it on.
 
 ## Medicine and food
 
@@ -61,12 +93,38 @@ five effects and Echo Drops is always for Silence.
 
 ## Priorities
 
-When several things could be done at once, the Priorities tab decides which goes first. It starts as medicine, trusts, abilities,
-then weaponskills. Curing Doom always comes before everything, and abilities still wait when they would make you miss a skillchain.
+When several things could be done at once, the Priorities tab decides which goes first. It starts as cures, removing
+status effects, raising, medicine, trusts, abilities, magic bursts, weaponskills, debuffs, buffs, then combat. Medicine for Doom always comes before everything, and abilities still wait when they would make you miss a skillchain.
+
+Each one has the same on and off switch as on its own tab, and a line saying what it is set to. Press the name to go to its settings.
+
+Combat is starting fights and moving. Anything above it can stop AutoPilot's running, like a cure on the way to an enemy.
+Anything below it that needs you to stand still waits until it gets there. Last is how it worked before it was in the list.
 
 "Hold back" stops some things until a problem is gone. It starts with one rule: no weaponskills while you have Doom.
-Add your own for any status effect, Weakness or low HP, and hold weaponskills, abilities, starting fights or moving.
+Add your own for any status effect, Weakness or low HP, and hold weaponskills, abilities, healing, buffs, attack magic, starting fights or moving.
 Medicine is never held back.
+
+## Attack magic
+
+Debuffs and magic bursts, for any job that has the spells. Both are on the Attack magic tab, and both start off.
+
+They are cast on your target while you or your party are fighting it. With no target, they go on whatever your party is fighting, so a healer
+can stay back. Enemies claimed by others are left alone.
+
+- **Magic bursts**: when anyone makes a skillchain on that enemy, it casts spells of the right element until the 10 seconds are over.
+  - Choose how many spells per skillchain, from 1 to 6. How many really fit depends on your casting speed: usually two, or three with fast casting.
+  - The first spell on your list that fits the skillchain is cast, in its strongest version that is ready. The next one uses a different version or
+    the next spell, like Holy II, then Holy, then Banish III.
+  - You can leave out single versions, for example Thunder V because it is slow.
+  - It learns how fast you cast, and skips a spell that wouldn't land in time. Another weaponskill on the enemy ends the burst early.
+  - "Debuffs first" uses one of them for a debuff you picked, because those land more easily in a burst.
+- **Debuffs**: Dia, Slow, Paralyze, Addle, Silence and more, in the order of your list, and again when they wear off.
+  - If the enemy resists, it waits longer before each new try. If it is immune, that debuff is left out for that kind of enemy.
+  - It doesn't cast on enemies below 25% HP, and stops below 40% MP. A sleeping enemy is never woken.
+  - Dia and Bio can't both be on an enemy, so it leaves the one that is there.
+
+White magic only bursts on Light, Fusion and Transfixion skillchains. With another element you need the black magic of your jobs.
 
 ## Moving and starting fights
 
@@ -137,6 +195,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap ws first upheaval` | Always prefer this one. `none` goes back to the profile order |
 | `//ap ws use raging rush off` | Never pick this one. `on` allows it again |
 | `//ap ja berserk off` | Turn an ability off or `on` |
+| `//ap ja on` or `off` | All abilities at once. Your choices are kept |
 
 | Trusts | |
 |---|---|
@@ -152,15 +211,62 @@ or `//ap help trust` for everything about trusts.
 | `//ap med remedy off` | Turn one item off or `on` |
 | `//ap med list` | Show the list |
 
+| Magic | |
+|---|---|
+| `//ap cure on` or `off` | Cure people for you |
+| `//ap cure hp 75` | Cure people below this HP% |
+| `//ap cure danger 40` | Below this they go before anything else |
+| `//ap cure group on` or `off` | Use Curaga |
+| `//ap cure group 3`, `cure group hp 80` | How many must be hurt, and below which HP% |
+| `//ap cure who trusts off` | Who to look after: `me`, `players`, `trusts` or `alliance`, `on` or `off` |
+| `//ap status on` or `off` | Remove status effects for you |
+| `//ap status paralysis off` | Leave this one alone, or `on` to go back to removing it |
+| `//ap status first silence` | Remove this one before the others |
+| `//ap status list` | Show the list |
+| `//ap raise on` or `off` | Raise people for you |
+| `//ap raise arise off` | Leave this spell out, or `on` to use it: `arise`, `3`, `2` or `1` |
+| `//ap raise who alliance off` | Who gets raised: `players` or `alliance`, `on` or `off` |
+| `//ap raise fight off` | Wait until the fight is over |
+| `//ap raise mp 30` | Don't raise below this MP% |
+| `//ap raise list` | Show your raises |
+| `//ap burst on` or `off` | Magic burst on skillchains |
+| `//ap burst 3` | How many spells in one skillchain, 1 to 6 |
+| `//ap burst holy on` | Pick a spell, or `off` to drop it. `//ap burst banish ii off` leaves out one version |
+| `//ap burst first banish` | Try it before the others |
+| `//ap burst debuffs on` | Your debuffs go first in a burst |
+| `//ap burst mp 20` | Stop bursts below this MP% |
+| `//ap burst list` | Show your bursts |
+| `//ap debuff on` or `off` | Weaken enemies for you |
+| `//ap debuff slow on` | Pick a debuff, or `off` to drop it |
+| `//ap debuff first dia` | Cast it before the others |
+| `//ap debuff hp 25` | Not on enemies below this HP% |
+| `//ap debuff mp 40` | Stop debuffs below this MP% |
+| `//ap debuff list` | Show your debuffs |
+| `//ap buff on` or `off` | Keep buffs up for you |
+| `//ap buff haste on` | Pick a buff, or `off` to drop it |
+| `//ap buff who haste everyone` | Who gets it: `me`, `everyone` or a name. The same again undoes it |
+| `//ap buff fight haste on` | Cast it only while fighting |
+| `//ap buff accession regen on` | Spread it to your party with Accession |
+| `//ap buff first reraise` | Cast it before the others |
+| `//ap buff mp 30` | Stop buffs below this MP% |
+| `//ap buff list` | Show your buffs |
+| `//ap helper on` or `off` | Use the abilities that help your magic |
+| `//ap helper divine seal on` | Pick one, or `off` to drop it |
+| `//ap helper martyr 30` | Use Martyr on someone below this HP% |
+| `//ap helper devotion 30` | Use Devotion on someone below this MP% |
+| `//ap helper devotion who Bob` | Only give MP to these people. The same again undoes it |
+| `//ap helper list` | Show them |
+
 | Priorities | |
 |---|---|
-| `//ap order medicine abilities weaponskills trusts` | What goes first. Any you leave out go last |
+| `//ap order cures removal medicine` | What goes first. Any you leave out follow in the order they had. The others are `trusts`, `abilities`, `weaponskills`, `buffs` and `combat` |
 | `//ap hold doom weaponskills` | Hold weaponskills while you have Doom. The same again undoes it |
-| `//ap hold hp 30 abilities` | The same, while HP is below 30%. You can hold `weaponskills`, `abilities`, `fights` or `moving` |
+| `//ap hold hp 30 abilities` | The same, while HP is below 30%. You can hold `weaponskills`, `abilities`, `healing`, `buffs`, `fights` or `moving` |
 | `//ap hold list` | Show what is held back |
 
 | Moving and starting fights | |
 |---|---|
+| `//ap combat on` or `off` | Starting fights and moving, all of it. Your choices are kept |
 | `//ap fight target`, `party`, `list`, `any`, `off` | What to attack, see above |
 | `//ap fight assist clumps` | Attack what this player is fighting |
 | `//ap range 12` | How many yalms away it may attack from |
@@ -204,10 +310,12 @@ After updating the addon itself, use `//lua reload AutoPilot`.
   Merit abilities are marked. With the game connected, the ones you can't use right now are in their own section below,
   and move up by themselves once you can. Level, master level and merits all count.
   "Which one goes first" sets the order they are used in.
+- **What does this do?** Point at the name of an ability, spell, weaponskill, medicine or food to read the game's own description.
+  With a keyboard, Tab to its switch. On a touch screen, press the ? next to it.
 
 ## Sharing profiles
 
-A profile is one `.json` file with no character name in it. It is only data, so loading one can't run code,
+A profile is one `.json` file. Your own name isn't in it, but names you picked are, such as who gets Haste or who you assist. It is only data, so loading one can't run code,
 and any name the game doesn't know is skipped.
 
 - Share: press Copy share link, or Download for a file. `//ap export` also writes the file.
@@ -225,14 +333,16 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 ## Files
 
 - `profiles/WAR_SAM.lua`: the rules for WAR/SAM. Copy it to `JOB_SUB.lua` for another job.
+- `profiles/WHM.lua`: a filled in healer profile for White Mage with any support job.
 - `profiles/default.lua`: used for jobs with no profile (weaponskills and chains only).
 - `profiles/JOB_SUB.json`: your edited profile, used instead of the `.lua` one.
 - `data/`: your remembered choices. Delete a character's file to go back to the profile.
-- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/support.lua` handles trusts, medicine and movement, `lib/view.lua` builds the overlay and messages,
+- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/support.lua` handles trusts, medicine and movement, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page.
-- `tools/make_site_data.py` rebuilds `docs/data.js` and `lib/items.lua` after a game update.
-  `tools/items.py` lists the medicines it may use and what each one is for.
+- `tools/make_site_data.py` rebuilds `docs/data.js`, `lib/items.lua` and `lib/spells.lua` after a game update.
+  `tools/items.py` lists the medicines it may use and what each one is for, and `tools/spells.py` does the same for spells.
   `tools/ability_jobs.py` lists which job has each ability, so add new abilities there.
+  `tools/descriptions.py` reads the game's help texts from your FFXI folder. `tools/trust_jobs.py` has each trust's job.
 - `app-source/`: an older, optional desktop app (status and toggles). Build it with `dotnet publish -c Release -o ../app` from that folder.
 
 ## GearSwap (optional)

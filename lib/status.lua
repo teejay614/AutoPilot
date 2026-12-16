@@ -1,0 +1,77 @@
+-- Remembers which status effects your party has. The game lists them for players, but says nothing about trusts or the alliance,
+-- so for those we note every "gains the effect of" and "wears off" that goes by.
+local status = {}
+
+local listed, heard = {}, {} -- by character id: what the game lists, and what we heard, {[buff id] = when to stop believing it}
+
+-- Buff 2 and friends, from the numbers in the game's battle messages.
+local function set(list) local t = {} for _, v in ipairs(list) do t[v] = true end return t end
+local GAINS = set({82, 127, 141, 186, 194, 203, 205, 230, 236, 237, 242, 243, 266, 267, 268, 269, 270, 271, 272, 277, 278, 279, 280, 319, 320,
+    375, 412, 645, 754, 755, 804})
+local LOSES = set({64, 83, 123, 159, 204, 206, 321, 322, 341, 342, 343, 344, 350, 378, 531, 647, 805, 806})
+local EXTRA = set({160, 164}) -- "Additional effect: poison"
+status.REMOVED, status.NO_EFFECT = set({83, 341, 342, 343, 344, 647}), 75
+local FORGET = 120 -- seconds
+
+-- Spells that only say how much damage they did, but leave an effect: Dia and Bio.
+local DAMAGE, LINGERS = set({2, 252, 264, 265}), {[134] = 135, [135] = 134}
+function status.lingers(id, message, buff, till)
+    if not DAMAGE[message] or not LINGERS[buff] then return end
+    status.heard(id, buff, till)
+    heard[id][LINGERS[buff]] = nil -- only one of them at a time
+end
+
+function status.clear() listed, heard = {}, {} end
+function status.forget(id) heard[id] = nil end
+function status.heard(id, buff, till)
+    heard[id] = heard[id] or {}
+    heard[id][buff] = till
+end
+
+-- {[buff id] = true}
+function status.of(id, now)
+    if listed[id] then return listed[id] end
+    local out = {}
+    for buff, till in pairs(heard[id] or {}) do if now < till then out[buff] = true end end
+    return out
+end
+
+local function number(data, at, bytes)
+    local n = 0
+    for i = bytes - 1, 0, -1 do n = n * 256 + (data:byte(at + i) or 0) end
+    return n
+end
+-- Packet 0x076: up to five party members, 48 bytes each. A buff's number is one byte plus two bits from the mask before it.
+function status.packet(data)
+    listed = {}
+    for i = 0, 4 do
+        local at = i * 48 + 5
+        local id = number(data, at, 4)
+        if id ~= 0 then
+            local buffs = {}
+            for n = 0, 31 do
+                local high = math.floor((data:byte(at + 8 + math.floor(n / 4)) or 0) / 4 ^ (n % 4)) % 4
+                local buff = (data:byte(at + 16 + n) or 255) + 256 * high
+                if buff ~= 255 and buff ~= 0 then buffs[buff] = true end
+            end
+            listed[id] = buffs
+        end
+    end
+end
+
+-- One line of a battle message. lasts: how long that spell's effect lasts, if we know.
+function status.message(id, message, buff, now, lasts)
+    if GAINS[message] then status.heard(id, buff, now + (lasts or FORGET))
+    elseif LOSES[message] and heard[id] then heard[id][buff] = nil end
+end
+
+function status.action(a, now, lasts)
+    for _, t in ipairs(a.targets) do
+        for _, hit in ipairs(t.actions or {}) do
+            status.message(t.id, hit.message, hit.param, now, lasts)
+            if hit.has_add_effect and EXTRA[hit.add_effect_message] then status.heard(t.id, hit.add_effect_param, now + FORGET) end
+        end
+    end
+end
+
+return status

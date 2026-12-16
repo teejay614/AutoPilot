@@ -1,10 +1,14 @@
 -- Decides the next action. Plain Lua: takes a snapshot of the game, returns what to do and why.
 local chain = require('lib/chain')
 local support = require('lib/support')
+local magic = require('lib/magic')
+local attack = require('lib/attack')
 local brain = {}
 
 local JA_TIME = 1.2        -- seconds one job ability costs
 local CLOSE_MARGIN = 1.6   -- a weaponskill takes over a second to land, so don't start one this close to the end
+
+local WHILE_BLOCKED = {medicine = true, cures = true, removal = true, raise = true, buffs = true, burst = true, debuffs = true}
 
 local function find(list, name)
     for _, ws in ipairs(list) do if ws.name == name then return ws end end
@@ -12,7 +16,7 @@ end
 
 -- Why an ability is or isn't usable right now: returns usable, text.
 function brain.ability_state(a, s, p, ctx)
-    if not a.on then return false, 'off' end
+    if not a.on or p.priority.abilities == false then return false, 'off' end
     if not s.have[a.name] then return false, 'not available' end
     if a.buff and s.buffs[a.buff] then return false, 'active' end
     for _, id in ipairs(a.blocked_by or {}) do
@@ -143,10 +147,11 @@ end
 function brain.decide(s, p)
     local ctx = brain.plan(s, p)
     ctx.held = support.holds(s, p)
+    s.no_ja = s.blocked or ctx.held.abilities
     local function out(action, note) return action, note, ctx end
 
     if not s.on then return out(nil, 'Auto is off') end
-    if s.blocked and s.no_items then return out(nil, 'Waiting: ' .. s.blocked) end
+    if s.blocked and s.no_items and s.no_magic then return out(nil, 'Waiting: ' .. s.blocked) end
     if s.busy then return out(nil, s.busy) end
 
     local live = ctx.live
@@ -155,19 +160,60 @@ function brain.decide(s, p)
     local linking = p.ws.on and not ctx.held.weaponskills and s.engaged and ctx.path[1] and live and s.tp >= 1000
     local cure = support.medicine(s, p)
     local waiting, calling
+    local arriving = false -- combat comes before what is left, and it is still running to the enemy
+    local later -- what it will do once it gets there
 
     -- Each returns an action and why, or nil. They are asked in the order set on the Priorities tab.
     local groups = {}
     function groups.medicine()
         if not cure then return end
+        if arriving then later = later or ('Getting there first, then %s'):format(cure.name) return end
         -- Medicine needs you to stand still. ctx.hold pauses our own running, but never yours.
         ctx.hold = true
         if not s.moving then return cure, ('Using %s (%s)'):format(cure.name, cure.why) end
+    end
+    -- Casting needs you to stand still too. Our own running stops for it, but never yours.
+    local function cast(action, why_not)
+        waiting = waiting or why_not
+        if not action then return end
+        if arriving then later = later or ('Getting there first, then %s on %s'):format(action.name, action.who) return end
+        ctx.hold = true
+        if s.moving then waiting = ('Stand still to cast %s on %s'):format(action.name, action.who) return end
+        if not s.blocked and not ctx.held.abilities then
+            local first, text = magic.before(s, p, action)
+            if first then return first, text end
+        end
+        return action, ('Casting %s on %s%s'):format(action.name, action.who, (action.buff or action.debuff and not action.burst) and '' or ' (' .. action.why .. ')')
+    end
+    function groups.cures()
+        if ctx.held.healing then return end
+        if p.magic.cures.on then
+            local martyr, text = magic.martyr(s, p)
+            if martyr then return martyr, text end
+        end
+        return cast(magic.cure(s, p))
+    end
+    function groups.raise() if not ctx.held.healing then return cast(magic.raise(s, p)) end end
+    function groups.removal() if not ctx.held.healing then return cast(magic.remove(s, p)) end end
+    function groups.buffs()
+        if ctx.held.buffs or linking then return end -- a long cast would make us miss the link
+        return cast(magic.buff(s, p))
+    end
+    function groups.burst()
+        if ctx.held.attack then return end
+        return cast(attack.burst(s, p))
+    end
+    function groups.debuffs()
+        if ctx.held.attack or linking then return end
+        local c = p.magic.burst.on and attack.window(s)
+        if c and (c.bursts or 0) < p.magic.burst.count and attack.burst(s, p) then return end -- a burst comes first, even from lower in the order
+        return cast(attack.debuff(s, p))
     end
     function groups.trusts()
         local trust, why_not = support.trust(s, p)
         waiting = waiting or why_not
         if not trust then return end
+        if arriving then later = later or 'Getting there first, then calling ' .. trust.name return end
         calling = true
         if s.moving then waiting = 'Stand still to call ' .. trust.name return end
         return trust, 'Calling ' .. trust.name
@@ -175,6 +221,8 @@ function brain.decide(s, p)
     function groups.abilities()
         -- Not when it would make us miss a link we can afford.
         if ctx.held.abilities or (linking and opens_in <= JA_TIME) then return end
+        local helper, text = magic.upkeep(s, p)
+        if helper then return helper, text end
         local a = pick_ability(s, p, ctx, 'any')
         if a then return {kind = 'ja', name = a.name, enemy = a.enemy}, 'Using ' .. a.name end
     end
@@ -185,21 +233,27 @@ function brain.decide(s, p)
         return action, text
     end
 
-    -- Doom is always first. When abilities are blocked, medicine is all that still works.
-    if cure and (cure.why == 'Doom' or s.blocked) then
+    function groups.combat()
+        arriving = support.on_the_way(s, p, s.path or {}, ctx.held)
+        if calling or ctx.held.fights then return end -- a trust that goes first needs you out of combat
+        local fight, why_not = support.engage(s, p)
+        waiting = waiting or why_not
+        if fight then return fight, 'Attacking ' .. fight.name end
+    end
+
+    -- Doom is always first. When abilities are blocked, medicine and magic still work.
+    if cure and cure.why == 'Doom' then
         local action, text = groups.medicine()
         if action then return out(action, text) end
     end
-    if s.blocked then return out(nil, 'Waiting: ' .. s.blocked) end
     for _, name in ipairs(p.priority.order) do
-        local action, text = groups[name]()
-        if action then return out(action, text) end
+        if not s.blocked or WHILE_BLOCKED[name] then
+            local action, text = groups[name]()
+            if action then return out(action, text) end
+        end
     end
-    if not calling and not ctx.held.fights then
-        local fight, why_not = support.engage(s, p)
-        if fight then return out(fight, 'Attacking ' .. fight.name) end
-        waiting = waiting or why_not
-    end
+    waiting = later or waiting
+    if s.blocked then return out(nil, waiting or 'Waiting: ' .. s.blocked) end
     return out(nil, waiting or 'Ready. Engage something')
 end
 
