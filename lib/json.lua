@@ -98,7 +98,7 @@ local function quote(s)
 end
 
 -- Lists are tables with [1]; empty tables are written as {} unless marked with json.list.
-local LIST = {}
+local LIST = {__index = function() end} -- Windower's own table.concat crashes on a list that has no __index
 function json.list(t) return setmetatable(t, LIST) end
 
 function json.encode(v, indent)

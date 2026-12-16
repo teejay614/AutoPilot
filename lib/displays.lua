@@ -1,0 +1,186 @@
+-- Runs the displays AutoPilot comes with. They are addons by other people, in displays/, so you need fewer addons.
+-- Each one gets a world of its own: its globals, settings, events and boxes can't get in the way of AutoPilot
+-- or of each other, and all of it goes away when you turn the display off.
+local displays = {}
+
+displays.LIST = {
+    {key = 'gear', name = 'Equipment', addon = 'equipviewer', commands = {ev = true, equipviewer = true}},
+    {key = 'skillchains', name = 'Skillchains', addon = 'skillchains', commands = {sc = true, skillchains = true}},
+    {key = 'scoreboard', name = 'Scoreboard', addon = 'scoreboard', commands = {sb = true, scoreboard = true}},
+}
+
+-- Windower's libraries, loaded the first time a display needs them.
+local function libraries()
+    if displays.libs then return displays.libs end
+    local real = error
+    require('luau')
+    require('actions')
+    displays.libs = {config = require('config'), texts = require('texts'), images = require('images'), error = error}
+    _G.error = real -- luau's error only writes in chat. AutoPilot needs the one that stops.
+    return displays.libs
+end
+
+local function settings_path(d) return 'data/' .. d.addon .. '.xml' end
+
+-- The first time: take over the positions and choices from the addon itself, if you had it.
+local function take_over(d)
+    local path = windower.addon_path .. settings_path(d)
+    if windower.file_exists(path) then return end
+    local from = io.open(windower.addon_path .. '../' .. d.addon .. '/data/settings.xml', 'rb')
+    if not from then return end
+    local text = from:read('*a')
+    from:close()
+    local to = io.open(path, 'wb')
+    if not to then return end
+    to:write(text)
+    to:close()
+end
+
+local function world(d)
+    local libs = libraries()
+    local folder = windower.addon_path .. 'displays/' .. d.addon .. '/'
+    local env = setmetatable({_addon = {}, error = libs.error}, {__index = _G})
+    env._G = env
+    d.events, d.own, d.boxes, d.refresh, d.settings = {}, {}, {}, {}, {}
+
+    local this = {} -- so what is left of an earlier time doesn't wake up when you turn it on again
+    d.run = this
+    local function running() return d.on and d.run == this end
+    local function only_while_on(fn) return function(...) if running() then return fn(...) end end end
+    d.later = function(fn, ...) coroutine.schedule(only_while_on(fn):prepare(...), 0) end -- some of them have to wait for things, which pcall can't
+    env.autopilot = {data = windower.addon_path .. 'data/', running = running}
+
+    env.windower = setmetatable({addon_path = folder, register_event = function(...)
+        local names = {...}
+        local fn = table.remove(names)
+        local id
+        for _, name in ipairs(names) do
+            if name == 'load' or name == 'unload' or name == 'addon command' then -- these are about this display, not AutoPilot
+                d.own[name] = d.own[name] or {}
+                table.insert(d.own[name], fn)
+            else
+                id = windower.register_event(name, only_while_on(fn))
+                d.events[#d.events + 1] = id
+            end
+        end
+        return id
+    end}, {__index = windower})
+
+    env.ActionPacket = setmetatable({open_listener = function(fn)
+        local id = ActionPacket.open_listener(only_while_on(fn))
+        d.events[#d.events + 1] = id
+        return id
+    end}, {__index = ActionPacket})
+
+    env.config = setmetatable({load = function(path, defaults)
+        if type(path) ~= 'string' then path, defaults = settings_path(d), path end
+        local s = libs.config.load(path, defaults)
+        d.settings[#d.settings + 1] = s
+        return s
+    end, register = function(settings, fn, ...)
+        local key = libs.config.register(settings, fn, ...)
+        d.refresh[#d.refresh + 1] = {settings, key}
+        return key
+    end}, {__index = libs.config})
+
+    -- A box is remembered so it can be removed. One with settings also asks the config library to refresh it.
+    local function boxes(lib)
+        return setmetatable({new = function(...)
+            local register = libs.config.register
+            libs.config.register = function(settings, fn, ...)
+                local key = register(settings, fn, ...)
+                d.refresh[#d.refresh + 1] = {settings, key}
+                return key
+            end
+            local ok, box = pcall(lib.new, ...)
+            libs.config.register = register
+            if not ok then error(box, 0) end
+            d.boxes[#d.boxes + 1] = {lib, box}
+            return box
+        end}, {__index = lib})
+    end
+    local mine = {config = env.config, texts = boxes(libs.texts), images = boxes(libs.images)}
+
+    local loaded = {}
+    env.require = function(name)
+        if mine[name] then return mine[name] end
+        if loaded[name] == nil and windower.file_exists(folder .. name .. '.lua') then
+            local chunk = assert(loadfile(folder .. name .. '.lua'))
+            loaded[name] = setfenv(chunk, env)() or true
+        end
+        if loaded[name] ~= nil then return loaded[name] end
+        return require(name)
+    end
+    return env
+end
+
+local function stop(d)
+    for _, fn in ipairs(d.own and d.own.unload or {}) do pcall(fn) end
+    d.on = false
+    for _, id in ipairs(d.events or {}) do windower.unregister_event(id) end
+    for _, r in ipairs(d.refresh or {}) do displays.libs.config.unregister(r[1], r[2]) end
+    for _, b in ipairs(d.boxes or {}) do pcall(b[1].destroy, b[2]) end -- it may have removed some itself
+    d.events, d.own, d.boxes, d.refresh, d.settings, d.run, d.later = nil
+end
+
+-- Returns nil, or why it didn't work.
+local function start(d)
+    windower.send_command('lua unload ' .. d.addon) -- two of the same would draw over each other
+    local ok, err = pcall(function()
+        take_over(d)
+        world(d).require(d.addon)
+        d.on = true
+        for _, s in ipairs(d.settings) do displays.libs.config.reload(s) end -- what happens when an addon loads
+    end)
+    if not ok then
+        stop(d)
+        return tostring(err)
+    end
+    for _, fn in ipairs(d.own.load or {}) do d.later(fn) end
+end
+
+-- Turns displays on and off until they match your choices. Call this often, while you are logged in.
+-- tell(text) is for when one doesn't work.
+function displays.sync(wanted, tell)
+    for _, d in ipairs(displays.LIST) do
+        if not wanted[d.key] then
+            if d.on then stop(d) end
+            d.failed = false
+        elseif not d.on and not d.failed then
+            local equipment = windower.ffxi.get_items('equipment')
+            if equipment and equipment.main and windower.ffxi.get_info().logged_in then
+                local problem = start(d)
+                if problem then
+                    d.failed = true
+                    tell(d.name .. " display didn't start: " .. problem)
+                end
+            end
+        end
+    end
+end
+
+function displays.stop_all()
+    for _, d in ipairs(displays.LIST) do
+        if d.on then stop(d) end
+        d.failed = false
+    end
+end
+
+-- //ev, //sc and //sb keep working. Returns true if it was for a display.
+function displays.command(name, ...)
+    for _, d in ipairs(displays.LIST) do
+        if d.on and d.commands[name:lower()] then
+            for _, fn in ipairs(d.own['addon command'] or {}) do d.later(fn, ...) end
+            return true
+        end
+    end
+end
+
+-- By its name here, its addon's name or its command.
+function displays.find(text)
+    for _, d in ipairs(displays.LIST) do
+        if d.key == text or d.commands[text] or d.name:lower() == text then return d end
+    end
+end
+
+return displays

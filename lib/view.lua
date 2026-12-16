@@ -34,11 +34,16 @@ function view.chain_label(mode)
     return mode .. ' steps'
 end
 
--- What the game box shows: 'small' is the first two lines, 'full' adds the chain, 'timers' adds job abilities.
+local GROUPS = {cures = 'Cures', removal = 'Removing status effects', raise = 'Raising', medicine = 'Medicine and food', trusts = 'Calling trusts',
+    abilities = 'Job abilities', burst = 'Magic bursts', weaponskills = 'Weaponskills', debuffs = 'Debuffs', buffs = 'Casting buffs', combat = 'Combat'}
+
+-- What the game box shows: 'small' is the first two lines, 'full' adds what is on in your order and the chain, 'timers' adds job abilities.
 function view.overlay(d, size)
-    local L = {paint('head', 'AutoPilot ') .. (d.on and paint('good', 'ON') or paint('bad', 'OFF'))}
-    if d.on then L[#L + 1] = paint('info', d.note) end
+    local L = {paint('head', 'AutoPilot ') .. (d.on and paint('good', 'ON') or paint('bad', 'OFF')) .. ((d.hunter or '') ~= '' and paint('head', '  TH ' .. d.hunter) or '')}
+    if d.fishing and d.fishing.on then L[#L + 1] = paint('info', d.fishing.line)
+    elseif d.on then L[#L + 1] = paint('info', d.note) end
     if size == 'small' then return table.concat(L, '\n') end
+    for i, g in ipairs(d.working or {}) do L[#L + 1] = paint('dim', (' %d  '):format(i)) .. GROUPS[g] end
     L[#L + 1] = 'Auto skillchain ' .. (d.mode == 'off' and paint('dim', 'OFF') or paint('good', 'ON'))
     local steps = view.steps(d)
     if d.on and steps[1] and steps[1].state == 'done' then -- only while a chain is going
@@ -84,6 +89,10 @@ function view.message(d)
     for _, t in ipairs(d.trusts) do L[#L + 1] = row('trust', t.name, t.state) end
     for _, m in ipairs(d.medicine) do L[#L + 1] = row('item', m.name, m.count, m.state) end
     for _, n in ipairs(d.party) do L[#L + 1] = row('party', n) end -- trusts that are out right now
+    L[#L + 1] = row('fishing', d.fishing.on and 1 or 0, d.fishing.line, d.fishing.today, d.fishing.rev)
+    for _, key in ipairs({'gear', 'skillchains', 'scoreboard'}) do L[#L + 1] = row('show', key, d.show[key] and 1 or 0) end -- see lib/displays.lua
+    L[#L + 1] = row('hunter', d.hunter or '') -- Treasure Hunter on your target, once the game has said it
+    L[#L + 1] = row('zone', d.zone or '')
     L[#L + 1] = row('camp', d.camp) -- yalms from your camp, if there is one
     for _, m in ipairs(d.near) do L[#L + 1] = row('near', m.id, m.name, m.yalms) end -- enemies around you, to pick from
     L[#L + 1] = row('rev', d.rev) -- goes up whenever the profile changes, so the page knows to read it again
