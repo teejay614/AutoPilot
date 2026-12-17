@@ -895,7 +895,7 @@ local function enemy_landed(a, c, now)
 end
 
 -- What your spell did to each target: learn how strong your cures are, and don't repeat what didn't help.
-local function spell_landed(a, now)
+local function spell_landed(a, now, player)
     local c, mine = casting, casting.action
     casting, refused_casts = nil, 0
     if mine.cures then fails[c.key] = nil end
@@ -1282,7 +1282,7 @@ windower.register_event('action', function(a)
                 casting = nil
             end
         elseif a.category == 4 and casting and a.param == casting.id then
-            spell_landed(a, now)
+            spell_landed(a, now, player)
             busy_until, busy_text, hold_until = now + AFTER_CAST, 'Recovering from casting', now
         elseif a.category == 3 then
             busy_until, busy_text = os.clock() + 1.8, 'Recovering from weaponskill'
