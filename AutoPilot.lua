@@ -824,16 +824,37 @@ end
 local function check_cast(now)
     if not casting then return end
     if not casting.started and now - casting.at > START_TIME then
-        rest(casting.key, now, 3, 60)
+        local cure = casting.action.cures
+        if cure then rest(casting.key, now, 1, 6) else rest(casting.key, now, 3, 60) end -- somebody else who is hurt goes first
         refused_casts = refused_casts + 1
         if casting.action.enemy then backoff['#enemy'] = now + math.min(30, 2 * refused_casts) -- cures can go on
-        elseif refused_casts > 1 then backoff['#magic'] = now + math.min(30, 3 * refused_casts) end -- probably not about this person
+        elseif refused_casts > 1 then -- probably not about this person
+            backoff['#magic'] = now + math.min(30, 3 * refused_casts)
+            if cure and refused_casts > 3 then backoff['#cure'] = now + math.min(6, refused_casts - 2) end -- never long: people die
+        end
         if fails[casting.key] == 1 then note(('The game refused %s on %s'):format(casting.name, casting.action.who)) end
         casting = nil
     elseif casting.started and now - casting.at > casting.time + START_TIME + 3 then
         rest(casting.key, now, 3, 60)
         casting = nil
     end
+end
+
+-- The game says why your spell didn't start. Nothing is wrong with the spell or the person, so go again right away.
+local HELD = {[29] = 'You were paralyzed', [84] = 'You were paralyzed', [106] = 'You were intimidated'}
+local function cast_held(message, now)
+    if not casting or casting.started or not HELD[message] then return end
+    note(('%s, %s did not go off'):format(HELD[message], casting.name))
+    busy_until, busy_text, hold_until = now + 1, HELD[message], now
+    casting = nil
+end
+
+-- Who a spell reaches: one person, or your party.
+local function reaches(action, buffs)
+    local name = action.name
+    if name:match('^Curaga') or name:match('^Protectra') or name:match('^Shellra') or name:match('^Bar%a+ra$') or name:match('^Boost%-') or name == 'Auspice' then return 'your party' end
+    if buffs[366] and spells.accession[name] then return 'your party' end
+    return action.who
 end
 
 local RESISTED, IMMUNOBREAK, IMMUNE, NOTHING = set({85, 284}), set({653, 654}), set({655, 656}), set({75, 283})
@@ -940,9 +961,9 @@ local function act(action, s)
         local sp = CASTS[action.name]
         windower.chat.input('/ma "' .. action.name .. '" ' .. action.target)
         -- The game says when it starts casting. Until then, give it a moment.
-        casting = {name = action.name, id = sp.id, key = action.key, at = s.now, action = action, boost = s.buffs[78] and 2 or 1, time = sp.cast_time * (s.buffs[366] and 2 or 1)}
-        busy_until, busy_text, hold_until = s.now + START_TIME + 0.2, ('Casting %s on %s'):format(action.name, action.who), s.now + START_TIME
-        note(('%s on %s (%s)'):format(action.name, action.who, action.why))
+        casting = {name = action.name, id = sp.id, key = action.key, at = s.now, action = action, reaches = reaches(action, s.buffs), boost = s.buffs[78] and 2 or 1, time = sp.cast_time * (s.buffs[366] and 2 or 1)}
+        busy_until, busy_text, hold_until = s.now + START_TIME + 0.2, ('Casting %s on %s'):format(action.name, casting.reaches), s.now + START_TIME
+        note(('%s on %s (%s)'):format(action.name, casting.reaches, action.why))
     elseif action.kind == 'item' then
         local had = s.items[action.name]
         windower.chat.input('/item "' .. action.name .. '" <me>')
@@ -1249,7 +1270,7 @@ windower.register_event('action', function(a)
             for _, b in ipairs(player.buffs) do if b == 366 then slow = 2 end end
             local done = now + (sp and sp.cast_time or 3) * slow + 1
             busy_until, hold_until = math.max(busy_until, done), math.max(hold_until, done)
-            busy_text = 'Casting ' .. (sp and sp.en or 'a spell') .. (casting and casting.started and ' on ' .. casting.action.who or '')
+            busy_text = 'Casting ' .. (sp and sp.en or 'a spell') .. (casting and casting.started and ' on ' .. casting.reaches or '')
         elseif a.category == 8 and a.param == 28787 then
             busy_until, busy_text, hold_until = now + AFTER_CAST, 'Casting was interrupted', now
             if casting then
@@ -2409,6 +2430,8 @@ local function action_message(data)
         return n
     end
     local target, message, param = number(0x09, 4), number(0x19, 2) % 32768, number(0x0D, 4)
+    local me = casting and windower.ffxi.get_player()
+    if me and number(0x05, 4) == me.id then cast_held(message, os.clock()) end
     status.message(target, message, param, os.clock())
     track.message(target, message, param, os.clock(), res, who)
     if message == 6 or message == 20 or message == 97 then status.forget(target) hunter[target] = nil end -- it died, and its number is used again

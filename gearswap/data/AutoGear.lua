@@ -389,8 +389,24 @@ function Layers:needed(spell)
     end
 end
 
+-- Who it is on, for the line in chat: ' on Cirem', ' on pt', or nothing for an ability on yourself.
+local PARTY_SPELLS = {'^Curaga', '^Cura$', '^Cura I+$', '^Protectra', '^Shellra', '^Bar%a+ra$', '^Boost%-', '^Auspice$', '^Esuna$', '^Teleport%-', '^Recall%-', '^Indi%-'}
+local function who_gets(spell)
+    local target = spell.target or {}
+    local friend = target.type ~= 'MONSTER'
+    if friend then
+        for _, pattern in ipairs(PARTY_SPELLS) do if spell.name:match(pattern) then return ' on pt' end end
+        if spell.type == 'CorsairRoll' or spell.name == 'Divine Waltz' or spell.name == 'Divine Waltz II' then return ' on pt' end
+        if spell.type == 'BardSong' and not buffactive['Pianissimo'] then return ' on pt' end
+        if buffactive['Accession'] and spell.type == 'WhiteMagic' and (spell.skill == 'Healing Magic' or spell.skill == 'Enhancing Magic')
+            and not spell.name:match('raise') and not spell.name:match('Raise') then return ' on pt' end
+    end
+    if target.type == 'SELF' then return spell.action_type == 'Magic' and ' on you' or '' end
+    return target.name and target.name ~= '' and ' on ' .. target.name or ''
+end
+
 function Layers:tell(spell)
-    if self.last then info(spell.name .. ': ' .. self.last) end
+    if self.last then info(spell.name .. who_gets(spell) .. ': ' .. self.last) end
 end
 
 ------------------------------------------------------------------ while you do nothing special

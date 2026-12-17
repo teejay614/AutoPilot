@@ -9,7 +9,13 @@ local INVISIBLE = 69
 local SEAL, SUB_ON, SUB_FULL, REFRESHING = 78, 187, 188, 43
 local ACCESSION = spells.helpers.Accession
 local LIGHT, DARK, ADDENDUM_BLACK, MISERY = 358, 359, 402, 418
-local ENOUGH = 0.85 -- a cure that fills this much of what is missing will do
+local ENOUGH = 0.85 -- a cure that fills this much of what is missing will do, while you save MP
+local LOW_MP = 30
+-- How big a cure has to be, times what is missing. In a fight people keep losing HP while you cast.
+local function margin(s, danger)
+    if not danger and (s.mpp or 100) < LOW_MP then return ENOUGH end
+    return s.fighting and (danger and 1.5 or 1.2) or 1
+end
 
 local removal = {}
 for _, r in ipairs(spells.removals) do removal[r.name] = r end
@@ -44,9 +50,9 @@ local function pick(s, powers, need, spread) -- spread: only what Accession work
 end
 
 -- What stops all casting right now, or nil. urgent is for Doom and people in danger.
-local function stopped(s, urgent)
+local function stopped(s, urgent, key) -- key: cures have their own pause, so nothing else holds them up
     if s.no_magic then return s.no_magic end
-    if not ready(s, '#magic') then return 'spells are being refused' end
+    if not ready(s, key or '#magic') then return 'spells are being refused' end
     if s.buffs[INVISIBLE] and not urgent and not s.fighting then return 'you are Invisible' end
 end
 
@@ -120,17 +126,17 @@ function magic.cure(s, p)
         end
     end
     if not worst and not middle then return end
-    local why = stopped(s, in_danger)
+    local why = stopped(s, in_danger, '#cure')
     if why then return nil, "Can't cure, " .. why end
 
     local danger = worst and worst.hpp < c.danger
     local single, strength
-    if worst then single, strength = pick(s, spells.cures, worst.missing * (danger and 1 or ENOUGH)) end
+    if worst then single, strength = pick(s, spells.cures, worst.missing * margin(s, danger)) end
     if middle then
-        local name, power = pick(s, spells.curagas, total / #reached * ENOUGH)
+        local name, power = pick(s, spells.curagas, total / #reached * margin(s, danger))
         local spread = (s.buffs[ACCESSION] or not name) and can_spread(s, p)
         if spread then
-            local other, strong = pick(s, spells.cures, total / #reached * ENOUGH, true)
+            local other, strong = pick(s, spells.cures, total / #reached * margin(s, danger), true)
             if other then name, power = other, strong else spread = nil end
         end
         -- Someone in danger comes first when Curaga would miss them or do too little.
