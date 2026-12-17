@@ -32,7 +32,7 @@ state.OffenseMode:set('DT')
 Organizer = false
 
 --Weapons options
-state.WeaponMode:options('Seraph Strike', 'Black Halo', 'Asclepius', 'Unlocked')
+state.WeaponMode:options('Seraph Strike', 'Black Halo', 'Asclepius', 'Fishing', 'Unlocked')
 state.WeaponMode:set('Unlocked')
 
 --Command to Lock Style and Set the correct macros
@@ -127,6 +127,8 @@ function get_sets()
 	})
 
 	sets.Idle.Resting = set_combine(sets.Idle, {})
+	sets.Idle.Fishing = { range = "Lu Shang's F. Rod" }
+	sets.Weapons.Fishing = sets.Idle.Fishing
 
 	-- Movement Gear
 	sets.Movement = {
@@ -571,7 +573,11 @@ end
 
 --Function is called when a self command is issued
 function self_command_custom(command)
-
+	if state.WeaponMode.value == 'Fishing' then
+		disable('ammo')
+	else
+		enable('ammo')
+	end
 end
 
 --Function used to automate Job Ability use - Checked first
@@ -588,7 +594,8 @@ end
 
 -- Function is called when the job lua is unloaded
 function user_file_unload()
-
+	-- Unlock ammo so it isn't stuck after changing jobs while fishing
+	enable('ammo')
 end
 
 -- Fills gear you do not own yet, changes TP gear with haste and accuracy, shows what to get next (BestInSlot.lua)

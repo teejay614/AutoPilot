@@ -32,7 +32,7 @@ state.OffenseMode:set('DT')
 
 --Weapons options
 state.WeaponMode:options('Chango', 'Shining One', 'Savage Blade', 'Decimation', 'Axe', 'Club', 'Aeolian Edge', 'Ukonvasara',
-	'Labraunda', 'Fishing', 'Unlocked')
+	'Labraunda', 'Unlocked')
 state.WeaponMode:set('Chango')
 
 -- Initialize Player
@@ -134,9 +134,6 @@ function get_sets()
 		--waist = "Carrier's Sash",
 		waist = "Engraved Belt",
 	})
-
-	sets.Idle.Fishing = { range = "Lu Shang's F. Rod" }
-	sets.Weapons.Fishing = sets.Idle.Fishing
 
 	--Used to swap into movement gear when the player is detected movement when not engaged
 	sets.Movement = {
@@ -633,15 +630,6 @@ function pet_aftercast_custom(spell)
 	return equipSet
 end
 
---Function is called when a self command is issued
-function self_command_custom(command)
-	if state.WeaponMode.value == 'Fishing' then
-		disable('ammo')
-	else
-		enable('ammo')
-	end
-end
-
 function check_buff_JA()
 	buff = 'None'
 	local ja_recasts = windower.ffxi.get_ability_recasts()
@@ -664,11 +652,6 @@ function check_buff_SP()
 	buff = 'None'
 	--local sp_recasts = windower.ffxi.get_spell_recasts()
 	return buff
-end
-
-function user_file_unload()
-	-- Unlock ammo so it isn't stuck after changing jobs while fishing
-	enable('ammo')
 end
 
 -- Fills gear you do not own yet, changes TP gear with haste and accuracy, shows what to get next (BestInSlot.lua)
