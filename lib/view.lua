@@ -34,7 +34,7 @@ function view.chain_label(mode)
     return mode .. ' steps'
 end
 
-local GROUPS = {react = 'Reactions', cures = 'Cures', removal = 'Remove status', raise = 'Raise', medicine = 'Medicine', food = 'Food', trusts = 'Trusts',
+local GROUPS = {react = 'Reactions', curaga = 'Curaga', buffs_high = 'Buffs high', buffs_low = 'Buffs low', cures = 'Cures', removal = 'Remove status', raise = 'Raise', medicine = 'Medicine', food = 'Food', trusts = 'Trusts',
     abilities = 'Abilities', burst = 'Magic bursts', weaponskills = 'Weaponskills', debuffs = 'Debuffs', buffs = 'Buffs', combat = 'Combat'}
 
 -- What the game box shows: 'small' is what it is doing, 'full' adds what is on in your order and the chain, 'timers' adds job abilities.
@@ -120,7 +120,16 @@ end
 
 -- What is switched on, in the order it goes in. held = what is being held back and why, from support.holds.
 local FIGHTS = {off = 'you attack', target = 'your target', party = "party's fights", assist = 'assist', list = 'your list', any = 'any enemy'}
+local function level(p, name) -- is this level on, with something in it?
+    local b = p.magic.buffs
+    if not b.on or b[name] == false then return false end
+    for _, x in ipairs(b.list) do if x.on and (x.level or 'normal') == name then return true end end
+    return false
+end
 local PLAN = {
+    curaga = {'Curaga', function(p) local c = p.magic.cures return c.on and c.group, c.group_count .. ' below ' .. c.group_hpp .. '%' end, 'healing'},
+    buffs_high = {'Buffs high', function(p) return level(p, 'high') end, 'buffs'},
+    buffs_low = {'Buffs low', function(p) return level(p, 'low') end, 'buffs'},
     cures = {'Cures', function(p) return p.magic.cures.on, 'below ' .. p.magic.cures.hpp .. '%' end, 'healing'},
     removal = {'Remove status', function(p) return p.magic.removal.on end, 'healing'},
     raise = {'Raise', function(p) return p.magic.raise.on end, 'healing'},
@@ -131,7 +140,7 @@ local PLAN = {
     burst = {'Magic bursts', function(p) return p.magic.burst.on, 'up to ' .. p.magic.burst.count end, 'attack'},
     weaponskills = {'Weaponskills', function(p) return p.ws.on, 'at ' .. p.ws.tp .. ' TP' end, 'weaponskills'},
     debuffs = {'Debuffs', function(p) return p.magic.debuffs.on end, 'attack'},
-    buffs = {'Buffs', function(p) return p.magic.buffs.on end, 'buffs'},
+    buffs = {'Buffs', function(p) return level(p, 'normal') end, 'buffs'},
     combat = {'Combat', function(p) return p.priority.combat, FIGHTS[p.move.engage] .. (p.move.run and ', runs in' or '') end, 'fights'},
 }
 -- What to say about one of them, and why it is held back, if it is.
@@ -140,6 +149,7 @@ function view.about(p, g, held)
     local _, about = x[2](p)
     return about, x[3] and held and held[x[3]] or nil
 end
+function view.active(p, g) return (PLAN[g][2](p)) end
 function view.plan(p, on, held)
     local L, n = {paint('head', 'What is on') .. (on and '' or paint('dim', '  Auto is off'))}, 0
     local rules = 0

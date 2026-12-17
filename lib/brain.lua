@@ -9,7 +9,7 @@ local brain = {}
 local JA_TIME = 1.2        -- seconds one job ability costs
 local CLOSE_MARGIN = 1.6   -- a weaponskill takes over a second to land, so don't start one this close to the end
 
-local WHILE_BLOCKED = {medicine = true, food = true, cures = true, removal = true, raise = true, buffs = true, burst = true, debuffs = true}
+local WHILE_BLOCKED = {medicine = true, food = true, cures = true, curaga = true, removal = true, raise = true, buffs = true, buffs_high = true, buffs_low = true, burst = true, debuffs = true}
 
 local function find(list, name)
     for _, ws in ipairs(list) do if ws.name == name then return ws end end
@@ -210,11 +210,14 @@ function brain.decide(s, p)
         end
         return cast(magic.cure(s, p))
     end
+    function groups.curaga() if not ctx.held.healing then return cast(magic.curaga(s, p)) end end
     function groups.raise() if not ctx.held.healing then return cast(magic.raise(s, p)) end end
     function groups.removal() if not ctx.held.healing then return cast(magic.remove(s, p)) end end
-    function groups.buffs()
-        if ctx.held.buffs or linking then return end -- a long cast would make us miss the link
-        return cast(magic.buff(s, p))
+    for group, level in pairs({buffs_high = 'high', buffs = 'normal', buffs_low = 'low'}) do
+        groups[group] = function()
+            if ctx.held.buffs or linking then return end -- a long cast would make us miss the link
+            return cast(magic.buff(s, p, level))
+        end
     end
     function groups.burst()
         if ctx.held.attack then return end

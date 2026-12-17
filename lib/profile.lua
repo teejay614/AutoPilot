@@ -41,10 +41,11 @@ end
 local function optional(v, low, high) if type(v) == 'number' then return number(v, low, high) end end
 
 -- What goes first, and what to hold back while something is wrong.
-profile.GROUPS = {'cures', 'removal', 'raise', 'medicine', 'food', 'trusts', 'abilities', 'burst', 'weaponskills', 'debuffs', 'buffs', 'combat'}
+profile.GROUPS = {'curaga', 'cures', 'removal', 'raise', 'medicine', 'food', 'trusts', 'abilities', 'burst', 'weaponskills', 'debuffs', 'buffs_high', 'buffs', 'buffs_low', 'combat'} -- buffs: the normal ones
 profile.STOPS = {'weaponskills', 'abilities', 'healing', 'buffs', 'attack', 'fights', 'moving'}
 -- Orders from before these existed get them here: right after one of these, or before the first of those.
-local NEWER = {{'raise', after = 'removal'}, {'burst', before = {weaponskills = true, buffs = true}}, {'debuffs', after = 'weaponskills'}, {'food', after = 'medicine'}}
+local NEWER = {{'raise', after = 'removal'}, {'burst', before = {weaponskills = true, buffs = true}}, {'debuffs', after = 'weaponskills'}, {'food', after = 'medicine'},
+    {'curaga', before = {cures = true}}, {'buffs_high', before = {buffs = true}}, {'buffs_low', after = 'buffs'}}
 function profile.priority(raw)
     raw = type(raw) == 'table' and raw or {}
     local wanted, order = {}, {}
@@ -144,12 +145,21 @@ function profile.magic(raw, dropped)
         return names
     end
     local hpp = number(c.hpp, 1, 99, 75)
+    local skip = json.list({}) -- cures you don't want it to use
+    for _, kind in ipairs({spells.cures, spells.curagas}) do
+        local names = {}
+        for n in pairs(kind) do names[#names + 1] = n end
+        table.sort(names)
+        for _, n in ipairs(names) do for _, x in each(c.skip) do if x == n then skip[#skip + 1] = n break end end end
+    end
     local out = {
-        cures = {on = c.on == true, hpp = hpp, danger = math.min(hpp, number(c.danger, 1, 99, 40)),
-            group = c.group ~= false, group_hpp = number(c.group_hpp, 1, 99, 80), group_count = number(c.group_count, 2, 6, 3)},
+        -- over: how many % more than what is missing a cure may heal. first: people cured earlier than the others.
+        cures = {on = c.on == true, hpp = hpp, danger = math.min(hpp, number(c.danger, 1, 99, 40)), over = number(c.over, 0, 200, 30),
+            group = c.group ~= false, group_hpp = number(c.group_hpp, 1, 99, 80), group_count = number(c.group_count, 2, 6, 3), group_over = number(c.group_over, 0, 200, 30),
+            ally_hpp = number(c.ally_hpp, 1, 99, hpp), first = people(c.first), first_hpp = number(c.first_hpp, 1, 99, 85), skip = skip},
         who = {me = w.me ~= false, players = w.players ~= false, trusts = w.trusts ~= false, alliance = w.alliance ~= false},
         removal = {on = r.on == true, list = json.list({})},
-        buffs = {on = b.on == true, mpp = number(b.mpp, 0, 99, 30), list = json.list({})},
+        buffs = {on = b.on == true, high = b.high ~= false, normal = b.normal ~= false, low = b.low ~= false, mpp = number(b.mpp, 0, 99, 30), list = json.list({})},
         helpers = {on = h.on == true, list = json.list({}), martyr = number(h.martyr, 1, 99, 30), devotion = number(h.devotion, 1, 99, 30), devotion_to = people(h.devotion_to)},
         raise = {on = up.on == true, mpp = number(up.mpp, 0, 99, 30), fight = up.fight ~= false, players = up.players ~= false, alliance = up.alliance ~= false, list = json.list({})},
     }
@@ -193,7 +203,7 @@ function profile.magic(raw, dropped)
         local def = type(x) == 'table' and type(x.name) == 'string' and spells.buffs[x.name]
         if def and not seen[x.name] then
             seen[x.name] = true
-            local entry = {name = x.name, on = x.on == true, fight = x.fight == true or nil, accession = def.accession and x.accession == true or nil}
+            local entry = {name = x.name, on = x.on == true, fight = x.fight == true or nil, level = (x.level == 'high' or x.level == 'low') and x.level or nil, accession = def.accession and x.accession == true or nil}
             if def.to == 'one' then
                 entry.me, entry.everyone, entry.names = x.me ~= false, x.everyone == true, people(x.names)
             end

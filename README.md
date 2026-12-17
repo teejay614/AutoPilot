@@ -322,6 +322,10 @@ or `//ap help trust` for everything about trusts.
 | `//ap cure on` or `off` | Cure people for you |
 | `//ap cure hp 75` | Cure people below this HP% |
 | `//ap cure danger 40` | Below this they go before anything else |
+| `//ap cure alliance 60` | Cure your alliance below this HP%. Your own party keeps `cure hp` |
+| `//ap cure first Joachim` | Cure them before the others, and from a higher HP%: `//ap cure first hp 85`. The name again takes them off |
+| `//ap cure over 30` | How many % more than what is missing a cure may heal. `cure group over 30` for Curaga |
+| `//ap cure use cure vi off` | Leave a cure or Curaga out |
 | `//ap cure group on` or `off` | Use Curaga |
 | `//ap cure group 3`, `cure group hp 80` | How many must be hurt, and below which HP% |
 | `//ap cure who trusts off` | Who to look after: `me`, `players`, `trusts` or `alliance`, `on` or `off` |
@@ -350,6 +354,8 @@ or `//ap help trust` for everything about trusts.
 | `//ap debuff list` | Show your debuffs |
 | `//ap buff on` or `off` | Keep buffs up for you |
 | `//ap buff haste on` | Pick a buff, or `off` to drop it |
+| `//ap buff high reraise` | Put a buff in the `high`, `normal` or `low` step. Each has its own place in `//ap order` |
+| `//ap buff low off` | Turn off a whole step |
 | `//ap buff who haste everyone` | Who gets it: `me`, `everyone` or a name. The same again undoes it |
 | `//ap buff fight haste on` | Cast it only while fighting |
 | `//ap buff accession regen on` | Spread it to your party with Accession |
@@ -374,7 +380,7 @@ or `//ap help trust` for everything about trusts.
 
 | Priorities | |
 |---|---|
-| `//ap order cures removal medicine` | What goes first. Any you leave out follow in the order they had. The others are `food`, `trusts`, `abilities`, `weaponskills`, `buffs` and `combat` |
+| `//ap order curaga cures removal` | What goes first. Any you leave out follow in the order they had. The others are `food`, `trusts`, `abilities`, `weaponskills`, `buffs_high`, `buffs`, `buffs_low` and `combat` |
 | `//ap hold doom weaponskills` | Hold weaponskills while you have Doom. The same again undoes it |
 | `//ap hold hp 30 abilities` | The same, while HP is below 30%. You can hold `weaponskills`, `abilities`, `healing`, `buffs`, `fights` or `moving` |
 | `//ap hold list` | Show what is held back |

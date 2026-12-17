@@ -1368,7 +1368,7 @@ local function describe(s, text, ctx)
         rev = rev, weapon = s.weapon, gear = gear.offense, gear_weapon = gear.weapon, gear_linked = gear.linked,
         mpp = (s.player.vitals.max_mp or 0) > 0 and s.mpp or nil,
         offense_modes = gear.offense_modes, weapon_modes = gear.weapon_modes,
-        castable = magic.castable(s), members = s.members, slots = s.party.slots, leader_id = s.party.leader_id, magic_note = magic.note(s, profile),
+        castable = magic.castable(s), curaga = magic.best(s, {'Curaga', 'Curaga II', 'Curaga III', 'Curaga IV', 'Curaga V'}) ~= nil, members = s.members, slots = s.party.slots, leader_id = s.party.leader_id, magic_note = magic.note(s, profile),
         ws_on = profile.ws.on, ws_tp = profile.ws.tp, mode = ctx.mode or profile.chain.mode, start_tp = profile.chain.start_tp,
         custom_note = s.custom_note, weapon_skill = s.weapon_skill,
         overlay = settings.overlay, show = settings.show, placing = placing,
@@ -1443,7 +1443,7 @@ local function working()
     local on = {
         cures = m.cures.on, raise = m.raise.on, trusts = profile.trusts.on and #profile.trusts.list > 0,
         removal = m.removal.on and any(m.removal.list), burst = m.burst.on, debuffs = m.debuffs.on and any(m.debuffs.list),
-        buffs = m.buffs.on and any(m.buffs.list), medicine = profile.medicine.on and rules(false), food = profile.medicine.food and rules(true),
+        curaga = m.cures.on and m.cures.group and data.curaga, buffs = view.active(profile, 'buffs'), buffs_high = view.active(profile, 'buffs_high'), buffs_low = view.active(profile, 'buffs_low'), medicine = profile.medicine.on and rules(false), food = profile.medicine.food and rules(true),
         abilities = profile.priority.abilities and (any(profile.abilities) or m.helpers.on and #m.helpers.list > 0),
         weaponskills = profile.ws.on, combat = profile.priority.combat and (v.engage ~= 'off' or v.run or v.side ~= 'any' or v.face)}
     local skill, about, ready = data.weapon_skill, {}, 0
@@ -1603,14 +1603,14 @@ local function tp_value(text) return math.max(1000, math.min(3000, math.floor(to
 -- One line each, A to Z. The lists are what //ap help <command> adds.
 local HELP = {
     {'back', 'back away when an enemy is too close', {'back <yalms>  back away when closer than this (0 = never)'}},
-    {'buff', 'keep buffs up with magic', {'buff [on|off]  cast them for you', 'buff accession <name> [on|off]  spread it to your party', 'buff <name> [on|off]  like buff haste on', 'buff fight <name> [on|off]  only while fighting', 'buff first <name>  cast it before the others',
+    {'buff', 'keep buffs up with magic', {'buff [on|off]  cast them for you', 'buff <high|normal|low> <name>  which step it belongs to, see //ap order', 'buff <high|normal|low> [on|off]  a whole step', 'buff accession <name> [on|off]  spread it to your party', 'buff <name> [on|off]  like buff haste on', 'buff fight <name> [on|off]  only while fighting', 'buff first <name>  cast it before the others',
         'buff list', 'buff mp <0-99>  stop below this MP%, to save it for cures', 'buff who <name> <me|everyone|a name>  who gets it (again to undo)'}},
     {'burst', 'magic burst on skillchains', {'burst [on|off]', 'burst <1-6>  how many spells in one skillchain', 'burst <name> [on|off]  like burst holy on, or burst holy ii off for one version', 'burst debuffs [on|off]  your debuffs go first',
         'burst first <name>  try it before the others', 'burst list', 'burst mp <0-99>  stop below this MP%'}},
     {'camp', 'stay near one spot when it picks enemies', {'camp [on|off]', 'camp <5-50>  how many yalms from it to fight', 'camp back [on|off]  walk back after each fight', 'camp here  set it where you stand'}},
     {'chain', 'your own skillchain for this weapon', {'chain <ws> > <ws> > ...  set it', 'chain clear  remove it'}},
     {'combat', 'start fights and move you, all of it', {'combat [on|off]  your choices are kept'}},
-    {'cure', 'heal yourself, your party, trusts and alliance', {'cure [on|off]', 'cure hp <1-99>  cure people below this HP%', 'cure danger <1-99>  below this they go before anything else',
+    {'cure', 'heal yourself, your party, trusts and alliance', {'cure [on|off]', 'cure hp <1-99>  cure people below this HP%', 'cure danger <1-99>  below this they go before anything else', 'cure alliance <1-99>  cure your alliance below this HP%', 'cure first <name>  cure them before the others. cure first hp <1-99>  and earlier', 'cure over <0-200>  how many % too big a cure may be. cure group over <0-200>  the same for Curaga', 'cure use <cure> [on|off]  which cures it may use',
         'cure group [on|off]  Curaga', 'cure group <2-6>  how many must be hurt', 'cure group hp <1-99>  below this HP% they count', 'cure who <me|players|trusts|alliance> [on|off]'}},
     {'enemy', 'your list of enemies to attack or leave alone', {'enemy add [name or ID]  attack it (no name = all like your target)', 'enemy clear  empty the list',
         'enemy id  attack only the exact one you target', 'enemy list', 'enemy never [name or ID]  leave it alone', 'enemy remove <name or ID>'}},
@@ -1633,7 +1633,7 @@ local HELP = {
     {'food', 'food', {'food [on|off]  eat for you when no food is active', 'food <name> [on|off]  allow or block one', 'food add <name>', 'food list', 'food remove <name>'}},
     {'med', 'medicine', {'med [on|off]  use it for you', 'med <item> [on|off]  allow or block one', 'med add <item>', 'med list', 'med remove <item>'}},
     {'on / off', 'start or stop Auto', {'toggle  switch between them'}},
-    {'order', 'what goes first', {'order <first> <second> ...  cures, removal, raise, medicine, food, trusts, abilities, burst, weaponskills, debuffs, buffs, combat'}},
+    {'order', 'what goes first', {'order <first> <second> ...  curaga, cures, removal, raise, medicine, food, trusts, abilities, burst, weaponskills, debuffs, buffs_high, buffs, buffs_low, combat'}},
     {'log', 'write how long debuffs really last to a file', {'log [on|off]'}},
     {'overlay', 'the in-game boxes', {'overlay foe [on|off]  debuffs on your target', 'overlay full', 'overlay move  show all the boxes, to drag them. Again when you are done', 'overlay moves [on|off]  what enemies are about to do',
         'overlay off', 'overlay party [on|off]  debuffs on your party', 'overlay plan [on|off]  what is on, in its order', 'overlay small', 'overlay timers  adds your job abilities'}},
@@ -2003,7 +2003,27 @@ function handle(args)
         if (a2 == 'hp' or a2 == 'danger') and n then c[a2 == 'hp' and 'hpp' or 'danger'] = n
         elseif a2 == 'group' then
             local a3 = args[3] and args[3]:lower()
-            if a3 == 'hp' and n then c.group_hpp = n elseif n then c.group, c.group_count = true, n else c.group = on_off(a3, c.group) end
+            if a3 == 'hp' and n then c.group_hpp = n elseif a3 == 'over' and n then c.group_over = n elseif n then c.group, c.group_count = true, n else c.group = on_off(a3, c.group) end
+        elseif a2 == 'over' and n then c.over = n
+        elseif a2 == 'alliance' and n then c.ally_hpp = n
+        elseif a2 == 'first' and args[3] then
+            if args[3]:lower() == 'hp' and n then c.first_hpp = n
+            else
+                local had
+                for i, v in ipairs(c.first) do if v:lower() == args[3]:lower() then had = i end end
+                if had then table.remove(c.first, had) else c.first[#c.first + 1] = args[3] end
+            end
+        elseif a2 == 'use' and args[3] then
+            local name, state = name_and_state(args, 3)
+            local all = {}
+            for _, kind in ipairs({spells.cures, spells.curagas}) do for x in pairs(kind) do all[#all + 1] = x end end
+            table.sort(all)
+            name = pick(all, name, function(x) return x end)
+            if not name then return say('Use the name of a cure, like //ap cure use cure vi off') end
+            local had
+            for i, v in ipairs(c.skip) do if v == name then had = i end end
+            local use = on_off(state, had ~= nil)
+            if use and had then table.remove(c.skip, had) elseif not use and not had then c.skip[#c.skip + 1] = name end
         elseif a2 == 'who' and args[3] then
             local key = pick({'me', 'players', 'trusts', 'alliance'}, args[3], function(x) return x end)
             if not key then return say('Use me, players, trusts or alliance') end
@@ -2016,6 +2036,7 @@ function handle(args)
         for _, k in ipairs({'me', 'players', 'trusts', 'alliance'}) do if who[k] then names[#names + 1] = k end end
         say(('Cures %s: below %d%% HP, in danger below %d%%. Curaga %s. For: %s'):format(c.on and 'ON' or 'OFF', c.hpp, c.danger,
             c.group and ('when %d are below %d%%'):format(c.group_count, c.group_hpp) or 'OFF', #names > 0 and table.concat(names, ', ') or 'nobody'))
+        say(('Alliance below %d%%. First, below %d%%: %s. Not using: %s'):format(c.ally_hpp, c.first_hpp, #c.first > 0 and table.concat(c.first, ', ') or 'nobody', #c.skip > 0 and table.concat(c.skip, ', ') or 'none'))
         if c.on and not on then say('Auto is off. Cures start once you turn it on') end
     elseif cmd == 'status' or cmd == 'removal' then
         local r = profile.magic.removal
@@ -2045,6 +2066,14 @@ function handle(args)
             return b.list[#b.list]
         end
         if a2 == 'mp' and tonumber(args[3]) then b.mpp = tonumber(args[3])
+        elseif a2 == 'high' or a2 == 'normal' or a2 == 'low' then
+            local word = args[3] and args[3]:lower()
+            if not word or word == 'on' or word == 'off' then b[a2] = on_off(word, b[a2])
+            else
+                local x = buff(table.concat(args, ' ', 3))
+                if not x then return end
+                x.level, x.on = a2 ~= 'normal' and a2 or nil, true
+            end
         elseif a2 == 'fight' or a2 == 'first' or a2 == 'accession' then
             local name, state = name_and_state(args, 3)
             local x = buff(name)
@@ -2084,7 +2113,7 @@ function handle(args)
                 if x.me then who[1] = 'you' end
                 if x.everyone then who[#who + 1] = 'everyone' end
                 for _, n in ipairs(x.names or {}) do who[#who + 1] = n end
-                names[#names + 1] = x.name .. (x.me ~= nil and ' (' .. (#who > 0 and table.concat(who, ', ') or 'nobody') .. ')' or '') .. (x.fight and ' in fights' or '') .. (x.accession and ' with Accession' or '')
+                names[#names + 1] = x.name .. (x.me ~= nil and ' (' .. (#who > 0 and table.concat(who, ', ') or 'nobody') .. ')' or '') .. (x.level and ' ' .. x.level or '') .. (x.fight and ' in fights' or '') .. (x.accession and ' with Accession' or '')
             end
         end
         say(('Buffs %s, down to %d%% MP: %s'):format(b.on and 'ON' or 'OFF', b.mpp, #names > 0 and table.concat(names, ', ') or 'none picked yet'))
@@ -2187,7 +2216,7 @@ function handle(args)
         if a2 then
             local order, named = {}, {}
             for i = 2, #args do
-                local g = pick(profiles.GROUPS, args[i], function(x) return x end)
+                local g = pick(profiles.GROUPS, ({high = 'buffs_high', normal = 'buffs', low = 'buffs_low'})[args[i]:lower()] or args[i], function(x) return x end)
                 if not g then return say('Use ' .. table.concat(profiles.GROUPS, ', ')) end
                 order[#order + 1], named[g] = g, true
             end
