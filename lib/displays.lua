@@ -32,6 +32,7 @@ local function take_over(d)
     from:close()
     local to = io.open(path, 'wb')
     if not to then return end
+    if d.key == 'scoreboard' then text = text:gsub('(\n        <visible>)false', '%1true') end -- the addon writes this when it loads before you log in
     to:write(text)
     to:close()
 end
