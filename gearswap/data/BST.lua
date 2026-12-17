@@ -8,7 +8,7 @@ include('AutoGear')
 -- ============================================================================
 
 --Set to ingame lockstyle and Macro Book/Set
-LockStylePallet = "1"
+LockStylePallet = "19"
 MacroBook = "19"
 MacroSet = "1"
 

@@ -79,7 +79,7 @@ function get_sets()
 	-- Standard Idle set with -DT,Refresh,Regen and movement gear
 	sets.Idle = {
 		main = "Daybreak",
-		sub = "Genmei Shield",
+		sub = "Archduke's Shield",
 		ammo = "Staunch Tathlum +1",
 		head = { name = "Bunzi's Hat", augments = { 'Path: A' } },
 		body = "Ebers Bliaut +2",

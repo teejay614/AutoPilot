@@ -17,7 +17,7 @@ Random_Lockstyle = false
 Lockstyle_List = {1}
 
 --Set to ingame lockstyle and Macro Book/Set
-LockStylePallet = "1"
+LockStylePallet = "14"
 MacroBook = "13"  -- Sub Job macro pallets can be defined in the sub_job_change_custom function below
 MacroSet = "1"
 

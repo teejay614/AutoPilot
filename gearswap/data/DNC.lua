@@ -28,7 +28,7 @@ Food = "Sublime Sushi"
 state.OffenseMode:options('DT', 'TP', 'SB', 'Farm', 'CRIT') -- ACC effects WS and TP modes
 state.OffenseMode:set('DT')
 
-state.WeaponMode:options('Aeneas', 'Karambit', 'Voluspa')
+state.WeaponMode:options('Aeneas', 'Karambit', 'Voluspa', 'Unlocked')
 state.WeaponMode:set('Aeneas')
 
 -- Initialize Player
@@ -49,6 +49,8 @@ function get_sets()
 	}
 
 	sets.Weapons['Karambit'] = { main = "Karambit" }
+
+	sets.Weapons['Unlocked'] = {}
 
 	sets.Weapons['Voluspa'] = {
 		main = "Voluspa knife",

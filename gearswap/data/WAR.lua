@@ -31,7 +31,7 @@ state.OffenseMode:options('TP', 'PDL', 'ACC', 'DT', 'PDT', 'MEVA', 'CRIT', 'SB')
 state.OffenseMode:set('DT')
 
 --Weapons options
-state.WeaponMode:options('Chango', 'Shining One', 'Savage Blade', 'Decimation', 'Axe', 'Aeolian Edge', 'Ukonvasara',
+state.WeaponMode:options('Chango', 'Shining One', 'Savage Blade', 'Decimation', 'Axe', 'Club', 'Aeolian Edge', 'Ukonvasara',
 	'Labraunda', 'Fishing', 'Unlocked')
 state.WeaponMode:set('Chango')
 
@@ -75,6 +75,8 @@ function get_sets()
 		main = "Ikenga's Axe",
 		sub = "Zantetsuken",
 	}
+
+	sets.Weapons['Club'] = { main = "Loxotic Mace +1" }
 
 	sets.Weapons['Aeolian Edge'] = {
 		main = "Ternion Dagger +1",

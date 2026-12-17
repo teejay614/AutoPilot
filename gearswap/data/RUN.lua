@@ -41,7 +41,7 @@ Tank_Delay = 5 -- delays between tanking actions (only used when auto-buffing en
 Random_Lockstyle = false
 
 --Set to ingame lockstyle and Macro Book/Set
-LockStylePallet = "1"
+LockStylePallet = "12"
 MacroBook = "12"
 MacroSet = Macro_Sub_Job()
 

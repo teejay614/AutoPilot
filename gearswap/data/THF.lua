@@ -24,8 +24,8 @@ Random_Lockstyle = false
 --Lockstyle sets to randomly equip
 Lockstyle_List = {1}
 
--- Set the default offense mode. Options: TP, ACC, DT, CRIT
-state.OffenseMode:options('TP', 'ACC', 'DT', 'CRIT')
+-- Set the default offense mode. Options: TP, ACC, DT, CRIT, Mummu
+state.OffenseMode:options('TP', 'ACC', 'DT', 'CRIT', 'Mummu')
 
 --Set default mode (TP,ACC,DT,PDL)
 state.OffenseMode:set('DT')
@@ -178,6 +178,16 @@ function get_sets()
 		back = "Null Shawl",
 	}
 
+	-- The same idea as CRIT, with the Mummu set bonus.
+	sets.OffenseMode.Mummu = set_combine(sets.OffenseMode.TP, {
+		head = "Mummu Bonnet +2",
+		body = "Mummu Jacket +2",
+		hands = "Mummu Wrists +2",
+		legs = "Mummu Kecks +2",
+		feet = "Mummu Gamash. +2",
+		left_ring = "Mummu Ring",
+	})
+
 	--This set is used when OffenseMode is ACC and Enaged (Augments the TP base set)
 	sets.OffenseMode.ACC = set_combine(sets.OffenseMode.TP, {})
 
@@ -191,6 +201,7 @@ function get_sets()
 		ammo = "Per. Lucky Egg",
 		feet = "Skulk. Poulaines +3",
 		waist = "Chaac Belt",
+		head = "White Rarab Cap +1",
 	}
 
 	-- ============================================================================

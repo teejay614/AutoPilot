@@ -87,7 +87,7 @@ Runes = {
 Random_Lockstyle = false
 
 --Set to ingame lockstyle and Macro Book/Set
-LockStylePallet = "1"
+LockStylePallet = "13"
 MacroBook = "5"
 MacroSet = Macro_Sub_Job()
 

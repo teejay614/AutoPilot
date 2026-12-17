@@ -94,7 +94,7 @@ function get_sets()
 	sets.Idle.Resting = set_combine(sets.Idle, {})
 
 	--Used to swap into movement gear when the player is detected movement when not engaged
-	sets.Movement = { feet = "Herald's Gaiters" }
+	sets.Movement = { left_ring = "Murky Ring", right_ring = "Shneddick Ring", feet = "Herald's Gaiters" }
 
 	-- Set to be used if you get
 	sets.Cursna_Received = {

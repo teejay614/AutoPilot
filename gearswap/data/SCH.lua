@@ -109,7 +109,7 @@ function get_sets()
 	})
 
 	-- Set to swap into when player is moving
-	sets.Movement = { feet = "Herald's Gaiters" }
+	sets.Movement = { right_ring = "Shneddick Ring", feet = "Herald's Gaiters" }
 
 	-- Set to be used if you get
 	sets.Cursna_Received = {

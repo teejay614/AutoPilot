@@ -33,7 +33,7 @@ state.OffenseMode:set('DT')
 jobsetup (LockStylePallet,MacroBook,MacroSet)
 
 --Modes for TP
-state.WeaponMode:options('Seraph Blade', 'Sanguine Blade', 'Chant du Cygne','Savage Blade', 'Evisceration', 'Aeolian Edge', 'Black Halo', 'Ullr', 'Unlocked')
+state.WeaponMode:options('Seraph Blade', 'Sanguine Blade', 'Chant du Cygne','Savage Blade', 'Evisceration', 'Aeolian Edge', 'Black Halo', 'Ullr', 'Enspell', 'Unlocked')
 state.WeaponMode:set('Sanguine Blade')
 
 -- Goal 2100 hp and 1300 MP
@@ -96,6 +96,11 @@ function get_sets()
 	sets.Weapons['Ullr'] = {
 		range = "Ullr",
 		ammo = "Beryllium Arrow",
+	}
+
+	sets.Weapons['Enspell'] = {
+		main = "Ethereal Dagger",
+		sub = "Qutrub Knife",
 	}
 
 	sets.Weapons['Unlocked'] = {
@@ -216,16 +221,16 @@ function get_sets()
 		back = { name = "Sucellos's Cape", augments = { 'DEX+20', 'Accuracy+20 Attack+20', 'DEX+10', 'Crit.hit rate+10', 'Damage taken-5%' } },
 	})
 
+	-- To go for: Lethargy Sayon +3, Viti. Tights +3, Leth. Houseaux +3, Quanpur Necklace, Orpheus's Sash, Ullr
 	sets.OffenseMode.Enspell = set_combine(sets.OffenseMode, {
-		sub = "Ammurapi Shield",
-		range = "Ullr",
-		head = "Umuthi Hat",
-		body = "Lethargy Sayon +3",
+		range = "Kaja Bow",
+		head = "Malignance Chapeau",
+		body = "Malignance Tabard",
 		hands = "Aya. Manopolas +2",
-		legs = { name = "Viti. Tights +3", augments = { 'Enspell Damage', 'Accuracy' } },
-		feet = "Leth. Houseaux +3",
-		neck = "Quanpur Necklace",
-		waist = "Orpheus's Sash",
+		legs = "Malignance Tights",
+		feet = "Malignance Boots",
+		neck = "Null Loop",
+		waist = "Null Belt",
 		left_ear = "Malignance Earring",
 		right_ear = "Leth. Earring +1",
 		left_ring = "Freke Ring",

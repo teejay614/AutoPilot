@@ -31,7 +31,7 @@ state.OffenseMode:options('TP', 'ACC', 'DT', 'PDL', 'SB', 'MEVA') -- ACC effects
 state.OffenseMode:set('DT')
 
 --Weapons options
-state.WeaponMode:options('Idris', 'Black Halo', 'Unlocked')
+state.WeaponMode:options('Idris', 'Black Halo', 'Unlocked', 'Staff', 'Sleep', 'Shield')
 state.WeaponMode:set('Unlocked')
 
 --Command to Lock Style and Set the correct macros
@@ -49,7 +49,7 @@ function get_sets()
 
 	sets.Weapons['Idris'] = {
 		main = "Idris",
-		sub = "Genmei Shield",
+		sub = "Ammurapi Shield",
 	}
 
 	sets.Weapons['Black Halo'] = {
@@ -62,11 +62,16 @@ function get_sets()
 		--sub="Genmei Shield",
 	}
 
+	sets.Weapons['Staff'] = {
+		main = "Malignance Pole",
+		sub = "Enki Strap",
+	}
+
 	sets.Weapons.Sleep = { main = "Lorg Mor" }
 
 	--Shield used when not dual wield.
 	sets.Weapons.Shield = {
-		--sub = "Genmei Shield",
+		sub = "Ammurapi Shield",
 	}
 
 	-- ============================================================================
