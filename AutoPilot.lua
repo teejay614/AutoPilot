@@ -680,7 +680,9 @@ local function snapshot(now)
     s.player, s.me = player, me
     s.engaged, s.drawn = player.status == 1, player.status == 1
     s.mpp, s.mp = player.vitals.mpp or 100, player.vitals.mp or 0
+    local stores
     for _, b in ipairs(player.buffs) do
+        if b == 187 then stores = true end
         s.buffs[b] = true
         if BLOCKED[b] then
             s.blocked = BLOCKED[b]
@@ -689,6 +691,8 @@ local function snapshot(now)
         elseif SILENCED[b] then s.no_magic = s.no_magic or 'you are silenced'
         end
     end
+    magic.storing = stores and (magic.storing or now) or nil -- since when Sublimation has been storing MP
+    s.stored = magic.storing and now - magic.storing or 0
     if s.buffs[MUDDLE] then s.no_items = true end
     local zone = res.zones[info.zone]
     local away
@@ -907,12 +911,11 @@ local function spell_landed(a, now)
         local nothing = hit.message == status.NO_EFFECT
         if mine.raises then fails[c.key], backoff[c.key] = nil, now + RAISE_WAIT -- they still have to accept it
         elseif mine.cures then
-            local missing, amount = mine.cures[t.id], (hit.param or 0) / c.boost
-            local old = powers[c.name] or spells.cures[c.name] or spells.curagas[c.name]
-            -- It only shows what was missing, so a smaller number means something when there was more to fill.
-            if missing and amount > 0 and not learned and (amount > old or hit.param < missing * 0.9) then
+            local amount, room = hit.param or 0, 0
+            if mine.cures[t.id] and amount > 0 and not learned then
                 learned = true
-                powers[c.name] = amount > old and amount or (old + amount) / 2
+                for _, m in ipairs(read_members(player, windower.ffxi.get_mob_by_target('me') or {}, {}, now)) do if m.id == t.id then room = m.missing end end
+                magic.learn(powers, magic.seen, c.name, amount / c.boost, room / c.boost, spells.cures[c.name] or spells.curagas[c.name])
             end
         elseif mine.buff then
             -- Give the game a moment to show it. No effect means something as good is already on.
@@ -2454,7 +2457,7 @@ windower.register_event('outgoing chunk', function(id, data, _, injected) fisher
 windower.register_event('job change', function()
     fisher.stop(rod, 'you changed job')
     set_on(false)
-    profile, casting, powers, speed = nil, nil, {}, {}
+    profile, casting, powers, magic.seen, speed = nil, nil, {}, {}, {}
     gear.linked, gear.before_low = false, nil
     windower.send_command('wait 4;gs c autopilot') -- a new support job doesn't start the job file again, so ask for its modes
 end)

@@ -333,7 +333,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap raise arise off` | Leave this spell out, or `on` to use it: `arise`, `3`, `2` or `1` |
 | `//ap raise who alliance off` | Who gets raised: `players` or `alliance`, `on` or `off` |
 | `//ap raise fight off` | Wait until the fight is over |
-| `//ap raise mp 30` | Don't raise below this MP% |
+| `//ap raise mp 30` | Don't raise below this MP% in a fight. After it, anyone is raised as soon as you have the MP |
 | `//ap raise list` | Show your raises |
 | `//ap burst on` or `off` | Magic burst on skillchains |
 | `//ap burst 3` | How many spells in one skillchain, 1 to 6 |

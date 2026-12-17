@@ -10,11 +10,30 @@ local SEAL, SUB_ON, SUB_FULL, REFRESHING = 78, 187, 188, 43
 local ACCESSION = spells.helpers.Accession
 local LIGHT, DARK, ADDENDUM_BLACK, MISERY = 358, 359, 402, 418
 local ENOUGH = 0.85 -- a cure that fills this much of what is missing will do, while you save MP
-local LOW_MP = 30
+local LOW_MP, PLENTY = 30, 60
 -- How big a cure has to be, times what is missing. In a fight people keep losing HP while you cast.
 local function margin(s, danger)
-    if not danger and (s.mpp or 100) < LOW_MP then return ENOUGH end
-    return s.fighting and (danger and 1.5 or 1.2) or 1
+    local mpp = s.mpp or 100
+    if danger then return s.fighting and mpp >= LOW_MP and 1.25 or 1 end
+    return s.fighting and mpp >= PLENTY and 1 or ENOUGH
+end
+local TOO_MUCH = 1.8 -- don't use a cure this many times too big on someone who isn't in danger, if a smaller one does half the job
+
+-- Learns how much your cure restores. It only shows what was still missing, and others may have healed them while you cast.
+-- So a bigger number counts right away, and a smaller one only when they still had room for more (room) and it keeps happening.
+local KEEP, SURE = 6, 3
+magic.seen = {} -- the last smaller amounts of each cure
+function magic.learn(powers, seen, name, amount, room, normal)
+    local old = powers[name] or normal
+    if amount >= old then
+        powers[name], seen[name] = amount, nil
+    elseif amount >= normal * 0.3 and amount < room * 0.9 then
+        local list = seen[name] or {}
+        seen[name] = list
+        list[#list + 1] = amount
+        if #list > KEEP then table.remove(list, 1) end
+        if #list >= SURE then powers[name] = math.max(unpack(list)) end
+    end
 end
 
 local removal = {}
@@ -36,15 +55,17 @@ local function best(s, list)
     for _, name in ipairs(list) do if s.spells[name] then return name end end
 end
 -- The smallest one that does the job and can be cast now, or else the strongest.
-local function pick(s, powers, need, spread) -- spread: only what Accession works on, at its price
-    local small, strong
+local function pick(s, powers, need, spread, danger) -- spread: only what Accession works on, at its price
+    local small, strong, below
     local function power(name) return (s.powers[name] or powers[name]) * (s.buffs[SEAL] and 2 or 1) end
     for name in pairs(powers) do
         if (not spread or spells.accession[name]) and usable(s, name, spread and 2) then
             if power(name) >= need and (not small or power(name) < power(small)) then small = name end
+            if power(name) < need and (not below or power(name) > power(below)) then below = name end
             if not strong or power(name) > power(strong) then strong = name end
         end
     end
+    if small and below and not danger and power(small) > need * TOO_MUCH and power(below) >= need / 2 then small = below end
     local name = small or strong
     return name, name and power(name)
 end
@@ -131,12 +152,12 @@ function magic.cure(s, p)
 
     local danger = worst and worst.hpp < c.danger
     local single, strength
-    if worst then single, strength = pick(s, spells.cures, worst.missing * margin(s, danger)) end
+    if worst then single, strength = pick(s, spells.cures, worst.missing * margin(s, danger), nil, danger) end
     if middle then
-        local name, power = pick(s, spells.curagas, total / #reached * margin(s, danger))
+        local name, power = pick(s, spells.curagas, total / #reached * margin(s, danger), nil, danger)
         local spread = (s.buffs[ACCESSION] or not name) and can_spread(s, p)
         if spread then
-            local other, strong = pick(s, spells.cures, total / #reached * margin(s, danger), true)
+            local other, strong = pick(s, spells.cures, total / #reached * margin(s, danger), true, danger)
             if other then name, power = other, strong else spread = nil end
         end
         -- Someone in danger comes first when Curaga would miss them or do too little.
@@ -184,7 +205,7 @@ function magic.raise(s, p)
     if s.fighting and not r.fight then return nil, 'Raising ' .. who.name .. ' after the fight' end
     local why = stopped(s)
     if why then return nil, "Can't raise " .. who.name .. ', ' .. why end
-    if s.mpp < r.mpp then return nil, 'Saving MP, not raising ' .. who.name .. ' yet' end
+    if s.fighting and s.mpp < r.mpp then return nil, 'Saving MP, not raising ' .. who.name .. ' yet' end
     for _, name in ipairs(r.list) do
         if usable(s, name) then return cast(name, who, 'raise:' .. who.id, {why = 'knocked out', raises = true}) end
     end
@@ -278,6 +299,7 @@ end
 
 local function use(name, text) return {kind = 'ja', name = name, buff = spells.helpers[name], helper = true}, text or 'Using ' .. name end
 
+local STORE_TIME = 120 -- seconds Sublimation has to have been storing before it is worth using early
 -- Ones to keep up, like Afflatus Solace.
 function magic.upkeep(s, p)
     if s.buffs[INVISIBLE] and not s.fighting then return end
@@ -287,7 +309,7 @@ function magic.upkeep(s, p)
     if not white and not dark and helps(s, p, 'Light Arts') then return use('Light Arts') end
     if b[LIGHT] and helps(s, p, 'Addendum: White') then return use('Addendum: White') end
     if helps(s, p, 'Sublimation') then
-        if b[SUB_FULL] and s.mpp < 50 or b[SUB_ON] and s.mpp < 20 then return use('Sublimation', 'Using Sublimation for MP') end
+        if b[SUB_FULL] and s.mpp < 50 or b[SUB_ON] and s.mpp < 20 and (s.stored or 0) >= STORE_TIME then return use('Sublimation', 'Using Sublimation for MP') end
         if not b[SUB_ON] and not b[SUB_FULL] and not b[REFRESHING] and s.hpp > 60 then return use('Sublimation', 'Storing MP with Sublimation') end
     end
     if s.hpp > 70 and helps(s, p, 'Devotion') then
