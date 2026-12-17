@@ -24,6 +24,15 @@ BUFFS = {
     'Reprisal': {'spells': ['Reprisal'], 'to': 'me', 'about': 'Blocks more with your shield, and hurts enemies when you do'},
     'Shell': {'spells': tiers('Shell', 5), 'area': tiers('Shellra', 5), 'to': 'one', 'about': 'Less magic damage. Uses Shellra when several need it'},
     'Stoneskin': {'spells': ['Stoneskin'], 'to': 'me', 'about': 'Absorbs damage'},
+    'Utsusemi': {'spells': ['Utsusemi: San', 'Utsusemi: Ni', 'Utsusemi: Ichi'], 'to': 'me', 'about': 'Shadows that take hits for you. Casts whichever is ready once they are gone, and needs its tools', 'any': True},
+    'Migawari': {'spells': ['Migawari: Ichi'], 'to': 'me', 'about': 'Saves you from one huge hit'},
+    'Kakka': {'spells': ['Kakka: Ichi'], 'to': 'me', 'about': 'More Store TP'},
+    'Myoshu': {'spells': ['Myoshu: Ichi'], 'to': 'me', 'about': 'More Subtle Blow'},
+    'Gekka': {'spells': ['Gekka: Ichi'], 'to': 'me', 'about': 'More enmity', 'group': 'enmity'},
+    'Yain': {'spells': ['Yain: Ichi'], 'to': 'me', 'about': 'Less enmity', 'group': 'enmity'},
+    'Foil': {'spells': ['Foil'], 'to': 'me', 'about': "Dodges special attacks more, and gets the enemy's attention"},
+    'Endark': {'spells': ['Endark II', 'Endark'], 'to': 'me', 'about': 'Your attacks add dark damage, with more attack and accuracy', 'group': 'enspell'},
+    'Dread Spikes': {'spells': ['Dread Spikes'], 'to': 'me', 'about': 'Takes HP from enemies that hit you', 'group': 'spikes'},
     'Temper': {'spells': ['Temper II', 'Temper'], 'to': 'me', 'about': 'More multiple attacks'},
 }
 for party, own, what in (('Barfira', 'Barfire', 'fire'), ('Barblizzara', 'Barblizzard', 'ice'), ('Baraera', 'Baraero', 'wind'),
@@ -72,7 +81,7 @@ RAISES = ['Arise', 'Raise III', 'Raise II', 'Raise']
 # What Accession can spread to your party. Not Haste, Reraise or raises, nor what only another main job can cast.
 ACCESSION = {*(tiers('Cure', 4)), 'Erase', 'Paralyna', 'Poisona', 'Blindna', 'Silena', 'Stona', 'Viruna', 'Cursna', *tiers('Protect', 5), *tiers('Shell', 5),
              *tiers('Regen', 5), 'Refresh', 'Adloquium', 'Phalanx', 'Stoneskin', 'Blink', 'Aquaveil',
-             *(n for name, b in BUFFS.items() if b.get('group') == 'storm' for n in b['spells']), *(b['spells'][-1] for n, b in BUFFS.items() if b.get('group') == 'enspell' and n != 'Enlight')}
+             *(n for name, b in BUFFS.items() if b.get('group') == 'storm' for n in b['spells']), *(b['spells'][-1] for n, b in BUFFS.items() if b.get('group') == 'enspell' and n not in ('Enlight', 'Endark'))}
 
 # Job abilities that help with magic. buff: what shows they worked, 0 = nothing does.
 HELPERS = {
@@ -101,6 +110,10 @@ DEBUFFS = {
     'Gravity': {'spells': ['Gravity II', 'Gravity'], 'status': [12], 'about': 'It moves slower and dodges less'},
     'Poison': {'spells': ['Poison II', 'Poison'], 'status': [3], 'about': 'Hurts it slowly'},
     'Bio': {'spells': ['Bio III', 'Bio II', 'Bio'], 'status': [135, 134], 'about': 'Lowers attack and hurts it slowly. Not while Dia is on it'},
+    'Flash': {'spells': ['Flash'], 'status': [156], 'about': 'It misses for a moment, and turns to you'},
+    'Elegy': {'spells': ['Carnage Elegy', 'Battlefield Elegy'], 'status': [194, 13], 'about': 'It attacks less often. A song, so it costs no MP'},
+    'Requiem': {'spells': ['Foe Requiem VII', 'Foe Requiem VI', 'Foe Requiem V', 'Foe Requiem IV', 'Foe Requiem III', 'Foe Requiem II', 'Foe Requiem'], 'status': [192], 'about': 'Hurts it slowly. A song, so it costs no MP'},
+    'Nocturne': {'spells': ['Pining Nocturne'], 'status': [223], 'about': 'It casts slower and less accurately. A song, so it costs no MP'},
     # Each of these removes the next one and is removed by the one before, so one only goes on when neither is there. That leaves three at once.
     'Burn': {'spells': ['Burn'], 'status': [128, 129, 133], 'about': 'Lowers INT and hurts it slowly. Not while Frost or Drown is on it'},
     'Frost': {'spells': ['Frost'], 'status': [129, 130, 128], 'about': 'Lowers AGI and hurts it slowly. Not while Choke or Burn is on it'},
@@ -117,3 +130,24 @@ NUKES = {
     'Helix': [h + t for t in (' II', '') for h in ('Luminohelix', 'Noctohelix', 'Ionohelix', 'Cryohelix', 'Pyrohelix', 'Anemohelix', 'Hydrohelix', 'Geohelix')],
     'Comet': ['Comet'], 'Drain': ['Drain III', 'Drain II', 'Drain'], 'Aspir': ['Aspir III', 'Aspir II', 'Aspir'],
 }
+
+# What each kind of song does, by the buff it gives.
+SONG_KINDS = {195: 'Restores HP', 196: 'Restores MP', 197: 'More defense', 198: 'More attack', 199: 'More accuracy', 200: 'More ranged accuracy', 201: 'More evasion', 202: 'Resist sleep', 203: 'Resist poison',
+    205: 'Resist blindness', 206: 'Resist silence', 207: 'Resist petrification', 209: 'Resist curse', 210: 'Resist bind', 213: 'More damage', 214: 'Faster attacks', 215: 'More of one stat', 216: 'Resist one element',
+    218: 'Get back up when knocked out', 219: 'Move faster', 220: 'Less enmity lost', 221: 'Less enmity', 222: 'Saves you from one huge hit'}
+
+# The total to stop at, and the one to get away from.
+ROLLS = {
+    "Allies'": (3, 10, 'Skillchain damage'), "Avenger's": (4, 8, 'Counter'), 'Beast': (4, 8, 'Pet attack'), "Blitzer's": (4, 9, 'Attack speed'), "Bolter's": (3, 9, 'Movement speed'), "Caster's": (2, 7, 'Fast Cast'),
+    'Chaos': (4, 8, 'Attack'), 'Choral': (2, 6, 'Fewer interrupted spells'), "Companion's": (2, 10, 'Pet Regen and Regain'), "Corsair's": (5, 9, 'Experience'), "Courser's": (3, 9, 'Snapshot'), "Dancer's": (3, 7, 'Regen'),
+    'Drachen': (4, 8, 'Pet accuracy'), "Evoker's": (5, 9, 'Refresh'), "Fighter's": (5, 9, 'Double Attack'), "Gallant's": (3, 7, 'Defense'), "Healer's": (3, 7, 'Cure potency received'), "Hunter's": (4, 8, 'Accuracy'),
+    "Magus's": (2, 6, 'Magic defense'), "Miser's": (5, 7, 'Save TP'), "Monk's": (3, 7, 'Subtle Blow'), "Naturalist's": (3, 7, 'Enhancing magic duration'), 'Ninja': (4, 8, 'Evasion'), 'Puppet': (3, 7, 'Pet magic attack'),
+    "Rogue's": (5, 9, 'Critical hits'), "Runeist's": (4, 8, 'Magic evasion'), 'Samurai': (2, 6, 'Store TP'), "Scholar's": (2, 6, 'Conserve MP'), "Tactician's": (5, 8, 'Regain'), "Warlock's": (4, 8, 'Magic accuracy'), "Wizard's": (5, 9, 'Magic attack'),
+}
+
+GEO = {'Regen': 'Restores HP', 'Refresh': 'Restores MP', 'Haste': 'Faster attacks', **{x: f'More {x}' for x in ('STR', 'DEX', 'VIT', 'AGI', 'INT', 'MND', 'CHR')}, 'Fury': 'More attack', 'Barrier': 'More defense', 'Acumen': 'More magic attack',
+    'Fend': 'More magic defense', 'Precision': 'More accuracy', 'Voidance': 'More evasion', 'Focus': 'More magic accuracy', 'Attunement': 'More magic evasion', 'Poison': 'Enemy: hurts it slowly', 'Wilt': 'Enemy: less attack', 'Frailty': 'Enemy: less defense',
+    'Fade': 'Enemy: less magic attack', 'Malaise': 'Enemy: less magic defense', 'Slip': 'Enemy: less accuracy', 'Torpor': 'Enemy: less evasion', 'Vex': 'Enemy: less magic accuracy', 'Languor': 'Enemy: less magic evasion', 'Slow': 'Enemy: attacks less often',
+    'Paralysis': 'Enemy: sometimes loses its turn', 'Gravity': 'Enemy: moves slower'}
+RUNES = {'Ignis': 'Fire', 'Gelus': 'Ice', 'Flabra': 'Wind', 'Tellus': 'Earth', 'Sulpor': 'Thunder', 'Unda': 'Water', 'Lux': 'Light', 'Tenebrae': 'Dark'}
+DISPELS = ['Dispel', 'Magic Finale', 'Blank Gaze'] # take a buff off the enemy

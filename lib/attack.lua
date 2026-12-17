@@ -55,7 +55,7 @@ function attack.debuff(s, p, fits)
         if name and not immune[x.name] and not magic.has(f, def.status) and magic.ready(s, key) and (not fits or fits(name)) then
             local why = magic.stopped(s)
             if why then return nil, "Can't cast " .. name .. ', ' .. why end
-            if s.mpp < d.mpp then return nil, 'Saving MP, no debuffs' end
+            if s.mpp < d.mpp and s.spells[name].cost > 0 then return nil, 'Saving MP, no debuffs' end
             if magic.usable(s, name) then return cast(name, f, key, {why = 'debuff', debuff = x.name, gives = def.status[1]}) end
         end
     end

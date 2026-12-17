@@ -35,8 +35,18 @@ common practice. The best choice depends on your gear: change what you like.
 - Strong or risky abilities start off, such as Mighty Strikes, Souleater, Sentinel, and anything that uses up an item.
 - Sneak Attack is only used from behind the enemy, or while you are hidden. From anywhere else the weaponskill goes without it. Each ability has this choice under Edit.
 - Weaponskills that hit an area are never picked by themselves. Neither are ranged ones, which use ammo, except for Ranger and for Corsair with a dagger.
-- Some things a job does are still up to you: songs, rolls, shooting, blue magic, avatars and other pets, ninjutsu, Indi and Geo spells, runes
-  and flourishes. AutoPilot can't do those yet. Of blue magic it only casts the healing spells.
+- Some things a job does are still up to you: shooting, blue magic that doesn't heal, avatars and other pets, offensive ninjutsu and most flourishes.
+
+## Songs, rolls, geomancy and runes
+
+Each has its own page in `//ap ui` when one of your jobs can use it, and a command. They start switched off.
+
+- **Songs** (`//ap song`): up to five in your order, sung again before they end. Nightingale, Troubadour, Marcato and Clarion Call go with them, and Pianissimo for songs on one person.
+  A third or fourth song needs an instrument that adds songs. Pick "songs to make room", and let your GearSwap put that instrument on for them.
+- **Rolls** (`//ap roll chaos > samurai`): doubles up to the total you choose and stops on the lucky number or 11. Uses Snake Eye, Crooked Cards and Fold, and Quick Draw if you pick an element.
+- **Geomancy** (`//ap geo`): your Indi spell, a luopan in fights, and Entrust. Full Circle when the luopan is too far away.
+- **Runes** (`//ap rune ignis ignis lux`): keeps them up. Abilities that need a rune wait for one.
+- **Dispel** (`//ap dispel`): when the game says the enemy got a buff.
 
 ## Skillchain modes
 

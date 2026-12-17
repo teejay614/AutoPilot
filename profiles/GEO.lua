@@ -1,5 +1,4 @@
 -- Starter profile for Geomancer with any support job. Made by tools/starters.py. What you don't have is skipped.
--- AutoPilot doesn't do Indi and Geo spells.
 -- To change it, type //ap ui. Your own version is saved as JOB_SUB.json and used instead. profiles/default.lua explains the settings.
 return {
     abilities = {
@@ -70,6 +69,7 @@ return {
                 {name = "Stone", on = true},
             },
         },
+        geo = {on = false, indi = "Fury", geo = "Frailty"},
     },
     medicine = {
         on = false,

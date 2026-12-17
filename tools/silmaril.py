@@ -4,7 +4,7 @@
 
 Reads every JOB_SUB_Name.xml in the first folder and writes JOB_SUB.json in the second. A profile that is already there is left alone.
 It begins with the job's starter profile and adds what was switched on in Silmaril, so nothing the starter does is taken away.
-What AutoPilot can't do yet, like songs, rolls and geomancy, is listed and left out."""
+What AutoPilot can't do yet is listed and left out."""
 import json, pathlib, re, sys
 import xml.etree.ElementTree as ET
 
@@ -20,10 +20,13 @@ FULL = dict(WAR='Warrior', MNK='Monk', WHM='White_Mage', BLM='Black_Mage', RDM='
 STEPS = {'Food Use': 'food', 'Medicine': 'medicine', 'Cure': 'cures', 'Curaga': 'curaga', 'Cura': 'cura', 'Curing Waltz': 'waltz', 'Blue Healing': 'blue', 'Job Abilities': 'abilities',
     'Debuff (High Priority)': 'removal_high', 'Debuff (Normal Priority)': 'removal', 'Debuff (Low Priority)': 'removal_low', 'Auto Raising': 'raise', 'Magic Burst #1': 'burst',
     'Enhancing (High Priority)': 'buffs_high', 'Enhancing (Normal Priority)': 'buffs', 'Enhancing (Low Priority)': 'buffs_low', 'Weaponskills': 'weaponskills', 'Skillchain (Follower 1)': 'weaponskills',
-    'Combat': 'combat', 'Fighting': 'combat', 'Trusts': 'trusts', 'Enfeebling (High Priority)': 'debuffs', 'Enfeebling (Normal Priority)': 'debuffs', 'Enfeebling (Low Priority)': 'debuffs'}
-# These need something AutoPilot doesn't know about, like runes, a luopan, or a rule for when to use them.
-LEAVE = {'Convert', 'Reverse Flourish', 'Rune Enchantment', 'Vallation', 'Valiance', 'Battuta', 'Vivacious Pulse', 'Phantom Roll', 'Quick Draw', 'Crooked Cards', 'Triple Shot', 'Activate', 'Deploy',
-    'Full Circle', 'Ecliptic Attrition', 'Life Cycle', 'Blaze of Glory', 'Dematerialize', 'Radial Arcana', 'Dark Seal', 'Nether Void', 'Elemental Seal', 'Mana Wall', 'Cascade', 'Immanence', 'Manifestation'}
+    'Combat': 'combat', 'Fighting': 'combat', 'Trusts': 'trusts', 'Enfeebling (High Priority)': 'debuffs', 'Enfeebling (Normal Priority)': 'debuffs', 'Enfeebling (Low Priority)': 'debuffs',
+    'Songs': 'songs', 'Geomancy (Luopan)': 'geo', 'Geomancy (Indi)': 'geo', 'Geomancy (Entrust)': 'geo', 'Dispelling': 'dispel'}
+# These need a rule for when to use them.
+LEAVE = {'Dark Seal', 'Nether Void', 'Elemental Seal', 'Mana Wall', 'Cascade', 'Immanence', 'Manifestation'}
+# These are set with songs, rolls and geomancy, not as abilities of their own.
+ELSEWHERE = {'Phantom Roll', 'Quick Draw', 'Crooked Cards', 'Full Circle', 'Ecliptic Attrition', 'Life Cycle', 'Blaze of Glory', 'Dematerialize', 'Radial Arcana', 'Double-Up', 'Snake Eye', 'Fold', 'Entrust',
+    'Nightingale', 'Troubadour', 'Marcato', 'Clarion Call'}
 REMOVES = {'Slow': 'Slow and Elegy', 'Disease': 'Disease and Plague', 'Bind': 'Bind and Weight', 'Dia': 'Dia, Bio and other damage', 'Max MP Down': 'Max MP and TP Down', 'STR Down': 'Lowered stats'}
 BUFFS = {'STR': 'Boost-STR', 'DEX': 'Boost-DEX', 'VIT': 'Boost-VIT', 'AGI': 'Boost-AGI', 'INT': 'Boost-INT', 'MND': 'Boost-MND', 'CHR': 'Boost-CHR', 'Spike_Blaze': 'Blaze Spikes', 'Spike_Ice': 'Ice Spikes', 'Spike_Shock': 'Shock Spikes',
     'Spike_Dread': 'Dread Spikes', 'Storm_Aurora': 'Aurorastorm', 'Storm_Void': 'Voidstorm', 'Storm_Sand': 'Sandstorm', 'Storm_Rain': 'Rainstorm', 'Storm_Wind': 'Windstorm', 'Storm_Fire': 'Firestorm', 'Storm_Hail': 'Hailstorm', 'Storm_Thunder': 'Thunderstorm'}
@@ -53,6 +56,7 @@ def convert(path, job, sub):
         for e in block if block is not None else []:
             name = ABILITY.get(plain(e.tag)) if (e.text or '').strip() == 'true' else 'Haste Samba' if e.tag == 'Samba' and (e.text or '').strip() == 'Haste Samba' else None
             if not name or DATA['ABILITY_JOB'][name] != j and name != 'Dark Arts': continue
+            if name in ELSEWHERE: continue
             if name in LEAVE or part == 'Sub_Job' and name in ('Saber Dance', 'Fan Dance'): left.add(name)
             elif name in DATA['HELPERS']: helpers.append(name)
             else:
@@ -61,8 +65,63 @@ def convert(path, job, sub):
                     have = {**entries.get(name, {'name': name, **DATA['ABILITIES'].get(name, {})})}
                     p['abilities'].append(have)
                 have['on'] = True
+                if name == 'Convert': have['below'] = max(1, round(float(block.findtext('Convert_MP') or 0))) or 20
                 added.append(name)
     if helpers: m['helpers'] = {'on': True, 'list': sorted(set(helpers))}; added += helpers
+
+    # rolls, geomancy and runes
+    def job_block(x): return next((r.find(f'Abilities/{part}/{FULL[j]}') for part, j in (('Main_Job', job), ('Sub_Job', sub)) if j == x), None)
+    is_on = lambda e, tag: e is not None and (e.findtext(tag) or '').strip() == 'true'
+    jobs_on = yes('Abilities/Enabled') and 'Job Abilities' in rank
+    b = job_block('COR') if jobs_on else None
+    if is_on(b, 'Phantom_Roll') or is_on(b, 'Quick_Draw'):
+        rolls = [n for n in (b.findtext(f'Roll_{i}/Name') for i in (1, 2)) if n in DATA['ROLLS']] if is_on(b, 'Phantom_Roll') else []
+        who = [n for n in (b.findtext(f'Player_{i}') for i in range(1, 6)) if n]
+        if rolls:
+            m['rolls'] = {'on': True, 'list': rolls, 'crooked': is_on(b, 'Crooked_Cards'), 'who': who}
+            added.append(' and '.join(rolls))
+        if is_on(b, 'Quick_Draw'): left.add('Quick Draw (no element was picked)')
+    g = {}
+    for step, key, tag in (('Indi', 'indi', 'Indi'), ('Luopan', 'geo', 'Geo'), ('Entrust', 'entrust', 'Entrust')):
+        spell = get('Geomancy/' + tag).partition('-')[2]
+        if can(['GEO']) and f'Geomancy ({step})' in rank and yes('Geomancy/Enable_' + step) and spell in DATA['GEO']: g[key] = spell
+    b = job_block('GEO')
+    if b is not None:
+        of = lambda tag, d: round(float(b.findtext(tag) or d))
+        care = {'circle': is_on(b, 'Full_Circle'), 'circle_at': of('Full_Circle_Target', 6), 'blaze': is_on(b, 'Blaze_of_Glory'), 'dematerialize': is_on(b, 'Dematerialize'), 'ecliptic': is_on(b, 'Ecliptic_Attrition'),
+            'cycle': is_on(b, 'Life_Cycle'), 'cycle_at': of('Life_Cycle_HPP', 40), 'arcana': is_on(b, 'Radial_Arcana'), 'arcana_at': of('Radial_Arcana_MPP', 10)} if jobs_on else {}
+        if g.get('entrust') and get('Geomancy/Entrust_Target'): g['entrust_to'] = get('Geomancy/Entrust_Target')
+        elif g.get('entrust'): left.add('who gets Entrust (nobody was picked)')
+        m['geo'] = {'on': bool(g), **({'indi': '', 'geo': ''} if g else {k: v for k, v in m.get('geo', {}).items() if k != 'on'}), **g, **care}
+        if g: added.append(', '.join({'indi': 'Indi-', 'geo': 'Geo-', 'entrust': 'Entrust Indi-'}[k] + v for k, v in g.items() if k != 'entrust_to'))
+    if can(['BRD']) and 'Songs' in rank and yes('Songs/Enabled'):
+        pick = lambda kind, most: list(dict.fromkeys(n for n in (get(f'Songs/{kind}_{i}/Name') for i in range(1, 6)) if n in DATA['SONGS']))[:most]
+        songs, b = pick('Song', 5), job_block('BRD')
+        if get('Songs/Marcato') in songs: songs.sort(key=lambda n: n != get('Songs/Marcato'))  # AutoPilot uses Marcato before the first one
+        if songs:
+            used = lambda n: jobs_on and is_on(b, n)
+            m['songs'] = {'on': True, 'list': songs, 'count': max(1, min(5, num('Songs/Base_Count', 2))), 'dummies': pick('Dummy', 3)[:max(0, num('Songs/Dummy_Count', 2))], 'renew': num('Songs/Rebuff_Time', 65) or 65,
+                'nitro': used('Nightingale') and used('Troubadour'), 'marcato': used('Marcato') and bool(get('Songs/Marcato')), 'clarion': used('Clarion_Call')}
+            added.append('songs ' + ', '.join(songs))
+    b = job_block('RUN') if jobs_on else None
+    if is_on(b, 'Rune_Enchantment'):
+        runes = [n for n in (b.findtext(f'Runes_{i}') for i in (1, 2, 3)) if n in DATA['RUNES']]
+        if runes:
+            m['runes'] = {'on': True, 'list': runes, 'fight': b.findtext('Mode') == 'Engaged'}
+            added.append('runes ' + ', '.join(runes))
+    run_spells = [n for n in ('Foil', 'Flash') if is_on(b, n)]
+
+    # weakening the enemy
+    if 'Dispelling' in rank and yes('Enfeebling/Dispelling_Enable') and can(['RDM', 'SCH', 'BRD', 'BLU', 'COR']):
+        m['dispel'] = {'on': True}
+        added.append('Dispel')
+    on = {e.tag.replace('_', ' ') for e in r.findall('Enfeebling/Default_List/Enemy_Enfeebling/*') if (e.text or '').strip() == 'true'}
+    listed = [n for level in ('High', 'Normal', 'Low') if f'Enfeebling ({level} Priority)' in rank and yes(f'Enfeebling/{level}_Enable') for n in texts(f'Enfeebling/{level}_Priority') if n in on]
+    weaken = [n for n in listed if n in DATA['DEBUFFS']] + (['Flash'] if 'Flash' in run_spells else [])
+    if listed: left.update(on - set(weaken))
+    if weaken:
+        m['debuffs'] = {'on': True, 'mpp': 40, 'hpp': 25, 'list': [{'name': n, 'on': True} for n in dict.fromkeys(weaken)] + [{**x, 'on': False} for x in m.get('debuffs', {}).get('list', []) if x['name'] not in weaken]}
+        added += weaken
 
     # weaponskills
     ws = 'Fighting/Weaponskills/'
@@ -113,12 +172,13 @@ def convert(path, job, sub):
         added.append('status effects')
 
     # buffs
-    if 'Enhancing (High Priority)' in rank:
+    if 'Enhancing (High Priority)' in rank or 'Foil' in run_spells:
         wanted, levels = [], {}
         for level in ('High', 'Normal', 'Low'):
             for n in texts(f'Enhancing/{level}_Priority'): levels[plain(n)] = level.lower()
         def buff(tag):
-            if tag.startswith('En_'): names = ['En' + tag[3:].lower()]
+            if tag == 'En_Dark': names = ['Endark']
+            elif tag.startswith('En_'): names = ['En' + tag[3:].lower()]
             elif tag.startswith('Bar_') and not tag.endswith('_Party'):
                 x = 'Bar' + tag[4:].lower().replace('bar', '')
                 names = [n for n in DATA['BUFFS'] if n.startswith(x[:-1])]  # Barfire or Barfira, whichever these jobs have
@@ -126,14 +186,14 @@ def convert(path, job, sub):
             return next((n for n in names if n in DATA['BUFFS'] and can(DATA['BUFFS'][n]['jobs'])), None)
         me = path.stem.split('_')[2]
         own = next((c for c in r.findall('Enhancing/Enhancing_List/Character_Enhancing') if c.findtext('Name') == me), [])
-        for e in [*r.findall('Enhancing/Enhancing_Player/*'), *own]:
+        if 'Foil' in run_spells: wanted.append('Foil')
+        for e in [*r.findall('Enhancing/Enhancing_Player/*'), *own] if 'Enhancing (High Priority)' in rank else []:
             if (e.text or '').strip() != 'true': continue
             n = buff(e.tag)
             if n and n not in wanted: wanted.append(n)
-            elif e.tag == 'Utsusemi' and 'NIN' in (job, sub) or e.tag in ('Spike_Dread', 'En_Dark') and job == 'DRK': left.add({'Spike_Dread': 'Dread Spikes', 'En_Dark': 'Endark'}.get(e.tag, e.tag))
         rest = [x for x in m.get('buffs', {}).get('list', []) if x['name'] not in wanted]
         if wanted:
-            m['buffs'] = {'on': True, 'mpp': 30, 'list': [{'name': n, 'on': True, **({'me': True, 'everyone': False} if DATA['BUFFS'][n].get('to') == 'one' else {})} for n in wanted] + [{**x, 'on': False} for x in rest]}
+            m['buffs'] = {'on': True, 'mpp': 30, 'list': [{'name': n, 'on': True, **({'me': True, 'everyone': False} if DATA['BUFFS'][n].get('to') == 'one' else {}), **({'fight': True} if n == 'Foil' else {})} for n in wanted] + [{**x, 'on': False} for x in rest]}
             added += wanted
 
     # magic bursts

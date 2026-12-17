@@ -34,7 +34,7 @@ function view.chain_label(mode)
     return mode .. ' steps'
 end
 
-local GROUPS = {react = 'Reactions', curaga = 'Curaga', topup = 'Top up', buffs_high = 'Buffs high', buffs_low = 'Buffs low', cures = 'Cures', removal = 'Status normal', removal_high = 'Status high', removal_low = 'Status low', cura = 'Cura', waltz = 'Waltzes', blue = 'Blue cures', raise = 'Raise', medicine = 'Medicine', food = 'Food', trusts = 'Trusts',
+local GROUPS = {songs = 'Songs', rolls = 'Rolls', geo = 'Geomancy', runes = 'Runes', dispel = 'Dispel', react = 'Reactions', curaga = 'Curaga', topup = 'Top up', buffs_high = 'Buffs high', buffs_low = 'Buffs low', cures = 'Cures', removal = 'Status normal', removal_high = 'Status high', removal_low = 'Status low', cura = 'Cura', waltz = 'Waltzes', blue = 'Blue cures', raise = 'Raise', medicine = 'Medicine', food = 'Food', trusts = 'Trusts',
     abilities = 'Abilities', burst = 'Magic bursts', weaponskills = 'Weaponskills', debuffs = 'Debuffs', buffs = 'Buffs', combat = 'Combat'}
 
 -- What the game box shows: 'small' is what it is doing, 'full' adds what is on in your order and the chain, 'timers' adds job abilities.
@@ -138,6 +138,15 @@ local PLAN = {
     cura = {'Cura', function(p) local c = p.magic.cura return c.on, c.group_count .. ' below ' .. c.group_hpp .. '%' .. (c.misery and ', with Misery' or '') end, 'healing'},
     waltz = {'Waltzes', function(p) return p.magic.waltz.on, 'below ' .. p.magic.waltz.hpp .. '%' end, 'healing'},
     blue = {'Blue cures', function(p) return p.magic.blue.on, 'below ' .. p.magic.blue.hpp .. '%' end, 'healing'},
+    songs = {'Songs', function(p) return p.magic.songs.on, table.concat(p.magic.songs.list, ', ') end, 'buffs'},
+    rolls = {'Rolls', function(p) return p.magic.rolls.on, (table.concat(p.magic.rolls.list, ', '):gsub(' Roll', '')) end, 'buffs'},
+    geo = {'Geomancy', function(p) local g, t = p.magic.geo, {}
+        if g.indi ~= '' then t[1] = 'Indi-' .. g.indi end
+        if g.geo ~= '' then t[#t + 1] = 'Geo-' .. g.geo end
+        if g.entrust ~= '' and g.entrust_to ~= '' then t[#t + 1] = g.entrust .. ' on ' .. g.entrust_to end
+        return g.on, table.concat(t, ', ') end},
+    runes = {'Runes', function(p) return p.magic.runes.on, table.concat(p.magic.runes.list, ', ') end, 'abilities'},
+    dispel = {'Dispel', function(p) return p.magic.dispel.on end, 'attack'},
     raise = {'Raise', function(p) return p.magic.raise.on end, 'healing'},
     medicine = {'Medicine', function(p) return p.medicine.on end},
     food = {'Food', function(p) return p.medicine.food end},
@@ -217,7 +226,7 @@ function view.message(d)
     L[#L + 1] = row('zone', d.zone or '')
     L[#L + 1] = row('camp', d.camp) -- yalms from your camp, if there is one
     for _, m in ipairs(d.near) do L[#L + 1] = row('near', m.id, m.name, m.yalms) end -- enemies around you, to pick from
-    L[#L + 1] = row('features', 'each_burst', 'boxes', 'food', 'wait', 'elemental', 'react') -- what this version can do, for the page
+    L[#L + 1] = row('features', 'each_burst', 'boxes', 'food', 'wait', 'elemental', 'react', 'roles') -- what this version can do, for the page
     L[#L + 1] = row('overlay', d.overlay, d.show.foe and 1 or 0, d.show.moves and 1 or 0, d.show.party and 1 or 0, d.placing and 1 or 0, d.show.plan and 1 or 0)
     L[#L + 1] = row('rev', d.rev) -- goes up whenever the profile changes, so the page knows to read it again
     L[#L + 1] = row('opts', d.chase and 1 or 0, d.low_hp and 1 or 0, d.low_hp_at)

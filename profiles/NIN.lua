@@ -1,5 +1,5 @@
 -- Starter profile for Ninja with any support job. Made by tools/starters.py. What you don't have is skipped.
--- AutoPilot doesn't do Utsusemi and other ninjutsu.
+-- AutoPilot doesn't do ninjutsu, except shadows and buffs.
 -- To change it, type //ap ui. Your own version is saved as JOB_SUB.json and used instead. profiles/default.lua explains the settings.
 return {
     abilities = {
@@ -41,6 +41,7 @@ return {
     },
     chain = {mode = "auto", start_tp = 2000},
     low_hp = {on = false, hpp = 50, restore = 80, mode = "DT"},
+    magic = {buffs = {on = false, mpp = 30, list = {{name = "Utsusemi", on = true, fight = true}}}},
     medicine = {
         on = false,
         rules = {

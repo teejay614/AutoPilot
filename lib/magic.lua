@@ -344,6 +344,9 @@ function magic.buff(s, p, level) -- level: only these
     for _, x in ipairs(list) do
         local def = spells.buffs[x.name]
         local name, area = x.on and best(s, def.spells), x.on and def.area and best(s, def.area)
+        if name and def.any and not usable(s, name) then -- a weaker one will do, like Utsusemi: Ichi
+            for _, n in ipairs(def.spells) do if usable(s, n) then name = n break end end
+        end
         if name and (s.fighting or not x.fight) then
             local key = ':' .. x.name
             local need, close = {}, {}
@@ -361,7 +364,7 @@ function magic.buff(s, p, level) -- level: only these
             if need[1] and (not level or level == (x.level or 'normal')) then
                 local why = stopped(s)
                 if why then return nil, "Can't cast " .. name .. ', ' .. why end
-                if s.mpp < b.mpp then return nil, 'Saving MP for cures' end
+                if s.mpp < b.mpp and s.spells[name].cost > 0 then return nil, 'Saving MP for cures' end
                 local more = {why = 'buff', buff = x.name, gives = def.status}
                 if area and #close > 1 then
                     if usable(s, area) then return cast(area, s.members[1], 'buff:' .. s.members[1].id .. key, more) end
@@ -423,7 +426,7 @@ end
 -- Why magic isn't doing anything, if it is on. Empty when there is nothing to say.
 function magic.note(s, p)
     local m = p.magic
-    if not (m.cures.on or m.cura.on or m.blue.on or m.removal.on or m.buffs.on or m.raise.on or m.debuffs.on or m.burst.on) then return '' end
+    if not (m.cures.on or m.cura.on or m.blue.on or m.removal.on or m.buffs.on or m.raise.on or m.debuffs.on or m.burst.on or m.songs.on or m.geo.on or m.dispel.on) then return '' end
     if not next(s.spells) then return "Your jobs can't cast any of these spells right now." end
     if not s.on then return 'Waiting: Auto is off. Turn it on to start casting.' end
     if s.no_magic then return 'Waiting: ' .. s.no_magic .. '.' end

@@ -1,7 +1,7 @@
 -- What everything starts with, and what the Default buttons go back to. Mostly the way Silmaril sets it up. docs/index.html has the same lists.
 local defaults = {}
 
-defaults.ORDER = {'food', 'medicine', 'cura', 'curaga', 'cures', 'waltz', 'blue', 'removal_high', 'removal', 'removal_low', 'topup', 'abilities', 'debuffs', 'raise', 'burst',
+defaults.ORDER = {'food', 'medicine', 'cura', 'curaga', 'cures', 'waltz', 'blue', 'removal_high', 'removal', 'removal_low', 'topup', 'rolls', 'songs', 'geo', 'runes', 'abilities', 'dispel', 'debuffs', 'raise', 'burst',
     'buffs_high', 'buffs', 'buffs_low', 'trusts', 'weaponskills', 'combat'} -- removal and buffs: the normal ones
 
 local function set(list) local t = {} for _, v in ipairs(list) do t[v] = true end return t end

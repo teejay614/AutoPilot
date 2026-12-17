@@ -165,7 +165,7 @@ JOBS = {
         subs=subs('WAR', 'DRG', 'DNC'),
         ws={'Dagger': ["Rudra's Storm", 'Mordant Rime', 'Ruthless Stroke', 'Mercy Stroke', 'Evisceration', 'Exenterator', 'Shark Bite'], 'Sword': ['Savage Blade', 'Vorpal Blade'], 'Staff': STAFF},
         tp_by={"Rudra's Storm": 1250},  # grows fast with TP, and is weaker than the others at 1000
-        left_out='songs'),
+        roles={'songs': {'on': False, 'list': ['Honor March', 'Valor Minuet V', 'Valor Minuet IV', 'Victory March', 'Blade Madrigal'], 'count': 4, 'dummies': ['Fowl Aubade', 'Goblin Gavotte']}}),
     'RNG': dict(name='Ranger',
         on=['Velocity Shot', 'Double Shot'], off=['Hover Shot', 'Sharpshot', 'Barrage', 'Decoy Shot', 'Bounty Shot', 'Camouflage', 'Overkill', 'Eagle Eye Shot'],
         subs=subs('WAR', 'SAM', 'DNC'),
@@ -180,7 +180,7 @@ JOBS = {
         off=['Innin', 'Yonin', 'Futae', 'Issekigan', 'Sange', 'Mikage'],
         subs=subs('WAR', 'DRG', 'DNC', 'DRK'),
         ws={'Katana': KATANA, 'Sword': ['Savage Blade'], 'Dagger': ['Evisceration'], 'Great Katana': ['Tachi: Kasha', 'Tachi: Gekko', 'Tachi: Jinpu']},
-        left_out='Utsusemi and other ninjutsu'),
+        magic={'buffs': {'on': False, 'mpp': 30, 'list': buffs('Utsusemi fight')}}, left_out='ninjutsu, except shadows and buffs'),
     'DRG': dict(name='Dragoon',
         on=['Spirit Jump', 'Soul Jump', 'Jump', 'High Jump'],  # the first two share timers with the last two and give more TP
         off=['Angon', 'Dragon Breaker', 'Super Jump', 'Spirit Link', 'Spirit Bond', 'Ancient Circle', 'Call Wyvern', 'Steady Wing', 'Spirit Surge', 'Fly High'],
@@ -199,17 +199,17 @@ JOBS = {
         on=['Triple Shot'], off=['Random Deal', 'Snake Eye', 'Fold', 'Crooked Cards', 'Wild Card', 'Cutting Cards'],
         subs=subs('WAR', 'DRG', 'DNC', 'SAM'),
         ws={'Sword': ['Savage Blade', 'Requiescat'], 'Dagger': ['Leaden Salute', 'Last Stand', 'Wildfire', 'Detonator', 'Evisceration', 'Exenterator']},
-        left_out='rolls, Quick Draw and shooting'),
+        roles={'rolls': {'on': False, 'list': ['Chaos Roll', 'Samurai Roll']}}, left_out='shooting'),
     'PUP': dict(name='Puppetmaster',
         on=['Fire Maneuver', 'Wind Maneuver', 'Light Maneuver'],
-        off=['Cooldown', 'Repair', 'Maintenance', 'Role Reversal', 'Ventriloquy', 'Tactical Switch', 'Overdrive', 'Heady Artifice'],
+        off=['Activate', 'Deploy', 'Deus Ex Automata', 'Cooldown', 'Repair', 'Maintenance', 'Role Reversal', 'Ventriloquy', 'Tactical Switch', 'Overdrive', 'Heady Artifice'],
         subs=subs('WAR', 'DRG', 'DNC'),
-        ws={'Hand-to-Hand': ['Victory Smite', 'Stringing Pummel', 'Shijin Spiral', 'Howling Fist', 'Raging Fists', 'Asuran Fists']}, left_out='calling and sending out your automaton'),
+        ws={'Hand-to-Hand': ['Victory Smite', 'Stringing Pummel', 'Shijin Spiral', 'Howling Fist', 'Raging Fists', 'Asuran Fists']}, left_out='picking maneuvers for your automaton'),
     'DNC': dict(name='Dancer',
-        on=['Haste Samba'], off=['Saber Dance', 'Fan Dance', 'Box Step', 'Quickstep', 'Feather Step', 'Presto', 'No Foot Rise', 'Trance', 'Grand Pas'],
+        on=['Haste Samba'], off=['Saber Dance', 'Fan Dance', 'Box Step', 'Quickstep', 'Feather Step', 'Presto', 'No Foot Rise', 'Reverse Flourish', 'Trance', 'Grand Pas'],
         subs=subs('WAR', 'SAM', 'DRG', 'DRK'),
         ws={'Dagger': ["Rudra's Storm", 'Pyrrhic Kleos', 'Ruthless Stroke', 'Evisceration', 'Mercy Stroke', 'Exenterator', 'Shark Bite', 'Dancing Edge'], 'Hand-to-Hand': ['Asuran Fists', 'Raging Fists']},
-        magic={'waltz': {'on': True}}, left_out='flourishes'),
+        magic={'waltz': {'on': True}}, left_out='flourishes, except Reverse Flourish'),
     'SCH': dict(name='Scholar',
         off=['Dark Arts', 'Enlightenment', 'Modus Veritas', 'Tabula Rasa'],
         ws={'Staff': ['Omniscience', *STAFF], 'Club': ['Realmrazer', 'Judgment', 'True Strike'], 'Dagger': ['Evisceration']},
@@ -219,14 +219,14 @@ JOBS = {
         off=['Blaze of Glory', 'Life Cycle', 'Ecliptic Attrition', 'Lasting Emanation', 'Dematerialize', 'Collimated Fervor', 'Radial Arcana', 'Full Circle', 'Bolster'],
         ws={'Club': ['Judgment', 'Black Halo', 'Hexa Strike', 'Realmrazer', 'Exudation', 'True Strike'], 'Staff': STAFF, 'Dagger': ['Evisceration']},
         magic=magic(own=['Reraise', 'Haste', 'Refresh', 'Protect', 'Shell', 'Stoneskin', 'Blink', 'Aquaveil'], weaken=['Dia', 'Slow', 'Paralyze'], burst=NUKES), medicine=MAGE,
-        left_out='Indi and Geo spells'),
+        roles={'geo': {'on': False, 'indi': 'Fury', 'geo': 'Frailty'}}),
     'RUN': dict(name='Rune Fencer',
         on=['Swordplay', 'Battuta'],
         off=['Vallation', 'Valiance', 'Pflug', 'Liement', 'Embolden', 'Vivacious Pulse', 'Gambit', 'Rayke', 'One for All', 'Elemental Sforzo', 'Odyllic Subterfuge'],
         subs={**TANK, **subs('SAM', 'DRK')},
         ws={'Great Sword': ['Dimidiation', *GREATSWORD], 'Sword': ['Savage Blade', 'Requiescat', 'Vorpal Blade'], 'Great Axe': ['Upheaval', 'Full Break', 'Steel Cyclone', 'Raging Rush'], 'Axe': ['Decimation', 'Ruinator']},
         magic=magic(own=['Crusade', 'Phalanx', 'Temper fight', 'Refresh', 'Regen fight', 'Protect', 'Shell', 'Stoneskin', 'Aquaveil', 'Shock Spikes']), medicine=GUARD,
-        left_out='runes, because the right one depends on the enemy'),
+        roles={'runes': {'on': False, 'list': ['Tenebrae', 'Tenebrae', 'Tenebrae']}}, left_out='picking runes for the enemy, so set them yourself'),
 }
 
 
@@ -241,7 +241,7 @@ def build(job, j):
         'chain': {'mode': 'auto', 'start_tp': 2000},
         'low_hp': {'on': False, 'hpp': 50, 'restore': 80, 'mode': 'DT'},
     }
-    if 'magic' in j: p['magic'] = j['magic']
+    if 'magic' in j or 'roles' in j: p['magic'] = {**j.get('magic', {}), **j.get('roles', {})}
     p['medicine'] = j.get('medicine', FIGHTER)
     if 'order' in j: p['priority'] = {'order': j['order']}
     # Catch typing mistakes here, not in someone's game.
@@ -254,6 +254,8 @@ def build(job, j):
     m = p.get('magic', {})
     for part, known in (('debuffs', data['DEBUFFS']), ('burst', data['NUKES'])):
         for x in m.get(part, {}).get('list', []): assert x['name'] in known, x
+    for n in [*m.get('songs', {}).get('list', []), *m.get('songs', {}).get('dummies', [])]: assert n in data['SONGS'], n
+    for n in m.get('rolls', {}).get('list', []): assert n in data['ROLLS'], n
     for n in m.get('helpers', {}).get('list', []): assert n in data['HELPERS'], n
     return p
 

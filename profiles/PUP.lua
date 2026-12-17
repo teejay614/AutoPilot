@@ -1,11 +1,14 @@
 -- Starter profile for Puppetmaster with any support job. Made by tools/starters.py. What you don't have is skipped.
--- AutoPilot doesn't do calling and sending out your automaton.
+-- AutoPilot doesn't do picking maneuvers for your automaton.
 -- To change it, type //ap ui. Your own version is saved as JOB_SUB.json and used instead. profiles/default.lua explains the settings.
 return {
     abilities = {
         {name = "Fire Maneuver", on = true, buff = 300, blocked_by = {299}},
         {name = "Wind Maneuver", on = true, buff = 302, blocked_by = {299}},
         {name = "Light Maneuver", on = true, buff = 306, blocked_by = {299}},
+        {name = "Activate", on = false},
+        {name = "Deploy", on = false, enemy = true},
+        {name = "Deus Ex Automata", on = false},
         {name = "Cooldown", on = false},
         {name = "Repair", on = false},
         {name = "Maintenance", on = false},

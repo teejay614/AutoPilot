@@ -47,7 +47,8 @@ profile.STOPS = {'weaponskills', 'abilities', 'healing', 'buffs', 'attack', 'fig
 -- Orders from before these existed get them here: right after one of these, or before the first of those.
 local NEWER = {{'raise', after = 'removal'}, {'burst', before = {weaponskills = true, buffs = true}}, {'debuffs', after = 'weaponskills'}, {'food', after = 'medicine'},
     {'curaga', before = {cures = true}}, {'buffs_high', before = {buffs = true}}, {'buffs_low', after = 'buffs'}, {'topup', after = 'removal'},
-    {'cura', before = {curaga = true}}, {'waltz', after = 'cures'}, {'blue', after = 'waltz'}, {'removal_high', before = {removal = true}}, {'removal_low', after = 'removal'}}
+    {'cura', before = {curaga = true}}, {'waltz', after = 'cures'}, {'blue', after = 'waltz'}, {'removal_high', before = {removal = true}}, {'removal_low', after = 'removal'},
+    {'rolls', before = {abilities = true}}, {'songs', before = {abilities = true}}, {'geo', before = {abilities = true}}, {'runes', before = {abilities = true}}, {'dispel', after = 'abilities'}}
 function profile.priority(raw)
     raw = type(raw) == 'table' and raw or {}
     local wanted, order = {}, {}
@@ -132,12 +133,16 @@ end
 
 -- Healing and buffs. Everything is off until you switch it on.
 -- Puts one part back to how it starts. What is switched on, and the people you picked, stay as they are.
-profile.RESETS = {'cures', 'cura', 'waltz', 'blue', 'removal', 'buffs', 'order'}
+profile.RESETS = {'cures', 'cura', 'waltz', 'blue', 'removal', 'buffs', 'songs', 'rolls', 'geo', 'order'}
 function profile.reset(p, what)
     local m = p.magic
     local x = m[what]
     if what == 'cures' then m.cures = {on = x.on, group = x.group, top = x.top, first = x.first}
     elseif defaults.HEALS[what] then m[what] = {on = x.on, group = x.group}
+    -- What you picked to sing, roll or cast stays too, only how it is done goes back.
+    elseif what == 'songs' then m.songs = {on = x.on, fight = x.fight, list = x.list, dummies = x.dummies, solo = x.solo, count = x.count, base = x.base}
+    elseif what == 'rolls' then m.rolls = {on = x.on, fight = x.fight, list = x.list, who = x.who, shot = x.shot}
+    elseif what == 'geo' then m.geo = {on = x.on, fight = x.fight, indi = x.indi, geo = x.geo, geo_to = x.geo_to, entrust = x.entrust, entrust_to = x.entrust_to}
     elseif what == 'removal' then
         local on, list = {}, {}
         for _, r in ipairs(x.list) do on[r.name] = r.on end
@@ -207,6 +212,29 @@ function profile.magic(raw, dropped)
     end
     out.burst = {on = mb.on == true, count = number(mb.count, 1, 6, 2), mpp = number(mb.mpp, 0, 99, 20), debuffs = mb.debuffs == true, list = json.list({}), each = burst_each(mb.each), by = burst_by(mb.by)}
     out.debuffs = {on = d.on == true, mpp = number(d.mpp, 0, 99, 40), hpp = number(d.hpp, 0, 99, 25), list = json.list({})}
+    -- Songs, rolls, geomancy and runes: see lib/roles.lua.
+    local so, ro, g, ru, di = part(raw, 'songs'), part(raw, 'rolls'), part(raw, 'geo'), part(raw, 'runes'), part(raw, 'dispel')
+    local function choose(list, all, most, twice) -- only names the game has
+        local names, used = json.list({}), {}
+        for _, n in each(list) do
+            if type(n) == 'string' and all[n] ~= nil and (twice or not used[n]) and #names < most then names[#names + 1], used[n] = n, true end
+        end
+        return names
+    end
+    local function one(v, all) return type(v) == 'string' and all[v] ~= nil and v or '' end
+    local SHOTS = {Fire = true, Ice = true, Wind = true, Earth = true, Thunder = true, Water = true, Light = true, Dark = true}
+    out.songs = {on = so.on == true, fight = so.fight == true, list = choose(so.list, spells.songs, 5), count = number(so.count, 1, 5, 2), base = number(so.base, 1, 4, 2), dummies = choose(so.dummies, spells.songs, 3),
+        renew = number(so.renew, 10, 300, 65), others = so.others ~= false, nitro = so.nitro ~= false, marcato = so.marcato ~= false, clarion = so.clarion ~= false, solo = json.list({})}
+    for _, x in each(so.solo) do
+        local who = type(x) == 'table' and who_text(x.who)
+        if who and #out.songs.solo < 10 and one(x.name, spells.songs) ~= '' then out.songs.solo[#out.songs.solo + 1] = {name = x.name, who = who} end
+    end
+    out.rolls = {on = ro.on == true, fight = ro.fight == true, list = choose(ro.list, spells.rolls, 2), upto = number(ro.upto, 1, 10, 5), snake = ro.snake ~= false, fold = ro.fold ~= false, crooked = ro.crooked ~= false, who = people(ro.who), shot = one(ro.shot, SHOTS)}
+    out.geo = {on = g.on == true, fight = g.fight == true, indi = one(g.indi, spells.geo), geo = one(g.geo, spells.geo), geo_to = who_text(g.geo_to) or '', entrust = one(g.entrust, spells.geo), entrust_to = who_text(g.entrust_to) or '', hpp = number(g.hpp, 0, 99, 10),
+        circle = g.circle ~= false, circle_at = number(g.circle_at, 2, 20, 6), blaze = g.blaze ~= false, dematerialize = g.dematerialize ~= false, ecliptic = g.ecliptic ~= false,
+        cycle = g.cycle ~= false, cycle_at = number(g.cycle_at, 1, 99, 40), arcana = g.arcana ~= false, arcana_at = number(g.arcana_at, 1, 99, 10)}
+    out.runes = {on = ru.on == true, fight = ru.fight ~= false, list = choose(ru.list, spells.runes, 3, true)}
+    out.dispel = {on = di.on == true, mpp = number(di.mpp, 0, 99, 20)}
     local function fill(list, raw_list, all, more) -- your order first, then the ones you left out, switched off
         local def, used = {}, {}
         for _, x in ipairs(all) do def[x.name] = x end
@@ -350,7 +378,7 @@ function profile.clean(raw, names)
             local blocked = {}
             for _, id in each(a.blocked_by) do blocked[#blocked + 1] = number(id, 0, 2000) end
             p.abilities[#p.abilities + 1] = {name = a.name, on = a.on == true, buff = number(a.buff, 0, 2000),
-                tp = number(a.tp, 0, 3000), max_tp = number(a.max_tp, 0, 3001), when = a.when == 'always' and 'always' or nil,
+                tp = number(a.tp, 0, 3000), max_tp = number(a.max_tp, 0, 3001), below = number(a.below, 1, 99), when = a.when == 'always' and 'always' or nil,
                 timing = TIMING[a.timing] and a.timing or nil, chain_only = a.chain_only == true or nil, fuel = a.fuel == true or nil,
                 enemy = a.enemy == true or nil, blocked_by = #blocked > 0 and blocked or nil}
             if type(a.behind) == 'boolean' then p.abilities[#p.abilities].behind = a.behind end

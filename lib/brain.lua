@@ -5,12 +5,13 @@ local magic = require('lib/magic')
 local attack = require('lib/attack')
 local heal = require('lib/heal')
 local react = require('lib/react')
+local roles = require('lib/roles')
 local brain = {}
 
 local JA_TIME = 1.2        -- seconds one job ability costs
 local CLOSE_MARGIN = 1.6   -- a weaponskill takes over a second to land, so don't start one this close to the end
 
-local WHILE_BLOCKED = {medicine = true, food = true, cures = true, curaga = true, topup = true, cura = true, blue = true, removal = true, removal_high = true, removal_low = true, raise = true, buffs = true, buffs_high = true, buffs_low = true, burst = true, debuffs = true}
+local WHILE_BLOCKED = {medicine = true, food = true, cures = true, curaga = true, topup = true, cura = true, blue = true, removal = true, removal_high = true, removal_low = true, raise = true, buffs = true, buffs_high = true, buffs_low = true, burst = true, debuffs = true, songs = true, geo = true, dispel = true}
 
 local function find(list, name)
     for _, ws in ipairs(list) do if ws.name == name then return ws end end
@@ -30,10 +31,12 @@ function brain.ability_state(a, s, p, ctx)
     local recast = s.recast[a.name] or 0
     if recast > 0 then return false, ('%d:%02d'):format(math.floor(recast / 60), math.floor(recast % 60)) end
     if s.backoff[a.name] and s.backoff[a.name] > s.now then return false, 'retrying' end
-    if a.when ~= 'always' and not s.engaged then return false, 'ready (in combat)' end
+    if a.when ~= 'always' and not s.engaged and not roles.ANYTIME[a.name] then return false, 'ready (in combat)' end
     if a.tp and s.tp < a.tp then return false, 'at ' .. a.tp .. ' TP' end
     if a.max_tp and s.tp >= a.max_tp then return false, 'below ' .. a.max_tp .. ' TP' end
-    if a.enemy and not s.in_range then return false, 'out of range' end
+    local waits = roles.waits(a, s, p)
+    if waits then return false, waits end
+    if a.enemy and not s.in_range and a.name ~= 'Deploy' then return false, 'out of range' end
     local behind = a.behind
     if behind == nil then behind = BEHIND[a.name] end
     if behind and not s.buffs[HIDE] and not support.behind(s) then return false, 'get behind it' end
@@ -201,7 +204,7 @@ function brain.decide(s, p)
             local first, text = magic.before(s, p, action)
             if first then return first, text end
         end
-        return action, ('Casting %s on %s%s'):format(action.name, action.who, (action.buff or action.debuff and not action.burst) and '' or ' (' .. action.why .. ')')
+        return action, ('Casting %s on %s%s'):format(action.name, action.who, (action.buff or action.role or action.debuff and not action.burst) and '' or ' (' .. action.why .. ')')
     end
     function groups.cures()
         if ctx.held.healing then return end
@@ -239,6 +242,27 @@ function brain.decide(s, p)
             return cast(magic.buff(s, p, level))
         end
     end
+    -- Songs, rolls, geomancy and runes. An ability goes right away, a spell needs you to stand still.
+    local function role(action, text)
+        if not action then waiting = waiting or text return end
+        if action.kind == 'ja' then
+            if not ctx.held.abilities then return action, text end
+            return
+        end
+        return cast(action)
+    end
+    function groups.songs() if not ctx.held.buffs and not linking then return role(roles.sing(s, p)) end end
+    function groups.rolls()
+        if ctx.held.abilities or linking and opens_in <= JA_TIME then return end
+        if not ctx.held.buffs then
+            local action, text = role(roles.roll(s, p))
+            if action then return action, text end
+        end
+        if not ctx.held.attack then return role(roles.shoot(s, p)) end
+    end
+    function groups.geo() if not linking then return role(roles.geomancy(s, p, ctx.held)) end end
+    function groups.runes() if not ctx.held.abilities and not (linking and opens_in <= JA_TIME) then return role(roles.runes(s, p)) end end
+    function groups.dispel() if not ctx.held.attack and not linking then return role(roles.dispel(s, p)) end end
     function groups.burst()
         if ctx.held.attack then return end
         return cast(attack.burst(s, p))

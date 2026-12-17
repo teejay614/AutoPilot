@@ -1,5 +1,5 @@
 -- Starter profile for Dancer with any support job. Made by tools/starters.py. What you don't have is skipped.
--- AutoPilot doesn't do flourishes.
+-- AutoPilot doesn't do flourishes, except Reverse Flourish.
 -- To change it, type //ap ui. Your own version is saved as JOB_SUB.json and used instead. profiles/default.lua explains the settings.
 return {
     abilities = {
@@ -11,6 +11,7 @@ return {
         {name = "Feather Step", on = false, buff = 448, enemy = true},
         {name = "Presto", on = false, buff = 442},
         {name = "No Foot Rise", on = false},
+        {name = "Reverse Flourish", on = false},
         {name = "Trance", on = false, buff = 376},
         {name = "Grand Pas", on = false, buff = 507},
     },

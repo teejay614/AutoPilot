@@ -1,5 +1,5 @@
 -- Starter profile for Rune Fencer with any support job. Made by tools/starters.py. What you don't have is skipped.
--- AutoPilot doesn't do runes, because the right one depends on the enemy.
+-- AutoPilot doesn't do picking runes for the enemy, so set them yourself.
 -- To change it, type //ap ui. Your own version is saved as JOB_SUB.json and used instead. profiles/default.lua explains the settings.
 return {
     abilities = {
@@ -73,6 +73,7 @@ return {
         },
         debuffs = {on = false, mpp = 40, hpp = 25, list = {}},
         burst = {on = false, count = 2, mpp = 20, list = {}},
+        runes = {on = false, list = {"Tenebrae", "Tenebrae", "Tenebrae"}},
     },
     medicine = {
         on = false,
