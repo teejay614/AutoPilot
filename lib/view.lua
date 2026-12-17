@@ -60,6 +60,91 @@ function view.overlay(d, size)
     return table.concat(L, '\n')
 end
 
+-- The three smaller boxes. Each returns its text, or nil when there is nothing to show.
+local ELEMENT = {Fire = '255,110,90', Ice = '150,225,255', Wind = '110,235,140', Earth = '205,165,95', Thunder = '205,140,255', Water = '110,165,255', Light = '255,255,225', Dark = '175,145,205'}
+local function tint(rgb, text) return '\\cs(' .. rgb .. ')' .. text .. '\\cr' end
+local function clock(left) return left >= 60 and ('%d:%02d'):format(math.floor(left / 60), math.floor(left % 60)) or ('%d'):format(math.floor(left)) end
+
+-- foe = {name, hpp, list}. Yours are white, others are grey with the name of who cast it, and the time turns red when it is nearly over.
+function view.foe(foe)
+    if not foe or #foe.list == 0 then return end
+    local L = {paint('head', foe.name) .. paint('dim', (' %d%%'):format(foe.hpp))}
+    for _, d in ipairs(foe.list) do
+        local time = not d.left and paint('dim', '    ?') or d.left <= 0 and paint('bad', ' soon') or paint(d.left < 10 and 'bad' or d.left < 30 and 'head' or 'good', ('%5s'):format(clock(d.left)))
+        local name = ('%-16s'):format(d.name)
+        L[#L + 1] = time .. '  ' .. (d.mine and name .. '  you' or paint('dim', name .. (d.by and '  ' .. d.by or '')))
+    end
+    return table.concat(L, '\n')
+end
+
+function view.moves(list)
+    if #list == 0 then return end
+    local L = {}
+    for _, m in ipairs(list) do
+        if m.state then L[#L + 1] = paint('dim', ('%s  %s %s'):format(m.who, m.name, m.state == 'done' and 'went off' or 'was stopped'))
+        else
+            L[#L + 1] = m.who .. '  ' .. tint(ELEMENT[m.element] or COLOR.head, m.name) .. (m.on and paint(m.me and 'bad' or 'dim', '  on ' .. m.on) or '') .. (m.left and paint('info', ('  %.0fs'):format(math.ceil(m.left))) or '')
+        end
+    end
+    return table.concat(L, '\n')
+end
+
+-- list = {{name, effects = from track.party}}. Red stops them from acting, yellow is something you can remove.
+function view.party(list)
+    local L = {}
+    for _, m in ipairs(list) do
+        if #m.effects > 0 then
+            local names = {}
+            for _, e in ipairs(m.effects) do names[#names + 1] = paint(e.danger and 'bad' or e.cure and 'head' or 'dim', e.name) end
+            L[#L + 1] = ('%-12s '):format(m.name:sub(1, 12)) .. table.concat(names, ', ')
+        end
+    end
+    return #L > 0 and paint('info', 'Party debuffs') .. '\n' .. table.concat(L, '\n') or nil
+end
+
+-- What is switched on, in the order it goes in, and what is off. held = what is being held back and why, from support.holds.
+local FIGHTS = {off = 'you attack', target = 'your target', party = "party's fights", assist = 'assist', list = 'your list', any = 'any enemy'}
+local PLAN = {
+    cures = {'Cures', function(p) return p.magic.cures.on, 'below ' .. p.magic.cures.hpp .. '%' end, 'healing'},
+    removal = {'Remove status', function(p) return p.magic.removal.on end, 'healing'},
+    raise = {'Raise', function(p) return p.magic.raise.on end, 'healing'},
+    medicine = {'Medicine', function(p) return p.medicine.on end},
+    food = {'Food', function(p) return p.medicine.food end},
+    trusts = {'Trusts', function(p) return p.trusts.on end},
+    abilities = {'Abilities', function(p) return p.priority.abilities end, 'abilities'},
+    burst = {'Magic bursts', function(p) return p.magic.burst.on, 'up to ' .. p.magic.burst.count end, 'attack'},
+    weaponskills = {'Weaponskills', function(p) return p.ws.on, 'at ' .. p.ws.tp .. ' TP' end, 'weaponskills'},
+    debuffs = {'Debuffs', function(p) return p.magic.debuffs.on end, 'attack'},
+    buffs = {'Buffs', function(p) return p.magic.buffs.on end, 'buffs'},
+    combat = {'Combat', function(p) return p.priority.combat, FIGHTS[p.move.engage] .. (p.move.run and ', runs in' or '') end, 'fights'},
+}
+function view.plan(p, on, held)
+    local L, off, n = {paint('head', 'Priority order') .. (on and '' or paint('dim', '  Auto is off'))}, {}, 0
+    local rules = 0
+    for _, r in ipairs(p.react and p.react.on and p.react.rules or {}) do if r.on then rules = rules + 1 end end
+    if rules > 0 then L[#L + 1] = (on and paint('good', ' 0. Reactions    ') or ' 0. Reactions    ') .. paint('dim', ' ' .. rules .. (rules == 1 and ' move' or ' moves') .. ', before everything') end
+    for _, g in ipairs(p.priority.order) do
+        local x = PLAN[g]
+        local active, about = x[2](p)
+        if active then
+            n = n + 1
+            local why = x[3] and held and held[x[3]]
+            local name = ('%2d. %-13s'):format(n, x[1])
+            L[#L + 1] = why and paint('bad', name .. ' held: ' .. why) or (on and paint('good', name) or name) .. (about and paint('dim', ' ' .. about) or '')
+        else off[#off + 1] = x[1] end
+    end
+    if n == 0 then L[#L + 1] = paint('dim', 'Nothing is switched on') end
+    for i = 1, #off, 3 do L[#L + 1] = paint('dim', (i == 1 and 'Off: ' or '     ') .. table.concat(off, ', ', i, math.min(i + 2, #off)) .. (i + 2 < #off and ',' or '')) end
+    return table.concat(L, '\n')
+end
+
+-- What the boxes show while you are placing them. The priority box shows the real thing.
+view.SAMPLES = {
+    foe = view.foe({name = 'Target debuffs', hpp = 72, list = {{name = 'Paralyze II', left = 8, mine = true}, {name = 'Slow II', left = 95, mine = true}, {name = 'Dia III', left = 24, by = 'Joachim'}}}),
+    moves = view.moves({{who = 'Enemy moves', name = 'Blizzard IV', element = 'Ice', on = 'you', me = true, left = 3}, {who = 'Goblin', name = 'Bomb Toss'}}),
+    party = view.party({{name = 'You', effects = {{name = 'Silence', danger = true}, {name = 'Poison', cure = true}}}, {name = 'Joachim', effects = {{name = 'Defense Down'}}}}),
+}
+
 local function clean(v) return (tostring(v):gsub('[\t\r\n]', ' ')) end
 local function row(...)
     local t = {...}
@@ -72,6 +157,7 @@ function view.message(d)
     local L = {'AUTOPILOT1'}
     L[#L + 1] = row('char', d.name, d.job)
     L[#L + 1] = row('state', d.on and 1 or 0, d.tp, d.hpp, d.engaged and 1 or 0, d.target, d.target_hpp, d.note)
+    if d.mpp then L[#L + 1] = row('mp', d.mpp) end
     L[#L + 1] = row('gear', d.weapon, d.gear, d.gear_weapon, d.gear_linked and 1 or 0, d.weapon_skill)
     L[#L + 1] = row('ws', d.ws_on and 1 or 0, d.ws_tp)
     L[#L + 1] = row('chain', d.mode, d.start_tp, d.window, d.custom_note)
@@ -81,11 +167,17 @@ function view.message(d)
     for _, m in ipairs(d.members) do -- who you can pick for a buff, without you
         if not m.me and not m.ally then L[#L + 1] = row('member', m.name, m.trust and 'trust' or 'player') end
     end
+    L[#L + 1] = row('leader', tostring(d.leader_id)) -- what the game says about your party, for finding problems
+    for _, p in ipairs(d.slots or {}) do L[#L + 1] = row('slot', unpack(p)) end
     for _, t in ipairs(d.trusts) do L[#L + 1] = row('trust', t.name, t.state) end
     for _, m in ipairs(d.medicine) do L[#L + 1] = row('item', m.name, m.count, m.state) end
     for _, n in ipairs(d.party) do L[#L + 1] = row('party', n) end -- trusts that are out right now
+    for _, m in ipairs(d.seen or {}) do L[#L + 1] = row('seen', m.who, m.name, m.spell and 'spell' or 'move') end -- what enemies have used, to pick from
+    for _, n in ipairs(d.no_move or {}) do L[#L + 1] = row('nomove', n) end -- rules for a move the game doesn't have
     L[#L + 1] = row('camp', d.camp) -- yalms from your camp, if there is one
     for _, m in ipairs(d.near) do L[#L + 1] = row('near', m.id, m.name, m.yalms) end -- enemies around you, to pick from
+    L[#L + 1] = row('features', 'each_burst', 'boxes', 'food', 'wait', 'elemental', 'react') -- what this version can do, for the page
+    L[#L + 1] = row('overlay', d.overlay, d.show.foe and 1 or 0, d.show.moves and 1 or 0, d.show.party and 1 or 0, d.placing and 1 or 0, d.show.plan and 1 or 0)
     L[#L + 1] = row('rev', d.rev) -- goes up whenever the profile changes, so the page knows to read it again
     L[#L + 1] = row('opts', d.chase and 1 or 0, d.low_hp and 1 or 0, d.low_hp_at)
     for _, r in ipairs(view.steps(d)) do L[#L + 1] = row('step', r.name, r.result, r.who or '', r.state) end

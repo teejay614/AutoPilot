@@ -1,5 +1,5 @@
 -- White Mage with any support job. What your jobs can't cast is skipped. Edit freely, then type //ap reload in game.
--- Cures, status removal, buffs and medicine are filled in but switched off: turn them on with //ap ui (Magic and Medicine tabs),
+-- Cures, status removal, buffs and medicine are filled in but switched off: turn them on with //ap ui (Healing, Buffs and Medicine pages),
 -- or //ap cure on, //ap status on, //ap buff on, //ap raise on, //ap debuff on, //ap burst on, //ap helper on and //ap med on.
 return {
     abilities = {},

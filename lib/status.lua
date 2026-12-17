@@ -12,6 +12,9 @@ local LOSES = set({64, 83, 123, 159, 204, 206, 321, 322, 341, 342, 343, 344, 350
 local EXTRA = set({160, 164}) -- "Additional effect: poison"
 status.REMOVED, status.NO_EFFECT = set({83, 341, 342, 343, 344, 647}), 75
 local FORGET = 120 -- seconds
+function status.gains(message) return GAINS[message] end -- for lib/track.lua
+function status.loses(message) return LOSES[message] end
+function status.extra(message) return EXTRA[message] end
 
 -- Spells that only say how much damage they did, but leave an effect: Dia and Bio.
 local DAMAGE, LINGERS = set({2, 252, 264, 265}), {[134] = 135, [135] = 134}

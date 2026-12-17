@@ -3,7 +3,7 @@
 local json = require('lib/json')
 local items = require('lib/items')
 local spells = require('lib/spells')
-local profile = {MAX_TRUSTS = 5, MAX_ENEMIES = 50, MAX_NAMES = 10}
+local profile = {MAX_TRUSTS = 5, MAX_ENEMIES = 50, MAX_RULES = 50, MAX_NAMES = 10}
 
 local TIMING = {before_ws = true}
 local MODES = {off = true, auto = true, custom = true, ['2'] = true, ['3'] = true, ['4'] = true, ['5'] = true, ['6'] = true}
@@ -41,10 +41,10 @@ end
 local function optional(v, low, high) if type(v) == 'number' then return number(v, low, high) end end
 
 -- What goes first, and what to hold back while something is wrong.
-profile.GROUPS = {'cures', 'removal', 'raise', 'medicine', 'trusts', 'abilities', 'burst', 'weaponskills', 'debuffs', 'buffs', 'combat'}
+profile.GROUPS = {'cures', 'removal', 'raise', 'medicine', 'food', 'trusts', 'abilities', 'burst', 'weaponskills', 'debuffs', 'buffs', 'combat'}
 profile.STOPS = {'weaponskills', 'abilities', 'healing', 'buffs', 'attack', 'fights', 'moving'}
 -- Orders from before these existed get them here: right after one of these, or before the first of those.
-local NEWER = {{'raise', after = 'removal'}, {'burst', before = {weaponskills = true, buffs = true}}, {'debuffs', after = 'weaponskills'}}
+local NEWER = {{'raise', after = 'removal'}, {'burst', before = {weaponskills = true, buffs = true}}, {'debuffs', after = 'weaponskills'}, {'food', after = 'medicine'}}
 function profile.priority(raw)
     raw = type(raw) == 'table' and raw or {}
     local wanted, order = {}, {}
@@ -98,6 +98,35 @@ local function who_text(v)
     return #v <= 20 and v:match("^%a[%w_' -]*$") or nil
 end
 
+-- Settings for each of the six bursts on one skillchain. See attack.burst.
+local BURST_MODES = {list = true, any = true, first = true, only = true, chain = true}
+local BURST_TYPES = {nuke = true, helix = true, drain = true, any = true, debuff = true}
+local ELEMENTS = {Fire = true, Ice = true, Wind = true, Earth = true, Thunder = true, Water = true, Light = true, Dark = true}
+local BURST_BY = { -- skillchain = its elements, the usual one first
+    Light = {'Thunder', 'Fire', 'Wind', 'Light'}, Darkness = {'Ice', 'Earth', 'Water', 'Dark'}, Fusion = {'Fire', 'Light'},
+    Fragmentation = {'Thunder', 'Wind'}, Gravitation = {'Earth', 'Dark'}, Distortion = {'Ice', 'Water'},
+}
+local function burst_each(raw)
+    local out = json.list({})
+    for i = 1, 6 do
+        local x = type(raw) == 'table' and type(raw[i]) == 'table' and raw[i] or {}
+        local low = number(x.low, 0, 100, 0)
+        out[i] = {mode = BURST_MODES[x.mode] and x.mode or 'list', element = ELEMENTS[x.element] and x.element or 'Thunder', type = BURST_TYPES[x.type] and x.type or 'nuke',
+            tier = number(x.tier, 0, 6, 0), up = x.up == true, down = x.down == true, mpp = optional(x.mpp, 0, 99),
+            within = yalms(x.within, 1, 10, 10), delay = yalms(x.delay, 0, 8, 0), low = low, high = math.max(low, number(x.high, 0, 100, 100)),
+            seal = x.seal == true, ebullience = x.ebullience == true}
+    end
+    return out
+end
+local function burst_by(raw)
+    local out = {}
+    for made, elements in pairs(BURST_BY) do
+        out[made] = elements[1]
+        for _, e in ipairs(elements) do if type(raw) == 'table' and raw[made] == e then out[made] = e end end
+    end
+    return out
+end
+
 -- Healing and buffs. Everything is off until you switch it on.
 function profile.magic(raw, dropped)
     local function part(t, key) return type(t) == 'table' and type(t[key]) == 'table' and t[key] or {} end
@@ -124,7 +153,7 @@ function profile.magic(raw, dropped)
         helpers = {on = h.on == true, list = json.list({}), martyr = number(h.martyr, 1, 99, 30), devotion = number(h.devotion, 1, 99, 30), devotion_to = people(h.devotion_to)},
         raise = {on = up.on == true, mpp = number(up.mpp, 0, 99, 30), fight = up.fight ~= false, players = up.players ~= false, alliance = up.alliance ~= false, list = json.list({})},
     }
-    out.burst = {on = mb.on == true, count = number(mb.count, 1, 6, 2), mpp = number(mb.mpp, 0, 99, 20), debuffs = mb.debuffs == true, list = json.list({})}
+    out.burst = {on = mb.on == true, count = number(mb.count, 1, 6, 2), mpp = number(mb.mpp, 0, 99, 20), debuffs = mb.debuffs == true, list = json.list({}), each = burst_each(mb.each), by = burst_by(mb.by)}
     out.debuffs = {on = d.on == true, mpp = number(d.mpp, 0, 99, 40), hpp = number(d.hpp, 0, 99, 25), list = json.list({})}
     local function fill(list, raw_list, all, more) -- your order first, then the ones you left out, switched off
         local def, used = {}, {}
@@ -181,6 +210,24 @@ function profile.magic(raw, dropped)
     return out
 end
 
+-- What to do when an enemy starts a move. The names are only ever compared with what the game says.
+local ACTS = {stun = true, turn = true, either = true}
+function profile.react(raw)
+    raw = type(raw) == 'table' and raw or {}
+    local rules, seen = json.list({}), {}
+    for _, r in each(raw.rules) do
+        local move = type(r) == 'table' and mob_text(r.move)
+        local enemy
+        if move and r.enemy ~= nil and r.enemy ~= '' then enemy = mob_text(r.enemy) or false end -- a name we can't read: leave the rule out, not for every enemy
+        local key = move and (move .. '|' .. (enemy or '')):lower()
+        if key and enemy ~= false and not seen[key] and #rules < profile.MAX_RULES then
+            seen[key] = true
+            rules[#rules + 1] = {move = move, enemy = enemy, act = ACTS[r.act] and r.act or 'stun', on = r.on ~= false}
+        end
+    end
+    return {on = raw.on == true, ws = raw.ws == true, rules = rules}
+end
+
 -- Trusts, medicine, movement and magic, for any profile: missing parts get safe defaults.
 function profile.extras(raw, names, dropped)
     dropped = dropped or {}
@@ -198,7 +245,8 @@ function profile.extras(raw, names, dropped)
         end
     end
 
-    local medicine = {on = m.on == true, rules = json.list({})}
+    local medicine = {on = m.on == true, food = m.on == true, rules = json.list({})} -- older profiles: one switch for both
+    if type(m.food) == 'boolean' then medicine.food = m.food end
     seen = {}
     for i, r in each(m.rules) do
         if i > 40 then break end
@@ -228,10 +276,11 @@ function profile.extras(raw, names, dropped)
     if type(v.close) == 'boolean' then close = v.close end
     local move = {run = run, close = close, far = far, near = near, face = v.face == true,
         side = SIDES[v.side] and v.side or 'any', engage = ENGAGE[v.engage] and v.engage or 'off',
-        range = yalms(v.range, 1, 30, 20), assist = type(v.assist) == 'string' and #v.assist <= 15 and v.assist:match('^%a+$') or '',
+        range = yalms(v.range, 1, 30, 20), wait = yalms(v.wait, 0, 10, 1), -- wait: seconds between targeting and attacking
+        assist = type(v.assist) == 'string' and #v.assist <= 15 and v.assist:match('^%a+$') or '',
         camp = v.camp == true, camp_range = yalms(v.camp_range, 5, 50, 25), camp_back = v.camp_back ~= false,
         enemies = enemies(v.enemies)}
-    return {trusts = trusts, medicine = medicine, move = move, magic = profile.magic(raw.magic, dropped), priority = profile.priority(raw.priority)}
+    return {trusts = trusts, medicine = medicine, move = move, magic = profile.magic(raw.magic, dropped), priority = profile.priority(raw.priority), react = profile.react(raw.react)}
 end
 
 -- names: the abilities, weaponskills, skills, trusts and items a profile may mention, each {[name] = true}
@@ -304,7 +353,7 @@ end
 -- The text of a profile file. Never includes the character's name.
 function profile.encode(p, job, sub)
     return json.encode({app = 'AutoPilot', version = 1, job = job, sub = sub, abilities = json.list(p.abilities),
-        ws = p.ws, chain = p.chain, low_hp = p.low_hp, trusts = p.trusts, medicine = p.medicine, move = p.move, magic = p.magic, priority = p.priority,
+        ws = p.ws, chain = p.chain, low_hp = p.low_hp, trusts = p.trusts, medicine = p.medicine, move = p.move, magic = p.magic, priority = p.priority, react = p.react,
         zone_off = p.zone_off ~= false}) .. '\n'
 end
 

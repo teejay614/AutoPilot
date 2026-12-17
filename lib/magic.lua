@@ -299,6 +299,7 @@ end
 
 -- One to use right before this spell.
 function magic.before(s, p, action)
+    if action.boost then return {kind = 'ja', name = action.boost, buff = action.boost_buff, helper = true}, ('Using %s before %s'):format(action.boost, action.name) end
     if action.spread and not s.buffs[ACCESSION] then return use('Accession', 'Using Accession before ' .. action.name) end
     if action.cures and action.danger and not s.buffs[SEAL] and helps(s, p, 'Divine Seal') then return use('Divine Seal', 'Using Divine Seal before ' .. action.name) end
     if action.caress and not s.buffs[spells.helpers['Divine Caress']] and helps(s, p, 'Divine Caress') then

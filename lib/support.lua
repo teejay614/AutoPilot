@@ -49,7 +49,11 @@ function support.trust_note(s, p)
     if s.blocked then return 'Waiting: you are ' .. s.blocked .. '.' end
     if s.drawn then return "Waiting: you are fighting. The game doesn't allow calling trusts in combat." end
     if s.party.alliance then return "Waiting: trusts can't be called in an alliance." end
-    if not s.party.leader then return 'Waiting: only the party leader can call trusts.' end
+    if not s.party.leader then
+        local others = s.party.others or {}
+        return 'Waiting: only the party leader can call trusts' .. (s.party.led_by and ', and that is ' .. s.party.led_by
+            or #others > 0 and '. In your party: ' .. table.concat(others, ', ') or '') .. '.'
+    end
     if s.party.count >= support.MAX_PARTY then return 'Your party is full.' end
     if can == 0 then return 'Waiting for the trusts below.' end
     local trust, why = support.trust(s, p)
@@ -74,11 +78,11 @@ function support.needs(rule, s)
 end
 
 -- Doom first, then the order they are listed in.
-function support.medicine(s, p)
-    if not p.medicine.on or s.no_items then return end
+local function pick_item(s, p, food)
+    if s.no_items then return end
     local pick
     for _, r in ipairs(p.medicine.rules) do
-        if r.on and (s.items[r.item] or 0) > 0 and ready(s, r.item) then
+        if (r.food or false) == food and r.on and (s.items[r.item] or 0) > 0 and ready(s, r.item) then
             local why = support.needs(r, s)
             if why and (why == 'Doom' or not pick and not s.buffs[INVISIBLE]) then
                 pick = {kind = 'item', name = r.item, why = why, rule = r, again = why == 'Doom' or why:find('^[HM]P ') ~= nil}
@@ -88,6 +92,9 @@ function support.medicine(s, p)
     end
     return pick
 end
+function support.medicine(s, p) if p.medicine.on then return pick_item(s, p, false) end end
+-- Food has its own switch and its own place in the order.
+function support.food(s, p) if p.medicine.food then return pick_item(s, p, true) end end
 
 ------------------------------------------------------------------ holding back
 
@@ -150,7 +157,11 @@ function support.engage(s, p)
         if mode == 'party' then return ours(m) end
         return (m.claim_id == 0 or ours(m)) and (mode ~= 'list' or rank), rank
     end
-    if t and wanted(t, s.distance) then return {kind = 'engage', name = t.name, mob = t} end
+    if t and wanted(t, s.distance) then
+        local left = (v.wait or 0) - (s.now - (s.target_at or 0))
+        if left > 0 then return nil, ('Attacking %s in %.0fs'):format(t.name, math.ceil(left)), true end
+        return {kind = 'engage', name = t.name, mob = t}
+    end
     if mode == 'target' then return end
 
     -- What is already fighting you comes first, then the order of your list, then the nearest.

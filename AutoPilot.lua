@@ -20,6 +20,8 @@ local view = require('lib/view')
 local profiles = require('lib/profile')
 local json = require('lib/json')
 local web = require('lib/web')
+local track = require('lib/track')
+local react = require('lib/react')
 
 local settings = config.load({
     port = 2626,      -- status messages for the old desktop app
@@ -27,8 +29,18 @@ local settings = config.load({
     overlay = 'full', -- full, small, timers or off
     stop_silmaril = true, -- tell Silmaril to stop acting when AutoPilot starts
     box = {pos = {x = 20, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
+    -- The smaller boxes: debuffs on your target, what enemies are about to do, debuffs on your party, and what is on in its order.
+    debuff_log = true, -- write how long debuffs last to data/debuffs.tsv
+    show = {foe = true, moves = true, party = true, plan = true},
+    foe_box = {pos = {x = 320, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
+    moves_box = {pos = {x = 500, y = 160}, text = {font = 'Consolas', size = 14}, bg = {alpha = 170}, padding = 6, flags = {draggable = true, bold = true}},
+    plan_box = {pos = {x = 320, y = 480}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
+    party_box = {pos = {x = 20, y = 480}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
 })
 local box = texts.new('', settings.box, settings)
+local boxes = {foe = texts.new('', settings.foe_box, settings), moves = texts.new('', settings.moves_box, settings), party = texts.new('', settings.party_box, settings), plan = texts.new('', settings.plan_box, settings)}
+local placing = false -- showing examples in all of them, so you can drag them
+local friends = {}    -- character ids of you, your party and your alliance
 
 ------------------------------------------------------------------ state
 
@@ -47,6 +59,7 @@ local custom_pos = 1             -- next step of your own chain
 local running = false
 local data                         -- last snapshot for the overlay and app
 local last_tick, last_draw, last_send = 0, 0, 0
+local aimed = {at = 0}             -- the enemy you have targeted, and since when
 local fighting, left               -- the enemy you are on, and one you chose to leave
 local leaving                      -- an enemy it stopped fighting because it can't get there
 local camp, camp_check             -- where you set up camp, and whether to see if it is still close
@@ -60,6 +73,7 @@ local casting                      -- the spell being cast: {name, key, at, star
 local refused_casts = 0            -- spells refused in a row
 local powers = {}                  -- HP your own cures restore, learned as you cast them
 local speed, immune = {}, {}       -- how fast you cast with each magic skill, and which enemies can't get which debuffs
+local turned                       -- the enemy you were turned away from, until you face it again: {id, at, ours, lock}
 local moving = {}                  -- what lib/support.lua remembers about where it is going
 
 local udp = socket.udp()
@@ -140,6 +154,7 @@ do
     for name in pairs(spells.curagas) do add(name) end
     for _, r in ipairs(spells.removals) do add(r.spell) end
     for _, name in ipairs(spells.raises) do add(name) end
+    add(react.SPELL)
     for name in pairs(spells.elements) do add(name) end -- debuffs and magic bursts
     for _, b in pairs(spells.buffs) do
         for _, name in ipairs(b.spells) do add(name) end
@@ -184,7 +199,7 @@ local function save()
     f:write('},\n')
     f:write(('    ws_on = %s, ws_tp = %d, mode = %q, start_tp = %d, low_hp = %s,\n'):format(
         tostring(profile.ws.on), profile.ws.tp, profile.chain.mode, profile.chain.start_tp, tostring(profile.low_hp.on)))
-    f:write(('    extras = %q,\n'):format(json.encode({trusts = profile.trusts, medicine = profile.medicine, move = profile.move, magic = profile.magic, priority = profile.priority})))
+    f:write(('    extras = %q,\n'):format(json.encode({trusts = profile.trusts, medicine = profile.medicine, move = profile.move, magic = profile.magic, priority = profile.priority, react = profile.react})))
     f:write(('    zone_off = %s,\n'):format(tostring(profile.zone_off ~= false)))
     if saved.first then f:write(('    first = %q,\n'):format(saved.first)) end
     f:write('}\n')
@@ -250,6 +265,7 @@ local function load_profile(quiet)
         local extras = s.extras and json.decode(s.extras)
         if type(extras) == 'table' then
             extras.magic = extras.magic or profile.magic
+            extras.react = extras.react or profile.react
             for k, v in pairs(profiles.extras(extras, known)) do profile[k] = v end
         end
         if s.zone_off ~= nil then profile.zone_off = s.zone_off end
@@ -430,6 +446,24 @@ local function read_charges(player, recasts)
     return most - math.ceil((recasts[231] or 0) / (240 / most) - 0.01)
 end
 
+-- The moves enemies are in the middle of, and how you could target each one.
+local function read_acting(s, now)
+    local out = {}
+    if not profile.react.on then return out end
+    local ours = {}
+    for id in pairs(s.party.ids) do ours[id] = true end
+    for _, m in pairs(windower.ffxi.get_party() or {}) do if type(m) == 'table' and m.mob then ours[m.mob.id] = true end end
+    local t, bt = windower.ffxi.get_mob_by_target('t'), windower.ffxi.get_mob_by_target('bt')
+    for _, x in ipairs(track.moves(now)) do
+        local m = not x.state and windower.ffxi.get_mob_by_id(x.id)
+        if m and m.valid_target and m.hpp > 0 then
+            out[#out + 1] = {id = x.id, who = x.who, name = x.name, lands = x.lands, seen = x, ours = ours[m.claim_id] or false, far = math.sqrt(m.distance or 0), x = m.x, y = m.y,
+                target = t and t.id == x.id and '<t>' or bt and bt.id == x.id and '<bt>' or nil}
+        end
+    end
+    return out
+end
+
 -- The enemy to cast on: your target if your side is fighting it, or else the one your party is fighting.
 local function read_foe(s, now)
     if not profile.magic.debuffs.on and not profile.magic.burst.on then return end
@@ -453,7 +487,9 @@ local function read_members(player, me, buffs, now)
     for _, place in ipairs(places) do
         local m, i = party[place], place == 'p0' and 0 or 1
         local mob = i == 0 and me or m and m.mob
-        if m and mob and m.name and m.name ~= '' and (not m.zone or m.zone == zone) and (i == 0 or mob.valid_target ~= false) and not mob.charmed then
+        -- Trusts are always in your area, and the game can flag them as charmed like a pet. Only a charmed player is left alone.
+        local trust = i > 0 and place:sub(1, 1) == 'p' and mob and mob.is_npc == true
+        if m and mob and m.name and m.name ~= '' and (trust or not m.zone or m.zone == zone) and (i == 0 or mob.valid_target ~= false) and (trust or not mob.charmed) then
             local hp, hpp = m.hp or 0, m.hpp or 0
             if i == 0 then hp, hpp = player.vitals.hp or hp, player.vitals.hpp end
             if hp == 0 then hp = hpp * 20 end -- the game didn't say, so take 2000 as their full HP
@@ -471,19 +507,24 @@ end
 
 local function read_party(player)
     local party = windower.ffxi.get_party() or {}
-    local out = {count = 0, names = {}, ids = {[player.id] = true}, out = {}}
+    local out = {slots = {}, leader_id = party.party1_leader, count = 0, names = {}, ids = {[player.id] = true}, out = {}, others = {}}
     for i = 0, 5 do
         local m = party['p' .. i]
         if m and m.name and m.name ~= '' then
             out.count = out.count + 1
+            local b = m.mob or {}
+            out.slots[#out.slots + 1] = {i, m.name, 'zone ' .. tostring(m.zone), 'id ' .. tostring(b.id), 'npc ' .. tostring(b.is_npc), 'valid ' .. tostring(b.valid_target), 'charmed ' .. tostring(b.charmed)}
             if i > 0 then out.names[plain(m.name)] = true end
             if m.mob and m.mob.id then out.ids[m.mob.id] = true end
+            if i > 0 and m.mob and m.mob.id == party.party1_leader then out.led_by = m.name end
+            if i > 0 and not (m.mob and m.mob.is_npc) then out.others[#out.others + 1] = m.name end
         end
     end
     local pet = windower.ffxi.get_mob_by_target('pet')
     if pet then out.ids[pet.id] = true end
     out.alliance = (party.party2_count or 0) + (party.party3_count or 0) > 0
-    out.leader = not party.party1_leader or party.party1_leader == 0 or party.party1_leader == player.id
+    -- With no other players you always lead. The game can still name the leader of a party you left.
+    out.leader = #out.others == 0 or not party.party1_leader or party.party1_leader == 0 or party.party1_leader == player.id
     return out
 end
 
@@ -560,6 +601,8 @@ local function snapshot(now)
         s.recast[a.name] = ja and recasts[ja.recast_id] or 0
     end
     for name in pairs(spells.helpers) do s.recast[name] = (recasts[ja_by_name[name].recast_id] or 0) end
+    for _, name in ipairs(react.BASHES) do s.recast[name] = (recasts[ja_by_name[name].recast_id] or 0) end
+    for name in pairs(attack.BOOSTS) do s.recast[name] = (recasts[ja_by_name[name].recast_id] or 0) end
     s.items = #profile.medicine.rules > 0 and count_items(now) or {}
     s.party, s.trusts = read_party(player), {}
     look_around(now, me, s.party)
@@ -607,8 +650,11 @@ local function snapshot(now)
     end
 
     local t = windower.ffxi.get_mob_by_target('t')
+    if not t then aimed = {at = 0} end
     if t and t.spawn_type == 16 and t.valid_target and t.hpp > 0 then
         s.target = t
+        if aimed.id ~= t.id then aimed = {id = t.id, at = now} end
+        s.target_at = aimed.at
         s.distance = math.sqrt(t.distance)
         s.body = (t.model_size or 0) + (me.model_size or 0)
         s.reach = 3 + s.body
@@ -640,7 +686,7 @@ local function snapshot(now)
         if not m or not m.valid_target or m.hpp == 0 then left = nil end
     end
     s.left = left
-    s.foe, s.speed, s.immune = read_foe(s, now), speed, immune
+    s.foe, s.speed, s.immune, s.acting = read_foe(s, now), speed, immune, read_acting(s, now)
     return s
 end
 
@@ -686,8 +732,16 @@ local function enemy_landed(a, c, now)
     local mine, hit = c.action, a.targets[1].actions and a.targets[1].actions[1] or {}
     local who, message = mine.who, hit.message
     if mine.burst then
-        mine.burst.bursts = (mine.burst.bursts or 0) + 1
+        mine.burst.bursts, mine.burst.burst_at = mine.slot or (mine.burst.bursts or 0) + 1, now
         note(BURSTED[message] and ('Magic burst: %s%s'):format(c.name, mine.debuff and '' or ', ' .. (hit.param or 0)) or c.name .. ' did not burst')
+    end
+    if mine.stops then
+        if IMMUNE[message] then
+            immune[who] = immune[who] or {}
+            immune[who][react.SPELL] = true
+            note(who .. " can't be stunned, leaving it out")
+        else note(RESISTED[message] and who .. ' resisted ' .. c.name or NOTHING[message] and c.name .. ' had no effect on ' .. who or 'Stunned ' .. who .. ', stopping ' .. mine.stops) end
+        return
     end
     if not mine.debuff then return end
     local id = a.targets[1].id
@@ -743,6 +797,10 @@ local function spell_landed(a, now)
 end
 
 local function act(action, s)
+    if action.stops then -- it needs you to see the enemy
+        stop_running()
+        for _, m in ipairs(s.acting) do if m.who == action.who and m.name == action.stops then windower.ffxi.turn(-math.atan2(m.y - s.me.y, m.x - s.me.x)) break end end
+    end
     if action.kind == 'ws' then
         ws_try = {name = action.name, id = s.target.id, tp = s.tp, at = s.now}
         -- A weaponskill needs you to see the enemy, so stop going around it and turn back first.
@@ -753,6 +811,7 @@ local function act(action, s)
         end
         windower.chat.input('/ws "' .. action.name .. '" <t>')
         busy_until, busy_text = s.now + 3, 'Using ' .. action.name
+        if action.stops then return note(action.name .. ' (to stop ' .. action.stops .. ')') end
         local n, mine = s.ctx.path[1], s.ctx.custom
         if mine then custom_pos = mine.pos end
         local step = mine and mine.pos or s.ctx.live and s.ctx.live.step + 1 or 1
@@ -806,7 +865,7 @@ local function act(action, s)
             attempt.wait, busy_until = 1.7, s.now + 1.8
             attempt.worked = function(x) return x.buffs[action.buff] or action.name ~= 'Addendum: White' and action.name ~= 'Accession' and (x.recast[action.name] or 0) > 0 end
         end
-        note(action.name)
+        note(action.name .. (action.stops and ' (to stop ' .. action.stops .. ')' or ''))
     end
 end
 
@@ -862,8 +921,39 @@ local function check_ws(s)
 end
 
 local unlocked_at = 0
+-- Faces away from an enemy while it uses a move, then back again. Returns true while it is in charge of where you look.
+local function look_away(s)
+    local away = s.ctx.away
+    if not away and not turned then return end
+    local function face(m, back)
+        local to = -math.atan2(m.y - s.me.y, m.x - s.me.x) + (back and math.pi or 0)
+        local off = (to - (s.me.heading or s.me.facing or 0) + math.pi) % (2 * math.pi) - math.pi
+        if math.abs(off) > 0.2 then windower.ffxi.turn((to + math.pi) % (2 * math.pi) - math.pi) end
+    end
+    if away then
+        if not turned or turned.id ~= away.id then turned = {id = away.id, at = 0, ours = running, lock = turned and turned.lock} end
+        stop_running()
+        if s.player.target_locked and not turned.lock then -- locked on, the game would turn you right back
+            windower.chat.input('/lockon')
+            turned.lock = true
+        end
+        if (turned.ours or not s.moving) and s.now - turned.at > 0.25 then -- never against your own running
+            turned.at = s.now
+            face(away, true)
+        end
+        return true
+    end
+    local m = windower.ffxi.get_mob_by_id(turned.id)
+    if m and m.valid_target and m.hpp > 0 then
+        if not s.moving then face(m) end
+        if turned.lock and s.target and s.target.id == m.id and not s.player.target_locked then windower.chat.input('/lockon') end
+    end
+    turned = nil
+end
+
 local LEAVE_TIME = 3 -- the game refuses a new attack right after you stop one
 local function move(s)
+    if look_away(s) then return end
     s.hold = s.ctx.hold or s.now < hold_until
     local go, problem, gave_up = support.move(s, profile, moving)
     if s.engaged then homeward = {}
@@ -941,9 +1031,70 @@ end
 
 ------------------------------------------------------------------ skillchain tracking
 
+-- Writes how long each debuff really lasted, to check the countdown against. One line per event, and it starts over at 2 MB.
+local LOG_HEAD = 'time\tevent\tenemy\tenemy id\tdebuff\tspell\tcast by\tyours\texpected seconds\tlasted seconds\tjob\n'
+function track.log(event, id, _, d, lasted)
+    if not settings.debuff_log then return end
+    local path = windower.addon_path .. 'data/debuffs.tsv'
+    local f = io.open(path, 'ab')
+    if not f then return end
+    local size = f:seek('end')
+    if size > 2e6 then
+        f:close()
+        os.remove(path .. '.old')
+        os.rename(path, path .. '.old')
+        f, size = io.open(path, 'ab'), 0
+        if not f then return end
+    end
+    if size == 0 then f:write(LOG_HEAD) end
+    local m, sp = windower.ffxi.get_mob_by_id(id), d.spell and res.spells[d.spell]
+    f:write(table.concat({os.date('%Y-%m-%d %H:%M:%S'), event, m and m.name or '?', id, d.name, sp and sp.en or '', d.by or '?', d.mine and 1 or 0,
+        d.till and ('%.0f'):format(d.till - d.at) or '', lasted and ('%.1f'):format(lasted) or '', data and data.job or ''}, '\t'), '\n')
+    f:close()
+end
+
+-- The moves your enemies have used, kept for the Reactions page. One line each: enemy, move, spell or move.
+local MOVES_FILE = windower.addon_path .. 'data/moves.tsv'
+function track.learned(enemy, name, spell)
+    local f = io.open(MOVES_FILE, 'ab')
+    if not f then return end
+    f:write(enemy, '\t', name, '\t', spell and 'spell' or 'move', '\n')
+    f:close()
+end
+do
+    local f = io.open(MOVES_FILE, 'rb')
+    for line in f and f:lines() or function() end do
+        local enemy, name, kind = line:match('^([^\t]+)\t([^\t]+)\t(%l+)')
+        if enemy then track.learn(enemy, name, kind == 'spell') end
+    end
+    if f then f:close() end
+end
+-- Is there a move or spell with this name at all? To point out typing mistakes.
+local move_names
+local function is_move(name)
+    if not move_names then
+        move_names = {}
+        for _, list in ipairs({res.monster_abilities, res.spells, res.weapon_skills}) do
+            for _, x in pairs(list) do if type(x) == 'table' and x.en then move_names[x.en:lower()] = true end end
+        end
+    end
+    return move_names[name:lower()]
+end
+
+-- Who this is, for lib/track.lua. Moves are shown for your target, and for enemies your side is fighting.
+local function who(id)
+    local m = id and windower.ffxi.get_mob_by_id(id)
+    if not m then return end
+    local player, target = windower.ffxi.get_player(), windower.ffxi.get_mob_by_target('t')
+    local enemy = m.spawn_type == 16
+    return {name = m.name, enemy = enemy, me = player and player.id == id, watch = enemy and (friends[m.claim_id] or target and target.id == id) and true or false}
+end
+
 windower.register_event('action', function(a)
     local player = windower.ffxi.get_player()
     if not player or not a.targets or not a.targets[1] then return end
+    track.action(a, os.clock(), res, who)
+    if (a.category == 7 or a.category == 8) and profile and profile.react.on and a.actor_id ~= player.id then last_tick = 0 end -- answer it right away
     local lasts = a.category == 4 and res.spells[a.param] and res.spells[a.param].duration
     if a.category == 4 or a.category == 3 or a.category == 11 or a.category == 1 or a.category == 6 or a.category == 14 or a.category == 5 then
         status.action(a, os.clock(), lasts)
@@ -1067,10 +1218,12 @@ local function describe(s, text, ctx)
     local d = {on = on, name = s.player.name, job = s.player.main_job .. '/' .. (s.player.sub_job or '-'), tp = s.tp, hpp = s.hpp,
         engaged = s.engaged, target = s.target and s.target.name or '', target_hpp = s.target and s.target.hpp or 0, note = text, ctx = ctx,
         rev = rev, weapon = s.weapon, gear = gear.offense, gear_weapon = gear.weapon, gear_linked = gear.linked,
+        mpp = (s.player.vitals.max_mp or 0) > 0 and s.mpp or nil,
         offense_modes = gear.offense_modes, weapon_modes = gear.weapon_modes,
-        castable = magic.castable(s), members = s.members, magic_note = magic.note(s, profile),
+        castable = magic.castable(s), members = s.members, slots = s.party.slots, leader_id = s.party.leader_id, magic_note = magic.note(s, profile),
         ws_on = profile.ws.on, ws_tp = profile.ws.tp, mode = ctx.mode or profile.chain.mode, start_tp = profile.chain.start_tp,
         custom_note = s.custom_note, weapon_skill = s.weapon_skill,
+        overlay = settings.overlay, show = settings.show, placing = placing,
         near = {}, trusts = {}, trust_note = support.trust_note(s, profile), medicine = {}, party = s.trusts_out,
         chase = profile.move.run, low_hp = profile.low_hp.on, low_hp_at = profile.low_hp.hpp, log = log, abilities = {}, have = {}, weaponskills = {}, window = ''}
     if ctx.live then
@@ -1084,6 +1237,11 @@ local function describe(s, text, ctx)
     for name in pairs(s.have) do d.have[#d.have + 1] = name end
     table.sort(d.have)
     for _, name in ipairs(profile.trusts.list) do d.trusts[#d.trusts + 1] = {name = name, state = support.trust_state(name, s)} end
+    local near = {}
+    for _, m in ipairs(s.enemies) do near[m.name] = true end
+    if s.target then near[s.target.name] = true end
+    d.seen, d.no_move = track.pick(near, 40), {}
+    for _, r in ipairs(profile.react.rules) do if not is_move(r.move) then d.no_move[#d.no_move + 1] = r.move end end
     d.camp = camp and ('%.0f'):format(math.sqrt((camp.x - s.me.x) ^ 2 + (camp.y - s.me.y) ^ 2)) or ''
     for i = 1, math.min(15, #s.enemies) do
         local m = s.enemies[i]
@@ -1096,6 +1254,30 @@ local function describe(s, text, ctx)
         d.weaponskills[#d.weaponskills + 1] = {name = w.name, on = w.on, props = table.concat(w.props, ', ')}
     end
     return d
+end
+
+-- The smaller boxes.
+local function draw_boxes(s)
+    local now, text = os.clock(), {}
+    if placing then for k, v in pairs(view.SAMPLES) do text[k] = v end
+    elseif s then
+        if settings.show.foe and s.target then text.foe = view.foe({name = s.target.name, hpp = s.target.hpp, list = track.foe(s.target.id, now)}) end
+        if settings.show.moves then text.moves = view.moves(track.moves(now)) end
+        if settings.show.party then
+            local cures, list = {}, {}
+            for _, r in ipairs(spells.removals) do
+                if s.spells[r.spell] then for _, b in ipairs(r.status) do cures[b] = true end end
+            end
+            for _, m in ipairs(s.members) do
+                if not m.ally and m.hpp > 0 then list[#list + 1] = {name = m.me and 'You' or m.name, effects = track.party(m.status, cures)} end
+            end
+            text.party = view.party(list)
+        end
+    end
+    if s and profile and (settings.show.plan or placing) then text.plan = view.plan(profile, on, s.ctx and s.ctx.held) end
+    for name, b in pairs(boxes) do
+        if text[name] then b:text(text[name]) b:show() else b:hide() end
+    end
 end
 
 local function draw()
@@ -1134,8 +1316,10 @@ windower.register_event('prerender', function()
         data = nil
         stop_running()
         box:hide()
+        draw_boxes()
         return
     end
+    friends = s.party.ids
     check_attempt(s)
     check_cast(now)
     check_ws(s)
@@ -1149,6 +1333,7 @@ windower.register_event('prerender', function()
     if now - last_draw > 0.2 then
         last_draw = now
         draw()
+        draw_boxes(s)
     end
     if now - last_send > 0.25 then
         last_send = now
@@ -1172,6 +1357,23 @@ end
 local function on_off(word, current)
     if word == 'on' then return true elseif word == 'off' then return false end
     return not current
+end
+
+-- The overlay, from a command or the page. Returns nothing if it doesn't know what.
+local OVERLAYS, BOX_NAMES = {full = true, small = true, timers = true, off = true}, {foe = 'Debuffs on your target', moves = 'Enemy moves', party = 'Debuffs on your party', plan = 'Priority order'}
+local function set_overlay(what, state, quiet)
+    if what == 'move' then
+        placing = on_off(state, placing)
+        if not quiet then say(placing and 'Drag the boxes where you want them, then type //ap overlay move again' or 'Boxes placed') end
+        return true
+    elseif OVERLAYS[what] then settings.overlay = what
+    elseif BOX_NAMES[what] then
+        settings.show[what] = on_off(state, settings.show[what])
+        if not quiet then say(BOX_NAMES[what] .. (settings.show[what] and ' ON' or ' OFF')) end
+    else return end
+    config.save(settings)
+    draw()
+    return true
 end
 
 -- Splits "name words on|off" into name and state word.
@@ -1200,7 +1402,7 @@ local HELP = {
     {'export', 'save your profile to exports/JOB_SUB.json'},
     {'face', 'turn to your enemy', {'face [on|off]'}},
     {'fight', 'start fights for you', {'fight any  attack the nearest enemy', 'fight assist <name>  attack what they fight',
-        'fight list  attack only what is on your list (//ap enemy)', 'fight off', 'fight party  join your party\'s fights', 'fight target  attack your target'}},
+        'fight list  attack only what is on your list (//ap enemy)', 'fight off', 'fight party  join your party\'s fights', 'fight target  attack your target', 'fight wait <0-10>  seconds before it attacks'}},
     {'gear', 'change the GearSwap gear mode', {'gear <mode>'}},
     {'helper', 'abilities that help your magic', {'helper [on|off]  use them', 'helper <name> [on|off]  like helper divine seal on', 'helper devotion <1-99>  give MP below this MP%',
         'helper devotion who <name>  only to them (again to undo)', 'helper list', 'helper martyr <1-99>  use it below this HP%'}},
@@ -1210,12 +1412,17 @@ local HELP = {
     {'ja', 'turn a job ability on or off', {'ja <name> [on|off]', 'ja [on|off]  all of them, your choices are kept'}},
     {'lowhp', 'safer gear when hurt', {'lowhp [on|off]'}},
     {'debuff', 'weaken enemies with magic', {'debuff [on|off]', 'debuff <name> [on|off]  like debuff slow on', 'debuff first <name>  cast it before the others', 'debuff hp <0-99>  not on enemies below this HP%', 'debuff list', 'debuff mp <0-99>  stop below this MP%'}},
-    {'med', 'medicine and food', {'med [on|off]  use them for you', 'med <item> [on|off]  allow or block one', 'med add <item>', 'med list', 'med remove <item>'}},
+    {'food', 'food', {'food [on|off]  eat for you when no food is active', 'food <name> [on|off]  allow or block one', 'food add <name>', 'food list', 'food remove <name>'}},
+    {'med', 'medicine', {'med [on|off]  use it for you', 'med <item> [on|off]  allow or block one', 'med add <item>', 'med list', 'med remove <item>'}},
     {'on / off', 'start or stop Auto', {'toggle  switch between them'}},
-    {'order', 'what goes first', {'order <first> <second> ...  cures, removal, raise, medicine, trusts, abilities, burst, weaponskills, debuffs, buffs, combat'}},
-    {'overlay', 'the in-game box', {'overlay full', 'overlay off', 'overlay small', 'overlay timers  adds your job abilities'}},
+    {'order', 'what goes first', {'order <first> <second> ...  cures, removal, raise, medicine, food, trusts, abilities, burst, weaponskills, debuffs, buffs, combat'}},
+    {'log', 'write how long debuffs really last to a file', {'log [on|off]'}},
+    {'overlay', 'the in-game boxes', {'overlay foe [on|off]  debuffs on your target', 'overlay full', 'overlay move  show all the boxes, to drag them. Again when you are done', 'overlay moves [on|off]  what enemies are about to do',
+        'overlay off', 'overlay party [on|off]  debuffs on your party', 'overlay plan [on|off]  what is on, in its order', 'overlay small', 'overlay timers  adds your job abilities'}},
     {'raise', 'raise people', {'raise [on|off]', 'raise <spell> [on|off]  like raise arise off', 'raise fight [on|off]  also during fights', 'raise list', 'raise mp <0-99>  stop below this MP%', 'raise who <players|alliance> [on|off]'}},
     {'range', 'how far away it may attack from', {'range <1-30>  in yalms'}},
+    {'react', 'answer enemy moves: stun them or turn away', {'react [on|off]', 'react stun <move>  like react stun mortal ray', 'react turn <move>  face away until it is over, then back', 'react either <move>  stun it, or turn away when you can\'t',
+        'react remove <move>', 'react list', 'react ws [on|off]  also stun with a weaponskill'}},
     {'reload', 'read your profile file again'},
     {'run', 'run to your enemy', {'run [on|off]', 'run close  get close enough to hit', 'run <yalms>  stop at your own distance'}},
     {'sc', 'skillchains', {'sc auto|custom|2-6|off  which kind', 'sc tp <1000-3000>  TP to open chains of 3 or more steps'}},
@@ -1229,7 +1436,7 @@ local HELP = {
         'ws tp <1000-3000> <name>  TP for just one (0 = back to the general one)', 'ws use <name> [on|off]  allow or block one'}},
     {'zone', 'turn Auto off when you zone', {'zone [on|off]'}},
 }
-local SAME = {bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', medicine = 'med', trusts = 'trust', chase = 'run', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
+local SAME = {bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
 local GREEN = 158
 
 local function help(word)
@@ -1431,14 +1638,15 @@ function handle(args)
         elseif a2 ~= 'list' then t.on = on_off(a2, t.on) end
         if t.on and not on and a2 ~= 'list' then say('Auto is off. Trusts are called once you turn it on') end
         say('Trusts ' .. (t.on and 'ON' or 'OFF') .. ': ' .. (#t.list > 0 and table.concat(t.list, ', ') or 'none picked yet'))
-    elseif cmd == 'med' or cmd == 'medicine' then
-        local m = profile.medicine
+    elseif cmd == 'med' or cmd == 'medicine' or cmd == 'food' then
+        local m, food = profile.medicine, cmd == 'food'
+        local word, switch = food and 'Food' or 'Medicine', food and 'food' or 'on'
         if a2 == 'add' and args[3] then
             local names = {}
-            for n in pairs(known.items) do names[#names + 1] = n end
+            for n in pairs(known.items) do if not food or not items.medicines[n] then names[#names + 1] = n end end
             table.sort(names)
             local name = pick(names, table.concat(args, ' ', 3), function(x) return x end)
-            if not name then return say('No medicine or food with that name') end
+            if not name then return say(food and 'No food with that name' or 'No medicine or food with that name') end
             for _, r in ipairs(m.rules) do if r.item == name then return say(name .. ' is already in your list') end end
             local rule = {item = name, on = true, food = not items.medicines[name] or nil}
             for k, v in pairs(items.medicines[name] or {}) do rule[k] = v end
@@ -1447,7 +1655,7 @@ function handle(args)
         elseif a2 and a2 ~= 'on' and a2 ~= 'off' and a2 ~= 'list' then
             local name, state = name_and_state(args, a2 == 'remove' and 3 or 2)
             local r = name ~= '' and pick(m.rules, name, function(x) return x.item end)
-            if not r then return say('Not in your medicine list. Add it with //ap med add <item>') end
+            if not r then return say('Not in your list. Add it with //ap ' .. (food and 'food add <name>' or 'med add <item>')) end
             if a2 == 'remove' then
                 for i, x in ipairs(m.rules) do if x == r then table.remove(m.rules, i) break end end
                 say('Removed ' .. r.item)
@@ -1456,10 +1664,10 @@ function handle(args)
                 say(r.item .. (r.on and ' ON' or ' OFF'))
             end
         else
-            if a2 ~= 'list' then m.on = on_off(a2, m.on) end
+            if a2 ~= 'list' then m[switch] = on_off(a2, m[switch]) end
             local names = {}
-            for _, r in ipairs(m.rules) do names[#names + 1] = r.item .. (r.on and '' or ' (off)') end
-            say('Medicine ' .. (m.on and 'ON' or 'OFF') .. ': ' .. (#names > 0 and table.concat(names, ', ') or 'none picked yet'))
+            for _, r in ipairs(m.rules) do if (r.food or false) == food then names[#names + 1] = r.item .. (r.on and '' or ' (off)') end end
+            say(word .. (m[switch] and ' ON' or ' OFF') .. ': ' .. (#names > 0 and table.concat(names, ', ') or 'none picked yet'))
         end
     elseif cmd == 'cure' or cmd == 'cures' or cmd == 'heal' then
         local c, who = profile.magic.cures, profile.magic.who
@@ -1502,7 +1710,7 @@ function handle(args)
         table.sort(all)
         local function buff(text) -- its entry, added if it is new
             local name = text ~= '' and pick(all, text, function(x) return x end)
-            if not name then say('No buff with that name. See the Magic tab in //ap ui') return end
+            if not name then say('No buff with that name. See the Buffs page in //ap ui') return end
             for _, x in ipairs(b.list) do if x.name == name then return x end end
             b.list[#b.list + 1] = {name = name, on = false}
             b.list = profiles.magic(profile.magic).buffs.list
@@ -1592,6 +1800,9 @@ function handle(args)
         end
         local picked = #names > 0 and table.concat(names, ' > ') or 'none picked yet'
         if burst then say(('Magic bursts %s, up to %d per skillchain%s, down to %d%% MP: %s'):format(x.on and 'ON' or 'OFF', x.count, x.debuffs and ', debuffs first' or '', x.mpp, picked))
+            local own = {}
+            for i = 1, x.count do if x.each[i].mode ~= 'list' then own[#own + 1] = i end end
+            if #own > 0 then say('Burst ' .. table.concat(own, ', ') .. ' picks its own spells instead. See Magic bursts in //ap ui') end
         else say(('Debuffs %s, on enemies above %d%% HP, down to %d%% MP: %s'):format(x.on and 'ON' or 'OFF', x.hpp, x.mpp, picked)) end
         if a2 == 'list' then say('Others: ' .. table.concat(others, ', ')) end
     elseif cmd == 'raise' then
@@ -1693,6 +1904,9 @@ function handle(args)
             if new.near > 0 then new.close = false end
         elseif cmd == 'side' then new.side = a2
         elseif cmd == 'face' then new.face = on_off(a2, new.face)
+        elseif cmd == 'fight' and a2 == 'wait' then
+            if not tonumber(args[3]) then return say('Use //ap fight wait <seconds>, from 0 to 10') end
+            new.wait = tonumber(args[3])
         elseif cmd == 'fight' then new.engage, new.assist = a2, a2 == 'assist' and args[3] or new.assist
         elseif cmd == 'range' then
             if not tonumber(a2) then return say('Use //ap range <yalms>, from 1 to 30') end
@@ -1702,12 +1916,12 @@ function handle(args)
         else new.run = on_off(a2, new.run) end
         local v = profiles.extras({move = new}, known).move
         if cmd == 'side' and v.side ~= a2 then return say('Use //ap side any, front, behind, left or right') end
-        if cmd == 'fight' and v.engage ~= a2 then return say('Use //ap fight off, target, party, assist <name>, list or any') end
+        if cmd == 'fight' and a2 ~= 'wait' and v.engage ~= a2 then return say('Use //ap fight off, target, party, assist <name>, list or any') end
         if v.engage == 'assist' and v.assist == '' then return say('Use //ap fight assist <name>') end
         profile.move = v
         if not profile.priority.combat then say('Combat is switched off. Type //ap combat on to use this') end
-        say(('Run to enemy %s (%s), stand: %s, face enemy %s, attack: %s within %s yalms'):format(v.run and 'ON' or 'OFF',
-            v.close and 'close enough to hit' or 'stop at ' .. v.far .. ' yalms' .. (v.near > 0 and ', back away under ' .. v.near or ''), v.side, v.face and 'ON' or 'OFF', v.engage == 'assist' and 'assist ' .. v.assist or v.engage, v.range))
+        say(('Run to enemy %s (%s), stand: %s, face enemy %s, attack: %s within %s yalms after %s seconds'):format(v.run and 'ON' or 'OFF',
+            v.close and 'close enough to hit' or 'stop at ' .. v.far .. ' yalms' .. (v.near > 0 and ', back away under ' .. v.near or ''), v.side, v.face and 'ON' or 'OFF', v.engage == 'assist' and 'assist ' .. v.assist or v.engage, v.range, v.wait))
     elseif cmd == 'camp' then
         local v = profile.move
         if a2 == 'here' then
@@ -1754,16 +1968,36 @@ function handle(args)
         end
         say('Attack: ' .. (#yes > 0 and table.concat(yes, ', ') or 'none picked') .. (#no > 0 and '. Never: ' .. table.concat(no, ', ') or ''))
         if #yes > 0 and profile.move.engage ~= 'list' and profile.move.engage ~= 'any' then say('To attack only these, use //ap fight list') end
+    elseif cmd == 'react' or cmd == 'reactions' then
+        local r, text = profile.react, table.concat(args, ' ', 3)
+        if a2 == 'stun' or a2 == 'turn' or a2 == 'either' then
+            if text == '' then return say('Which move? Like //ap react ' .. a2 .. ' mortal ray') end
+            if not is_move(text) then return say('No enemy move or spell is called ' .. text) end
+            local rules = {{move = text, act = a2}}
+            for _, x in ipairs(r.rules) do if x.enemy or x.move:lower() ~= text:lower() then rules[#rules + 1] = x end end
+            if #rules > profiles.MAX_RULES then return say('Your list is full. Remove one first') end
+            profile.react = profiles.react({on = r.on, ws = r.ws, rules = rules})
+        elseif a2 == 'remove' then
+            local x = text ~= '' and pick(r.rules, text, function(y) return y.move end)
+            if not x then return say('That move is not on your list') end
+            for i, y in ipairs(r.rules) do if x == y then table.remove(r.rules, i) break end end
+        elseif a2 == 'ws' then r.ws = on_off(args[3] and args[3]:lower(), r.ws)
+        elseif not a2 or a2 == 'on' or a2 == 'off' then r.on = on_off(a2, r.on)
+        elseif a2 ~= 'list' then return say('Use //ap react on, off, stun, turn, either, remove, ws or list') end
+        local names, how = {}, {stun = 'stun ', turn = 'turn away from ', either = 'stun or turn away from '}
+        for _, x in ipairs(profile.react.rules) do names[#names + 1] = how[x.act] .. x.move .. (x.enemy and ' by ' .. x.enemy or '') .. (x.on and '' or ' (off)') end
+        say('Reactions ' .. (profile.react.on and 'ON' or 'OFF') .. (profile.react.ws and ', weaponskills too' or '') .. ': ' .. (#names > 0 and table.concat(names, ', ') or 'no moves picked yet'))
+    elseif cmd == 'log' then
+        settings.debuff_log = on_off(a2, settings.debuff_log)
+        config.save(settings)
+        return say('Debuff log ' .. (settings.debuff_log and 'ON, in data/debuffs.tsv' or 'OFF'))
     elseif cmd == 'zone' then
         profile.zone_off = on_off(a2, profile.zone_off ~= false)
         say(profile.zone_off and 'Auto turns off when you zone' or 'Auto stays on when you zone')
     elseif cmd == 'lowhp' then
         profile.low_hp.on = on_off(a2, profile.low_hp.on)
         say('Safer gear when hurt ' .. (profile.low_hp.on and 'ON' or 'OFF'))
-    elseif cmd == 'overlay' and (a2 == 'full' or a2 == 'small' or a2 == 'timers' or a2 == 'off') then
-        settings.overlay = a2
-        config.save(settings)
-        draw()
+    elseif cmd == 'overlay' and set_overlay(a2, args[3] and args[3]:lower()) then
         return
     elseif cmd == 'reload' then
         load_profile()
@@ -1806,6 +2040,11 @@ local web_routes = {
         if not profile or not camp_here() then return 400, 'txt', 'Log in first' end
         return 200, 'txt', 'OK'
     end,
+    ['POST /overlay'] = function(body)
+        local what, state = body:match('^(%l+) ?(%l*)$')
+        if not set_overlay(what, state ~= '' and state or nil, true) then return 400, 'txt', 'Unknown overlay setting' end
+        return 200, 'txt', 'OK'
+    end,
     ['POST /auto'] = function(body)
         if not profile then return 400, 'txt', 'Log in first' end
         set_on(body == 'on')
@@ -1827,6 +2066,7 @@ end)
 
 windower.register_event('action message', function(_, target, _, _, message, param)
     status.message(target, message, param, os.clock())
+    track.message(target, message, param, os.clock(), res, who)
     if message == 6 or message == 20 or message == 97 then status.forget(target) end -- it died, and its number is used again
 end)
 
@@ -1843,6 +2083,8 @@ windower.register_event('zone change', function()
     camp, homeward, unreachable = nil, nil, {}
     casting, refused_casts = nil, 0
     status.clear()
+    track.clear()
+    turned = nil
     stop_running()
     if profile and profile.zone_off ~= false then set_on(false, 'you zoned') end
 end)
@@ -1851,6 +2093,9 @@ windower.register_event('logout', function()
     set_on(false)
     profile, data, chains = nil, nil, {}
     box:hide()
+    placing = false
+    track.clear()
+    draw_boxes()
 end)
 
 windower.register_event('unload', function()

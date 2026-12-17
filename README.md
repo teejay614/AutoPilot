@@ -41,19 +41,19 @@ This is remembered for each weapon type, so Sword can repeat Savage Blade while 
 
 ## Trusts
 
-Pick up to five on the Trusts tab, or get them out yourself and type `//ap trust save`. With this on, Auto calls any that are
+Pick up to five on the Trusts page (type a name, job or role to search), or get them out yourself and type `//ap trust save`. With this on, Auto calls any that are
 missing, from the top of the list down, while you are out of combat and standing still. Any that fall are called again after the fight.
 
 The list shows each trust's job and what it does in a party, like RDM/WHM, support.
 
-Auto has to be on. The Trusts tab says what it is waiting for, if anything.
+Auto has to be on. The Trusts page says what it is waiting for, if anything.
 It waits while you are fighting, while enemies are on you, while you are Invisible or silenced, and in a party where someone else is the leader.
 If the game refuses, for example in an area that doesn't allow trusts, it tries less and less often.
 
 ## Magic
 
 Cures, status removal, buffs and the abilities that go with them, for any job that has the spells. Each part has its own switch
-on the Magic tab, and all of them start off.
+on the Healing and Buffs pages, and all of them start off.
 
 - **Cures**: anyone below 75% HP gets the smallest cure that does the job. Below 40% they are in danger: they go first and get the
   strongest cure they need. Curaga is used when 3 or more are below 80% and close enough together. You can change all of these numbers.
@@ -82,21 +82,24 @@ White Mage comes with a profile already filled in (`profiles/WHM.lua`), with eve
 
 ## Medicine and food
 
-Each item on the Medicine tab has its own reasons to be used: status effects, HP, MP or TP below a number, or no food active.
+Medicine and food each have their own page, switch and place in the order.
+
+Each item on the Medicine page has its own reasons to be used: status effects, HP, MP or TP below a number.
 Adding one fills in its usual reason. Press Edit to change it. You can only pick what that item can fix, so Remedy offers
 five effects and Echo Drops is always for Silence.
 
 - Items are checked from the top down. Doom always comes first.
+- Food is eaten when none is active: the first one on the Food page that you are carrying.
 - Only items in your inventory (or temporary items) are used, and you need to be standing still. If AutoPilot is running for you, it stops first.
 - If an item is used up but doesn't fix the problem, it waits longer before each new try. Doom, HP and MP are exceptions.
 - Nothing except a Doom cure is used while you are Invisible.
 
 ## Priorities
 
-When several things could be done at once, the Priorities tab decides which goes first. It starts as cures, removing
-status effects, raising, medicine, trusts, abilities, magic bursts, weaponskills, debuffs, buffs, then combat. Medicine for Doom always comes before everything, and abilities still wait when they would make you miss a skillchain.
+When several things could be done at once, the Priorities page decides which goes first. It starts as cures, removing
+status effects, raising, medicine, food, trusts, abilities, magic bursts, weaponskills, debuffs, buffs, then combat. Medicine for Doom always comes before everything, and abilities still wait when they would make you miss a skillchain.
 
-Each one has the same on and off switch as on its own tab, and a line saying what it is set to. Press the name to go to its settings.
+Each one has the same on and off switch as on its own page, and a line saying what it is set to. Press the name to go to its settings.
 
 Combat is starting fights and moving. Anything above it can stop AutoPilot's running, like a cure on the way to an enemy.
 Anything below it that needs you to stand still waits until it gets there. Last is how it worked before it was in the list.
@@ -105,9 +108,23 @@ Anything below it that needs you to stand still waits until it gets there. Last 
 Add your own for any status effect, Weakness or low HP, and hold weaponskills, abilities, healing, buffs, attack magic, starting fights or moving.
 Medicine is never held back.
 
+## Reactions
+
+Answers an enemy's move the moment it starts, before anything on the Priorities page. The idea comes from Sammeh's React addon.
+
+- **Stun it** with Stun, Weapon Bash, Shield Bash or Violent Flourish, whichever you have ready. Weaponskills that stun (Brainshaker, Flat Blade,
+  Smash Axe, Leg Sweep, Shoulder Tackle, Tachi: Hobaku) only if you allow them. Only enemies your side is fighting.
+- **Turn away** from gaze moves. You face the enemy again when the move is over.
+- **Stun it, or turn away** does the second when the first isn't ready.
+
+Each rule is for a move or spell from any enemy, or only from one. The game tells AutoPilot when a move starts, but not beforehand which moves an
+enemy has. So it writes down each one it sees in `data/moves.tsv`, and the page lists them to pick from.
+
+It can't stun while you are casting, recovering from a spell, or running yourself. Some moves are over too fast, and some enemies can't be stunned.
+
 ## Attack magic
 
-Debuffs and magic bursts, for any job that has the spells. Both are on the Attack magic tab, and both start off.
+Debuffs and magic bursts, for any job that has the spells. Each has its own page, and both start off.
 
 They are cast on your target while you or your party are fighting it. With no target, they go on whatever your party is fighting, so a healer
 can stay back. Enemies claimed by others are left alone.
@@ -118,9 +135,14 @@ can stay back. Enemies claimed by others are left alone.
     the next spell, like Holy II, then Holy, then Banish III.
   - You can leave out single versions, for example Thunder V because it is slow.
   - It learns how fast you cast, and skips a spell that wouldn't land in time. Another weaponskill on the enemy ends the burst early.
+  - **Each burst** can have its own settings on the page: your own list, any element, one element first, only one element, or an element you pick
+    for each kind of skillchain. Also the type and tier of spell, a wait, how late it may start, MP, the enemy's HP, and Elemental Seal or Ebullience first.
+    A burst with nothing to cast is passed over for the next one.
   - "Debuffs first" uses one of them for a debuff you picked, because those land more easily in a burst.
 - **Debuffs**: Dia, Slow, Paralyze, Addle, Silence and more, in the order of your list, and again when they wear off.
   - If the enemy resists, it waits longer before each new try. If it is immune, that debuff is left out for that kind of enemy.
+  - Black mages also get Burn, Frost, Choke, Rasp, Shock and Drown. Each one removes another, so three fit at once: Burn, Choke and Shock,
+    or Frost, Rasp and Drown. With all six on, it goes by your order and never replaces one that is still on.
   - It doesn't cast on enemies below 25% HP, and stops below 40% MP. A sleeping enemy is never woken.
   - Dia and Bio can't both be on an enemy, so it leaves the one that is there.
 
@@ -128,7 +150,7 @@ White magic only bursts on Light, Fusion and Transfixion skillchains. With anoth
 
 ## Moving and starting fights
 
-All of this is off until you turn it on, on the Combat tab or with the commands below.
+All of this is off until you turn it on, on the Combat page or with the commands below.
 
 - **Attack** decides which enemy it fights. Apart from `assist`, it leaves enemies claimed by others alone:
 
@@ -149,7 +171,7 @@ All of this is off until you turn it on, on the Combat tab or with the commands 
   It also stops following one that goes more than 5 yalms past that, and walks back to camp after each fight unless you turn that off.
   Your camp is where you stood when you turned Auto on, until you zone or set it again. It fights what is already hitting you, wherever you are.
   Camps work in every mode but `off` and `target`.
-- **Enemy list**: add an enemy by name for every one of them, or by ID for exactly one. With the game connected, the Combat tab shows
+- **Enemy list**: add an enemy by name for every one of them, or by ID for exactly one. With the game connected, the Combat page shows
   the enemies around you with their IDs, ready to add. The order is who goes first. `Never attack` leaves one alone in every mode.
   The short ID some addons show (the enemy's index, like 192) works too, but means a different enemy in each zone.
 - **Run to the enemy**: with "Get close enough to hit" on, as it is at first, it stops about 1 yalm from the enemy's edge. Turn that off
@@ -177,6 +199,12 @@ or `//ap help trust` for everything about trusts.
 | `//ap ui` | Open the editor in your browser |
 | `//ap overlay full`, `small`, `off` | In-game display: what it is doing and the chain in progress, just what it is doing, or nothing |
 | `//ap overlay timers` | Same as full, plus your job abilities and their timers |
+| `//ap overlay foe [on\|off]` | Box with the debuffs on your target, the time left on each and who cast it |
+| `//ap overlay moves [on\|off]` | Box with the moves and spells enemies are starting |
+| `//ap overlay party [on\|off]` | Box with the debuffs on your party and trusts |
+| `//ap log on` or `off` | Write when each debuff lands and wears off to `data/debuffs.tsv` on your PC, to check the countdowns |
+| `//ap overlay plan [on\|off]` | Box with what is switched on, in the order it goes, and what is off or held back |
+| `//ap overlay move` | Show examples in the boxes so you can drag them. Again when you are done |
 
 | Skillchains | |
 |---|---|
@@ -206,10 +234,11 @@ or `//ap help trust` for everything about trusts.
 
 | Medicine and food | |
 |---|---|
-| `//ap med on` or `off` | Use them for you |
+| `//ap med on` or `off`, `//ap food on` or `off` | Use medicine, or eat food, for you |
 | `//ap med add echo drops`, `med remove echo drops` | Change your list |
 | `//ap med remedy off` | Turn one item off or `on` |
 | `//ap med list` | Show the list |
+| `//ap food add pear crepe`, `food remove`, `food list` | The same for food |
 
 | Magic | |
 |---|---|
@@ -257,9 +286,18 @@ or `//ap help trust` for everything about trusts.
 | `//ap helper devotion who Bob` | Only give MP to these people. The same again undoes it |
 | `//ap helper list` | Show them |
 
+| Reactions | |
+|---|---|
+| `//ap react on` or `off` | Answer enemy moves |
+| `//ap react stun sonic boom` | Stun any enemy that starts this move |
+| `//ap react turn mortal ray` | Turn away until it is over |
+| `//ap react either mortal ray` | Stun it, or turn away when you can't |
+| `//ap react ws on` or `off` | Also stun with a weaponskill |
+| `//ap react remove sonic boom`, `react list` | Take one off, or show them all |
+
 | Priorities | |
 |---|---|
-| `//ap order cures removal medicine` | What goes first. Any you leave out follow in the order they had. The others are `trusts`, `abilities`, `weaponskills`, `buffs` and `combat` |
+| `//ap order cures removal medicine` | What goes first. Any you leave out follow in the order they had. The others are `food`, `trusts`, `abilities`, `weaponskills`, `buffs` and `combat` |
 | `//ap hold doom weaponskills` | Hold weaponskills while you have Doom. The same again undoes it |
 | `//ap hold hp 30 abilities` | The same, while HP is below 30%. You can hold `weaponskills`, `abilities`, `healing`, `buffs`, `fights` or `moving` |
 | `//ap hold list` | Show what is held back |
@@ -268,6 +306,7 @@ or `//ap help trust` for everything about trusts.
 |---|---|
 | `//ap combat on` or `off` | Starting fights and moving, all of it. Your choices are kept |
 | `//ap fight target`, `party`, `list`, `any`, `off` | What to attack, see above |
+| `//ap fight wait 1.5` | Seconds between targeting an enemy and attacking it, from 0 to 10. It starts at 1 |
 | `//ap fight assist clumps` | Attack what this player is fighting |
 | `//ap range 12` | How many yalms away it may attack from |
 | `//ap camp on` or `off` | Only pick enemies near your camp |
@@ -301,12 +340,14 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 
 ## The editor page
 
+- Drag a row to change the order of any list, or use its arrows.
+- The menu on the left has every page. A green dot means that page is switched on and has something to do. In a narrow window it is a list at the top.
 - **Auto sync** saves your edits about a second after you make them, and shows changes made with `//ap` commands.
   Turn it off to save only when you press Save profile.
 - Opening a file, a shared link, the example or an empty profile never replaces yours until you press Save profile.
-- **Weaponskills** tab: the General TP is for all of them. Give any weaponskill its own TP below that. In a chain, only the
+- **Weaponskills** page: the General TP is for all of them. Give any weaponskill its own TP below that. In a chain, only the
   first step waits for its TP. Later steps go as soon as the window opens and you have 1000.
-- **Abilities** tab: every ability your main and support job can have, A to Z. Switch on the ones you want used.
+- **Abilities** page: every ability your main and support job can have, A to Z. Switch on the ones you want used.
   Merit abilities are marked. With the game connected, the ones you can't use right now are in their own section below,
   and move up by themselves once you can. Level, master level and merits all count.
   "Which one goes first" sets the order they are used in.
@@ -337,7 +378,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `profiles/default.lua`: used for jobs with no profile (weaponskills and chains only).
 - `profiles/JOB_SUB.json`: your edited profile, used instead of the `.lua` one.
 - `data/`: your remembered choices. Delete a character's file to go back to the profile.
-- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/support.lua` handles trusts, medicine and movement, `lib/view.lua` builds the overlay and messages,
+- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/support.lua` handles trusts, medicine and movement, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page.
 - `tools/make_site_data.py` rebuilds `docs/data.js`, `lib/items.lua` and `lib/spells.lua` after a game update.
   `tools/items.py` lists the medicines it may use and what each one is for, and `tools/spells.py` does the same for spells.

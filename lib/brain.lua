@@ -3,12 +3,13 @@ local chain = require('lib/chain')
 local support = require('lib/support')
 local magic = require('lib/magic')
 local attack = require('lib/attack')
+local react = require('lib/react')
 local brain = {}
 
 local JA_TIME = 1.2        -- seconds one job ability costs
 local CLOSE_MARGIN = 1.6   -- a weaponskill takes over a second to land, so don't start one this close to the end
 
-local WHILE_BLOCKED = {medicine = true, cures = true, removal = true, raise = true, buffs = true, burst = true, debuffs = true}
+local WHILE_BLOCKED = {medicine = true, food = true, cures = true, removal = true, raise = true, buffs = true, burst = true, debuffs = true}
 
 local function find(list, name)
     for _, ws in ipairs(list) do if ws.name == name then return ws end end
@@ -152,6 +153,14 @@ function brain.decide(s, p)
 
     if not s.on then return out(nil, 'Auto is off') end
     if s.blocked and s.no_items and s.no_magic then return out(nil, 'Waiting: ' .. s.blocked) end
+    -- Answering an enemy's move can't wait, so it goes before everything.
+    local answer, away, why, still = react.choose(s, p, ctx.held)
+    ctx.away = away
+    if answer then return out(answer, why) end
+    if away or still then
+        ctx.hold = true
+        return out(nil, why)
+    end
     if s.busy then return out(nil, s.busy) end
 
     local live = ctx.live
@@ -165,13 +174,15 @@ function brain.decide(s, p)
 
     -- Each returns an action and why, or nil. They are asked in the order set on the Priorities tab.
     local groups = {}
-    function groups.medicine()
-        if not cure then return end
-        if arriving then later = later or ('Getting there first, then %s'):format(cure.name) return end
+    local function use(item)
+        if not item then return end
+        if arriving then later = later or ('Getting there first, then %s'):format(item.name) return end
         -- Medicine needs you to stand still. ctx.hold pauses our own running, but never yours.
         ctx.hold = true
-        if not s.moving then return cure, ('Using %s (%s)'):format(cure.name, cure.why) end
+        if not s.moving then return item, ('Using %s (%s)'):format(item.name, item.why) end
     end
+    function groups.medicine() return use(cure) end
+    function groups.food() return use(support.food(s, p)) end
     -- Casting needs you to stand still too. Our own running stops for it, but never yours.
     local function cast(action, why_not)
         waiting = waiting or why_not
@@ -206,7 +217,10 @@ function brain.decide(s, p)
     function groups.debuffs()
         if ctx.held.attack or linking then return end
         local c = p.magic.burst.on and attack.window(s)
-        if c and (c.bursts or 0) < p.magic.burst.count and attack.burst(s, p) then return end -- a burst comes first, even from lower in the order
+        if c and (c.bursts or 0) < p.magic.burst.count then
+            local burst, _, wait = attack.burst(s, p)
+            if burst or wait then return end -- a burst comes first, even from lower in the order
+        end
         return cast(attack.debuff(s, p))
     end
     function groups.trusts()
@@ -236,8 +250,9 @@ function brain.decide(s, p)
     function groups.combat()
         arriving = support.on_the_way(s, p, s.path or {}, ctx.held)
         if calling or ctx.held.fights then return end -- a trust that goes first needs you out of combat
-        local fight, why_not = support.engage(s, p)
+        local fight, why_not, soon = support.engage(s, p)
         waiting = waiting or why_not
+        if soon then arriving, later = true, later or why_not end -- don't start a long cast below this in the pause before attacking
         if fight then return fight, 'Attacking ' .. fight.name end
     end
 
