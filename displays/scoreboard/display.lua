@@ -126,7 +126,7 @@ function Display:build_scoreboard_header()
 
     local dps_chunk = 'DPS: %s%s':format(dps_status, dps_clock_str)
 
-    return '%s%s\nMobs: %-9s\n%s':format(dps_chunk, ' ':rep(29 - dps_chunk:len()) .. '//sb help', mob_filter_str, labels)
+    return '%s\nMobs: %-9s\n%s':format(dps_chunk, mob_filter_str, labels) -- AutoPilot: without the "//sb help" that was here
 end
 
 
