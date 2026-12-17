@@ -21,6 +21,7 @@ test('it switches on the tools you had as addons, and turns those off', function
     for _, key in ipairs({'omen', 'autojoin', 'autora', 'instals', 'rolltracker', 'sellnpc', 'pouches'}) do same(displays.find(key).on, true, key) end
     same(displays.find('dupefind').on, nil, 'dupefind, which is only in a comment')
     same(displays.find('spellcheck').on, nil, 'spellcheck, which you did not have')
+    same(displays.find('findall').on, true, 'findAll, which starts on for everyone')
 end)
 
 test('it takes over their settings', function()
@@ -28,6 +29,7 @@ test('it takes over their settings', function()
     check(read_file(data .. 'autojoin.xml'):find('Goodfriend'), 'the friends of AutoJoin are gone')
     check(read_file(data .. 'sellnpc/Tester.json'):find('Bat Wing'), 'the list of SellNPC is gone')
     check(read_file(data .. 'sellnpc/profiles.lua'):find('bone chip'), 'the profiles of SellNPC are gone')
+    check(read_file(data .. 'findall/Other.lua'):find('4112'), 'what your other character has is gone')
 end)
 
 test('it does that only once, and only says so once', function()

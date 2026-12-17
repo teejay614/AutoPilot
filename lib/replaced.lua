@@ -11,7 +11,7 @@ local LIST = {
     {addon = 'Omen', display = 'omen', once = 'took_tools'}, {addon = 'autojoin', display = 'autojoin', once = 'took_tools'}, -- and so do the tools
     {addon = 'AutoRA', display = 'autora', once = 'took_tools'}, {addon = 'rolltracker', display = 'rolltracker', once = 'took_tools'},
     {addon = 'instaLS', display = 'instals', once = 'took_tools'}, {addon = 'SellNPC', display = 'sellnpc', once = 'took_tools'},
-    {addon = 'dupefind', display = 'dupefind', once = 'took_tools'}, {addon = 'Pouches', display = 'pouches', once = 'took_tools'},
+    {addon = 'dupefind', display = 'dupefind', once = 'took_tools'}, {addon = 'findAll', display = 'findall', once = 'took_tools'}, {addon = 'Pouches', display = 'pouches', once = 'took_tools'},
     {addon = 'SpellCheck', display = 'spellcheck', once = 'took_tools'},
     {addon = 'GearSwap', gearswap = true}, -- only with the built-in one on: lib/gearswap.lua turns it off
 }

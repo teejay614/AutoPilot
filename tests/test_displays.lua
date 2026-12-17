@@ -57,7 +57,7 @@ end)
 test('SellNPC and the others say what they know', function()
     play(5)
     for _, line in ipairs({'sellnpc auto list', 'sellnpc auto add fire crystal', 'sellnpc auto remove fire crystal', 'sellnpc auto add nothing like this', 'sellnpc powder', 'sellnpc mine', 'aj whitelist', 'aj mode blacklist',
-        'aj whitelist remove goodfriend', 'aj decline true', 'ara help', 'ara haltontp', 'rt help', 'spellcheck whm', 'dupe findall', 'omen'}) do
+        'aj whitelist remove goodfriend', 'aj decline true', 'ara help', 'ara haltontp', 'rt help', 'spellcheck whm', 'dupe findall', 'findall crystal', 'find nothing like this', 'omen'}) do
         clear()
         check(command(line), '//' .. line .. ' was not taken')
         play(0.5)
