@@ -1,0 +1,125 @@
+{
+  "abilities": [
+    {
+      "buff": 460,
+      "name": "Blood Rage",
+      "on": false
+    },
+    {
+      "buff": 341,
+      "name": "Formless Strikes",
+      "on": true
+    },
+    {
+      "name": "Boost",
+      "on": true
+    }
+  ],
+  "app": "AutoPilot",
+  "chain": {
+    "aeonic": {},
+    "custom": {
+      "Hand-to-Hand": [
+        "Raging Fists",
+        "Tornado Kick",
+        "One Inch Punch",
+        "Dragon Kick",
+        "Shijin Spiral",
+        "Shijin Spiral"
+      ]
+    },
+    "mode": "custom",
+    "off": {},
+    "spam": {},
+    "start_tp": 2000
+  },
+  "job": "MNK",
+  "low_hp": {
+    "hpp": 50,
+    "mode": "DT",
+    "on": false,
+    "restore": 80
+  },
+  "medicine": {
+    "on": false,
+    "rules": []
+  },
+  "move": {
+    "assist": "",
+    "enemies": [],
+    "engage": "any",
+    "face": true,
+    "far": 2.5,
+    "near": 0,
+    "range": 20,
+    "run": true,
+    "side": "behind"
+  },
+  "priority": {
+    "hold": [
+      {
+        "stop": [
+          "weaponskills"
+        ],
+        "when": "Doom"
+      }
+    ],
+    "order": [
+      "medicine",
+      "trusts",
+      "abilities",
+      "weaponskills"
+    ]
+  },
+  "sub": "WAR",
+  "trusts": {
+    "list": [],
+    "on": false
+  },
+  "version": 1,
+  "ws": {
+    "avoid": [
+      "Fell Cleave",
+      "Circle Blade",
+      "Cyclone",
+      "Sonic Thrust"
+    ],
+    "on": true,
+    "prefer": {
+      "Axe": [
+        "Decimation",
+        "Ruinator",
+        "Cloudsplitter"
+      ],
+      "Dagger": [
+        "Aeolian Edge",
+        "Evisceration"
+      ],
+      "Great Axe": [
+        "Upheaval",
+        "Ukko's Fury",
+        "King's Justice",
+        "Full Break",
+        "Steel Cyclone"
+      ],
+      "Polearm": [
+        "Impulse Drive",
+        "Stardiver"
+      ],
+      "Sword": [
+        "Savage Blade"
+      ]
+    },
+    "prefer_by_mode": {
+      "Ukonvasara": [
+        "Ukko's Fury",
+        "Upheaval",
+        "King's Justice",
+        "Full Break"
+      ]
+    },
+    "tp": 1000,
+    "tp_by": {}
+  },
+  "zone_off": true
+}

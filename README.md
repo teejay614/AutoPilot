@@ -1,6 +1,6 @@
 # AutoPilot
 
-Keeps buffs up, weaponskills and skillchains for you. It can also heal and buff with magic, call your trusts, use medicine and move you in fights. The addon makes every decision in game.
+Keeps buffs up, weaponskills and skillchains for you. It can also heal and buff with magic, call your trusts, use medicine, move you in fights and go fishing. The addon makes every decision in game.
 The browser page shows what it is doing and edits your profile. Auto mode keeps running if you close the page.
 
 ## Start
@@ -10,11 +10,28 @@ The browser page shows what it is doing and edits your profile. Auto mode keeps 
 2. `//ap ui` opens the editor in your browser. No exe needed.
 3. Engage a monster, then press the Auto button on the page or type `//ap on`
 
-To update, unzip the new one over the old folder and type `//lua reload AutoPilot`. Profiles saved from the page are kept.
+To update, unzip the new one over the old folder and type `//lua reload AutoPilot`, or use `git pull` if you cloned it.
+Profiles saved from the page are kept: an update never contains or changes them.
 
 Auto always starts OFF. It turns off when you zone, change job or log out, and does nothing in towns.
 To keep it on when you zone, turn off "Turn Auto off when I zone" under Settings, or type `//ap zone off`.
 Turning it on switches off GearSwap's Auto Buff and stops Silmaril, so two tools don't act at once.
+
+## Starter profiles
+
+Every job starts with a filled in profile: which weaponskills to favour with each weapon, and which abilities of your main and support job to use.
+Mages, tanks and healers also get buffs, debuffs, cures and burst spells that suit them. Medicine and all magic start switched off.
+
+You get it by itself the first time you play a job. Once you change something, your own version is used instead. To go back, open `//ap ui`,
+press "Load the WAR starter" (it names your job) under Settings, then Save profile.
+
+They follow the job guides on BG Wiki and FFXIAH. Some of those are old, and many don't rank weaponskills, so where they don't, the order is
+common practice. The best choice depends on your gear: change what you like.
+
+- Strong or risky abilities start off, such as Mighty Strikes, Souleater, Sentinel, and anything that uses up an item.
+- Weaponskills that hit an area are never picked by themselves. Neither are ranged ones, which use ammo, except for Ranger and for Corsair with a dagger.
+- Some things a job does are still up to you: songs, rolls, shooting, blue magic, avatars and other pets, ninjutsu, Indi and Geo spells, runes, waltzes
+  and flourishes. AutoPilot can't do those yet.
 
 ## Skillchain modes
 
@@ -78,7 +95,7 @@ It waits while you are silenced, asleep, out of MP, resting or riding a mount, a
 still recharging. If the game refuses a spell, it tries less and less often. While you are Invisible and not fighting, it only casts for
 Doom or someone in danger.
 
-White Mage comes with a profile already filled in (`profiles/WHM.lua`), with every main switch off until you turn it on.
+The starter profiles have these filled in for jobs with magic, with every main switch off until you turn it on.
 
 ## Medicine and food
 
@@ -186,6 +203,47 @@ All of this is off until you turn it on, on the Combat page or with the commands
   Going around an enemy or backing away releases your target lock.
 - **Keep facing the enemy**: turns you back when you are standing still.
 
+## The zone you are in
+
+The Zone page shows what BG Wiki knows about where you are: the fish and the skill each one needs, monsters and bosses with what they drop, people and quests. It changes when you zone.
+
+- Press Keep next to a fish to add it to your fishing list.
+- A name opens its page on BG Wiki. Names without a page there aren't links. The same goes for what quests give you. AH next to an item opens its prices on FFXIAH, for items the auction house takes.
+- Monsters that attack you come first. "Not known" means the wiki doesn't say, so be careful around those.
+- Players write the wiki, so things can be missing or wrong. The link at the top opens the whole page. A few battlefields and special areas have no lists.
+- Your browser asks bg-wiki.com for the page, only while the Zone page is open. It keeps a copy and asks again after a week, or when you press Read it again.
+- The wiki sometimes turns programs away. Then the page shows its last copy if it has one, and the link still opens the page in your browser.
+
+## Fishing
+
+1. On the Fishing page, pick what to keep and which bait to use. Anything else that bites is let go.
+2. Stand at the water, then press Start fishing or type `//ap fish on`.
+
+- It puts your rod and bait on from your inventory or any wardrobe, casts, and reels in or lets go. With a full inventory, it moves your catches to your satchel, sack or case.
+- With GearSwap, it locks the range and ammo slots while you fish, so your rod stays on, and unlocks them when it stops.
+- Everything else AutoPilot does waits until the fishing stops, because doing anything else ends it. Auto can be on or off, and towns are fine.
+  It also waits while you fish by hand.
+- The page shows how many you caught and why it stopped, for example a full inventory, no bait left or an enemy attacking you. If Auto is on, it carries on
+  from there.
+- The stamina bar stays full until the fish is in. It doesn't press the arrows: it waits about as long as the fight would take, then reels in.
+- Your picks are saved for each character, not in the profile. If you used the separate fisher addon, they start as what you had picked there. Changes count right away, also while you are fishing.
+- You don't need the separate fisher addon any more. Don't run both at once.
+- If it keeps losing fish, type `//ap fish trace`, fish for a while, then type it again. What happened is in `data/fishing_trace.txt`.
+
+## Displays
+
+AutoPilot comes with three well known displays, so you don't need them as separate addons. All are off until you turn them on, under Settings on the page or with `//ap show`.
+
+| Display | Turn it on | Move it | Its own commands |
+|---|---|---|---|
+| Equipment: what you are wearing, as icons | `//ap show gear` | `//ev pos 1600 900` | `//ev help` |
+| Skillchains: the chain on your target, its timer and what can close it | `//ap show skillchains` | `//sc move`, then drag it | `//sc` |
+| Scoreboard: damage for everyone in your alliance | `//ap show scoreboard` | drag it | `//sb help` |
+
+- If you used equipviewer, Skillchains or scoreboard before, your positions and choices are copied the first time.
+- Turning one on closes the separate addon, because two would draw over each other. Take the separate ones out of the Windower launcher, or they load again next time.
+- They work with Auto on or off. Your choices are saved for each character, not in the profile. They start once you are logged in.
+
 ## Commands
 
 Names can be typed in lower case. You only need `//ap ui`: it opens the editor, and almost everything below can be set there.
@@ -196,8 +254,12 @@ or `//ap help trust` for everything about trusts.
 |---|---|
 | `//ap on`, `off`, `toggle` | Start or stop Auto |
 | `//ap zone on` or `off` | Whether Auto turns off when you zone |
-| `//ap ui` | Open the editor in your browser |
-| `//ap overlay full`, `small`, `off` | In-game display: what it is doing and the chain in progress, just what it is doing, or nothing |
+| `//ap ui` | Open the editor in your browser. If it is open already, it tells you so instead of opening another |
+| `//ap ui new` | Open one more anyway |
+| `//ap overlay full`, `small`, `off` | In-game display: what it is doing, what is on in your priority order (unless the box for that is showing, see `overlay plan`), what combat, weaponskills and fishing are up to, and the chain in progress, just what it is doing, or nothing |
+| | Both show `TH 6` next to ON when the game says Treasure Hunter went up on your target. So does the page. The game doesn't say what it starts at |
+| `//ap show gear`, `skillchains`, `scoreboard`, `all` | Turn a [display](#displays) on or off. Add `on` or `off` to be exact |
+| `//ap show list` | Which displays are on |
 | `//ap overlay timers` | Same as full, plus your job abilities and their timers |
 | `//ap overlay foe [on\|off]` | Box with the debuffs on your target, the time left on each and who cast it |
 | `//ap overlay moves [on\|off]` | Box with the moves and spells enemies are starting |
@@ -325,6 +387,16 @@ or `//ap help trust` for everything about trusts.
 | `//ap side behind`, `front`, `left`, `right`, `any` | Where to stand |
 | `//ap face on` or `off` | Keep facing the enemy |
 
+| Fishing | |
+|---|---|
+| `//ap fish on` or `off` | Start or stop fishing |
+| `//ap fish add moat carp` | Keep this fish or other catch. `any fish` is all of them |
+| `//ap fish bait insect ball` | Use this bait. The same again undoes it |
+| `//ap fish remove moat carp` | Take a catch or bait off your lists |
+| `//ap fish limit 50` | Stop after this many catches, up to 200. `0` keeps going |
+| `//ap fish list`, `fish clear` | Show or empty your lists |
+| `//ap fish trace` | Write down what happens while you fish, to find a problem. Again to stop |
+
 | Gear | |
 |---|---|
 | `//ap gear DT`, `//ap weapon Chango` | Change your GearSwap modes (needs the GearSwap link below) |
@@ -340,11 +412,10 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 
 ## The editor page
 
-- Drag a row to change the order of any list, or use its arrows.
 - The menu on the left has every page. A green dot means that page is switched on and has something to do. In a narrow window it is a list at the top.
 - **Auto sync** saves your edits about a second after you make them, and shows changes made with `//ap` commands.
   Turn it off to save only when you press Save profile.
-- Opening a file, a shared link, the example or an empty profile never replaces yours until you press Save profile.
+- Opening a file, a shared link, a starter, an example or an empty profile never replaces yours until you press Save profile.
 - **Weaponskills** page: the General TP is for all of them. Give any weaponskill its own TP below that. In a chain, only the
   first step waits for its TP. Later steps go as soon as the window opens and you have 1000.
 - **Abilities** page: every ability your main and support job can have, A to Z. Switch on the ones you want used.
@@ -353,6 +424,9 @@ After updating the addon itself, use `//lua reload AutoPilot`.
   "Which one goes first" sets the order they are used in.
 - **What does this do?** Point at the name of an ability, spell, weaponskill, medicine or food to read the game's own description.
   With a keyboard, Tab to its switch. On a touch screen, press the ? next to it.
+
+- **Order**: drag a row to move it in its list, or use its arrows. On a touch screen, drag it by its number.
+- **Back** in your browser returns to the page you were on before.
 
 ## Sharing profiles
 
@@ -363,6 +437,10 @@ and any name the game doesn't know is skipped.
   The whole profile is inside the link, so nothing is uploaded and the link never expires.
 - Use someone's: press Open file on the page, then Save profile.
   Or save it as `profiles/WAR_SAM.json` (your own job and sub) and type `//ap import`
+- Try a real one: the buttons under **Examples** in Settings load the profiles in the `examples/` folder, which people play with themselves.
+  They are only copies to start from. The game never reads that folder, so updating it can't change your setup.
+- Add yours to the examples: `python tools/examples.py WAR_SAM` copies your saved WAR/SAM profile there without other players' names.
+  Then open a pull request. If that name is taken, call the file something like `WAR_SAM_tank.json` and run `python tools/starters.py`.
 - Undo: delete that `.json` file and type `//ap reload` to go back to the built-in `.lua` profile
 
 ## Hosting the page
@@ -373,13 +451,14 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 
 ## Files
 
-- `profiles/WAR_SAM.lua`: the rules for WAR/SAM. Copy it to `JOB_SUB.lua` for another job.
-- `profiles/WHM.lua`: a filled in healer profile for White Mage with any support job.
-- `profiles/default.lua`: used for jobs with no profile (weaponskills and chains only).
+- `profiles/JOB.lua`: the starter profile of each job. Made by `tools/starters.py`, which also makes `docs/examples.js` for the page.
+- `profiles/default.lua`: explains the settings in these files. Only used if a job's file is gone.
 - `profiles/JOB_SUB.json`: your edited profile, used instead of the `.lua` one.
-- `data/`: your remembered choices. Delete a character's file to go back to the profile.
-- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/support.lua` handles trusts, medicine and movement, `lib/view.lua` builds the overlay and messages,
+- `examples/JOB_SUB.json`: profiles people share. `tools/examples.py` copies yours there and adds them to the page.
+- `data/`: your remembered choices, and your fishing picks. Delete a character's file to go back to the profile.
+- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/react.lua` picks the answer to a move, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page.
+- `displays/`: the three displays, by their own authors. `lib/displays.lua` runs each one apart from the rest. Their settings are in `data/`.
 - `tools/make_site_data.py` rebuilds `docs/data.js`, `lib/items.lua` and `lib/spells.lua` after a game update.
   `tools/items.py` lists the medicines it may use and what each one is for, and `tools/spells.py` does the same for spells.
   `tools/ability_jobs.py` lists which job has each ability, so add new abilities there.
@@ -391,3 +470,16 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 Copy `gearswap/AutoPilot-Link.lua` to `GearSwap/data/`, then add `include('AutoPilot-Link')` as the last line of your job file.
 It lets the page show and AutoPilot change your gear and weapon modes. It expects `state.OffenseMode` and `state.WeaponMode`,
 as used by Mirdain's GearSwap files.
+
+## Licence
+
+AutoPilot is free software under the [GNU General Public License](LICENSE), version 3 or later. You can use, change and share it, as long as what you share
+stays under the same licence, with its source.
+
+The fishing comes from [fisher](https://svanheulen.gitlab.io/fisher/fisher.zip) by Seth VanHeulen, under the same licence. `lib/fisher.lua` is a changed version of it
+and `lib/fishdata.lua` is its data.
+
+The Zone page shows text from [BG Wiki](https://www.bg-wiki.com), which its writers share under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). None of it is part of AutoPilot: your browser gets it from there.
+
+The displays keep their authors' own BSD licence, which is in each file: Equipviewer by Tako and Rubenator, SkillChains by Ivaar,
+and Scoreboard by Suji (Jerry Hebert).

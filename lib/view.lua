@@ -34,12 +34,22 @@ function view.chain_label(mode)
     return mode .. ' steps'
 end
 
--- What the game box shows: 'small' is the first two lines, 'full' adds the chain, 'timers' adds job abilities.
+local GROUPS = {cures = 'Cures', removal = 'Removing status effects', raise = 'Raising', medicine = 'Medicine', food = 'Food', trusts = 'Calling trusts',
+    abilities = 'Job abilities', burst = 'Magic bursts', weaponskills = 'Weaponskills', debuffs = 'Debuffs', buffs = 'Casting buffs', combat = 'Combat'}
+
+-- What the game box shows: 'small' is the first two lines, 'full' adds what is on in your order and the chain, 'timers' adds job abilities.
 function view.overlay(d, size)
-    local L = {paint('head', 'AutoPilot ') .. (d.on and paint('good', 'ON') or paint('bad', 'OFF'))}
-    if d.on then L[#L + 1] = paint('info', d.note) end
+    local L = {paint('head', 'AutoPilot ') .. (d.on and paint('good', 'ON') or paint('bad', 'OFF')) .. ((d.hunter or '') ~= '' and paint('head', '  TH ' .. d.hunter) or '')}
+    if d.fishing and d.fishing.on then L[#L + 1] = paint('info', d.fishing.line)
+    elseif d.on then L[#L + 1] = paint('info', d.note) end
     if size == 'small' then return table.concat(L, '\n') end
-    L[#L + 1] = 'Auto skillchain ' .. (d.mode == 'off' and paint('dim', 'OFF') or paint('good', 'ON'))
+    local fishing = d.fishing and d.fishing.on
+    if fishing then L[#L + 1] = paint('good', ' >  Fishing') .. paint('info', '  ' .. (d.fishing.about or '')) end
+    for i, w in ipairs(d.working or {}) do
+        local name, about = GROUPS[w[1]], w[2] and '  ' .. w[2] or ''
+        if fishing then L[#L + 1] = paint('dim', (' %d  %s  waits'):format(i, name)) -- nothing else may act while you fish
+        else L[#L + 1] = paint('dim', (' %d  '):format(i)) .. name .. paint('info', about) end
+    end
     local steps = view.steps(d)
     if d.on and steps[1] and steps[1].state == 'done' then -- only while a chain is going
         for i, r in ipairs(steps) do
@@ -174,6 +184,10 @@ function view.message(d)
     for _, n in ipairs(d.party) do L[#L + 1] = row('party', n) end -- trusts that are out right now
     for _, m in ipairs(d.seen or {}) do L[#L + 1] = row('seen', m.who, m.name, m.spell and 'spell' or 'move') end -- what enemies have used, to pick from
     for _, n in ipairs(d.no_move or {}) do L[#L + 1] = row('nomove', n) end -- rules for a move the game doesn't have
+    L[#L + 1] = row('fishing', d.fishing.on and 1 or 0, d.fishing.line, d.fishing.today, d.fishing.rev)
+    for _, key in ipairs({'gear', 'skillchains', 'scoreboard'}) do L[#L + 1] = row('show', key, d.show[key] and 1 or 0) end -- see lib/displays.lua
+    L[#L + 1] = row('hunter', d.hunter or '') -- Treasure Hunter on your target, once the game has said it
+    L[#L + 1] = row('zone', d.zone or '')
     L[#L + 1] = row('camp', d.camp) -- yalms from your camp, if there is one
     for _, m in ipairs(d.near) do L[#L + 1] = row('near', m.id, m.name, m.yalms) end -- enemies around you, to pick from
     L[#L + 1] = row('features', 'each_burst', 'boxes', 'food', 'wait', 'elemental', 'react') -- what this version can do, for the page

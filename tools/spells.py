@@ -97,6 +97,13 @@ DEBUFFS = {
     'Gravity': {'spells': ['Gravity II', 'Gravity'], 'status': [12], 'about': 'It moves slower and dodges less'},
     'Poison': {'spells': ['Poison II', 'Poison'], 'status': [3], 'about': 'Hurts it slowly'},
     'Bio': {'spells': ['Bio III', 'Bio II', 'Bio'], 'status': [135, 134], 'about': 'Lowers attack and hurts it slowly. Not while Dia is on it'},
+    # Each of these removes the next one and is removed by the one before, so one only goes on when neither is there. That leaves three at once.
+    'Burn': {'spells': ['Burn'], 'status': [128, 129, 133], 'about': 'Lowers INT and hurts it slowly. Not while Frost or Drown is on it'},
+    'Frost': {'spells': ['Frost'], 'status': [129, 130, 128], 'about': 'Lowers AGI and hurts it slowly. Not while Choke or Burn is on it'},
+    'Choke': {'spells': ['Choke'], 'status': [130, 131, 129], 'about': 'Lowers VIT and hurts it slowly. Not while Rasp or Frost is on it'},
+    'Rasp': {'spells': ['Rasp'], 'status': [131, 132, 130], 'about': 'Lowers DEX and hurts it slowly. Not while Shock or Choke is on it'},
+    'Shock': {'spells': ['Shock'], 'status': [132, 133, 131], 'about': 'Lowers MND and hurts it slowly. Not while Drown or Rasp is on it'},
+    'Drown': {'spells': ['Drown'], 'status': [133, 128, 132], 'about': 'Lowers STR and hurts it slowly. Not while Burn or Shock is on it'},
 }
 
 # Damage for magic bursts, strongest first. Nothing that hits a whole group.

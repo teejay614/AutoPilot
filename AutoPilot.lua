@@ -1,6 +1,9 @@
+-- AutoPilot. Copyright 2026 teejay614. Free software under the GNU General Public License, version 3 or later: see LICENSE.
+-- The fishing is a changed version of fisher by Seth VanHeulen: see lib/fisher.lua.
+
 _addon.name = 'AutoPilot'
 _addon.author = 'teejay614'
-_addon.version = '0.4'
+_addon.version = '0.8'
 _addon.commands = {'autopilot', 'ap'}
 
 local socket = require('socket')
@@ -22,6 +25,10 @@ local json = require('lib/json')
 local web = require('lib/web')
 local track = require('lib/track')
 local react = require('lib/react')
+local displays = require('lib/displays')
+local fishing = require('lib/fishing')
+local auction = require('lib/auction')
+local fisher = require('lib/fisher')
 
 local settings = config.load({
     port = 2626,      -- status messages for the old desktop app
@@ -31,7 +38,8 @@ local settings = config.load({
     box = {pos = {x = 20, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     -- The smaller boxes: debuffs on your target, what enemies are about to do, debuffs on your party, and what is on in its order.
     debuff_log = true, -- write how long debuffs last to data/debuffs.tsv
-    show = {foe = true, moves = true, party = true, plan = true},
+    show = {foe = true, moves = true, party = true, plan = true, -- these boxes, then the displays in lib/displays.lua
+        gear = false, skillchains = false, scoreboard = false},
     foe_box = {pos = {x = 320, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     moves_box = {pos = {x = 500, y = 160}, text = {font = 'Consolas', size = 14}, bg = {alpha = 170}, padding = 6, flags = {draggable = true, bold = true}},
     plan_box = {pos = {x = 320, y = 480}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
@@ -74,6 +82,8 @@ local refused_casts = 0            -- spells refused in a row
 local powers = {}                  -- HP your own cures restore, learned as you cast them
 local speed, immune = {}, {}       -- how fast you cast with each magic skill, and which enemies can't get which debuffs
 local turned                       -- the enemy you were turned away from, until you face it again: {id, at, ours, lock}
+local hunter = {}                  -- Treasure Hunter on each enemy, by its number
+local rod                          -- the fishing going on, see lib/fisher.lua
 local moving = {}                  -- what lib/support.lua remembers about where it is going
 
 local udp = socket.udp()
@@ -234,6 +244,10 @@ local function load_profile(quiet)
             if chunk then ok, result = pcall(chunk) end
             if ok and type(result) == 'table' then
                 profile, profile_name = result, name
+                -- A starter profile has the abilities of each support job apart. Add the ones for yours.
+                for _, a in ipairs(type(result.support) == 'table' and result.support[p.sub_job] or {}) do
+                    result.abilities[#result.abilities + 1] = a
+                end
                 break
             end
             say('Problem in profile ' .. name .. ': ' .. tostring(result))
@@ -336,6 +350,87 @@ local function import_text(text)
     refused, refusals = learned, counts
     if profile and json.encode({profile.chain.mode, profile.chain.custom}) == order then custom_pos = pos end
     return profile ~= nil, #dropped > 0 and ('Saved. Skipped, not in this game: ' .. table.concat(dropped, ', ')) or 'Saved'
+end
+
+------------------------------------------------------------------ fishing
+
+-- Your fish and bait go with the character, not with a job, so they have a file of their own.
+local catches = fishing.catalog(require('lib/fishdata'), res.items) -- everything that bites
+local fish_picks, fish_owner, fish_day -- your choices, whose they are, and today's catch
+local fish_rev = 0                     -- goes up whenever your choices change
+
+local function read_file(path)
+    local f = io.open(path, 'rb')
+    if not f then return end
+    local text = f:read('*a')
+    f:close()
+    return text
+end
+
+-- Returns your choices, or nil and why not.
+local function fish_choices()
+    local p = windower.ffxi.get_player()
+    if not p then return nil, 'Log in first' end
+    if fish_owner ~= p.name then
+        local mine = read_file(windower.addon_path .. 'data/' .. p.name .. '_fishing.json')
+        local theirs = not mine and read_file(windower.addon_path .. '../fisher/data/' .. p.name .. '.xml')
+        if theirs then fish_picks, fish_day = fishing.from_fisher(theirs, catches)
+        else
+            local raw = mine and json.decode(mine)
+            fish_picks, fish_day = fishing.clean(raw, catches), fishing.tally(raw)
+        end
+        fish_owner, fish_rev = p.name, fish_rev + 1
+    end
+    return fish_picks
+end
+
+local function save_fish()
+    local f = io.open(windower.addon_path .. 'data/' .. fish_owner .. '_fishing.json', 'wb')
+    if not f then return say('Could not save your fishing choices') end
+    f:write(json.encode({fish = fish_picks.fish, bait = fish_picks.bait, limit = fish_picks.limit, day = fish_day.day, caught = fish_day.caught}))
+    f:close()
+end
+
+local function pick_fish(raw)
+    fish_picks, fish_rev = fishing.clean(raw, catches), fish_rev + 1
+    save_fish()
+    fisher.pick(rod, fishing.picks(fish_picks, catches)) -- also counts if it is fishing already
+end
+
+rod = fisher.new(function(what, why)
+    if what == 'caught' then
+        if not fish_choices() then return end
+        fish_day = fishing.tally(fish_day)
+        fish_day.caught = fish_day.caught + 1
+        save_fish()
+    else
+        windower.send_command('gs enable range ammo')
+        note('Fishing stopped: ' .. why)
+        say('Fishing stopped: ' .. why)
+    end
+end)
+
+-- Returns nil, or why it can't start.
+local function start_fishing()
+    local choices, problem = fish_choices()
+    problem = problem or fisher.start(rod, fishing.picks(choices, catches), os.clock(), windower.ffxi.get_player().status)
+    if problem then return problem end
+    note('Fishing')
+    windower.send_command('gs disable range ammo') -- first, or GearSwap takes your rod off again
+    windower.send_command('gs c autobuff OFF')     -- fishing ends as soon as anything else acts for you
+    windower.send_command('fisher stop')           -- the separate addon, if you still have it loaded
+    if settings.stop_silmaril then windower.send_command('sm stop') end
+end
+
+-- Writes down what happens while you fish, to find out what goes wrong.
+local function trace_fishing()
+    if rod.trace then
+        rod.trace:close()
+        rod.trace = nil
+        return say('Stopped writing down your fishing. It is in AutoPilot/data/fishing_trace.txt')
+    end
+    rod.trace = io.open(windower.addon_path .. 'data/fishing_trace.txt', 'ab')
+    say(rod.trace and 'Writing down your fishing. Type this again to stop' or "Couldn't write to AutoPilot/data")
 end
 
 ------------------------------------------------------------------ reading the game
@@ -585,6 +680,7 @@ local function snapshot(now)
     local zone = res.zones[info.zone]
     local away
     if player.status == 2 or player.status == 3 then away = 'knocked out'
+    elseif fisher.busy(rod) then away = 'fishing' -- everything else waits
     elseif player.status ~= 0 and player.status ~= 1 then away = 'busy or resting'
     elseif info.mog_house or (zone and TOWNS[zone.en]) then away = 'in town' end
     if away then s.blocked, s.no_items, s.no_magic = away, true, 'you are ' .. away end
@@ -592,9 +688,11 @@ local function snapshot(now)
     s.moving = now - still.at < 0.4
     if now < busy_until then s.busy = busy_text or 'Busy' end
 
-    for _, id in ipairs(abilities.job_abilities) do
-        local ja = res.job_abilities[id]
-        if ja then s.have[ja.en] = true end
+    for _, list in ipairs({abilities.job_abilities, abilities.pet_commands or {}}) do -- the game keeps pet commands apart
+        for _, id in ipairs(list) do
+            local ja = res.job_abilities[id]
+            if ja then s.have[ja.en] = true end
+        end
     end
     for _, a in ipairs(profile.abilities) do
         local ja = ja_by_name[a.name]
@@ -858,7 +956,8 @@ local function act(action, s)
         attempt = {name = '#' .. action.mob.id, at = s.now, wait = 1.9, worked = function(x) return x.engaged end}
         note('Attacking ' .. action.name)
     else
-        windower.chat.input('/ja "' .. action.name .. '" ' .. (action.target or action.enemy and '<t>' or '<me>'))
+        local how = ja_by_name[action.name] and ja_by_name[action.name].prefix == '/pet' and '/pet' or '/ja' -- pet commands and maneuvers
+        windower.chat.input(how .. ' "' .. action.name .. '" ' .. (action.target or action.enemy and '<t>' or '<me>'))
         busy_until, busy_text = s.now + 1.2, 'Using ' .. action.name
         attempt = {name = action.name, at = s.now}
         if action.helper then -- it worked if its effect shows up. Stratagems share a timer, so that says nothing
@@ -1090,7 +1189,19 @@ local function who(id)
     return {name = m.name, enemy = enemy, me = player and player.id == id, watch = enemy and (friends[m.claim_id] or target and target.id == id) and true or false}
 end
 
+-- The game only says so when Treasure Hunter goes up: 603 from a hit, 608 from an ability. What your gear starts it at stays unknown.
+local function hunted(a)
+    for _, t in ipairs(a.targets or {}) do
+        for _, hit in ipairs(t.actions or {}) do
+            if hit.message == 603 or hit.message == 608 then hunter[t.id] = hit.param end
+            if hit.add_effect_message == 603 or hit.add_effect_message == 608 then hunter[t.id] = hit.add_effect_param end
+        end
+    end
+end
+
 windower.register_event('action', function(a)
+    fisher.action(rod, a)
+    hunted(a)
     local player = windower.ffxi.get_player()
     if not player or not a.targets or not a.targets[1] then return end
     track.action(a, os.clock(), res, who)
@@ -1242,6 +1353,10 @@ local function describe(s, text, ctx)
     if s.target then near[s.target.name] = true end
     d.seen, d.no_move = track.pick(near, 40), {}
     for _, r in ipairs(profile.react.rules) do if not is_move(r.move) then d.no_move[#d.no_move + 1] = r.move end end
+    d.fishing = {on = rod.on, line = fisher.line(rod), today = fish_day and fishing.tally(fish_day).caught or 0, rev = fish_rev}
+    d.hunter = s.target and hunter[s.target.id] or ''
+    local zone = res.zones[windower.ffxi.get_info().zone]
+    d.zone = zone and zone.en or '' -- the page looks it up on BG Wiki
     d.camp = camp and ('%.0f'):format(math.sqrt((camp.x - s.me.x) ^ 2 + (camp.y - s.me.y) ^ 2)) or ''
     for i = 1, math.min(15, #s.enemies) do
         local m = s.enemies[i]
@@ -1280,10 +1395,41 @@ local function draw_boxes(s)
     end
 end
 
+local FIGHTS = {target = 'attacks your target', party = 'helps your party', list = 'attacks your list', any = 'attacks anything near'}
+local SIDES = {behind = 'stands behind it', front = 'stands in front', left = 'stands on its left', right = 'stands on its right'}
+
+-- What is switched on and has something to do, in your order, with what it is up to. For the box in the game.
+local function working()
+    local m, v = profile.magic, profile.move
+    local function any(list) for _, x in ipairs(list) do if x.on then return true end end end
+    local function rules(food) for _, r in ipairs(profile.medicine.rules) do if r.on and (r.food or false) == food then return true end end end
+    local on = {
+        cures = m.cures.on, raise = m.raise.on, trusts = profile.trusts.on and #profile.trusts.list > 0,
+        removal = m.removal.on and any(m.removal.list), burst = m.burst.on, debuffs = m.debuffs.on and any(m.debuffs.list),
+        buffs = m.buffs.on and any(m.buffs.list), medicine = profile.medicine.on and rules(false), food = profile.medicine.food and rules(true),
+        abilities = profile.priority.abilities and (any(profile.abilities) or m.helpers.on and #m.helpers.list > 0),
+        weaponskills = profile.ws.on, combat = profile.priority.combat and (v.engage ~= 'off' or v.run or v.side ~= 'any' or v.face)}
+    local skill, about = data.weapon_skill, {}
+    if data.engaged and data.target ~= '' then about.combat = ('fighting %s, %d%%'):format(data.target, data.target_hpp)
+    else about.combat = v.engage == 'assist' and 'helps ' .. (v.assist ~= '' and v.assist or 'another player') or FIGHTS[v.engage] or v.run and 'runs to your enemy' or SIDES[v.side] or 'keeps facing it' end
+    if data.mode ~= 'auto' then -- closing any chain goes without saying
+        about.weaponskills = data.mode == 'custom' and 'your skillchain' or data.mode ~= 'off' and data.mode .. '-step skillchains'
+            or profile.chain.off[skill] and profile.chain.spam[skill] and 'only ' .. profile.chain.spam[skill] or 'no skillchains'
+    end
+    local out = {}
+    for _, g in ipairs(profile.priority.order) do if on[g] then out[#out + 1] = {g, about[g]} end end
+    return out
+end
+
 local function draw()
     if settings.overlay == 'off' or not data then
         box:hide()
         return
+    end
+    data.working = data.on and profile and not settings.show.plan and working() or {} -- the priority box has the same list
+    if rod.on and fish_picks then
+        local f = fish_picks.fish
+        data.fishing.about = ('%s%s. %d of 200 today'):format(table.concat(f, ', ', 1, math.min(3, #f)), #f > 3 and ' and ' .. #f - 3 .. ' more' or '', data.fishing.today)
     end
     box:text(view.overlay(data, settings.overlay))
     box:show()
@@ -1311,6 +1457,8 @@ windower.register_event('prerender', function()
     last_tick = now
     receive()
     if not profile then load_profile() end
+    local angler = windower.ffxi.get_player()
+    if angler then fisher.update(rod, now, angler.status) end
     local s = profile and snapshot(now)
     if not s then
         data = nil
@@ -1320,6 +1468,7 @@ windower.register_event('prerender', function()
         return
     end
     friends = s.party.ids
+    displays.sync(settings.show, function(text) note(text) say(text) end)
     check_attempt(s)
     check_cast(now)
     check_ws(s)
@@ -1327,8 +1476,11 @@ windower.register_event('prerender', function()
     local action, text, ctx = brain.decide(s, profile)
     s.ctx, tp_seen.need = ctx, ctx.need
     if action then act(action, s) end
-    move(s)
-    low_hp_gear(s)
+    if fisher.busy(rod) then stop_running()
+    else
+        move(s)
+        low_hp_gear(s)
+    end
     data = describe(s, text, ctx)
     if now - last_draw > 0.2 then
         last_draw = now
@@ -1403,6 +1555,8 @@ local HELP = {
     {'face', 'turn to your enemy', {'face [on|off]'}},
     {'fight', 'start fights for you', {'fight any  attack the nearest enemy', 'fight assist <name>  attack what they fight',
         'fight list  attack only what is on your list (//ap enemy)', 'fight off', 'fight party  join your party\'s fights', 'fight target  attack your target', 'fight wait <0-10>  seconds before it attacks'}},
+    {'fish', 'go fishing', {'fish [on|off]  start or stop', 'fish add <name>  a fish or other catch to keep', 'fish bait <name>  a bait to use (again to undo)', 'fish clear  empty both lists',
+        'fish limit <0-200>  stop after this many (0 = keep going)', 'fish list', 'fish remove <name>', 'fish trace  write down what happens, to find a problem (again to stop)'}},
     {'gear', 'change the GearSwap gear mode', {'gear <mode>'}},
     {'helper', 'abilities that help your magic', {'helper [on|off]  use them', 'helper <name> [on|off]  like helper divine seal on', 'helper devotion <1-99>  give MP below this MP%',
         'helper devotion who <name>  only to them (again to undo)', 'helper list', 'helper martyr <1-99>  use it below this HP%'}},
@@ -1426,6 +1580,8 @@ local HELP = {
     {'reload', 'read your profile file again'},
     {'run', 'run to your enemy', {'run [on|off]', 'run close  get close enough to hit', 'run <yalms>  stop at your own distance'}},
     {'sc', 'skillchains', {'sc auto|custom|2-6|off  which kind', 'sc tp <1000-3000>  TP to open chains of 3 or more steps'}},
+    {'show', 'equipment, skillchain and damage displays', {'show <gear|skillchains|scoreboard|all> [on|off]', 'show list',
+        'once one is on: //ev, //sc or //sb, as in the addon it comes from'}},
     {'side', 'where to stand', {'side any|behind|front|left|right'}},
     {'spam', 'repeat one weaponskill, no skillchains', {'spam <name>  (again to undo)', 'spam [on|off]  with the last one you picked or your top favourite'}},
     {'status', 'remove status effects with magic', {'status [on|off]', 'status <effect> [on|off]  like status paralysis off', 'status first <effect>  remove it before the others', 'status list'}},
@@ -1436,12 +1592,12 @@ local HELP = {
         'ws tp <1000-3000> <name>  TP for just one (0 = back to the general one)', 'ws use <name> [on|off]  allow or block one'}},
     {'zone', 'turn Auto off when you zone', {'zone [on|off]'}},
 }
-local SAME = {bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
+local SAME = {display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
 local GREEN = 158
 
 local function help(word)
     local function line(text, color) windower.add_to_chat(color or 207, '//ap ' .. text) end
-    local ui = 'ui  -  OPEN THE EDITOR in your browser. Nearly everything can be set there.'
+    local ui = 'ui  -  OPEN THE EDITOR in your browser, unless it is open already (ui new opens one more). Nearly everything can be set there.'
     if word == 'ui' then return line(ui, GREEN) end
     if word then
         local found = false
@@ -1467,6 +1623,75 @@ local function help(word)
     line(ui, GREEN) -- last, so it is right above where you type
 end
 
+local page_seen -- when the open page last asked for news, or nil once it is closed
+local PAGE_GONE = 65 -- browsers let a page in the background ask only once a minute
+
+local function fish_command(a2, args)
+    if a2 == 'off' or a2 == 'stop' or not a2 and rod.on then
+        if not rod.on then return say('Not fishing') end
+        return fisher.stop(rod)
+    end
+    if a2 == 'trace' then return trace_fishing() end
+    local choices, problem = fish_choices()
+    if not choices then return say(problem) end
+    if not a2 or a2 == 'on' or a2 == 'start' then
+        problem = start_fishing()
+        return say(problem or 'Fishing. Everything else waits until you stop')
+    end
+    local new, text = {fish = {}, bait = {}, limit = choices.limit}, table.concat(args, ' ', 3)
+    for _, key in ipairs({'fish', 'bait'}) do for i, n in ipairs(choices[key]) do new[key][i] = n end end
+    local function without(list, name)
+        for i, n in ipairs(list) do if n == name then table.remove(list, i) return true end end
+    end
+    local function same(x) return x end
+    if a2 == 'add' then
+        local name = fishing.find(catches, 'fish', text)
+        if not name then return say('Nothing you can catch is called ' .. text) end
+        without(new.fish, name)
+        if #new.fish >= fishing.MAX then return say('Your list is full') end
+        new.fish[#new.fish + 1] = name
+    elseif a2 == 'bait' then
+        local name = fishing.find(catches, 'bait', text)
+        if not name then return say('There is no bait called ' .. text) end
+        if not without(new.bait, name) then new.bait[#new.bait + 1] = name end
+    elseif a2 == 'remove' then
+        local known = {fishing.find(catches, 'fish', text), fishing.find(catches, 'bait', text)}
+        local name = text ~= '' and (pick(new.fish, text, same) or pick(new.bait, text, same)) or nil
+        if not (name and (without(new.fish, name) or without(new.bait, name)) or without(new.fish, known[1]) or without(new.bait, known[2])) then return say('Not on your lists') end
+    elseif a2 == 'limit' and tonumber(args[3]) then new.limit = tonumber(args[3])
+    elseif a2 == 'clear' then new.fish, new.bait = {}, {}
+    elseif a2 ~= 'list' then return say('Use //ap fish on, off, add, bait, remove, limit, clear, list or trace') end
+    if a2 ~= 'list' then pick_fish(new) end
+    local f = fish_picks
+    say('Keep: ' .. (#f.fish > 0 and table.concat(f.fish, ', ') or 'nothing picked') .. '. Bait: ' .. (#f.bait > 0 and table.concat(f.bait, ', ') or 'none picked')
+        .. (f.limit > 0 and '. Stop after ' .. f.limit or ''))
+end
+
+-- Returns false if there is no such display.
+local function show_display(which, state)
+    local one = displays.find(which)
+    if not one and which ~= 'all' then return false end
+    local all_on = true
+    for _, d in ipairs(displays.LIST) do all_on = all_on and settings.show[d.key] end
+    for _, d in ipairs(displays.LIST) do
+        if not one or d == one then
+            settings.show[d.key] = on_off(state, one and settings.show[d.key] or not one and all_on)
+            d.failed = false -- try again
+        end
+    end
+    config.save(settings)
+    return true
+end
+
+local function show_command(which, state)
+    if which and which ~= 'list' and (state and state ~= 'on' and state ~= 'off' or not show_display(which, state)) then
+        return say('Use //ap show gear, skillchains, scoreboard or all, then on or off')
+    end
+    local t = {}
+    for _, d in ipairs(displays.LIST) do t[#t + 1] = d.name .. (settings.show[d.key] and ' ON' or ' OFF') end
+    say('Displays: ' .. table.concat(t, ', '))
+end
+
 function handle(args)
     local cmd = args[1] and args[1]:lower():gsub('^[-/]+', '') or 'help' -- so -help and --help work too
     if cmd == '' or cmd == '?' or cmd == 'h' then cmd = 'help' end
@@ -1480,6 +1705,12 @@ function handle(args)
         return
     elseif cmd == 'help' then
         help(a2)
+        return
+    elseif cmd == 'fish' or cmd == 'fishing' then
+        fish_command(a2, args)
+        return
+    elseif cmd == 'show' then
+        show_command(a2, args[3] and args[3]:lower())
         return
     end
     if not profile then load_profile() end
@@ -1590,6 +1821,9 @@ function handle(args)
     elseif cmd == 'ui' then
         if not web.port then return say('The editor page could not start. Try //lua reload AutoPilot') end
         local url = 'http://127.0.0.1:' .. web.port .. '/'
+        if a2 ~= 'new' and page_seen and os.clock() - page_seen < PAGE_GONE then
+            return say('Already open in your browser: ' .. url .. '  For one more: //ap ui new')
+        end
         say('Editor: ' .. url)
         if windower.open_url then windower.open_url(url) end
         return
@@ -2010,6 +2244,11 @@ end
 
 windower.register_event('addon command', function(...) handle({...}) end)
 
+-- Something typed with // that no addon answers to. The displays' own commands end up here.
+windower.register_event('unhandled command', function(name, ...)
+    if name and displays.command(name, ...) then return true end
+end)
+
 ------------------------------------------------------------------ the browser page
 
 local function page_file(name, kind)
@@ -2022,11 +2261,19 @@ local function page_file(name, kind)
     end
 end
 
+local for_sale -- names and numbers of what the auction house takes, made when the page first asks
 local web_routes = {
     ['GET /examples.js'] = page_file('examples.js', 'js'),
     ['GET /'] = page_file('index.html', 'html'),
     ['GET /data.js'] = page_file('data.js', 'js'),
-    ['GET /state'] = function() return 200, 'txt', data and view.message(data) or '' end,
+    ['GET /state'] = function()
+        page_seen = os.clock()
+        return 200, 'txt', data and view.message(data) or ''
+    end,
+    ['POST /bye'] = function() -- the page is closing. If another is open, it asks for news within a second
+        page_seen = nil
+        return 200, 'txt', 'OK'
+    end,
     ['GET /profile'] = function()
         if not profile then return 404, 'txt', 'Log in first' end
         return 200, 'json', export_text()
@@ -2043,6 +2290,36 @@ local web_routes = {
     ['POST /overlay'] = function(body)
         local what, state = body:match('^(%l+) ?(%l*)$')
         if not set_overlay(what, state ~= '' and state or nil, true) then return 400, 'txt', 'Unknown overlay setting' end
+        return 200, 'txt', 'OK'
+    end,
+    ['GET /fishing'] = function()
+        local choices, problem = fish_choices()
+        if not choices then return 200, 'json', json.encode({problem = problem}) end
+        return 200, 'json', json.encode({choices = choices, fish = catches.fish, other = catches.other, bait = catches.bait, rev = fish_rev, max = fishing.MAX})
+    end,
+    ['POST /fishing'] = function(body)
+        local choices, problem = fish_choices()
+        if not choices then return 400, 'txt', problem end
+        local raw, err = json.decode(body)
+        if type(raw) ~= 'table' then return 400, 'txt', err or 'Not a list' end
+        pick_fish(raw)
+        return 200, 'txt', 'OK'
+    end,
+    ['POST /items'] = function(body) -- names, one on each line. Answers with the numbers of those you can sell
+        for_sale = for_sale or auction.index(res.items)
+        return 200, 'json', json.encode(auction.find(for_sale, body))
+    end,
+    ['POST /fish'] = function(body)
+        if body ~= 'on' then
+            fisher.stop(rod)
+            return 200, 'txt', 'OK'
+        end
+        local problem = start_fishing()
+        return problem and 400 or 200, 'txt', problem or 'OK'
+    end,
+    ['POST /show'] = function(body) -- like "gear on"
+        local key, state = body:match('^(%l+) (%l+)$')
+        if not key or state ~= 'on' and state ~= 'off' or not show_display(key, state) then return 400, 'txt', 'No such display' end
         return 200, 'txt', 'OK'
     end,
     ['POST /auto'] = function(body)
@@ -2062,21 +2339,26 @@ end)
 
 windower.register_event('incoming chunk', function(id, data)
     if id == 0x076 then status.packet(data) end
+    fisher.incoming(rod, id, data)
 end)
+
+windower.register_event('outgoing chunk', function(id, data, _, injected) fisher.outgoing(rod, id, data, injected) end)
 
 windower.register_event('action message', function(_, target, _, _, message, param)
     status.message(target, message, param, os.clock())
     track.message(target, message, param, os.clock(), res, who)
-    if message == 6 or message == 20 or message == 97 then status.forget(target) end -- it died, and its number is used again
+    if message == 6 or message == 20 or message == 97 then status.forget(target) hunter[target] = nil end -- it died, and its number is used again
 end)
 
 windower.register_event('job change', function()
+    fisher.stop(rod, 'you changed job')
     set_on(false)
     profile, casting, powers, speed = nil, nil, {}, {}
     gear.linked, gear.before_low = false, nil
 end)
 
 windower.register_event('zone change', function()
+    fisher.stop(rod, 'you zoned')
     chains = {}
     busy_until, busy_text = os.clock() + 5, 'Zoning'
     backoff, fails, attempt, trust_fails, fighting, left, leaving = {}, {}, nil, 0, nil, nil, nil
@@ -2085,13 +2367,16 @@ windower.register_event('zone change', function()
     status.clear()
     track.clear()
     turned = nil
+    hunter = {}
     stop_running()
     if profile and profile.zone_off ~= false then set_on(false, 'you zoned') end
 end)
 
 windower.register_event('logout', function()
+    fisher.stop(rod, 'you logged out')
     set_on(false)
-    profile, data, chains = nil, nil, {}
+    displays.stop_all()
+    profile, data, chains, hunter = nil, nil, {}, {}
     box:hide()
     placing = false
     track.clear()
@@ -2099,6 +2384,8 @@ windower.register_event('logout', function()
 end)
 
 windower.register_event('unload', function()
+    fisher.stop(rod)
+    displays.stop_all()
     stop_running()
     web.stop()
     udp:close()

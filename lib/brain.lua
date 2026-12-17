@@ -172,7 +172,7 @@ function brain.decide(s, p)
     local arriving = false -- combat comes before what is left, and it is still running to the enemy
     local later -- what it will do once it gets there
 
-    -- Each returns an action and why, or nil. They are asked in the order set on the Priorities tab.
+    -- Each returns an action and why, or nil. They are asked in the order set on the Priorities page.
     local groups = {}
     local function use(item)
         if not item then return end
