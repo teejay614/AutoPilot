@@ -36,13 +36,14 @@ local settings = config.load({
     web_port = 2630,  -- the browser page; each extra game window uses the next number
     overlay = 'full', -- full, small, timers or off
     one_list = false, -- the main box shows what is on since 0.9, so the box that only did that was switched off once
+    gear_shown = false, -- the equipment display starts on since 0.9, so it was switched on once
     gearswap = false, -- run the GearSwap in gearswap/ instead of the separate addon
     stop_silmaril = true, -- tell Silmaril to stop acting when AutoPilot starts
     box = {pos = {x = 20, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     -- The smaller boxes: debuffs on your target, what enemies are about to do, debuffs on your party, and what is on in its order.
     debuff_log = true, -- write how long debuffs last to data/debuffs.tsv
     show = {foe = true, moves = true, party = true, plan = false, -- these boxes, then the displays in lib/displays.lua
-        gear = false, skillchains = false, scoreboard = false},
+        gear = true, skillchains = false, scoreboard = false},
     foe_box = {pos = {x = 320, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     moves_box = {pos = {x = 500, y = 160}, text = {font = 'Consolas', size = 14}, bg = {alpha = 170}, padding = 6, flags = {draggable = true, bold = true}},
     plan_box = {pos = {x = 320, y = 480}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
@@ -1435,6 +1436,10 @@ end
 local function draw()
     if data and not settings.one_list then -- not before you log in: these are your character's
         settings.one_list, settings.show.plan = true, false
+        config.save(settings)
+    end
+    if data and not settings.gear_shown then
+        settings.gear_shown, settings.show.gear = true, true
         config.save(settings)
     end
     if settings.overlay == 'off' or not data then

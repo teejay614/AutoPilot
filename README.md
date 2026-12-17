@@ -236,7 +236,7 @@ The Zone page shows what BG Wiki knows about where you are: the fish and the ski
 
 ## Displays
 
-AutoPilot comes with three well known displays, so you don't need them as separate addons. All are off until you turn them on, under Settings on the page or with `//ap show`.
+AutoPilot comes with three well known displays, so you don't need them as separate addons. Equipment starts on and the other two off. Change that under Settings on the page or with `//ap show`.
 
 | Display | Turn it on | Move it | Its own commands |
 |---|---|---|---|
