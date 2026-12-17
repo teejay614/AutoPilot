@@ -7,6 +7,7 @@ displays.LIST = {
     {key = 'gear', name = 'Equipment', addon = 'equipviewer', commands = {ev = true, equipviewer = true}},
     {key = 'skillchains', name = 'Skillchains', addon = 'skillchains', commands = {sc = true, skillchains = true}},
     {key = 'scoreboard', name = 'Scoreboard', addon = 'scoreboard', commands = {sb = true, scoreboard = true}},
+    {key = 'battlemod', name = 'Battlemod', addon = 'battlemod', commands = {bm = true, battlemod = true}, folder = true, chat = true}, -- rewrites the chat log
 }
 
 -- Windower's libraries, loaded the first time a display needs them.
@@ -24,6 +25,20 @@ local function settings_path(d) return 'data/' .. d.addon .. '.xml' end
 
 -- The first time: take over the positions and choices from the addon itself, if you had it.
 local function take_over(d)
+    if d.folder then -- it has more than one file
+        local old, new = windower.addon_path .. '../' .. d.addon .. '/data/', windower.addon_path .. 'data/' .. d.addon .. '/'
+        if windower.dir_exists(new) then return end
+        for _, sub in ipairs({'', 'filters/'}) do
+            windower.create_dir(new .. sub)
+            for _, name in ipairs(windower.dir_exists(old .. sub) and windower.get_dir(old .. sub) or {}) do
+                local from = name:lower():match('%.xml$') and io.open(old .. sub .. name, 'rb')
+                local to = from and io.open(new .. sub .. name, 'wb')
+                if to then to:write(from:read('*a')) to:close() end
+                if from then from:close() end
+            end
+        end
+        return
+    end
     local path = windower.addon_path .. settings_path(d)
     if windower.file_exists(path) then return end
     local from = io.open(windower.addon_path .. '../' .. d.addon .. '/data/settings.xml', 'rb')
@@ -167,7 +182,7 @@ function displays.stop_all()
     end
 end
 
--- //ev, //sc and //sb keep working. Returns true if it was for a display.
+-- //ev, //sc, //sb and //bm keep working. Returns true if it was for a display.
 function displays.command(name, ...)
     for _, d in ipairs(displays.LIST) do
         if d.on and d.commands[name:lower()] then

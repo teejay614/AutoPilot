@@ -6,6 +6,7 @@ local LIST = {
     {addon = 'Silmaril'},
     {addon = 'Debuffed', box = 'foe'}, {addon = 'dbTracker', box = 'foe'}, {addon = 'tTracker', box = 'moves'}, -- only while our box for it is on
     {addon = 'equipviewer', display = 'gear'}, {addon = 'Skillchains', display = 'skillchains'}, {addon = 'scoreboard', display = 'scoreboard'},
+    {addon = 'battlemod', display = 'battlemod', once = 'took_battlemod'}, -- came later, so it has its own one time
     {addon = 'GearSwap', gearswap = true}, -- only with the built-in one on: lib/gearswap.lua turns it off
 }
 local SCRIPTS = {'scripts/init.txt', 'scripts/autoload/autoload.txt'}
@@ -45,11 +46,16 @@ function replaced.sync(settings, now, save)
     if now - since < WAIT then return end
     done = true
     local found, off = replaced.startup(), {}
-    if not settings.took_displays then
-        for _, r in ipairs(LIST) do if r.display and found[r.addon:lower()] then settings.show[r.display] = true end end
-        settings.took_displays = true
-        save()
+    local took = {}
+    for _, r in ipairs(LIST) do
+        local once = r.once or 'took_displays'
+        if r.display and not settings[once] then
+            if found[r.addon:lower()] then settings.show[r.display] = true end
+            took[once] = true
+        end
     end
+    for once in pairs(took) do settings[once] = true end
+    if next(took) then save() end
     for _, r in ipairs(LIST) do
         local ours = not (r.display or r.box) and not r.gearswap or settings.show[r.display or r.box] or r.gearswap and settings.gearswap
         if ours and found[r.addon:lower()] then

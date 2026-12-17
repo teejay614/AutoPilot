@@ -707,6 +707,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           <li><label><input type="checkbox" class="switch" id="show-gear"> Equipment</label> <span class="note">What you are wearing, as icons. Move it with //ev pos 1600 900</span></li>
           <li><label><input type="checkbox" class="switch" id="show-skillchains"> Skillchains</label> <span class="note">The chain on your target, its timer and what can close it. Type //sc move, then drag it</span></li>
           <li><label><input type="checkbox" class="switch" id="show-scoreboard"> Scoreboard</label> <span class="note">Damage for everyone in your alliance. Drag it to move it. //sb reset starts again</span></li>
+          <li><label><input type="checkbox" class="switch" id="show-battlemod"> Battlemod</label> <span class="note">A shorter battle log in chat, with hits added up. //bm help lists its choices. Leave it off if you use ModernXI's combat log, which does the same</span></li>
         </ul>
       </section>
       <section class="card">
@@ -2271,7 +2272,7 @@ async function post(path, body) {
 }
 $('camp-here').onclick = () => post('camp', '').then(() => { status('Camp set where you are.', 'good'); return poll(); }, e => status(e.message, 'bad'));
 $('fish-go').onclick = () => post('fish', game.fishing?.on ? 'off' : 'on').then(poll, e => status(e.message + '.', 'bad'));
-for (const key of ['gear', 'skillchains', 'scoreboard'])
+for (const key of ['gear', 'skillchains', 'scoreboard', 'battlemod'])
   $('show-' + key).onchange = e => post('show', key + (e.target.checked ? ' on' : ' off')).then(poll, err => { status(err.message, 'bad'); return poll(); });
 const setOverlay = text => post('overlay', text).then(poll, e => { status(e.message, 'bad'); drawOverlay(); });
 function drawOverlay() {
