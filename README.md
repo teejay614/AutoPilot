@@ -1,6 +1,6 @@
 # AutoPilot
 
-Keeps buffs up, weaponskills and skillchains for you. It can also heal and buff with magic, call your trusts, use medicine, move you in fights and go fishing. The addon makes every decision in game.
+Keeps buffs up, weaponskills and skillchains for you. It can also heal and buff with magic, call your trusts, use medicine, change your gear, move you in fights and go fishing. The addon makes every decision in game.
 The browser page shows what it is doing and edits your profile. Auto mode keeps running if you close the page.
 
 ## Start
@@ -402,7 +402,8 @@ or `//ap help trust` for everything about trusts.
 
 | Gear | |
 |---|---|
-| `//ap gear DT`, `//ap weapon Chango` | Change your GearSwap modes (needs the GearSwap link below) |
+| `//ap gear DT`, `//ap weapon Chango` | Change your GearSwap modes (see [Changing your gear](#changing-your-gear)) |
+| `//ap gearswap on` or `off` | Change your gear for you, without the GearSwap addon |
 | `//ap lowhp on` or `off` | Switch to safer gear when HP is low |
 
 | Profiles | |
@@ -462,17 +463,46 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/react.lua` picks the answer to a move, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page.
 - `displays/`: the three displays, by their own authors. `lib/displays.lua` runs each one apart from the rest. Their settings are in `data/`.
+- `gearswap/engine/`: GearSwap itself, unchanged. `lib/gearswap.lua` runs it apart from the rest. `gearswap/data/`: the job files and what they share.
 - `tools/make_site_data.py` rebuilds `docs/data.js`, `lib/items.lua` and `lib/spells.lua` after a game update.
   `tools/items.py` lists the medicines it may use and what each one is for, and `tools/spells.py` does the same for spells.
   `tools/ability_jobs.py` lists which job has each ability, so add new abilities there.
   `tools/descriptions.py` reads the game's help texts from your FFXI folder. `tools/trust_jobs.py` has each trust's job.
 - `app-source/`: an older, optional desktop app (status and toggles). Build it with `dotnet publish -c Release -o ../app` from that folder.
 
-## GearSwap (optional)
+## Changing your gear
 
-Copy `gearswap/AutoPilot-Link.lua` to `GearSwap/data/`, then add `include('AutoPilot-Link')` as the last line of your job file.
-It lets the page show and AutoPilot change your gear and weapon modes. It expects `state.OffenseMode` and `state.WeaponMode`,
-as used by Mirdain's GearSwap files.
+AutoPilot can change your gear for every spell, weaponskill and ability by itself, with [GearSwap](https://github.com/Windower/Lua/tree/live/addons/GearSwap) built in.
+You don't need the separate GearSwap addon. It starts switched off.
+
+1. Your job files go in `gearswap/data/`. The 22 that are there are the author's own, so they name the author's gear. Use them as a start, or put yours there:
+   a job file made for GearSwap works as it is. If it includes other files, such as Mote's from `GearSwap/libs/`, put those there too.
+2. Type `//ap gearswap on`. That unloads the separate GearSwap, if you have it, because two of them would fight over your gear. AutoPilot remembers it.
+3. Once you are happy with it, untick GearSwap in the Windower launcher. `//ap gearswap off` goes back to the separate one.
+
+`//gs` commands work as before. The job files here use `AutoGear.lua`, which decides when each set is worn, and these keys and commands:
+
+| Key | Command | |
+|---|---|---|
+| F12 | `//gs c gear` | Next gear mode, such as TP, ACC or DT. `//gs c gear DT` picks one, `//gs c gear list` shows them |
+| F9 | `//gs c weapon` | Next weapon mode |
+| F11 | `//gs c th` | Treasure Hunter: None, Tag or Full Time |
+| F10 | `//gs c autobuff` | The job file's own auto buff. AutoPilot's Auto does more, and turns it off |
+| Ctrl+F12, Ctrl+F11 | `//gs c jobmode`, `jobmode2` | Extra modes, on jobs that have them |
+| Ctrl+F10 | `//gs c modes` | Every mode you have, what it can be, and its key |
+| Ctrl+F9 | `//gs c hold` | Keep on what you are wearing. Again, or `//gs c auto`, to go back |
+| | `//gs c sets cure` | The names of your sets with that word in them |
+| | `//gs c wear Midcast.Cure` | Put on a set and keep it on until `//gs c auto` |
+| | `//gs c use <item>` | Put on an enchanted item and use it. Also `warp`, `holla`, `dem`, `mea` and `cp` |
+| | `//gs c wishlist` | Gear to go for on this job |
+
+Hold Shift with F9 to F12 to go back one. With the Ctrl+F11 and Ctrl+F12 modes, hold Alt instead of Ctrl.
+
+`BestInSlot.lua` fills those sets from the gear you own, with BG Wiki's and the game's own numbers. It counts set bonuses, and while you fight it changes to more attack once
+your haste and accuracy are enough. Each time you change jobs it shows the gear you are missing for a while. Both files explain themselves at the top.
+
+To use the separate GearSwap with AutoPilot instead, copy `gearswap/AutoPilot-Link.lua` to `GearSwap/data/` and add `include('AutoPilot-Link')` as the last line of your job file.
+It lets the page show and AutoPilot change your gear and weapon modes, if your file calls them `state.OffenseMode` and `state.WeaponMode`.
 
 ## Licence
 
@@ -486,3 +516,6 @@ The Zone page and the move lookup show text from [BG Wiki](https://www.bg-wiki.c
 
 The displays keep their authors' own BSD licence, which is in each file: Equipviewer by Tako and Rubenator, SkillChains by Ivaar,
 and Scoreboard by Suji (Jerry Hebert).
+
+The gear changing is [GearSwap](https://github.com/Windower/Lua/tree/live/addons/GearSwap) by Byrth, under its own BSD licence, which is in each file of `gearswap/engine/`.
+The job files began from Mirdain's. Thank you for those.

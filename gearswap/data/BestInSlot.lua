@@ -1,0 +1,1132 @@
+--[[
+BestInSlot: include('BestInSlot') as the last line of a job file.
+
+The sets in your job file stay as the goal. When the job loads, this:
+  1. reads everything you own, with augments and ranks, from Windower
+  2. fills each piece you do not own with the best piece you do own for that kind of set, counting set bonuses
+  3. in TP mode, changes gear with your haste buffs and with how often you are actually hitting
+  4. shows the missing pieces that would help most
+
+Commands:
+  //gs c wishlist        show or hide the missing gear box
+  //gs c wishlist full   write the whole list to data/wishlist/<JOB>.txt
+  //gs c gearstatus      show haste, Dual Wield needed, hit rate and the TP gear in use
+  //gs c autogear        turn the automatic TP gear on or off
+After moving gear between bags: //gs reload
+]]
+
+local D = include('BestInSlot-Data')
+local GS = gearswap
+local res, extdata = GS.res, GS.extdata
+local SLOTS = {[0] = 'main', 'sub', 'range', 'ammo', 'head', 'body', 'hands', 'legs', 'feet', 'neck', 'waist',
+    'left_ear', 'right_ear', 'left_ring', 'right_ring', 'back'}
+local SLOT_ID = {}
+for id, name in pairs(SLOTS) do SLOT_ID[name] = id end
+local ARMOR = {'head', 'body', 'hands', 'legs', 'feet', 'neck', 'waist', 'left_ear', 'right_ear', 'left_ring', 'right_ring', 'back'}
+local CASTERS = S {'WHM', 'BLM', 'RDM', 'PLD', 'BRD', 'BLU', 'SCH', 'GEO', 'RUN', 'SMN'}
+
+BIS = {auto = true, tier = 'TP', dw_need = 0, ready = false}
+
+-- Like coroutine.schedule, but not after you change jobs.
+local function later(fn, seconds) coroutine.schedule(function() if not BIS.stopped then fn() end end, seconds) end
+
+local function say(msg) windower.add_to_chat(207, 'Gear: ' .. msg) end
+
+------------------------------------------------------------------------------------------------------------
+-- Reading items
+------------------------------------------------------------------------------------------------------------
+
+-- Adds the stats found in a piece of item text to out. prefix is 'pet_' for the part about a pet.
+local function read_stats(text, out, prefix)
+    for name, sign, number in text:gmatch('([^%d]-)%s*([%+%-]?)(%d+)') do
+        name = name:lower():gsub('^[^%a]+', ''):gsub('[%s:]+$', '')
+        local value = tonumber(number)
+        if sign == '-' then value = -value end
+        local stat
+        while name ~= '' do
+            stat = D.alias[name]
+            if stat ~= nil then break end
+            name = name:match('^%S+%s+(.+)$') or ''
+        end
+        if stat then
+            if stat:sub(1, 1) == '-' then stat = stat:sub(2); value = -value end
+            stat = prefix .. stat
+            out[stat] = (out[stat] or 0) + value
+        end
+    end
+end
+
+local PET = {Pet = true, Avatar = true, Automaton = true, Wyvern = true, Luopan = true}
+local function read_text(text, out)
+    text = text:gsub('[\r\n]+', ' '):gsub('"', ''):gsub('％', '%%'):gsub('DEF:', 'DEF '):gsub('DMG:', 'DMG '):gsub('Delay:', 'Delay ')
+    -- "Unity Ranking: Attack+10～15": count the low end, which everybody gets
+    text = text:gsub('Unity Ranking:', ''):gsub('～%d+', '')
+    local prefix, live, at = '', true, 1
+    while true do
+        local s, e, label = text:find('([%a][%a%(%)]*[^:%d]-):', at)
+        if not s then break end
+        -- the label is the last word or bracketed words before the colon
+        local word = label:match('(%a+)%s*$') or label:match('(%a+)%s*%b()%s*$') or ''
+        local cut = e - #word
+        if live then read_stats(text:sub(at, cut - 1), out, prefix) end
+        if word == 'ear' or word == 'hand' then   -- "Right ear:" and "Main hand:" stats count when worn there
+            live, prefix = true, ''
+            if label:find('Right ear%s*$') then out.right_only = 1 end
+        else
+            live, prefix = PET[word] == true, 'pet_'
+        end
+        at = e + 1
+    end
+    if live then read_stats(text:sub(at), out, prefix) end
+    return out
+end
+
+local text_cache = {}
+local function item_text_stats(id)
+    if not text_cache[id] then
+        local entry = res.item_descriptions[id]
+        local out = read_text(entry and entry.en or '', {})
+        for stat, value in pairs(D.hidden[res.items[id].en:lower()] or {}) do out[stat] = (out[stat] or 0) + value end
+        text_cache[id] = out
+    end
+    return text_cache[id]
+end
+
+local function rank_stats(id, rank, path)
+    local info = D.ranks[res.items[id].en:lower()]
+    if not info or not rank or rank <= 0 or (info.path and path and info.path ~= path) then return {} end
+    rank = math.min(rank, info.max)
+    if info.exact then return info.exact(rank) end
+    local out = {}
+    for stat, value in pairs(info.stats) do out[stat] = value * rank / info.max end
+    return out
+end
+
+local function total_stats(id, augments, rank, path)
+    local out = {}
+    for stat, value in pairs(item_text_stats(id)) do out[stat] = value end
+    for _, aug in ipairs(augments or {}) do
+        aug = tostring(aug)
+        if aug ~= 'none' and not aug:find('^System') and not aug:find('^Path') then read_text(aug, out) end
+    end
+    for stat, value in pairs(rank_stats(id, rank, path)) do out[stat] = (out[stat] or 0) + value end
+    return out
+end
+
+local by_name, families = {}, {}
+local function base_name(id) return (res.items[id].enl:lower():gsub('%s*%+%d+$', '')) end
+local function plus(id) return tonumber(res.items[id].enl:match('%+(%d+)$')) or 0 end
+local function index_items()
+    for id, item in pairs(res.items) do
+        if type(item) == 'table' and item.slots and item.jobs and item.enl then
+            by_name[item.enl:lower()] = by_name[item.enl:lower()] or id
+            by_name[item.en:lower()] = id
+            if (item.level or 0) >= 99 then
+                local base = base_name(id)
+                families[base] = families[base] or {}
+                table.insert(families[base], id)
+            end
+        end
+    end
+end
+
+-- Which set bonus an item belongs to
+local function set_family(id)
+    local entry = res.item_descriptions[id]
+    local text = entry and entry.en:gsub('[\r\n]+', ' ') or ''
+    local set_text = text:match('Set:%s*(.+)$')
+    if not set_text then return nil end
+    local first = res.items[id].enl:lower():match('^(%S+)')
+    if D.set_bonus[first] then return first end
+    if first == 'boii' then return 'boii' end
+    if set_text:find('Acc') and set_text:find('Ranged Acc') then return 'artifact' end
+end
+
+------------------------------------------------------------------------------------------------------------
+-- What you own
+------------------------------------------------------------------------------------------------------------
+local owned, by_slot, elsewhere = {}, {}, {}   -- owned[id] = list of copies you can equip; elsewhere[id] = where it is
+
+local function read_gear()
+    local equippable = {}
+    for _, bag in pairs(GS.equippable_item_bags) do equippable[bag.id] = true end
+    local all, count = windower.ffxi.get_items(), 0
+    if not all then return 0 end
+    for bag_id, bag in pairs(res.bags) do
+        local key = bag.en:lower():gsub(' ', '')
+        for _, item in pairs(type(all[key]) == 'table' and all[key] or {}) do
+            local r = type(item) == 'table' and item.id and item.id > 0 and res.items[item.id]
+            if r and r.slots and r.jobs then
+                if not equippable[bag_id] then
+                    elsewhere[item.id] = elsewhere[item.id] or bag.en
+                elseif GS.check_wearable(item.id) then
+                    count = count + 1
+                    local ok, decoded = pcall(extdata.decode, item)
+                    decoded = ok and decoded or {}
+                    local copy = {id = item.id, name = r.en, bag = key, augments = decoded.augments, rank = decoded.rank, path = decoded.path}
+                    copy.stats = total_stats(item.id, copy.augments, copy.rank, copy.path)
+                    copy.family = set_family(item.id)
+                    owned[item.id] = owned[item.id] or {}
+                    table.insert(owned[item.id], copy)
+                    for slot in pairs(SLOTS) do
+                        if r.slots[slot] then
+                            by_slot[slot] = by_slot[slot] or {}
+                            table.insert(by_slot[slot], copy)
+                        end
+                    end
+                end
+            end
+        end
+    end
+    pcall(function()
+        for slip_id, ids in pairs(GS.require('slips').get_player_items()) do
+            for _, id in ipairs(ids) do
+                elsewhere[id] = elsewhere[id] or res.items[slip_id].en
+            end
+        end
+    end)
+    return count
+end
+
+-- Your best owned version of the same piece (+4 before +3 ...), or nil
+local function owned_version(id)
+    local best
+    for _, other in ipairs(families[base_name(id)] or {id}) do
+        if owned[other] and (not best or plus(other) > plus(best)) then best = other end
+    end
+    if not best and owned[id] then best = id end
+    return best
+end
+
+-- The version worth aiming for. Only job armor goes past +2, and that is the gear this moves up to +4.
+local function top_version(id)
+    local best = id
+    for _, other in ipairs(families[base_name(id)] or {}) do
+        if plus(other) > plus(best) then best = other end
+    end
+    return plus(best) >= 3 and best or id
+end
+
+------------------------------------------------------------------------------------------------------------
+-- Scoring a whole set, with caps and set bonuses
+------------------------------------------------------------------------------------------------------------
+local function score_set(worn, sc)
+    local total, families_worn = {}, {}
+    for _, copy in pairs(worn) do
+        for stat in pairs(sc.w) do
+            if copy.stats[stat] then total[stat] = (total[stat] or 0) + copy.stats[stat] end
+        end
+        if copy.family then families_worn[copy.family] = (families_worn[copy.family] or 0) + 1 end
+    end
+    for family, n in pairs(families_worn) do
+        if n >= 2 then
+            if family == 'boii' then
+                total.da = (total.da or 0) + math.min(n, 5)
+            else
+                for stat, step in pairs(family == 'artifact' and D.artifact_bonus or D.set_bonus[family]) do
+                    total[stat] = (total[stat] or 0) + step * math.min(n - 1, 4)
+                end
+            end
+        end
+    end
+    local score = 0
+    for stat, value in pairs(total) do
+        local w = sc.w[stat]
+        if w then score = score + w * (sc.cap[stat] and math.min(value, sc.cap[stat]) or value) end
+    end
+    return score, total
+end
+
+local PAIRS = {left_ear = 'right_ear', right_ear = 'left_ear', left_ring = 'right_ring', right_ring = 'left_ring'}
+
+local function usable_filler(copy, slot)
+    if slot ~= 'ammo' then return true end
+    -- never load arrows, bullets, throwing weapons, bait or pet food as "stat" ammo
+    local r = res.items[copy.id]
+    return not r.ammo_type and (r.damage or 0) == 0
+end
+
+-- one-handed weapon, two-handed weapon, shield, grip
+local TWO_HANDED = {[1] = true, [4] = true, [6] = true, [7] = true, [8] = true, [10] = true, [12] = true}
+local function weapon_kind(r)
+    if r.shield_size then return 'shield' end
+    if (r.skill or 0) == 0 then return 'grip' end
+    return TWO_HANDED[r.skill] and 'two' or 'one'
+end
+
+-- Picks the best owned piece for each open slot. worn holds the pieces that stay.
+local function solve(worn, open, sc, hands)
+    local candidates = {}
+    for _, slot in ipairs(open) do
+        candidates[slot] = {}
+        for _, copy in ipairs(by_slot[SLOT_ID[slot]] or {}) do
+            local worth = copy.family ~= nil
+            for stat in pairs(sc.w) do if copy.stats[stat] then worth = true end end
+            if sc.need and not copy.stats[sc.need] and not (D.set_bonus[copy.family] or {})[sc.need] then worth = false end
+            if copy.stats.right_only and slot == 'left_ear' then worth = false end
+            if hands and hands[slot] and weapon_kind(res.items[copy.id]) ~= hands[slot] then worth = false end
+            if worth and usable_filler(copy, slot) then table.insert(candidates[slot], copy) end
+        end
+    end
+    for _ = 1, 3 do
+        local changed = false
+        for _, slot in ipairs(open) do
+            local best, best_score = worn[slot], score_set(worn, sc)
+            local before = worn[slot]
+            for _, copy in ipairs(candidates[slot]) do
+                if copy ~= worn[PAIRS[slot]] then
+                    worn[slot] = copy
+                    local s = score_set(worn, sc)
+                    if s > best_score + 1e-6 then best, best_score = copy, s end
+                end
+            end
+            worn[slot] = best
+            if best ~= before then changed = true end
+        end
+        if not changed then break end
+    end
+    return worn
+end
+
+-- What to put in a gear set for this copy. Two copies of one item need their bags or augments named.
+local function as_entry(copy, priority)
+    local several = #owned[copy.id] > 1
+    local augments = {}
+    for _, aug in ipairs(copy.augments or {}) do
+        if aug ~= 'none' and not tostring(aug):find('^System') then table.insert(augments, aug) end
+    end
+    if not several and not priority then return copy.name end
+    return {name = copy.name, priority = priority, augments = several and #augments > 0 and augments or nil, bag = several and copy.bag or nil}
+end
+
+------------------------------------------------------------------------------------------------------------
+-- What kind of set is this? path is like {'midcast', 'cure'}
+------------------------------------------------------------------------------------------------------------
+local SC = D.scenarios
+local WS_STAT = {THF = 'dex', DNC = 'dex', BRD = 'dex', NIN = 'dex', WHM = 'mnd', RNG = 'agi', COR = 'agi', SMN = 'int', BLM = 'int', SCH = 'mnd'}
+local SONGS = {'minuet', 'march', 'madrigal', 'ballad', 'lullaby', 'elegy', 'threnody', 'requiem', 'paeon', 'minne', 'mambo', 'etude',
+    'carol', 'scherzo', 'aria', 'prelude', 'mazurka', 'hymnus', 'dirge', 'sirvente', 'finale', 'dummysongs', 'songs'}
+
+local ws_cache = {}
+local function ws_scenario(name, mode)
+    local key = name .. '/' .. tostring(mode)
+    if ws_cache[key] then return ws_cache[key] end
+    local info, sc = D.ws[name], nil
+    if not info then return nil end
+    local kind, w = info[2], {}
+    local base = kind == 'magic' and SC.ws_magic or kind == 'ranged' and SC.ws_ranged or kind == 'crit' and SC.ws_crit or SC.ws
+    for _, stat in ipairs({'str', 'dex', 'vit', 'agi', 'int', 'mnd', 'chr'}) do
+        w[stat] = (info[3][stat] or 0) * .9
+    end
+    if kind ~= 'magic' and kind ~= 'ranged' then w.str = w.str + .12; w.dex = w.dex + .08 end
+    if kind == 'multi' then w.wsd, w.da, w.ta, w.att = .9, 1.2, 1.9, .25 end
+    if kind == 'hybrid' then w.mab, w.mdmg, w.macc = .6, .3, .3 end
+    if info.notp then w.tpb = 0 end
+    sc = D.mix(base, {w = w})
+    if mode == 'PDL' then sc.w.pdl, sc.w.att = 3, .03 elseif mode == 'ACC' then sc.w.acc, sc.w.dex = 1, sc.w.dex + .5 end
+    ws_cache[key] = sc
+    return sc
+end
+
+local function generic_ws()
+    local stat = WS_STAT[player.main_job]
+    if not stat then return SC.ws end
+    return D.mix(SC.ws, {w = {[stat] = .6}})
+end
+
+local function classify(path)
+    local top, second, last = path[1]:lower(), path[2] and path[2]:lower() or '', path[#path]:lower()
+    local all = table.concat(path, '.'):lower()
+    local function has(...)
+        for _, word in ipairs({...}) do if all:find(word, 1, true) then return true end end
+    end
+    if top == 'weapons' then return 'weapon' end
+    if top == 'treasurehunter' then return SC.th end
+    if top == 'movement' then return SC.move end
+    if top == 'cursna_received' then return SC.cursnarecv end
+    if top == 'dualwield' or top == 'jugs' or top == 'phantomroll' or top == 'fold' then return nil end
+    if top == 'ws' then
+        if second == '' then return generic_ws() end
+        if D.ws[path[2]] then return ws_scenario(path[2], path[3]) end
+        if has('meva') then return SC.ws_meva end
+        if second == 'ra' or last == 'ra' then return SC.ws_ranged end
+        if second == 'acc' then return SC.ws_acc elseif second == 'crit' then return SC.ws_crit elseif second == 'pdl' then return SC.ws_pdl
+        elseif second == 'mab' then return SC.ws_magic elseif second == 'sb' then return SC.tp_sb end
+        if Elemental_WS and Elemental_WS:contains(path[2]) then return SC.ws_magic end
+        return generic_ws()
+    end
+    if has('enmity', 'provoke', 'flash', 'animated flourish') then return SC.enmity end
+    if top == 'ja' then return nil end
+    if has('sird') then return SC.sird end
+    if top == 'subtle_blow' then return SC.tp_sb end
+    if top == 'offensemode' or top == 'impetus' or top == 'foot_work' then
+        if last == 'acc' then return SC.tp_acc elseif last == 'dt' or last == 'pdt' or last == 'aoe' then return SC.tp_dt
+        elseif last == 'meva' then return SC.tp_meva elseif last == 'pdl' then return SC.tp_atk
+        elseif last == 'crit' then return SC.tp_crit elseif last == 'sb' then return SC.tp_sb end
+        return SC.tp
+    end
+    if top == 'pet_midcast' or top == 'luopan' or top == 'ready' or all == 'idle.pet' or has('midcast.bp') then return SC.pet end
+    if top == 'idle' or top == 'meva' or top == 'max_hp' then return has('meva') and SC.idle_meva or SC.idle end
+    if top == 'waltz' then return SC.waltz end
+    if top == 'step' or top == 'flourish' or top == 'samba' or top == 'jig' then return top == 'step' and SC.tp_acc or SC.macc end
+    if top == 'quickdraw' then return last == 'stp' and SC.ra or SC.ws_magic end
+    if top == 'geomancy' then return SC.geo end
+    if top == 'helix' then return SC.nuke end
+    if top == 'precast' then
+        if second == '' then return SC.idle end
+        return second == 'ra' and SC.snap or SC.fc
+    end
+    if top == 'midcast' then
+        if second == '' then return SC.idle end
+        if second == 'ra' then return last == 'acc' and SC.ra_acc or SC.ra end
+        if has('cursna') then return SC.cursna end
+        if has('burst') then return SC.burst end
+        if has('bluemagic.skill') then return SC.blue end
+        if has('cure', 'cura', 'healing') then return SC.cure end
+        if has('summon') then return SC.summon end
+        for _, song in ipairs(SONGS) do if second == song then return SC.song end end
+        if has('bluemagic.acc', 'enfeeb', 'stun', 'dispelga', 'diaga', 'divine', 'cruel joke', 'feather tickle', 'entomb', 'reaving') then return SC.enf end
+        if has('nuke', 'mab', 'impact', 'bluemagic', 'vagary') then return SC.nuke end
+        if has('dark', 'drain', 'aspir') then return SC.dark end
+        if has('utsusemi') then return SC.idle end
+        return SC.enh
+    end
+    if S {'storms', 'embolden', 'perpetuance', 'enspell'}:contains(top) then return SC.enh end
+    if top == 'saboteur' then return SC.enf end
+    return nil
+end
+
+------------------------------------------------------------------------------------------------------------
+-- The wishlist
+------------------------------------------------------------------------------------------------------------
+local wish, storage_wish = {}, {}
+BIS.wish, BIS.storage_wish = wish, storage_wish
+
+local function add_wish(id, gain, sc, path, slot)
+    -- you can only ever hold one of a Rare item
+    if owned[id] and res.items[id].flags['Rare'] then return end
+    if elsewhere[id] then
+        storage_wish[id] = elsewhere[id]
+        return
+    end
+    wish[id] = wish[id] or {id = id, gain = 0, sets = 0, labels = {}, weapon = slot == 'main' or slot == 'sub' or slot == 'range'}
+    local entry = wish[id]
+    local label = sc and sc.label or path[1]
+    entry.sets = entry.sets + 1
+    entry.gain = entry.gain - (entry.labels[label] or 0)
+    entry.labels[label] = math.max(entry.labels[label] or 0, gain)
+    entry.gain = entry.gain + entry.labels[label]
+end
+
+------------------------------------------------------------------------------------------------------------
+-- Filling a job file's sets
+------------------------------------------------------------------------------------------------------------
+local function entry_parts(entry)
+    if type(entry) == 'string' then return entry, nil, nil end
+    if type(entry) == 'table' and type(entry.name) == 'string' then return entry.name, entry.augments, entry.priority end
+end
+
+local function is_gear(key, value)
+    if type(key) ~= 'string' then return true end
+    return GS.slot_map[key] ~= nil and (value == empty or type(value) ~= 'table' or type(value.name) == 'string')
+end
+
+local function matching_copy(id, augments, used)
+    local any
+    for _, copy in ipairs(owned[id] or {}) do
+        if not used[copy] then
+            if not augments then return copy, true end
+            local real = {}
+            for _, aug in ipairs(augments) do if not aug:find('^Path') then table.insert(real, aug) end end
+            if #real == 0 then return copy, true end
+            local ok, same = pcall(extdata.compare_augments, real, copy.augments)
+            if ok and same then return copy, true end
+            any = any or copy
+        end
+    end
+    return any, false
+end
+
+local function goal_copy(id, augments)
+    local info = D.ranks[res.items[id].en:lower()]
+    return {id = id, family = set_family(id), stats = total_stats(id, augments, info and info.max, info and info.path)}
+end
+
+-- The best weapon you own of the same type
+local function similar_weapon(id, slot, used)
+    local want, best = res.items[id], nil
+    for _, copy in ipairs(by_slot[SLOT_ID[slot]] or {}) do
+        local r = res.items[copy.id]
+        if not used[copy] and (r.skill or 0) == (want.skill or 0) and (r.skill or 0) ~= 0 and (r.damage or 0) > 1 then
+            local value = (r.item_level or 0) * 1000 + r.damage
+            if not best or value > best.value then best = {copy = copy, value = value} end
+        end
+    end
+    return best and best.copy
+end
+
+-- Sets worn while casting may use any weapon with the right stats; sets for fighting keep the weapon type.
+local function casting(path)
+    local top = path[1]:lower()
+    return top ~= 'weapons' and top ~= 'ws' and top ~= 'offensemode' and top ~= 'ja'
+end
+
+local function fill_set(set, path)
+    local sc = classify(path)
+    local weapon_set = sc == 'weapon'
+    if weapon_set then sc = nil end
+    local worn, used, open, goals, hands = {}, {}, {}, {}, {}
+    local keys = {}
+    for key, value in pairs(set) do
+        if type(key) == 'string' and is_gear(key, value) then table.insert(keys, key) end
+    end
+    table.sort(keys, function(a, b)
+        local na, nb = entry_parts(set[a]), entry_parts(set[b])
+        local oa, ob = na and owned[by_name[na:lower()]] ~= nil or false, nb and owned[by_name[nb:lower()]] ~= nil or false
+        if oa ~= ob then return oa end
+        return a < b
+    end)
+    for _, key in ipairs(keys) do
+        local entry, slot = set[key], SLOTS[GS.slot_map[key]]
+        local name, augments, priority = entry_parts(entry)
+        local id = name and by_name[name:lower()]
+        if entry == empty or not name or name == '' then
+            -- left alone
+        elseif not id then
+            BIS.unknown[name] = table.concat(path, '.')
+        else
+            local have = owned_version(id)
+            -- An older version may be far behind other gear you own, so let the scoring decide. Ability sets want
+            -- that exact piece, so there any version will do.
+            if have and sc and plus(have) < plus(id) then have = nil end
+            local copy, same = matching_copy(have or id, (have == id or not have) and augments or nil, used)
+            local r = res.items[id]
+            if copy then
+                used[copy] = true
+                worn[slot] = copy
+                set[key] = as_entry(copy, priority)
+                local top = top_version(id)
+                if not owned[top] and res.items[top].en ~= copy.name and r.jobs[player.main_job_id] then goals[slot] = goal_copy(top)
+                elseif not same then BIS.augment[res.items[id].en] = table.concat(augments, ', ') end
+            elseif r.jobs[player.main_job_id] then
+                set[key] = nil
+                local ranged_ammo = slot == 'ammo' and ((r.damage or 0) > 0 or r.ammo_type)
+                goals[slot] = goal_copy(top_version(id), augments)
+                if sc and casting(path) and (slot == 'main' or slot == 'sub') then
+                    table.insert(open, slot)
+                    hands[slot] = weapon_kind(r)
+                elseif slot == 'sub' and (r.damage or 0) <= 1 then
+                    -- a shield or grip in a weapon set
+                    solve(worn, {'sub'}, r.shield_size and SC.idle or SC.tp, {sub = weapon_kind(r)})
+                    if worn.sub then set[key] = as_entry(worn.sub, priority) end
+                elseif slot == 'main' or slot == 'sub' or slot == 'range' then
+                    local other = (r.damage or 0) > 1 and similar_weapon(id, slot, used)
+                    if other then
+                        used[other] = true
+                        worn[slot] = other
+                        set[key] = as_entry(other, priority)
+                    end
+                elseif ranged_ammo then
+                    set[key] = entry   -- leave real ammunition exactly as written
+                elseif sc then
+                    table.insert(open, slot)
+                end
+            else
+                set[key] = nil
+            end
+        end
+    end
+    -- Fast Cast has no drawback in an empty slot, so look for more of it there too
+    if sc == SC.fc and path[#path] == 'FastCast' then
+        for _, slot in ipairs(ARMOR) do
+            if not worn[slot] and not goals[slot] then table.insert(open, slot) end
+        end
+    end
+    if sc and #open > 0 then
+        solve(worn, open, sc, hands)
+        for _, slot in ipairs(open) do
+            if worn[slot] then set[slot] = as_entry(worn[slot]) end
+        end
+    end
+    for slot, goal in pairs(goals) do
+        local gain = 0
+        if sc then
+            local now = score_set(worn, sc)
+            local before = worn[slot]
+            worn[slot] = goal
+            local importance = sc.importance
+            if sc.caster and not CASTERS:contains(player.main_job) then importance = importance * .15 end
+            gain = math.max(0, score_set(worn, sc) - now) / math.max(now, sc.ref or 60) * 100 * importance
+            worn[slot] = before
+        end
+        add_wish(goal.id, gain, sc, path, slot)
+    end
+end
+
+local function walk(set, path, seen)
+    if seen[set] then return end
+    seen[set] = true
+    if #path > 0 then fill_set(set, path) end
+    local children = {}
+    for key, value in pairs(set) do
+        if not is_gear(key, value) and type(value) == 'table' and key ~= 'naked' then table.insert(children, key) end
+    end
+    table.sort(children)
+    for _, key in ipairs(children) do
+        path[#path + 1] = key
+        walk(set[key], path, seen)
+        path[#path] = nil
+    end
+end
+
+local function gear_in(set)
+    local out = {}
+    for key, value in pairs(set or {}) do
+        if type(key) == 'string' and is_gear(key, value) then out[SLOTS[GS.slot_map[key]]] = value end
+    end
+    return out
+end
+local function is_blank(set) return type(set) == 'table' and next(gear_in(set)) == nil end
+
+-- The owned pieces named by a set
+local function copies_of(set)
+    local worn, used = {}, {}
+    for slot, entry in pairs(gear_in(set)) do
+        local name, augments = entry_parts(entry)
+        local id = name and by_name[name:lower()]
+        local copy = id and matching_copy(id, augments, used)
+        if copy then used[copy] = true; worn[slot] = copy end
+    end
+    return worn
+end
+
+local function write_back(set, worn, slots)
+    for _, slot in ipairs(slots) do
+        if worn[slot] then set[slot] = as_entry(worn[slot]) end
+    end
+end
+
+-- Adding ammo would take off an instrument, animator, handbell or gun, and that resets TP
+local function uses_range()
+    for _, group in ipairs({sets.OffenseMode, sets.Idle, sets.WS}) do
+        if type(group) == 'table' and gear_in(group).range then return true end
+    end
+    for mode, weapon in pairs(sets.Weapons or {}) do
+        if mode ~= 'Fishing' and type(weapon) == 'table' and gear_in(weapon).range then return true end
+    end
+    return player.main_job == 'RNG' or player.main_job == 'COR'
+end
+
+-- Builds complete sets where the job file has none
+local function build_missing_sets()
+    local function build(parent, key, sc, slots)
+        if type(parent) == 'table' and is_blank(parent[key]) then
+            write_back(parent[key], solve({}, slots, sc), slots)
+        end
+    end
+    -- the include stops with an error on a nuke when this set is missing
+    if type(sets.Midcast) == 'table' and sets.Midcast.Nuke == nil then
+        sets.Midcast.Nuke = {}
+        build(sets.Midcast, 'Nuke', SC.nuke, ARMOR)
+    end
+    if CASTERS:contains(player.main_job) then
+        build(sets.Midcast, 'Cure', SC.cure, ARMOR)
+        build(sets.Midcast, 'Enhancing', SC.enh, ARMOR)
+        build(sets.Midcast, 'Enfeebling', SC.enf, ARMOR)
+        build(sets.Midcast, 'Nuke', SC.nuke, ARMOR)
+        build(sets.Midcast, 'Burst', SC.burst, ARMOR)
+    end
+    build(sets.Precast, 'FastCast', SC.fc, ARMOR)
+    if is_blank(sets.OffenseMode) then
+        sets.OffenseMode.TP, sets.OffenseMode.DT = sets.OffenseMode.TP or {}, sets.OffenseMode.DT or {}
+        build(sets.OffenseMode, 'TP', SC.tp, ARMOR)
+        build(sets.OffenseMode, 'DT', SC.tp_dt, ARMOR)
+    end
+    build(sets, 'WS', generic_ws(), ARMOR)
+    if type(sets.WS) == 'table' then
+        -- a few accuracy pieces over whichever weapon skill set is in use
+        build(sets.WS, 'ACC', SC.ws_acc, {'neck', 'waist', 'right_ear', 'right_ring'})
+        -- a set for each weapon skill the file leaves blank or never mentions, for weapon types this job swaps to
+        local types = {}
+        for _, weapon in pairs(sets.Weapons or {}) do
+            if type(weapon) == 'table' then
+                for _, slot in ipairs({'main', 'range'}) do
+                    local name = entry_parts(gear_in(weapon)[slot])
+                    local id = name and by_name[name:lower()]
+                    if id then types[res.items[id].skill or 0] = true end
+                end
+            end
+        end
+        for name, info in pairs(D.ws) do
+            if types[info[1]] and (sets.WS[name] == nil or is_blank(sets.WS[name])) then
+                sets.WS[name] = sets.WS[name] or {}
+                local slots = {'ammo', unpack(ARMOR)}
+                if info[1] >= 25 or uses_range() then slots = ARMOR end
+                write_back(sets.WS[name], solve({}, slots, ws_scenario(name)), slots)
+            end
+        end
+    end
+end
+
+------------------------------------------------------------------------------------------------------------
+-- Haste, Dual Wield and hit rate
+------------------------------------------------------------------------------------------------------------
+local tiers, last_key = {}, nil
+local heard = {haste = nil, marches = {}}
+local swings, blocked = {hit = 0, total = 0, mob = nil}, {}
+
+local function dual_wield_trait()
+    local function trait(job, level, main)
+        if not job or not level then return 0 end
+        local spent = main and player.job_points and player.job_points[job:lower()] and player.job_points[job:lower()].jp_spent or 0
+        local steps = {
+            NIN = {{10, 10}, {25, 15}, {45, 25}, {65, 30}, {85, 35}},
+            DNC = {{20, 10}, {40, 15}, {60, 25}, {80, 30}},
+            THF = {{83, 10}, {90, 15}, {98, 25}},
+            BLU = {{80, 10}, {89, 15}, {99, 25}},
+        }
+        local value = 0
+        for _, step in ipairs(steps[job] or {}) do if level >= step[1] then value = step[2] end end
+        if main and spent >= 550 and (job == 'THF' or job == 'DNC') then value = value + 5 end
+        return value
+    end
+    return math.max(trait(player.main_job, player.main_job_level, true), trait(player.sub_job, player.sub_job_level, false))
+end
+
+-- What you hold in this weapon mode.
+local function weapon_setup()
+    local function kind(entry)
+        local name = entry and entry_parts(entry)
+        local id = name and by_name[name:lower()]
+        return id and weapon_kind(res.items[id]) or nil
+    end
+    local weapons = sets.Weapons and sets.Weapons[state.WeaponMode.value]
+    weapons = type(weapons) == 'table' and gear_in(weapons) or {}
+    local two_hand = kind(weapons.main) == 'two'
+    local second = not weapons.sub or kind(weapons.sub) == 'one'
+    return two_hand, dual_wield_trait() > 0 and not two_hand and second
+end
+
+function BIS.magic_haste()
+    local total = 0
+    if buffactive[33] then total = total + (heard.haste or 15) end
+    if buffactive[580] then total = total + D.haste.geo end
+    if buffactive[228] then total = total + D.haste.embrava end
+    if buffactive[604] then total = total + D.haste.mighty_guard end
+    local count = tonumber(buffactive[214]) or (buffactive[214] and 1) or 0
+    for _, value in pairs(heard.marches) do
+        if count > 0 then total = total + value; count = count - 1 end
+    end
+    total = total + count * D.haste.unknown_march
+    return math.min(total, D.haste.magic_cap)
+end
+
+function BIS.ja_haste()
+    local total = 0
+    if buffactive[370] then total = total + (player.main_job == 'DNC' and D.haste.samba_dnc or D.haste.samba) end
+    local two_hand = weapon_setup()
+    if two_hand and buffactive[353] then total = total + D.haste.hasso end
+    if two_hand and buffactive[64] then total = total + D.haste.last_resort end
+    return math.min(total, D.haste.ja_cap)
+end
+
+-- Dual Wield wanted from gear so that total delay reduction just reaches 80%
+function BIS.dual_wield_needed()
+    local left = 1 - (D.haste.gear_cap + BIS.magic_haste() + BIS.ja_haste()) / 100
+    return math.max(0, math.ceil((1 - .2 / left) * 100 - dual_wield_trait() - .001))
+end
+
+-- The cheapest owned Dual Wield pieces that cover the need
+local function dual_wield_set(need, base)
+    local out, worn, total = {}, copies_of(base), 0
+    for _, copy in pairs(worn) do total = total + (copy.stats.dw or 0) end
+    while total < need do
+        local best
+        local now = score_set(worn, SC.tp)
+        for _, slot in ipairs(ARMOR) do
+            if not out[slot] then
+                local before = worn[slot]
+                for _, copy in ipairs(by_slot[SLOT_ID[slot]] or {}) do
+                    local dw = copy.stats.dw
+                    if dw and dw > (before and before.stats.dw or 0) and copy ~= worn[PAIRS[slot]] then
+                        dw = dw - (before and before.stats.dw or 0)
+                        worn[slot] = copy
+                        local cost = (now - score_set(worn, SC.tp)) / math.min(dw, need - total)
+                        -- past about 3 points of other stats per 1% Dual Wield the swap loses more than it gives
+                        if cost < 3 and (not best or cost < best.cost) then best = {slot = slot, copy = copy, cost = cost, dw = dw} end
+                    end
+                end
+                worn[slot] = before
+            end
+        end
+        if not best then break end
+        out[best.slot], worn[best.slot] = as_entry(best.copy), best.copy
+        total = total + best.dw
+    end
+    return out, total
+end
+
+local function build_tiers()
+    local base = {}
+    for slot, entry in pairs(gear_in(sets.OffenseMode)) do base[slot] = entry end
+    for slot, entry in pairs(gear_in(sets.OffenseMode.TP)) do base[slot] = entry end
+    tiers.TP = base
+    local function tier(sc)
+        local set = {}
+        for slot, entry in pairs(base) do set[slot] = entry end
+        write_back(set, solve(copies_of(base), ARMOR, sc), ARMOR)
+        return set
+    end
+    tiers.ATK = tier(SC.tp_atk)
+    if BIS.own_acc_set then
+        tiers.ACC = {}
+        for slot, entry in pairs(base) do tiers.ACC[slot] = entry end
+        for slot, entry in pairs(gear_in(sets.OffenseMode.ACC)) do tiers.ACC[slot] = entry end
+    else
+        tiers.ACC = tier(SC.tp_acc)
+        sets.OffenseMode.ACC = sets.OffenseMode.ACC or {}
+        for slot, entry in pairs(tiers.ACC) do sets.OffenseMode.ACC[slot] = entry end
+    end
+    BIS.tiers = tiers
+end
+
+local function replace_gear(set, gear)
+    for key in pairs(gear_in(set)) do set[key] = nil end
+    for _, key in ipairs({'ear1', 'ear2', 'ring1', 'ring2', 'lear', 'rear', 'learring', 'rearring', 'lring', 'rring', 'ranged'}) do set[key] = nil end
+    for slot, entry in pairs(gear) do set[slot] = entry end
+end
+
+local function update_gear()
+    if not is_Busy then
+        windower.send_command('gs c update auto')
+    else
+        later(function() windower.send_command('gs c update auto') end, 2)
+    end
+end
+
+-- Puts the right TP and Dual Wield gear in place; the job file then layers aftermath, Treasure Hunter etc. on top.
+function BIS.refresh()
+    if not BIS.ready then return end
+    local tier = BIS.auto and state.OffenseMode.value == 'TP' and BIS.tier or 'TP'
+    local _, dual = weapon_setup()
+    local need = dual and (BIS.auto and BIS.dual_wield_needed() or 99) or 0
+    local key = tier .. need .. tostring(dual)
+    if key == last_key then return end
+    last_key, BIS.dw_need = key, need
+    sets.OffenseMode.TP = sets.OffenseMode.TP or {}
+    replace_gear(sets.OffenseMode.TP, tiers[tier])
+    -- AutoGear wears sets.DualWield whenever you have the trait, even with a two-handed weapon
+    sets.DualWield = sets.DualWield or {}
+    local pieces = {}
+    BIS.dual, BIS.dw_worn = dual, 0
+    if dual then pieces, BIS.dw_worn = dual_wield_set(need, tiers[tier]) end
+    replace_gear(sets.DualWield, pieces)
+    update_gear()
+end
+
+local function set_tier(tier, why)
+    if tier == BIS.tier then return end
+    BIS.tier = tier
+    swings.hit, swings.total = 0, 0
+    local names = {ATK = 'attack', TP = 'balanced', ACC = 'accuracy'}
+    if state.OffenseMode.value == 'TP' and BIS.auto then say(why .. ' - using ' .. names[tier] .. ' TP gear') end
+    BIS.refresh()
+end
+
+-- Hit rate caps at 95% (99% for a one-handed main hand), so a steady 92%+ means accuracy to spare.
+function BIS.count_swings(hit, total, mob)
+    if mob ~= swings.mob then swings.hit, swings.total, swings.mob = 0, 0, mob end
+    swings.hit, swings.total = swings.hit + hit, swings.total + total
+    if not BIS.auto or state.OffenseMode.value ~= 'TP' then return end
+    local rate = swings.hit / swings.total
+    local percent = ('Hitting %d%%'):format(rate * 100)
+    -- a few unlucky misses are normal, so a small sample has to look really bad
+    if ((swings.total >= 15 and rate < .6) or (swings.total >= 30 and rate < .82)) and BIS.tier ~= 'ACC' then
+        blocked[mob .. BIS.tier] = os.clock() + 600    -- do not retry this gear on this monster for 10 minutes
+        set_tier(BIS.tier == 'ATK' and 'TP' or 'ACC', percent)
+    elseif swings.total >= 30 then
+        if rate >= .92 and BIS.tier ~= 'ATK' then
+            local up = BIS.tier == 'ACC' and 'TP' or 'ATK'
+            if (blocked[mob .. up] or 0) < os.clock() then set_tier(up, percent) end
+        end
+        if swings.total >= 60 then swings.hit, swings.total = swings.hit / 2, swings.total / 2 end
+    end
+end
+
+local HIT, MISS = {[1] = true, [67] = true, [352] = true, [353] = true, [576] = true, [577] = true}, {[15] = true, [63] = true, [354] = true}
+function BIS.on_action(act)
+    if not act or not player then return end
+    if act.actor_id == player.id and (act.category == 1 or act.category == 2) then
+        for _, target in pairs(act.targets or {}) do
+            local hit, total = 0, 0
+            for _, action in pairs(target.actions or {}) do
+                if HIT[action.message] then hit, total = hit + 1, total + 1 elseif MISS[action.message] then total = total + 1 end
+            end
+            if total > 0 then
+                local mob = windower.ffxi.get_mob_by_id(target.id)
+                BIS.count_swings(hit, total, mob and mob.name or '?')
+            end
+        end
+    elseif act.category == 4 then
+        local haste, march = D.haste.spells[act.param], D.haste.marches[act.param]
+        if haste or march then
+            for _, target in pairs(act.targets or {}) do
+                if target.id == player.id then
+                    if haste then heard.haste = haste else heard.marches[act.param] = march end
+                    later(BIS.refresh, .5)
+                end
+            end
+        end
+    end
+end
+
+------------------------------------------------------------------------------------------------------------
+-- Showing the wishlist
+------------------------------------------------------------------------------------------------------------
+local function labels(entry)
+    local out = {}
+    for label in pairs(entry.labels) do table.insert(out, label) end
+    table.sort(out)
+    local extra = #out - 2
+    return table.concat({out[1], out[2]}, ', ') .. (extra > 0 and ' and ' .. extra .. ' more' or '')
+end
+
+local function sorted_wishes(weapons)
+    local out = {}
+    for _, entry in pairs(wish) do if entry.weapon == weapons then table.insert(out, entry) end end
+    table.sort(out, function(a, b)
+        if a.gain ~= b.gain then return a.gain > b.gain end
+        if a.sets ~= b.sets then return a.sets > b.sets end
+        return a.id < b.id
+    end)
+    return out
+end
+
+local function rank_ups()
+    local out = {}
+    for id, copies in pairs(owned) do
+        local info = D.ranks[res.items[id].en:lower()]
+        if info and (copies[1].rank or 0) < info.max and BIS.in_use[id] then
+            table.insert(out, {name = res.items[id].en, rank = copies[1].rank or 0, max = info.max, left = info.max - (copies[1].rank or 0)})
+        end
+    end
+    table.sort(out, function(a, b) if a.left ~= b.left then return a.left > b.left end return a.name < b.name end)
+    return out
+end
+
+local function wish_line(entry)
+    if owned[entry.id] then return 'A second ' .. res.items[entry.id].en end
+    local have = owned_version(entry.id)
+    return res.items[entry.id].en .. (have and have ~= entry.id and ' (have ' .. (plus(have) > 0 and '+' .. plus(have) or 'NQ') .. ')' or '')
+end
+
+function BIS.wishlist_lines(full)
+    local lines, list, weapons = {}, sorted_wishes(false), sorted_wishes(true)
+    table.insert(lines, player.main_job .. ' - gear to go for')
+    for i, entry in ipairs(list) do
+        if not full and i > 8 then break end
+        table.insert(lines, ('%2d. %s - %s'):format(i, wish_line(entry), labels(entry)))
+    end
+    if #list + #weapons == 0 then table.insert(lines, 'Nothing missing.') end
+    if #weapons > 0 then
+        table.insert(lines, 'Weapons, shields and instruments:')
+        for i, entry in ipairs(weapons) do if full or i <= 4 then table.insert(lines, '  ' .. wish_line(entry)) end end
+    end
+    local moves = {}
+    for id, where in pairs(storage_wish) do table.insert(moves, res.items[id].en .. ' (' .. where .. ')') end
+    table.sort(moves)
+    if #moves > 0 then
+        table.insert(lines, 'You own these - move to a wardrobe:')
+        for i, text in ipairs(moves) do if full or i <= 4 then table.insert(lines, '  ' .. text) end end
+    end
+    local ranks = rank_ups()
+    if #ranks > 0 then
+        table.insert(lines, 'Rank up:')
+        for i, r in ipairs(ranks) do if full or i <= 4 then table.insert(lines, ('  %s R%d/%d'):format(r.name, r.rank, r.max)) end end
+    end
+    local augs = {}
+    for name, text in pairs(BIS.augment) do table.insert(augs, '  ' .. name .. ': ' .. text) end
+    table.sort(augs)
+    if #augs > 0 then
+        table.insert(lines, 'Augment:')
+        for i, text in ipairs(augs) do if full or i <= 2 then table.insert(lines, text) end end
+    end
+    if full then
+        local odd = {}
+        for name, where in pairs(BIS.unknown) do table.insert(odd, '  "' .. name .. '" in sets.' .. where) end
+        table.sort(odd)
+        if #odd > 0 then
+            table.insert(lines, 'Names in the job file that are not real items (typos?):')
+            for _, text in ipairs(odd) do table.insert(lines, text) end
+        end
+    end
+    return lines
+end
+
+local box, shown_times = nil, 0
+local function show_wishlist(seconds)
+    if not box then
+        box = texts.new({pos = {x = 20, y = 260}, text = {font = 'Consolas', size = 10}, bg = {alpha = 170}, flags = {draggable = true}})
+    end
+    box:text(table.concat(BIS.wishlist_lines(false), '\n') .. '\n//gs c wishlist to show or hide')
+    box:show()
+    BIS.box_shown = true
+    shown_times = shown_times + 1
+    local this = shown_times
+    -- only the automatic showing goes away by itself; one you asked for stays
+    if seconds then later(function() if this == shown_times then box:hide(); BIS.box_shown = false end end, seconds) end
+end
+
+local function write_wishlist()
+    local dir = lua_base_path .. 'data/wishlist/'
+    if not windower.dir_exists(dir) then windower.create_dir(dir) end
+    local f = io.open(dir .. player.main_job .. '.txt', 'w')
+    if not f then return say('Could not write to ' .. dir) end
+    f:write(table.concat(BIS.wishlist_lines(true), '\n'), '\n')
+    f:close()
+    say('Full list written to data/wishlist/' .. player.main_job .. '.txt')
+end
+
+------------------------------------------------------------------------------------------------------------
+-- Hooking into the job file
+------------------------------------------------------------------------------------------------------------
+function BIS.build()
+    BIS.unknown, BIS.augment, BIS.in_use = {}, {}, {}
+    local count = read_gear()
+    -- Right after logging in the bags can still be empty. Filling sets then would strip them.
+    if count < 20 then
+        owned, by_slot, elsewhere = {}, {}, {}
+        return false
+    end
+    index_items()
+    -- Relic, mythic and empyrean weapons have several stages with one name: use the one you own
+    for id in pairs(owned) do
+        by_name[res.items[id].enl:lower()], by_name[res.items[id].en:lower()] = id, id
+    end
+    -- Does the job file have a real accuracy set, or just a copy of the TP one?
+    BIS.own_acc_set = false
+    local base, tp = gear_in(sets.OffenseMode), gear_in(sets.OffenseMode.TP)
+    for slot, entry in pairs(gear_in(sets.OffenseMode.ACC)) do
+        if entry_parts(entry) ~= entry_parts(tp[slot] or base[slot]) then BIS.own_acc_set = true end
+    end
+    walk(sets, {}, {})
+    -- something to run in, whichever slot it is
+    if type(sets.Movement) == 'table' then
+        local runs = false
+        for _, copy in pairs(copies_of(sets.Movement)) do if copy.stats.move then runs = true end end
+        if not runs then write_back(sets.Movement, solve({}, {'right_ring', 'feet', 'legs'}, SC.move), {'right_ring', 'feet', 'legs'}) end
+    end
+    build_missing_sets()
+    build_tiers()
+    local seen = {}
+    local function note(set)
+        if seen[set] then return end
+        seen[set] = true
+        for key, value in pairs(set) do
+            if not is_gear(key, value) then
+                if type(value) == 'table' then note(value) end
+            else
+                local name = entry_parts(value)
+                local id = name and by_name[name:lower()]
+                if id then BIS.in_use[id] = true end
+            end
+        end
+    end
+    note(sets)
+    BIS.ready = true
+    return true
+end
+
+local function start(tries)
+    local ok, done = pcall(BIS.build)
+    if not ok then return say('Could not check your gear, so your job file is used as written. ' .. tostring(done)) end
+    if not done then
+        if tries > 0 then later(function() start(tries - 1) end, 5) end
+        return
+    end
+    later(BIS.refresh, 2.5)
+    later(function() show_wishlist(45) end, 4)
+end
+
+local job_get_sets = get_sets
+function get_sets()
+    if job_get_sets then job_get_sets() end
+    start(12)
+end
+
+local job_buff_change = buff_change_custom
+function buff_change_custom(name, gain)
+    if not gain then
+        if not buffactive[33] then heard.haste = nil end
+        if not buffactive[214] then heard.marches = {} end
+    end
+    BIS.refresh()
+    return job_buff_change and job_buff_change(name, gain) or {}
+end
+
+-- When you keep missing, weapon skills get the accuracy pieces too
+local job_precast = precast_custom
+function precast_custom(spell)
+    local set = job_precast and job_precast(spell) or {}
+    if BIS.ready and BIS.auto and BIS.tier == 'ACC' and state.OffenseMode.value == 'TP' and spell.type == 'WeaponSkill'
+        and not Elemental_WS:contains(spell.english) and spell.skill ~= 'Archery' and spell.skill ~= 'Marksmanship' then
+        set = set_combine(sets.WS.ACC or {}, set)
+    end
+    return set
+end
+
+local job_display = display_box_update
+function display_box_update()
+    job_display()
+    BIS.refresh()
+end
+
+-- Layered sets can ask for one ring or earring on both sides. Only one would go on, so use your next best.
+local game_equip = equip
+function equip(...)
+    for i = 1, select('#', ...) do
+        if type(select(i, ...)) ~= 'table' then return game_equip(...) end
+    end
+    if not BIS.ready then return game_equip(...) end
+    local set = set_combine(...)
+    for _, pair in ipairs({{'left_ear', 'right_ear'}, {'left_ring', 'right_ring'}}) do
+        local name, other = set[pair[1]] and entry_parts(set[pair[1]]), set[pair[2]] and entry_parts(set[pair[2]])
+        if name and other and name:lower() == other:lower() and by_name[name:lower()] then
+            if #(owned[by_name[name:lower()]] or {}) < 2 then
+                local spare = gear_in(player.status == 'Engaged' and sets.OffenseMode.TP or sets.Idle or {})
+                for _, slot in ipairs({pair[2], pair[1]}) do
+                    local entry = spare[slot]
+                    if entry and entry_parts(entry):lower() ~= name:lower() then
+                        -- keep each spare on its own side: some earrings only work on the right
+                        set[slot] = entry
+                        break
+                    end
+                end
+            end
+        end
+    end
+    return game_equip(set)
+end
+
+local job_command = self_command_custom
+function self_command_custom(command)
+    if command == 'wishlist' then
+        if BIS.box_shown then box:hide(); BIS.box_shown = false else show_wishlist() end
+    elseif command == 'wishlist full' then
+        write_wishlist()
+    elseif command == 'autogear' then
+        BIS.auto = not BIS.auto
+        BIS.refresh()
+        say('Automatic TP gear is ' .. (BIS.auto and 'on' or 'off'))
+    elseif command == 'gearstatus' then
+        local names = {ATK = 'attack', TP = 'balanced', ACC = 'accuracy'}
+        say(('Magic haste %d%%, ability haste %d%%'):format(BIS.magic_haste(), BIS.ja_haste()))
+        if BIS.dual then say(('Dual Wield: %d%% needed from gear, %d%% worn'):format(BIS.dual_wield_needed(), BIS.dw_worn or 0)) end
+        say(('Last %d swings: %d%% hit. TP gear: %s%s'):format(swings.total, swings.total > 0 and swings.hit / swings.total * 100 or 0, names[BIS.tier],
+            state.OffenseMode.value ~= 'TP' and ' (waiting: F12 to TP mode)' or ''))
+    end
+    if job_command then return job_command(command) end
+end
+
+windower.raw_register_event('action', function(act) BIS.on_action(act) end)
+windower.raw_register_event('zone change', function() blocked = {}; swings.hit, swings.total, swings.mob = 0, 0, nil end)

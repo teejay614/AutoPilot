@@ -373,8 +373,12 @@
     "camp_back": true,
     "camp_range": 25,
     "close": true,
-    "enemies": [],
-    "engage": "target",
+    "enemies": [
+      {
+        "mob": "Crossbones"
+      }
+    ],
+    "engage": "list",
     "face": false,
     "far": 2.5,
     "near": 0,

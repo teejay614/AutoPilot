@@ -1,0 +1,179 @@
+-- Runs GearSwap, the part that changes your gear, inside AutoPilot, so you don't need it as a separate addon.
+-- GearSwap is by Byrth: see gearswap/engine. It gets a world of its own, with its own copy of every library that remembers
+-- things, so it can't get in the way of AutoPilot. Your job files are in gearswap/data.
+local gearswap = {}
+
+local BASE = {'functions', 'tables', 'strings', 'lists', 'sets', 'queues', 'maths'} -- these only add functions
+local OWN = {files = true, config = true, texts = true, images = true, xml = true, json = true, logger = true, luau = true} -- these remember whose they are
+local folder = windower.addon_path .. 'gearswap/'
+local OLD = windower.addon_path .. '../GearSwap/gearswap.lua'
+
+local on            -- the world it runs in, while it runs
+local waiting       -- when the separate addon has had time to leave
+local check_at      -- when to see if //gs reaches us
+local heard         -- it did
+local problem       -- why it didn't start. Try again only when asked
+
+local function world()
+    local stop = error
+    for _, name in ipairs(BASE) do require(name) end
+    _G.error = stop -- some libraries change it to one that only writes in chat
+
+    local env = {_addon = {}, error = error}
+    local w = {env = env, events = {}, own = {}}
+    local function running() return on == w or w.starting end
+    local function only_while_on(fn) return function(...) if running() then return fn(...) end end end
+
+    setmetatable(env, {__index = _G})
+    env._G = env
+    env._raw = setmetatable({error = error}, {__index = _raw})
+    env._libs = setmetatable({}, {__index = _libs})
+    env._meta = setmetatable({Text = {}, Image = {}}, {__index = _meta}) -- or AutoPilot's own boxes would use its texts library
+    env.string = setmetatable({}, {__index = string})
+    env.coroutine = setmetatable({schedule = function(fn, ...) return coroutine.schedule(only_while_on(fn), ...) end}, {__index = coroutine})
+
+    env.windower = setmetatable({
+        addon_path = folder,
+        text = setmetatable({}, {__index = windower.text}),
+        prim = setmetatable({}, {__index = windower.prim}),
+        register_event = function(...)
+            local names = {...}
+            local fn = table.remove(names)
+            local id
+            for _, name in ipairs(names) do
+                if name == 'load' or name == 'unload' or name == 'addon command' then -- these are about GearSwap, not AutoPilot
+                    w.own[name] = w.own[name] or {}
+                    table.insert(w.own[name], fn)
+                else
+                    id = windower.register_event(name, only_while_on(fn))
+                    w.events[id] = true
+                end
+            end
+            return id
+        end,
+        unregister_event = function(id)
+            w.events[id] = nil
+            return windower.unregister_event(id)
+        end,
+        -- It starts its own functions with "lua i gearswap <function>". There is no such addon now.
+        send_command = function(command)
+            local name, args = command:match('^@?%s*lua i [Gg]ear[Ss]wap (%S+)%s*([^;]*);?$')
+            local seconds = 0
+            if not name then
+                seconds, name, args = command:match('^@?%s*wait ([%d.]+);%s*lua i [Gg]ear[Ss]wap ([%w_]+)%s*([^;]*);?$')
+            end
+            if not name then return windower.send_command(command) end
+            coroutine.schedule(only_while_on(function()
+                local list = {}
+                for arg in args:gmatch('%S+') do list[#list + 1] = arg end
+                env[name]((unpack or table.unpack)(list))
+            end), tonumber(seconds))
+        end,
+    }, {__index = windower})
+
+    local loaded = {}
+    env.require = function(name)
+        if loaded[name] ~= nil then return loaded[name] end
+        local path = folder .. 'engine/' .. name .. '.lua'
+        if not windower.file_exists(path) then
+            if not OWN[name] then return require(name) end
+            path = windower.windower_path .. 'addons/libs/' .. name .. '.lua'
+        end
+        loaded[name] = true -- in case they need each other
+        local real_config = name == 'logger' and env.require('config') -- job files need it too
+        if name == 'logger' then loaded.config = {load = function(_, defaults) return defaults end} end -- its settings are next to the addon, not here
+        local result = setfenv(assert(loadfile(path)), env)(name)
+        if name == 'logger' then loaded.config = real_config end
+        if result ~= nil then loaded[name] = result end
+        return loaded[name]
+    end
+    env.package = {loaded = setmetatable({}, {__index = function(_, name) return loaded[name] or package.loaded[name] end})}
+    return w
+end
+
+local function stop(w)
+    for _, fn in ipairs(w.own.unload or {}) do pcall(fn) end
+    local raw = w.env.__raw -- the boxes it made
+    for _, kind in ipairs(raw and {'text', 'prim'} or {}) do
+        for name in pairs(raw[kind].registry) do pcall(raw[kind].delete, name) end
+    end
+    if on == w then on = nil end
+    for id in pairs(w.events) do windower.unregister_event(id) end
+end
+
+-- Returns nil, or why it didn't work.
+local function start()
+    local w
+    local ok, err = pcall(function()
+        w = world()
+        w.starting = true
+        w.env.require('gearswap')
+        on = w
+        for _, fn in ipairs(w.own.load or {}) do fn() end
+        w.starting = nil
+    end)
+    if ok then return end
+    if w then
+        w.starting = nil
+        stop(w)
+    end
+    return tostring(err)
+end
+
+local function old_one_back()
+    if windower.file_exists(OLD) then windower.send_command('lua load gearswap') end
+end
+
+-- Starts and stops it to match your choice. Call this often, while you are logged in. tell(text) is for when it doesn't work.
+function gearswap.sync(wanted, now, tell)
+    if not wanted then
+        if on or waiting then
+            if on then stop(on) end
+            old_one_back()
+        end
+        waiting, check_at, problem = nil, nil, nil
+    elseif on then
+        if check_at and now > check_at then
+            check_at = nil
+            if not heard then
+                problem = 'Windower did not pass on //gs commands'
+                stop(on)
+                old_one_back()
+                tell('The built-in GearSwap stopped: ' .. problem)
+            end
+        end
+    elseif problem then return
+    elseif not waiting then
+        windower.send_command('lua unload gearswap') -- two of them would fight over your gear
+        waiting = now + 2
+    elseif now > waiting then
+        waiting, heard = nil, false
+        problem = start()
+        if problem then
+            old_one_back()
+            return tell('The built-in GearSwap did not start: ' .. problem)
+        end
+        check_at = now + 10
+        windower.send_command('gs c autopilot') -- to see if it gets here, and to learn your modes
+    end
+end
+
+function gearswap.stop()
+    if on then stop(on) end
+    waiting, check_at = nil, nil
+end
+
+-- //gs and //gearswap keep working. Returns true if it was for GearSwap.
+function gearswap.command(name, ...)
+    name = name:lower()
+    if not on or name ~= 'gs' and name ~= 'gearswap' then return end
+    heard = true
+    for _, fn in ipairs(on.own['addon command'] or {}) do fn(...) end
+    return true
+end
+
+function gearswap.state() return on and 'on' or problem or waiting and 'starting' or 'off' end
+function gearswap.retry() problem = nil end
+gearswap.folder = folder
+
+return gearswap

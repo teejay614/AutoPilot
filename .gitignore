@@ -1,8 +1,12 @@
 # Personal choices and files made on this PC
-data/
-exports/
-backup/
+/data/
+/exports/
+/backup/
 profiles/*.json
+gearswap/data/*.xml
+gearswap/data/wishlist/
+gearswap/data/export/
+gearswap/data/*_*.lua
 
 # Build output
 app/
