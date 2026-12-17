@@ -1,0 +1,4 @@
+// made up for the tests
+lua load SellNPC
+lua load silmaril; lua l pouches
+// lua load dupefind

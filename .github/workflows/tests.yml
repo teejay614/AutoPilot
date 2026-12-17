@@ -1,0 +1,71 @@
+# Runs the tests on every pull request. One by the owner of the repository merges by itself when they pass.
+name: Tests
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: AutoPilot, persist-credentials: false}
+      # Windower's own libraries and item lists, always the same version, so a change there can't break a pull request here.
+      - uses: actions/checkout@v4
+        with:
+          repository: Windower/Lua
+          ref: 5a35aeffa01aa47ea2a7898a7015fccb586728a0
+          path: windower-lua
+          sparse-checkout: addons/libs
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Windower/Resources
+          ref: 512c5bcd2aa6e42d6700e659ad6463fcd7685ebd
+          path: windower-res
+          sparse-checkout: resources_data
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install lupa==2.8
+      - name: Play the pretend game
+        working-directory: AutoPilot
+        run: python tests/run.py
+        env:
+          PYTHONIOENCODING: utf-8
+          WINDOWER_LIBS: ${{ github.workspace }}\windower-lua\addons\libs
+          WINDOWER_RES: ${{ github.workspace }}\windower-res\resources_data
+      - name: Check the script of the editor page
+        working-directory: AutoPilot
+        run: python tests/page.py
+
+  merge:
+    needs: test
+    # Never somebody else's, and never from a copy of the repository.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login == github.repository_owner
+      && github.actor == github.repository_owner
+      && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      pages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Merge what was tested
+        run: gh pr merge "$PR" --merge --match-head-commit "$HEAD"
+      # A merge by GitHub itself doesn't update the web page, so ask for it.
+      - name: Update the editor on the web
+        run: gh api -X POST "repos/$GH_REPO/pages/builds"

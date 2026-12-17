@@ -1,0 +1,107 @@
+-- Songs, rolls, geomancy, runes and taking buffs off the enemy.
+start_addon()
+local v, p = game.player.vitals, game.player
+local buddy, mob
+
+local function begin(job, sub, what)
+    become(job, sub)
+    fire('zone change', 291, 291)
+    game.party.p1, game.mobs[BUDDY], game.pet = nil, nil, nil
+    buddy = add_friend('p1', BUDDY, 'Buddy')
+    mob = add_mob({id = 5000, name = 'Test Crab'})
+    v.mp, v.mpp, v.tp = 1000, 100, 0
+    ap('on')
+    for _, x in ipairs({'song', 'roll', 'geo', 'rune', 'dispel'}) do ap(x .. ' off') end
+    ap(what .. ' on')
+    play(6)
+    clear()
+end
+local function cast_done(name, target, message, param)
+    begin_cast(ME, name, target)
+    play(1)
+    end_cast(ME, name, target, message, param)
+end
+
+test('a Bard sings every song on the list, each once', function()
+    begin('BRD', 'WHM', 'song')
+    knows({'Victory March', 'Advancing March', 'Valor Minuet V'})
+    ap('song list')
+    local json = require('lib/json')
+    local mine = json.decode(select(2, browse('GET', '/profile')))
+    mine.magic.songs.list, mine.magic.songs.count, mine.magic.songs.nitro = json.list({'Victory March', 'Valor Minuet V'}), 2, false
+    browse('POST', '/profile', json.encode(mine))
+    local sung = {}
+    for _ = 1, 2 do
+        local name = check(wait_for('^/so?n?g?m?a? ', 12), 'it sings nothing'):match('"(.-)"')
+        sung[name] = (sung[name] or 0) + 1
+        cast_done(name, ME, 230, name == 'Victory March' and 214 or 198)
+        p.buffs[#p.buffs + 1] = name == 'Victory March' and 214 or 198
+    end
+    same(sung['Victory March'], 1, 'Victory March')
+    same(sung['Valor Minuet V'], 1, 'Valor Minuet V')
+    same(wait_for('"', 15), nil, 'singing again')
+end)
+
+local function rolls(name, total) act(ME, 6, id_of('job_abilities', name), ME, {message = 420, param = total}) end
+local function corsair()
+    begin('COR', 'NIN', 'roll')
+    game.abilities = ids_of('job_abilities', {'Phantom Roll', 'Chaos Roll', 'Samurai Roll', 'Double-Up'})
+    ap('roll chaos > samurai')
+    ap('roll upto 5')
+    clear()
+    check(check(wait_for('^/ja', 4), 'no roll'):find('"Chaos Roll"'), 'it starts with something else')
+    p.buffs = {317, 308} -- Chaos Roll, and doubling up is possible
+end
+
+test('a Corsair doubles up a low roll', function()
+    corsair()
+    rolls('Chaos Roll', 2)
+    check(check(wait_for('^/ja', 4), 'nothing'):find('Double%-Up'), 'it does not double up')
+end)
+
+test('a Corsair keeps a lucky roll, and goes on to the next', function()
+    corsair()
+    rolls('Chaos Roll', 4)
+    check(check(wait_for('^/ja', 6), 'nothing'):find('Samurai Roll'), 'it doubles up a lucky roll')
+end)
+
+test('a Geomancer puts up Indi, and a luopan in a fight', function()
+    begin('GEO', 'RDM', 'geo')
+    knows({'Indi-Fury', 'Geo-Frailty'})
+    ap('geo indi fury')
+    ap('geo luopan frailty')
+    clear()
+    same(wait_for('^/ma', 4), '/ma "Indi-Fury" <me>', 'typed')
+    cast_done('Indi-Fury', ME, 0, 0)
+    p.buffs = {612}
+    same(wait_for('^/ma', 5), nil, 'a luopan without a fight')
+    fight(mob)
+    same(wait_for('^/ma', 5), '/ma "Geo-Frailty" <t>', 'typed in a fight')
+end)
+
+test('a Rune Fencer keeps the runes you picked', function()
+    begin('RUN', 'WAR', 'rune')
+    game.abilities = ids_of('job_abilities', {'Ignis', 'Lux'})
+    ap('rune ignis ignis lux')
+    clear()
+    same(wait_for('^/ja', 3), nil, 'without a fight')
+    fight(mob)
+    same(wait_for('^/ja', 10), '/ja "Ignis" <me>', 'first')
+    p.buffs = {523}
+    same(wait_for('^/ja', 10), '/ja "Ignis" <me>', 'second')
+    p.buffs = {523, 523}
+    same(wait_for('^/ja', 10), '/ja "Lux" <me>', 'third')
+    p.buffs = {523, 523, 529}
+    play(1)
+    clear()
+    same(wait_for('^/ja', 10), nil, 'a fourth')
+end)
+
+test('Dispel when the enemy puts something up, and not before', function()
+    begin('RDM', 'BLM', 'dispel')
+    knows({'Dispel'})
+    fight(mob)
+    same(wait_for('^/ma', 3), nil, 'without anything to take off')
+    act(mob.id, 11, id_of('monster_abilities', 'Scissor Guard'), mob.id, {message = 186, param = 93})
+    same(wait_for('^/ma', 5), '/ma "Dispel" <t>', 'typed')
+end)

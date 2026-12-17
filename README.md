@@ -17,8 +17,9 @@ Auto always starts OFF. It turns off when you zone, change job or log out, and d
 To keep it on when you zone, turn off "Turn Auto off when I zone" under Settings, or type `//ap zone off`.
 Turning it on stops Silmaril, and the Auto Buff of a separate GearSwap, so two tools don't act at once.
 
-AutoPilot also does the work of Silmaril, GearSwap (once you turn the [built-in one](#changing-your-gear) on), equipviewer, scoreboard, Skillchains, battlemod, DistancePlus, TParty, PetTP, Debuffed, dbTracker and tTracker.
-If Windower still loads one of those when the game starts, AutoPilot turns it off and tells you. Displays you had as addons are switched on in AutoPilot the first time.
+AutoPilot also does the work of Silmaril, GearSwap (once you turn the [built-in one](#changing-your-gear) on), equipviewer, scoreboard, Skillchains, battlemod, DistancePlus, TParty, PetTP, Debuffed, dbTracker and tTracker,
+and of the small [tools](#tools) Omen, autojoin, AutoRA, rolltracker, instaLS, SellNPC, dupefind, Pouches and SpellCheck.
+If Windower still loads one of those when the game starts, AutoPilot turns it off and tells you. Displays and tools you had as addons are switched on in AutoPilot the first time.
 Nothing is deleted. To keep them, set `replace_addons` to `false` in `data/settings.xml`.
 
 ## Starter profiles
@@ -268,6 +269,30 @@ AutoPilot comes with seven well known addons, so you don't need them separately.
 - Battlemod's colors and filters are in `data/battlemod/`. Type `//bm reload` after you change them. ModernXI's combat log does the same job, so use one of the two.
 - They work with Auto on or off. Your choices are saved for each character, not in the profile. They start once you are logged in.
 
+## Tools
+
+Nine small addons also come with AutoPilot. They all start off, except the ones Windower was loading for you: those are switched on the first time, with your settings and lists.
+Change that under Settings on the page or with `//ap show <name>`. `//ap tools` says which are on.
+
+| Tool | Turn it on | Its own commands |
+|---|---|---|
+| Omen: your objectives in Omen, with the time left | `//ap show omen` | `//omen` hides or shows the box |
+| AutoJoin: accepts party invites, from people on your list or from everyone except a list | `//ap show autojoin` | `//aj` shows your choices, `//aj w add Name`, `//aj mode blacklist` |
+| AutoRA: keeps shooting while you are engaged | `//ap show autora` | Ctrl+D starts, Alt+D stops, `//ara haltontp` |
+| RollTracker: Corsair rolls in chat right away, with the bonus and who got it | `//ap show rolltracker` | `//rt help` |
+| instaLS: talk in your linkshell right after you zone | `//ap show instals` | none |
+| SellNPC: sells the items you picked when you open a shop | `//ap show sellnpc` | `//sellnpc <item>`, `//sellnpc auto add <item>`, `//sellnpc auto on` |
+| dupefind: items you keep in more than one place | `//ap show dupefind` | `//dupe`, `//dupe nostack` |
+| Pouches: uses every one of an item you have | `//ap show pouches` | `//pouches <item>`, and `/heal` stops it |
+| SpellCheck: the spells you are missing | `//ap show spellcheck` | `//spellcheck whm` |
+
+- Sold items are gone. With `//sellnpc auto on`, everything on that list is sold each time you open a shop. `//sellnpc auto list` shows it.
+- RollTracker stops your first Double-Up on a lucky roll, and your first Fold without a bust. Do it again if you mean it.
+- AutoRA shoots by itself, apart from Auto. `//ap off` doesn't stop it, Alt+D does.
+- The lists of SellNPC and AutoJoin can also be changed on the Selling and Party invites pages of the [editor](#the-editor-page).
+- SellNPC's lists are in `data/sellnpc/`, with your item groups in `profiles.lua` there.
+- Some addons can't move in: XIPivot, ModernXI, XIris and Guildwork have parts of their own outside Lua. Keep loading those separately.
+
 ## Commands
 
 Names can be typed in lower case. You only need `//ap ui`: it opens the editor, and almost everything below can be set there.
@@ -282,7 +307,9 @@ or `//ap help trust` for everything about trusts.
 | `//ap ui new` | Open one more anyway |
 | `//ap overlay full`, `small`, `off` | In-game display. `full` shows what it is doing now, the last thing it did, only what is switched on, in its order, with anything held back in red, and the chain in progress. `small` is just what it is doing, `off` is nothing |
 | | Both show `TH 6` next to ON when the game says Treasure Hunter went up on your target. So does the page. The game doesn't say what it starts at |
-| `//ap show gear`, `skillchains`, `scoreboard`, `distance`, `tparty`, `pettp`, `battlemod`, `all` | Turn a [display](#displays) on or off. Add `on` or `off` to be exact. `all` leaves battlemod as it is |
+| `//ap show gear`, `skillchains`, `scoreboard`, `distance`, `tparty`, `pettp`, `battlemod`, `all` | Turn a [display](#displays) on or off. Add `on` or `off` to be exact. `all` leaves battlemod and the tools as they are |
+| `//ap tools` | Which [tools](#tools) are on |
+| `//ap show omen`, `autojoin`, `autora`, `rolltracker`, `instals`, `sellnpc`, `dupefind`, `pouches`, `spellcheck` | Turn a tool on or off |
 | `//ap scoreboard reset`, `//ap equipviewer size 32` | The displays' own commands, once they are on. `//sb`, `//ev` and `//sc` do the same |
 | `//ap show list` | Which displays are on |
 | `//ap overlay timers` | Same as full, plus your job abilities and their timers |
@@ -463,6 +490,10 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 - **What does this do?** Point at the name of an ability, spell, weaponskill, medicine or food to read the game's own description.
   With a keyboard, Tab to its switch. On a touch screen, press the ? next to it.
 
+- **Selling** page: what SellNPC sells when you open a shop. Drag items from your inventory onto the list or press +, and search for any other item.
+  It asks before adding Rare or Exclusive ones, and says what the next shop would buy.
+- **Party invites** page: whose invites AutoJoin accepts. Drag a name to move it between Allowed and Blocked.
+  Both pages change the same lists as `//sellnpc auto` and `//aj`, save right away, and belong to your character, not to the profile.
 - **Order**: drag a row to move it in its list, or use its arrows. On a touch screen, drag it by its number.
 - **Back** in your browser returns to the page you were on before.
 
@@ -495,9 +526,9 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `profiles/JOB_SUB.json`: your edited profile, used instead of the `.lua` one.
 - `examples/JOB_SUB.json`: profiles people share. `tools/examples.py` copies yours there and adds them to the page.
 - `data/`: your remembered choices, and your fishing picks. Delete a character's file to go back to the profile.
-- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/react.lua` picks the answer to a move, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/view.lua` builds the overlay and messages,
+- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/react.lua` picks the answer to a move, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page.
-- `displays/`: the three displays, by their own authors. `lib/displays.lua` runs each one apart from the rest. Their settings are in `data/`.
+- `displays/`: the displays and tools, by their own authors. `lib/displays.lua` runs each one apart from the rest. Their settings are in `data/`.
 - `gearswap/engine/`: GearSwap itself, unchanged. `lib/gearswap.lua` runs it apart from the rest. `gearswap/data/`: the job files and what they share.
 - `tools/make_site_data.py` rebuilds `docs/data.js`, `lib/items.lua` and `lib/spells.lua` after a game update.
   `tools/items.py` lists the medicines it may use and what each one is for, and `tools/spells.py` does the same for spells.
@@ -542,6 +573,16 @@ your haste and accuracy are enough. Each time you change jobs it shows the gear 
 To use the separate GearSwap with AutoPilot instead, copy `gearswap/AutoPilot-Link.lua` to `GearSwap/data/` and add `include('AutoPilot-Link')` as the last line of your job file.
 It lets the page show and AutoPilot change your gear and weapon modes, if your file calls them `state.OffenseMode` and `state.WeaponMode`.
 
+## Tests
+
+The tests play AutoPilot in a pretend game: they change your HP, TP, buffs and enemies and check what it types. You don't need the game open, and your own settings aren't touched.
+
+    pip install lupa==2.8
+    python tests/run.py
+
+Add a name to run one part, like `python tests/run.py heal`, or `--coverage` to see which functions no test has run. GitHub runs them on every pull request,
+and one by the owner of the repository merges by itself when they pass. `tests/game.lua` is the pretend game.
+
 ## Licence
 
 AutoPilot is free software under the [GNU General Public License](LICENSE), version 3 or later. You can use, change and share it, as long as what you share
@@ -554,6 +595,9 @@ The Zone page and the move lookup show text from [BG Wiki](https://www.bg-wiki.c
 
 The displays keep their authors' own BSD licence, which is in each file (PetTP's has no licence text): Equipviewer by Tako and Rubenator, SkillChains by Ivaar,
 Scoreboard by Suji (Jerry Hebert), DistancePlus by Sammeh, TParty by Cliff, PetTP by SnickySnacks, and BattleMod by Byrth, SnickySnacks and Kenshi.
+
+So do the tools: Omen by Braden and Sechs, AutoJoin by Arcon, AutoRA by Banggugyangu, RollTracker by Balloon, instaLS by Byrth, dupefind by Lili, Pouches by Omnys and SpellCheck by Zubis (Damien Dennehy).
+SellNPC by Ivaar and Kaiconure is under the MIT licence, in `displays/sellnpc/LICENSE`.
 
 The gear changing is [GearSwap](https://github.com/Windower/Lua/tree/live/addons/GearSwap) by Byrth, under its own BSD licence, which is in each file of `gearswap/engine/`.
 The job files began from Mirdain's. Thank you for those.

@@ -221,12 +221,12 @@ function view.message(d)
     for _, m in ipairs(d.seen or {}) do L[#L + 1] = row('seen', m.who, m.name, m.spell and 'spell' or 'move') end -- what enemies have used, to pick from
     for _, n in ipairs(d.no_move or {}) do L[#L + 1] = row('nomove', n) end -- rules for a move the game doesn't have
     L[#L + 1] = row('fishing', d.fishing.on and 1 or 0, d.fishing.line, d.fishing.today, d.fishing.rev)
-    for _, key in ipairs({'gear', 'skillchains', 'scoreboard'}) do L[#L + 1] = row('show', key, d.show[key] and 1 or 0) end -- see lib/displays.lua
+    for _, key in ipairs(d.displays or {}) do L[#L + 1] = row('show', key, d.show[key] and 1 or 0) end -- see lib/displays.lua
     L[#L + 1] = row('hunter', d.hunter or '') -- Treasure Hunter on your target, once the game has said it
     L[#L + 1] = row('zone', d.zone or '')
     L[#L + 1] = row('camp', d.camp) -- yalms from your camp, if there is one
     for _, m in ipairs(d.near) do L[#L + 1] = row('near', m.id, m.name, m.yalms) end -- enemies around you, to pick from
-    L[#L + 1] = row('features', 'each_burst', 'boxes', 'food', 'wait', 'elemental', 'react', 'roles') -- what this version can do, for the page
+    L[#L + 1] = row('features', 'each_burst', 'boxes', 'food', 'wait', 'elemental', 'react', 'roles', 'lists') -- what this version can do, for the page
     L[#L + 1] = row('overlay', d.overlay, d.show.foe and 1 or 0, d.show.moves and 1 or 0, d.show.party and 1 or 0, d.placing and 1 or 0, d.show.plan and 1 or 0)
     L[#L + 1] = row('rev', d.rev) -- goes up whenever the profile changes, so the page knows to read it again
     L[#L + 1] = row('opts', d.chase and 1 or 0, d.low_hp and 1 or 0, d.low_hp_at)

@@ -1,0 +1,155 @@
+-- Magic on enemies, stuns and turning away, and what the boxes on the screen say about them.
+start_addon()
+local v = game.player.vitals
+local mob
+local NUKES = {'Stone', 'Water', 'Aero', 'Fire', 'Blizzard', 'Thunder', 'Fire IV', 'Blizzard IV', 'Thunder IV', 'Stone IV', 'Water IV', 'Aero IV'}
+
+local function begin(spells)
+    become('BLM', 'WAR')
+    wear('main', 'Ash Staff')
+    game.party.p1, game.mobs[BUDDY] = nil, nil
+    add_friend('p1', BUDDY, 'Buddy')
+    fire('zone change', 291, 291) -- forget the last fight
+    mob = add_mob({id = 5000, name = 'Test Crab'})
+    v.mp, v.mpp, v.tp = 1000, 100, 0
+    knows(spells or {})
+    ap('on')
+    for _, x in ipairs({'burst', 'debuff', 'react', 'dispel', 'helper'}) do ap(x .. ' off') end
+    fight(mob)
+    play(7)
+    clear()
+end
+local function uses(move) act(mob.id, 7, 24931, ME, {message = 43, param = id_of('monster_abilities', move)}) end
+local function on_screen(text) for _, b in pairs(boxes) do if b.shown ~= false and b.text and b.text:find(text) then return true end end return false end
+-- A line of the battle log that isn't part of an action, packet 0x029.
+local function battle_message(actor, target, message)
+    fire('incoming chunk', 0x029, bytes(0x29, 4) .. bytes(actor, 4) .. bytes(target, 4) .. bytes(0, 4) .. bytes(0, 4) .. bytes(1, 2) .. bytes(1, 2) .. bytes(message, 2) .. bytes(0, 2), '', false)
+end
+
+test('a magic burst: the right element, and only after a skillchain', function()
+    begin(NUKES)
+    ap('burst on')
+    ap('burst thunder on')
+    ap('burst blizzard on')
+    same(wait_for('^/ma', 3), nil, 'without a skillchain')
+    end_ws(BUDDY, 'Upheaval', mob.id)
+    play(4)
+    end_ws(BUDDY, "Ukko's Fury", mob.id, {has_add_effect = true, add_effect_message = 288, add_effect_param = 500})
+    same(wait_for('^/ma', 3), '/ma "Thunder IV" <t>', 'on Light')
+end)
+
+test('no burst with an element that does not fit', function()
+    begin(NUKES)
+    ap('burst on')
+    ap('burst thunder on')
+    ap('burst blizzard off')
+    end_ws(BUDDY, 'Steel Cyclone', mob.id, {has_add_effect = true, add_effect_message = 289, add_effect_param = 500})
+    same(wait_for('^/ma "Thunder', 5), nil, 'Thunder on Darkness')
+end)
+
+test('each burst has its own settings: one element only, or the best of all', function()
+    local json = require('lib/json')
+    for mode, wanted in pairs({only = 'Fire IV', any = ' IV'}) do
+        begin(NUKES)
+        local mine = json.decode(select(2, browse('GET', '/profile')))
+        mine.magic.burst.on = true
+        for _, b in ipairs(mine.magic.burst.each) do b.mode, b.element, b.type, b.tier, b.delay = mode, 'Fire', 'nuke', 0, 0 end
+        browse('POST', '/profile', json.encode(mine))
+        end_ws(BUDDY, 'Upheaval', mob.id)
+        play(4)
+        end_ws(BUDDY, "Ukko's Fury", mob.id, {has_add_effect = true, add_effect_message = 288, add_effect_param = 500})
+        local spell = check(wait_for('^/ma', 3), 'no burst with ' .. mode)
+        check(spell:find(wanted), mode .. ': ' .. spell)
+    end
+end)
+
+test('debuffs: one that is missing, then not again while it is on', function()
+    begin({'Blind'})
+    ap('debuff blind on')
+    ap('debuff on')
+    same(wait_for('"Blind"', 8), '/ma "Blind" <t>', 'typed')
+    begin_cast(ME, 'Blind', mob.id)
+    play(2.5)
+    end_cast(ME, 'Blind', mob.id, 236, 5)
+    same(wait_for('"Blind"', 10), nil, 'Blind again')
+end)
+
+test('debuffs: not on an enemy that is immune', function()
+    begin({'Blind'})
+    ap('debuff blind on')
+    ap('debuff on')
+    check(wait_for('"Blind"', 8), 'no Blind')
+    begin_cast(ME, 'Blind', mob.id)
+    play(2.5)
+    end_cast(ME, 'Blind', mob.id, 655, 5)
+    same(wait_for('"Blind"', 90), nil, 'Blind again')
+end)
+
+test('it stuns a move on your list at once, and no other', function()
+    begin({'Stun'})
+    ap('react on')
+    ap('react stun Bubble Shower')
+    uses('Big Scissors')
+    same(wait_for('.', 2), nil, 'for another move')
+    uses('Bubble Shower')
+    same(wait_for('.', 1), '/ma "Stun" <t>', 'typed')
+end)
+
+test('a paralyzed stun is tried again right away', function()
+    begin({'Stun'})
+    ap('react on')
+    ap('react stun Bubble Shower')
+    uses('Bubble Shower')
+    check(wait_for('Stun', 1), 'no Stun')
+    battle_message(ME, ME, 29)
+    check(wait_for('Stun', 2), 'no second Stun')
+end)
+
+test('it turns away from a move, and back when it is over', function()
+    begin()
+    ap('react on')
+    ap('react turn Big Scissors')
+    uses('Big Scissors')
+    play(0.5)
+    check(#turns > 0, 'it does not turn')
+    check(math.abs(math.abs(turns[1]) - math.pi) < 0.1, 'it turns to ' .. tostring(turns[1]) .. ', with the enemy at 0')
+    clear()
+    game.mobs[ME].heading = math.pi
+    act(mob.id, 11, id_of('monster_abilities', 'Big Scissors'), ME, {message = 185, param = 10})
+    play(4)
+    check(#turns > 0 and math.abs(turns[1]) < 0.1, 'it does not turn back')
+    game.mobs[ME].heading = 0
+end)
+
+test('the boxes: debuffs on your target, and what it is doing', function()
+    begin()
+    ap('overlay foe on')
+    ap('overlay moves on')
+    end_cast(BUDDY, 'Slow', mob.id, 236, 13)
+    play(1)
+    check(on_screen('Slow'), 'Slow is not in a box')
+    uses('Bubble Shower')
+    play(0.5)
+    check(on_screen('Bubble Shower'), 'the move is not in a box')
+    local track = require('lib/track')
+    same(#track.foe(mob.id, game.clock), 1, 'debuffs')
+    battle_message(ME, mob.id, 6) -- it dies
+    same(#track.foe(mob.id, game.clock), 0, 'debuffs on a dead enemy')
+end)
+
+test('moves it has seen are remembered for the page', function()
+    check(read_file(windower.addon_path .. 'data/moves.tsv'):find('Test Crab\tBubble Shower\tmove'), 'the move is not in the file')
+    check(select(2, browse('GET', '/state')):find('Bubble Shower'), 'the page does not get it')
+end)
+
+test('a stronger Dia takes the place of a weaker one, and not the other way round', function()
+    local track, res = require('lib/track'), require('resources')
+    local function who(id) return {name = id == 1 and 'Tester' or 'Test Crab', enemy = id ~= 1, me = id == 1} end
+    local function dia(name, at) track.action({actor_id = 1, category = 4, param = id_of('spells', name), targets = {{id = 7, actions = {{message = 2, param = 10}}}}}, at, res, who) end
+    dia('Dia', 10)
+    dia('Dia II', 11)
+    same(track.foe(7, 12)[1].name, 'Dia II', 'after Dia II')
+    dia('Dia', 13)
+    same(track.foe(7, 14)[1].name, 'Dia II', 'after Dia again')
+    same(#track.foe(7, 14), 1, 'debuffs')
+end)

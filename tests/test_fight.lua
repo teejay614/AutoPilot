@@ -1,0 +1,300 @@
+-- Fighting as a Warrior: weaponskills, skillchains, abilities, medicine, picking enemies and running.
+start_addon()
+local v = game.player.vitals
+local mob
+local function begin()
+    become('WAR', 'SAM')
+    wear('main', 'Bravura')
+    game.mobs[5000], game.mobs[5001], game.party.p1, game.mobs[BUDDY] = nil, nil, nil, nil
+    game.weapon_skills = ids_of('weapon_skills', {'Upheaval', "Ukko's Fury", 'Full Break', 'Steel Cyclone'})
+    v.tp = 0
+    health(nil, 100)
+    mob = add_mob({id = 5000, name = 'Test Crab'})
+    for _, line in ipairs({'on', 'fight off', 'run off', 'camp off', 'enemy clear', 'sc auto', 'ja on', 'combat on'}) do ap(line) end
+    play(6) -- whatever was going on is over
+    clear()
+end
+local function far(m, yalms) m.x, m.distance = yalms, yalms * yalms end
+local function no_ws(seconds, what) same(wait_for('^/ws', seconds), nil, what) end
+
+test('it waits for 1000 TP, then uses your favourite weaponskill', function()
+    begin()
+    fight(mob)
+    v.tp = 900
+    no_ws(3, 'a weaponskill at 900 TP')
+    v.tp = 1000
+    same(wait_for('^/ws', 2), '/ws "Upheaval" <t>', 'typed')
+end)
+
+test('it types nothing at all with Auto off', function()
+    begin()
+    ap('off')
+    fight(mob)
+    v.tp = 3000
+    play(5)
+    same(#typed, 0, 'things typed')
+end)
+
+test('//ap ws tp and //ap ws off', function()
+    begin()
+    ap('ws tp 2000')
+    fight(mob)
+    v.tp = 1500
+    no_ws(3, 'a weaponskill at 1500 TP')
+    v.tp = 2000
+    check(wait_for('^/ws', 2), 'nothing at 2000 TP')
+    ap('ws off')
+    play(4)
+    no_ws(3, 'a weaponskill after //ap ws off')
+    ap('ws on')
+    ap('ws tp 1000')
+end)
+
+test('not from too far away', function()
+    begin()
+    far(mob, 10)
+    fight(mob)
+    v.tp = 1500
+    no_ws(3, 'a weaponskill from 10 yalms')
+end)
+
+test('it closes a skillchain somebody else opened, in the window', function()
+    begin()
+    add_friend('p1', BUDDY, 'Buddy')
+    fight(mob)
+    play(1)
+    local opened = game.clock
+    end_ws(BUDDY, 'Upheaval', mob.id)
+    v.tp = 1000
+    same(wait_for('^/ws', 10), '/ws "Ukko\'s Fury" <t>', 'typed')
+    local after = game.clock - opened
+    check(after >= 3 and after < 10, ('%.1f seconds after the opener'):format(after))
+    v.tp = 0
+    end_ws(ME, "Ukko's Fury", mob.id, {has_add_effect = true, add_effect_message = 288, add_effect_param = 500})
+    check(select(2, browse('GET', '/state')):find('Light'), 'the page does not know about the skillchain')
+end)
+
+test('a chain of your own goes in your order', function()
+    begin()
+    ap("chain full break > upheaval > ukko's fury")
+    ap('sc custom')
+    ap('sc tp 1000')
+    fight(mob)
+    for _, name in ipairs({'Full Break', 'Upheaval', "Ukko's Fury"}) do
+        v.tp = 1500
+        same(wait_for('^/ws', 14), '/ws "' .. name .. '" <t>', 'typed')
+        v.tp = 0
+        end_ws(ME, name, mob.id)
+    end
+    ap('chain clear')
+end)
+
+test('a planned skillchain goes through with every step linking', function()
+    begin()
+    ap('sc 2')
+    fight(mob)
+    v.tp = 1500
+    local first = check(wait_for('^/ws', 5), 'no opener'):match('"(.+)"')
+    v.tp = 0
+    end_ws(ME, first, mob.id)
+    v.tp = 1500
+    local second = check(wait_for('^/ws', 10), 'no second step'):match('"(.+)"')
+    local chain, list = require('lib/chain'), require('resources').weapon_skills
+    local function props(name)
+        local w, t = list[id_of('weapon_skills', name)], {}
+        for _, k in ipairs({'skillchain_a', 'skillchain_b', 'skillchain_c'}) do if w[k] and w[k] ~= '' then t[#t + 1] = w[k] end end
+        return t
+    end
+    check(chain.link(props(first), props(second)), first .. ' and ' .. second .. ' do not link')
+end)
+
+test('abilities: used when ready, not again while they recharge or are active', function()
+    begin()
+    game.abilities = ids_of('job_abilities', {'Berserk', 'Aggressor'})
+    fight(mob)
+    v.tp = 1000
+    same(wait_for('^/ja', 3), '/ja "Berserk" <me>', 'first')
+    game.ability_recasts[require('resources').job_abilities[id_of('job_abilities', 'Berserk')].recast_id] = 300
+    game.player.buffs = {56}
+    same(wait_for('^/ja', 5), '/ja "Aggressor" <me>', 'second')
+    game.player.buffs = {56, 58}
+    same(wait_for('^/ja', 4), nil, 'third')
+    ap('ja berserk off')
+    game.player.buffs, game.ability_recasts = {58}, {}
+    same(wait_for('^/ja "Berserk"', 4), nil, 'after switching it off')
+    ap('ja berserk on')
+end)
+
+test('amnesia, sleep, stun and towns stop it', function()
+    for _, buff in ipairs({16, 2, 10}) do
+        begin()
+        fight(mob)
+        game.player.buffs, v.tp = {buff}, 3000
+        no_ws(3, 'a weaponskill with status ' .. buff)
+    end
+    begin()
+    game.zone = id_of('zones', 'Lower Jeuno')
+    fight(mob)
+    v.tp = 3000
+    no_ws(3, 'a weaponskill in town')
+    game.zone = 291
+end)
+
+test('Doom: Holy Water at once, and no weaponskills', function()
+    begin()
+    carry(1, 'Holy Water', 3)
+    ap('med on')
+    fight(mob)
+    game.player.buffs, v.tp = {15}, 3000
+    same(wait_for('.', 3), '/item "Holy Water" <me>', 'typed first')
+    no_ws(2, 'a weaponskill with Doom')
+    ap('med off')
+end)
+
+-- Choosing a target is a packet to your own game, like pressing Tab.
+local function targets() for _, p in ipairs(packets_sent) do if p.incoming and p.id == 0x058 then return true end end return false end
+
+test('it picks the nearest free enemy and attacks it', function()
+    begin()
+    mob.claim_id, mob.status = 77, 1 -- somebody else's
+    add_mob({id = 5001, name = 'Free Crab', far = 8})
+    ap('fight any')
+    for _ = 1, 20 do if not targets() then play(0.1) end end
+    check(targets(), 'it did not target anything')
+    game.target = 5001 -- the game does what the packet says
+    same(wait_for('^/attack', 3), '/attack <t>', 'typed')
+end)
+
+test("it leaves other people's enemies and your never list alone", function()
+    begin()
+    mob.claim_id, mob.status = 77, 1
+    add_mob({id = 5001, name = 'Never Crab', far = 8})
+    ap('enemy never Never Crab')
+    ap('fight any')
+    play(4)
+    same(targets(), false, 'it targets something')
+end)
+
+test('from a list, only what is on it', function()
+    begin()
+    ap('enemy add Listed Crab')
+    ap('fight list')
+    play(3)
+    same(targets(), false, 'it targets something else')
+    add_mob({id = 5001, name = 'Listed Crab', far = 12})
+    play(3)
+    same(targets(), true, 'it targets what is on the list')
+end)
+
+test('it runs to your enemy, and stops when it is there', function()
+    begin()
+    far(mob, 12)
+    ap('run on')
+    fight(mob)
+    play(1)
+    check(type(running) == 'number', 'it does not run')
+    far(mob, 2)
+    play(1)
+    same(running, false, 'running')
+end)
+
+test('it never runs while Auto is off or you are not fighting', function()
+    begin()
+    ap('run on')
+    far(mob, 12)
+    play(2)
+    same(running, false, 'running without a fight')
+    ap('off')
+    fight(mob)
+    play(2)
+    same(running, false, 'running with Auto off')
+end)
+
+test('it goes around what is in the way, and gives up in the end', function()
+    begin()
+    far(mob, 12)
+    ap('run on')
+    fight(mob)
+    local ways, stood = {}, false
+    for _ = 1, 400 do -- it runs, but gets nowhere
+        play(0.1)
+        if running then ways[('%.1f'):format(running)] = true else stood = true end
+    end
+    local n = 0
+    for _ in pairs(ways) do n = n + 1 end
+    check(n >= 2, 'it only tried ' .. n .. ' way')
+    check(stood, 'it keeps running without a break')
+    check(select(2, browse('GET', '/state')):find("Can't reach Test Crab"), 'it does not say so')
+    ap('run off')
+end)
+
+test('it goes behind the enemy when you ask', function()
+    begin()
+    far(mob, 2)
+    ap('run on')
+    ap('side behind') -- it looks at you, so you are in front
+    fight(mob)
+    play(1)
+    check(type(running) == 'number', 'it stays in front')
+    mob.heading, mob.facing = 0, 0 -- now it looks away
+    play(2)
+    same(running, false, 'running when it is behind it')
+    ap('side any')
+end)
+
+test('safer gear when your HP is low, and back', function()
+    begin()
+    fire('addon command', 'gs', 'Normal,,Normal|DT,')
+    ap('lowhp on')
+    play(1)
+    health(nil, 30)
+    play(2)
+    check(ordered('offensemode DT'), 'it does not change to DT')
+    clear()
+    health(nil, 95)
+    play(2)
+    check(ordered('offensemode Normal'), 'it does not change back')
+    ap('lowhp off')
+end)
+
+test('it calls your trusts out of combat, and not in a fight', function()
+    begin()
+    knows({'Kupipi'})
+    ap('trust add Kupipi')
+    ap('trust on')
+    same(wait_for('^/ma', 4), '/ma "Kupipi" <me>', 'typed')
+    add_friend('p1', 0x200009, 'Kupipi').mob.is_npc = true
+    same(wait_for('^/ma', 12), nil, 'calling it again')
+    game.party.p1 = nil
+    fight(mob)
+    play(3)
+    clear()
+    same(wait_for('^/ma', 5), nil, 'calling it in a fight')
+    ap('trust off')
+end)
+
+test('Auto goes off when you zone, unless you want it to stay on', function()
+    begin()
+    fire('zone change', 100, 291)
+    check(said('Auto OFF'), 'it stays on')
+    ap('on')
+    ap('zone off')
+    clear()
+    fire('zone change', 291, 100)
+    same(said('Auto OFF'), nil, 'in chat after //ap zone off')
+    ap('zone on')
+end)
+
+test('your choices are still there after changing jobs', function()
+    begin()
+    ap('ws tp 1700')
+    ap('ja aggressor off')
+    become('MNK', 'WAR')
+    become('WAR', 'SAM')
+    play(1)
+    local p = require('lib/json').decode(select(2, browse('GET', '/profile')))
+    same(p.ws.tp, 1700, 'TP')
+    local found
+    for _, a in ipairs(p.abilities) do if a.name == 'Aggressor' then found = a end end
+    same(found and found.on, false, 'Aggressor')
+end)

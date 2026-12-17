@@ -8,6 +8,11 @@ local LIST = {
     {addon = 'equipviewer', display = 'gear'}, {addon = 'Skillchains', display = 'skillchains'}, {addon = 'scoreboard', display = 'scoreboard'},
     {addon = 'DistancePlus', display = 'distance'}, {addon = 'TParty', display = 'tparty'}, {addon = 'PetTP', display = 'pettp'},
     {addon = 'battlemod', display = 'battlemod', once = 'took_battlemod'}, -- came later, so it has its own one time
+    {addon = 'Omen', display = 'omen', once = 'took_tools'}, {addon = 'autojoin', display = 'autojoin', once = 'took_tools'}, -- and so do the tools
+    {addon = 'AutoRA', display = 'autora', once = 'took_tools'}, {addon = 'rolltracker', display = 'rolltracker', once = 'took_tools'},
+    {addon = 'instaLS', display = 'instals', once = 'took_tools'}, {addon = 'SellNPC', display = 'sellnpc', once = 'took_tools'},
+    {addon = 'dupefind', display = 'dupefind', once = 'took_tools'}, {addon = 'Pouches', display = 'pouches', once = 'took_tools'},
+    {addon = 'SpellCheck', display = 'spellcheck', once = 'took_tools'},
     {addon = 'GearSwap', gearswap = true}, -- only with the built-in one on: lib/gearswap.lua turns it off
 }
 local SCRIPTS = {'scripts/init.txt', 'scripts/autoload/autoload.txt'}
