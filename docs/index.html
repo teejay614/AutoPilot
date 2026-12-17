@@ -172,7 +172,7 @@ section.card { scroll-margin-top: 76px; transition: border-color .4s; } section.
 #zone-cards li { display: flex; align-items: center; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--line); } #zone-cards li > :first-child { flex: 1; min-width: 0; }
 #zone-cards .name { font-weight: 550; } #zone-cards .when { display: block; font-size: 13px; color: var(--dim); overflow-wrap: anywhere; } #zone-cards .level { color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #zone-cards .tag.bad { color: var(--bad); background: none; border: 1px solid; } #zone-cards .tag.unsure { color: var(--dim); background: var(--raised); } #zone-cards .tag.good { color: var(--good); background: var(--good-soft); }
-#zone-cards .keep button { border-color: var(--line); color: var(--text); } #zone-cards .keep:empty { display: none; }
+#look-near button { border-color: var(--line); } #zone-cards .keep button { border-color: var(--line); color: var(--text); } #zone-cards .keep:empty { display: none; }
 #zone-cards summary { cursor: pointer; font-size: 18px; font-weight: 650; } #zone-cards details[open] summary { margin-bottom: 14px; }
 #ability-order { max-width: 460px; margin-top: 8px; }
 #tp-by { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 32px; }
@@ -194,11 +194,11 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
 .finder li[aria-selected=true] { background: var(--accent-soft); }
 .finder li.none { color: var(--dim); background: none; cursor: default; }
 #trust-note, #fish-note { background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
-#trusts li, #food li, #enemies li, #near-list li, #rules li, #seen-list li { border-top: 1px solid var(--line); padding: 8px 0; }
-:is(#trusts, #food, #enemies, #near-list, #rules, #seen-list) .name { display: block; font-weight: 550; } :is(#trusts, #food, #enemies, #near-list, #rules, #seen-list) .when { display: block; font-size: 13px; color: var(--dim); }
+#trusts li, #food li, #enemies li, #near-list li, #rules li, #seen-list li, #look-list li { border-top: 1px solid var(--line); padding: 8px 0; }
+:is(#trusts, #food, #enemies, #near-list, #rules, #seen-list, #look-list) .name { display: block; font-weight: 550; } :is(#trusts, #food, #enemies, #near-list, #rules, #seen-list, #look-list) .when { display: block; font-size: 13px; color: var(--dim); }
 :is(#enemies, #rules) li { flex-wrap: wrap; } :is(#enemies, #rules) li > :nth-child(2) { flex: 1 1 130px; } :is(#enemies, #rules) { margin-bottom: 14px; } #rules .when.bad { color: var(--bad, #f07070); }
 :is(#near-box, #seen-box) { margin-top: 24px; } :is(#near-box, #seen-box) h3 { margin-bottom: 8px; } :is(#near-list, #seen-list) { max-height: 340px; overflow-y: auto; scrollbar-width: thin; }
-:is(#near-list, #seen-list) li > :first-child { margin-right: auto; } :is(#near-list, #seen-list) .tools { flex: none; margin-right: 8px; gap: 8px; } :is(#near-list, #seen-list) .tools button { border-color: var(--line); }
+:is(#near-list, #seen-list, #look-list) li > :first-child { margin-right: auto; } :is(#near-list, #seen-list, #look-list) .tools { flex: none; margin-right: 8px; gap: 8px; } :is(#near-list, #seen-list, #look-list) .tools button { border-color: var(--line); }
 .sortable > li { position: relative; padding-left: 22px !important; cursor: grab; }
 .sortable > li::before { content: '⠿'; position: absolute; left: 2px; top: 50%; transform: translateY(-50%); color: var(--dim); opacity: .6; font-size: 15px; }
 .sortable > li:hover::before { opacity: 1; }
@@ -514,6 +514,15 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           <ul id="seen-list" class="list"></ul>
           <p class="note" id="seen-empty">None yet. They show up here as you fight, and are kept for next time.</p>
         </div>
+      </section>
+      <section class="card" id="look-card">
+        <div class="head"><h2>Look up a monster's moves</h2><p class="note">Type a monster's name, or its family like Panopt. Then pick the moves you want to answer.</p></div>
+        <div class="row" id="look-near" style="margin-bottom:12px" hidden></div>
+        <form class="row" id="look-form">
+          <label class="field">Monster or family <input type="text" id="look-name" list="look-names" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Panopt"></label><datalist id="look-names"></datalist><button>Look up</button>
+        </form>
+        <p class="note" id="look-note" role="status" style="margin-top:12px"></p>
+        <ul id="look-list" class="list"></ul>
       </section>
     </div>
 
@@ -1361,6 +1370,8 @@ const STUNS = {BLM: 'Stun', DRK: 'Stun and Weapon Bash', PLD: 'Shield Bash', DNC
 const STUN_WS = {'Hand-to-Hand': 'Shoulder Tackle', Sword: 'Flat Blade', Axe: 'Smash Axe', Polearm: 'Leg Sweep', 'Great Katana': 'Tachi: Hobaku', Club: 'Brainshaker'};
 let seenKey;
 function drawReact(always) {
+  if (always) drawLook();
+  drawLookNear();
   const old = live && !!game.job && !game.features?.includes('react'), seen = game.seen || [], bad = game.noMove || [];
   const key = JSON.stringify([old, live && !!game.job, [...seen].sort((a, b) => (a.enemy + a.move).localeCompare(b.enemy + b.move)), bad]);
   if (!always && (key === seenKey || typing())) return; // only when something is new, so buttons don't jump about
@@ -1604,6 +1615,70 @@ async function loadZone(again) {
   zone = got || (kept ? {...kept, old: true} : {failed: true});
   drawZone();
 }
+// ---- what a monster can do, read from its family's page on BG Wiki when you ask
+const FAMILIES = ["Acrolith", "Acuex", "Adamantoise", "Aern", "Ahriman", "Amoeban", "Amphiptere", "Animated Weapon", "Antica", "Antlion", "Apkallu", "Automaton", "Avatar", "Bat", "Bee", "Beetle", "Behemoth", "Belladonna", "Biotechnological Weapon", "Bomb", "Botulus", "Buffalo", "Bugard", "Bugbear", "Bztavian", "Cardian", "Caturae", "Cehuetzi", "Cerberus", "Chapuli", "Chariot", "Clionid", "Cluster", "Cockatrice", "Coeurl", "Colibri", "Corpselight", "Corse", "Crab", "Craklaw", "Craver", "Crawler", "Defiant", "Demon", "Dhalmel", "Diremite", "Djinn", "Doll", "Doomed", "Dragon", "Dullahan", "Dvergr", "Eft", "Elemental", "Euvhi", "Evil Weapon", "Flan", "Flock Bat", "Fly", "Flytrap", "Fomor", "Frog", "Funguar", "Gabbrath", "Gallu", "Gargouille", "Gear", "Ghost", "Ghrah", "Giant Gnat", "Gigas", "Gnat", "Gnole", "Goblin", "Golem", "Goobbue", "Gorger", "Greater Bird", "Grimoire", "Harpeia", "Heartwing", "Hecteyes", "Hill Lizard", "Hippogryph", "Hound", "Hpemde", "Humanoid", "Hydra", "Imp", "Iron Giant", "Khimaira", "King Velkk", "Ladybug", "Lamiae", "Leafkin", "Leech", "Lesser Bird", "Limule", "Living Crystal", "Lucani", "Macuil", "Magic Pot", "Mammets", "Mamool Ja", "Mandragora", "Manticore", "Mantid", "Marid", "Marolith", "Matamata", "Meeble", "Mimic", "Monoceros", "Moogle", "Morbol", "Mosquito", "Murex", "Naraka", "Opo-opo", "Orc", "Orcish Warmachine", "Orobon", "Panopt", "Peiste", "Phuabo", "Pixie", "Plovid", "Poroggo", "Porxie", "Pteraketos", "Pugil", "Puk", "Qiqirn", "Quadav", "Qutrub", "Raaz", "Rabbit", "Rafflesia", "Ram", "Rampart", "Raptor", "Receptacle", "Replica", "Rockfin", "Ruszor", "Sabotender", "Sahagin", "Sandworm", "Sapling", "Scorpion", "Sea Monk", "Seether", "Sheep", "Siren", "Skeleton", "Slime", "Slug", "Snapweed", "Snoll", "Soulflayer", "Spheroid", "Spider", "Structure", "Supreme Being", "Taurus", "Thinker", "Tiger", "Tonberry", "Treant", "Troll", "Tulfaires", "Twitherym", "Umbril", "Uragnite", "Vampyr", "Velkk", "Waktza", "Wamoura", "Wamouracampa", "Wanderer", "Weeper", "Wivre", "Worm", "Wynav", "Wyrm", "Wyvern", "Wyvern (Dragoon Pet)", "Xzomit", "Yagudo", "Yggdreant", "Yovra", "Yztarg", "Zdei", "Zilant"];
+let look = null, looking = ''; // {name, family, moves, read} or {name, problem}, and the name being read
+function readMoves(text) {
+  const seen = new Set();
+  return templates(text, 'Bestiary Abilities Row').map(m => {
+    const f = key => plain(m['Abilities.' + key]).replace(/^\?$/, ''), area = f('Area'), effect = f('Effect');
+    return {name: f('Name'), gaze: /gaze/i.test(area + ' ' + effect), about: [area, f('Class'), f('Type')].filter(Boolean).join(' \u00b7 '), effect, when: f('Condition'), boss: !!m.NM?.trim()};
+  }).filter(m => m.name && !seen.has(m.name) && seen.add(m.name)).sort((a, b) => b.gaze - a.gaze);
+}
+async function askWiki(what) {
+  const r = await fetch(`${WIKI}/api.php?${new URLSearchParams({action: 'query', redirects: 1, format: 'json', formatversion: 2, origin: '*', ...what})}`, {signal: AbortSignal.timeout(20000), credentials: 'omit', referrerPolicy: 'no-referrer'});
+  if (!r.ok) throw 0;
+  return (await r.json()).query.pages[0];
+}
+async function lookUp(name) {
+  name = name.trim();
+  if (!name || looking) return;
+  const same = list => list.find(x => x.toLowerCase() === name.toLowerCase());
+  looking = name; look = null; drawLook();
+  try {
+    const here = keptZone(game.zone), met = [...here?.bosses || [], ...here?.monsters || []].find(m => m.name.toLowerCase() === name.toLowerCase());
+    let family = same(FAMILIES) || FAMILIES.find(x => x === met?.family);
+    if (!family) { // its own page says which family it is in
+      const page = await askWiki({prop: 'categories', cllimit: 'max', titles: name.replace(/[|#<>[\]{}]/g, '')}), in_ = (page?.categories || []).map(c => c.title.slice(9));
+      family = FAMILIES.find(x => in_.includes(x));
+    }
+    if (!family) look = {name, problem: `BG Wiki doesn't say what family ${name} is in. Try the family's name instead.`};
+    else {
+      let kept = null;
+      try { kept = JSON.parse(localStorage.getItem('moves1:' + family)); } catch {}
+      if (!kept || Date.now() - kept.read > ZONE_DAYS * 864e5) {
+        try {
+          const page = await askWiki({prop: 'revisions', rvprop: 'content', rvslots: 'main', titles: 'Category:' + family});
+          kept = {moves: readMoves(page.revisions[0].slots.main.content), read: Date.now()};
+          try { localStorage.setItem('moves1:' + family, JSON.stringify(kept)); } catch {} // no room: it asks again next time
+        } catch (e) { if (!kept) throw e; }
+      }
+      look = {name, family, ...kept};
+    }
+  } catch { look = {name, problem: "Couldn't read BG Wiki. It may be down, or turning AutoPilot away for now. Try again later."}; }
+  looking = ''; drawLook();
+}
+function drawLook() {
+  const moves = look?.moves || [], listed = name => profile.react.rules.some(x => !x.enemy && x.move.toLowerCase() === name.toLowerCase());
+  $('look-note').replaceChildren(...(looking ? [`Reading about ${looking}\u2026`] : !look ? [] : look.problem ? [look.problem]
+    : !moves.length ? ['No moves listed on ', wikiLink('Category:' + look.family, 'its BG Wiki page'), '.']
+    : [`${look.name.toLowerCase() === look.family.toLowerCase() ? '' : look.name + ' is in the family '}${look.family}. From `, wikiLink('Category:' + look.family, 'BG Wiki'), '. Not every monster in a family uses every move, and players write the wiki, so some may be missing or wrong.']));
+  $('look-list').replaceChildren(...moves.map(m => {
+    const on = listed(m.name), add = (text, act, label) => button(text, label, () => addReaction({move: m.name, act}), on);
+    return el('li', {}, el('span', {}, el('span', {className: 'name', textContent: m.name + (m.boss ? ' (bosses only)' : '')}), el('span', {className: 'when', textContent: m.about}), el('span', {className: 'when', textContent: [m.effect, m.when].filter(Boolean).join(' ')})),
+      el('span', {className: 'tools'}, ...(on ? [button('On your list', `${m.name} is on your list`, () => {}, true)] : [...(m.gaze ? [add('Turn away', 'turn', `Turn away from ${m.name}`)] : []), add('Stun', 'stun', `Stun ${m.name}`)])));
+  }));
+}
+let lookNear = '';
+function drawLookNear() {
+  const names = [...new Set((game.near || []).map(m => m.name))].sort().slice(0, 8), here = keptZone(game.zone), key = JSON.stringify([names, game.zone, !!here]);
+  if (key === lookNear) return;
+  lookNear = key;
+  $('look-near').hidden = !names.length;
+  $('look-near').replaceChildren(el('span', {className: 'note', textContent: 'Near you:'}), ...names.map(n => button(n, `Look up ${n}`, () => { $('look-name').value = n; lookUp(n); })));
+  $('look-names').replaceChildren(...[...new Set([...FAMILIES, ...[...here?.bosses || [], ...here?.monsters || []].map(m => m.name)])].sort().map(value => el('option', {value})));
+}
+$('look-form').onsubmit = e => { e.preventDefault(); lookUp($('look-name').value); };
 $('zone-again').onclick = () => loadZone(true);
 const wikiLink = (page, text) => el('a', {href: `${WIKI}/ffxi/${encodeURIComponent(page.replace(/ /g, '_')).replace(/%2F/g, '/')}`, target: '_blank', rel: 'noopener noreferrer', textContent: text}); // the wiki wants a real /
 let forSale = {}; // item numbers for FFXIAH, by name. null for what you can't sell there
@@ -1663,6 +1738,7 @@ function drawZone() {
     const noticed = m.senses.filter(s => s !== 'links').map(s => ({hp: 'low HP', ja: 'abilities'}[s] || s)).join(', ');
     const row = line(wiki(m.page, m.name), [[m.family, m.jobs, m.mood === 'aggressive' && noticed ? 'notices you by ' + noticed : '', m.senses.includes('links') ? 'links' : ''].filter(Boolean).join(' · '), m.why, drops(m.drops), m.at && m.at !== 'Map 1' ? 'Where: ' + m.at : ''], tag);
     if (m.level) row.append(el('span', {className: 'level', textContent: 'Lv. ' + m.level}));
+    if (FAMILIES.includes(m.family)) row.append(el('span', {className: 'keep'}, button('Moves', `What ${m.name} can do`, () => { goPage('react'); $('look-name').value = m.name; $('look-card').scrollIntoView({block: 'start'}); lookUp(m.name); })));
     return row;
   };
   const cards = !full ? [] : [

@@ -137,6 +137,9 @@ Answers an enemy's move the moment it starts, before anything on the Priorities 
 Each rule is for a move or spell from any enemy, or only from one. The game tells AutoPilot when a move starts, but not beforehand which moves an
 enemy has. So it writes down each one it sees in `data/moves.tsv`, and the page lists them to pick from.
 
+To pick moves before you have seen them, use **Look up a monster's moves** on the Reactions page, or Moves next to a monster on the Zone page. It reads the
+monster's family page on BG Wiki when you ask and keeps a copy for a week. Gaze moves come first and can be added as turn away.
+
 It can't stun while you are casting, recovering from a spell, or running yourself. Some moves are over too fast, and some enemies can't be stunned.
 
 ## Attack magic
@@ -479,7 +482,7 @@ stays under the same licence, with its source.
 The fishing comes from [fisher](https://svanheulen.gitlab.io/fisher/fisher.zip) by Seth VanHeulen, under the same licence. `lib/fisher.lua` is a changed version of it
 and `lib/fishdata.lua` is its data.
 
-The Zone page shows text from [BG Wiki](https://www.bg-wiki.com), which its writers share under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). None of it is part of AutoPilot: your browser gets it from there.
+The Zone page and the move lookup show text from [BG Wiki](https://www.bg-wiki.com), which its writers share under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). None of it is part of AutoPilot: your browser gets it from there.
 
 The displays keep their authors' own BSD licence, which is in each file: Equipviewer by Tako and Rubenator, SkillChains by Ivaar,
 and Scoreboard by Suji (Jerry Hebert).
