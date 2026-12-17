@@ -24,6 +24,7 @@ local profiles = require('lib/profile')
 local json = require('lib/json')
 local web = require('lib/web')
 local displays = require('lib/displays')
+local gearswap = require('lib/gearswap')
 local fishing = require('lib/fishing')
 local auction = require('lib/auction')
 local fisher = require('lib/fisher')
@@ -33,6 +34,7 @@ local settings = config.load({
     web_port = 2630,  -- the browser page; each extra game window uses the next number
     overlay = 'full', -- full, small, timers or off
     show = {gear = false, skillchains = false, scoreboard = false}, -- the displays in lib/displays.lua
+    gearswap = false, -- run the GearSwap in gearswap/ instead of the separate addon
     stop_silmaril = true, -- tell Silmaril to stop acting when AutoPilot starts
     box = {pos = {x = 20, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
 })
@@ -1284,7 +1286,9 @@ windower.register_event('prerender', function()
         box:hide()
         return
     end
-    displays.sync(settings.show, function(text) note(text) say(text) end)
+    local function tell(text) note(text) say(text) end
+    displays.sync(settings.show, tell)
+    gearswap.sync(settings.gearswap, now, tell)
     check_attempt(s)
     check_cast(now)
     check_ws(s)
@@ -1356,6 +1360,7 @@ local HELP = {
     {'fish', 'go fishing', {'fish [on|off]  start or stop', 'fish add <name>  a fish or other catch to keep', 'fish bait <name>  a bait to use (again to undo)', 'fish clear  empty both lists',
         'fish limit <0-200>  stop after this many (0 = keep going)', 'fish list', 'fish remove <name>', 'fish trace  write down what happens, to find a problem (again to stop)'}},
     {'gear', 'change the GearSwap gear mode', {'gear <mode>'}},
+    {'gearswap', 'change your gear for you, without the GearSwap addon', {'gearswap [on|off]  off goes back to the separate addon, if you have it', '//gs c modes  your gear modes and keys', '//gs c sets  your sets. All commands: gearswap/data/AutoGear.lua'}},
     {'helper', 'abilities that help your magic', {'helper [on|off]  use them', 'helper <name> [on|off]  like helper divine seal on', 'helper devotion <1-99>  give MP below this MP%',
         'helper devotion who <name>  only to them (again to undo)', 'helper list', 'helper martyr <1-99>  use it below this HP%'}},
     {'hold', 'stop doing things while you have Doom, low HP...', {'hold <effect> <what>  what: weaponskills, abilities, healing, buffs, fights or moving (again to undo)',
@@ -1389,7 +1394,7 @@ local SAME = {display = 'show', displays = 'show', ev = 'show', sb = 'show', sco
 local GREEN = 158
 
 local function help(word)
-    local function line(text, color) windower.add_to_chat(color or 207, '//ap ' .. text) end
+    local function line(text, color) windower.add_to_chat(color or 207, (text:startswith('//') and '' or '//ap ') .. text) end
     local ui = 'ui  -  OPEN THE EDITOR in your browser, unless it is open already (ui new opens one more). Nearly everything can be set there.'
     if word == 'ui' then return line(ui, GREEN) end
     if word then
@@ -1485,6 +1490,15 @@ local function show_command(which, state)
     say('Displays: ' .. table.concat(t, ', '))
 end
 
+local function gearswap_command(choice)
+    if choice and choice ~= 'on' and choice ~= 'off' then return say('Use //ap gearswap on or off') end
+    local state = gearswap.state()
+    settings.gearswap = on_off(choice, settings.gearswap and (state == 'on' or state == 'starting'))
+    config.save(settings)
+    gearswap.retry()
+    say('Built-in GearSwap ' .. (settings.gearswap and 'ON' or 'OFF'))
+end
+
 function handle(args)
     local cmd = args[1] and args[1]:lower():gsub('^[-/]+', '') or 'help' -- so -help and --help work too
     if cmd == '' or cmd == '?' or cmd == 'h' then cmd = 'help' end
@@ -1504,6 +1518,9 @@ function handle(args)
         return
     elseif cmd == 'show' then
         show_command(a2, args[3] and args[3]:lower())
+        return
+    elseif cmd == 'gearswap' then
+        gearswap_command(a2)
         return
     end
     if not profile then load_profile() end
@@ -2010,9 +2027,9 @@ end
 
 windower.register_event('addon command', function(...) handle({...}) end)
 
--- Something typed with // that no addon answers to. The displays' own commands end up here.
+-- Something typed with // that no addon answers to. The displays' own commands end up here, and //gs.
 windower.register_event('unhandled command', function(name, ...)
-    if name and displays.command(name, ...) then return true end
+    if name and (displays.command(name, ...) or gearswap.command(name, ...)) then return true end
 end)
 
 ------------------------------------------------------------------ the browser page
@@ -2141,6 +2158,7 @@ end)
 windower.register_event('unload', function()
     fisher.stop(rod)
     displays.stop_all()
+    gearswap.stop()
     stop_running()
     web.stop()
     udp:close()
