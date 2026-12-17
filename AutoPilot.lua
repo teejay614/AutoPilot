@@ -2410,6 +2410,7 @@ windower.register_event('job change', function()
     set_on(false)
     profile, casting, powers, speed = nil, nil, {}, {}
     gear.linked, gear.before_low = false, nil
+    windower.send_command('wait 4;gs c autopilot') -- a new support job doesn't start the job file again, so ask for its modes
 end)
 
 windower.register_event('zone change', function()
