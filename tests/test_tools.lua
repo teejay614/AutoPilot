@@ -51,9 +51,12 @@ test('AutoRA: shoots again after a shot, and stops at 1000 TP', function()
 end)
 
 test('RollTracker: says the roll in chat, and which numbers are lucky', function()
+    roll('Chaos Roll', 2)
+    check(said('Chaos.*4.*8') or said('Chaos.*Lucky.*4'), 'it does not say which numbers are lucky: ' .. table.concat(chat, ' | '))
+    clear()
     roll('Chaos Roll', 4)
     local line = check(said('Chaos'), 'nothing about the roll in chat')
-    check(said('[Ll]ucky'), 'it does not say it is lucky: ' .. line)
+    check(said('Lucky roll!') and line:find('%(Lucky!%)'), 'it does not say it is lucky: ' .. line)
 end)
 
 test('RollTracker: stops a Double-Up on a lucky roll once, then lets you', function()
@@ -88,6 +91,17 @@ test('SellNPC: sells what is on your list when a shop opens, and nothing else', 
     same(asked, 1, 'things offered')
     same(sold, 1, 'things sold')
     check(said('12'), 'it does not say what it sold')
+end)
+
+test('SellNPC: what you take off the list is off it', function()
+    local function listed(name) return read_file(windower.addon_path .. 'data/sellnpc/Tester.json'):find(name) ~= nil end
+    command('sellnpc auto add fire crystal')
+    play(0.5)
+    same(listed('Fire Crystal'), true, 'after add')
+    command('sellnpc auto remove fire crystal')
+    play(0.5)
+    same(listed('Fire Crystal'), false, 'after remove')
+    same(listed('Bat Wing'), true, 'the other one')
 end)
 
 test('SellNPC: sells nothing with auto off', function()
