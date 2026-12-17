@@ -15,7 +15,7 @@ Profiles saved from the page are kept: an update never contains or changes them.
 
 Auto always starts OFF. It turns off when you zone, change job or log out, and does nothing in towns.
 To keep it on when you zone, turn off "Turn Auto off when I zone" under Settings, or type `//ap zone off`.
-Turning it on switches off GearSwap's Auto Buff and stops Silmaril, so two tools don't act at once.
+Turning it on stops Silmaril, and the Auto Buff of a separate GearSwap, so two tools don't act at once.
 
 AutoPilot also does the work of Silmaril, GearSwap (once you turn the [built-in one](#changing-your-gear) on), equipviewer, scoreboard, Skillchains, Debuffed, dbTracker and tTracker.
 If Windower still loads one of those when the game starts, AutoPilot turns it off and tells you. Displays you had as addons are switched on in AutoPilot the first time.
@@ -494,7 +494,6 @@ You don't need the separate GearSwap addon. It starts switched off.
 | F12 | `//gs c gear` | Next gear mode, such as TP, ACC or DT. `//gs c gear DT` picks one, `//gs c gear list` shows them |
 | F9 | `//gs c weapon` | Next weapon mode |
 | F11 | `//gs c th` | Treasure Hunter: None, Tag or Full Time |
-| F10 | `//gs c autobuff` | The job file's own auto buff. AutoPilot's Auto does more, and turns it off |
 | Ctrl+F12, Ctrl+F11 | `//gs c jobmode`, `jobmode2` | Extra modes, on jobs that have them |
 | Ctrl+F10 | `//gs c modes` | Every mode you have, what it can be, and its key |
 | Ctrl+F9 | `//gs c hold` | Keep on what you are wearing. Again, or `//gs c auto`, to go back |

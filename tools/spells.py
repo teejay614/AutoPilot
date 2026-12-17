@@ -8,16 +8,20 @@ BUFFS = {
     'Aquaveil': {'spells': ['Aquaveil'], 'to': 'me', 'about': 'Fewer interrupted spells'},
     'Auspice': {'spells': ['Auspice'], 'to': 'me', 'about': 'Subtle Blow for your party'},
     'Blink': {'spells': ['Blink'], 'to': 'me', 'about': 'Shadows that absorb hits'},
+    'Cocoon': {'spells': ['Cocoon'], 'to': 'me', 'about': 'More defense. Blue magic, so set it first'},
     'Crusade': {'spells': ['Crusade'], 'to': 'me', 'about': 'More enmity'},
+    'Enlight': {'spells': ['Enlight II', 'Enlight'], 'to': 'me', 'about': 'Your attacks add light damage and are more accurate', 'group': 'enspell'},
     'Haste': {'spells': ['Haste II', 'Haste'], 'to': 'one', 'about': 'Faster attacks and spells', 'group': 'speed'},
     'Flurry': {'spells': ['Flurry II', 'Flurry'], 'to': 'one', 'about': 'Faster ranged attacks. Replaces Haste', 'group': 'speed'},
     'Klimaform': {'spells': ['Klimaform'], 'to': 'me', 'about': 'More magic accuracy in matching weather'},
+    'Metallic Body': {'spells': ['Metallic Body'], 'to': 'me', 'about': 'Absorbs damage, like Stoneskin. Blue magic, so set it first'},
     'Phalanx': {'spells': ['Phalanx'], 'to': 'me', 'about': 'Less damage taken'},
     'Phalanx II': {'spells': ['Phalanx II'], 'to': 'one', 'about': 'Less damage taken'},
     'Protect': {'spells': tiers('Protect', 5), 'area': tiers('Protectra', 5), 'to': 'one', 'about': 'More defense. Uses Protectra when several need it'},
     'Refresh': {'spells': tiers('Refresh', 3), 'to': 'one', 'about': 'Restores MP'},
     'Regen': {'spells': tiers('Regen', 5), 'to': 'one', 'about': 'Restores HP'},
     'Reraise': {'spells': tiers('Reraise', 4), 'to': 'me', 'about': 'Get back up when knocked out'},
+    'Reprisal': {'spells': ['Reprisal'], 'to': 'me', 'about': 'Blocks more with your shield, and hurts enemies when you do'},
     'Shell': {'spells': tiers('Shell', 5), 'area': tiers('Shellra', 5), 'to': 'one', 'about': 'Less magic damage. Uses Shellra when several need it'},
     'Stoneskin': {'spells': ['Stoneskin'], 'to': 'me', 'about': 'Absorbs damage'},
     'Temper': {'spells': ['Temper II', 'Temper'], 'to': 'me', 'about': 'More multiple attacks'},
@@ -68,7 +72,7 @@ RAISES = ['Arise', 'Raise III', 'Raise II', 'Raise']
 # What Accession can spread to your party. Not Haste, Reraise or raises, nor what only another main job can cast.
 ACCESSION = {*(tiers('Cure', 4)), 'Erase', 'Paralyna', 'Poisona', 'Blindna', 'Silena', 'Stona', 'Viruna', 'Cursna', *tiers('Protect', 5), *tiers('Shell', 5),
              *tiers('Regen', 5), 'Refresh', 'Adloquium', 'Phalanx', 'Stoneskin', 'Blink', 'Aquaveil',
-             *(n for name, b in BUFFS.items() if b.get('group') == 'storm' for n in b['spells']), *(b['spells'][-1] for b in BUFFS.values() if b.get('group') == 'enspell')}
+             *(n for name, b in BUFFS.items() if b.get('group') == 'storm' for n in b['spells']), *(b['spells'][-1] for n, b in BUFFS.items() if b.get('group') == 'enspell' and n != 'Enlight')}
 
 # Job abilities that help with magic. buff: what shows they worked, 0 = nothing does.
 HELPERS = {

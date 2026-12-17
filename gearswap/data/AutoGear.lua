@@ -6,12 +6,12 @@ A job file says WHICH gear is in each set. This file decides WHEN each set is wo
 Sets are layered: the plain set first, then the more exact ones on top. A set that doesn't exist is skipped.
 
 Keys (hold Shift to go back instead of forward):
-  F12  gear mode             F11  Treasure Hunter      F10  auto buff     F9  weapon mode
+  F12  gear mode             F11  Treasure Hunter      F9  weapon mode
   Ctrl+F12  job mode         Ctrl+F11  second job mode (hold Alt instead of Ctrl to go back)
   Ctrl+F10  list your modes  Ctrl+F9   keep on what you are wearing (again to go back to automatic)
 
 Commands:
-  //gs c gear [name|back|list]     weapon, jobmode, jobmode2, th and autobuff work the same way. No name = the next one
+  //gs c gear [name|back|list]     weapon, jobmode, jobmode2 and th work the same way. No name = the next one
   //gs c modes                     every mode, what it can be, and its key
   //gs c sets [word]               the names of your sets, or those with that word in them
   //gs c wear <set>                put on a set and keep it on, like //gs c wear Midcast.Cure
@@ -125,7 +125,6 @@ state = {
     OffenseMode = new_mode('TP', 'ACC', 'DT'),
     WeaponMode = new_mode('OFF', 'ON'), -- 'Locked' keeps the weapons you hold, 'Unlocked' leaves them to each set
     TreasureMode = new_mode('None', 'Tag', 'Full Time'),
-    AutoBuff = new_mode('OFF', 'ON'),
     JobMode = new_mode('OFF', 'ON'),
     JobMode2 = new_mode('OFF', 'ON'),
     RAMode = new_mode('Bullet', 'Arrow', 'Bolt'),
@@ -138,13 +137,12 @@ end
 -- {command, which mode, what it is called, its key}
 local MODES = {
     {'weapon', 'WeaponMode', 'Weapon', 'F9'},
-    {'autobuff', 'AutoBuff', 'Auto Buff', 'F10'},
     {'th', 'TreasureMode', 'TH', 'F11'},
     {'gear', 'OffenseMode', 'Gear', 'F12'},
     {'jobmode2', 'JobMode2', function() return UI_Name2 end, 'Ctrl+F11'},
     {'jobmode', 'JobMode', function() return UI_Name end, 'Ctrl+F12'},
 }
-local OTHER_NAMES = {offensemode = 'gear', weaponmode = 'weapon', treasurehunter = 'th', treasuremode = 'th', buff = 'autobuff'}
+local OTHER_NAMES = {offensemode = 'gear', weaponmode = 'weapon', treasurehunter = 'th', treasuremode = 'th'}
 
 -- Every mode this job uses: {command, mode, name, key}.
 local function modes_in_use()
@@ -251,16 +249,12 @@ local chain = {}                              -- the last skillchain: {target, a
 local tagged = {}                             -- enemies that have your Treasure Hunter, by number
 local stale                                   -- gear has to be chosen again
 local asked_pianissimo = -100
-local last_tick, last_buff, last_job = 0, 0, 0
+local last_tick, last_job = 0, 0
 local item_slot                               -- where an enchanted item is being used
 local warned_ammo
 
 local SPELLS = S {'WhiteMagic', 'BlackMagic', 'Ninjutsu', 'BlueMagic', 'BardSong', 'SummonerPact', 'Geomancy', 'Trust'}
 local ABILITIES = S {'JobAbility', 'PetCommand', 'BloodPactWard', 'BloodPactRage'}
-local TOWNS = S {"Ru'Lude Gardens", 'Upper Jeuno', 'Lower Jeuno', 'Port Jeuno', 'Port Windurst', 'Windurst Waters', 'Windurst Woods', 'Windurst Walls',
-    'Heavens Tower', "Port San d'Oria", "Northern San d'Oria", "Southern San d'Oria", "Chateau d'Oraguille", 'Port Bastok', 'Bastok Markets',
-    'Bastok Mines', 'Metalworks', 'Aht Urhgan Whitegate', 'The Colosseum', 'Tavnazian Safehold', 'Nashmau', 'Selbina', 'Mhaura', 'Rabao', 'Norg',
-    'Kazham', 'Eastern Adoulin', 'Western Adoulin', 'Celennia Memorial Library', 'Mog Garden', 'Leafallia'}
 
 local settings = config.load('data/autogear.xml', {
     visible = true, -- the box with your modes
@@ -1177,10 +1171,6 @@ windower.raw_register_event('target change', function() if state.TreasureMode.va
 windower.raw_register_event('zone change', function()
     tagged, chain = {}, {}
     free_item_slot()
-    if state.AutoBuff.value ~= 'OFF' then
-        state.AutoBuff:set('OFF')
-        display_box_update()
-    end
 end)
 
 local function watch_moving()
@@ -1194,19 +1184,6 @@ local function watch_moving()
     end
 end
 
--- The job file says what is missing. Spells wait until you stand still.
-local function auto_buff()
-    if state.AutoBuff.value == 'OFF' or held then return end
-    GS.refresh_globals()
-    if TOWNS:contains(world.area) or player.status == 'Dead' then return end
-    for _, effect in ipairs(CANT_ACT) do if buffactive[effect] then return end end
-    local ability = check_buff_JA and not buffactive['Amnesia'] and check_buff_JA() or 'None'
-    local spell = check_buff_SP and not moving and not buffactive['Silence'] and check_buff_SP() or 'None'
-    local what = ability ~= 'None' and res.job_abilities:with('en', ability) or spell ~= 'None' and res.spells:with('en', spell)
-    if not what then return end
-    windower.chat.input((ability ~= 'None' and '/ja "' or '/ma "') .. what.en .. '" ' .. (what.targets:contains('Self') and '<me>' or '<bt>'))
-end
-
 windower.raw_register_event('prerender', function()
     local now = os.clock()
     if now - last_tick < .2 then return end
@@ -1214,10 +1191,6 @@ windower.raw_register_event('prerender', function()
     if is_Busy and now > busy_until then is_Busy = false end
     if is_Busy then return end
     watch_moving()
-    if now - last_buff > 1 then
-        last_buff = now
-        auto_buff()
-    end
     if Cycle_Timer and now - last_job > (Cycle_Time or 2) then
         last_job = now
         Cycle_Timer()
@@ -1230,8 +1203,8 @@ end)
 
 ------------------------------------------------------------------ starting and stopping
 
-local KEYS = {['f12'] = 'gear', ['f11'] = 'th', ['f10'] = 'autobuff', ['f9'] = 'weapon',
-    ['~f12'] = 'gear back', ['~f11'] = 'th back', ['~f10'] = 'autobuff back', ['~f9'] = 'weapon back', -- ~ is Shift
+local KEYS = {['f12'] = 'gear', ['f11'] = 'th', ['f9'] = 'weapon',
+    ['~f12'] = 'gear back', ['~f11'] = 'th back', ['~f9'] = 'weapon back', -- ~ is Shift
     ['^f12'] = 'jobmode', ['!f12'] = 'jobmode back', ['^f11'] = 'jobmode2', ['!f11'] = 'jobmode2 back', -- ^ is Ctrl, ! is Alt
     ['^f10'] = 'modes', ['^f9'] = 'hold'}
 
@@ -1240,7 +1213,7 @@ function jobsetup(lockstyle, book, page)
     if Random_Lockstyle and #Lockstyle_List > 0 then lockstyle = Lockstyle_List[math.random(#Lockstyle_List)] end
     windower.send_command('wait 1;input /macro book ' .. book .. ';wait 1;input /macro set ' .. page .. ';wait 3;input /lockstyleset ' .. lockstyle)
     for key, command in pairs(KEYS) do windower.send_command('bind ' .. key .. ' gs c ' .. command) end
-    say('F9 weapon, F10 auto buff, F11 TH, F12 gear' .. (UI_Name2 ~= '' and ', Ctrl+F11 ' .. UI_Name2 or '') .. (UI_Name ~= '' and ', Ctrl+F12 ' .. UI_Name or '')
+    say('F9 weapon, F11 TH, F12 gear' .. (UI_Name2 ~= '' and ', Ctrl+F11 ' .. UI_Name2 or '') .. (UI_Name ~= '' and ', Ctrl+F12 ' .. UI_Name or '')
         .. '. Ctrl+F10 lists them all')
 end
 

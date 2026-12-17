@@ -521,6 +521,11 @@ local function can_cast(sp, player, known_spells, buffs)
     end
     if main and main > player.main_job_level then main = nil end
     if sub and sub > (player.sub_job_level or 0) then sub = nil end
+    if sp.type == 'BlueMagic' then -- learned isn't enough, it has to be set
+        local data = main and windower.ffxi.get_mjob_data() or sub and windower.ffxi.get_sjob_data() or {}
+        for _, id in pairs(data.spells or {}) do if id == sp.id then return true end end
+        return false
+    end
     local addendum = math.floor((sp.requirements or 0) / 4) % 2 == 1 and not buffs[401] and not buffs[377]
     if addendum and main and player.main_job == 'SCH' then main = nil end
     if addendum and sub and player.sub_job == 'SCH' then sub = nil end
@@ -534,7 +539,7 @@ local function read_spells(player, known_spells, recasts, buffs)
     local white, black = light and 0.9 or dark and 1.2 or 1, dark and 0.9 or light and 1.2 or 1
     for name, sp in pairs(CASTS) do
         if can_cast(sp, player, known_spells, buffs) then
-            out[name] = {cost = math.ceil(sp.mp_cost * (sp.type == 'WhiteMagic' and white or black)), recast = (recasts[sp.recast_id] or 0) / 60, time = sp.cast_time, skill = sp.skill}
+            out[name] = {cost = math.ceil(sp.mp_cost * (sp.type == 'WhiteMagic' and white or sp.type == 'BlackMagic' and black or 1)), recast = (recasts[sp.recast_id] or 0) / 60, time = sp.cast_time, skill = sp.skill}
         end
     end
     return out
