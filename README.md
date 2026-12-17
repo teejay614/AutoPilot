@@ -267,6 +267,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap overlay full`, `small`, `off` | In-game display. `full` shows what it is doing now, the last thing it did, only what is switched on, in its order, with anything held back in red, and the chain in progress. `small` is just what it is doing, `off` is nothing |
 | | Both show `TH 6` next to ON when the game says Treasure Hunter went up on your target. So does the page. The game doesn't say what it starts at |
 | `//ap show gear`, `skillchains`, `scoreboard`, `all` | Turn a [display](#displays) on or off. Add `on` or `off` to be exact |
+| `//ap scoreboard reset`, `//ap equipviewer size 32` | The displays' own commands, once they are on. `//sb`, `//ev` and `//sc` do the same |
 | `//ap show list` | Which displays are on |
 | `//ap overlay timers` | Same as full, plus your job abilities and their timers |
 | `//ap overlay foe [on\|off]` | Box with the debuffs on your target, the time left on each and who cast it |
@@ -409,6 +410,7 @@ or `//ap help trust` for everything about trusts.
 |---|---|
 | `//ap gear DT`, `//ap weapon Chango` | Change your GearSwap modes (see [Changing your gear](#changing-your-gear)) |
 | `//ap gearswap on` or `off` | Change your gear for you, without the GearSwap addon |
+| `//ap gs` | Your gear modes and keys. `//ap gs warp`, `//ap gs use <item>`, `//ap gs sets cure` and `//ap gs reload` are the same as with `//gs c` and `//gs` |
 | `//ap lowhp on` or `off` | Switch to safer gear when HP is low |
 
 | Profiles | |

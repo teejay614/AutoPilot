@@ -1585,7 +1585,7 @@ local HELP = {
     {'fish', 'go fishing', {'fish [on|off]  start or stop', 'fish add <name>  a fish or other catch to keep', 'fish bait <name>  a bait to use (again to undo)', 'fish clear  empty both lists',
         'fish limit <0-200>  stop after this many (0 = keep going)', 'fish list', 'fish remove <name>', 'fish trace  write down what happens, to find a problem (again to stop)'}},
     {'gear', 'change the GearSwap gear mode', {'gear <mode>'}},
-    {'gearswap', 'change your gear for you, without the GearSwap addon', {'gearswap [on|off]  off goes back to the separate addon, if you have it', '//gs c modes  your gear modes and keys', '//gs c sets  your sets. All commands: gearswap/data/AutoGear.lua'}},
+    {'gearswap', 'change your gear for you, without the GearSwap addon', {'gearswap [on|off]  off goes back to the separate addon, if you have it', 'gs  your gear modes and keys', 'gs warp  also holla, dem, mea and use <item>', 'gs reload  read your job file again', 'gs sets <word>  your sets. All commands: gearswap/data/AutoGear.lua', '//gs c warp  works too, and so does everything else with //gs'}},
     {'helper', 'abilities that help your magic', {'helper [on|off]  use them', 'helper <name> [on|off]  like helper divine seal on', 'helper devotion <1-99>  give MP below this MP%',
         'helper devotion who <name>  only to them (again to undo)', 'helper list', 'helper martyr <1-99>  use it below this HP%'}},
     {'hold', 'stop doing things while you have Doom, low HP...', {'hold <effect> <what>  what: weaponskills, abilities, healing, buffs, fights or moving (again to undo)',
@@ -1609,7 +1609,7 @@ local HELP = {
     {'run', 'run to your enemy', {'run [on|off]', 'run close  get close enough to hit', 'run <yalms>  stop at your own distance'}},
     {'sc', 'skillchains', {'sc auto|custom|2-6|off  which kind', 'sc tp <1000-3000>  TP to open chains of 3 or more steps'}},
     {'show', 'equipment, skillchain and damage displays', {'show <gear|skillchains|scoreboard|all> [on|off]', 'show list',
-        'once one is on: //ev, //sc or //sb, as in the addon it comes from'}},
+        'scoreboard [on|off]  also skillchains and equipviewer', 'scoreboard reset  once it is on. Every command: scoreboard help', '//sb, //sc and //ev work too'}},
     {'side', 'where to stand', {'side any|behind|front|left|right'}},
     {'spam', 'repeat one weaponskill, no skillchains', {'spam <name>  (again to undo)', 'spam [on|off]  with the last one you picked or your top favourite'}},
     {'status', 'remove status effects with magic', {'status [on|off]', 'status <effect> [on|off]  like status paralysis off', 'status first <effect>  remove it before the others', 'status list'}},
@@ -1620,7 +1620,7 @@ local HELP = {
         'ws tp <1000-3000> <name>  TP for just one (0 = back to the general one)', 'ws use <name> [on|off]  allow or block one'}},
     {'zone', 'turn Auto off when you zone', {'zone [on|off]'}},
 }
-local SAME = {display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
+local SAME = {gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
 local GREEN = 158
 
 local function help(word)
@@ -1729,11 +1729,29 @@ local function gearswap_command(choice)
     say('Built-in GearSwap ' .. (settings.gearswap and 'ON' or 'OFF'))
 end
 
+-- //ap gs warp and //ap scoreboard reset: the same as //gs and //sb, without having to know those. Returns true if it was one of them.
+local GEARSWAP_OWN = {c = true, equip = true, export = true, validate = true, l = true, load = true, enable = true, disable = true, reload = true, r = true,
+    debugmode = true, demomode = true, showswaps = true, help = true} -- the rest is for the job file
+local function pass_on(cmd, args)
+    local word = args[2] and args[2]:lower()
+    if cmd == 'gs' or cmd == 'gearswap' then
+        if word == 'on' or word == 'off' or cmd == 'gearswap' and not word then gearswap_command(word)
+        else windower.send_command('gs ' .. (GEARSWAP_OWN[word] and '' or 'c ') .. (word and table.concat(args, ' ', 2) or 'modes')) end
+        return true
+    end
+    local d = cmd ~= 'gear' and cmd ~= 'sc' and displays.find(cmd) -- //ap gear is the gear mode, and //ap sc your own skillchains
+    if not d then return false end
+    if not word or word == 'on' or word == 'off' then show_command(cmd, word)
+    elseif not d.on then say(d.name .. ' is off. Type //ap ' .. cmd .. ' on first')
+    else displays.command(d.commands[cmd] and cmd or d.addon, unpack(args, 2)) end
+    return true
+end
+
 function handle(args)
     local cmd = args[1] and args[1]:lower():gsub('^[-/]+', '') or 'help' -- so -help and --help work too
     if cmd == '' or cmd == '?' or cmd == 'h' then cmd = 'help' end
     local a2 = args[2] and args[2]:lower()
-    if cmd == 'gs' then -- sent by GearSwap: gear mode,weapon mode
+    if cmd == 'gs' and table.concat(args, ' ', 2):find(',', 1, true) then -- sent by GearSwap: gear mode,weapon mode
         local o, w = table.concat(args, ' ', 2):match('^([^,]*),([^,]*)')
         if o then gear.offense, gear.weapon, gear.linked = o, w, true end
         return
@@ -1749,10 +1767,7 @@ function handle(args)
     elseif cmd == 'show' then
         show_command(a2, args[3] and args[3]:lower())
         return
-    elseif cmd == 'gearswap' then
-        gearswap_command(a2)
-        return
-    end
+    elseif pass_on(cmd, args) then return end
     if not profile then load_profile() end
     if not profile then return say('Log in first') end
 
