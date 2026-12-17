@@ -289,6 +289,7 @@ Change that under Settings on the page or with `//ap show <name>`. `//ap tools` 
 - Sold items are gone. With `//sellnpc auto on`, everything on that list is sold each time you open a shop. `//sellnpc auto list` shows it.
 - RollTracker stops your first Double-Up on a lucky roll, and your first Fold without a bust. Do it again if you mean it.
 - AutoRA shoots by itself, apart from Auto. `//ap off` doesn't stop it, Alt+D does.
+- The lists of SellNPC and AutoJoin can also be changed on the Selling and Party invites pages of the [editor](#the-editor-page).
 - SellNPC's lists are in `data/sellnpc/`, with your item groups in `profiles.lua` there.
 - Some addons can't move in: XIPivot, ModernXI, XIris and Guildwork have parts of their own outside Lua. Keep loading those separately.
 
@@ -489,6 +490,10 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 - **What does this do?** Point at the name of an ability, spell, weaponskill, medicine or food to read the game's own description.
   With a keyboard, Tab to its switch. On a touch screen, press the ? next to it.
 
+- **Selling** page: what SellNPC sells when you open a shop. Drag items from your inventory onto the list or press +, and search for any other item.
+  It asks before adding Rare or Exclusive ones, and says what the next shop would buy.
+- **Party invites** page: whose invites AutoJoin accepts. Drag a name to move it between Allowed and Blocked.
+  Both pages change the same lists as `//sellnpc auto` and `//aj`, save right away, and belong to your character, not to the profile.
 - **Order**: drag a row to move it in its list, or use its arrows. On a touch screen, drag it by its number.
 - **Back** in your browser returns to the page you were on before.
 
@@ -521,7 +526,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `profiles/JOB_SUB.json`: your edited profile, used instead of the `.lua` one.
 - `examples/JOB_SUB.json`: profiles people share. `tools/examples.py` copies yours there and adds them to the page.
 - `data/`: your remembered choices, and your fishing picks. Delete a character's file to go back to the profile.
-- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/react.lua` picks the answer to a move, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/view.lua` builds the overlay and messages,
+- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/react.lua` picks the answer to a move, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page.
 - `displays/`: the displays and tools, by their own authors. `lib/displays.lua` runs each one apart from the rest. Their settings are in `data/`.
 - `gearswap/engine/`: GearSwap itself, unchanged. `lib/gearswap.lua` runs it apart from the rest. `gearswap/data/`: the job files and what they share.
@@ -567,6 +572,16 @@ your haste and accuracy are enough. Each time you change jobs it shows the gear 
 
 To use the separate GearSwap with AutoPilot instead, copy `gearswap/AutoPilot-Link.lua` to `GearSwap/data/` and add `include('AutoPilot-Link')` as the last line of your job file.
 It lets the page show and AutoPilot change your gear and weapon modes, if your file calls them `state.OffenseMode` and `state.WeaponMode`.
+
+## Tests
+
+The tests play AutoPilot in a pretend game: they change your HP, TP, buffs and enemies and check what it types. You don't need the game open, and your own settings aren't touched.
+
+    pip install lupa==2.8
+    python tests/run.py
+
+Add a name to run one part, like `python tests/run.py heal`, or `--coverage` to see which functions no test has run. GitHub runs them on every pull request,
+and one by the owner of the repository merges by itself when they pass. `tests/game.lua` is the pretend game.
 
 ## Licence
 

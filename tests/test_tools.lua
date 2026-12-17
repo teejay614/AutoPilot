@@ -1,0 +1,145 @@
+-- The small addons that run inside AutoPilot: do their own commands, and what they did, still work?
+start_addon()
+local displays = require('lib/displays')
+for _, key in ipairs(displays.KEYS) do ap('show ' .. key .. (displays.find(key).tool and ' on' or ' off')) end
+play(3)
+
+local function box(pattern) for _, b in pairs(boxes) do if b.text and b.text:find(pattern) then return b.text end end end
+local function roll(name, n) act(ME, 6, id_of('job_abilities', name), ME, {message = 420, param = n}) play(0.5) end
+
+test('AutoJoin: a friend gets in, a stranger does not', function()
+    fire('party invite', 'Stranger', 99)
+    play(3)
+    same(did('/join'), nil, 'joining a stranger')
+    fire('party invite', 'Goodfriend', 98)
+    play(3)
+    check(did('/join') or ordered('/join'), 'it did not join a friend')
+end)
+
+test('AutoJoin: //aj still changes the lists', function()
+    check(command('aj whitelist add newpal'), '//aj was not taken')
+    play(0.5)
+    check(read_file(windower.addon_path .. 'data/autojoin.xml'):lower():find('newpal'), 'the name was not saved')
+    command('aj status')
+    play(0.5)
+    check(#chat > 0, '//aj status says nothing')
+end)
+
+test('AutoRA: shoots again after a shot, and stops at 1000 TP', function()
+    local function shot()
+        clear()
+        act(ME, 2, 0, ME, {message = 352, param = 10})
+        play(3)
+        return ordered('/shoot')
+    end
+    fight(add_mob({id = 5000, name = 'Dummy'}))
+    game.player.vitals.tp = 100
+    check(command('ara start'), '//ara was not taken')
+    play(3)
+    check(ordered('/shoot'), 'it did not start shooting')
+    check(shot(), 'it did not shoot again')
+    game.player.vitals.tp = 1200
+    same(shot(), nil, 'shooting above 1000 TP')
+    check(said('HALTING'), 'it does not say why it stopped')
+    command('ara start')
+    play(3)
+    command('ara stop')
+    game.player.vitals.tp = 100
+    same(shot(), nil, 'shooting after //ara stop')
+    stop_fighting()
+    game.player.vitals.tp = 0
+end)
+
+test('RollTracker: says the roll in chat, and which numbers are lucky', function()
+    roll('Chaos Roll', 4)
+    local line = check(said('Chaos'), 'nothing about the roll in chat')
+    check(said('[Ll]ucky'), 'it does not say it is lucky: ' .. line)
+end)
+
+test('RollTracker: stops a Double-Up on a lucky roll once, then lets you', function()
+    local line = '/ja "Double-Up" <me>'
+    same(fire('outgoing text', line, line)[1], '', 'the first Double-Up')
+    same(fire('outgoing text', line, line)[1], nil, 'the second Double-Up')
+end)
+
+test('RollTracker: other lines in chat stay as they are', function()
+    same(#fire('incoming text', 'hello', 'hello', 1, 1, false), 0, 'answers to a normal line')
+end)
+
+test('Omen: keeps the goals in its box', function()
+    game.zone = 292
+    fire('zone change', 292, 291)
+    play(1)
+    for _, t in ipairs({'You have 600 seconds remaining.', '3: Vanquish 5 foes.', '3: You have vanquished 2 foes.', 'You have obtained 4 omens.'}) do fire('incoming text', t, t, 161, 161, false) end
+    play(0.5)
+    check(box('2') and box('5') and (box('[Oo]men') or box('Bonus')), 'the goals are not in a box')
+    game.zone = 291
+    fire('zone change', 291, 292)
+end)
+
+test('SellNPC: sells what is on your list when a shop opens, and nothing else', function()
+    carry(1, 'Bat Wing', 12) carry(2, 'Fire Crystal', 4) carry(3, 'Bat Fang', 3, 5) -- that one is in your bazaar
+    fire('incoming chunk', 0x03C, ('x'):rep(40), ('x'):rep(40), false)
+    play(3)
+    local asked, sold = 0, 0
+    for _, p in ipairs(packets_sent) do
+        if p.id == 0x084 then asked = asked + 1 elseif p.id == 0x085 then sold = sold + 1 end
+    end
+    same(asked, 1, 'things offered')
+    same(sold, 1, 'things sold')
+    check(said('12'), 'it does not say what it sold')
+end)
+
+test('SellNPC: sells nothing with auto off', function()
+    command('sellnpc auto off')
+    play(0.5)
+    clear()
+    fire('incoming chunk', 0x03C, ('x'):rep(40), ('x'):rep(40), false)
+    play(3)
+    same(#packets_sent, 0, 'packets')
+end)
+
+test('dupefind: finds the same thing in two bags', function()
+    for i = 1, 9 do game.items.inventory[i] = {id = 0, count = 0, status = 0, slot = i} end
+    carry(4, 'Fire Crystal', 3)
+    game.items.safe[2] = {id = id_of('items', 'Fire Crystal'), count = 5, status = 0, slot = 2}
+    check(command('dupe'), '//dupe was not taken')
+    play(1)
+    check(said('[Ff]ire [Cc]rystal'), 'it did not find it')
+end)
+
+test('Pouches: uses them one after the other', function()
+    for i = 1, 9 do game.items.inventory[i] = {id = 0, count = 0, status = 0, slot = i} end
+    carry(1, 'Potion', 2)
+    check(command('pouches potion'), '//pouches was not taken')
+    play(20)
+    local n = 0
+    for _, t in ipairs(typed) do if t:lower():find('/item "potion"') then n = n + 1 end end
+    for _, t in ipairs(sent) do if t:lower():find('/item "potion"') then n = n + 1 end end
+    same(n, 2, 'times used')
+end)
+
+test('SpellCheck: says which spells you miss', function()
+    check(command('spellcheck'), '//spellcheck was not taken')
+    play(1)
+    check(#chat > 0, 'it says nothing')
+end)
+
+test('a command of a tool that is off is not taken', function()
+    ap('show spellcheck off')
+    play(0.5)
+    same(command('spellcheck'), false, '//spellcheck')
+    same(command('somethingelse'), false, '//somethingelse')
+end)
+
+test('//ap <tool> works too, and //ap tools and help tell about them', function()
+    ap('sellnpc off')
+    play(0.5)
+    same(displays.find('sellnpc').on or false, false, 'SellNPC')
+    clear()
+    ap('tools')
+    check(said('RollTracker'), 'no list of tools')
+    clear()
+    ap('help tools')
+    check(#chat > 0, 'no help')
+end)

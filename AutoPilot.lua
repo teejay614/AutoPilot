@@ -27,6 +27,7 @@ local track = require('lib/track')
 local react = require('lib/react')
 local displays = require('lib/displays')
 local gearswap = require('lib/gearswap')
+local lists = require('lib/lists')
 local replaced = require('lib/replaced')
 local fishing = require('lib/fishing')
 local auction = require('lib/auction')
@@ -1005,8 +1006,8 @@ local function act(action, s)
         end}
         note(action.name .. ' (' .. action.why .. ')')
     elseif action.kind == 'target' then
-        local m = windower.ffxi.get_mob_by_id(action.mob.id) -- the list is up to half a second old, so it may have just died
-        if not m or not m.valid_target or m.hpp == 0 then
+        local m = windower.ffxi.get_mob_by_id(action.mob.id) -- the list is up to half a second old, so it may have just died, or somebody else claimed it
+        if not m or not m.valid_target or m.hpp == 0 or m.claim_id ~= action.mob.claim_id and m.claim_id ~= 0 and not s.party.ids[m.claim_id] then
             looked_at = 0
             return
         end
@@ -2543,6 +2544,20 @@ local web_routes = {
             return 200, 'txt', 'OK'
         end
         local problem = start_fishing()
+        return problem and 400 or 200, 'txt', problem or 'OK'
+    end,
+    ['GET /lists'] = function() -- the Selling and Party invites pages
+        return 200, 'json', json.encode(lists.state(displays, res.items, windower.ffxi.get_items(0)))
+    end,
+    ['POST /sell-find'] = function(body) return 200, 'json', json.encode(lists.search(res.items, body)) end,
+    ['POST /sell'] = function(body)
+        local raw, err = json.decode(body)
+        local problem = type(raw) ~= 'table' and (err or 'Not a change') or lists.sell(displays, res.items, raw)
+        return problem and 400 or 200, 'txt', problem or 'OK'
+    end,
+    ['POST /join'] = function(body)
+        local raw, err = json.decode(body)
+        local problem = type(raw) ~= 'table' and (err or 'Not a change') or lists.join(displays, raw)
         return problem and 400 or 200, 'txt', problem or 'OK'
     end,
     ['POST /show'] = function(body) -- like "gear on"

@@ -1,0 +1,123 @@
+-- Fishing: your choices, casting, keeping and letting go, and every reason to stop.
+start_addon()
+local fishing = require('lib/fishing')
+local catches = fishing.catalog(require('lib/fishdata'), require('resources').items)
+
+local function empty(slot) game.items.inventory[slot] = {id = 0, count = 0, status = 0, slot = slot, bazaar = 0} end
+local function begin(limit)
+    ap('fish off')
+    game.player.status = 0
+    play(8)
+    for i = 1, 80 do empty(i) end
+    game.items.equipment.range, game.items.equipment.ammo = 0, 0
+    carry(1, 'Halcyon Rod')
+    carry(2, 'Insect Ball', 12)
+    ap('fish clear')
+    ap('fish add moat carp')
+    ap('fish bait insect ball')
+    ap('fish limit ' .. (limit or 0))
+    clear()
+end
+local function status(n)
+    game.player.status = n
+    play(0.5)
+end
+-- Something bites, packet 0x115.
+local function bite(stamina, duration, frequency, depletion)
+    local out = ''
+    for _, n in ipairs({stamina, duration or 5, 128, frequency or 5, depletion or 100, 0, 30, 0}) do out = out .. string.char(n % 256, math.floor(n / 256)) end
+    fire('incoming chunk', 0x115, '\0\0\0\0' .. out .. string.char(7, 0, 0, 0), '', false)
+end
+
+test('the list of fish has names the game knows', function()
+    check(#catches.fish > 100, 'only ' .. #catches.fish .. ' fish')
+    same(fishing.find(catches, 'fish', 'moat c'), 'Moat Carp', 'the start of a name')
+    same(fishing.find(catches, 'bait', 'moat carp'), nil, 'a fish as bait')
+end)
+
+test('it puts your rod and bait on, then casts', function()
+    begin()
+    ap('fish on')
+    play(8)
+    same(game.items.equipment.range, 1, 'rod')
+    same(game.items.equipment.ammo, 2, 'bait')
+    check(ordered('input /fish'), 'it does not cast')
+end)
+
+test('it counts what you catch, and stops at your limit', function()
+    begin(2)
+    ap('fish on')
+    for _ = 1, 2 do
+        play(8)
+        for _, n in ipairs({56, 57, 58, 0}) do status(n) end
+    end
+    check(said('the number you wanted'), 'it goes on')
+    local saved = require('lib/json').decode(read_file(windower.addon_path .. 'data/Tester_fishing.json'))
+    same(saved.caught, 2, 'caught today')
+end)
+
+test('a fish you did not pick is let go', function()
+    begin()
+    ap('fish on')
+    play(8)
+    status(56)
+    status(57)
+    bite(707)
+    play(5)
+    local p = check(packets_sent[#packets_sent], 'it sends nothing')
+    same(p.id, 0x110, 'packet')
+    same(p.data:byte(9), 200, 'stamina, 200 lets go')
+end)
+
+test('the fish you picked is reeled in', function()
+    begin()
+    ap('fish on')
+    play(8)
+    status(56)
+    status(57)
+    bite(2300, 12, 10, 320) -- what a Moat Carp is like on this rod
+    play(40)
+    local p = check(packets_sent[#packets_sent], 'it sends nothing')
+    same(p.id, 0x110, 'packet')
+    same(p.data:byte(9), 0, 'stamina, 0 is a catch')
+    same(p.data:byte(17), 7, 'the number that came with the bite')
+end)
+
+test('it stops when something else happens', function()
+    for what, how in pairs({
+        ['you are in a fight'] = function() status(1) end,
+        ['you zoned'] = function() fire('zone change', 291, 100) end,
+        ['you changed job'] = function() fire('job change') end,
+        ['something was used on you'] = function() act(5000, 1, 0, ME, {message = 1, param = 10}) end}) do
+        begin()
+        ap('fish on')
+        play(5)
+        how()
+        play(0.5)
+        check(said(what), 'it does not stop: ' .. what)
+    end
+end)
+
+test('it stops without a rod or bait, and after casting for nothing', function()
+    for slot, why in ipairs({'no fishing rod', 'no bait'}) do
+        begin()
+        empty(slot)
+        ap('fish on')
+        play(12)
+        check(said(why), 'it does not say ' .. why)
+    end
+    begin()
+    ap('fish on')
+    play(30) -- the game never starts fishing
+    check(said("you can't fish here"), 'it keeps trying')
+end)
+
+test('it does not start without a fish picked', function()
+    begin()
+    ap('fish clear')
+    clear()
+    ap('fish on')
+    play(5)
+    check(said('Pick a fish'), 'it does not say so')
+    same(ordered('input /fish'), nil, 'casting')
+end)

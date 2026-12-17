@@ -195,6 +195,10 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
 .finder li:hover { background: var(--raised); }
 .finder li[aria-selected=true] { background: var(--accent-soft); }
 .finder li.none { color: var(--dim); background: none; cursor: default; }
+.drag { max-height: 460px; min-height: 120px; overflow-y: auto; scrollbar-width: thin; border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px; margin-top: 10px; }
+.drag li { border-top: 1px solid var(--line); padding: 8px 0; cursor: grab; } .drag li:first-child { border-top: 0; } .drag li > :first-child { margin-right: auto; min-width: 0; } .drag li.listed { cursor: default; color: var(--dim); }
+.drag .name { display: block; font-weight: 550; } .drag .when { display: block; font-size: 13px; color: var(--dim); } .drag li > :nth-child(2) { margin-right: 0; } .drag .small { border-color: var(--line); }
+.drag.over { border-color: var(--accent); background: var(--accent-soft); } .drag li.lifted { opacity: .4; }
 #trust-note, #fish-note { background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
 #trusts li, #food li, #enemies li, #near-list li, #rules li, #seen-list li, #look-list li { border-top: 1px solid var(--line); padding: 8px 0; }
 :is(#trusts, #food, #enemies, #near-list, #rules, #seen-list, #look-list) .name { display: block; font-weight: 550; } :is(#trusts, #food, #enemies, #near-list, #rules, #seen-list, #look-list) .when { display: block; font-size: 13px; color: var(--dim); }
@@ -701,6 +705,56 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       </section>
     </div>
 
+    <div class="page" id="panel-selling" hidden>
+      <section class="card">
+        <div class="head"><h2>Selling</h2>
+          <p class="note">When you open a shop, AutoPilot sells everything on your list from your inventory. What you are wearing or have in your bazaar stays. Sold items are gone for good.</p></div>
+        <p class="note" id="sell-problem"></p>
+        <button id="sell-start" hidden>Turn on SellNPC</button>
+        <div id="sell-setup" hidden>
+          <label><input type="checkbox" class="switch" id="sell-auto"> Sell my list at every shop</label>
+          <p class="note" id="sell-note" role="status" style="margin-top: 8px"></p>
+        </div>
+      </section>
+      <section class="card" id="sell-card" hidden>
+        <div class="columns">
+          <div>
+            <h2 id="sell-from">In your inventory</h2>
+            <input type="text" id="sell-find" class="add" aria-label="Find an item" placeholder="Find any item" autocomplete="off" spellcheck="false" style="width: 100%">
+            <ul id="sell-bag" class="list drag" aria-labelledby="sell-from"></ul>
+            <p class="note" id="sell-bag-empty" style="margin-top: 8px" hidden></p>
+          </div>
+          <div>
+            <h2 id="sell-to">Always sell</h2>
+            <p class="note" style="margin-top: 12px; min-height: 38px">Drag items here, or press +. Drag them back or press ✕ to keep them.</p>
+            <ul id="sell-list" class="list drag" aria-labelledby="sell-to"></ul>
+          </div>
+        </div>
+        <p class="note" style="margin-top: 14px">Items that shops don't buy aren't shown. The list belongs to this character and saves by itself. It is the same one as //sellnpc auto list.</p>
+      </section>
+    </div>
+
+    <div class="page" id="panel-invites" hidden>
+      <section class="card">
+        <div class="head"><h2>Party invites</h2>
+          <p class="note">AutoPilot accepts party invites for you. If there are items in the treasure pool, it waits up to 90 seconds for them first.</p></div>
+        <p class="note" id="join-problem"></p>
+        <button id="join-start" hidden>Turn on AutoJoin</button>
+        <div id="join-setup" class="row" hidden>
+          <label class="field">Accept invites from <select id="join-mode"><option value="whitelist">Only the people I allow</option><option value="blacklist">Everyone except the people I block</option></select></label>
+          <label id="join-decline-row" style="min-height: 38px"><input type="checkbox" class="switch" id="join-decline"> Turn down people I block</label>
+        </div>
+        <p class="note" id="join-note" role="status" style="margin-top: 12px"></p>
+      </section>
+      <section class="card" id="join-card" hidden>
+        <div class="columns">
+          <div><h2 id="join-allow">Allowed</h2><form class="row" data-join="whitelist" style="margin-top: 10px"><input type="text" aria-label="Name to allow" placeholder="Character name" maxlength="15" autocomplete="off" spellcheck="false"><button>Add</button></form><ul id="join-whitelist" class="list drag" aria-labelledby="join-allow"></ul></div>
+          <div><h2 id="join-block">Blocked</h2><form class="row" data-join="blacklist" style="margin-top: 10px"><input type="text" aria-label="Name to block" placeholder="Character name" maxlength="15" autocomplete="off" spellcheck="false"><button>Add</button></form><ul id="join-blacklist" class="list drag" aria-labelledby="join-block"></ul></div>
+        </div>
+        <p class="note" style="margin-top: 14px">Drag a name to the other list to move it. These are the same lists as //aj shows, and they save by themselves.</p>
+      </section>
+    </div>
+
     <div class="page" id="panel-priorities" hidden>
       <section class="card">
         <div class="head"><h2>What goes first</h2><p class="note">When several things could be done at once, the one nearest the top happens first. Drag a row to move it, or use the arrows. Press a name to open its settings. Medicine for Doom always comes before everything.</p></div>
@@ -747,11 +801,11 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <div class="head"><h2>Tools in the game</h2><p class="note">Small addons that come with AutoPilot. Their own commands work as before, and they run with Auto on or off. These belong to your character, not to the profile.</p></div>
         <ul class="options">
           <li><label><input type="checkbox" class="switch" id="show-omen"> Omen</label> <span class="note">Your objectives in Omen, with the time left and the count. It only shows in there. //omen hides or shows it</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-autojoin"> AutoJoin</label> <span class="note">Accepts party invites for you. It starts with nobody on its list: add people with //aj w add Name</span></li>
+          <li><label><input type="checkbox" class="switch" id="show-autojoin"> AutoJoin</label> <span class="note">Accepts party invites for you. Choose from whom on the <button type="button" class="link" data-go="invites">Party invites page</button></span></li>
           <li><label><input type="checkbox" class="switch" id="show-autora"> AutoRA</label> <span class="note">Keeps shooting while you are engaged. Ctrl+D starts and Alt+D stops. It stops at 1000 TP unless you type //ara haltontp</span></li>
           <li><label><input type="checkbox" class="switch" id="show-rolltracker"> RollTracker</label> <span class="note">Corsair rolls in chat right away: the bonus, who got it and the chance to bust. Stops the first Double-Up on a lucky roll, so press it again if you mean it</span></li>
           <li><label><input type="checkbox" class="switch" id="show-instals"> instaLS</label> <span class="note">Lets you talk in your linkshell right after you zone</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-sellnpc"> SellNPC</label> <span class="note">Sells the items you picked when you open a shop. Queue one with //sellnpc item, or keep a list with //sellnpc auto add item and //sellnpc auto on. Sold items are gone</span></li>
+          <li><label><input type="checkbox" class="switch" id="show-sellnpc"> SellNPC</label> <span class="note">Sells the items you picked when you open a shop. Queue one with //sellnpc item, or keep a list on the <button type="button" class="link" data-go="selling">Selling page</button>. Sold items are gone</span></li>
           <li><label><input type="checkbox" class="switch" id="show-dupefind"> dupefind</label> <span class="note">Finds items you keep in more than one bag. Type //dupe</span></li>
           <li><label><input type="checkbox" class="switch" id="show-pouches"> Pouches</label> <span class="note">Uses every one of an item you have, like //pouches bayld crystal. /heal stops it</span></li>
           <li><label><input type="checkbox" class="switch" id="show-spellcheck"> SpellCheck</label> <span class="note">Lists the spells you are missing. Type //spellcheck whm, blm, smn, nin, brd, blu, geo or tru</span></li>
@@ -1373,11 +1427,13 @@ const PLACES = {
     return t ? t[0].toUpperCase() + t.slice(1) : 'Starting fights and moving. Nothing picked yet'; }},
 };
 // The menu on the left. A dot means that page is switched on and has something to do.
+const LIST_PAGES = ['selling', 'invites'];
 const MENU = {
   Fighting: {combat: 'Combat', ws: 'Weaponskills', chain: 'Skillchain', abilities: 'Abilities', react: 'Reactions'},
   Magic: {healing: 'Healing', buffs: 'Buffs', bursts: 'Magic bursts', debuffs: 'Debuffs', songs: 'Songs', rolls: 'Rolls', geo: 'Geomancy', runes: 'Runes'},
   Support: {trusts: 'Trusts', medicine: 'Medicine', food: 'Food'},
   World: {fishing: 'Fishing', zone: 'Zone'},
+  Tools: {selling: 'Selling', invites: 'Party invites'},
   Setup: {priorities: 'Priorities', settings: 'Settings'},
 };
 const ACTIVE = {
@@ -1398,6 +1454,8 @@ const ACTIVE = {
   trusts: () => profile.trusts.on && profile.trusts.list.length > 0,
   medicine: () => profile.medicine.on && profile.medicine.rules.some(r => r.on && !r.food),
   fishing: () => !!game.fishing?.on,
+  selling: () => !!game.shows?.some(([k, on]) => k === 'sellnpc' && on),
+  invites: () => !!game.shows?.some(([k, on]) => k === 'autojoin' && on),
   food: () => profile.medicine.food && profile.medicine.rules.some(r => r.on && r.food),
 };
 for (const [group, pages] of Object.entries(MENU)) {
@@ -1425,6 +1483,7 @@ function showPage(page, top) {
   for (const b of document.querySelectorAll('#menu button')) { if (b.dataset.page === page) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
   $('menu-pick').value = page;
   if (page === 'zone') loadZone();
+  if (LIST_PAGES.includes(page)) loadLists();
   const main = document.querySelector('main');
   if (top && main.getBoundingClientRect().top < 0) main.scrollIntoView(); // a new page starts at its top
 }
@@ -1588,6 +1647,109 @@ function drawTrusts() {
   if (full) closeTrusts(); else if (!$('trust-found').hidden) findTrusts();
   $('trust-save').hidden = !game.party?.length;
 }
+
+// ---- what SellNPC sells and who AutoJoin accepts: these live in the game too
+let lists = null, listsSeen = '', dragged = null, sellFound = null, sellTimer;
+async function loadLists() {
+  let next = null;
+  try { if (game.features?.includes('lists')) { const r = await fetch('lists'); if (r.ok) next = await r.json(); } } catch { }
+  const seen = JSON.stringify(next);
+  if (seen === listsSeen && lists && !!game.job || dragged) return; // nothing new, or you are dragging something
+  lists = next; listsSeen = seen; drawLists();
+}
+async function change(path, what, done) {
+  try { await post(path, JSON.stringify(what)); status(done, 'good'); } catch (e) { status("Couldn't change it: " + e.message + '.', 'bad'); }
+  await loadLists();
+}
+function sellAdd(item) {
+  if ((item.rare || item.ex) && !confirm(`${item.name} is ${[item.rare && 'Rare', item.ex && 'Exclusive'].filter(Boolean).join(' and ')}. You may not be able to get it back. Sell it at every shop?`)) return;
+  change('sell', {add: item.id}, `${item.name} will be sold.`);
+}
+const sellRemove = item => change('sell', {remove: item.id}, `${item.name} will be kept.`);
+const joinMove = (name, to) => change('join', {list: to, add: name}, `${name} is ${to === 'whitelist' ? 'allowed' : 'blocked'}.`);
+async function joinDrop(name, from, to) {
+  try { await post('join', JSON.stringify({list: to, add: name})); } catch (e) { status("Couldn't change it: " + e.message + '.', 'bad'); return; }
+  await change('join', {list: from, remove: name}, `${name} is ${to === 'whitelist' ? 'allowed' : 'blocked'}.`);
+}
+// A row you can drag. what says which list it is from.
+function dragRow(what, ...children) {
+  const li = el('li', {draggable: true}, ...children);
+  li.ondragstart = e => { dragged = what; li.classList.add('lifted'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', what.name); };
+  li.ondragend = () => { dragged = null; li.classList.remove('lifted'); for (const l of document.querySelectorAll('.drag.over')) l.classList.remove('over'); };
+  return li;
+}
+function dropOn(id, takes, drop) {
+  const box = $(id);
+  box.ondragover = e => { if (dragged && takes(dragged)) { e.preventDefault(); box.classList.add('over'); } };
+  box.ondragleave = e => { if (!box.contains(e.relatedTarget)) box.classList.remove('over'); };
+  box.ondrop = e => { e.preventDefault(); const what = dragged; dragged = null; box.classList.remove('over'); if (what && takes(what)) drop(what); };
+}
+dropOn('sell-list', d => d.from === 'bag', d => sellAdd(d.item));
+dropOn('sell-bag', d => d.from === 'sell', d => sellRemove(d.item));
+for (const [to, from] of [['whitelist', 'blacklist'], ['blacklist', 'whitelist']]) dropOn('join-' + to, d => d.from === from, d => joinDrop(d.name, from, to));
+const itemText = (item, more) => el('span', {}, el('span', {className: 'name'}, item.name, ...[item.rare && 'Rare', item.ex && 'Ex'].filter(Boolean).map(t => el('span', {className: 'tag', textContent: t}))), ...(more ? [el('span', {className: 'when', textContent: more})] : []));
+const empty = text => el('li', {className: 'listed'}, el('span', {className: 'note', textContent: text}));
+function drawLists() {
+  const why = !live || !game.job ? (live ? 'Log in to a character to set this up.' : 'Type //ap ui in game to set this up.') : !game.features?.includes('lists') ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.' : '';
+  const s = lists?.sell, j = lists?.join;
+  for (const [key, tool, text] of [['sell', s, 'SellNPC is off, so nothing is sold.'], ['join', j, 'AutoJoin is off, so you answer invites yourself.']]) {
+    const ready = !why && !!tool?.on;
+    $(key + '-setup').hidden = $(key + '-card').hidden = !ready;
+    $(key + '-start').hidden = !!why || !tool || ready;
+    $(key + '-problem').hidden = ready;
+    $(key + '-problem').textContent = why || (tool ? text : '');
+    $(key + '-start').style.marginTop = '12px';
+  }
+  if (s?.on && !why) drawSelling(s);
+  $('join-note').hidden = !!why || !j?.on;
+  if (j?.on && !why) drawInvites(j);
+}
+function drawSelling(s) {
+  $('sell-auto').checked = s.auto;
+  const now = s.bag.filter(x => s.list.some(y => y.id === x.id)), total = now.reduce((n, x) => n + x.count, 0);
+  $('sell-note').textContent = !s.auto ? 'Off. Your list is kept, but nothing on it is sold.' : !s.list.length ? 'On, but your list is empty.' : total ? `The next shop you open buys ${total} ${total === 1 ? 'item' : 'items'}: ${now.map(x => x.count > 1 ? `${x.name} x${x.count}` : x.name).join(', ')}.` : 'On. You carry nothing from your list right now.';
+  const left = sellFound || s.bag, listed = new Set(s.list.map(x => x.id)), names = new Set(), twice = new Set();
+  for (const x of left) { if (names.has(x.name)) twice.add(x.name); names.add(x.name); }
+  $('sell-from').textContent = sellFound ? 'Items that match' : 'In your inventory';
+  $('sell-bag').replaceChildren(...left.map(x => {
+    const more = [x.count && `You have ${x.count}`, sellFound && (x.full.toLowerCase() !== x.name.toLowerCase() || twice.has(x.name)) && x.full + (twice.has(x.name) ? `, number ${x.id}` : '')].filter(Boolean).join('. ');
+    return listed.has(x.id) ? el('li', {className: 'listed'}, itemText(x, more), el('span', {className: 'when', textContent: 'On your list'}))
+      : dragRow({from: 'bag', item: x, name: x.name}, itemText(x, more), button('+', `Always sell ${x.name}`, () => sellAdd(x)));
+  }));
+  if (!left.length) $('sell-bag').append(empty(sellFound ? 'No item like that, or shops don\'t buy it.' : 'You carry nothing a shop would buy.'));
+  $('sell-list').replaceChildren(...s.list.map(x => { const has = s.bag.find(y => y.id === x.id); return dragRow({from: 'sell', item: x, name: x.name}, itemText(x, has && `You have ${has.count}`), button('✕', `Keep ${x.name}`, () => sellRemove(x))); }));
+  if (!s.list.length) $('sell-list').append(empty('Nothing yet. Drop an item here.'));
+}
+function drawInvites(j) {
+  if (document.activeElement !== $('join-mode')) $('join-mode').value = j.mode;
+  $('join-decline').checked = j.decline; $('join-decline-row').hidden = j.mode !== 'blacklist';
+  $('join-note').textContent = j.mode === 'whitelist' ? (j.whitelist.length ? `Accepts invites from ${j.whitelist.join(', ')}. You answer anyone else yourself.` : 'Nobody is allowed yet, so it accepts no invites.')
+    : j.blacklist.length ? `Accepts invites from anyone except ${j.blacklist.join(', ')}.` : 'Accepts an invite from anyone, because nobody is blocked.';
+  for (const [key, text] of [['whitelist', 'Nobody yet.'], ['blacklist', 'Nobody yet.']]) {
+    $('join-' + key).replaceChildren(...j[key].map(n => dragRow({from: key, name: n}, el('span', {className: 'name', textContent: n}), button('✕', `Remove ${n}`, () => change('join', {list: key, remove: n}, `${n} removed.`)))));
+    if (!j[key].length) $('join-' + key).append(empty(text));
+  }
+}
+$('sell-auto').onchange = e => change('sell', {auto: e.target.checked}, e.target.checked ? 'Your list is sold at every shop.' : 'Nothing on your list is sold.');
+$('sell-find').oninput = () => {
+  clearTimeout(sellTimer);
+  sellTimer = setTimeout(async () => {
+    const text = $('sell-find').value.trim();
+    let found = null;
+    if (text) try { found = JSON.parse(await post('sell-find', text)); } catch (e) { status("Couldn't search: " + e.message, 'bad'); }
+    if ($('sell-find').value.trim() !== text) return; // you typed on
+    sellFound = found; drawLists();
+  }, 250);
+};
+$('join-mode').onchange = e => change('join', {mode: e.target.value}, 'Saved.');
+$('join-decline').onchange = e => change('join', {decline: e.target.checked}, 'Saved.');
+for (const form of document.querySelectorAll('[data-join]')) form.onsubmit = e => {
+  e.preventDefault();
+  const box = form.querySelector('input'), name = box.value.trim();
+  if (!/^[a-z]{3,15}$/i.test(name)) return status('A character name has 3 to 15 letters.', 'bad');
+  box.value = ''; joinMove(name[0].toUpperCase() + name.slice(1).toLowerCase(), form.dataset.join);
+};
+for (const [key, tool] of [['sell', 'sellnpc'], ['join', 'autojoin']]) $(key + '-start').onclick = () => post('show', tool + ' on').then(poll, e => status(e.message, 'bad'));
 
 // ---- fishing: saved in the game by character, apart from the profile
 let fishing = null, fishRev;
@@ -2378,6 +2540,7 @@ $('food-add').onchange = e => {
 
 for (const b of document.querySelectorAll('#menu button')) b.onclick = () => goPage(b.dataset.page);
 $('menu-pick').onchange = e => goPage(e.target.value);
+for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => goPage(b.dataset.go);
 $('to-debuffs').onclick = () => openPlace(PLACES.debuffs);
 // Each page you go to is a step in the browser's history, so Back returns to the one before.
 function goPage(page) {
@@ -2484,6 +2647,7 @@ async function poll() {
     showGame({note: game.fishing.on ? game.fishing.line : note, tp, hp, mp: find('mp')[1], target: name + (target ? (engaged === '1' ? `, engaged with ${target} (${targetHp}%)` : `, not engaged. Target: ${target}`) : ', no target') + (find('hunter')[1] ? `. Treasure Hunter ${find('hunter')[1]}` : ''),
       steps: rows.filter(x => x[0] === 'step'), log: rows.filter(x => x[0] === 'log').reverse()});
     drawStock();
+    if (LIST_PAGES.some(p => !$('panel-' + p).hidden)) await loadLists();
     if (zoneOpen() && (first || game.zone !== zoneName)) loadZone();
     if (first || fishRev !== game.fishing.rev && !typing()) { await loadFishing(); fishRev = fishing?.choices ? String(fishing.rev) : game.fishing.rev; }
     if (first && !unsaved && !opened) await loadFromGame();
@@ -2515,7 +2679,7 @@ function showGame(g, message) {
   $('auto').disabled = !g;
   $('auto').textContent = g && game.on ? 'Auto is ON' : 'Auto is OFF';
   $('auto').className = g && game.on ? 'on' : '';
-  if (!g) { game = {}; drawFishing(); drawFishNote(); if (zoneOpen()) drawZone(); }
+  if (!g) { game = {}; drawFishing(); drawFishNote(); lists = null; drawLists(); if (zoneOpen()) drawZone(); }
   $('shows-card').hidden = !game.shows?.length;
   $('tools-card').hidden = !game.shows?.some(([key]) => key === 'omen'); // an older addon doesn't have them
   for (const [key, on] of game.shows || []) if ($('show-' + key)) $('show-' + key).checked = on;

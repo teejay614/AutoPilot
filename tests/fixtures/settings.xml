@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<settings>
+  <autoload>
+    <addon>AutoPilot</addon>
+    <addon>Omen</addon>
+    <addon>autojoin</addon>
+    <addon>AutoRA</addon>
+    <addon>instaLS</addon>
+    <addon>rolltracker</addon>
+  </autoload>
+</settings>

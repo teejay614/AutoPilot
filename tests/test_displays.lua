@@ -1,0 +1,67 @@
+-- The displays by other people, while something happens: do they show it, and do they all survive a fight?
+start_addon()
+local displays = require('lib/displays')
+become('WAR', 'SAM')
+wear('main', 'Bravura')
+game.weapon_skills = ids_of('weapon_skills', {'Upheaval', "Ukko's Fury", 'Full Break', 'Steel Cyclone'})
+add_friend('p1', BUDDY, 'Buddy')
+local mob = add_mob({id = 5000, name = 'Test Crab'})
+for _, key in ipairs(displays.KEYS) do ap('show ' .. key .. ' on') end
+play(5)
+local function on_screen(text) for _, b in pairs(boxes) do if b.shown ~= false and b.text and b.text:find(text) then return true end end return false end
+
+test('all of them are on', function()
+    for _, key in ipairs(displays.KEYS) do same(displays.find(key).on, true, key) end
+end)
+
+test('Skillchains shows what you can do next', function()
+    fight(mob)
+    end_ws(BUDDY, 'Upheaval', mob.id)
+    play(0.5)
+    check(on_screen('Wait') or on_screen('Go!'), 'there is no countdown')
+    check(on_screen('Ukko\'s Fury.*Light'), "it does not offer Ukko's Fury for Light")
+end)
+
+test('Scoreboard counts damage', function()
+    for _ = 1, 3 do act(ME, 1, 0, mob.id, {message = 1, param = 500, reaction = 8, stagger = 2}) end
+    act(BUDDY, 1, 0, mob.id, {message = 1, param = 250, reaction = 8, stagger = 2})
+    play(3)
+    check(on_screen('Tester.*%d'), 'you are not on it')
+    check(on_screen('Buddy'), 'the other one is not on it')
+end)
+
+test('everything that can happen in a fight goes by without an error', function()
+    local hits = {
+        {ME, 1, 0, mob.id, {message = 1, param = 300, reaction = 8, stagger = 2}}, {ME, 1, 0, mob.id, {message = 67, param = 600}}, {ME, 1, 0, mob.id, {message = 15, param = 0, reaction = 1}},
+        {mob.id, 1, 0, ME, {message = 1, param = 80}}, {ME, 2, 0, mob.id, {message = 352, param = 100}}, {ME, 3, id_of('weapon_skills', 'Full Break'), mob.id, {message = 188, param = 0}},
+        {ME, 4, id_of('spells', 'Cure IV'), BUDDY, {message = 7, param = 500}}, {ME, 4, id_of('spells', 'Fire IV'), mob.id, {message = 2, param = 900}},
+        {ME, 4, id_of('spells', 'Fire IV'), mob.id, {message = 252, param = 1900}}, {ME, 4, id_of('spells', 'Slow'), mob.id, {message = 85, param = 13}},
+        {ME, 6, id_of('job_abilities', 'Berserk'), ME, {message = 100, param = 56}}, {mob.id, 7, 24931, ME, {message = 43, param = id_of('monster_abilities', 'Big Scissors')}},
+        {mob.id, 11, id_of('monster_abilities', 'Big Scissors'), ME, {message = 185, param = 300}}, {ME, 8, 24931, BUDDY, {message = 327, param = id_of('spells', 'Cure IV')}},
+        {ME, 8, 28787, BUDDY, {message = 0, param = id_of('spells', 'Cure IV')}}, {ME, 5, id_of('items', 'Potion'), ME, {message = 24, param = 50}},
+    }
+    for _, h in ipairs(hits) do
+        act(unpack(h))
+        play(0.3)
+        if #errors > 0 then error(('category %d, message %d: %s'):format(h[2], h[5].message, errors[1])) end
+    end
+    game.pet = 6000
+    add_mob({id = 6000, name = 'Test Pet', hpp = 80, spawn_type = 2})
+    play(2)
+    fire('zone change', 100, 291)
+    play(2)
+    fire('logout')
+    play(1)
+end)
+
+test('SellNPC and the others say what they know', function()
+    play(5)
+    for _, line in ipairs({'sellnpc auto list', 'sellnpc auto add fire crystal', 'sellnpc auto remove fire crystal', 'sellnpc auto add nothing like this', 'sellnpc powder', 'sellnpc mine', 'aj whitelist', 'aj mode blacklist',
+        'aj whitelist remove goodfriend', 'aj decline true', 'ara help', 'ara haltontp', 'rt help', 'spellcheck whm', 'dupe findall', 'omen'}) do
+        clear()
+        check(command(line), '//' .. line .. ' was not taken')
+        play(0.5)
+        if #errors > 0 then error('//' .. line .. ': ' .. errors[1]) end
+        check(#chat > 0 or line == 'omen', '//' .. line .. ' says nothing')
+    end
+end)

@@ -1,0 +1,128 @@
+-- The addon as a whole: starting, its files, what it takes over, and leaving again.
+local profiles, json, res
+
+test('every Lua file can be read', function()
+    for _, f in ipairs(py.files) do
+        if f:match('%.lua$') then
+            local chunk, problem = loadfile(windower.addon_path .. f)
+            if not chunk then error(problem) end
+        end
+    end
+end)
+
+test('it starts without an error', function()
+    start_addon()
+    check(not said("didn't start"), 'a display did not start')
+end)
+
+test('it switches on the tools you had as addons, and turns those off', function()
+    local displays = require('lib/displays')
+    for _, key in ipairs({'omen', 'autojoin', 'autora', 'instals', 'rolltracker', 'sellnpc', 'pouches'}) do same(displays.find(key).on, true, key) end
+    same(displays.find('dupefind').on, nil, 'dupefind, which is only in a comment')
+    same(displays.find('spellcheck').on, nil, 'spellcheck, which you did not have')
+end)
+
+test('it takes over their settings', function()
+    local data = windower.addon_path .. 'data/'
+    check(read_file(data .. 'autojoin.xml'):find('Goodfriend'), 'the friends of AutoJoin are gone')
+    check(read_file(data .. 'sellnpc/Tester.json'):find('Bat Wing'), 'the list of SellNPC is gone')
+    check(read_file(data .. 'sellnpc/profiles.lua'):find('bone chip'), 'the profiles of SellNPC are gone')
+end)
+
+test('it does that only once, and only says so once', function()
+    play(20)
+    same(#chat, 0, 'lines in chat')
+    check(read_file(windower.addon_path .. 'data/settings.xml'):find('<took_tools>true'), 'it will do it again next time')
+end)
+
+test('every display and tool can be on at the same time, and off again', function()
+    local displays = require('lib/displays')
+    ap('show all on')
+    for _, key in ipairs(displays.KEYS) do if not displays.find(key).on then ap('show ' .. key .. ' on') end end
+    play(5)
+    for _, key in ipairs(displays.KEYS) do same(displays.find(key).on, true, key) end
+    local with = listening()
+    for _, key in ipairs(displays.KEYS) do ap('show ' .. key .. ' off') end
+    play(1)
+    for _, d in ipairs(displays.LIST) do same(d.on or false, false, d.key) end
+    local without = listening()
+    for _, key in ipairs(displays.KEYS) do ap('show ' .. key .. ' on') end
+    play(5)
+    same(listening(), with, 'events listened to after switching them all off and on')
+    for _, key in ipairs(displays.KEYS) do ap('show ' .. key .. ' off') end
+    play(1)
+    same(listening(), without, 'events left over')
+end)
+
+test('all 22 jobs have a starter profile with only real names in it', function()
+    profiles, json, res = require('lib/profile'), require('lib/json'), require('resources')
+    local items = require('lib/items')
+    local names = {abilities = {}, weaponskills = {}, skills = {}, trusts = {}, items = {}}
+    for _, x in pairs(res.job_abilities) do if type(x) == 'table' and x.en then names.abilities[x.en] = true end end
+    for _, x in pairs(res.weapon_skills) do if type(x) == 'table' and x.en then names.weaponskills[x.en] = true end end
+    for _, x in pairs(res.skills) do if type(x) == 'table' and x.en then names.skills[x.en] = true end end
+    for _, x in pairs(res.spells) do if type(x) == 'table' and x.type == 'Trust' then names.trusts[x.en] = true end end
+    for name in pairs(items.medicines) do names.items[name] = true end
+    for _, name in ipairs(items.foods) do names.items[name] = true end
+    local function real(name, p)
+        local text = profiles.encode(p, 'WAR', 'SAM')
+        local clean, dropped = profiles.clean(json.decode(text), names)
+        if not clean then error(name .. ': ' .. dropped) end
+        same(#dropped, 0, name .. ', names the game does not know (' .. table.concat(dropped, ', ') .. ')')
+        return clean, names
+    end
+    local jobs = 0
+    for _, f in ipairs(py.files) do
+        local job = f:match('^profiles/(%u%u%u)%.lua$')
+        if job then
+            jobs = jobs + 1
+            local p = dofile(windower.addon_path .. f)
+            for sub, list in pairs(p.support or {}) do
+                for _, a in ipairs(list) do if not names.abilities[a.name] then error(job .. '/' .. sub .. ' has ' .. a.name) end end
+            end
+            real(job, p)
+        elseif f:match('^examples/.*%.json$') then
+            local clean, dropped = profiles.clean(json.decode(read_file(windower.addon_path .. f)), names)
+            same(clean and #dropped, 0, f .. ', names the game does not know')
+        end
+    end
+    same(jobs, 22, 'jobs')
+end)
+
+test('every job runs: on, in a fight, with everything it can use', function()
+    local mob = add_mob({id = 5000, name = 'Dummy'})
+    for id, j in pairs(res.jobs) do
+        if type(j) == 'table' and j.ens ~= 'NON' and j.ens ~= 'MON' then
+            become(j.ens, j.ens == 'WAR' and 'SAM' or 'WAR')
+            for a, x in pairs(res.job_abilities) do if type(x) == 'table' then game.abilities[#game.abilities + 1] = a end end
+            for s, x in pairs(res.spells) do if type(x) == 'table' then game.spells[s] = true end end
+            ap('on')
+            for _, what in ipairs({'cure', 'status', 'buff', 'burst', 'debuff', 'raise', 'helper', 'song', 'roll', 'geo', 'rune', 'dispel', 'waltz', 'cura', 'blue'}) do ap(what .. ' on') end
+            health(nil, 60)
+            fight(mob)
+            game.player.vitals.tp = 1500
+            play(6)
+            health(nil, 100)
+            ap('off')
+        end
+    end
+end)
+
+test('logging out and back in works', function()
+    become('WAR', 'SAM')
+    game.logged_in = false
+    fire('logout')
+    play(1)
+    same(select(2, browse('GET', '/state')), '', 'news for the page while logged out')
+    game.logged_in = true
+    fire('login')
+    play(3)
+    check(#select(2, browse('GET', '/state')) > 100, 'no news for the page after logging in')
+end)
+
+test('it leaves cleanly', function()
+    ap('autora start')
+    fire('unload')
+    local displays = require('lib/displays')
+    for _, d in ipairs(displays.LIST) do same(d.on or false, false, d.key) end
+end)

@@ -1,0 +1,206 @@
+-- Healing as a White Mage: who gets which spell, and when it has to wait.
+start_addon()
+local magic = require('lib/magic')
+local v = game.player.vitals
+local buddy, pal, mob
+local CURES = {'Cure', 'Cure II', 'Cure III', 'Cure IV', 'Cure V', 'Cure VI', 'Curaga', 'Curaga II', 'Curaga III', 'Curaga IV'}
+local OTHERS = {'Paralyna', 'Cursna', 'Silena', 'Erase', 'Poisona', 'Raise', 'Raise III', 'Arise', 'Haste', 'Protect V', 'Shell V', 'Protectra V', 'Shellra V', 'Regen IV'}
+
+-- What the game says your party has on them, packet 0x076. effects = {[character id] = {buff numbers}}
+local function party_effects(effects)
+    local out = string.char(0x76, 0, 0, 0)
+    for id, buffs in pairs(effects) do
+        local masks, low = {0, 0, 0, 0, 0, 0, 0, 0}, {}
+        for i = 1, 32 do
+            local b, at = buffs[i] or 255, math.floor((i - 1) / 4) + 1
+            low[i] = string.char(b % 256)
+            masks[at] = masks[at] + math.floor(b / 256) * 4 ^ ((i - 1) % 4)
+        end
+        for i, m in ipairs(masks) do masks[i] = string.char(m) end
+        out = out .. bytes(id, 4) .. bytes(id, 4) .. table.concat(masks) .. table.concat(low)
+    end
+    fire('incoming chunk', 0x076, out .. ('\0'):rep(0xF4 - #out), '', false)
+end
+
+local function begin()
+    become('WHM', 'NIN')
+    game.party.p1, game.party.p2 = nil, nil
+    buddy, pal = add_friend('p1', BUDDY, 'Buddy'), add_friend('p2', PAL, 'Pal')
+    mob = add_mob({id = 5000, name = 'Test Crab'})
+    v.mp, v.mpp = 1000, 100
+    health(nil, 100)
+    knows(CURES)
+    knows(OTHERS)
+    party_effects({[BUDDY] = {}, [PAL] = {}})
+    ap('on')
+    for _, x in ipairs({'cure', 'status', 'raise', 'buff', 'helper'}) do ap(x .. ' off') end
+    play(6)
+    clear()
+end
+
+test('nobody is hurt, so it does nothing', function()
+    begin()
+    ap('cure on')
+    ap('status on')
+    ap('raise on')
+    same(wait_for('.', 4), nil, 'typed')
+end)
+
+test('it cures whoever is hurt', function()
+    begin()
+    ap('cure on')
+    health(buddy, 40)
+    local line = check(wait_for('.', 2), 'it does nothing')
+    check(line:match('^/ma "Cure [IV]+" <p1>$'), 'it typed ' .. line)
+end)
+
+test('it waits for the spell to finish before the next one', function()
+    begin()
+    ap('cure on')
+    health(buddy, 40)
+    health(pal, 45)
+    local spell = check(wait_for('<p1>', 2), 'no cure'):match('"(.-)"')
+    begin_cast(ME, spell, BUDDY)
+    same(wait_for('^/ma', 1.5), nil, 'another spell while casting')
+    health(buddy, 100)
+    end_cast(ME, spell, BUDDY, 7, 600)
+    check(check(wait_for('^/ma', 5), 'nobody else gets a cure'):find('<p2>'), 'somebody who is not hurt gets it')
+end)
+
+test('worst first', function()
+    begin()
+    ap('cure on')
+    health(buddy, 60)
+    health(pal, 20)
+    check(check(wait_for('^/ma', 2), 'no cure'):find('<p2>'), 'the other one went first')
+end)
+
+test('yourself too', function()
+    begin()
+    ap('cure on')
+    health(nil, 30)
+    check(wait_for('^/ma "Cure.*<me>$', 2), 'no cure for yourself')
+end)
+
+test('three hurt and close together get a Curaga', function()
+    begin()
+    ap('cure on')
+    ap('cure group on')
+    health(nil, 55)
+    health(buddy, 55)
+    health(pal, 55)
+    check(wait_for('^/ma "Curaga', 3), 'no Curaga')
+end)
+
+test('no cures when off, silenced, without MP, while you run, or too far away', function()
+    begin()
+    health(buddy, 40)
+    same(wait_for('^/ma', 2), nil, 'with //ap cure off')
+    ap('cure on')
+    game.player.buffs = {6}
+    play(0.2)
+    clear()
+    same(wait_for('^/ma', 2), nil, 'silenced')
+    v.mp, v.mpp = 2, 0
+    game.player.buffs = {}
+    same(wait_for('^/ma', 2), nil, 'without MP')
+    local me = game.mobs[ME]
+    for i = 1, 20 do
+        me.x = i / 2
+        if i == 3 then v.mp, v.mpp = 1000, 100 end
+        play(0.1)
+    end
+    same(did('^/ma'), nil, 'running')
+    me.x, buddy.mob.distance = 0, 900
+    same(wait_for('^/ma', 2), nil, '30 yalms away')
+    buddy.mob.distance = 25
+    check(wait_for('^/ma', 3), 'and not when all of that is over either')
+end)
+
+test('a spell the game refuses is tried again, but somebody else goes first', function()
+    begin()
+    ap('cure on')
+    health(buddy, 40)
+    health(pal, 42)
+    check(wait_for('<p1>', 2), 'no cure') -- and the game says nothing
+    check(wait_for('<p2>', 6), 'nobody else gets a turn')
+end)
+
+test('status effects: the right spell for each', function()
+    for buff, spell in pairs({[4] = 'Paralyna', [6] = 'Silena', [15] = 'Cursna', [3] = 'Poisona', [13] = 'Erase'}) do
+        begin()
+        ap('status on')
+        ap('status slow on')
+        ap('status poison on')
+        party_effects({[BUDDY] = {buff}, [PAL] = {}})
+        same(wait_for('^/ma', 3), '/ma "' .. spell .. '" <p1>', 'for status ' .. buff)
+    end
+end)
+
+test('a status effect above 255 is read right', function()
+    begin()
+    party_effects({[BUDDY] = {33, 562, 40}, [PAL] = {}})
+    local on = require('lib/status').of(BUDDY, game.clock)
+    same(on[562], true, '562')
+    same(on[33], true, '33')
+    same(on[50], nil, '50')
+end)
+
+test('it raises who is knocked out after the fight, once', function()
+    begin()
+    ap('raise on')
+    ap('raise fight off')
+    health(buddy, 0)
+    fight(mob)
+    same(wait_for('^/ma', 3), nil, 'in the fight')
+    stop_fighting()
+    mob.status, mob.claim_id = 0, 0
+    local line = check(wait_for('^/ma', 4), 'no raise')
+    check(line:find('[Rr]aise') or line:find('Arise'), 'it typed ' .. line)
+    check(line:find('<p1>'), 'it typed ' .. line)
+    local spell = line:match('"(.-)"')
+    begin_cast(ME, spell, BUDDY)
+    play(3)
+    end_cast(ME, spell, BUDDY, 42)
+    same(wait_for('^/ma', 20), nil, 'raising again while they accept it')
+end)
+
+test('it does not raise whom somebody else is raising', function()
+    begin()
+    ap('raise on')
+    health(buddy, 0)
+    begin_cast(PAL, 'Raise', BUDDY)
+    same(wait_for('^/ma', 5), nil, 'typed')
+end)
+
+test('buffs: puts them up, and not again while they last', function()
+    begin()
+    ap('buff haste on')
+    ap('buff on')
+    same(wait_for('"Haste"', 30), '/ma "Haste" <me>', 'typed')
+    begin_cast(ME, 'Haste', ME)
+    play(2)
+    end_cast(ME, 'Haste', ME, 230, 33)
+    game.player.buffs = {33}
+    same(wait_for('"Haste" <me>', 10), nil, 'Haste again')
+end)
+
+test('it learns how much your cures heal', function()
+    local powers, seen = {}, {}
+    for _ = 1, 5 do magic.learn(powers, seen, 'Cure IV', 800, 2000, 400) end
+    check(powers['Cure IV'] > 700, 'it thinks Cure IV heals ' .. tostring(powers['Cure IV']))
+end)
+
+test('a Dancer heals with waltzes', function()
+    become('DNC', 'WAR')
+    game.abilities = ids_of('job_abilities', {'Curing Waltz', 'Curing Waltz II', 'Curing Waltz III'})
+    v.tp = 2000
+    ap('on')
+    ap('waltz on')
+    play(6)
+    clear()
+    health(buddy, 40)
+    local line = check(wait_for('^/ja', 3), 'no waltz')
+    check(line:find('"Curing Waltz.*<p1>'), 'it typed ' .. line)
+    v.tp = 0
+end)

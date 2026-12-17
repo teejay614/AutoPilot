@@ -77,6 +77,7 @@ local function world(d)
     local folder = windower.addon_path .. 'displays/' .. d.addon .. '/'
     local env = setmetatable({_addon = {}, error = libs.error}, {__index = _G})
     env._G = env
+    d.env = env -- lib/lists.lua reads the tools' lists from it
     d.events, d.own, d.boxes, d.refresh, d.settings = {}, {}, {}, {}, {}
 
     local this = {} -- so what is left of an earlier time doesn't wake up when you turn it on again
@@ -156,7 +157,7 @@ local function stop(d)
     for _, id in ipairs(d.events or {}) do windower.unregister_event(id) end
     for _, r in ipairs(d.refresh or {}) do displays.libs.config.unregister(r[1], r[2]) end
     for _, b in ipairs(d.boxes or {}) do pcall(b[1].destroy, b[2]) end -- it may have removed some itself
-    d.events, d.own, d.boxes, d.refresh, d.settings, d.run, d.later = nil
+    d.events, d.own, d.boxes, d.refresh, d.settings, d.run, d.later, d.env = nil
 end
 
 -- Returns nil, or why it didn't work.
