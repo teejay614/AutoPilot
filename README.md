@@ -17,6 +17,10 @@ Auto always starts OFF. It turns off when you zone, change job or log out, and d
 To keep it on when you zone, turn off "Turn Auto off when I zone" under Settings, or type `//ap zone off`.
 Turning it on switches off GearSwap's Auto Buff and stops Silmaril, so two tools don't act at once.
 
+AutoPilot also does the work of Silmaril, GearSwap (once you turn the [built-in one](#changing-your-gear) on), equipviewer, scoreboard, Skillchains, Debuffed, dbTracker and tTracker.
+If Windower still loads one of those when the game starts, AutoPilot turns it off and tells you. Displays you had as addons are switched on in AutoPilot the first time.
+Nothing is deleted. To keep them, set `replace_addons` to `false` in `data/settings.xml`.
+
 ## Starter profiles
 
 Every job starts with a filled in profile: which weaponskills to favour with each weapon, and which abilities of your main and support job to use.

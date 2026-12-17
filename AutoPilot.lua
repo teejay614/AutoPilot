@@ -27,6 +27,7 @@ local track = require('lib/track')
 local react = require('lib/react')
 local displays = require('lib/displays')
 local gearswap = require('lib/gearswap')
+local replaced = require('lib/replaced')
 local fishing = require('lib/fishing')
 local auction = require('lib/auction')
 local fisher = require('lib/fisher')
@@ -39,6 +40,8 @@ local settings = config.load({
     gear_shown = false, -- the equipment display starts on since 0.9, so it was switched on once
     gearswap = false, -- run the GearSwap in gearswap/ instead of the separate addon
     stop_silmaril = true, -- tell Silmaril to stop acting when AutoPilot starts
+    replace_addons = true, -- turn off the addons AutoPilot does the work of: see lib/replaced.lua
+    took_displays = false, -- the displays you had as addons were switched on here, once
     box = {pos = {x = 20, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     -- The smaller boxes: debuffs on your target, what enemies are about to do, debuffs on your party, and what is on in its order.
     debuff_log = true, -- write how long debuffs last to data/debuffs.tsv
@@ -1489,6 +1492,8 @@ windower.register_event('prerender', function()
     end
     friends = s.party.ids
     local function tell(text) note(text) say(text) end
+    local old = replaced.sync(settings, now, function() config.save(settings) end)
+    if old then say('Turned off ' .. table.concat(old, ', ') .. ". AutoPilot does that now. Untick them in Windower's launcher, or take them out of its scripts") end
     displays.sync(settings.show, tell)
     gearswap.sync(settings.gearswap, now, tell)
     check_attempt(s)

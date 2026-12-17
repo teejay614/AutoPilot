@@ -1,0 +1,63 @@
+-- The addons AutoPilot does the work of. If Windower still loads one when the game starts, this turns it off, so two don't do the same job.
+-- It only reads Windower's lists, and never changes them or deletes anything.
+local replaced = {}
+
+local LIST = {
+    {addon = 'Silmaril'},
+    {addon = 'Debuffed', box = 'foe'}, {addon = 'dbTracker', box = 'foe'}, {addon = 'tTracker', box = 'moves'}, -- only while our box for it is on
+    {addon = 'equipviewer', display = 'gear'}, {addon = 'Skillchains', display = 'skillchains'}, {addon = 'scoreboard', display = 'scoreboard'},
+    {addon = 'GearSwap', gearswap = true}, -- only with the built-in one on: lib/gearswap.lua turns it off
+}
+local SCRIPTS = {'scripts/init.txt', 'scripts/autoload/autoload.txt'}
+local WAIT = 5 -- seconds in the game first, so the others have loaded
+
+local function read(path)
+    local f = io.open(windower.windower_path .. path, 'rb')
+    if not f then return '' end
+    local text = f:read('*a')
+    f:close()
+    return text
+end
+
+-- The addons Windower loads by itself: the ones ticked in its launcher, and "lua load" in its scripts. {[name in small letters] = true}
+function replaced.startup()
+    local found = {}
+    for name in read('settings.xml'):gmatch('<addon>%s*([^<]-)%s*</addon>') do found[name:lower()] = true end
+    for _, path in ipairs(SCRIPTS) do
+        for line in read(path):gmatch('[^\r\n]+') do
+            line = line:match('^(.-)//') or line -- the rest is a comment
+            for command in line:gmatch('[^;]+') do
+                local name = command:lower():match('^%s*lua%s+l%a*%s+"?([^%s"]+)')
+                if name then found[name] = true end
+            end
+        end
+    end
+    return found
+end
+
+local since, done
+
+-- Call this often, while you are logged in. Returns what it turned off, once, or nil.
+-- The first time on a character, a display you had as an addon is switched on here, so you don't lose it.
+function replaced.sync(settings, now, save)
+    if done or not settings.replace_addons then return end
+    since = since or now
+    if now - since < WAIT then return end
+    done = true
+    local found, off = replaced.startup(), {}
+    if not settings.took_displays then
+        for _, r in ipairs(LIST) do if r.display and found[r.addon:lower()] then settings.show[r.display] = true end end
+        settings.took_displays = true
+        save()
+    end
+    for _, r in ipairs(LIST) do
+        local ours = not (r.display or r.box) and not r.gearswap or settings.show[r.display or r.box] or r.gearswap and settings.gearswap
+        if ours and found[r.addon:lower()] then
+            off[#off + 1] = r.addon
+            if not r.display and not r.gearswap then windower.send_command('lua unload ' .. r.addon) end -- those two turn theirs off themselves
+        end
+    end
+    return #off > 0 and off or nil
+end
+
+return replaced
