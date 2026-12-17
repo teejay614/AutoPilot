@@ -48,7 +48,7 @@ function view.overlay(d, size)
     end
     if size == 'small' then return table.concat(L, '\n') end
     local fishing = d.fishing and d.fishing.on
-    if fishing then L[#L + 1] = paint('good', ' >  Fishing') .. paint('info', '  ' .. (d.fishing.about or '')) end
+    if fishing then L[#L + 1] = paint('good', ' >  Fishing') .. paint('info', '  ' .. (d.fishing.about or '')) .. '\n    ' .. paint('dim', d.fishing.skill or '') end
     for i, w in ipairs(d.working or {}) do -- {group, what it is up to, why it is held back}
         local name = ('%2d  %-13s'):format(i, GROUPS[w[1]])
         if fishing then L[#L + 1] = paint('dim', name .. '  waits') -- nothing else may act while you fish
@@ -220,7 +220,11 @@ function view.message(d)
     for _, n in ipairs(d.party) do L[#L + 1] = row('party', n) end -- trusts that are out right now
     for _, m in ipairs(d.seen or {}) do L[#L + 1] = row('seen', m.who, m.name, m.spell and 'spell' or 'move') end -- what enemies have used, to pick from
     for _, n in ipairs(d.no_move or {}) do L[#L + 1] = row('nomove', n) end -- rules for a move the game doesn't have
-    L[#L + 1] = row('fishing', d.fishing.on and 1 or 0, d.fishing.line, d.fishing.today, d.fishing.rev)
+    L[#L + 1] = row('fishing', d.fishing.on and 1 or 0, d.fishing.line, d.fishing.today, d.fishing.rev, d.fishing.skill)
+    for i = #d.fishing.ups, math.max(1, #d.fishing.ups - 49), -1 do -- newest first
+        local up = d.fishing.ups[i]
+        L[#L + 1] = row('skillup', up.time, ('%.1f'):format(up.amount / 10), up.what)
+    end
     for _, key in ipairs(d.displays or {}) do L[#L + 1] = row('show', key, d.show[key] and 1 or 0) end -- see lib/displays.lua
     L[#L + 1] = row('hunter', d.hunter or '') -- Treasure Hunter on your target, once the game has said it
     L[#L + 1] = row('zone', d.zone or '')

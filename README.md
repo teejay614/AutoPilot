@@ -17,7 +17,7 @@ Auto always starts OFF. It turns off when you zone, change job or log out, and d
 To keep it on when you zone, turn off "Turn Auto off when I zone" under Settings, or type `//ap zone off`.
 Turning it on stops Silmaril, and the Auto Buff of a separate GearSwap, so two tools don't act at once.
 
-AutoPilot also does the work of Silmaril, GearSwap (once you turn the [built-in one](#changing-your-gear) on), equipviewer, scoreboard, Skillchains, battlemod, DistancePlus, TParty, PetTP, Debuffed, dbTracker and tTracker,
+AutoPilot also does the work of Silmaril, GearSwap (see [Changing your gear](#changing-your-gear)), equipviewer, scoreboard, Skillchains, battlemod, DistancePlus, TParty, PetTP, Debuffed, dbTracker and tTracker,
 and of the small [tools](#tools) Omen, autojoin, AutoRA, rolltracker, instaLS, SellNPC, dupefind, Pouches and SpellCheck.
 If Windower still loads one of those when the game starts, AutoPilot turns it off and tells you. Displays and tools you had as addons are switched on in AutoPilot the first time.
 Nothing is deleted. To keep them, set `replace_addons` to `false` in `data/settings.xml`.
@@ -244,6 +244,8 @@ The Zone page shows what BG Wiki knows about where you are: the fish and the ski
   It also waits while you fish by hand.
 - The page shows how many you caught and why it stopped, for example a full inventory, no bait left or an enemy attacking you. If Auto is on, it carries on
   from there.
+- Your fishing skill-ups are counted from when you logged in or loaded AutoPilot, also when you fish by hand. The box in the game shows the total while it fishes,
+  and the Fishing page and `//ap fish skill` list each one with the time and the last bite.
 - The stamina bar stays full until the fish is in. It doesn't press the arrows: it waits about as long as the fight would take, then reels in.
 - Your picks are saved for each character, not in the profile. If you used the separate fisher addon, they start as what you had picked there. Changes count right away, also while you are fishing.
 - You don't need the separate fisher addon any more. Don't run both at once.
@@ -458,6 +460,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap fish remove moat carp` | Take a catch or bait off your lists |
 | `//ap fish limit 50` | Stop after this many catches, up to 200. `0` keeps going |
 | `//ap fish list`, `fish clear` | Show or empty your lists |
+| `//ap fish skill` | Your fishing skill-ups since you logged in |
 | `//ap fish trace` | Write down what happens while you fish, to find a problem. Again to stop |
 
 | Gear | |
@@ -539,12 +542,12 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 ## Changing your gear
 
 AutoPilot can change your gear for every spell, weaponskill and ability by itself, with [GearSwap](https://github.com/Windower/Lua/tree/live/addons/GearSwap) built in.
-You don't need the separate GearSwap addon. It starts switched off.
+You don't need the separate GearSwap addon. It starts switched on, and if you had it off from before version 0.10 it is switched on once.
 
 1. Your job files go in `gearswap/data/`. The 22 that are there are the author's own, so they name the author's gear. Use them as a start, or put yours there:
    a job file made for GearSwap works as it is. If it includes other files, such as Mote's from `GearSwap/libs/`, put those there too.
-2. Type `//ap gearswap on`. That unloads the separate GearSwap, if you have it, because two of them would fight over your gear. AutoPilot remembers it.
-3. Once you are happy with it, untick GearSwap in the Windower launcher. `//ap gearswap off` goes back to the separate one.
+2. Type `//gs reload` to read your files again. The separate GearSwap is unloaded, if you have it, because two of them would fight over your gear.
+3. Once you are happy with it, untick GearSwap in the Windower launcher. `//ap gearswap off` goes back to the separate one, and AutoPilot remembers that.
 
 `//gs` commands work as before. The job files here use `AutoGear.lua`, which decides when each set is worn, and these keys and commands:
 

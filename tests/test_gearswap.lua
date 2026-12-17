@@ -2,6 +2,16 @@
 start_addon()
 local gearswap = require('lib/gearswap')
 
+test('it starts by itself, once, and says so', function()
+    play(5)
+    same(gearswap.state(), 'on', 'state')
+    local saved = read_file(windower.addon_path .. 'data/settings.xml')
+    check(saved:find('<gearswap>true') and saved:find('<gearswap_first>true'), 'it is not remembered')
+    ap('gearswap off')
+    play(5)
+    same(gearswap.state(), 'off', 'state after you turned it off')
+end)
+
 test('it starts when you ask, and the separate one is told to leave first', function()
     become('WAR', 'SAM')
     carry(1, 'Chango') carry(2, 'Utu Grip') -- it only looks in your bags when it starts

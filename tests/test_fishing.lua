@@ -83,6 +83,54 @@ test('the fish you picked is reeled in', function()
     same(p.data:byte(17), 7, 'the number that came with the bite')
 end)
 
+-- A line of the battle log, packet 0x029, like "Tester's fishing skill rises 0.2 points".
+local function message(id, skill, amount, about)
+    about = about or ME
+    fire('incoming chunk', 0x029, bytes(0, 4) .. bytes(about, 4) .. bytes(about, 4) .. bytes(skill, 4) .. bytes(amount, 4) .. bytes(1, 2) .. bytes(1, 2) .. bytes(id, 2) .. bytes(0, 2), '', false)
+end
+local function page_rows() return select(2, browse('GET', '/state')) end
+
+test('it lists your skill-ups', function()
+    begin()
+    game.player.skills.fishing = 44
+    ap('fish skill')
+    check(said('Skill 44, no skill%-ups yet'), 'it does not say there are none')
+    ap('fish on')
+    play(8)
+    status(56)
+    status(57)
+    bite(2300, 12, 10, 320)
+    message(38, 48, 2)
+    message(38, 49, 5) -- woodworking
+    message(38, 48, 5, BUDDY) -- somebody else
+    message(38, 48, 1)
+    message(53, 48, 45)
+    clear()
+    ap('fish skill')
+    check(said('%+0%.2  .*Moat Carp'), 'the first one is not listed with its fish')
+    check(said('Skill 45, up 0%.3 in 2 skill%-ups'), 'the total is wrong')
+    check(page_rows():find('skillup\t[%d:]+\t0%.1\t[^\n]*\nskillup\t[%d:]+\t0%.2\t'), 'the page does not get them, newest first')
+    local shown
+    for _, b in pairs(boxes) do shown = shown or b.text and b.text:find('up 0%.3 in 2') end
+    check(shown, 'the box in the game does not show it')
+    clear()
+    ap('fish off')
+    check(said('up 0%.3 in 2'), 'it does not say so when it stops')
+end)
+
+test('skill-ups by hand count too, and logging out starts again', function()
+    message(38, 48, 1)
+    clear()
+    ap('fish skill')
+    check(said('up 0%.4 in 3'), 'by hand does not count')
+    fire('logout')
+    fire('login', 'Tester')
+    play(1)
+    clear()
+    ap('fish skill')
+    check(said('no skill%-ups yet'), 'they are still there')
+end)
+
 test('it stops when something else happens', function()
     for what, how in pairs({
         ['you are in a fight'] = function() status(1) end,

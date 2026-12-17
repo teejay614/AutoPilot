@@ -94,4 +94,32 @@ function fishing.tally(t)
     return {day = day, caught = t.caught}
 end
 
+------------------------------------------------------------------ skill-ups, since you logged in
+
+local SKILL, ROSE, REACHED = 48, 38, 53 -- fishing, and the game's messages "skill rises 0.1 points" and "skill reaches level 20"
+
+local up, level -- tenths, like the game counts, and what it said you reached
+
+-- fishing.ups = {{amount = in tenths, time, what = the last bite}}
+function fishing.new_session() fishing.ups, up, level = {}, 0, 0 end
+fishing.new_session()
+
+-- One battle message about you: skill and amount are its two numbers. Returns the skill-up, if it was one.
+function fishing.skill_up(message, skill, amount, what)
+    if skill ~= SKILL then return end
+    if message == REACHED then level = amount
+    elseif message == ROSE then
+        local one = {amount = amount, time = os.date('%H:%M:%S'), what = what or ''}
+        up = up + amount
+        fishing.ups[#fishing.ups + 1] = one
+        return one
+    end
+end
+
+-- Like "Skill 45, up 0.7 in 5 skill-ups". Windower can be a moment behind the game's message, so the higher level counts.
+function fishing.skill_line(player)
+    local now, n = math.max(level, player and player.skills and player.skills.fishing or 0), #fishing.ups
+    return (now > 0 and 'Skill ' .. now .. ', ' or 'Skill ') .. (n == 0 and 'no skill-ups yet' or ('up %.1f in %d skill-up%s'):format(up / 10, n, n == 1 and '' or 's'))
+end
+
 return fishing
