@@ -33,6 +33,33 @@ test('it puts on what the job file says', function()
     check(put_on[1], 'it sent no equipment to the game')
 end)
 
+test('idle: running gear goes on while you move, and your idle gear comes back', function()
+    ap('gearswap off')
+    play(1)
+    local function put(bag, at, name) game.items[bag][at] = {id = id_of('items', name), count = 1, status = 0, slot = at, bazaar = 0} end
+    put('wardrobe6', 4, 'Shneddick Ring') put('wardrobe', 7, 'Stikini Ring +1') put('wardrobe2', 7, 'Stikini Ring +1')
+    become('WHM', 'SCH')
+    ap('gearswap on')
+    play(6)
+    local function ring() -- what went on your right hand: its place in the bag, and the bag
+        for i = #packets_sent, 1, -1 do
+            local p = packets_sent[i]
+            if p.id == 0x050 and p.data:byte(6) == 14 then return p.data:byte(5), p.data:byte(7) end
+        end
+    end
+    clear()
+    for _ = 1, 10 do
+        game.mobs[ME].x = game.mobs[ME].x + 0.6
+        play(0.1)
+    end
+    local at, bag = ring()
+    check(at == 4 and bag == 14, 'the Shneddick Ring does not go on when you run')
+    clear()
+    play(2)
+    at, bag = ring()
+    check(at == 7 and bag == 10, 'your idle ring does not come back when you stop')
+end)
+
 test('every job file loads', function()
     local old, printed = print, {}
     print = function(...) printed[#printed + 1] = table.concat({...}, ' ') end

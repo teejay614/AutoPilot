@@ -51,7 +51,7 @@ local settings = config.load({
     debuff_log = true, -- write how long debuffs last to data/debuffs.tsv
     show = {foe = true, moves = true, party = true, plan = false, -- these boxes, then the displays in lib/displays.lua
         gear = true, skillchains = false, scoreboard = false, distance = true, tparty = true, pettp = true, battlemod = false,
-        omen = false, autojoin = false, autora = false, rolltracker = false, instals = false, sellnpc = false, dupefind = false, pouches = false, spellcheck = false},
+        omen = false, autojoin = false, autora = false, rolltracker = false, instals = false, sellnpc = false, dupefind = false, findall = true, pouches = false, spellcheck = false},
     foe_box = {pos = {x = 320, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     moves_box = {pos = {x = 500, y = 160}, text = {font = 'Consolas', size = 14}, bg = {alpha = 170}, padding = 6, flags = {draggable = true, bold = true}},
     plan_box = {pos = {x = 320, y = 480}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
@@ -1699,7 +1699,7 @@ local HELP = {
     {'tools', 'small addons that come with AutoPilot', {'tools  which ones are on', 'show <name> [on|off]  like show autojoin on',
         'omen  your objectives in Omen. //omen hides or shows the box', 'autojoin  accept party invites. //aj lists who may invite you', 'autora  keep shooting: Ctrl+D starts, Alt+D stops, //ara haltontp',
         'rolltracker  Corsair rolls in chat, and a warning before you double up on a lucky one. //rt help', 'instals  talk in your linkshell right after you zone', 'sellnpc  sell items when you open a shop: //sellnpc <item>, //sellnpc auto list',
-        'dupefind  items you keep in more than one place: //dupe', 'pouches  use all of one item: //pouches <item>', 'spellcheck  spells you are missing: //spellcheck whm'}},
+        'dupefind  items you keep in more than one place: //dupe', 'findall  where you keep something: //find <item> for you, //findall <item> for all your characters', 'pouches  use all of one item: //pouches <item>', 'spellcheck  spells you are missing: //spellcheck whm'}},
     {'trust', 'your trust party', {'trust [on|off]  call them when out of combat', 'trust add <name>', 'trust clear  empty the list', 'trust list',
         'trust remove <name>', 'trust save  use the trusts you have out now'}},
     {'weapon', 'change the GearSwap weapon mode', {'weapon <mode>'}},
@@ -1718,7 +1718,7 @@ local HELP = {
         'ws tp <1000-3000> <name>  TP for just one (0 = back to the general one)', 'ws use <name> [on|off]  allow or block one'}},
     {'zone', 'turn Auto off when you zone', {'zone [on|off]'}},
 }
-local SAME = {tool = 'tools', omen = 'tools', autojoin = 'tools', aj = 'tools', autora = 'tools', ara = 'tools', rolltracker = 'tools', rt = 'tools', instals = 'tools', sellnpc = 'tools', dupefind = 'tools', dupe = 'tools', df = 'tools', pouches = 'tools', spellcheck = 'tools', gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', bm = 'show', battlemod = 'show', dp = 'show', distance = 'show', distanceplus = 'show', tparty = 'show', pettp = 'show', ptp = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', waltzes = 'waltz', songs = 'song', sing = 'song', rolls = 'roll', geomancy = 'geo', runes = 'rune', defaults = 'default', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
+local SAME = {tool = 'tools', omen = 'tools', autojoin = 'tools', aj = 'tools', autora = 'tools', ara = 'tools', rolltracker = 'tools', rt = 'tools', instals = 'tools', sellnpc = 'tools', dupefind = 'tools', dupe = 'tools', df = 'tools', findall = 'tools', find = 'tools', pouches = 'tools', spellcheck = 'tools', gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', bm = 'show', battlemod = 'show', dp = 'show', distance = 'show', distanceplus = 'show', tparty = 'show', pettp = 'show', ptp = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', waltzes = 'waltz', songs = 'song', sing = 'song', rolls = 'roll', geomancy = 'geo', runes = 'rune', defaults = 'default', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
 local GREEN = 158
 
 local function help(word)

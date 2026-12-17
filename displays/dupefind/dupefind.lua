@@ -47,7 +47,7 @@ flags:
 - ex: includes exclusive items as long as they can be sent via POL
 - nostack: includes items with stack size of 1
 - findall: searchs every available character instead of just current
-to use the findall flag, you need to have the addon findAll installed, and have 
+to use the findall flag, you need to have findAll on in AutoPilot, and have 
 run it at least once on all characters
 
 example:
@@ -175,11 +175,12 @@ function work(...)
     
     -- get offline storages from findAll if available. This code is also lifted almost verbatim from findAll.
     if not player_only then
-        local findall_data = windower.get_dir(autopilot.data..'..\\..\\findall\\data')
+        local findall_folder = windower.dir_exists(autopilot.data..'findall/') and autopilot.data..'findall/' or autopilot.data..'../../findall/data/'
+        local findall_data = windower.get_dir(findall_folder)
         if findall_data then
             for _,f in pairs(findall_data) do
                 if f:sub(-4) == '.lua' and f:sub(1,-5) ~= player then
-                    local success,result = pcall(dofile,autopilot.data..'..\\..\\findall\\data\\'..f)
+                    local success,result = pcall(dofile,findall_folder..f)
                     if success then
                         storages[f:sub(1,-5)] = result
                     else

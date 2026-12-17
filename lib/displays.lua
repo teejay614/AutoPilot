@@ -19,6 +19,7 @@ displays.LIST = {
     {key = 'instals', name = 'instaLS', addon = 'instals', commands = {instals = true}, tool = true},
     {key = 'sellnpc', name = 'SellNPC', addon = 'sellnpc', commands = {sellnpc = true}, folder = {''}, files = '%.json$', extra = 'profiles.lua', tool = true},
     {key = 'dupefind', name = 'dupefind', addon = 'dupefind', commands = {df = true, dupe = true, dupefind = true}, tool = true},
+    {key = 'findall', name = 'findAll', addon = 'findall', commands = {findall = true, find = ':me'}, folder = {''}, files = '%.[lx]%a+$', tool = true}, -- //find is //findall for only you
     {key = 'pouches', name = 'Pouches', addon = 'pouches', commands = {pouches = true}, tool = true},
     {key = 'spellcheck', name = 'SpellCheck', addon = 'spellcheck', commands = {spellcheck = true}, tool = true},
 }
@@ -207,7 +208,10 @@ end
 function displays.command(name, ...)
     for _, d in ipairs(displays.LIST) do
         if d.on and d.commands[name:lower()] then
-            for _, fn in ipairs(d.own['addon command'] or {}) do d.later(fn, ...) end
+            local first = d.commands[name:lower()]
+            for _, fn in ipairs(d.own['addon command'] or {}) do
+                if first == true then d.later(fn, ...) else d.later(fn, first, ...) end
+            end
             return true
         end
     end

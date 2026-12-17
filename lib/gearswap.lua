@@ -14,6 +14,8 @@ local check_at      -- when to see if //gs reaches us
 local heard         -- it did
 local problem       -- why it didn't start. Try again only when asked
 
+local function tell_it(...) for _, fn in ipairs(on.own['addon command'] or {}) do fn(...) end end
+
 local function world()
     local stop = error
     for _, name in ipairs(BASE) do require(name) end
@@ -56,7 +58,16 @@ local function world()
             return windower.unregister_event(id)
         end,
         -- It starts its own functions with "lua i gearswap <function>". There is no such addon now.
+        -- And the job files ask for other gear with "gs c ...", when you start to run for one. That goes straight to it:
+        -- by way of Windower it may not come back, and then nothing changes by itself.
         send_command = function(command)
+            local line, after = command:match('^@?%s*gs%s+([^;"]+);?$'), 0
+            if not line then after, line = command:match('^@?%s*wait ([%d.]+);%s*gs%s+([^;"]+);?$') end
+            if line then
+                local list = {}
+                for word in line:gmatch('%S+') do list[#list + 1] = word end
+                return coroutine.schedule(only_while_on(function() tell_it((unpack or table.unpack)(list)) end), tonumber(after))
+            end
             local name, args = command:match('^@?%s*lua i [Gg]ear[Ss]wap (%S+)%s*([^;]*);?$')
             local seconds = 0
             if not name then
@@ -168,7 +179,7 @@ function gearswap.command(name, ...)
     name = name:lower()
     if not on or name ~= 'gs' and name ~= 'gearswap' then return end
     heard = true
-    for _, fn in ipairs(on.own['addon command'] or {}) do fn(...) end
+    tell_it(...)
     return true
 end
 
