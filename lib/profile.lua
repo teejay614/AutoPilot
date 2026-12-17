@@ -301,6 +301,7 @@ function profile.clean(raw, names)
                 tp = number(a.tp, 0, 3000), max_tp = number(a.max_tp, 0, 3001), when = a.when == 'always' and 'always' or nil,
                 timing = TIMING[a.timing] and a.timing or nil, chain_only = a.chain_only == true or nil, fuel = a.fuel == true or nil,
                 enemy = a.enemy == true or nil, blocked_by = #blocked > 0 and blocked or nil}
+            if type(a.behind) == 'boolean' then p.abilities[#p.abilities].behind = a.behind end
         elseif type(a) == 'table' then
             dropped[#dropped + 1] = tostring(a.name)
         end

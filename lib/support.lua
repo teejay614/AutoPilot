@@ -182,6 +182,12 @@ end
 
 local function wrap(a) return (a + pi) % (2 * pi) - pi end
 local SIDE = {front = 0, left = pi / 2, behind = pi, right = -pi / 2}
+-- Whether you are behind your target, as Sneak Attack needs. The same angle as standing behind it on the Combat page.
+function support.behind(s)
+    local t, me = s.target, s.me
+    if not t or not t.x or not me then return false end
+    return math.abs(wrap(pi - (atan2(me.y - t.y, me.x - t.x) + (t.heading or t.facing or 0)))) <= math.rad(40)
+end
 local HIT = 1.5 -- yalms from its edge to yours. Attacks and weaponskills reach about 3, so this leaves room for it to move
 local LOOSE, TIGHT = math.rad(40), math.rad(15) -- start moving when this far off your side, stop when this close
 local GIVE_UP, REST = 6, 15 -- seconds

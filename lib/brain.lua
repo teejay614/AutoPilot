@@ -15,6 +15,8 @@ local function find(list, name)
     for _, ws in ipairs(list) do if ws.name == name then return ws end end
 end
 
+local BEHIND, HIDE = {['Sneak Attack'] = true}, 76 -- only from behind, unless its own setting says otherwise. Hiding works from any side
+
 -- Why an ability is or isn't usable right now: returns usable, text.
 function brain.ability_state(a, s, p, ctx)
     if not a.on or p.priority.abilities == false then return false, 'off' end
@@ -30,6 +32,9 @@ function brain.ability_state(a, s, p, ctx)
     if a.tp and s.tp < a.tp then return false, 'at ' .. a.tp .. ' TP' end
     if a.max_tp and s.tp >= a.max_tp then return false, 'below ' .. a.max_tp .. ' TP' end
     if a.enemy and not s.in_range then return false, 'out of range' end
+    local behind = a.behind
+    if behind == nil then behind = BEHIND[a.name] end
+    if behind and not s.buffs[HIDE] and not support.behind(s) then return false, 'get behind it' end
     if a.fuel and ctx.long_chain and s.engaged and not ctx.live then return false, 'saved for chain' end
     return true, 'ready'
 end
@@ -269,7 +274,7 @@ function brain.decide(s, p)
     end
     waiting = later or waiting
     if s.blocked then return out(nil, waiting or 'Waiting: ' .. s.blocked) end
-    return out(nil, waiting or 'Ready. Engage something')
+    return out(nil, waiting or 'Waiting for you to attack something')
 end
 
 return brain

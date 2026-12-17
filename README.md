@@ -29,6 +29,7 @@ They follow the job guides on BG Wiki and FFXIAH. Some of those are old, and man
 common practice. The best choice depends on your gear: change what you like.
 
 - Strong or risky abilities start off, such as Mighty Strikes, Souleater, Sentinel, and anything that uses up an item.
+- Sneak Attack is only used from behind the enemy, or while you are hidden. From anywhere else the weaponskill goes without it. Each ability has this choice under Edit.
 - Weaponskills that hit an area are never picked by themselves. Neither are ranged ones, which use ammo, except for Ranger and for Corsair with a dagger.
 - Some things a job does are still up to you: songs, rolls, shooting, blue magic, avatars and other pets, ninjutsu, Indi and Geo spells, runes, waltzes
   and flourishes. AutoPilot can't do those yet.
@@ -259,7 +260,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap zone on` or `off` | Whether Auto turns off when you zone |
 | `//ap ui` | Open the editor in your browser. If it is open already, it tells you so instead of opening another |
 | `//ap ui new` | Open one more anyway |
-| `//ap overlay full`, `small`, `off` | In-game display: what it is doing, what is on in your priority order (unless the box for that is showing, see `overlay plan`), what combat, weaponskills and fishing are up to, and the chain in progress, just what it is doing, or nothing |
+| `//ap overlay full`, `small`, `off` | In-game display. `full` shows what it is doing now, the last thing it did, only what is switched on, in its order, with anything held back in red, and the chain in progress. `small` is just what it is doing, `off` is nothing |
 | | Both show `TH 6` next to ON when the game says Treasure Hunter went up on your target. So does the page. The game doesn't say what it starts at |
 | `//ap show gear`, `skillchains`, `scoreboard`, `all` | Turn a [display](#displays) on or off. Add `on` or `off` to be exact |
 | `//ap show list` | Which displays are on |
@@ -268,7 +269,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap overlay moves [on\|off]` | Box with the moves and spells enemies are starting |
 | `//ap overlay party [on\|off]` | Box with the debuffs on your party and trusts |
 | `//ap log on` or `off` | Write when each debuff lands and wears off to `data/debuffs.tsv` on your PC, to check the countdowns |
-| `//ap overlay plan [on\|off]` | Box with what is switched on, in the order it goes, and what is off or held back |
+| `//ap overlay plan [on\|off]` | What is switched on in a box of its own, instead of in the main box |
 | `//ap overlay move` | Show examples in the boxes so you can drag them. Again when you are done |
 
 | Skillchains | |
@@ -495,6 +496,8 @@ You don't need the separate GearSwap addon. It starts switched off.
 | | `//gs c wear Midcast.Cure` | Put on a set and keep it on until `//gs c auto` |
 | | `//gs c use <item>` | Put on an enchanted item and use it. Also `warp`, `holla`, `dem`, `mea` and `cp` |
 | | `//gs c wishlist` | Gear to go for on this job |
+
+The box in the game shows each key and what it is set to. When you change one, it lists all the choices for a few seconds. Drag it where you like, or `//gs c display` to hide it.
 
 Hold Shift with F9 to F12 to go back one. With the Ctrl+F11 and Ctrl+F12 modes, hold Alt instead of Ctrl.
 

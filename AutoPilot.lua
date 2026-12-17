@@ -3,7 +3,7 @@
 
 _addon.name = 'AutoPilot'
 _addon.author = 'teejay614'
-_addon.version = '0.8'
+_addon.version = '0.9'
 _addon.commands = {'autopilot', 'ap'}
 
 local socket = require('socket')
@@ -35,12 +35,13 @@ local settings = config.load({
     port = 2626,      -- status messages for the old desktop app
     web_port = 2630,  -- the browser page; each extra game window uses the next number
     overlay = 'full', -- full, small, timers or off
+    one_list = false, -- the main box shows what is on since 0.9, so the box that only did that was switched off once
     gearswap = false, -- run the GearSwap in gearswap/ instead of the separate addon
     stop_silmaril = true, -- tell Silmaril to stop acting when AutoPilot starts
     box = {pos = {x = 20, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     -- The smaller boxes: debuffs on your target, what enemies are about to do, debuffs on your party, and what is on in its order.
     debuff_log = true, -- write how long debuffs last to data/debuffs.tsv
-    show = {foe = true, moves = true, party = true, plan = true, -- these boxes, then the displays in lib/displays.lua
+    show = {foe = true, moves = true, party = true, plan = false, -- these boxes, then the displays in lib/displays.lua
         gear = false, skillchains = false, scoreboard = false},
     foe_box = {pos = {x = 320, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     moves_box = {pos = {x = 500, y = 160}, text = {font = 'Consolas', size = 14}, bg = {alpha = 170}, padding = 6, flags = {draggable = true, bold = true}},
@@ -1411,19 +1412,31 @@ local function working()
         buffs = m.buffs.on and any(m.buffs.list), medicine = profile.medicine.on and rules(false), food = profile.medicine.food and rules(true),
         abilities = profile.priority.abilities and (any(profile.abilities) or m.helpers.on and #m.helpers.list > 0),
         weaponskills = profile.ws.on, combat = profile.priority.combat and (v.engage ~= 'off' or v.run or v.side ~= 'any' or v.face)}
-    local skill, about = data.weapon_skill, {}
+    local skill, about, ready = data.weapon_skill, {}, 0
+    for _, a in ipairs(data.abilities) do if a.on and a.known then ready = ready + 1 end end
+    if ready > 0 then about.abilities = ready .. ' on' end
+    for _, a in ipairs(data.abilities) do if a.on and a.known and a.state == 'get behind it' then about.abilities = a.name .. ': get behind it' end end
     if data.engaged and data.target ~= '' then about.combat = ('fighting %s, %d%%'):format(data.target, data.target_hpp)
     else about.combat = v.engage == 'assist' and 'helps ' .. (v.assist ~= '' and v.assist or 'another player') or FIGHTS[v.engage] or v.run and 'runs to your enemy' or SIDES[v.side] or 'keeps facing it' end
     if data.mode ~= 'auto' then -- closing any chain goes without saying
-        about.weaponskills = data.mode == 'custom' and 'your skillchain' or data.mode ~= 'off' and data.mode .. '-step skillchains'
-            or profile.chain.off[skill] and profile.chain.spam[skill] and 'only ' .. profile.chain.spam[skill] or 'no skillchains'
+        about.weaponskills = 'at ' .. profile.ws.tp .. ' TP, ' .. (data.mode == 'custom' and 'your skillchain' or data.mode ~= 'off' and data.mode .. '-step skillchains'
+            or profile.chain.off[skill] and profile.chain.spam[skill] and 'only ' .. profile.chain.spam[skill] or 'no skillchains')
     end
-    local out = {}
-    for _, g in ipairs(profile.priority.order) do if on[g] then out[#out + 1] = {g, about[g]} end end
+    local out, moves = {}, 0
+    for _, r in ipairs(profile.react.on and profile.react.rules or {}) do if r.on then moves = moves + 1 end end
+    if moves > 0 then out[1] = {'react', moves == 1 and '1 enemy move' or moves .. ' enemy moves'} end
+    for _, g in ipairs(profile.priority.order) do if on[g] then
+        local usual, held = view.about(profile, g, data.ctx and data.ctx.held)
+        out[#out + 1] = {g, about[g] or usual, held}
+    end end
     return out
 end
 
 local function draw()
+    if data and not settings.one_list then -- not before you log in: these are your character's
+        settings.one_list, settings.show.plan = true, false
+        config.save(settings)
+    end
     if settings.overlay == 'off' or not data then
         box:hide()
         return

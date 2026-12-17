@@ -268,6 +268,7 @@ local settings = config.load('data/autogear.xml', {
     box = {pos = {x = 1636, y = 803}, text = {size = 10, font = 'Consolas'}, bg = {alpha = 102}, padding = 2, flags = {draggable = true}},
 })
 local box = texts.new('', settings.box, settings)
+config.reload(settings) -- gives the box its place, font and background. Otherwise that only happens when an addon loads, and this comes later
 
 function info(text) if settings.info then windower.add_to_chat(8, tostring(text)) end end
 function warn(text) windower.add_to_chat(123, tostring(text)) end
@@ -887,12 +888,45 @@ local function report(everything) -- AutoPilot shows your modes and can change t
     end
 end
 
-function display_box_update()
+local picked, picked_at -- the mode you changed last, which shows all its choices for a moment
+local SHOW_CHOICES, WIDE = 5, 32 -- seconds, letters in a line
+
+local function paint(rgb, text) return '\\cs(' .. rgb .. ')' .. text .. '\\cr' end
+
+local function choices(mode)
+    local lines, line, long = {}, '', 0
+    for i, option in ipairs(mode) do
+        if long > 0 and long + #option > WIDE then lines[#lines + 1], line, long = line, '', 0 end
+        line, long = line .. '  ' .. (i == mode.index and paint('120,230,140', '[' .. option .. ']') or paint('170,170,170', option)), long + #option + 2
+    end
+    lines[#lines + 1] = line
+    return lines
+end
+
+local function draw_box()
     local lines = {}
-    for _, m in ipairs(modes_in_use()) do lines[#lines + 1] = ('%-11s%s'):format(m[3], tostring(m[2].value)) end
-    if held then lines[#lines + 1] = 'HOLDING ' .. held end
+    for _, m in ipairs(modes_in_use()) do
+        local now = picked == m[1]
+        lines[#lines + 1] = paint('150,150,150', ('%-9s'):format(m[4])) .. ('%-10s'):format(m[3]) .. paint(now and '120,230,140' or '255,200,90', tostring(m[2].value))
+        if now then for _, line in ipairs(choices(m[2])) do lines[#lines + 1] = line end end
+    end
+    if held then lines[#lines + 1] = paint('240,110,110', 'HOLDING ' .. held) end
     box:text(table.concat(lines, '\n'))
     box:visible(settings.visible)
+end
+
+local function show_choices(word)
+    local at = os.clock()
+    picked, picked_at = word, at
+    coroutine.schedule(function()
+        if picked_at ~= at then return end -- you changed another one since
+        picked = nil
+        draw_box()
+    end, SHOW_CHOICES)
+end
+
+function display_box_update()
+    draw_box()
     report()
 end
 
@@ -937,6 +971,7 @@ local function mode_command(word, choice)
     if choice == '' or choice == 'next' then mode:cycle()
     elseif choice == 'back' then mode:cycleback()
     elseif not mode:set(choice) then return say('No ' .. name .. ' called ' .. choice .. '. There is ' .. table.concat(mode, ', ')) end
+    show_choices(word)
     if word == 'weapon' then check_weapons() end
     if self_command_custom then self_command_custom(word == 'gear' and 'offensemode' or word == 'weapon' and 'weaponmode' or word) end
     display_box_update()

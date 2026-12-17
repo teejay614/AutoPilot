@@ -34,22 +34,28 @@ function view.chain_label(mode)
     return mode .. ' steps'
 end
 
-local GROUPS = {cures = 'Cures', removal = 'Removing status effects', raise = 'Raising', medicine = 'Medicine', food = 'Food', trusts = 'Calling trusts',
-    abilities = 'Job abilities', burst = 'Magic bursts', weaponskills = 'Weaponskills', debuffs = 'Debuffs', buffs = 'Casting buffs', combat = 'Combat'}
+local GROUPS = {react = 'Reactions', cures = 'Cures', removal = 'Remove status', raise = 'Raise', medicine = 'Medicine', food = 'Food', trusts = 'Trusts',
+    abilities = 'Abilities', burst = 'Magic bursts', weaponskills = 'Weaponskills', debuffs = 'Debuffs', buffs = 'Buffs', combat = 'Combat'}
 
--- What the game box shows: 'small' is the first two lines, 'full' adds what is on in your order and the chain, 'timers' adds job abilities.
+-- What the game box shows: 'small' is what it is doing, 'full' adds what is on in your order and the chain, 'timers' adds job abilities.
 function view.overlay(d, size)
-    local L = {paint('head', 'AutoPilot ') .. (d.on and paint('good', 'ON') or paint('bad', 'OFF')) .. ((d.hunter or '') ~= '' and paint('head', '  TH ' .. d.hunter) or '')}
+    local L = {paint('head', 'AutoPilot ') .. (d.on and paint('good', 'ON') or paint('bad', 'OFF') .. paint('dim', '  //ap on to start')) .. ((d.hunter or '') ~= '' and paint('head', '  TH ' .. d.hunter) or '')}
+    local last = d.log and d.log[#d.log]
     if d.fishing and d.fishing.on then L[#L + 1] = paint('info', d.fishing.line)
-    elseif d.on then L[#L + 1] = paint('info', d.note) end
+    elseif d.on then
+        L[#L + 1] = paint('dim', 'Now   ') .. paint('info', d.note)
+        if last then L[#L + 1] = paint('dim', 'Last  ' .. last.text .. '  ' .. last.time) end
+    end
     if size == 'small' then return table.concat(L, '\n') end
     local fishing = d.fishing and d.fishing.on
     if fishing then L[#L + 1] = paint('good', ' >  Fishing') .. paint('info', '  ' .. (d.fishing.about or '')) end
-    for i, w in ipairs(d.working or {}) do
-        local name, about = GROUPS[w[1]], w[2] and '  ' .. w[2] or ''
-        if fishing then L[#L + 1] = paint('dim', (' %d  %s  waits'):format(i, name)) -- nothing else may act while you fish
-        else L[#L + 1] = paint('dim', (' %d  '):format(i)) .. name .. paint('info', about) end
+    for i, w in ipairs(d.working or {}) do -- {group, what it is up to, why it is held back}
+        local name = ('%2d  %-13s'):format(i, GROUPS[w[1]])
+        if fishing then L[#L + 1] = paint('dim', name .. '  waits') -- nothing else may act while you fish
+        elseif w[3] then L[#L + 1] = paint('bad', name .. '  held: ' .. w[3])
+        else L[#L + 1] = paint('good', w[2] and name or name:match('^(.-)%s*$')) .. (w[2] and paint('dim', '  ' .. w[2]) or '') end
     end
+    if d.on and not fishing and d.working and #d.working == 0 and not (d.show and d.show.plan) then L[#L + 1] = paint('head', 'Nothing is switched on. Type //ap ui to choose') end
     local steps = view.steps(d)
     if d.on and steps[1] and steps[1].state == 'done' then -- only while a chain is going
         for i, r in ipairs(steps) do
@@ -112,7 +118,7 @@ function view.party(list)
     return #L > 0 and paint('info', 'Party debuffs') .. '\n' .. table.concat(L, '\n') or nil
 end
 
--- What is switched on, in the order it goes in, and what is off. held = what is being held back and why, from support.holds.
+-- What is switched on, in the order it goes in. held = what is being held back and why, from support.holds.
 local FIGHTS = {off = 'you attack', target = 'your target', party = "party's fights", assist = 'assist', list = 'your list', any = 'any enemy'}
 local PLAN = {
     cures = {'Cures', function(p) return p.magic.cures.on, 'below ' .. p.magic.cures.hpp .. '%' end, 'healing'},
@@ -128,8 +134,14 @@ local PLAN = {
     buffs = {'Buffs', function(p) return p.magic.buffs.on end, 'buffs'},
     combat = {'Combat', function(p) return p.priority.combat, FIGHTS[p.move.engage] .. (p.move.run and ', runs in' or '') end, 'fights'},
 }
+-- What to say about one of them, and why it is held back, if it is.
+function view.about(p, g, held)
+    local x = PLAN[g]
+    local _, about = x[2](p)
+    return about, x[3] and held and held[x[3]] or nil
+end
 function view.plan(p, on, held)
-    local L, off, n = {paint('head', 'Priority order') .. (on and '' or paint('dim', '  Auto is off'))}, {}, 0
+    local L, n = {paint('head', 'What is on') .. (on and '' or paint('dim', '  Auto is off'))}, 0
     local rules = 0
     for _, r in ipairs(p.react and p.react.on and p.react.rules or {}) do if r.on then rules = rules + 1 end end
     if rules > 0 then L[#L + 1] = (on and paint('good', ' 0. Reactions    ') or ' 0. Reactions    ') .. paint('dim', ' ' .. rules .. (rules == 1 and ' move' or ' moves') .. ', before everything') end
@@ -141,10 +153,9 @@ function view.plan(p, on, held)
             local why = x[3] and held and held[x[3]]
             local name = ('%2d. %-13s'):format(n, x[1])
             L[#L + 1] = why and paint('bad', name .. ' held: ' .. why) or (on and paint('good', name) or name) .. (about and paint('dim', ' ' .. about) or '')
-        else off[#off + 1] = x[1] end
+        end
     end
     if n == 0 then L[#L + 1] = paint('dim', 'Nothing is switched on') end
-    for i = 1, #off, 3 do L[#L + 1] = paint('dim', (i == 1 and 'Off: ' or '     ') .. table.concat(off, ', ', i, math.min(i + 2, #off)) .. (i + 2 < #off and ',' or '')) end
     return table.concat(L, '\n')
 end
 
