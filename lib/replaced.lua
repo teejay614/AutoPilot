@@ -6,6 +6,7 @@ local LIST = {
     {addon = 'Silmaril'},
     {addon = 'Debuffed', box = 'foe'}, {addon = 'dbTracker', box = 'foe'}, {addon = 'tTracker', box = 'moves'}, -- only while our box for it is on
     {addon = 'equipviewer', display = 'gear'}, {addon = 'Skillchains', display = 'skillchains'}, {addon = 'scoreboard', display = 'scoreboard'},
+    {addon = 'DistancePlus', display = 'distance'}, {addon = 'TParty', display = 'tparty'}, {addon = 'PetTP', display = 'pettp'},
     {addon = 'battlemod', display = 'battlemod', once = 'took_battlemod'}, -- came later, so it has its own one time
     {addon = 'GearSwap', gearswap = true}, -- only with the built-in one on: lib/gearswap.lua turns it off
 }

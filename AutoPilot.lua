@@ -47,7 +47,7 @@ local settings = config.load({
     -- The smaller boxes: debuffs on your target, what enemies are about to do, debuffs on your party, and what is on in its order.
     debuff_log = true, -- write how long debuffs last to data/debuffs.tsv
     show = {foe = true, moves = true, party = true, plan = false, -- these boxes, then the displays in lib/displays.lua
-        gear = true, skillchains = false, scoreboard = false, battlemod = false},
+        gear = true, skillchains = false, scoreboard = false, distance = true, tparty = true, pettp = true, battlemod = false},
     foe_box = {pos = {x = 320, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     moves_box = {pos = {x = 500, y = 160}, text = {font = 'Consolas', size = 14}, bg = {alpha = 170}, padding = 6, flags = {draggable = true, bold = true}},
     plan_box = {pos = {x = 320, y = 480}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
@@ -1614,8 +1614,8 @@ local HELP = {
     {'reload', 'read your profile file again'},
     {'run', 'run to your enemy', {'run [on|off]', 'run close  get close enough to hit', 'run <yalms>  stop at your own distance'}},
     {'sc', 'skillchains', {'sc auto|custom|2-6|off  which kind', 'sc tp <1000-3000>  TP to open chains of 3 or more steps'}},
-    {'show', 'equipment, skillchain and damage displays, and a shorter battle log', {'show <gear|skillchains|scoreboard|battlemod|all> [on|off]', 'show list',
-        'scoreboard [on|off]  also skillchains and equipviewer', 'scoreboard reset  once it is on. Every command: scoreboard help', 'battlemod [on|off]  a shorter battle log. battlemod help lists its choices', '//sb, //sc, //ev and //bm work too'}},
+    {'show', 'equipment, skillchain, damage, distance and TP displays, and a shorter battle log', {'show <gear|skillchains|scoreboard|distance|tparty|pettp|battlemod|all> [on|off]', 'show list',
+        'scoreboard [on|off]  also skillchains and equipviewer', 'scoreboard reset  once it is on. Every command: scoreboard help', 'battlemod [on|off]  a shorter battle log. battlemod help lists its choices', 'distance [on|off]  how far away your target is. distance gun, bow, xbow or magic colors it by range', 'tparty [on|off]  everyone\'s TP at the party list, and your target\'s HP%. tparty tp or tparty hp for one of them', 'pettp [on|off]  your pet\'s HP, MP and TP', '//sb, //sc, //ev, //dp and //bm work too'}},
     {'side', 'where to stand', {'side any|behind|front|left|right'}},
     {'spam', 'repeat one weaponskill, no skillchains', {'spam <name>  (again to undo)', 'spam [on|off]  with the last one you picked or your top favourite'}},
     {'status', 'remove status effects with magic', {'status [on|off]', 'status <effect> [on|off]  like status paralysis off', 'status first <effect>  remove it before the others', 'status list'}},
@@ -1626,7 +1626,7 @@ local HELP = {
         'ws tp <1000-3000> <name>  TP for just one (0 = back to the general one)', 'ws use <name> [on|off]  allow or block one'}},
     {'zone', 'turn Auto off when you zone', {'zone [on|off]'}},
 }
-local SAME = {gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', bm = 'show', battlemod = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
+local SAME = {gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', bm = 'show', battlemod = 'show', dp = 'show', distance = 'show', distanceplus = 'show', tparty = 'show', pettp = 'show', ptp = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
 local GREEN = 158
 
 local function help(word)
@@ -1722,7 +1722,7 @@ end
 
 local function show_command(which, state)
     if which and which ~= 'list' and (state and state ~= 'on' and state ~= 'off' or not show_display(which, state)) then
-        return say('Use //ap show gear, skillchains, scoreboard, battlemod or all, then on or off')
+        return say('Use //ap show gear, skillchains, scoreboard, distance, tparty, pettp, battlemod or all, then on or off')
     end
     local t = {}
     for _, d in ipairs(displays.LIST) do t[#t + 1] = d.name .. (settings.show[d.key] and ' ON' or ' OFF') end

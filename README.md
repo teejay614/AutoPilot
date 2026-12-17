@@ -17,7 +17,7 @@ Auto always starts OFF. It turns off when you zone, change job or log out, and d
 To keep it on when you zone, turn off "Turn Auto off when I zone" under Settings, or type `//ap zone off`.
 Turning it on stops Silmaril, and the Auto Buff of a separate GearSwap, so two tools don't act at once.
 
-AutoPilot also does the work of Silmaril, GearSwap (once you turn the [built-in one](#changing-your-gear) on), equipviewer, scoreboard, Skillchains, battlemod, Debuffed, dbTracker and tTracker.
+AutoPilot also does the work of Silmaril, GearSwap (once you turn the [built-in one](#changing-your-gear) on), equipviewer, scoreboard, Skillchains, battlemod, DistancePlus, TParty, PetTP, Debuffed, dbTracker and tTracker.
 If Windower still loads one of those when the game starts, AutoPilot turns it off and tells you. Displays you had as addons are switched on in AutoPilot the first time.
 Nothing is deleted. To keep them, set `replace_addons` to `false` in `data/settings.xml`.
 
@@ -240,17 +240,21 @@ The Zone page shows what BG Wiki knows about where you are: the fish and the ski
 
 ## Displays
 
-AutoPilot comes with four well known addons, so you don't need them separately. Equipment starts on and the others off. Change that under Settings on the page or with `//ap show`.
+AutoPilot comes with seven well known addons, so you don't need them separately. Equipment, Distance, Party TP and Pet start on and the others off. Change that under Settings on the page or with `//ap show`.
 
 | Display | Turn it on | Move it | Its own commands |
 |---|---|---|---|
 | Equipment: what you are wearing, as icons | `//ap show gear` | `//ev pos 1600 900` | `//ev help` |
 | Skillchains: the chain on your target, its timer and what can close it | `//ap show skillchains` | `//sc move`, then drag it | `//sc` |
 | Scoreboard: damage for everyone in your alliance | `//ap show scoreboard` | drag it | `//sb help` |
+| Distance: how many yalms away your target is, and your pet | `//ap show distance` | drag it | `//dp help` |
+| Party TP: everyone's TP next to the game's party list, and your target's HP% | `//ap show tparty` | it stays at the list | `//ap tparty tp` or `hp` switches one part |
+| Pet: your pet's HP, MP and TP | `//ap show pettp` | drag it | `//ptp help` |
 | Battlemod: a shorter battle log in chat, with hits added up | `//ap show battlemod` | it's in your chat | `//bm help` |
 
-- If you used equipviewer, Skillchains, scoreboard or battlemod before, your positions and choices are copied the first time.
+- If you used equipviewer, Skillchains, scoreboard, DistancePlus, TParty, PetTP or battlemod before, your positions and choices are copied the first time.
 - Turning one on closes the separate addon, because two would draw over each other. Take the separate ones out of the Windower launcher, or they load again next time.
+- Distance is green when a mage's spells reach your target. On COR it shows your shooting range: green is good, blue is best. On RNG, say what you shoot with first: `//ap distance gun`, `bow` or `xbow`.
 - Battlemod's colors and filters are in `data/battlemod/`. Type `//bm reload` after you change them. ModernXI's combat log does the same job, so use one of the two.
 - They work with Auto on or off. Your choices are saved for each character, not in the profile. They start once you are logged in.
 
@@ -268,7 +272,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap ui new` | Open one more anyway |
 | `//ap overlay full`, `small`, `off` | In-game display. `full` shows what it is doing now, the last thing it did, only what is switched on, in its order, with anything held back in red, and the chain in progress. `small` is just what it is doing, `off` is nothing |
 | | Both show `TH 6` next to ON when the game says Treasure Hunter went up on your target. So does the page. The game doesn't say what it starts at |
-| `//ap show gear`, `skillchains`, `scoreboard`, `battlemod`, `all` | Turn a [display](#displays) on or off. Add `on` or `off` to be exact. `all` leaves battlemod as it is |
+| `//ap show gear`, `skillchains`, `scoreboard`, `distance`, `tparty`, `pettp`, `battlemod`, `all` | Turn a [display](#displays) on or off. Add `on` or `off` to be exact. `all` leaves battlemod as it is |
 | `//ap scoreboard reset`, `//ap equipviewer size 32` | The displays' own commands, once they are on. `//sb`, `//ev` and `//sc` do the same |
 | `//ap show list` | Which displays are on |
 | `//ap overlay timers` | Same as full, plus your job abilities and their timers |
@@ -526,8 +530,8 @@ and `lib/fishdata.lua` is its data.
 
 The Zone page and the move lookup show text from [BG Wiki](https://www.bg-wiki.com), which its writers share under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). None of it is part of AutoPilot: your browser gets it from there.
 
-The displays keep their authors' own BSD licence, which is in each file: Equipviewer by Tako and Rubenator, SkillChains by Ivaar,
-Scoreboard by Suji (Jerry Hebert), and BattleMod by Byrth, SnickySnacks and Kenshi.
+The displays keep their authors' own BSD licence, which is in each file (PetTP's has no licence text): Equipviewer by Tako and Rubenator, SkillChains by Ivaar,
+Scoreboard by Suji (Jerry Hebert), DistancePlus by Sammeh, TParty by Cliff, PetTP by SnickySnacks, and BattleMod by Byrth, SnickySnacks and Kenshi.
 
 The gear changing is [GearSwap](https://github.com/Windower/Lua/tree/live/addons/GearSwap) by Byrth, under its own BSD licence, which is in each file of `gearswap/engine/`.
 The job files began from Mirdain's. Thank you for those.

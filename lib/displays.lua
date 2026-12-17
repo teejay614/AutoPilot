@@ -7,6 +7,9 @@ displays.LIST = {
     {key = 'gear', name = 'Equipment', addon = 'equipviewer', commands = {ev = true, equipviewer = true}},
     {key = 'skillchains', name = 'Skillchains', addon = 'skillchains', commands = {sc = true, skillchains = true}},
     {key = 'scoreboard', name = 'Scoreboard', addon = 'scoreboard', commands = {sb = true, scoreboard = true}},
+    {key = 'distance', name = 'Distance', addon = 'distanceplus', commands = {dp = true, distance = true, distanceplus = true}},
+    {key = 'tparty', name = 'Party TP', addon = 'tparty', commands = {tparty = true}},
+    {key = 'pettp', name = 'Pet', addon = 'pettp', commands = {pettp = true, ptp = true}},
     {key = 'battlemod', name = 'Battlemod', addon = 'battlemod', commands = {bm = true, battlemod = true}, folder = true, chat = true}, -- rewrites the chat log
 }
 
@@ -182,7 +185,7 @@ function displays.stop_all()
     end
 end
 
--- //ev, //sc, //sb and //bm keep working. Returns true if it was for a display.
+-- //ev, //sc, //sb, //dp and //bm keep working. Returns true if it was for a display.
 function displays.command(name, ...)
     for _, d in ipairs(displays.LIST) do
         if d.on and d.commands[name:lower()] then
