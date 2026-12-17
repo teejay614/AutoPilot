@@ -5,7 +5,7 @@ The sets in your job file stay as the goal. When the job loads, this:
   1. reads everything you own, with augments and ranks, from Windower
   2. fills each piece you do not own with the best piece you do own for that kind of set, counting set bonuses
   3. in TP mode, changes gear with your haste buffs and with how often you are actually hitting
-  4. shows the missing pieces that would help most
+  4. lists the missing pieces that would help most, when you ask with //gs c wishlist
 
 Commands:
   //gs c wishlist        show or hide the missing gear box
@@ -963,18 +963,14 @@ function BIS.wishlist_lines(full)
     return lines
 end
 
-local box, shown_times = nil, 0
-local function show_wishlist(seconds)
+local box -- only there when you ask for it
+local function show_wishlist()
     if not box then
         box = texts.new({pos = {x = 20, y = 260}, text = {font = 'Consolas', size = 10}, bg = {alpha = 170}, flags = {draggable = true}})
     end
     box:text(table.concat(BIS.wishlist_lines(false), '\n') .. '\n//gs c wishlist to show or hide')
     box:show()
     BIS.box_shown = true
-    shown_times = shown_times + 1
-    local this = shown_times
-    -- only the automatic showing goes away by itself; one you asked for stays
-    if seconds then later(function() if this == shown_times then box:hide(); BIS.box_shown = false end end, seconds) end
 end
 
 local function write_wishlist()
@@ -1045,7 +1041,6 @@ local function start(tries)
         return
     end
     later(BIS.refresh, 2.5)
-    later(function() show_wishlist(45) end, 4)
 end
 
 local job_get_sets = get_sets
