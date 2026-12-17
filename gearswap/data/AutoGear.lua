@@ -137,12 +137,12 @@ end
 
 -- {command, which mode, what it is called, its key}
 local MODES = {
-    {'gear', 'OffenseMode', 'Gear', 'F12'},
     {'weapon', 'WeaponMode', 'Weapon', 'F9'},
-    {'th', 'TreasureMode', 'TH', 'F11'},
     {'autobuff', 'AutoBuff', 'Auto Buff', 'F10'},
-    {'jobmode', 'JobMode', function() return UI_Name end, 'Ctrl+F12'},
+    {'th', 'TreasureMode', 'TH', 'F11'},
+    {'gear', 'OffenseMode', 'Gear', 'F12'},
     {'jobmode2', 'JobMode2', function() return UI_Name2 end, 'Ctrl+F11'},
+    {'jobmode', 'JobMode', function() return UI_Name end, 'Ctrl+F12'},
 }
 local OTHER_NAMES = {offensemode = 'gear', weaponmode = 'weapon', treasurehunter = 'th', treasuremode = 'th', buff = 'autobuff'}
 
@@ -1190,7 +1190,7 @@ function jobsetup(lockstyle, book, page)
     if Random_Lockstyle and #Lockstyle_List > 0 then lockstyle = Lockstyle_List[math.random(#Lockstyle_List)] end
     windower.send_command('wait 1;input /macro book ' .. book .. ';wait 1;input /macro set ' .. page .. ';wait 3;input /lockstyleset ' .. lockstyle)
     for key, command in pairs(KEYS) do windower.send_command('bind ' .. key .. ' gs c ' .. command) end
-    say('F12 gear, F9 weapon, F11 TH, F10 auto buff' .. (UI_Name ~= '' and ', Ctrl+F12 ' .. UI_Name or '') .. (UI_Name2 ~= '' and ', Ctrl+F11 ' .. UI_Name2 or '')
+    say('F9 weapon, F10 auto buff, F11 TH, F12 gear' .. (UI_Name2 ~= '' and ', Ctrl+F11 ' .. UI_Name2 or '') .. (UI_Name ~= '' and ', Ctrl+F12 ' .. UI_Name or '')
         .. '. Ctrl+F10 lists them all')
 end
 
