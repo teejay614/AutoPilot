@@ -34,7 +34,7 @@ function view.chain_label(mode)
     return mode .. ' steps'
 end
 
-local GROUPS = {react = 'Reactions', curaga = 'Curaga', buffs_high = 'Buffs high', buffs_low = 'Buffs low', cures = 'Cures', removal = 'Remove status', raise = 'Raise', medicine = 'Medicine', food = 'Food', trusts = 'Trusts',
+local GROUPS = {react = 'Reactions', curaga = 'Curaga', topup = 'Top up', buffs_high = 'Buffs high', buffs_low = 'Buffs low', cures = 'Cures', removal = 'Remove status', raise = 'Raise', medicine = 'Medicine', food = 'Food', trusts = 'Trusts',
     abilities = 'Abilities', burst = 'Magic bursts', weaponskills = 'Weaponskills', debuffs = 'Debuffs', buffs = 'Buffs', combat = 'Combat'}
 
 -- What the game box shows: 'small' is what it is doing, 'full' adds what is on in your order and the chain, 'timers' adds job abilities.
@@ -128,6 +128,7 @@ local function level(p, name) -- is this level on, with something in it?
 end
 local PLAN = {
     curaga = {'Curaga', function(p) local c = p.magic.cures return c.on and c.group, c.group_count .. ' below ' .. c.group_hpp .. '%' end, 'healing'},
+    topup = {'Top up', function(p) local c = p.magic.cures return c.on and c.top, 'below ' .. c.top_hpp .. '%, MP over ' .. c.top_mpp .. '%' end, 'healing'},
     buffs_high = {'Buffs high', function(p) return level(p, 'high') end, 'buffs'},
     buffs_low = {'Buffs low', function(p) return level(p, 'low') end, 'buffs'},
     cures = {'Cures', function(p) return p.magic.cures.on, 'below ' .. p.magic.cures.hpp .. '%' end, 'healing'},

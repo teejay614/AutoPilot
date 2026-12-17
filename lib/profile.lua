@@ -41,11 +41,11 @@ end
 local function optional(v, low, high) if type(v) == 'number' then return number(v, low, high) end end
 
 -- What goes first, and what to hold back while something is wrong.
-profile.GROUPS = {'curaga', 'cures', 'removal', 'raise', 'medicine', 'food', 'trusts', 'abilities', 'burst', 'weaponskills', 'debuffs', 'buffs_high', 'buffs', 'buffs_low', 'combat'} -- buffs: the normal ones
+profile.GROUPS = {'curaga', 'cures', 'removal', 'topup', 'raise', 'medicine', 'food', 'trusts', 'abilities', 'burst', 'weaponskills', 'debuffs', 'buffs_high', 'buffs', 'buffs_low', 'combat'} -- buffs: the normal ones
 profile.STOPS = {'weaponskills', 'abilities', 'healing', 'buffs', 'attack', 'fights', 'moving'}
 -- Orders from before these existed get them here: right after one of these, or before the first of those.
 local NEWER = {{'raise', after = 'removal'}, {'burst', before = {weaponskills = true, buffs = true}}, {'debuffs', after = 'weaponskills'}, {'food', after = 'medicine'},
-    {'curaga', before = {cures = true}}, {'buffs_high', before = {buffs = true}}, {'buffs_low', after = 'buffs'}}
+    {'curaga', before = {cures = true}}, {'buffs_high', before = {buffs = true}}, {'buffs_low', after = 'buffs'}, {'topup', after = 'removal'}}
 function profile.priority(raw)
     raw = type(raw) == 'table' and raw or {}
     local wanted, order = {}, {}
@@ -156,7 +156,8 @@ function profile.magic(raw, dropped)
         -- over: how many % more than what is missing a cure may heal. first: people cured earlier than the others.
         cures = {on = c.on == true, hpp = hpp, danger = math.min(hpp, number(c.danger, 1, 99, 40)), over = number(c.over, 0, 200, 30),
             group = c.group ~= false, group_hpp = number(c.group_hpp, 1, 99, 80), group_count = number(c.group_count, 2, 6, 3), group_over = number(c.group_over, 0, 200, 30),
-            ally_hpp = number(c.ally_hpp, 1, 99, hpp), first = people(c.first), first_hpp = number(c.first_hpp, 1, 99, 85), skip = skip},
+            ally_hpp = number(c.ally_hpp, 1, 99, hpp), first = people(c.first), first_hpp = number(c.first_hpp, 1, 99, 85), skip = skip,
+            top = c.top == true, top_hpp = number(c.top_hpp, 1, 99, 92), top_mpp = number(c.top_mpp, 0, 99, 50)},
         who = {me = w.me ~= false, players = w.players ~= false, trusts = w.trusts ~= false, alliance = w.alliance ~= false},
         removal = {on = r.on == true, list = json.list({})},
         buffs = {on = b.on == true, high = b.high ~= false, normal = b.normal ~= false, low = b.low ~= false, mpp = number(b.mpp, 0, 99, 30), list = json.list({})},

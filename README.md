@@ -323,6 +323,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap cure hp 75` | Cure people below this HP% |
 | `//ap cure danger 40` | Below this they go before anything else |
 | `//ap cure alliance 60` | Cure your alliance below this HP%. Your own party keeps `cure hp` |
+| `//ap cure top 92` | Keep your own party above this HP% with small cures that fit, after everything urgent. `cure top mp 50`: only with at least this much MP. `cure top off` |
 | `//ap cure first Joachim` | Cure them before the others, and from a higher HP%: `//ap cure first hp 85`. The name again takes them off |
 | `//ap cure over 30` | How many % more than what is missing a cure may heal. `cure group over 30` for Curaga |
 | `//ap cure use cure vi off` | Leave a cure or Curaga out |
@@ -380,7 +381,7 @@ or `//ap help trust` for everything about trusts.
 
 | Priorities | |
 |---|---|
-| `//ap order curaga cures removal` | What goes first. Any you leave out follow in the order they had. The others are `food`, `trusts`, `abilities`, `weaponskills`, `buffs_high`, `buffs`, `buffs_low` and `combat` |
+| `//ap order curaga cures removal` | What goes first. Any you leave out follow in the order they had. The others are `topup`, `food`, `trusts`, `abilities`, `weaponskills`, `buffs_high`, `buffs`, `buffs_low` and `combat` |
 | `//ap hold doom weaponskills` | Hold weaponskills while you have Doom. The same again undoes it |
 | `//ap hold hp 30 abilities` | The same, while HP is below 30%. You can hold `weaponskills`, `abilities`, `healing`, `buffs`, `fights` or `moving` |
 | `//ap hold list` | Show what is held back |

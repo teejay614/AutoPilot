@@ -1443,7 +1443,7 @@ local function working()
     local on = {
         cures = m.cures.on, raise = m.raise.on, trusts = profile.trusts.on and #profile.trusts.list > 0,
         removal = m.removal.on and any(m.removal.list), burst = m.burst.on, debuffs = m.debuffs.on and any(m.debuffs.list),
-        curaga = m.cures.on and m.cures.group and data.curaga, buffs = view.active(profile, 'buffs'), buffs_high = view.active(profile, 'buffs_high'), buffs_low = view.active(profile, 'buffs_low'), medicine = profile.medicine.on and rules(false), food = profile.medicine.food and rules(true),
+        curaga = m.cures.on and m.cures.group and data.curaga, topup = view.active(profile, 'topup'), buffs = view.active(profile, 'buffs'), buffs_high = view.active(profile, 'buffs_high'), buffs_low = view.active(profile, 'buffs_low'), medicine = profile.medicine.on and rules(false), food = profile.medicine.food and rules(true),
         abilities = profile.priority.abilities and (any(profile.abilities) or m.helpers.on and #m.helpers.list > 0),
         weaponskills = profile.ws.on, combat = profile.priority.combat and (v.engage ~= 'off' or v.run or v.side ~= 'any' or v.face)}
     local skill, about, ready = data.weapon_skill, {}, 0
@@ -1610,7 +1610,7 @@ local HELP = {
     {'camp', 'stay near one spot when it picks enemies', {'camp [on|off]', 'camp <5-50>  how many yalms from it to fight', 'camp back [on|off]  walk back after each fight', 'camp here  set it where you stand'}},
     {'chain', 'your own skillchain for this weapon', {'chain <ws> > <ws> > ...  set it', 'chain clear  remove it'}},
     {'combat', 'start fights and move you, all of it', {'combat [on|off]  your choices are kept'}},
-    {'cure', 'heal yourself, your party, trusts and alliance', {'cure [on|off]', 'cure hp <1-99>  cure people below this HP%', 'cure danger <1-99>  below this they go before anything else', 'cure alliance <1-99>  cure your alliance below this HP%', 'cure first <name>  cure them before the others. cure first hp <1-99>  and earlier', 'cure over <0-200>  how many % too big a cure may be. cure group over <0-200>  the same for Curaga', 'cure use <cure> [on|off]  which cures it may use',
+    {'cure', 'heal yourself, your party, trusts and alliance', {'cure [on|off]', 'cure hp <1-99>  cure people below this HP%', 'cure danger <1-99>  below this they go before anything else', 'cure alliance <1-99>  cure your alliance below this HP%', 'cure top <1-99>  keep your party above this HP% with small cures. cure top mp <0-99>  only with this much MP. cure top off', 'cure first <name>  cure them before the others. cure first hp <1-99>  and earlier', 'cure over <0-200>  how many % too big a cure may be. cure group over <0-200>  the same for Curaga', 'cure use <cure> [on|off]  which cures it may use',
         'cure group [on|off]  Curaga', 'cure group <2-6>  how many must be hurt', 'cure group hp <1-99>  below this HP% they count', 'cure who <me|players|trusts|alliance> [on|off]'}},
     {'enemy', 'your list of enemies to attack or leave alone', {'enemy add [name or ID]  attack it (no name = all like your target)', 'enemy clear  empty the list',
         'enemy id  attack only the exact one you target', 'enemy list', 'enemy never [name or ID]  leave it alone', 'enemy remove <name or ID>'}},
@@ -1633,7 +1633,7 @@ local HELP = {
     {'food', 'food', {'food [on|off]  eat for you when no food is active', 'food <name> [on|off]  allow or block one', 'food add <name>', 'food list', 'food remove <name>'}},
     {'med', 'medicine', {'med [on|off]  use it for you', 'med <item> [on|off]  allow or block one', 'med add <item>', 'med list', 'med remove <item>'}},
     {'on / off', 'start or stop Auto', {'toggle  switch between them'}},
-    {'order', 'what goes first', {'order <first> <second> ...  curaga, cures, removal, raise, medicine, food, trusts, abilities, burst, weaponskills, debuffs, buffs_high, buffs, buffs_low, combat'}},
+    {'order', 'what goes first', {'order <first> <second> ...  curaga, cures, removal, topup, raise, medicine, food, trusts, abilities, burst, weaponskills, debuffs, buffs_high, buffs, buffs_low, combat'}},
     {'log', 'write how long debuffs really last to a file', {'log [on|off]'}},
     {'overlay', 'the in-game boxes', {'overlay foe [on|off]  debuffs on your target', 'overlay full', 'overlay move  show all the boxes, to drag them. Again when you are done', 'overlay moves [on|off]  what enemies are about to do',
         'overlay off', 'overlay party [on|off]  debuffs on your party', 'overlay plan [on|off]  what is on, in its order', 'overlay small', 'overlay timers  adds your job abilities'}},
@@ -2006,6 +2006,8 @@ function handle(args)
             if a3 == 'hp' and n then c.group_hpp = n elseif a3 == 'over' and n then c.group_over = n elseif n then c.group, c.group_count = true, n else c.group = on_off(a3, c.group) end
         elseif a2 == 'over' and n then c.over = n
         elseif a2 == 'alliance' and n then c.ally_hpp = n
+        elseif a2 == 'top' then
+            if args[3] and args[3]:lower() == 'mp' and n then c.top_mpp = n elseif n then c.top, c.top_hpp = true, n else c.top = on_off(args[3] and args[3]:lower(), c.top) end
         elseif a2 == 'first' and args[3] then
             if args[3]:lower() == 'hp' and n then c.first_hpp = n
             else
@@ -2036,7 +2038,7 @@ function handle(args)
         for _, k in ipairs({'me', 'players', 'trusts', 'alliance'}) do if who[k] then names[#names + 1] = k end end
         say(('Cures %s: below %d%% HP, in danger below %d%%. Curaga %s. For: %s'):format(c.on and 'ON' or 'OFF', c.hpp, c.danger,
             c.group and ('when %d are below %d%%'):format(c.group_count, c.group_hpp) or 'OFF', #names > 0 and table.concat(names, ', ') or 'nobody'))
-        say(('Alliance below %d%%. First, below %d%%: %s. Not using: %s'):format(c.ally_hpp, c.first_hpp, #c.first > 0 and table.concat(c.first, ', ') or 'nobody', #c.skip > 0 and table.concat(c.skip, ', ') or 'none'))
+        say(('Top up %s. Alliance below %d%%. First, below %d%%: %s. Not using: %s'):format(c.top and ('below %d%%, while MP is over %d%%'):format(c.top_hpp, c.top_mpp) or 'OFF', c.ally_hpp, c.first_hpp, #c.first > 0 and table.concat(c.first, ', ') or 'nobody', #c.skip > 0 and table.concat(c.skip, ', ') or 'none'))
         if c.on and not on then say('Auto is off. Cures start once you turn it on') end
     elseif cmd == 'status' or cmd == 'removal' then
         local r = profile.magic.removal

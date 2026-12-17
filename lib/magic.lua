@@ -48,12 +48,12 @@ local function best(s, list)
 end
 -- How much a cure restores now.
 local function strength(s, powers, name) return (s.powers[name] or powers[name]) * (s.buffs[SEAL] and 2 or 1) end
--- Which cure to use. In danger: the smallest that fills them up, with some to spare in a fight, or else the strongest.
+-- Which cure to use. In danger: the smallest that fills them up, with some to spare when it is 'deep', or else the strongest.
 -- Otherwise the smallest that fills them up without being more than over % too big, or else the biggest below that. spread: only what Accession works on, at its price.
 local function pick(s, powers, skip, missing, over, danger, spread)
     local off = {}
     for _, name in ipairs(skip or {}) do off[name] = true end
-    local need, limit = missing * (s.fighting and (s.mpp or 100) >= LOW_MP and 1.25 or 1), missing * (1 + over / 100)
+    local need, limit = missing * (danger == 'deep' and s.fighting and (s.mpp or 100) >= LOW_MP and 1.25 or 1), missing * (1 + over / 100)
     local enough, strong, fits, least, soon
     for name in pairs(powers) do
         if s.spells[name] and not off[name] and (not spread or spells.accession[name]) then
@@ -135,13 +135,15 @@ end
 
 ------------------------------------------------------------------ cures
 
--- Everyone you look after, who needs a cure most, and whether anyone is in danger.
+local DEEP = 40 -- below this HP% someone in danger gets a bit more than they are missing
+local function how_bad(c, m) return m.hpp < c.danger and (m.hpp < DEEP and 'deep' or true) or false end
+-- Everyone you look after, who needs a cure most, and how many are in danger.
 local function hurt(s, p)
-    local c, worst, in_danger = p.magic.cures, nil, false
+    local c, worst, in_danger = p.magic.cures, nil, 0
     local all = patients(s, p.magic.who)
     for _, m in ipairs(all) do
         if (m.hpp < limit_for(c, m) or m.hpp < c.danger) and ready(s, 'cure:' .. m.id) and first(m, worst, c) then worst = m end
-        if m.hpp < c.danger then in_danger = true end
+        if m.hpp < c.danger then in_danger = in_danger + 1 end
     end
     return all, worst, in_danger
 end
@@ -152,9 +154,9 @@ function magic.cure(s, p)
     if not c.on then return end
     local _, worst, in_danger = hurt(s, p)
     if not worst then return end
-    local why = stopped(s, in_danger, '#cure')
+    local why = stopped(s, in_danger > 0, '#cure')
     if why then return nil, "Can't cure, " .. why end
-    local danger, who = worst.hpp < c.danger, worst.me and 'you' or worst.name
+    local danger, who = how_bad(c, worst), worst.me and 'you' or worst.name
     local name, _, soon = pick(s, spells.cures, c.skip, worst.missing, c.over, danger)
     if name then return cast(name, worst, 'cure:' .. worst.id, {why = 'HP ' .. worst.hpp .. '%', cures = {[worst.id] = worst.missing}, danger = danger}) end
     if soon then return nil, 'Waiting for the right cure for ' .. who end
@@ -183,8 +185,10 @@ function magic.curaga(s, p)
             middle, reached, total = spot, near, missing
         end
     end
-    if not middle or stopped(s, in_danger, '#cure') then return end -- magic.cure says why
-    local danger, each = worst and worst.hpp < c.danger, total / #reached
+    if not middle or stopped(s, in_danger > 0, '#cure') then return end -- magic.cure says why
+    local danger, each = worst and how_bad(c, worst), total / #reached
+    -- Only one of them in danger: a cure for that one, then a Curaga that fits the others.
+    if danger and in_danger < 2 and pick(s, spells.cures, c.skip, worst.missing, c.over, danger) then return end
     local name, power = pick(s, spells.curagas, c.skip, each, c.group_over, danger)
     local spread = (s.buffs[ACCESSION] or not name) and can_spread(s, p)
     if spread then
@@ -193,12 +197,59 @@ function magic.curaga(s, p)
     end
     if not name then return end
     if danger then -- someone in danger comes first when Curaga would miss them or do too little
-        local single, strong = pick(s, spells.cures, c.skip, worst.missing, c.over, true)
+        local single, strong = pick(s, spells.cures, c.skip, worst.missing, c.over, danger)
         if single and (not reached[worst.id] or power < worst.missing and power < strong) then return end
     end
     local missing = {}
     for _, m in ipairs(reached) do missing[m.id] = m.missing end
     return cast(name, middle, 'cure:' .. middle.id, {why = #reached .. ' hurt', cures = missing, danger = danger, spread = spread and true or nil})
+end
+
+-- Keeps your own party near full with small cures, while you have the MP for it. Never more than fits.
+function magic.topup(s, p)
+    local c, worst = p.magic.cures, nil
+    if not c.on or not c.top or s.mpp < c.top_mpp or stopped(s, false, '#cure') then return end
+    for _, m in ipairs(patients(s, p.magic.who)) do
+        if not m.ally and m.hpp < c.top_hpp and ready(s, 'cure:' .. m.id) and (not worst or m.hpp < worst.hpp) then
+            local name, power = pick(s, spells.cures, c.skip, m.missing, c.over)
+            if name and power <= m.missing * (1 + c.over / 100) then worst = m end
+        end
+    end
+    if not worst then return end
+    return cast(pick(s, spells.cures, c.skip, worst.missing, c.over), worst, 'cure:' .. worst.id, {why = 'HP ' .. worst.hpp .. '%', cures = {[worst.id] = worst.missing}})
+end
+
+-- A cure wakes people up. Curaga when two or more are asleep close together, like after Sleepga, or else Cure. The size that fits what they are missing.
+local function smallest(s, powers, skip)
+    local off, best_one = {}, nil
+    for _, n in ipairs(skip) do off[n] = true end
+    for n in pairs(powers) do if not off[n] and usable(s, n) and (not best_one or powers[n] < powers[best_one]) then best_one = n end end
+    return best_one
+end
+function magic.wake(s, p)
+    local r, c, on = p.magic.removal, p.magic.cures, false
+    for _, row in ipairs(r.list) do if row.name == 'Sleep' then on = row.on end end
+    if not r.on or not on then return end
+    local asleep, danger = {}, false
+    for _, m in ipairs(patients(s, p.magic.who)) do
+        local out = has(m, removal.Sleep.status)
+        if out and not m.me and ready(s, 'remove:' .. m.id .. ':Sleep') then asleep[#asleep + 1] = m end
+        if m.hpp < c.danger and c.on then danger = true end
+    end
+    if not asleep[1] or danger or stopped(s) then return end -- people in danger are cured first, and that wakes them too
+    local spot, near, missing = nil, 0, 0
+    for _, a in ipairs(asleep) do
+        local n, gap = 0, 0
+        for _, b in ipairs(asleep) do if not a.ally and not b.ally and apart(a, b) <= magic.AREA then n, gap = n + 1, gap + b.missing end end
+        if n > near then spot, near, missing = a, n, gap / n end
+    end
+    local name = near > 1 and (pick(s, spells.curagas, c.skip, missing, c.group_over) or smallest(s, spells.curagas, {})) or nil
+    if not name then
+        near = 1
+        for _, a in ipairs(asleep) do if not spot or a.hpp < spot.hpp then spot = a end end
+        name = pick(s, spells.cures, c.skip, spot.missing, c.over) or smallest(s, spells.cures, {})
+    end
+    if name then return cast(name, spot, 'remove:' .. spot.id .. ':Sleep', {why = near > 1 and near .. ' asleep' or 'Sleep', removes = removal.Sleep.status}) end
 end
 
 -- Martyr heals at once, so it works while you move, are silenced or have no MP.
@@ -245,13 +296,12 @@ function magic.remove(s, p)
     local waiting
     for _, row in ipairs(r.list) do
         local rule = removal[row.name]
-        local asleep = row.name == 'Sleep'
+        local asleep = row.name == 'Sleep' -- magic.wake does these, with the cures
         local ill = {}
-        for _, m in ipairs(row.on and all or {}) do
-            if has(m, rule.status) and not (asleep and m.me) and not (m.ally and rule.spell == 'Erase') and ready(s, 'remove:' .. m.id .. ':' .. row.name) then ill[#ill + 1] = m end
+        for _, m in ipairs(row.on and not asleep and all or {}) do
+            if has(m, rule.status) and not (m.ally and rule.spell == 'Erase') and ready(s, 'remove:' .. m.id .. ':' .. row.name) then ill[#ill + 1] = m end
         end
         local m, spell = ill[1], rule.spell
-        if m and asleep and #ill > 1 and not m.ally and not ill[2].ally and apart(m, ill[2]) <= magic.AREA and usable(s, 'Curaga') then spell = 'Curaga' end
         if m then
             local why = stopped(s, row.name == 'Doom')
             if why then waiting = waiting or "Can't remove " .. row.name .. ', ' .. why
@@ -259,9 +309,9 @@ function magic.remove(s, p)
                 -- Two or more of your party with the same thing: one spell for all of them.
                 local near = 1
                 for _, x in ipairs(ill) do if x ~= m and not x.ally and not m.ally and apart(m, x) <= magic.AREA then near = near + 1 end end
-                local spread = near > 1 and not asleep and spells.accession[spell] and usable(s, spell, 2) and can_spread(s, p)
+                local spread = near > 1 and spells.accession[spell] and usable(s, spell, 2) and can_spread(s, p)
                 return cast(spell, m, 'remove:' .. m.id .. ':' .. row.name, {why = row.name, removes = rule.status, quick = row.name == 'Doom' or nil,
-                    caress = not asleep and spell ~= 'Erase' and row.name ~= 'Doom', spread = spread and true or nil})
+                    caress = spell ~= 'Erase' and row.name ~= 'Doom', spread = spread and true or nil})
             end
         end
     end

@@ -592,6 +592,12 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
             <p class="note">Whoever is in danger goes first, and gets the strongest cure they need.</p></li>
           <li><label class="field">A cure may be too big by up to % <input type="number" id="cure-over" min="0" max="200"></label>
             <p class="note">At 30, someone missing 500 HP gets a cure of 650 at most. Lower saves MP, higher brings people up further. Not for people in danger.</p></li>
+          <li><label><input type="checkbox" class="switch" id="cure-top"> Keep my party topped up</label>
+            <div class="row indent" id="top-more">
+              <label class="field">Below HP % <input type="number" id="cure-top-hpp" min="1" max="99"></label>
+              <label class="field">Only with MP over % <input type="number" id="cure-top-mpp" min="0" max="99"></label>
+              <p class="note">Small cures that fit, after the urgent ones. It has its own place on the Priorities page.</p>
+            </div></li>
           <li><div class="pick" id="cure-tiers" role="group" aria-label="Cures to use"></div></li>
           <li><label class="field">Cure these people first, below HP % <input type="number" id="cure-first-hpp" min="1" max="99"></label>
             <div class="who indent" id="cure-first"></div></li>
@@ -838,7 +844,7 @@ function enemies(raw) {
   }
   return out;
 }
-const GROUPS = {curaga: 'Curaga', cures: 'Cures', removal: 'Removing status effects', raise: 'Raising', medicine: 'Medicine', food: 'Food', trusts: 'Calling trusts', abilities: 'Job abilities', burst: 'Magic bursts', weaponskills: 'Weaponskills', debuffs: 'Debuffs', buffs_high: 'Buffs, high', buffs: 'Buffs, normal', buffs_low: 'Buffs, low', combat: 'Combat'};
+const GROUPS = {curaga: 'Curaga', cures: 'Cures', removal: 'Removing status effects', topup: 'Topping up', raise: 'Raising', medicine: 'Medicine', food: 'Food', trusts: 'Calling trusts', abilities: 'Job abilities', burst: 'Magic bursts', weaponskills: 'Weaponskills', debuffs: 'Debuffs', buffs_high: 'Buffs, high', buffs: 'Buffs, normal', buffs_low: 'Buffs, low', combat: 'Combat'};
 const STOPS = {weaponskills: 'Weaponskills', abilities: 'Job abilities', healing: 'Healing', buffs: 'Casting buffs', attack: 'Debuffs and bursts', fights: 'Starting fights', moving: 'Moving'};
 // Same rules as profile.priority in lib/profile.lua.
 function priority(raw) {
@@ -849,6 +855,7 @@ function priority(raw) {
   place('burst', () => order.findIndex(g => g === 'weaponskills' || g === 'buffs'));
   place('debuffs', () => order.indexOf('weaponskills') + 1);
   place('food', () => order.indexOf('medicine') + 1);
+  place('topup', () => order.indexOf('removal') + 1);
   place('curaga', () => order.indexOf('cures'));
   place('buffs_high', () => order.indexOf('buffs'));
   place('buffs_low', () => order.indexOf('buffs') + 1);
@@ -880,7 +887,7 @@ function magic(raw) {
   const hpp = num(c.hpp, 1, 99, 75), firstRemoval = once(), firstBuff = once();
   return {
     cures: {on: c.on === true, hpp, danger: Math.min(hpp, num(c.danger, 1, 99, 40)), over: num(c.over, 0, 200, 30), group: c.group !== false, group_hpp: num(c.group_hpp, 1, 99, 80), group_count: num(c.group_count, 2, 6, 3), group_over: num(c.group_over, 0, 200, 30),
-      ally_hpp: num(c.ally_hpp, 1, 99, hpp), first: people(c.first), first_hpp: num(c.first_hpp, 1, 99, 85), skip: [...CURES, ...CURAGAS].filter(n => Array.isArray(c.skip) && c.skip.includes(n))},
+      ally_hpp: num(c.ally_hpp, 1, 99, hpp), first: people(c.first), first_hpp: num(c.first_hpp, 1, 99, 85), skip: [...CURES, ...CURAGAS].filter(n => Array.isArray(c.skip) && c.skip.includes(n)), top: c.top === true, top_hpp: num(c.top_hpp, 1, 99, 92), top_mpp: num(c.top_mpp, 0, 99, 50)},
     who: {me: w.me !== false, players: w.players !== false, trusts: w.trusts !== false, alliance: w.alliance !== false},
     removal: {on: r.on === true, list: [...list(r.list), ...REMOVALS.map(x => ({name: x.name}))].filter(x => REMOVALS.some(y => y.name === x.name) && firstRemoval(x.name)).map(x => ({name: x.name, on: x.on !== false}))},
     buffs: {on: b.on === true, high: b.high !== false, normal: b.normal !== false, low: b.low !== false, mpp: num(b.mpp, 0, 99, 30), list: list(b.list).filter(x => isText(x.name) && Object.hasOwn(BUFFS, x.name) && firstBuff(x.name)).map(x => {
@@ -1275,6 +1282,7 @@ const PLACES = {
   trusts: {page: 'trusts', at: 'trusts-on', of: () => profile.trusts, about: () => few(profile.trusts.list)},
   abilities: {page: 'abilities', at: 'abilities-on', of: () => profile.priority, key: 'abilities', about: () => few([...new Set([...profile.abilities.filter(a => a.on && [profile.job, profile.sub].includes(ABILITY_JOB[a.name])).map(a => a.name), ...(profile.magic.helpers.on ? profile.magic.helpers.list.filter(n => can(HELPERS[n].jobs)) : [])])])},
   weaponskills: {page: 'ws', at: 'ws-on', of: () => profile.ws, about: () => `At ${profile.ws.tp} TP${profile.chain.off[weapon] || profile.chain.mode === 'off' ? '' : ', with skillchains'}`},
+  topup: {page: 'healing', at: 'cure-top', of: () => profile.magic.cures, key: 'top', whole: 'on', about: () => can(CURE_JOBS) ? `Small cures for your party below ${profile.magic.cures.top_hpp}% HP, while MP is over ${profile.magic.cures.top_mpp}%` : "Your jobs can't cast Cure"},
   ...Object.fromEntries(Object.keys(LEVELS).map(level => [level === 'normal' ? 'buffs' : 'buffs_' + level, {page: 'buffs', at: 'buffs-on', of: () => profile.magic.buffs, key: level, whole: 'on',
     about: () => few(profile.magic.buffs.list.filter(x => x.on && levelOf(x) === level && can(BUFFS[x.name].jobs)).map(x => x.name), 'None. Choose on the Buffs page')}])),
   combat: {page: 'combat', at: 'combat-on', of: () => profile.priority, key: 'combat', about: () => { const v = profile.move, t = [
@@ -1939,6 +1947,7 @@ const setEach = (key, value) => { const b = profile.magic.burst; b.each[burstAt]
 function drawMagic() {
   const m = profile.magic, c = m.cures, b = m.buffs.list;
   $('cures-on').checked = c.on; $('cure-hpp').value = c.hpp; $('cure-danger').value = c.danger; $('cure-group').checked = c.group; $('cure-count').value = c.group_count; $('cure-group-hpp').value = c.group_hpp;
+  $('cure-top').checked = c.top; $('top-more').hidden = !c.top; $('cure-top-hpp').value = c.top_hpp; $('cure-top-mpp').value = c.top_mpp;
   $('cure-over').value = c.over; $('cure-group-over').value = c.group_over; $('cure-ally').value = c.ally_hpp; $('cure-first-hpp').value = c.first_hpp; $('cure-ally-row').hidden = !m.who.alliance;
   const tick = (checked, label, set, title) => { const e = el('input', {type: 'checkbox', checked, onchange: v => { set(v.target.checked); changed(); }}); e.setAttribute('aria-label', title); return el('label', {}, e, label); };
   for (const [id, all] of [['cure-tiers', CURES], ['curaga-tiers', CURAGAS]])
@@ -2134,7 +2143,8 @@ for (const k of ['players', 'alliance', 'fight']) $('raise-' + k).onchange = e =
 $('raise-mpp').onchange = e => { profile.magic.raise.mpp = num(e.target.value ? e.target.valueAsNumber : undefined, 0, 99, 30); changed(); };
 for (const k of ['me', 'players', 'trusts', 'alliance']) $('who-' + k).onchange = e => { profile.magic.who[k] = e.target.checked; changed(); };
 const setCure = (key, value) => { profile.magic = magic({...profile.magic, cures: {...profile.magic.cures, [key]: value}}); changed(); };
-for (const [id, key] of [['cure-hpp', 'hpp'], ['cure-danger', 'danger'], ['cure-count', 'group_count'], ['cure-group-hpp', 'group_hpp'], ['cure-over', 'over'], ['cure-group-over', 'group_over'], ['cure-ally', 'ally_hpp'], ['cure-first-hpp', 'first_hpp']]) $(id).onchange = e => setCure(key, e.target.value ? e.target.valueAsNumber : undefined);
+for (const [id, key] of [['cure-hpp', 'hpp'], ['cure-danger', 'danger'], ['cure-count', 'group_count'], ['cure-group-hpp', 'group_hpp'], ['cure-over', 'over'], ['cure-group-over', 'group_over'], ['cure-ally', 'ally_hpp'], ['cure-first-hpp', 'first_hpp'], ['cure-top-hpp', 'top_hpp'], ['cure-top-mpp', 'top_mpp']]) $(id).onchange = e => setCure(key, e.target.value ? e.target.valueAsNumber : undefined);
+$('cure-top').onchange = e => setCure('top', e.target.checked);
 $('cure-group').onchange = e => setCure('group', e.target.checked);
 bindNumber('buffs-mpp', 0, 99, v => profile.magic.buffs.mpp = v);
 for (const k of ['abilities', 'combat']) $(k + '-on').onchange = e => { profile.priority[k] = e.target.checked; changed(); };
