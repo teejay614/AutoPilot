@@ -1,4 +1,4 @@
--- Runs the displays AutoPilot comes with. They are addons by other people, in displays/, so you need fewer addons.
+-- Runs the displays and tools AutoPilot comes with. They are addons by other people, in displays/, so you need fewer addons.
 -- Each one gets a world of its own: its globals, settings, events and boxes can't get in the way of AutoPilot
 -- or of each other, and all of it goes away when you turn the display off.
 local displays = {}
@@ -10,8 +10,21 @@ displays.LIST = {
     {key = 'distance', name = 'Distance', addon = 'distanceplus', commands = {dp = true, distance = true, distanceplus = true}},
     {key = 'tparty', name = 'Party TP', addon = 'tparty', commands = {tparty = true}},
     {key = 'pettp', name = 'Pet', addon = 'pettp', commands = {pettp = true, ptp = true}},
-    {key = 'battlemod', name = 'Battlemod', addon = 'battlemod', commands = {bm = true, battlemod = true}, folder = true, chat = true}, -- rewrites the chat log
+    {key = 'battlemod', name = 'Battlemod', addon = 'battlemod', commands = {bm = true, battlemod = true}, folder = {'', 'filters/'}, files = '%.xml$', chat = true}, -- rewrites the chat log
+    -- The tools: they do one small thing each, mostly when you type their command. "All displays" leaves them alone.
+    {key = 'omen', name = 'Omen', addon = 'omen', commands = {omen = true}, tool = true},
+    {key = 'autojoin', name = 'AutoJoin', addon = 'autojoin', commands = {aj = true, autojoin = true}, tool = true},
+    {key = 'autora', name = 'AutoRA', addon = 'autora', commands = {ara = true, autora = true}, tool = true},
+    {key = 'rolltracker', name = 'RollTracker', addon = 'rolltracker', commands = {rt = true, rolltracker = true}, tool = true},
+    {key = 'instals', name = 'instaLS', addon = 'instals', commands = {instals = true}, tool = true},
+    {key = 'sellnpc', name = 'SellNPC', addon = 'sellnpc', commands = {sellnpc = true}, folder = {''}, files = '%.json$', extra = 'profiles.lua', tool = true},
+    {key = 'dupefind', name = 'dupefind', addon = 'dupefind', commands = {df = true, dupe = true, dupefind = true}, tool = true},
+    {key = 'pouches', name = 'Pouches', addon = 'pouches', commands = {pouches = true}, tool = true},
+    {key = 'spellcheck', name = 'SpellCheck', addon = 'spellcheck', commands = {spellcheck = true}, tool = true},
 }
+
+displays.KEYS = {}
+for i, d in ipairs(displays.LIST) do displays.KEYS[i] = d.key end
 
 -- Windower's libraries, loaded the first time a display needs them.
 local function libraries()
@@ -31,15 +44,19 @@ local function take_over(d)
     if d.folder then -- it has more than one file
         local old, new = windower.addon_path .. '../' .. d.addon .. '/data/', windower.addon_path .. 'data/' .. d.addon .. '/'
         if windower.dir_exists(new) then return end
-        for _, sub in ipairs({'', 'filters/'}) do
+        local function copy(a, b)
+            local from = io.open(a, 'rb')
+            local to = from and io.open(b, 'wb')
+            if to then to:write(from:read('*a')) to:close() end
+            if from then from:close() end
+        end
+        for _, sub in ipairs(d.folder) do
             windower.create_dir(new .. sub)
             for _, name in ipairs(windower.dir_exists(old .. sub) and windower.get_dir(old .. sub) or {}) do
-                local from = name:lower():match('%.xml$') and io.open(old .. sub .. name, 'rb')
-                local to = from and io.open(new .. sub .. name, 'wb')
-                if to then to:write(from:read('*a')) to:close() end
-                if from then from:close() end
+                if name:lower():match(d.files) then copy(old .. sub .. name, new .. sub .. name) end
             end
         end
+        if d.extra then copy(old .. '../' .. d.extra, new .. d.extra) end
         return
     end
     local path = windower.addon_path .. settings_path(d)
@@ -171,7 +188,7 @@ function displays.sync(wanted, tell)
                 local problem = start(d)
                 if problem then
                     d.failed = true
-                    tell(d.name .. " display didn't start: " .. problem)
+                    tell(d.name .. " didn't start: " .. problem)
                 end
             end
         end
@@ -185,7 +202,7 @@ function displays.stop_all()
     end
 end
 
--- //ev, //sc, //sb, //dp and //bm keep working. Returns true if it was for a display.
+-- //ev, //sc, //sb, //dp, //bm, //aj and the others keep working. Returns true if it was for one of these.
 function displays.command(name, ...)
     for _, d in ipairs(displays.LIST) do
         if d.on and d.commands[name:lower()] then

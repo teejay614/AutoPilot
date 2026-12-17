@@ -43,11 +43,13 @@ local settings = config.load({
     replace_addons = true, -- turn off the addons AutoPilot does the work of: see lib/replaced.lua
     took_displays = false, -- the displays you had as addons were switched on here, once
     took_battlemod = false, -- and battlemod, which came later
+    took_tools = false, -- and the tools, which came after that
     box = {pos = {x = 20, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     -- The smaller boxes: debuffs on your target, what enemies are about to do, debuffs on your party, and what is on in its order.
     debuff_log = true, -- write how long debuffs last to data/debuffs.tsv
     show = {foe = true, moves = true, party = true, plan = false, -- these boxes, then the displays in lib/displays.lua
-        gear = true, skillchains = false, scoreboard = false, distance = true, tparty = true, pettp = true, battlemod = false},
+        gear = true, skillchains = false, scoreboard = false, distance = true, tparty = true, pettp = true, battlemod = false,
+        omen = false, autojoin = false, autora = false, rolltracker = false, instals = false, sellnpc = false, dupefind = false, pouches = false, spellcheck = false},
     foe_box = {pos = {x = 320, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     moves_box = {pos = {x = 500, y = 160}, text = {font = 'Consolas', size = 14}, bg = {alpha = 170}, padding = 6, flags = {draggable = true, bold = true}},
     plan_box = {pos = {x = 320, y = 480}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
@@ -1405,7 +1407,7 @@ local function describe(s, text, ctx)
         heals = magic.heal.have(s), castable = magic.castable(s), curaga = magic.best(s, {'Curaga', 'Curaga II', 'Curaga III', 'Curaga IV', 'Curaga V'}) ~= nil, members = s.members, slots = s.party.slots, leader_id = s.party.leader_id, magic_note = magic.note(s, profile),
         ws_on = profile.ws.on, ws_tp = profile.ws.tp, mode = ctx.mode or profile.chain.mode, start_tp = profile.chain.start_tp,
         custom_note = s.custom_note, weapon_skill = s.weapon_skill,
-        overlay = settings.overlay, show = settings.show, placing = placing,
+        overlay = settings.overlay, show = settings.show, displays = displays.KEYS, placing = placing,
         near = {}, trusts = {}, trust_note = support.trust_note(s, profile), medicine = {}, party = s.trusts_out,
         chase = profile.move.run, low_hp = profile.low_hp.on, low_hp_at = profile.low_hp.hpp, log = log, abilities = {}, have = {}, weaponskills = {}, window = ''}
     if ctx.live then
@@ -1685,6 +1687,10 @@ local HELP = {
     {'side', 'where to stand', {'side any|behind|front|left|right'}},
     {'spam', 'repeat one weaponskill, no skillchains', {'spam <name>  (again to undo)', 'spam [on|off]  with the last one you picked or your top favourite'}},
     {'status', 'remove status effects with magic', {'status [on|off]', 'status <high|normal|low> <effect>  which step it belongs to, see //ap order', 'status <high|normal|low> [on|off]  a whole step', 'status <effect> [on|off]  like status paralysis off', 'status first <effect>  remove it before the others', 'status list'}},
+    {'tools', 'small addons that come with AutoPilot', {'tools  which ones are on', 'show <name> [on|off]  like show autojoin on',
+        'omen  your objectives in Omen. //omen hides or shows the box', 'autojoin  accept party invites. //aj lists who may invite you', 'autora  keep shooting: Ctrl+D starts, Alt+D stops, //ara haltontp',
+        'rolltracker  Corsair rolls in chat, and a warning before you double up on a lucky one. //rt help', 'instals  talk in your linkshell right after you zone', 'sellnpc  sell items when you open a shop: //sellnpc <item>, //sellnpc auto list',
+        'dupefind  items you keep in more than one place: //dupe', 'pouches  use all of one item: //pouches <item>', 'spellcheck  spells you are missing: //spellcheck whm'}},
     {'trust', 'your trust party', {'trust [on|off]  call them when out of combat', 'trust add <name>', 'trust clear  empty the list', 'trust list',
         'trust remove <name>', 'trust save  use the trusts you have out now'}},
     {'weapon', 'change the GearSwap weapon mode', {'weapon <mode>'}},
@@ -1703,7 +1709,7 @@ local HELP = {
         'ws tp <1000-3000> <name>  TP for just one (0 = back to the general one)', 'ws use <name> [on|off]  allow or block one'}},
     {'zone', 'turn Auto off when you zone', {'zone [on|off]'}},
 }
-local SAME = {gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', bm = 'show', battlemod = 'show', dp = 'show', distance = 'show', distanceplus = 'show', tparty = 'show', pettp = 'show', ptp = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', waltzes = 'waltz', songs = 'song', sing = 'song', rolls = 'roll', geomancy = 'geo', runes = 'rune', defaults = 'default', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
+local SAME = {tool = 'tools', omen = 'tools', autojoin = 'tools', aj = 'tools', autora = 'tools', ara = 'tools', rolltracker = 'tools', rt = 'tools', instals = 'tools', sellnpc = 'tools', dupefind = 'tools', dupe = 'tools', df = 'tools', pouches = 'tools', spellcheck = 'tools', gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', bm = 'show', battlemod = 'show', dp = 'show', distance = 'show', distanceplus = 'show', tparty = 'show', pettp = 'show', ptp = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', waltzes = 'waltz', songs = 'song', sing = 'song', rolls = 'roll', geomancy = 'geo', runes = 'rune', defaults = 'default', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
 local GREEN = 158
 
 local function help(word)
@@ -1783,9 +1789,9 @@ local function show_display(which, state)
     local one = displays.find(which)
     if not one and which ~= 'all' then return false end
     local all_on = true
-    for _, d in ipairs(displays.LIST) do all_on = all_on and (d.chat or settings.show[d.key]) end
+    for _, d in ipairs(displays.LIST) do all_on = all_on and (d.chat or d.tool or settings.show[d.key]) end
     for _, d in ipairs(displays.LIST) do
-        if not one and not d.chat or d == one then -- all is the ones on your screen, not the chat log
+        if not one and not d.chat and not d.tool or d == one then -- all is the ones on your screen, not the chat log or the tools
             settings.show[d.key] = on_off(state, one and settings.show[d.key] or not one and all_on)
             d.failed = false -- try again
         end
@@ -1798,12 +1804,14 @@ local function show_display(which, state)
 end
 
 local function show_command(which, state)
-    if which and which ~= 'list' and (state and state ~= 'on' and state ~= 'off' or not show_display(which, state)) then
-        return say('Use //ap show gear, skillchains, scoreboard, distance, tparty, pettp, battlemod or all, then on or off')
+    if which and which ~= 'list' and which ~= 'tools' and (state and state ~= 'on' and state ~= 'off' or not show_display(which, state)) then
+        return say('Use //ap show gear, skillchains, scoreboard, distance, tparty, pettp, battlemod, all or one of the tools, then on or off. //ap help tools lists those')
     end
-    local t = {}
-    for _, d in ipairs(displays.LIST) do t[#t + 1] = d.name .. (settings.show[d.key] and ' ON' or ' OFF') end
-    say('Displays: ' .. table.concat(t, ', '))
+    local shown, tools = {}, {}
+    for _, d in ipairs(displays.LIST) do table.insert(d.tool and tools or shown, d.name .. (settings.show[d.key] and ' ON' or ' OFF')) end
+    local one = which and displays.find(which)
+    if which ~= 'tools' and not (one and one.tool) then say('Displays: ' .. table.concat(shown, ', ')) end
+    if not which or which == 'list' or which == 'tools' or one and one.tool then say('Tools: ' .. table.concat(tools, ', ')) end
 end
 
 local function gearswap_command(choice)
@@ -1849,6 +1857,9 @@ function handle(args)
         return
     elseif cmd == 'fish' or cmd == 'fishing' then
         fish_command(a2, args)
+        return
+    elseif cmd == 'tools' or cmd == 'tool' then
+        show_command('tools')
         return
     elseif cmd == 'show' then
         show_command(a2, args[3] and args[3]:lower())
