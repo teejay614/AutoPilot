@@ -182,7 +182,7 @@ section.card { scroll-margin-top: 76px; transition: border-color .4s; } section.
 .options li:last-child { padding-bottom: 0; }
 .options .note { flex-basis: 100%; }
 .pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; } .pick label { display: inline-flex; align-items: center; gap: 6px; }
-.levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 16px 32px; margin-top: 12px; } .levels h3 { margin: 0 0 6px; font-size: 1em; } .levels h3 label { display: inline-flex; align-items: center; gap: 8px; } .levels .off ol { opacity: .55; } .levels select { width: auto; }
+.reset { margin: 14px 0 0; } #heals { display: contents; } .levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 16px 32px; margin-top: 12px; } .levels h3 { margin: 0 0 6px; font-size: 1em; } .levels h3 label { display: inline-flex; align-items: center; gap: 8px; } .levels .off ol { opacity: .55; } .levels select { width: auto; }
 .indent { flex-basis: 100%; margin-left: 48px; }
 input.add { border-style: dashed; background: none; margin-top: 12px; max-width: 100%; }
 .effects { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px 16px; }
@@ -582,7 +582,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
     <div class="page" id="panel-healing" hidden>
       <p class="note notice magic-note" role="status" hidden></p>
       <p class="note notice" id="healing-none" hidden></p>
-      <section class="card">
+      <section class="card" id="cures-card">
         <div class="head"><h2>Cures</h2><label><input type="checkbox" class="switch" id="cures-on"> Enable cures</label>
           <p class="note">Picks the smallest cure that does the job. You have to stand still to cast. If AutoPilot is running for you, it stops first.</p></div>
         <ul class="options">
@@ -599,10 +599,6 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
               <p class="note">Small cures that fit, after the urgent ones. It has its own place on the Priorities page.</p>
             </div></li>
           <li><div class="pick" id="cure-tiers" role="group" aria-label="Cures to use"></div></li>
-          <li><label class="field">Cure these people first, below HP % <input type="number" id="cure-first-hpp" min="1" max="99"></label>
-            <div class="who indent" id="cure-first"></div></li>
-          <li id="cure-ally-row"><label class="field">Cure your alliance below HP % <input type="number" id="cure-ally" min="1" max="99"></label>
-            <p class="note">Set it lower than your own party, so their healers go first.</p></li>
           <li><label><input type="checkbox" class="switch" id="cure-group"> Use Curaga when several are hurt</label>
             <div class="row indent" id="curaga-more">
               <label class="field">How many <input type="number" id="cure-count" min="2" max="6"></label>
@@ -611,7 +607,9 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
               <div class="pick" id="curaga-tiers" role="group" aria-label="Curagas to use" style="flex-basis:100%"></div>
             </div></li>
         </ul>
+        <p class="reset"><button data-reset="cures">Default</button></p>
       </section>
+      <div id="heals"></div>
       <section class="card">
         <div class="head"><h2>Who to look after</h2><p class="note">For cures and removing status effects. Your own party goes before the alliance, unless someone is in danger. Curaga and Erase can't reach the alliance.</p></div>
         <div class="who">
@@ -620,11 +618,18 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           <label><input type="checkbox" class="switch" id="who-trusts"> Trusts</label>
           <label><input type="checkbox" class="switch" id="who-alliance"> Alliance</label>
         </div>
+        <ul class="options" style="margin-top:14px">
+          <li><label class="field">Heal these people first, below HP % <input type="number" id="cure-first-hpp" min="1" max="99"></label>
+            <div class="who indent" id="cure-first"></div></li>
+          <li id="cure-ally-row"><label class="field">Heal your alliance below HP % <input type="number" id="cure-ally" min="1" max="99"></label>
+            <p class="note">Set it lower than your own party, so their healers go first.</p></li>
+        </ul>
       </section>
-      <section class="card">
+      <section class="card" id="removal-card">
         <div class="head"><h2>Remove status effects</h2><label><input type="checkbox" class="switch" id="removal-on"> Enable removing</label>
-          <p class="note">The one nearest the top goes first. If a spell doesn't help, it waits longer before each new try. Doom is always tried again.</p></div>
-        <ol id="removal" class="list"></ol>
+          <p class="note">High, normal and low each have their own place on the Priorities page. In a group, the one nearest the top goes first. If a spell doesn't help, it waits longer before each new try. Doom is always tried again.</p></div>
+        <div id="removal" class="levels"></div>
+        <p class="reset"><button data-reset="removal">Default</button></p>
       </section>
       <section class="card" id="raise-card">
         <div class="head"><h2>Raise</h2><label><input type="checkbox" class="switch" id="raise-on"> Enable raising</label>
@@ -659,6 +664,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       <section class="card" id="buff-first">
         <div class="head" style="margin-bottom:0"><h2>High, normal and low</h2><p class="note" style="margin-top:0">Each group has its own place on the Priorities page, so high can go before debuffs and low after everything. In a group, the one nearest the top is cast first.</p></div>
         <div id="buff-levels" class="levels"></div>
+        <p class="reset"><button data-reset="buffs">Default</button></p>
       </section>
     </div>
 
@@ -694,6 +700,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <div class="head"><h2>What goes first</h2><p class="note">When several things could be done at once, the one nearest the top happens first. Drag a row to move it, or use the arrows. Press a name to open its settings. Medicine for Doom always comes before everything.</p></div>
         <ol id="order" class="list"></ol>
         <p class="note" style="margin-top:12px">Anything above Combat can stop AutoPilot's running, like a cure on the way to an enemy. Anything below Combat waits until it gets there.</p>
+        <p class="reset"><button data-reset="order">Default order</button> <button data-reset="all">Default for healing, status effects, buffs and the order</button></p>
       </section>
       <section class="card">
         <div class="head"><h2>Hold back</h2><p class="note">Stop doing some things until a problem is gone. Medicine is never held back.</p></div>
@@ -844,19 +851,35 @@ function enemies(raw) {
   }
   return out;
 }
-const GROUPS = {curaga: 'Curaga', cures: 'Cures', removal: 'Removing status effects', topup: 'Topping up', raise: 'Raising', medicine: 'Medicine', food: 'Food', trusts: 'Calling trusts', abilities: 'Job abilities', burst: 'Magic bursts', weaponskills: 'Weaponskills', debuffs: 'Debuffs', buffs_high: 'Buffs, high', buffs: 'Buffs, normal', buffs_low: 'Buffs, low', combat: 'Combat'};
+const GROUPS = {curaga: 'Curaga', cures: 'Cures', cura: 'Cura', waltz: 'Waltzes', blue: 'Blue magic cures', removal_high: 'Status effects, high', removal: 'Status effects, normal', removal_low: 'Status effects, low', topup: 'Topping up', raise: 'Raising', medicine: 'Medicine', food: 'Food', trusts: 'Calling trusts', abilities: 'Job abilities', burst: 'Magic bursts', weaponskills: 'Weaponskills', debuffs: 'Debuffs', buffs_high: 'Buffs, high', buffs: 'Buffs, normal', buffs_low: 'Buffs, low', combat: 'Combat'};
+// What everything starts with. Same as lib/defaults.lua.
+const ORDER = ['food', 'medicine', 'cura', 'curaga', 'cures', 'waltz', 'blue', 'removal_high', 'removal', 'removal_low', 'topup', 'abilities', 'debuffs', 'raise', 'burst', 'buffs_high', 'buffs', 'buffs_low', 'trusts', 'weaponskills', 'combat'];
+const BUFF_ORDER = ['Haste', 'Refresh', 'Utsusemi', 'Reprisal', 'Protect', 'Shell'];
+const firstLevel = (name, kind) => ['Reraise', 'Doom', 'Curse', 'Petrification', 'Max HP Down'].includes(name) ? 'high' : kind === 'buffs' ? BUFF_ORDER.includes(name) ? 'normal' : 'low' : name === 'Lowered stats' ? 'low' : 'normal';
+const HEALS = {
+  cura: {title: 'Cura', jobs: ['WHM'], enable: 'Enable Cura', note: 'Heals everyone in your party who is close to you. Afflatus Misery makes it stronger. When someone is in danger it leaves that to Curaga and Cure.', area: ['Cura', 'Cura II', 'Cura III'], group_hpp: 75, group_over: 10},
+  waltz: {title: 'Waltzes', jobs: ['DNC'], enable: 'Enable Curing Waltz', note: 'Costs TP instead of MP, and works while you move. Picks the smallest that does the job. Not while Saber Dance is on.', several: 'Use Divine Waltz when several near you are hurt', hpp: 75, over: 30, group_hpp: 80, group_over: 30,
+    single: ['Curing Waltz', 'Curing Waltz II', 'Curing Waltz III', 'Curing Waltz IV', 'Curing Waltz V'], area: ['Divine Waltz', 'Divine Waltz II']},
+  blue: {title: 'Blue magic cures', jobs: ['BLU'], enable: 'Enable blue magic cures', note: 'Only uses spells you have set. Pollen and Restoral only work on yourself.', several: 'Use these when several near you are hurt', hpp: 75, over: 30, group_hpp: 75, group_over: 10,
+    single: ['Pollen', 'Wild Carrot', 'Magic Fruit', 'Plenilune Embrace', 'Restoral'], area: ['Healing Breeze', 'White Wind']},
+};
 const STOPS = {weaponskills: 'Weaponskills', abilities: 'Job abilities', healing: 'Healing', buffs: 'Casting buffs', attack: 'Debuffs and bursts', fights: 'Starting fights', moving: 'Moving'};
 // Same rules as profile.priority in lib/profile.lua.
 function priority(raw) {
-  const r = obj(raw), seen = new Set(), asked = Array.isArray(r.order) ? r.order : [], old = !asked.some(g => ['cures', 'removal', 'buffs'].includes(g)); // from before there was magic: healing goes first
-  const order = [...new Set([...(old ? ['cures', 'removal'] : []), ...asked, ...Object.keys(GROUPS)])].filter(g => isText(g) && Object.hasOwn(GROUPS, g));
-  const place = (g, at) => { if (!asked.includes(g)) { order.splice(order.indexOf(g), 1); order.splice(at(), 0, g); } }; // for orders from before these existed
+  const r = obj(raw), seen = new Set(), asked = Array.isArray(r.order) ? r.order : [], old = asked.length > 0 && !asked.some(g => ['cures', 'removal', 'buffs'].includes(g)); // from before there was magic: healing goes first
+  const order = [...new Set([...(old ? ['cures', 'removal'] : []), ...asked, ...ORDER])].filter(g => isText(g) && Object.hasOwn(GROUPS, g));
+  const place = (g, at) => { if (asked.length && !asked.includes(g)) { order.splice(order.indexOf(g), 1); order.splice(at(), 0, g); } }; // for orders from before these existed
   place('raise', () => order.indexOf('removal') + 1);
   place('burst', () => order.findIndex(g => g === 'weaponskills' || g === 'buffs'));
   place('debuffs', () => order.indexOf('weaponskills') + 1);
   place('food', () => order.indexOf('medicine') + 1);
   place('topup', () => order.indexOf('removal') + 1);
   place('curaga', () => order.indexOf('cures'));
+  place('cura', () => order.indexOf('curaga'));
+  place('waltz', () => order.indexOf('cures') + 1);
+  place('blue', () => order.indexOf('waltz') + 1);
+  place('removal_high', () => order.indexOf('removal'));
+  place('removal_low', () => order.indexOf('removal') + 1);
   place('buffs_high', () => order.indexOf('buffs'));
   place('buffs_low', () => order.indexOf('buffs') + 1);
   return {
@@ -880,20 +903,25 @@ const burstEach = raw => Array.from({length: 6}, (_, i) => {
 });
 const burstBy = raw => Object.fromEntries(Object.entries(BURST_BY).map(([made, els]) => [made, els.includes(obj(raw)[made]) ? raw[made] : els[0]]));
 const CURES = ['Cure', 'Cure II', 'Cure III', 'Cure IV', 'Cure V', 'Cure VI'], CURAGAS = ['Curaga', 'Curaga II', 'Curaga III', 'Curaga IV', 'Curaga V'];
-const LEVELS = {high: 'High', normal: 'Normal', low: 'Low'}, levelOf = x => x.level || 'normal';
+const LEVELS = {high: 'High', normal: 'Normal', low: 'Low'}, levelOf = x => x.level;
 // Healing and buffs. Same rules as profile.magic in lib/profile.lua.
 function magic(raw) {
   const m = obj(raw), c = obj(m.cures), w = obj(m.who), r = obj(m.removal), b = obj(m.buffs), h = obj(m.helpers), up = obj(m.raise), mb = obj(m.burst), d = obj(m.debuffs), fill = (l, names) => { const first = once(); return [...list(l), ...names.map(name => ({name}))].filter(x => names.includes(x.name) && first(x.name)); }, people = l => { const first = once(); return (Array.isArray(l) ? l : []).map(whoText).filter(n => n && first(n.toLowerCase())).slice(0, MAX_NAMES); }, list = l => Array.isArray(l) ? l.map(obj) : [], once = () => { const seen = new Set(); return n => !seen.has(n) && !!seen.add(n); };
-  const hpp = num(c.hpp, 1, 99, 75), firstRemoval = once(), firstBuff = once();
+  const hpp = num(c.hpp, 1, 99, 75), firstRemoval = once(), firstBuff = once(), level = (x, kind) => isText(x.level) && Object.hasOwn(LEVELS, x.level) ? x.level : firstLevel(x.name, kind);
   return {
     cures: {on: c.on === true, hpp, danger: Math.min(hpp, num(c.danger, 1, 99, 40)), over: num(c.over, 0, 200, 30), group: c.group !== false, group_hpp: num(c.group_hpp, 1, 99, 80), group_count: num(c.group_count, 2, 6, 3), group_over: num(c.group_over, 0, 200, 30),
       ally_hpp: num(c.ally_hpp, 1, 99, hpp), first: people(c.first), first_hpp: num(c.first_hpp, 1, 99, 85), skip: [...CURES, ...CURAGAS].filter(n => Array.isArray(c.skip) && c.skip.includes(n)), top: c.top === true, top_hpp: num(c.top_hpp, 1, 99, 92), top_mpp: num(c.top_mpp, 0, 99, 50)},
     who: {me: w.me !== false, players: w.players !== false, trusts: w.trusts !== false, alliance: w.alliance !== false},
-    removal: {on: r.on === true, list: [...list(r.list), ...REMOVALS.map(x => ({name: x.name}))].filter(x => REMOVALS.some(y => y.name === x.name) && firstRemoval(x.name)).map(x => ({name: x.name, on: x.on !== false}))},
+    ...Object.fromEntries(Object.entries(HEALS).map(([kind, k]) => {
+      const x = obj(m[kind]), low = num(x.hpp, 1, 99, k.hpp);
+      return [kind, {on: x.on === true, group_hpp: num(x.group_hpp, 1, 99, k.group_hpp), group_count: num(x.group_count, 2, 6, 3), group_over: num(x.group_over, 0, 200, k.group_over), skip: [...(k.single || []), ...k.area].filter(n => Array.isArray(x.skip) && x.skip.includes(n)),
+        ...(k.single ? {hpp: low, over: num(x.over, 0, 200, k.over), group: x.group === true, danger: Math.min(low, num(x.danger, 1, 99, 40))} : {misery: x.misery !== false})}];
+    })),
+    removal: {on: r.on === true, high: r.high !== false, normal: r.normal !== false, low: r.low !== false, list: [...list(r.list), ...REMOVALS.map(x => ({name: x.name}))].filter(x => REMOVALS.some(y => y.name === x.name) && firstRemoval(x.name)).map(x => ({name: x.name, on: x.on !== false, level: level(x, 'removal')}))},
     buffs: {on: b.on === true, high: b.high !== false, normal: b.normal !== false, low: b.low !== false, mpp: num(b.mpp, 0, 99, 30), list: list(b.list).filter(x => isText(x.name) && Object.hasOwn(BUFFS, x.name) && firstBuff(x.name)).map(x => {
       const o = {name: x.name, on: x.on === true};
       if (x.fight === true) o.fight = true;
-      if (x.level === 'high' || x.level === 'low') o.level = x.level;
+      o.level = level(x, 'buffs');
       if (BUFFS[x.name].accession && x.accession === true) o.accession = true;
       if (BUFFS[x.name].to === 'one') Object.assign(o, {me: x.me !== false, everyone: x.everyone === true, names: people(x.names)});
       return o;
@@ -1273,7 +1301,10 @@ const few = (names, none = 'Nothing picked yet') => !names.length ? none : names
 const PLACES = {
   cures: {page: 'healing', at: 'cures-on', of: () => profile.magic.cures, about: () => !can(CURE_JOBS) ? "Your jobs can't cast Cure" : `Below ${profile.magic.cures.hpp}% HP${profile.magic.who.alliance ? `, alliance below ${profile.magic.cures.ally_hpp}%` : ''}${profile.magic.cures.first.length ? `, ${few(profile.magic.cures.first)} below ${profile.magic.cures.first_hpp}%` : ''}`},
   curaga: {page: 'healing', at: 'cure-group', of: () => profile.magic.cures, key: 'group', whole: 'on', about: () => can(CURAGA_JOBS) ? `When ${profile.magic.cures.group_count} in your party are below ${profile.magic.cures.group_hpp}% HP` : "Your jobs can't cast Curaga"},
-  removal: {page: 'healing', at: 'removal-on', of: () => profile.magic.removal, about: () => few(profile.magic.removal.list.filter(x => x.on && can(REMOVALS.find(r => r.name === x.name).jobs)).map(x => x.name), "Nothing your jobs can remove")},
+...Object.fromEntries(Object.keys(LEVELS).map(level => [level === 'normal' ? 'removal' : 'removal_' + level, {page: 'healing', at: 'removal-on', of: () => profile.magic.removal, key: level, whole: 'on',
+    about: () => few(profile.magic.removal.list.filter(x => x.on && levelOf(x) === level && can(REMOVALS.find(r => r.name === x.name).jobs)).map(x => x.name), 'Nothing your jobs can remove')}])),
+  ...Object.fromEntries(Object.entries(HEALS).map(([kind, k]) => [kind, {page: 'healing', at: kind + '-on', of: () => profile.magic[kind], about: () => { const x = profile.magic[kind], several = `when ${x.group_count} near you are below ${x.group_hpp}% HP`;
+    return !can(k.jobs) ? `Your jobs don't have ${k.single ? k.title.toLowerCase() : k.title}` : k.single ? `Below ${x.hpp}% HP${x.group ? `, and ${several}` : ''}` : several[0].toUpperCase() + several.slice(1) + (x.misery ? ', with Afflatus Misery' : ''); }}])),
   raise: {page: 'healing', at: 'raise-on', of: () => profile.magic.raise, about: () => RAISES.some(canLearn) ? few(profile.magic.raise.list.filter(canLearn)) : "Your jobs can't raise anyone"},
   burst: {page: 'bursts', at: 'burst-on', of: () => profile.magic.burst, about: () => { const own = profile.magic.burst.each.slice(0, profile.magic.burst.count); if (own.some(e => e.mode !== 'list')) return `Up to ${own.length} per skillchain, each with its own settings`; const on = profile.magic.burst.list.filter(x => x.on && NUKES[x.name].some(canLearn)); return on.length ? `${few(on.map(x => x.name))}, up to ${profile.magic.burst.count} per skillchain` : 'Nothing picked yet'; }},
   debuffs: {page: 'debuffs', at: 'debuffs-on', of: () => profile.magic.debuffs, about: () => few(profile.magic.debuffs.list.filter(x => x.on && DEBUFFS[x.name].spells.some(canLearn)).map(x => x.name))},
@@ -1303,7 +1334,7 @@ const ACTIVE = {
   ws: () => profile.ws.on,
   chain: () => profile.ws.on && !profile.chain.off[weapon] && profile.chain.mode !== 'off',
   abilities: () => profile.priority.abilities && profile.abilities.some(a => a.on && [profile.job, profile.sub].includes(ABILITY_JOB[a.name])),
-  healing: () => { const m = profile.magic; return m.cures.on && can(CURE_JOBS) || m.removal.on && m.removal.list.some(x => x.on && can(REMOVALS.find(r => r.name === x.name).jobs))
+  healing: () => { const m = profile.magic; return m.cures.on && can(CURE_JOBS) || Object.keys(HEALS).some(k => m[k].on && can(HEALS[k].jobs)) || m.removal.on && m.removal.list.some(x => x.on && can(REMOVALS.find(r => r.name === x.name).jobs))
     || m.raise.on && m.raise.list.some(canLearn) || profile.priority.abilities && m.helpers.on && m.helpers.list.some(n => canHelp(HELPERS[n])); },
   buffs: () => profile.magic.buffs.on && profile.magic.buffs.list.some(x => x.on && can(BUFFS[x.name].jobs)),
   bursts: () => { const b = profile.magic.burst; return b.on && b.each.slice(0, b.count).some(e => e.mode === 'list' ? b.list.some(x => x.on && NUKES[x.name].some(canLearn)) : burstSpells(e.type).length > 0); },
@@ -1944,8 +1975,50 @@ function drawEach(bursts, weakens) {
 }
 const setEach = (key, value) => { const b = profile.magic.burst; b.each[burstAt] = {...b.each[burstAt], [key]: value}; b.each = burstEach(b.each); changed(); };
 
+// High, normal and low: what is in each, with a way to move it to another. set: {high, normal, low, list}.
+function drawLevels(id, set, shown, what, label) {
+  const all = set.list;
+  $(id).replaceChildren(...Object.entries(LEVELS).map(([level, title]) => {
+    const own = shown.filter(x => levelOf(x) === level), swap = (i, by) => { const x = all.indexOf(own[i]), y = all.indexOf(own[i + by]); [all[x], all[y]] = [all[y], all[x]]; changed(); };
+    const onOff = el('input', {type: 'checkbox', className: 'switch', checked: set[level], onchange: e => { set[level] = e.target.checked; changed(); }});
+    onOff.setAttribute('aria-label', `Use the ${level} ${what}`);
+    return el('div', {className: set[level] ? '' : 'off'}, el('h3', {}, el('label', {}, onOff, title)), own.length ? el('ol', {className: 'list', id: `${id}-${level}`}, ...own.map((x, i) => {
+      const move = el('select', {onchange: e => { x.level = e.target.value; changed(); }}, ...Object.entries(LEVELS).map(([v, t]) => el('option', {value: v, textContent: t, selected: v === level})));
+      move.setAttribute('aria-label', `Group for ${x.name}`);
+      return el('li', {}, el('span', {className: 'num', textContent: i + 1}), label(x), el('span', {className: 'tools'}, move,
+        button('↑', `Move ${x.name} up`, () => swap(i, -1), i === 0), button('↓', `Move ${x.name} down`, () => swap(i, 1), i === own.length - 1)));
+    })) : el('p', {className: 'note', textContent: 'Nothing here'}));
+  }));
+  for (const level in LEVELS) if ($(`${id}-${level}`)) sortable(`${id}-${level}`, all, shown.filter(x => levelOf(x) === level));
+}
+
+// The Default buttons. What is switched on, and the people you picked, stay as they are. Same rules as profile.reset in lib/profile.lua.
+const RESETS = ['cures', 'cura', 'waltz', 'blue', 'removal', 'buffs', 'order'];
+function resetPart(p, what) {
+  const m = p.magic, x = m[what];
+  if (what === 'cures') m.cures = {on: x.on, group: x.group, top: x.top, first: x.first};
+  else if (HEALS[what]) m[what] = {on: x.on, group: x.group};
+  else if (what === 'removal') m.removal = {on: x.on, list: REMOVALS.map(r => ({name: r.name, on: x.list.find(y => y.name === r.name)?.on}))};
+  else if (what === 'buffs') { const rank = n => (BUFF_ORDER.indexOf(n) + 1) || 99; m.buffs = {on: x.on, mpp: x.mpp, list: x.list.map(({level, ...b}) => b).sort((a, b) => rank(a.name) - rank(b.name))}; }
+  else if (what === 'order') delete p.priority.order;
+  p.magic = magic(m); p.priority = priority(p.priority);
+}
+let undo = null; // the last Default you pressed can be taken back, until you change something else
+const parts = () => JSON.stringify([profile.magic, profile.priority]);
+function reset(what) {
+  if (undo?.what === what && undo.after === parts()) { [profile.magic, profile.priority] = JSON.parse(undo.before); undo = null; return changed(); }
+  const before = parts();
+  for (const x of what === 'all' ? RESETS : [what]) resetPart(profile, x);
+  undo = {what, before, after: parts()};
+  changed();
+}
+const RESET_TEXT = {order: 'Default order', all: 'Default for healing, status effects, buffs and the order'};
+const showReset = e => { const what = e.dataset.reset; e.textContent = undo?.what === what && undo.before !== undo.after && undo.after === parts() ? 'Undo default' : RESET_TEXT[what] || 'Default'; e.onclick = () => reset(what); };
+const resetButton = what => { const e = el('button', {}); e.dataset.reset = what; showReset(e); return e; };
+
 function drawMagic() {
   const m = profile.magic, c = m.cures, b = m.buffs.list;
+  for (const e of document.querySelectorAll('[data-reset]')) showReset(e);
   $('cures-on').checked = c.on; $('cure-hpp').value = c.hpp; $('cure-danger').value = c.danger; $('cure-group').checked = c.group; $('cure-count').value = c.group_count; $('cure-group-hpp').value = c.group_hpp;
   $('cure-top').checked = c.top; $('top-more').hidden = !c.top; $('cure-top-hpp').value = c.top_hpp; $('cure-top-mpp').value = c.top_mpp;
   $('cure-over').value = c.over; $('cure-group-over').value = c.group_over; $('cure-ally').value = c.ally_hpp; $('cure-first-hpp').value = c.first_hpp; $('cure-ally-row').hidden = !m.who.alliance;
@@ -1961,19 +2034,28 @@ function drawMagic() {
     ...(game.members || []).filter(n => !c.first.some(y => y.toLowerCase() === n.name.toLowerCase())).map(n => tick(false, n.name, () => c.first.push(n.name), `Cure ${n.name} first`)), firstName);
   $('curaga-more').hidden = !c.group; $('cure-group').closest('li').hidden = !can(CURAGA_JOBS);
   for (const k of ['me', 'players', 'trusts', 'alliance']) $('who-' + k).checked = m.who[k];
-  const cures = can(CURE_JOBS);
-  $('healing-none').hidden = cures; $('healing-none').textContent = `${jobs()} has no cures. White Mage, Red Mage, Paladin and Scholar do, as main or support job.`;
+  const cures = can(CURE_JOBS), heals = Object.keys(HEALS).filter(k => can(HEALS[k].jobs));
+  $('cures-card').hidden = !cures && heals.length > 0; $('removal-card').hidden = !REMOVALS.some(r => can(r.jobs)) && heals.length > 0;
+  $('heals').replaceChildren(...heals.map(kind => {
+    const k = HEALS[kind], x = m[kind], set = (key, value) => { profile.magic = magic({...m, [kind]: {...x, [key]: value}}); changed(); };
+    const field = (text, key, min, max) => { const e = el('input', {type: 'number', min, max, value: x[key], onchange: v => set(key, v.target.value ? v.target.valueAsNumber : undefined)}); e.setAttribute('aria-label', `${k.title}: ${text}`); return el('label', {className: 'field'}, text + ' ', e); };
+    const box = (text, key) => { const e = el('input', {type: 'checkbox', className: 'switch', id: key === 'on' ? kind + '-on' : '', checked: x[key], onchange: v => set(key, v.target.checked)}); return el('label', {}, e, ' ' + text); };
+    const pick = names => el('div', {className: 'pick', style: 'flex-basis:100%'}, el('span', {className: 'dim', textContent: 'Use'}), ...names.map(n => tick(!x.skip.includes(n), n.replace(/^(Curing|Divine) Waltz ?(.*)/, (_, a, t) => t || 'I').replace(/^Cura ?/, '') || 'I', v => x.skip = [...(k.single || []), ...k.area].filter(y => y === n ? !v : x.skip.includes(y)), `Allow ${n}`)));
+    const several = [field('How many', 'group_count', 2, 6), field('Below HP %', 'group_hpp', 1, 99), field('Too big by up to %', 'group_over', 0, 200), pick(k.area)];
+    return el('section', {className: 'card'}, el('div', {className: 'head'}, el('h2', {textContent: k.title}), box(k.enable, 'on'), el('p', {className: 'note', textContent: k.note})),
+      el('ul', {className: 'options'}, ...(k.single ? [el('li', {}, el('div', {className: 'row'}, field('Heal below HP %', 'hpp', 1, 99), field('In danger below HP %', 'danger', 1, 99), field('Too big by up to %', 'over', 0, 200))), el('li', {}, pick(k.single)),
+        el('li', {}, box(k.several, 'group'), ...(x.group ? [el('div', {className: 'row indent'}, ...several)] : []))] : [el('li', {}, el('div', {className: 'row'}, ...several)), el('li', {}, box('Only with Afflatus Misery', 'misery'))])),
+      el('p', {className: 'reset'}, resetButton(kind)));
+  }));
+  $('healing-none').hidden = cures || heals.length > 0; $('healing-none').textContent = `${jobs()} has no cures. White Mage, Red Mage, Paladin, Scholar, Dancer and Blue Mage do, as main or support job.`;
   $('removal-on').checked = m.removal.on;
-  $('removal').replaceChildren(...m.removal.list.map((x, i) => {
+  drawLevels('removal', m.removal, m.removal.list, 'status effects', x => {
     const def = REMOVALS.find(r => r.name === x.name), usable = can(def.jobs);
     const onOff = el('input', {type: 'checkbox', className: 'switch', checked: x.on, onchange: e => { x.on = e.target.checked; changed(); }});
     onOff.setAttribute('aria-label', `Remove ${x.name}`);
-    const bar = tools(m.removal.list, i, x.name);
-    bar.lastChild.remove(); // these can be moved, not removed
-    return el('li', {}, el('span', {className: 'num', textContent: i + 1}), about(el('label', {className: x.on ? '' : 'off'}, onOff, el('span', {}, el('span', {className: 'name', textContent: x.name}),
-      el('span', {className: 'when', textContent: usable ? def.about || `With ${def.spell}` : `Your jobs don't have ${def.spell}`}))), def.spell), bar);
-  }));
-  sortable('removal', m.removal.list);
+    return about(el('label', {className: x.on ? '' : 'off'}, onOff, el('span', {}, el('span', {className: 'name', textContent: x.name}),
+      el('span', {className: 'when', textContent: usable ? def.about || `With ${def.spell}` : `Your jobs don't have ${def.spell}`}))), def.spell);
+  });
 
   const raises = RAISES.filter(canLearn);
   $('raise-card').hidden = !raises.length; $('raise-on').checked = m.raise.on; $('raise-mpp').value = m.raise.mpp;
@@ -2023,18 +2105,7 @@ function drawMagic() {
   $('members').replaceChildren(...(game.members || []).map(n => el('option', {value: n.name})));
   const used = b.filter(x => x.on && can(BUFFS[x.name].jobs));
   $('buff-first').hidden = !used.length;
-  $('buff-levels').replaceChildren(...Object.entries(LEVELS).map(([level, title]) => {
-    const own = used.filter(x => levelOf(x) === level), swap = (i, by) => { const x = b.indexOf(own[i]), y = b.indexOf(own[i + by]); [b[x], b[y]] = [b[y], b[x]]; changed(); };
-    const onOff = el('input', {type: 'checkbox', className: 'switch', checked: m.buffs[level], onchange: e => { m.buffs[level] = e.target.checked; changed(); }});
-    onOff.setAttribute('aria-label', `Use the ${level} group`);
-    return el('div', {className: m.buffs[level] ? '' : 'off'}, el('h3', {}, el('label', {}, onOff, title)), own.length ? el('ol', {className: 'list', id: 'buff-order-' + level}, ...own.map((x, i) => {
-      const move = el('select', {onchange: e => { if (e.target.value === 'normal') delete x.level; else x.level = e.target.value; changed(); }}, ...Object.entries(LEVELS).map(([v, t]) => el('option', {value: v, textContent: t, selected: v === level})));
-      move.setAttribute('aria-label', `Group for ${x.name}`);
-      return el('li', {}, el('span', {className: 'num', textContent: i + 1}), named(x.name), el('span', {className: 'tools'}, move,
-        button('↑', `Move ${x.name} up`, () => swap(i, -1), i === 0), button('↓', `Move ${x.name} down`, () => swap(i, 1), i === own.length - 1)));
-    })) : el('p', {className: 'note', textContent: 'Nothing here'}));
-  }));
-  for (const level in LEVELS) if ($('buff-order-' + level)) sortable('buff-order-' + level, b, used.filter(x => levelOf(x) === level));
+  drawLevels('buff-levels', m.buffs, used, 'group', x => named(x.name));
 
   const limits = n => {
     const key = {Martyr: 'martyr', Devotion: 'devotion'}[n];

@@ -1,5 +1,5 @@
 -- Starter profile for Blue Mage with any support job. Made by tools/starters.py. What you don't have is skipped.
--- AutoPilot doesn't do blue magic.
+-- AutoPilot doesn't do blue magic, except cures.
 -- To change it, type //ap ui. Your own version is saved as JOB_SUB.json and used instead. profiles/default.lua explains the settings.
 return {
     abilities = {

@@ -34,7 +34,7 @@ function view.chain_label(mode)
     return mode .. ' steps'
 end
 
-local GROUPS = {react = 'Reactions', curaga = 'Curaga', topup = 'Top up', buffs_high = 'Buffs high', buffs_low = 'Buffs low', cures = 'Cures', removal = 'Remove status', raise = 'Raise', medicine = 'Medicine', food = 'Food', trusts = 'Trusts',
+local GROUPS = {react = 'Reactions', curaga = 'Curaga', topup = 'Top up', buffs_high = 'Buffs high', buffs_low = 'Buffs low', cures = 'Cures', removal = 'Status normal', removal_high = 'Status high', removal_low = 'Status low', cura = 'Cura', waltz = 'Waltzes', blue = 'Blue cures', raise = 'Raise', medicine = 'Medicine', food = 'Food', trusts = 'Trusts',
     abilities = 'Abilities', burst = 'Magic bursts', weaponskills = 'Weaponskills', debuffs = 'Debuffs', buffs = 'Buffs', combat = 'Combat'}
 
 -- What the game box shows: 'small' is what it is doing, 'full' adds what is on in your order and the chain, 'timers' adds job abilities.
@@ -120,8 +120,8 @@ end
 
 -- What is switched on, in the order it goes in. held = what is being held back and why, from support.holds.
 local FIGHTS = {off = 'you attack', target = 'your target', party = "party's fights", assist = 'assist', list = 'your list', any = 'any enemy'}
-local function level(p, name) -- is this level on, with something in it?
-    local b = p.magic.buffs
+local function level(p, name, kind) -- is this level on, with something in it?
+    local b = p.magic[kind or 'buffs']
     if not b.on or b[name] == false then return false end
     for _, x in ipairs(b.list) do if x.on and (x.level or 'normal') == name then return true end end
     return false
@@ -132,7 +132,12 @@ local PLAN = {
     buffs_high = {'Buffs high', function(p) return level(p, 'high') end, 'buffs'},
     buffs_low = {'Buffs low', function(p) return level(p, 'low') end, 'buffs'},
     cures = {'Cures', function(p) return p.magic.cures.on, 'below ' .. p.magic.cures.hpp .. '%' end, 'healing'},
-    removal = {'Remove status', function(p) return p.magic.removal.on end, 'healing'},
+    removal_high = {'Status high', function(p) return level(p, 'high', 'removal') end, 'healing'},
+    removal = {'Status normal', function(p) return level(p, 'normal', 'removal') end, 'healing'},
+    removal_low = {'Status low', function(p) return level(p, 'low', 'removal') end, 'healing'},
+    cura = {'Cura', function(p) local c = p.magic.cura return c.on, c.group_count .. ' below ' .. c.group_hpp .. '%' .. (c.misery and ', with Misery' or '') end, 'healing'},
+    waltz = {'Waltzes', function(p) return p.magic.waltz.on, 'below ' .. p.magic.waltz.hpp .. '%' end, 'healing'},
+    blue = {'Blue cures', function(p) return p.magic.blue.on, 'below ' .. p.magic.blue.hpp .. '%' end, 'healing'},
     raise = {'Raise', function(p) return p.magic.raise.on end, 'healing'},
     medicine = {'Medicine', function(p) return p.medicine.on end},
     food = {'Food', function(p) return p.medicine.food end},

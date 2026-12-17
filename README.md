@@ -35,8 +35,8 @@ common practice. The best choice depends on your gear: change what you like.
 - Strong or risky abilities start off, such as Mighty Strikes, Souleater, Sentinel, and anything that uses up an item.
 - Sneak Attack is only used from behind the enemy, or while you are hidden. From anywhere else the weaponskill goes without it. Each ability has this choice under Edit.
 - Weaponskills that hit an area are never picked by themselves. Neither are ranged ones, which use ammo, except for Ranger and for Corsair with a dagger.
-- Some things a job does are still up to you: songs, rolls, shooting, blue magic, avatars and other pets, ninjutsu, Indi and Geo spells, runes, waltzes
-  and flourishes. AutoPilot can't do those yet.
+- Some things a job does are still up to you: songs, rolls, shooting, blue magic, avatars and other pets, ninjutsu, Indi and Geo spells, runes
+  and flourishes. AutoPilot can't do those yet. Of blue magic it only casts the healing spells.
 
 ## Skillchain modes
 
@@ -324,6 +324,10 @@ or `//ap help trust` for everything about trusts.
 | `//ap cure danger 40` | Below this they go before anything else |
 | `//ap cure alliance 60` | Cure your alliance below this HP%. Your own party keeps `cure hp` |
 | `//ap cure top 92` | Keep your own party above this HP% with small cures that fit, after everything urgent. `cure top mp 50`: only with at least this much MP. `cure top off` |
+| `//ap waltz on` | Heal with Curing Waltz, the smallest that fits. `waltz hp 75`, `waltz danger 40`, `waltz over 30`, `waltz use curing waltz v off`. `waltz group on` adds Divine Waltz |
+| `//ap blue on` | Heal with the blue magic you have set. Same words as `waltz`. `blue group on` adds Healing Breeze and White Wind |
+| `//ap cura on` | Heal everyone near you with Cura. `cura 3`: how many must be hurt. `cura hp 75`. `cura misery off`: also without Afflatus Misery |
+| `//ap default all` | Healing, status effects, buffs and the order back to how they start. Or one of `cures`, `cura`, `waltz`, `blue`, `status`, `buffs`, `order` |
 | `//ap cure first Joachim` | Cure them before the others, and from a higher HP%: `//ap cure first hp 85`. The name again takes them off |
 | `//ap cure over 30` | How many % more than what is missing a cure may heal. `cure group over 30` for Curaga |
 | `//ap cure use cure vi off` | Leave a cure or Curaga out |
@@ -457,6 +461,7 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 A profile is one `.json` file. Your own name isn't in it, but names you picked are, such as who gets Haste or who you assist. It is only data, so loading one can't run code,
 and any name the game doesn't know is skipped.
 
+- From Silmaril: `python tools/silmaril.py C:/Games/Settings C:/Games/Windower/addons/AutoPilot/profiles` turns its job setups into profiles. Ones you already have are left alone.
 - Share: press Copy share link, or Download for a file. `//ap export` also writes the file.
   The whole profile is inside the link, so nothing is uploaded and the link never expires.
 - Use someone's: press Open file on the page, then Save profile.

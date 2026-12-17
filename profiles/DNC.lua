@@ -1,5 +1,5 @@
 -- Starter profile for Dancer with any support job. Made by tools/starters.py. What you don't have is skipped.
--- AutoPilot doesn't do waltzes and flourishes.
+-- AutoPilot doesn't do flourishes.
 -- To change it, type //ap ui. Your own version is saved as JOB_SUB.json and used instead. profiles/default.lua explains the settings.
 return {
     abilities = {
@@ -50,6 +50,7 @@ return {
     },
     chain = {mode = "auto", start_tp = 2000},
     low_hp = {on = false, hpp = 50, restore = 80, mode = "DT"},
+    magic = {waltz = {on = true}},
     medicine = {
         on = false,
         rules = {

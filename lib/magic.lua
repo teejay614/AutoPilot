@@ -85,7 +85,8 @@ local function stopped(s, urgent, key) -- key: cures have their own pause, so no
     if s.buffs[INVISIBLE] and not urgent and not s.fighting then return 'you are Invisible' end
 end
 
-magic.ready, magic.has, magic.usable, magic.best, magic.stopped = ready, has, usable, best, stopped -- for lib/attack.lua
+magic.ready, magic.has, magic.usable, magic.best, magic.stopped = ready, has, usable, best, stopped -- for lib/attack.lua and lib/heal.lua
+magic.pick, magic.apart, magic.INVISIBLE, magic.CURES, magic.SLEEP = pick, apart, INVISIBLE, spells.cures, removal.Sleep.status
 
 -- Living people you look after and can reach.
 local function patients(s, who)
@@ -147,6 +148,8 @@ local function hurt(s, p)
     end
     return all, worst, in_danger
 end
+
+magic.hurt, magic.how_bad = hurt, how_bad
 
 -- Cures for one person. Returns a spell to cast, or nil and what it is waiting for.
 function magic.cure(s, p)
@@ -226,9 +229,10 @@ local function smallest(s, powers, skip)
     for n in pairs(powers) do if not off[n] and usable(s, n) and (not best_one or powers[n] < powers[best_one]) then best_one = n end end
     return best_one
 end
+magic.smallest = smallest
 function magic.wake(s, p)
     local r, c, on = p.magic.removal, p.magic.cures, false
-    for _, row in ipairs(r.list) do if row.name == 'Sleep' then on = row.on end end
+    for _, row in ipairs(r.list) do if row.name == 'Sleep' then on = row.on and r[row.level or 'normal'] ~= false end end
     if not r.on or not on then return end
     local asleep, danger = {}, false
     for _, m in ipairs(patients(s, p.magic.who)) do
@@ -289,16 +293,16 @@ end
 
 ------------------------------------------------------------------ status effects
 
-function magic.remove(s, p)
+function magic.remove(s, p, level) -- level: only these
     local r = p.magic.removal
-    if not r.on then return end
+    if not r.on or level and r[level] == false then return end
     local all = patients(s, p.magic.who)
     local waiting
     for _, row in ipairs(r.list) do
         local rule = removal[row.name]
         local asleep = row.name == 'Sleep' -- magic.wake does these, with the cures
         local ill = {}
-        for _, m in ipairs(row.on and not asleep and all or {}) do
+        for _, m in ipairs(row.on and not asleep and (not level or (row.level or 'normal') == level) and all or {}) do
             if has(m, rule.status) and not (m.ally and rule.spell == 'Erase') and ready(s, 'remove:' .. m.id .. ':' .. row.name) then ill[#ill + 1] = m end
         end
         local m, spell = ill[1], rule.spell
@@ -419,7 +423,7 @@ end
 -- Why magic isn't doing anything, if it is on. Empty when there is nothing to say.
 function magic.note(s, p)
     local m = p.magic
-    if not (m.cures.on or m.removal.on or m.buffs.on or m.raise.on or m.debuffs.on or m.burst.on) then return '' end
+    if not (m.cures.on or m.cura.on or m.blue.on or m.removal.on or m.buffs.on or m.raise.on or m.debuffs.on or m.burst.on) then return '' end
     if not next(s.spells) then return "Your jobs can't cast any of these spells right now." end
     if not s.on then return 'Waiting: Auto is off. Turn it on to start casting.' end
     if s.no_magic then return 'Waiting: ' .. s.no_magic .. '.' end

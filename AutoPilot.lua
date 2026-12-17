@@ -163,13 +163,14 @@ for _, sp in pairs(res.spells) do
 end
 local spell_by_name = {}
 for _, sp in pairs(res.spells) do
-    if type(sp) == 'table' and (sp.type == 'WhiteMagic' or sp.type == 'BlackMagic') and not spell_by_name[sp.en] then spell_by_name[sp.en] = sp end
+    if type(sp) == 'table' and (sp.type == 'WhiteMagic' or sp.type == 'BlackMagic' or magic.heal.normal(sp.en)) and not spell_by_name[sp.en] then spell_by_name[sp.en] = sp end
 end
 local CASTS = {} -- every spell lib/magic.lua may ask for
 do
     local function add(name) if spell_by_name[name] then CASTS[name] = spell_by_name[name] end end
     for name in pairs(spells.cures) do add(name) end
     for name in pairs(spells.curagas) do add(name) end
+    for _, kind in ipairs({'cura', 'blue'}) do for _, name in ipairs(magic.heal.names(kind)) do add(name) end end
     for _, r in ipairs(spells.removals) do add(r.spell) end
     for _, name in ipairs(spells.raises) do add(name) end
     add(react.SPELL)
@@ -743,7 +744,7 @@ local function snapshot(now)
     end
     local spells_known, cast = windower.ffxi.get_spells() or {}, windower.ffxi.get_spell_recasts() or {}
     s.spells, s.charges, s.powers = read_spells(player, spells_known, cast, s.buffs), read_charges(player, recasts), powers
-    s.members = read_members(player, me, s.buffs, now)
+    s.members, s.waltzes = read_members(player, me, s.buffs, now), magic.heal.waltzes(s, recasts, ja_by_name)
     for _, name in ipairs(profile.trusts.list) do
         local sp = trust_by_name[name]
         s.trusts[name] = {party_name = plain(sp.party_name), known = spells_known[sp.id], recast = (cast[sp.recast_id] or 0) / 60}
@@ -915,7 +916,7 @@ local function spell_landed(a, now, player)
             if mine.cures[t.id] and amount > 0 and not learned then
                 learned = true
                 for _, m in ipairs(read_members(player, windower.ffxi.get_mob_by_target('me') or {}, {}, now)) do if m.id == t.id then room = m.missing end end
-                magic.learn(powers, magic.seen, c.name, amount / c.boost, room / c.boost, spells.cures[c.name] or spells.curagas[c.name])
+                magic.learn(powers, magic.seen, c.name, amount / c.boost, room / c.boost, spells.cures[c.name] or spells.curagas[c.name] or magic.heal.normal(c.name))
             end
         elseif mine.buff then
             -- Give the game a moment to show it. No effect means something as good is already on.
@@ -964,9 +965,20 @@ local function act(action, s)
         local sp = CASTS[action.name]
         windower.chat.input('/ma "' .. action.name .. '" ' .. action.target)
         -- The game says when it starts casting. Until then, give it a moment.
-        casting = {name = action.name, id = sp.id, key = action.key, at = s.now, action = action, reaches = reaches(action, s.buffs), boost = s.buffs[78] and 2 or 1, time = sp.cast_time * (s.buffs[366] and 2 or 1)}
+        casting = {name = action.name, id = sp.id, key = action.key, at = s.now, action = action, reaches = reaches(action, s.buffs), boost = s.buffs[78] and sp.type ~= 'BlueMagic' and 2 or 1, time = sp.cast_time * (s.buffs[366] and 2 or 1)}
         busy_until, busy_text, hold_until = s.now + START_TIME + 0.2, ('Casting %s on %s'):format(action.name, casting.reaches), s.now + START_TIME
         note(('%s on %s (%s)'):format(action.name, casting.reaches, action.why))
+    elseif action.kind == 'waltz' then
+        windower.chat.input('/ja "' .. action.name .. '" ' .. action.target)
+        busy_until, busy_text = s.now + 1.2, ('Using %s on %s'):format(action.name, action.who)
+        magic.heal.tried, magic.heal.boost = action, s.buffs[582] and 2 or 1
+        attempt = {name = action.name, key = action.key, at = s.now, worked = function(x)
+            local w = x.waltzes[action.name]
+            if not w or w.recast <= 0 then return false end
+            if action.removes then backoff[action.key] = x.now + 3 end -- give the game a moment to show they are awake
+            return true
+        end}
+        note(('%s on %s (%s)'):format(action.name, action.who, action.why))
     elseif action.kind == 'item' then
         local had = s.items[action.name]
         windower.chat.input('/item "' .. action.name .. '" <me>')
@@ -1014,7 +1026,9 @@ local function check_attempt(s)
     if attempt.worked then worked = attempt.worked(s) else worked = (s.recast[n] or 0) > 0 end
     if worked then
         fails[n] = nil
+        if attempt.key then fails[attempt.key] = nil end
         if trust_by_name[n] then trust_fails = 0 end
+    elseif attempt.key then rest(attempt.key, s.now, 2, 10) -- a waltz: too far or out of sight, so somebody else goes first
     else
         fails[n] = (fails[n] or 0) + 1
         backoff[n] = s.now + math.min(60, 5 * fails[n])
@@ -1288,6 +1302,11 @@ windower.register_event('action', function(a)
             busy_until, busy_text = os.clock() + 1.8, 'Recovering from weaponskill'
         elseif a.category == 6 or a.category == 14 or a.category == 15 then
             busy_until = os.clock() + 0.9
+            local tried, ja = magic.heal.tried, res.job_abilities[a.param]
+            if tried and ja and ja.en == tried.name then
+                magic.heal.landed(a, tried, powers, magic.heal.boost)
+                magic.heal.tried = nil
+            end
         elseif a.category == 4 then
             busy_until, busy_text = math.max(busy_until, os.clock() + 2), 'Recovering from casting'
         end
@@ -1368,7 +1387,7 @@ local function describe(s, text, ctx)
         rev = rev, weapon = s.weapon, gear = gear.offense, gear_weapon = gear.weapon, gear_linked = gear.linked,
         mpp = (s.player.vitals.max_mp or 0) > 0 and s.mpp or nil,
         offense_modes = gear.offense_modes, weapon_modes = gear.weapon_modes,
-        castable = magic.castable(s), curaga = magic.best(s, {'Curaga', 'Curaga II', 'Curaga III', 'Curaga IV', 'Curaga V'}) ~= nil, members = s.members, slots = s.party.slots, leader_id = s.party.leader_id, magic_note = magic.note(s, profile),
+        heals = magic.heal.have(s), castable = magic.castable(s), curaga = magic.best(s, {'Curaga', 'Curaga II', 'Curaga III', 'Curaga IV', 'Curaga V'}) ~= nil, members = s.members, slots = s.party.slots, leader_id = s.party.leader_id, magic_note = magic.note(s, profile),
         ws_on = profile.ws.on, ws_tp = profile.ws.tp, mode = ctx.mode or profile.chain.mode, start_tp = profile.chain.start_tp,
         custom_note = s.custom_note, weapon_skill = s.weapon_skill,
         overlay = settings.overlay, show = settings.show, placing = placing,
@@ -1442,7 +1461,8 @@ local function working()
     local function rules(food) for _, r in ipairs(profile.medicine.rules) do if r.on and (r.food or false) == food then return true end end end
     local on = {
         cures = m.cures.on, raise = m.raise.on, trusts = profile.trusts.on and #profile.trusts.list > 0,
-        removal = m.removal.on and any(m.removal.list), burst = m.burst.on, debuffs = m.debuffs.on and any(m.debuffs.list),
+        removal = view.active(profile, 'removal'), removal_high = view.active(profile, 'removal_high'), removal_low = view.active(profile, 'removal_low'),
+        cura = m.cura.on and data.heals.cura[1] ~= nil, waltz = m.waltz.on and data.heals.waltz[1] ~= nil, blue = m.blue.on and data.heals.blue[1] ~= nil, burst = m.burst.on, debuffs = m.debuffs.on and any(m.debuffs.list),
         curaga = m.cures.on and m.cures.group and data.curaga, topup = view.active(profile, 'topup'), buffs = view.active(profile, 'buffs'), buffs_high = view.active(profile, 'buffs_high'), buffs_low = view.active(profile, 'buffs_low'), medicine = profile.medicine.on and rules(false), food = profile.medicine.food and rules(true),
         abilities = profile.priority.abilities and (any(profile.abilities) or m.helpers.on and #m.helpers.list > 0),
         weaponskills = profile.ws.on, combat = profile.priority.combat and (v.engage ~= 'off' or v.run or v.side ~= 'any' or v.face)}
@@ -1633,7 +1653,7 @@ local HELP = {
     {'food', 'food', {'food [on|off]  eat for you when no food is active', 'food <name> [on|off]  allow or block one', 'food add <name>', 'food list', 'food remove <name>'}},
     {'med', 'medicine', {'med [on|off]  use it for you', 'med <item> [on|off]  allow or block one', 'med add <item>', 'med list', 'med remove <item>'}},
     {'on / off', 'start or stop Auto', {'toggle  switch between them'}},
-    {'order', 'what goes first', {'order <first> <second> ...  curaga, cures, removal, topup, raise, medicine, food, trusts, abilities, burst, weaponskills, debuffs, buffs_high, buffs, buffs_low, combat'}},
+    {'order', 'what goes first', {'order <first> <second> ...  cura, curaga, cures, waltz, blue, removal_high, removal, removal_low, topup, raise, medicine, food, trusts, abilities, burst, weaponskills, debuffs, buffs_high, buffs, buffs_low, combat'}},
     {'log', 'write how long debuffs really last to a file', {'log [on|off]'}},
     {'overlay', 'the in-game boxes', {'overlay foe [on|off]  debuffs on your target', 'overlay full', 'overlay move  show all the boxes, to drag them. Again when you are done', 'overlay moves [on|off]  what enemies are about to do',
         'overlay off', 'overlay party [on|off]  debuffs on your party', 'overlay plan [on|off]  what is on, in its order', 'overlay small', 'overlay timers  adds your job abilities'}},
@@ -1648,15 +1668,20 @@ local HELP = {
         'scoreboard [on|off]  also skillchains and equipviewer', 'scoreboard reset  once it is on. Every command: scoreboard help', 'battlemod [on|off]  a shorter battle log. battlemod help lists its choices', 'distance [on|off]  how far away your target is. distance gun, bow, xbow or magic colors it by range', 'tparty [on|off]  everyone\'s TP at the party list, and your target\'s HP%. tparty tp or tparty hp for one of them', 'pettp [on|off]  your pet\'s HP, MP and TP', '//sb, //sc, //ev, //dp and //bm work too'}},
     {'side', 'where to stand', {'side any|behind|front|left|right'}},
     {'spam', 'repeat one weaponskill, no skillchains', {'spam <name>  (again to undo)', 'spam [on|off]  with the last one you picked or your top favourite'}},
-    {'status', 'remove status effects with magic', {'status [on|off]', 'status <effect> [on|off]  like status paralysis off', 'status first <effect>  remove it before the others', 'status list'}},
+    {'status', 'remove status effects with magic', {'status [on|off]', 'status <high|normal|low> <effect>  which step it belongs to, see //ap order', 'status <high|normal|low> [on|off]  a whole step', 'status <effect> [on|off]  like status paralysis off', 'status first <effect>  remove it before the others', 'status list'}},
     {'trust', 'your trust party', {'trust [on|off]  call them when out of combat', 'trust add <name>', 'trust clear  empty the list', 'trust list',
         'trust remove <name>', 'trust save  use the trusts you have out now'}},
     {'weapon', 'change the GearSwap weapon mode', {'weapon <mode>'}},
+    {'waltz', 'heal with Curing Waltz and Divine Waltz', {'waltz [on|off]', 'waltz hp <1-99>  heal people below this HP%', 'waltz danger <1-99>  below this they go first, with the strongest', 'waltz over <0-200>  how many % too big it may be', 'waltz group [on|off]  Divine Waltz',
+        'waltz group <2-6>  how many must be hurt. group hp <1-99>, group over <0-200>', 'waltz use <waltz> [on|off]  which ones it may use'}},
+    {'blue', 'heal with blue magic you have set', {'blue [on|off]', 'blue hp <1-99>', 'blue danger <1-99>', 'blue over <0-200>', 'blue group [on|off]  Healing Breeze and White Wind', 'blue group <2-6>  how many must be hurt. group hp <1-99>, group over <0-200>', 'blue use <spell> [on|off]'}},
+    {'cura', 'heal everyone near you with Cura', {'cura [on|off]', 'cura <2-6>  how many must be hurt', 'cura hp <1-99>  below this HP% they count', 'cura over <0-200>', 'cura misery [on|off]  only with Afflatus Misery', 'cura use <spell> [on|off]'}},
+    {'default', 'go back to the settings everything starts with', {'default <cures|cura|waltz|blue|status|buffs|order|all>  what you have switched on stays on'}},
     {'ws', 'weaponskills', {'ws [on|off]', 'ws first <name|none>  always prefer this one', 'ws tp <1000-3000>  use them at this TP',
         'ws tp <1000-3000> <name>  TP for just one (0 = back to the general one)', 'ws use <name> [on|off]  allow or block one'}},
     {'zone', 'turn Auto off when you zone', {'zone [on|off]'}},
 }
-local SAME = {gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', bm = 'show', battlemod = 'show', dp = 'show', distance = 'show', distanceplus = 'show', tparty = 'show', pettp = 'show', ptp = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
+local SAME = {gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', bm = 'show', battlemod = 'show', dp = 'show', distance = 'show', distanceplus = 'show', tparty = 'show', pettp = 'show', ptp = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', waltzes = 'waltz', defaults = 'default', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
 local GREEN = 158
 
 local function help(word)
@@ -2040,9 +2065,44 @@ function handle(args)
             c.group and ('when %d are below %d%%'):format(c.group_count, c.group_hpp) or 'OFF', #names > 0 and table.concat(names, ', ') or 'nobody'))
         say(('Top up %s. Alliance below %d%%. First, below %d%%: %s. Not using: %s'):format(c.top and ('below %d%%, while MP is over %d%%'):format(c.top_hpp, c.top_mpp) or 'OFF', c.ally_hpp, c.first_hpp, #c.first > 0 and table.concat(c.first, ', ') or 'nobody', #c.skip > 0 and table.concat(c.skip, ', ') or 'none'))
         if c.on and not on then say('Auto is off. Cures start once you turn it on') end
+    elseif magic.heal.KINDS[cmd] then -- cura, waltz, blue
+        local K, c = magic.heal.KINDS[cmd], profile.magic[cmd]
+        local n, a3 = tonumber(args[#args]), args[3] and args[3]:lower()
+        if (a2 == 'hp' or a2 == 'danger' or a2 == 'over') and n and K.single then c[a2 == 'hp' and 'hpp' or a2] = n
+        elseif (a2 == 'hp' or a2 == 'over' or tonumber(a2)) and n and not K.single then c[a2 == 'hp' and 'group_hpp' or a2 == 'over' and 'group_over' or 'group_count'] = n
+        elseif a2 == 'group' and K.single then
+            if a3 == 'hp' and n then c.group_hpp = n elseif a3 == 'over' and n then c.group_over = n elseif n then c.group, c.group_count = true, n else c.group = on_off(a3, c.group) end
+        elseif a2 == 'misery' and not K.single then c.misery = on_off(a3, c.misery)
+        elseif a2 == 'use' and a3 then
+            local name, state = name_and_state(args, 3)
+            name = pick(magic.heal.names(cmd), name, function(x) return x end)
+            if not name then return say('Use one of ' .. table.concat(magic.heal.names(cmd), ', ')) end
+            local had
+            for i, v in ipairs(c.skip) do if v == name then had = i end end
+            local use = on_off(state, had ~= nil)
+            if use and had then table.remove(c.skip, had) elseif not use and not had then c.skip[#c.skip + 1] = name end
+        elseif a2 and a2 ~= 'on' and a2 ~= 'off' then return say('Type //ap help ' .. cmd)
+        else c.on = on_off(a2, c.on) end
+        profile.magic = profiles.magic(profile.magic)
+        c = profile.magic[cmd]
+        local several = ('when %d near you are below %d%%'):format(c.group_count, c.group_hpp)
+        say(('%s %s: %s. Not using: %s'):format(K.title, c.on and 'ON' or 'OFF', K.single and ('below %d%% HP, in danger below %d%%. For several: %s'):format(c.hpp, c.danger, c.group and several or 'OFF')
+            or several .. (c.misery and ', only with Afflatus Misery' or ''), #c.skip > 0 and table.concat(c.skip, ', ') or 'none'))
+        if c.on and not on then say('Auto is off. It starts once you turn it on') end
+    elseif cmd == 'default' or cmd == 'defaults' then
+        local what = a2 and a2 ~= 'all' and pick(profiles.RESETS, ({status = 'removal', priorities = 'order', cure = 'cures', buff = 'buffs'})[a2] or a2, function(x) return x end)
+        if not a2 or a2 ~= 'all' and not what then return say('Use //ap default cures, cura, waltz, blue, status, buffs, order or all') end
+        for _, x in ipairs(what and {what} or profiles.RESETS) do profiles.reset(profile, x) end
+        say((what and a2 or 'Healing, status, buffs and order') .. ' back to default. What you have switched on stays on')
     elseif cmd == 'status' or cmd == 'removal' then
         local r = profile.magic.removal
-        if a2 and a2 ~= 'on' and a2 ~= 'off' and a2 ~= 'list' then
+        local step = (a2 == 'high' or a2 == 'normal' or a2 == 'low') and a2
+        if step and (not args[3] or args[3]:lower() == 'on' or args[3]:lower() == 'off') then r[step] = on_off(args[3] and args[3]:lower(), r[step])
+        elseif step then
+            local x = pick(r.list, table.concat(args, ' ', 3), function(v) return v.name end)
+            if not x then return say('No such status effect. Type //ap status list') end
+            x.level, x.on = step, true
+        elseif a2 and a2 ~= 'on' and a2 ~= 'off' and a2 ~= 'list' then
             local name, state = name_and_state(args, a2 == 'first' and 3 or 2)
             local x = name ~= '' and pick(r.list, name, function(v) return v.name end)
             if not x then return say('No such status effect. Type //ap status list') end
@@ -2052,7 +2112,11 @@ function handle(args)
             else x.on = on_off(state, x.on) end
         elseif a2 ~= 'list' then r.on = on_off(a2, r.on) end
         local names = {}
-        for _, x in ipairs(r.list) do names[#names + 1] = x.name .. (x.on and '' or ' (off)') end
+        for _, level in ipairs(magic.LEVELS) do
+            local here = {}
+            for _, x in ipairs(r.list) do if x.level == level then here[#here + 1] = x.name .. (x.on and '' or ' (off)') end end
+            names[#names + 1] = level:upper() .. (r[level] and ' ' or ' (off) ') .. (#here > 0 and table.concat(here, ', ') or 'nothing')
+        end
         say('Removing status effects ' .. (r.on and 'ON' or 'OFF') .. ': ' .. table.concat(names, ' > '))
     elseif cmd == 'buff' or cmd == 'buffs' then
         local b = profile.magic.buffs
@@ -2074,7 +2138,7 @@ function handle(args)
             else
                 local x = buff(table.concat(args, ' ', 3))
                 if not x then return end
-                x.level, x.on = a2 ~= 'normal' and a2 or nil, true
+                x.level, x.on = a2, true
             end
         elseif a2 == 'fight' or a2 == 'first' or a2 == 'accession' then
             local name, state = name_and_state(args, 3)
@@ -2115,7 +2179,7 @@ function handle(args)
                 if x.me then who[1] = 'you' end
                 if x.everyone then who[#who + 1] = 'everyone' end
                 for _, n in ipairs(x.names or {}) do who[#who + 1] = n end
-                names[#names + 1] = x.name .. (x.me ~= nil and ' (' .. (#who > 0 and table.concat(who, ', ') or 'nobody') .. ')' or '') .. (x.level and ' ' .. x.level or '') .. (x.fight and ' in fights' or '') .. (x.accession and ' with Accession' or '')
+                names[#names + 1] = x.name .. (x.me ~= nil and ' (' .. (#who > 0 and table.concat(who, ', ') or 'nobody') .. ')' or '') .. (x.level ~= 'normal' and ' ' .. x.level or '') .. (x.fight and ' in fights' or '') .. (x.accession and ' with Accession' or '')
             end
         end
         say(('Buffs %s, down to %d%% MP: %s'):format(b.on and 'ON' or 'OFF', b.mpp, #names > 0 and table.concat(names, ', ') or 'none picked yet'))

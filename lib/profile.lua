@@ -3,6 +3,7 @@
 local json = require('lib/json')
 local items = require('lib/items')
 local spells = require('lib/spells')
+local defaults = require('lib/defaults')
 local profile = {MAX_TRUSTS = 5, MAX_ENEMIES = 50, MAX_RULES = 50, MAX_NAMES = 10}
 
 local TIMING = {before_ws = true}
@@ -41,11 +42,12 @@ end
 local function optional(v, low, high) if type(v) == 'number' then return number(v, low, high) end end
 
 -- What goes first, and what to hold back while something is wrong.
-profile.GROUPS = {'curaga', 'cures', 'removal', 'topup', 'raise', 'medicine', 'food', 'trusts', 'abilities', 'burst', 'weaponskills', 'debuffs', 'buffs_high', 'buffs', 'buffs_low', 'combat'} -- buffs: the normal ones
+profile.GROUPS = defaults.ORDER
 profile.STOPS = {'weaponskills', 'abilities', 'healing', 'buffs', 'attack', 'fights', 'moving'}
 -- Orders from before these existed get them here: right after one of these, or before the first of those.
 local NEWER = {{'raise', after = 'removal'}, {'burst', before = {weaponskills = true, buffs = true}}, {'debuffs', after = 'weaponskills'}, {'food', after = 'medicine'},
-    {'curaga', before = {cures = true}}, {'buffs_high', before = {buffs = true}}, {'buffs_low', after = 'buffs'}, {'topup', after = 'removal'}}
+    {'curaga', before = {cures = true}}, {'buffs_high', before = {buffs = true}}, {'buffs_low', after = 'buffs'}, {'topup', after = 'removal'},
+    {'cura', before = {curaga = true}}, {'waltz', after = 'cures'}, {'blue', after = 'waltz'}, {'removal_high', before = {removal = true}}, {'removal_low', after = 'removal'}}
 function profile.priority(raw)
     raw = type(raw) == 'table' and raw or {}
     local wanted, order = {}, {}
@@ -54,7 +56,7 @@ function profile.priority(raw)
         wanted[#wanted + 1] = g
         if type(g) == 'string' then named[g] = true end
     end
-    local old = true -- orders from before version 0.5 have no magic in them: healing goes first
+    local old = #wanted > 0 -- orders from before version 0.5 have no magic in them: healing goes first
     for _, g in ipairs(wanted) do if g == 'cures' or g == 'removal' or g == 'buffs' then old = false end end
     if old then
         table.insert(wanted, 1, 'cures')
@@ -67,7 +69,7 @@ function profile.priority(raw)
         for _, k in ipairs(order) do if k == g then used = true end end
         if known and not used then order[#order + 1] = g end
     end
-    for _, new in ipairs(NEWER) do
+    for _, new in ipairs(#wanted > #profile.GROUPS and NEWER or {}) do -- no order at all: the one everything starts with
         if not named[new[1]] then
             local at
             for i, g in ipairs(order) do if g == new[1] then at = i end end
@@ -129,6 +131,28 @@ local function burst_by(raw)
 end
 
 -- Healing and buffs. Everything is off until you switch it on.
+-- Puts one part back to how it starts. What is switched on, and the people you picked, stay as they are.
+profile.RESETS = {'cures', 'cura', 'waltz', 'blue', 'removal', 'buffs', 'order'}
+function profile.reset(p, what)
+    local m = p.magic
+    local x = m[what]
+    if what == 'cures' then m.cures = {on = x.on, group = x.group, top = x.top, first = x.first}
+    elseif defaults.HEALS[what] then m[what] = {on = x.on, group = x.group}
+    elseif what == 'removal' then
+        local on, list = {}, {}
+        for _, r in ipairs(x.list) do on[r.name] = r.on end
+        for _, r in ipairs(spells.removals) do list[#list + 1] = {name = r.name, on = on[r.name]} end
+        m.removal = {on = x.on, list = list}
+    elseif what == 'buffs' then
+        local list = {}
+        for rank = 1, defaults.rank('') do
+            for _, b in ipairs(x.list) do if defaults.rank(b.name) == rank then list[#list + 1], b.level = b, nil end end
+        end
+        m.buffs = {on = x.on, mpp = x.mpp, list = list}
+    elseif what == 'order' then p.priority.order = nil end
+    p.magic, p.priority = profile.magic(m), profile.priority(p.priority)
+end
+
 function profile.magic(raw, dropped)
     local function part(t, key) return type(t) == 'table' and type(t[key]) == 'table' and t[key] or {} end
     local c, w, r, b, h, up = part(raw, 'cures'), part(raw, 'who'), part(raw, 'removal'), part(raw, 'buffs'), part(raw, 'helpers'), part(raw, 'raise')
@@ -144,6 +168,8 @@ function profile.magic(raw, dropped)
         end
         return names
     end
+    local LEVELS = {high = true, normal = true, low = true}
+    local function level(x, kind) return type(x.level) == 'string' and LEVELS[x.level] and x.level or defaults.level(x.name, kind) end
     local hpp = number(c.hpp, 1, 99, 75)
     local skip = json.list({}) -- cures you don't want it to use
     for _, kind in ipairs({spells.cures, spells.curagas}) do
@@ -159,11 +185,26 @@ function profile.magic(raw, dropped)
             ally_hpp = number(c.ally_hpp, 1, 99, hpp), first = people(c.first), first_hpp = number(c.first_hpp, 1, 99, 85), skip = skip,
             top = c.top == true, top_hpp = number(c.top_hpp, 1, 99, 92), top_mpp = number(c.top_mpp, 0, 99, 50)},
         who = {me = w.me ~= false, players = w.players ~= false, trusts = w.trusts ~= false, alliance = w.alliance ~= false},
-        removal = {on = r.on == true, list = json.list({})},
+        removal = {on = r.on == true, high = r.high ~= false, normal = r.normal ~= false, low = r.low ~= false, list = json.list({})},
         buffs = {on = b.on == true, high = b.high ~= false, normal = b.normal ~= false, low = b.low ~= false, mpp = number(b.mpp, 0, 99, 30), list = json.list({})},
         helpers = {on = h.on == true, list = json.list({}), martyr = number(h.martyr, 1, 99, 30), devotion = number(h.devotion, 1, 99, 30), devotion_to = people(h.devotion_to)},
         raise = {on = up.on == true, mpp = number(up.mpp, 0, 99, 30), fight = up.fight ~= false, players = up.players ~= false, alliance = up.alliance ~= false, list = json.list({})},
     }
+    for name, kind in pairs(defaults.HEALS) do -- waltzes, blue magic cures and Cura
+        local x, left = part(raw, name), json.list({})
+        for _, list in ipairs({kind.single or {}, kind.area}) do
+            local names = {}
+            for n in pairs(list) do names[#names + 1] = n end
+            table.sort(names)
+            for _, n in ipairs(names) do for _, y in each(x.skip) do if y == n then left[#left + 1] = n break end end end
+        end
+        local h = {on = x.on == true, group_hpp = number(x.group_hpp, 1, 99, kind.group_hpp), group_count = number(x.group_count, 2, 6, 3), group_over = number(x.group_over, 0, 200, kind.group_over), skip = left}
+        if kind.single then
+            h.hpp, h.over, h.group = number(x.hpp, 1, 99, kind.hpp), number(x.over, 0, 200, kind.over), x.group == true
+            h.danger = math.min(h.hpp, number(x.danger, 1, 99, 40))
+        else h.misery = x.misery ~= false end
+        out[name] = h
+    end
     out.burst = {on = mb.on == true, count = number(mb.count, 1, 6, 2), mpp = number(mb.mpp, 0, 99, 20), debuffs = mb.debuffs == true, list = json.list({}), each = burst_each(mb.each), by = burst_by(mb.by)}
     out.debuffs = {on = d.on == true, mpp = number(d.mpp, 0, 99, 40), hpp = number(d.hpp, 0, 99, 25), list = json.list({})}
     local function fill(list, raw_list, all, more) -- your order first, then the ones you left out, switched off
@@ -193,18 +234,18 @@ function profile.magic(raw, dropped)
     for _, x in each(r.list) do
         if type(x) == 'table' and known[x.name] and not seen[x.name] then
             seen[x.name] = true
-            out.removal.list[#out.removal.list + 1] = {name = x.name, on = x.on ~= false}
+            out.removal.list[#out.removal.list + 1] = {name = x.name, on = x.on ~= false, level = level(x, 'removal')}
         end
     end
     for _, x in ipairs(spells.removals) do -- anything left out goes last
-        if not seen[x.name] then out.removal.list[#out.removal.list + 1] = {name = x.name, on = true} end
+        if not seen[x.name] then out.removal.list[#out.removal.list + 1] = {name = x.name, on = true, level = level(x, 'removal')} end
     end
     seen = {}
     for _, x in each(b.list) do
         local def = type(x) == 'table' and type(x.name) == 'string' and spells.buffs[x.name]
         if def and not seen[x.name] then
             seen[x.name] = true
-            local entry = {name = x.name, on = x.on == true, fight = x.fight == true or nil, level = (x.level == 'high' or x.level == 'low') and x.level or nil, accession = def.accession and x.accession == true or nil}
+            local entry = {name = x.name, on = x.on == true, fight = x.fight == true or nil, level = level(x, 'buffs'), accession = def.accession and x.accession == true or nil}
             if def.to == 'one' then
                 entry.me, entry.everyone, entry.names = x.me ~= false, x.everyone == true, people(x.names)
             end
