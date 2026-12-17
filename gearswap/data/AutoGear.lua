@@ -438,6 +438,55 @@ function choose_set()
 end
 
 -- Puts on what you should be wearing now, with what the job file adds. hook is one more function of the job file.
+-- Gear you use, like a Warp Ring: when you put it on yourself it stays on for a minute, so there is time to use it.
+local KEEP_FOR = 60
+local kept = {}      -- by slot: {name, till}
+local usable         -- the names of all gear you can use, once needed
+
+local function in_a_set(name) -- then it was probably put on for you
+    local inside = {}
+    local function look(set)
+        if inside[set] then return false end
+        inside[set] = true
+        for key, value in pairs(set) do
+            local entry = type(value) == 'table' and value.name or value
+            if GS.slot_map[key] then
+                if type(entry) == 'string' and entry:lower() == name then return true end
+            elseif type(value) == 'table' and look(value) then return true end
+        end
+        return false
+    end
+    return look(sets)
+end
+
+local function keeps(slot)
+    local name = player.equipment[slot]
+    name = type(name) == 'string' and name:lower() or ''
+    local k = kept[slot]
+    if k and k.name == name then return os.clock() < k.till end
+    kept[slot] = nil
+    if not usable then
+        usable = {}
+        for _, i in pairs(res.items) do if i.cast_delay and i.slots then usable[i.en:lower()] = true end end
+    end
+    if not usable[name] then return false end
+    kept[slot] = {name = name, till = in_a_set(name) and 0 or os.clock() + KEEP_FOR}
+    if kept[slot].till == 0 then return false end
+    say('Leaving ' .. player.equipment[slot] .. ' on for a minute')
+    return true
+end
+
+local put_on = equip
+function equip(...)
+    for i = 1, select('#', ...) do if type(select(i, ...)) ~= 'table' then return put_on(...) end end
+    local gear = {}
+    for key, item in pairs(set_combine(...)) do
+        local slot = GS.slot_map[key] and GS.default_slot_map[GS.slot_map[key]]
+        if not slot or not keeps(slot) then gear[key] = item end
+    end
+    return put_on(gear)
+end
+
 local function wear_now(hook, ...)
     if held then return end
     local gear = choose_set()
@@ -937,6 +986,7 @@ local TELEPORTS = {warp = 'Warp Ring', ['warp club'] = 'Warp Cudgel', holla = 'D
 local function free_item_slot()
     if not item_slot then return end
     windower.send_command('gs enable ' .. item_slot)
+    kept[item_slot] = {name = (player.equipment[item_slot] or ''):lower(), till = 0} -- used, so it can come off
     item_slot = nil
 end
 

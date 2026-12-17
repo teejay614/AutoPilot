@@ -501,6 +501,8 @@ You don't need the separate GearSwap addon. It starts switched off.
 | | `//gs c use <item>` | Put on an enchanted item and use it. Also `warp`, `holla`, `dem`, `mea` and `cp` |
 | | `//gs c wishlist` | Gear to go for on this job |
 
+Put on a Warp Ring, or anything else you use, and it stays on for a minute so you can use it. `//gs c warp` does it all for you.
+
 The box in the game shows each key and what it is set to. When you change one, it lists all the choices for a few seconds. Drag it where you like, or `//gs c display` to hide it.
 
 Hold Shift with F9 to F12 to go back one. With the Ctrl+F11 and Ctrl+F12 modes, hold Alt instead of Ctrl.
