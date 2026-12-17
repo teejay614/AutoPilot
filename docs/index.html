@@ -561,6 +561,11 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           <p class="note">Your picks belong to this character, not to a job, so they aren't part of your profile or share links. They save by themselves and count right away, also while you are fishing.</p>
         </div>
       </section>
+      <section class="card" id="skillup-card" hidden>
+        <div class="head"><h2>Skill-ups</h2><p class="note">Since you logged in or loaded AutoPilot, newest first. At most the last 50 are listed.</p></div>
+        <p class="note" id="skillup-total"></p>
+        <ul id="skillups" class="list"></ul>
+      </section>
       <section class="card" id="fish-card" hidden>
         <div class="head"><h2>What to keep</h2><p class="note">Anything else that bites is let go. Monsters only count if you add Monster.</p></div>
         <ul id="fish" class="list"></ul>
@@ -1787,11 +1792,16 @@ function drawFishing() {
   if (document.activeElement !== limit) limit.value = c.limit || '';
   limit.onchange = () => { c.limit = limit.value ? num(limit.valueAsNumber, 1, 200, 0) : 0; limit.value = c.limit || ''; save(); };
 }
+let shownUps = '';
 function drawFishNote() {
   const f = game.fishing || {}, text = f.line ? f.line + (+f.today ? `. ${f.today} of 200 today` : '') : '';
   $('fish-go').textContent = f.on ? 'Stop fishing' : 'Start fishing';
   if ($('fish-note').textContent !== text) $('fish-note').textContent = text;
   $('fish-note').hidden = !text;
+  $('skillup-card').hidden = !f.skill;
+  const ups = (f.ups || []).map(u => `${u.time}  +${u.amount}${u.what ? '  ' + u.what : ''}`), key = ups.join('\n');
+  if ($('skillup-total').textContent !== (f.skill || '')) $('skillup-total').textContent = f.skill || '';
+  if (shownUps !== key) { shownUps = key; $('skillups').replaceChildren(...ups.map(textContent => el('li', {textContent}))); }
 }
 
 // ---- the zone you are in, read from its page on BG Wiki (CC BY-NC-SA 3.0)
@@ -2638,7 +2648,7 @@ async function poll() {
       items: Object.fromEntries(rows.filter(x => x[0] === 'item').map(x => [x[1], +x[2]])),
       overlay: (([, main, foe, moves, party, placing, plan]) => main && {main, plan: plan && plan === '1', foe: foe === '1', moves: moves === '1', party: party === '1', placing: placing === '1'})(find('overlay')),
       seen: rows.filter(x => x[0] === 'seen').map(x => ({enemy: x[1], move: x[2], spell: x[3] === 'spell'})), noMove: rows.filter(x => x[0] === 'nomove').map(x => x[1]),
-      fishing: {on: find('fishing')[1] === '1', line: find('fishing')[2], today: find('fishing')[3], rev: find('fishing')[4]},
+      fishing: {on: find('fishing')[1] === '1', line: find('fishing')[2], today: find('fishing')[3], rev: find('fishing')[4], skill: find('fishing')[5], ups: rows.filter(x => x[0] === 'skillup').map(x => ({time: x[1], amount: x[2], what: x[3]}))},
       shows: rows.filter(x => x[0] === 'show').map(x => [x[1], x[2] === '1']),
       zone: find('zone')[1] || (game.name === name && game.zone) || '', // empty while you zone
       camp: find('camp')[1], near: rows.filter(x => x[0] === 'near').map(x => ({id: x[1], name: x[2], yalms: x[3]})),

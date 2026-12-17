@@ -116,7 +116,7 @@ test('logging out and back in works', function()
     play(1)
     same(select(2, browse('GET', '/state')), '', 'news for the page while logged out')
     game.logged_in = true
-    fire('login')
+    fire('login', 'Tester')
     play(3)
     check(#select(2, browse('GET', '/state')) > 100, 'no news for the page after logging in')
 end)

@@ -39,7 +39,8 @@ local settings = config.load({
     overlay = 'full', -- full, small, timers or off
     one_list = false, -- the main box shows what is on since 0.9, so the box that only did that was switched off once
     gear_shown = false, -- the equipment display starts on since 0.9, so it was switched on once
-    gearswap = false, -- run the GearSwap in gearswap/ instead of the separate addon
+    gearswap = true, -- run the GearSwap in gearswap/ instead of the separate addon
+    gearswap_first = false, -- it starts on since 0.10, so it was switched on once
     stop_silmaril = true, -- tell Silmaril to stop acting when AutoPilot starts
     replace_addons = true, -- turn off the addons AutoPilot does the work of: see lib/replaced.lua
     took_displays = false, -- the displays you had as addons were switched on here, once
@@ -422,6 +423,7 @@ rod = fisher.new(function(what, why)
         windower.send_command('gs enable range ammo')
         note('Fishing stopped: ' .. why)
         say('Fishing stopped: ' .. why)
+        if #fishing.ups > 0 then say(fishing.skill_line(windower.ffxi.get_player()) .. ' this session. //ap fish skill lists them') end
     end
 end)
 
@@ -1427,7 +1429,8 @@ local function describe(s, text, ctx)
     if s.target then near[s.target.name] = true end
     d.seen, d.no_move = track.pick(near, 40), {}
     for _, r in ipairs(profile.react.rules) do if not is_move(r.move) then d.no_move[#d.no_move + 1] = r.move end end
-    d.fishing = {on = rod.on, line = fisher.line(rod), today = fish_day and fishing.tally(fish_day).caught or 0, rev = fish_rev}
+    d.fishing = {on = rod.on, line = fisher.line(rod), today = fish_day and fishing.tally(fish_day).caught or 0, rev = fish_rev,
+        skill = fishing.skill_line(s.player), ups = fishing.ups}
     d.hunter = s.target and hunter[s.target.id] or ''
     local zone = res.zones[windower.ffxi.get_info().zone]
     d.zone = zone and zone.en or '' -- the page looks it up on BG Wiki
@@ -1519,6 +1522,11 @@ local function draw()
     if data and not settings.gear_shown then
         settings.gear_shown, settings.show.gear = true, true
         config.save(settings)
+    end
+    if data and not settings.gearswap_first then
+        settings.gearswap_first, settings.gearswap = true, true
+        config.save(settings)
+        say('GearSwap is built in and on now, with the job files in AutoPilot/gearswap/data. //ap gearswap off goes back to the separate addon')
     end
     if settings.overlay == 'off' or not data then
         box:hide()
@@ -1658,7 +1666,7 @@ local HELP = {
     {'fight', 'start fights for you', {'fight any  attack the nearest enemy', 'fight assist <name>  attack what they fight',
         'fight list  attack only what is on your list (//ap enemy)', 'fight off', 'fight party  join your party\'s fights', 'fight target  attack your target', 'fight wait <0-10>  seconds before it attacks'}},
     {'fish', 'go fishing', {'fish [on|off]  start or stop', 'fish add <name>  a fish or other catch to keep', 'fish bait <name>  a bait to use (again to undo)', 'fish clear  empty both lists',
-        'fish limit <0-200>  stop after this many (0 = keep going)', 'fish list', 'fish remove <name>', 'fish trace  write down what happens, to find a problem (again to stop)'}},
+        'fish limit <0-200>  stop after this many (0 = keep going)', 'fish list', 'fish remove <name>', 'fish skill  your skill-ups since you logged in', 'fish trace  write down what happens, to find a problem (again to stop)'}},
     {'gear', 'change the GearSwap gear mode', {'gear <mode>'}},
     {'gearswap', 'change your gear for you, without the GearSwap addon', {'gearswap [on|off]  off goes back to the separate addon, if you have it', 'gs  your gear modes and keys', 'gs warp  also holla, dem, mea and use <item>', 'gs reload  read your job file again', 'gs sets <word>  your sets. All commands: gearswap/data/AutoGear.lua', '//gs c warp  works too, and so does everything else with //gs'}},
     {'helper', 'abilities that help your magic', {'helper [on|off]  use them', 'helper <name> [on|off]  like helper divine seal on', 'helper devotion <1-99>  give MP below this MP%',
@@ -1750,6 +1758,11 @@ local function fish_command(a2, args)
         return fisher.stop(rod)
     end
     if a2 == 'trace' then return trace_fishing() end
+    if a2 == 'skill' then
+        local ups = fishing.ups
+        for i = math.max(1, #ups - 9), #ups do say(('%s  +%.1f  %s'):format(ups[i].time, ups[i].amount / 10, ups[i].what)) end
+        return say(fishing.skill_line(windower.ffxi.get_player()) .. ' this session')
+    end
     local choices, problem = fish_choices()
     if not choices then return say(problem) end
     if not a2 or a2 == 'on' or a2 == 'start' then
@@ -1778,7 +1791,7 @@ local function fish_command(a2, args)
         if not (name and (without(new.fish, name) or without(new.bait, name)) or without(new.fish, known[1]) or without(new.bait, known[2])) then return say('Not on your lists') end
     elseif a2 == 'limit' and tonumber(args[3]) then new.limit = tonumber(args[3])
     elseif a2 == 'clear' then new.fish, new.bait = {}, {}
-    elseif a2 ~= 'list' then return say('Use //ap fish on, off, add, bait, remove, limit, clear, list or trace') end
+    elseif a2 ~= 'list' then return say('Use //ap fish on, off, add, bait, remove, limit, clear, list, skill or trace') end
     if a2 ~= 'list' then pick_fish(new) end
     local f = fish_picks
     say('Keep: ' .. (#f.fish > 0 and table.concat(f.fish, ', ') or 'nothing picked') .. '. Bait: ' .. (#f.bait > 0 and table.concat(f.bait, ', ') or 'none picked')
@@ -2588,8 +2601,12 @@ local function action_message(data)
         return n
     end
     local target, message, param = number(0x09, 4), number(0x19, 2) % 32768, number(0x0D, 4)
-    local me = casting and windower.ffxi.get_player()
-    if me and number(0x05, 4) == me.id then cast_held(message, os.clock()) end
+    local me = windower.ffxi.get_player()
+    if casting and me and number(0x05, 4) == me.id then cast_held(message, os.clock()) end
+    if me and target == me.id then
+        local up = fishing.skill_up(message, param, number(0x11, 4), rod.on and rod.hooked and rod.hooked:gsub(', let go$', '') or nil)
+        if up then note(('Fishing skill +%.1f'):format(up.amount / 10)) end
+    end
     status.message(target, message, param, os.clock())
     track.message(target, message, param, os.clock(), res, who)
     if message == 6 or message == 20 or message == 97 then status.forget(target) hunter[target] = nil end -- it died, and its number is used again
@@ -2630,6 +2647,7 @@ end)
 
 windower.register_event('logout', function()
     fisher.stop(rod, 'you logged out')
+    fishing.new_session() -- the next character has its own
     set_on(false)
     displays.stop_all()
     profile, data, chains, hunter = nil, nil, {}, {}

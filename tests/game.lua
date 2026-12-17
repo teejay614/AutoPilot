@@ -157,7 +157,12 @@ windower = quiet({
     end,
     unregister_event = function(id) for i = #events, 1, -1 do if events[i].id == id then table.remove(events, i) end end end,
     add_to_chat = function(_, text) chat[#chat + 1] = tostring(text) end,
-    send_command = function(text) sent[#sent + 1] = text end,
+    send_command = function(text)
+        sent[#sent + 1] = text
+        local seconds, line = text:match('^wait (%d+);(gs .*)$')
+        line = line or text:match('^gs .*$')
+        if line then coroutine.schedule(function() command(line) end, tonumber(seconds) or 0) end -- no addon is called gs, so Windower asks the others
+    end,
     file_exists = function(path) return py.isfile(path) end,
     dir_exists = function(path) return py.isdir(path) end,
     create_dir = function(path) return py.mkdir(path) end,
