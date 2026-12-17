@@ -1445,6 +1445,12 @@ local function working()
         weaponskills = profile.ws.on, combat = profile.priority.combat and (v.engage ~= 'off' or v.run or v.side ~= 'any' or v.face)}
     local skill, about, ready = data.weapon_skill, {}, 0
     for _, a in ipairs(data.abilities) do if a.on and a.known then ready = ready + 1 end end
+    if m.helpers.on then -- the ones that help your magic, like Light Arts, have their own list
+        local listed, have = {}, {}
+        for _, a in ipairs(data.abilities) do if a.on and a.known then listed[a.name] = true end end
+        for _, name in ipairs(data.have) do have[name] = true end
+        for _, name in ipairs(m.helpers.list) do if have[name] and not listed[name] then ready = ready + 1 end end
+    end
     if ready > 0 then about.abilities = ready .. ' on' end
     for _, a in ipairs(data.abilities) do if a.on and a.known and a.state == 'get behind it' then about.abilities = a.name .. ': get behind it' end end
     if data.engaged and data.target ~= '' then about.combat = ('fighting %s, %d%%'):format(data.target, data.target_hpp)

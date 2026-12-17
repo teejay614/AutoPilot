@@ -391,6 +391,13 @@ end
 
 -- Who it is on, for the line in chat: ' on Cirem', ' on pt', or nothing for an ability on yourself.
 local PARTY_SPELLS = {'^Curaga', '^Cura$', '^Cura I+$', '^Protectra', '^Shellra', '^Bar%a+ra$', '^Boost%-', '^Auspice$', '^Esuna$', '^Teleport%-', '^Recall%-', '^Indi%-'}
+-- What Accession spreads, without the number behind it. Cures only up to Cure IV.
+local SPREADS = S {'Cure', 'Erase', 'Paralyna', 'Poisona', 'Blindna', 'Silena', 'Stona', 'Viruna', 'Cursna', 'Protect', 'Shell', 'Regen', 'Refresh', 'Phalanx',
+    'Stoneskin', 'Blink', 'Aquaveil', 'Adloquium'}
+local function spreads(name)
+    local base = name:gsub(' [IVX]+$', '')
+    return SPREADS[base] and name ~= 'Cure V' and name ~= 'Cure VI' or base:match('storm$') or base:match('^En%a+$')
+end
 local function who_gets(spell)
     local target = spell.target or {}
     local friend = target.type ~= 'MONSTER'
@@ -398,8 +405,7 @@ local function who_gets(spell)
         for _, pattern in ipairs(PARTY_SPELLS) do if spell.name:match(pattern) then return ' on pt' end end
         if spell.type == 'CorsairRoll' or spell.name == 'Divine Waltz' or spell.name == 'Divine Waltz II' then return ' on pt' end
         if spell.type == 'BardSong' and not buffactive['Pianissimo'] then return ' on pt' end
-        if buffactive['Accession'] and spell.type == 'WhiteMagic' and (spell.skill == 'Healing Magic' or spell.skill == 'Enhancing Magic')
-            and not spell.name:match('raise') and not spell.name:match('Raise') then return ' on pt' end
+        if buffactive['Accession'] and spreads(spell.name) then return ' on pt' end
     end
     if target.type == 'SELF' then return spell.action_type == 'Magic' and ' on you' or '' end
     return target.name and target.name ~= '' and ' on ' .. target.name or ''

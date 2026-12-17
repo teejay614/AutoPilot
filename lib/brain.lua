@@ -22,6 +22,7 @@ function brain.ability_state(a, s, p, ctx)
     if not a.on or p.priority.abilities == false then return false, 'off' end
     if not s.have[a.name] then return false, 'not available' end
     if a.buff and s.buffs[a.buff] then return false, 'active' end
+    if a.name == 'Sublimation' and (s.buffs[188] or s.buffs[43]) then return false, 'not needed' end -- full already, or Refresh would end it
     for _, id in ipairs(a.blocked_by or {}) do
         if s.buffs[id] then return false, 'not needed' end
     end
