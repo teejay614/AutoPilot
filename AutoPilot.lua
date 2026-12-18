@@ -465,7 +465,7 @@ local function start_fishing()
     note('Fishing')
     windower.send_command('gs disable range ammo') -- first, or GearSwap takes your rod off again
     windower.send_command('gs c autobuff OFF')     -- fishing ends as soon as anything else acts for you
-    windower.send_command('fisher stop')           -- the separate addon, if you still have it loaded
+    windower.send_command('lua unload fisher')     -- the separate addon, if you still have it loaded. Not 'fisher stop': AutoPilot answers that now
     if settings.stop_silmaril then windower.send_command('sm stop') end
 end
 
@@ -2651,6 +2651,24 @@ windower.register_event('addon command', function(...) handle({...}) end)
 
 -- Something typed with // that no addon answers to. The displays' own commands end up here, and //gs.
 windower.register_event('unhandled command', function(name, ...)
+    if name and name:lower() == 'fisher' then -- the separate fisher addon's commands, now that it is built in
+        local args = {...}
+        local what, rest = (args[1] or ''):lower(), table.concat(args, ' ', 2)
+        if what == 'start' or what == 'on' then
+            if tonumber(args[2]) then fish_command('limit', {'fish', 'limit', args[2]}) end
+            fish_command('on', {'fish', 'on'})
+        elseif what == 'stop' or what == 'off' then fish_command('off', {'fish', 'off'})
+        elseif what == 'add' and rest ~= '' then -- it took fish and bait alike
+            local bait = not fishing.find(catches, 'fish', rest) and fishing.find(catches, 'bait', rest)
+            for _, n in ipairs(bait and fish_choices() and fish_picks.bait or {}) do -- //ap fish bait takes it off again
+                if n == bait then say(bait .. ' is already on your bait list') return true end
+            end
+            fish_command(bait and 'bait' or 'add', {'fish', bait and 'bait' or 'add', rest})
+        elseif what == 'remove' or what == 'list' or what == 'trace' then fish_command(what, {'fish', what, rest})
+        elseif what == 'fatigue' then if fish_choices() then say(fishing.fatigue_line(fish_day)) end
+        else say('Fishing is part of AutoPilot now: //fisher start [how many], stop, add, remove, list, fatigue, or //ap fish') end
+        return true
+    end
     if name and (displays.command(name, ...) or gearswap.command(name, ...)) then return true end
 end)
 

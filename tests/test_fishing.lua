@@ -104,6 +104,27 @@ test('it says in chat what it is doing, like the fisher addon', function()
     check(said('Casting in 3 seconds'), 'no casting line')
 end)
 
+local function rod_on() play(0.5) return tostring(select(2, browse('GET', '/state'))):match('\nfishing\t1\t') ~= nil end
+test('the fisher addon commands still work', function()
+    begin()
+    check(command('fisher add yellow globe'), 'AutoPilot does not answer //fisher')
+    check(said('Keep: .*Yellow Globe'), 'add a fish')
+    command('fisher add insect ball')
+    check(said('Insect Ball is already on your bait list'), 'add a bait twice takes it off')
+    command('fisher start 5')
+    check(said('Stop after 5'), 'the limit')
+    check(rod_on(), 'it does not start')
+    check(not said('Not fishing'), 'its own fisher stop stopped it')
+    play(3)
+    check(rod_on(), 'something stopped it')
+    command('fisher fatigue')
+    check(said('Fishing fatigue %d+/200'), 'fatigue')
+    command('fisher stop')
+    check(not rod_on(), 'it does not stop')
+    command('fisher')
+    check(said('Fishing is part of AutoPilot now'), 'help')
+end)
+
 -- A line of the battle log, packet 0x029, like "Tester's fishing skill rises 0.2 points".
 local function message(id, skill, amount, about)
     about = about or ME
