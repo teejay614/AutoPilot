@@ -49,7 +49,7 @@ windower.register_event('load', function(...)
 end)
 
 function use_item()
-    if not autopilot.running() then return end
+    if not autopilot.running() or item.count < 1 then return end -- the page can stop it
     windower.chat.input('/item "' .. item.name .. '" <me>')
     item.count = item.count - 1
     if item.count > 0 and windower.ffxi.get_player().status == 0 then

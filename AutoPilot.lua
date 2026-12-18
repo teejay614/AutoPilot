@@ -2787,6 +2787,35 @@ local web_routes = {
         local problem = type(raw) ~= 'table' and (err or 'Not a change') or lists.join(displays, raw)
         return problem and 400 or 200, 'txt', problem or 'OK'
     end,
+    ['POST /treasure-find'] = function(body) return 200, 'json', json.encode(lists.search(res.items, body, true)) end,
+    ['POST /treasure'] = function(body)
+        local raw, err = json.decode(body)
+        local problem = type(raw) ~= 'table' and (err or 'Not a change') or require('lib/treasure').change(res.items, raw)
+        return problem and 400 or 200, 'txt', problem or 'OK'
+    end,
+    ['GET /tools'] = function() return 200, 'json', json.encode(require('lib/options').state(settings)) end, -- the choices of each display and tool
+    ['POST /tool'] = function(body)
+        local raw, err = json.decode(body)
+        local problem = type(raw) ~= 'table' and (err or 'Not a change') or require('lib/options').change(raw, settings, switches.save)
+        return problem and 400 or 200, 'txt', problem or 'OK'
+    end,
+    ['POST /tool-press'] = function(body)
+        local raw, err = json.decode(body)
+        if type(raw) ~= 'table' then return 400, 'txt', err or 'Not a button' end
+        local said, problem = require('lib/options').press(raw)
+        return said and 200 or 400, 'txt', said or problem
+    end,
+    ['POST /ask'] = function(body) -- the Find items page
+        local raw, err = json.decode(body)
+        if type(raw) ~= 'table' then return 400, 'txt', err or 'Not a question' end
+        local answer, problem = require('lib/finder').ask(raw, res)
+        return answer and 200 or 400, answer and 'json' or 'txt', answer and json.encode(answer) or problem
+    end,
+    ['POST /use'] = function(body)
+        local raw, err = json.decode(body)
+        local problem = type(raw) ~= 'table' and (err or 'Not a change') or require('lib/finder').use(raw, res)
+        return problem and 400 or 200, 'txt', problem or 'OK'
+    end,
     ['POST /show'] = function(body) -- like "gear on"
         local key, state = body:match('^(%l+) (%l+)$')
         if key == 'gearswap' and (state == 'on' or state == 'off') then
