@@ -122,7 +122,10 @@ local function world()
         local real_config = name == 'logger' and env.require('config') -- job files need it too
         if name == 'logger' then loaded.config = {load = function(_, defaults) return defaults end} end -- its settings are next to the addon, not here
         local result = setfenv(assert(loadfile(path)), env)(name)
-        if name == 'logger' then loaded.config = real_config end
+        if name == 'logger' then
+            loaded.config = real_config
+            env.notice = function() end -- only says when there is a new settings file
+        end
         if result ~= nil then loaded[name] = result end
         if name == 'texts' or name == 'images' then forgets_when_gone(loaded[name]) end
         return loaded[name]

@@ -13,6 +13,7 @@ end)
 test('it starts without an error', function()
     start_addon()
     check(not said("didn't start"), 'a display did not start')
+    check(#chat == 1 and said('//ap ui'), 'it says more than one line in chat when it starts')
     for _, name in ipairs({'Silmaril', 'sellnpc', 'omen', 'autojoin'}) do check(ordered('lua unload ' .. name), name .. ' is not turned off') end
 end)
 

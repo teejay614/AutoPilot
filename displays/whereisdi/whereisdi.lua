@@ -26,7 +26,6 @@ local location_timestamp = os.time()
 
 windower.register_event('load','login',function ()
     if windower.ffxi.get_info().logged_in then
-        log('Thank you for using Whereisdi! Use command //di to get the latest location information.')
         coroutine.schedule(login, 5)
     end
 end)

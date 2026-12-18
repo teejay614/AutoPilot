@@ -1667,7 +1667,7 @@ local function draw()
         settings.gearswap_first = true
         if switches.new then settings.gearswap = true end
         switches.save()
-        say('GearSwap is built in and on now, with the job files in AutoPilot/gearswap/data. //ap gearswap off goes back to the separate addon')
+        note('GearSwap is built in and on now, with the job files in AutoPilot/gearswap/data. //ap gearswap off goes back to the separate addon')
     end
     if settings.overlay == 'off' or not data then
         box:hide()
@@ -1703,7 +1703,11 @@ windower.register_event('prerender', function()
     friends = s.party.ids
     local function tell(text) note(text) say(text) end
     local old = replaced.sync(settings, now, function() switches.save() end)
-    if old then say('Turned off ' .. table.concat(old, ', ') .. ". AutoPilot does that now. Untick them in Windower's launcher, or take them out of its scripts") end
+    if old then note('Turned off ' .. table.concat(old, ', ') .. ". AutoPilot does that now. Untick them in Windower's launcher, or take them out of its scripts") end
+    if not web.welcomed then -- the only line in chat when it starts
+        web.welcomed = true
+        say('Ready. Type //ap ui to open the editor and set everything up')
+    end
     displays.sync(settings, tell)
     gearswap.sync(settings.gearswap, now, tell)
     check_attempt(s)
@@ -1826,7 +1830,7 @@ local HELP = {
         'omen  your objectives in Omen. //omen hides or shows the box', 'autojoin  accept party invites. //aj lists who may invite you', 'autora  keep shooting: Ctrl+D starts, Alt+D stops, //ara haltontp',
         'rolltracker  Corsair rolls in chat, and a warning before you double up on a lucky one. //rt help', 'instals  talk in your linkshell right after you zone', 'sellnpc  sell items when you open a shop: //sellnpc <item>, //sellnpc auto list',
         'dupefind  items you keep in more than one place: //dupe', 'findall  where you keep something: //find <item> for you, //findall <item> for all your characters', 'pouches  use all of one item: //pouches <item>', 'spellcheck  spells you are missing: //spellcheck whm', 'treasury  lot, pass or drop items by your lists, and stack your bag: //tr lot add <item>, //tr pass add <item>, //tr help', 'whereisdi  where Domain Invasion is on your server: //di, //di mireu, //di show',
-        'shopprices  what the things in an NPC\'s shop go for on the auction house, while you are in it. //shop hides it or shows the last one again, //shop again reads new prices'}},
+        'shopprices  what the things in an NPC\'s shop go for on the auction house, while you are in it. //shop hides it or shows the last one again, //shop again reads new prices, //shop bag for the box with your own items'}},
     {'trust', 'your trust party', {'trust [on|off]  call them when out of combat', 'trust add <name>', 'trust clear  empty the list', 'trust list',
         'trust remove <name>', 'trust save  use the trusts you have out now'}},
     {'weapon', 'change the GearSwap weapon mode', {'weapon <mode>'}},
