@@ -111,6 +111,28 @@ function lotpassdrop(command1, command2, ids)
     force_check(command1 == 'Drop')
 end
 
+-- AutoPilot: for the Treasure page. Puts these on one list (Lot, Pass or Drop) and takes them off the others, all in one go.
+function set_list(list, ids)
+    local names = ids:map(function(id) return res.items[id].name end)
+    local same = names:map(string.lower)
+    for _, key in ipairs({'Lot', 'Pass', 'Drop'}) do
+        code[key:lower()] = code[key:lower()] - ids
+        settings[key] = settings[key]:filter(function(name) return not same:contains(name:lower()) end)
+    end
+    code[list:lower()] = code[list:lower()] + ids
+    settings[list] = settings[list] + names
+    settings:save()
+    force_check()
+end
+
+-- Takes one name off a list, or everything.
+function take_off(list, name)
+    if name then code[list:lower()] = code[list:lower()] - (all_ids[name:lower()] or S{})
+    else code[list:lower()] = S{} end
+    settings[list] = name and settings[list] - S{name} or S{}
+    settings:save()
+end
+
 function act(action, output, id, ...)
     if settings.Verbose then
         local item = res.items[id]

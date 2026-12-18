@@ -61,6 +61,27 @@ function callout.gain(id, settings, res, now)
     return text
 end
 
+-- For the page: every ailment it has words for and any you added, and the ones that are on.
+function callout.known(settings)
+    local on, all = list(settings), {}
+    for name in pairs(SAY) do all[name] = true end
+    for name in pairs(on) do all[name] = true end
+    return names(all), names(on)
+end
+
+-- Puts just these on the list. Returns why it didn't work, or nil.
+function callout.choose(wanted, settings, save)
+    if type(wanted) ~= 'table' then return 'That is not a list' end
+    local can, t = {}, {}
+    for _, name in ipairs((callout.known(settings))) do can[name] = true end
+    for _, name in ipairs(wanted) do
+        if not can[name] then return 'No such ailment' end
+        t[name] = true
+    end
+    settings.callout_list = table.concat(names(t), ',')
+    save()
+end
+
 -- //ap callout ... Returns what to say back.
 function callout.command(args, settings, res, save)
     local word, rest = args[2] and args[2]:lower(), table.concat(args, ' ', 3):lower()

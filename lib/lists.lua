@@ -1,4 +1,4 @@
--- The lists of two tools, for the browser page: what SellNPC sells, and who AutoJoin lets invite you.
+-- The lists of three tools, for the browser page: what SellNPC sells, who AutoJoin lets invite you, and (in lib/treasure.lua) Treasury's.
 -- It changes the same lists as //sellnpc and //aj, and saves them in the same files.
 local json = require('lib/json')
 local lists = {}
@@ -52,24 +52,24 @@ local function join(displays)
     return {on = true, mode = s.mode, whitelist = names(s.whitelist), blacklist = names(s.blacklist), decline = s.autodecline == true}
 end
 
--- Everything the two pages show. bag is your inventory.
-function lists.state(displays, items, bag) return {sell = sell(displays, items, bag), join = join(displays)} end
+-- Everything the three pages show. bag is your inventory.
+function lists.state(displays, items, bag) return {sell = sell(displays, items, bag), join = join(displays), treasure = require('lib/treasure').state(items, bag, row)} end
 
 local index
--- Items a shop would take, with every word of text in their name.
-function lists.search(items, text)
+-- Items with every word of text in their name. all_items: also the ones no shop would take.
+function lists.search(items, text, all_items)
     if not index then
         index = {}
         for _, item in pairs(items) do
-            if type(item) == 'table' and sells(item) then index[#index + 1] = {item, (item.en .. ' ' .. (item.enl or '')):lower()} end
+            if type(item) == 'table' and item.en and item.en ~= '.' then index[#index + 1] = {item, (item.en .. ' ' .. (item.enl or '')):lower(), sells(item)} end
         end
     end
     local words, found = {}, {}
     for w in text:lower():gmatch('%S+') do words[#words + 1] = w end
     if #words == 0 then return json.list({}) end
     for _, x in ipairs(index) do
-        local all = true
-        for _, w in ipairs(words) do if not x[2]:find(w, 1, true) then all = false break end end
+        local all = all_items or x[3]
+        for _, w in ipairs(all and words or {}) do if not x[2]:find(w, 1, true) then all = false break end end
         if all then found[#found + 1] = x[1] end
     end
     local start = words[1]

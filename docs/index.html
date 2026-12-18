@@ -203,6 +203,12 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
 .drag { max-height: 460px; min-height: 120px; overflow-y: auto; scrollbar-width: thin; border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px; margin-top: 10px; }
 .drag li { border-top: 1px solid var(--line); padding: 8px 0; cursor: grab; } .drag li:first-child { border-top: 0; } .drag li > :first-child { margin-right: auto; min-width: 0; } .drag li.listed { cursor: default; color: var(--dim); }
 .drag .name { display: block; font-weight: 550; } .drag .when { display: block; font-size: 13px; color: var(--dim); } .drag li > :nth-child(2) { margin-right: 0; } .drag .small { border-color: var(--line); }
+.columns.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 20px; } .columns.three .drag { max-height: 380px; }
+.choices { flex-basis: 100%; } .choices summary { cursor: pointer; width: fit-content; font-size: 14px; color: var(--accent); } .choices .fields { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 12px 24px; align-items: start; }
+.choices .fields > label:not(.field) { display: flex; align-items: flex-start; gap: 10px; } .choices .when { display: block; font-size: 13px; color: var(--dim); } .choices .wide { grid-column: 1 / -1; } .choices .wide .effects { margin-top: 8px; }
+#panel-treasure .small { border-color: var(--line); }
+.found-table { width: 100%; border-collapse: collapse; margin-top: 12px; } .found-table th { text-align: left; font-size: 13px; font-weight: 600; color: var(--dim); } .found-table :is(th, td) { padding: 6px 12px 6px 0; border-top: 1px solid var(--line); } .found-table tr:first-child th { border-top: 0; } .found-table :is(th, td):last-child { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; }
+.scroll { max-height: 460px; overflow: auto; scrollbar-width: thin; } .names { columns: 220px; margin-top: 12px; } .names li { padding: 3px 0; break-inside: avoid; }
 .drag.over { border-color: var(--accent); background: var(--accent-soft); } .drag li.lifted { opacity: .4; }
 #trust-note, #fish-note { background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
 #trusts li, #food li, #enemies li, #pulls li, #near-list li, #rules li, #seen-list li, #look-list li { border-top: 1px solid var(--line); padding: 8px 0; }
@@ -239,7 +245,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
   .wrap { padding-left: 14px; padding-right: 14px; } .card { padding: 16px; }
   header { position: static; }
   #status { flex-basis: 100%; order: 9; }
-  .columns { grid-template-columns: 1fr; }
+  .columns, .columns.three { grid-template-columns: 1fr; }
   .indent { margin-left: 0; }
   #steps li { grid-template-columns: 30px 1fr auto; gap: 6px 10px; } #steps li > :nth-child(3) { grid-column: 2; grid-row: 2; }
 }
@@ -752,6 +758,82 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       </section>
     </div>
 
+    <div class="page" id="panel-treasure" hidden>
+      <section class="card">
+        <div class="head"><h2>Treasure</h2>
+          <p class="note">Treasury lots and passes on what drops, by the lists below. It works with Auto on or off.</p></div>
+        <p class="note" id="loot-problem"></p>
+        <button id="loot-start" hidden>Turn on Treasury</button>
+        <div id="loot-setup" hidden>
+          <ul class="options">
+            <li><label><input type="checkbox" class="switch" id="loot-always"> Lot on everything else too</label> <span class="note">Anything that is not on the Pass or Drop list, while your bag has room</span></li>
+            <li><label><input type="checkbox" class="switch" id="loot-drops"> Throw away what is on the Drop list</label> <span class="note">From your inventory, as soon as you have it. It is gone for good. Off only passes on it</span></li>
+            <li><label><input type="checkbox" class="switch" id="loot-stack"> Stack my inventory</label> <span class="note">Puts loose items together when something new comes in</span></li>
+            <li><label class="field">Wait at most this many seconds <input type="number" id="loot-delay" min="0" max="60" step="0.5"></label> <span class="note">Before each lot, pass or drop. It waits a random time, from two thirds of this</span></li>
+          </ul>
+        </div>
+      </section>
+      <div id="loot-card" style="margin-top: 16px" hidden>
+        <section class="card">
+          <div class="head"><h2>In the pool now</h2></div>
+          <ul id="loot-pool" class="list drag" style="min-height: 0"></ul>
+          <div class="row" id="loot-all" style="margin-top: 12px"><button id="loot-lotall">Lot on all</button><button id="loot-passall">Pass on all</button></div>
+        </section>
+        <section class="card">
+          <h2 id="loot-from">In your inventory</h2>
+          <input type="text" id="loot-find" class="add" aria-label="Find an item" placeholder="Find any item" autocomplete="off" spellcheck="false" style="width: 100%">
+          <ul id="loot-bag" class="list drag" style="max-height: 300px" aria-labelledby="loot-from"></ul>
+          <div class="row" style="margin-top: 14px"><label class="field">Or a whole group <select id="loot-group"></select></label><span class="tools" id="loot-group-add"></span></div>
+        </section>
+        <section class="card">
+          <div class="columns three">
+            <div><h2 id="loot-lot-name">Lot</h2><ul id="loot-lot" class="list drag" aria-labelledby="loot-lot-name"></ul><p class="reset"><button id="loot-lot-clear" class="small">Empty this list</button></p></div>
+            <div><h2 id="loot-pass-name">Pass</h2><ul id="loot-pass" class="list drag" aria-labelledby="loot-pass-name"></ul><p class="reset"><button id="loot-pass-clear" class="small">Empty this list</button></p></div>
+            <div><h2 id="loot-drop-name">Drop</h2><ul id="loot-drop" class="list drag" aria-labelledby="loot-drop-name"></ul><p class="reset"><button id="loot-drop-clear" class="small">Empty this list</button></p></div>
+          </div>
+          <p class="note" style="margin-top: 14px">Drag an item to another list to move it. These are the same lists as //tr shows. They belong to this character and save by themselves.</p>
+        </section>
+      </div>
+    </div>
+
+    <div class="page" id="panel-finder" hidden>
+      <section class="card" id="seek">
+        <div class="head"><h2>Where is it?</h2><p class="note">Looks in the bags, storage slips and key items of all your characters. It knows a character from the first time you played it with findAll on.</p></div>
+        <p class="note" id="seek-problem"></p><button id="seek-start" hidden>Turn on findAll</button>
+        <div id="seek-setup" hidden>
+          <form class="row" id="seek-form"><input type="text" id="seek-text" aria-label="Item to look for" placeholder="Part of its name" autocomplete="off" spellcheck="false" size="28"><button>Find</button></form>
+          <p class="note" id="seek-note" role="status" style="margin-top: 12px"></p>
+          <div class="scroll" id="seek-found"></div>
+        </div>
+      </section>
+      <section class="card" id="use">
+        <div class="head"><h2>Use all of something</h2><p class="note">Pouches uses every one you carry, one after the other. /heal stops it too.</p></div>
+        <p class="note" id="use-problem"></p><button id="use-start" hidden>Turn on Pouches</button>
+        <div id="use-setup" hidden>
+          <div class="row" id="use-now" style="align-items: center" hidden><p class="note" id="use-note" role="status" style="margin: 0"></p><button id="use-stop">Stop</button></div>
+          <ul id="use-list" class="list drag" style="max-height: 300px; min-height: 0"></ul>
+        </div>
+      </section>
+      <section class="card" id="twice">
+        <div class="head"><h2>In more than one bag</h2><p class="note">What you could put together to free up room. Only this character. Rare items are left out.</p></div>
+        <p class="note" id="twice-problem"></p><button id="twice-start" hidden>Turn on dupefind</button>
+        <div id="twice-setup" hidden>
+          <div class="row" style="align-items: center"><button id="twice-look">Look</button><label><input type="checkbox" id="twice-all"> Gear and other things that don't stack too</label></div>
+          <p class="note" id="twice-note" role="status" style="margin-top: 12px"></p>
+          <div class="scroll" id="twice-found"></div>
+        </div>
+      </section>
+      <section class="card" id="spells">
+        <div class="head"><h2>Spells you are missing</h2></div>
+        <p class="note" id="spells-problem"></p><button id="spells-start" hidden>Turn on SpellCheck</button>
+        <div id="spells-setup" hidden>
+          <div class="row"><label class="field">Kind <select id="spells-kind"><option value="whm">White magic</option><option value="blm">Black magic</option><option value="blu">Blue magic</option><option value="brd">Songs</option><option value="geo">Geomancy</option><option value="nin">Ninjutsu</option><option value="smn">Summoning</option><option value="tru">Trusts</option></select></label><button id="spells-look">Look</button></div>
+          <p class="note" id="spells-note" role="status" style="margin-top: 12px"></p>
+          <ul class="names" id="spells-found"></ul>
+        </div>
+      </section>
+    </div>
+
     <div class="page" id="panel-invites" hidden>
       <section class="card">
         <div class="head"><h2>Party invites</h2>
@@ -808,30 +890,30 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <ul class="options">
           <li><label><input type="checkbox" class="switch" id="show-gearswap"> GearSwap</label> <span class="note">Changes your gear for you, with the job files in AutoPilot/gearswap/data. Off goes back to the separate GearSwap addon, if you have it</span></li>
           <li><label><input type="checkbox" class="switch" id="show-gear"> Equipment</label> <span class="note">What you are wearing, as icons. Drag it to move it</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-skillchains"> Skillchains</label> <span class="note">The chain on your target, its timer and what can close it. Type //sc move, then drag it</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-scoreboard"> Scoreboard</label> <span class="note">Damage for everyone in your alliance. Drag it to move it. //sb reset starts again</span></li>
+          <li><label><input type="checkbox" class="switch" id="show-skillchains"> Skillchains</label> <span class="note">The chain on your target, its timer and what can close it. To move it, press Move the box under its choices, then drag it</span></li>
+          <li><label><input type="checkbox" class="switch" id="show-scoreboard"> Scoreboard</label> <span class="note">Damage for everyone in your alliance. Drag it to move it</span></li>
           <li><label><input type="checkbox" class="switch" id="show-distance"> Distance</label> <span class="note">How many yalms away your target is, green when your magic reaches it. Drag it to move it</span></li>
           <li><label><input type="checkbox" class="switch" id="show-tparty"> Party TP</label> <span class="note">Everyone's TP next to the game's party list, green from 1000, and your target's HP%. Trusts too</span></li>
           <li><label><input type="checkbox" class="switch" id="show-pettp"> Pet</label> <span class="note">Your pet's HP, MP and TP, while you have one out. Drag it to move it</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-battlemod"> Battlemod</label> <span class="note">A shorter battle log in chat, with hits added up. //bm help lists its choices. Leave it off if you use ModernXI's combat log, which does the same</span></li>
+          <li><label><input type="checkbox" class="switch" id="show-battlemod"> Battlemod</label> <span class="note">A shorter battle log in chat, with hits added up. Leave it off if you use ModernXI's combat log, which does the same</span></li>
         </ul>
       </section>
       <section class="card" id="tools-card" hidden>
-        <div class="head"><h2>Tools in the game</h2><p class="note">Small addons that come with AutoPilot. Their own commands work as before, and they run with Auto on or off. These are the same for all your characters, and don't change with the profile.</p></div>
+        <div class="head"><h2>Tools in the game</h2><p class="note">Small addons that come with AutoPilot. Their own commands work as before, and they run with Auto on or off. What is on is the same for all your characters. The choices under each one belong to this character. Nothing here changes with the profile.</p></div>
         <ul class="options">
           <li><label><input type="checkbox" class="switch" id="show-omen"> Omen</label> <span class="note">Your objectives in Omen, with the time left and the count. It only shows in there. //omen hides or shows it</span></li>
           <li><label><input type="checkbox" class="switch" id="show-autojoin"> AutoJoin</label> <span class="note">Accepts party invites for you. Choose from whom on the <button type="button" class="link" data-go="invites">Party invites page</button></span></li>
-          <li><label><input type="checkbox" class="switch" id="show-autora"> AutoRA</label> <span class="note">Keeps shooting while you are engaged. Ctrl+D starts and Alt+D stops. It stops at 1000 TP unless you type //ara haltontp</span></li>
+          <li><label><input type="checkbox" class="switch" id="show-autora"> AutoRA</label> <span class="note">Keeps shooting while you are engaged. Ctrl+D starts and Alt+D stops</span></li>
           <li><label><input type="checkbox" class="switch" id="show-rolltracker"> RollTracker</label> <span class="note">Corsair rolls in chat right away: the bonus, who got it and the chance to bust. Stops the first Double-Up on a lucky roll, so press it again if you mean it</span></li>
           <li><label><input type="checkbox" class="switch" id="show-instals"> instaLS</label> <span class="note">Lets you talk in your linkshell right after you zone</span></li>
           <li><label><input type="checkbox" class="switch" id="show-sellnpc"> SellNPC</label> <span class="note">Sells the items you picked when you open a shop. Queue one with //sellnpc item, or keep a list on the <button type="button" class="link" data-go="selling">Selling page</button>. Sold items are gone</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-dupefind"> dupefind</label> <span class="note">Finds items you keep in more than one bag. Type //dupe</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-findall"> findAll</label> <span class="note">Finds where you keep an item. Type //find fire crystal for your own bags, or //findall fire crystal for all your characters</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-pouches"> Pouches</label> <span class="note">Uses every one of an item you have, like //pouches bayld crystal. /heal stops it</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-spellcheck"> SpellCheck</label> <span class="note">Lists the spells you are missing. Type //spellcheck whm, blm, smn, nin, brd, blu, geo or tru</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-treasury"> Treasury</label> <span class="note">Lots on, passes or drops the items on your lists, and stacks your bag. Type //tr lot add item, //tr pass add item or //tr help. With //tr alwayslot on, it lots on everything you don't pass</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-callout"> Ailments in party chat</label> <span class="note">Says in party chat when you are asleep, petrified, terrorized, charmed, doomed, silenced or have amnesia, so someone can help. Only with other players in your party, and once in 30 seconds for each. //ap callout add paralysis or remove silence changes the list</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-whereisdi"> Whereisdi</label> <span class="note">Where Domain Invasion is on your server, from whereisdi.com. Type //di. It also tells the site where DI is when you see it, to help other players. //di send stops that</span></li>
+          <li><label><input type="checkbox" class="switch" id="show-dupefind"> dupefind</label> <span class="note">Finds items you keep in more than one bag. Type //dupe, or use the <button type="button" class="link" data-go="finder">Find items page</button></span></li>
+          <li><label><input type="checkbox" class="switch" id="show-findall"> findAll</label> <span class="note">Finds where you keep an item. Type //find fire crystal for your own bags, or //findall fire crystal for all your characters. The <button type="button" class="link" data-go="finder">Find items page</button> does it too</span></li>
+          <li><label><input type="checkbox" class="switch" id="show-pouches"> Pouches</label> <span class="note">Uses every one of an item you have, like //pouches bayld crystal, or from the <button type="button" class="link" data-go="finder">Find items page</button>. /heal stops it</span></li>
+          <li><label><input type="checkbox" class="switch" id="show-spellcheck"> SpellCheck</label> <span class="note">Lists the spells you are missing. See them on the <button type="button" class="link" data-go="finder">Find items page</button>, or type //spellcheck whm</span></li>
+          <li><label><input type="checkbox" class="switch" id="show-treasury"> Treasury</label> <span class="note">Lots on, passes or drops the items on your lists, and stacks your bag. Keep the lists on the <button type="button" class="link" data-go="treasure">Treasure page</button>, or type //tr help</span></li>
+          <li><label><input type="checkbox" class="switch" id="show-callout"> Ailments in party chat</label> <span class="note">Says in party chat when you are asleep, petrified, terrorized, charmed, doomed, silenced or have amnesia, so someone can help. Only with other players in your party, and once in 30 seconds for each</span></li>
+          <li><label><input type="checkbox" class="switch" id="show-whereisdi"> Whereisdi</label> <span class="note">Where Domain Invasion is on your server, from whereisdi.com. Type //di. It also tells the site where DI is when you see it, to help other players</span></li>
         </ul>
       </section>
       <section class="card">
@@ -1460,15 +1542,16 @@ const PLACES = {
     return t ? t[0].toUpperCase() + t.slice(1) : 'Starting fights and moving. Nothing picked yet'; }},
 };
 // The menu on the left. A dot means that page is switched on and has something to do.
-const LIST_PAGES = ['selling', 'invites'];
+const LIST_PAGES = ['selling', 'treasure', 'invites'];
 const MENU = {
   Fighting: {combat: 'Combat', ws: 'Weaponskills', chain: 'Skillchain', abilities: 'Abilities', react: 'Reactions'},
   Magic: {healing: 'Healing', buffs: 'Buffs', bursts: 'Magic bursts', debuffs: 'Debuffs', songs: 'Songs', rolls: 'Rolls', geo: 'Geomancy', runes: 'Runes'},
   Support: {trusts: 'Trusts', medicine: 'Medicine', food: 'Food'},
   World: {fishing: 'Fishing', zone: 'Zone'},
-  Tools: {selling: 'Selling', invites: 'Party invites'},
+  Tools: {selling: 'Selling', treasure: 'Treasure', invites: 'Party invites', finder: 'Find items'},
   Setup: {priorities: 'Priorities', settings: 'Settings'},
 };
+const shown = key => !!game.shows?.some(([k, on]) => k === key && on);
 const ACTIVE = {
   combat: () => { const v = profile.move; return profile.priority.combat && (v.engage !== 'off' || v.run || v.side !== 'any' || v.face); },
   ws: () => profile.ws.on,
@@ -1488,14 +1571,15 @@ const ACTIVE = {
   medicine: () => profile.medicine.on && profile.medicine.rules.some(r => r.on && !r.food),
   fishing: () => !!game.fishing?.on,
   selling: () => !!game.shows?.some(([k, on]) => k === 'sellnpc' && on),
+  treasure: () => shown('treasury'),
   invites: () => !!game.shows?.some(([k, on]) => k === 'autojoin' && on),
   food: () => profile.medicine.food && profile.medicine.rules.some(r => r.on && r.food),
 };
 // The switch on each page, so the sidebar can turn it on and off too. Healing has several, so it has none here.
 const SWITCHES = {combat: 'combat-on', ws: 'ws-on', chain: 'chain-on', abilities: 'abilities-on', react: 'react-on', buffs: 'buffs-on', bursts: 'burst-on', debuffs: 'debuffs-on',
   songs: 'songs-on', rolls: 'rolls-on', geo: 'geo-on', runes: 'runes-on', trusts: 'trusts-on', medicine: 'medicine-on', food: 'food-on',
-  fishing: () => !!game.fishing?.on, selling: () => !!game.shows?.some(([k, on]) => k === 'sellnpc' && on), invites: () => !!game.shows?.some(([k, on]) => k === 'autojoin' && on)};
-const TOOLS = {selling: 'sellnpc', invites: 'autojoin'};
+  fishing: () => !!game.fishing?.on, selling: () => !!game.shows?.some(([k, on]) => k === 'sellnpc' && on), treasure: () => shown('treasury'), invites: () => !!game.shows?.some(([k, on]) => k === 'autojoin' && on)};
+const TOOLS = {selling: 'sellnpc', treasure: 'treasury', invites: 'autojoin'};
 const switchedOn = page => typeof SWITCHES[page] === 'function' ? SWITCHES[page]() : !!$(SWITCHES[page])?.checked;
 function flip(page, box) {
   if (page === 'fishing') return post('fish', game.fishing?.on ? 'off' : 'on').then(poll, e => { status(e.message + '.', 'bad'); box.checked = !box.checked; });
@@ -1527,7 +1611,7 @@ function drawMenu() {
   // Green: doing it now. A ring: switched on, but waiting for Auto. Fishing and the tools don't wait for Auto.
   const waiting = live && game.job && !game.on;
   for (const b of document.querySelectorAll('#menu button')) {
-    const page = b.dataset.page, dot = b.lastChild, on = !!ACTIVE[page]?.(), waits = waiting && !['fishing', 'selling', 'invites'].includes(page);
+    const page = b.dataset.page, dot = b.lastChild, on = !!ACTIVE[page]?.(), waits = waiting && page !== 'fishing' && !TOOLS[page];
     dot.hidden = !on;
     dot.classList.toggle('waiting', on && waits);
     dot.title = on ? (waits ? 'On, waiting for Auto' : 'On') : '';
@@ -1543,6 +1627,8 @@ function showPage(page, top) {
   $('menu-pick').value = page;
   if (page === 'zone') loadZone();
   if (LIST_PAGES.includes(page)) loadLists();
+  if (page === 'settings') loadTools();
+  if (page === 'finder') loadUsable();
   const main = document.querySelector('main');
   if (top && main.getBoundingClientRect().top < 0) main.scrollIntoView(); // a new page starts at its top
 }
@@ -1765,17 +1851,18 @@ const empty = text => el('li', {className: 'listed'}, el('span', {className: 'no
 function drawLists() {
   const why = !live || !game.job ? (live ? 'Log in to a character to set this up.' : 'Type //ap ui in game to set this up.') : !game.features?.includes('lists') ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.' : '';
   const s = lists?.sell, j = lists?.join;
-  for (const [key, tool, text] of [['sell', s, 'SellNPC is off, so nothing is sold.'], ['join', j, 'AutoJoin is off, so you answer invites yourself.']]) {
+  for (const [key, tool, text] of [['sell', s, 'SellNPC is off, so nothing is sold.'], ['join', j, 'AutoJoin is off, so you answer invites yourself.'], ['loot', lists?.treasure, 'Treasury is off, so you lot and pass yourself.']]) {
     const ready = !why && !!tool?.on;
     $(key + '-setup').hidden = $(key + '-card').hidden = !ready;
     $(key + '-start').hidden = !!why || !tool || ready;
     $(key + '-problem').hidden = ready;
-    $(key + '-problem').textContent = why || (tool ? text : '');
+    $(key + '-problem').textContent = why || (tool ? text : lists ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.' : '');
     $(key + '-start').style.marginTop = '12px';
   }
   if (s?.on && !why) drawSelling(s);
   $('join-note').hidden = !!why || !j?.on;
   if (j?.on && !why) drawInvites(j);
+  if (lists?.treasure?.on && !why) drawTreasure(lists.treasure);
 }
 function drawSelling(s) {
   $('sell-auto').checked = s.auto;
@@ -1822,7 +1909,184 @@ for (const form of document.querySelectorAll('[data-join]')) form.onsubmit = e =
   if (!/^[a-z]{3,15}$/i.test(name)) return status('A character name has 3 to 15 letters.', 'bad');
   box.value = ''; joinMove(name[0].toUpperCase() + name.slice(1).toLowerCase(), form.dataset.join);
 };
-for (const [key, tool] of [['sell', 'sellnpc'], ['join', 'autojoin']]) $(key + '-start').onclick = () => post('show', tool + ' on').then(poll, e => status(e.message, 'bad'));
+for (const [key, tool] of [['sell', 'sellnpc'], ['join', 'autojoin'], ['loot', 'treasury'], ['seek', 'findall'], ['use', 'pouches'], ['twice', 'dupefind'], ['spells', 'spellcheck']]) $(key + '-start').onclick = () => post('show', tool + ' on').then(poll, e => status(e.message, 'bad'));
+
+// ---- Treasury's lists and the pool
+const LOOT = {lot: 'Lot', pass: 'Pass', drop: 'Drop'};
+const LOOT_GROUPS = {crystals: 'Crystals', seals: 'Seals', currency: 'Dynamis currency', geodes: 'Geodes', avatarites: 'Avatarites', detritus: 'Astral detritus', heroism: 'Heroism crystals and aggregates',
+  moldy: 'Moldy weapons and torques', dynad: 'Dynamis Divergence cards, medals and materials', papers: 'Dynamis Divergence shards and voids', pool: 'What is in the pool now'};
+let lootFound = null, lootTimer;
+const lootDone = (name, list) => `${name} ${list === 'lot' ? 'is lotted on' : list === 'pass' ? 'is passed' : 'is passed, and dropped if that is on'}.`;
+function lootAdd(item, list) {
+  const t = lists?.treasure;
+  if (list === 'drop' && (t?.drops || item.rare || item.ex) && !confirm(t?.drops ? `AutoPilot throws away every ${item.name} in your inventory, now and later. Put it on the Drop list?` : `${item.name} is ${[item.rare && 'Rare', item.ex && 'Exclusive'].filter(Boolean).join(' and ')}. Put it on the Drop list?`)) return;
+  change('treasure', {list, add: item.id}, lootDone(item.name, list));
+}
+const lootButtons = (add, name) => el('span', {className: 'tools'}, ...Object.entries(LOOT).map(([list, text]) => button(text, `${text}: ${name}`, () => add(list))));
+function drawTreasure(t) {
+  for (const k of ['always', 'drops', 'stack']) $('loot-' + k).checked = t[k];
+  if (document.activeElement !== $('loot-delay')) $('loot-delay').value = t.delay;
+  $('loot-pool').replaceChildren(...t.pool.map(x => el('li', {className: 'listed'}, itemText(x, x.state === 'lot' ? `You lotted ${x.lot}` : x.state === 'pass' ? 'You passed' : 'Not chosen yet'),
+    el('span', {className: 'tools'}, ...(x.state === 'open' ? [button('Lot', `Lot on ${x.name} now`, () => change('treasure', {pool: 'lot', slot: x.slot, id: x.id}, `Lotted on ${x.name}.`))] : []),
+      ...(x.state === 'pass' ? [] : [button('Pass', `Pass on ${x.name} now`, () => change('treasure', {pool: 'pass', slot: x.slot, id: x.id}, `Passed on ${x.name}.`))])))));
+  if (!t.pool.length) $('loot-pool').append(empty('Nothing right now.'));
+  $('loot-all').hidden = !t.pool.length;
+  const on = {};
+  for (const list of Object.keys(LOOT)) for (const x of t[list]) on[x.name.toLowerCase()] = list;
+  const left = lootFound || t.bag, names = new Set(), twice = new Set();
+  for (const x of left) { if (names.has(x.name)) twice.add(x.name); names.add(x.name); }
+  $('loot-from').textContent = lootFound ? 'Items that match' : 'In your inventory';
+  $('loot-bag').replaceChildren(...left.map(x => dragRow({from: 'loot', item: x, name: x.name}, itemText(x, [x.count && `You have ${x.count}`, lootFound && (x.full.toLowerCase() !== x.name.toLowerCase() || twice.has(x.name)) && x.full, on[x.name.toLowerCase()] && `On the ${LOOT[on[x.name.toLowerCase()]]} list`].filter(Boolean).join('. ')),
+    lootButtons(list => lootAdd(x, list), x.name))));
+  if (!left.length) $('loot-bag').append(empty(lootFound ? 'No item like that.' : 'Your inventory is empty.'));
+  for (const [list, text] of Object.entries(LOOT)) {
+    $(`loot-${list}-name`).textContent = t[list].length ? `${text} (${t[list].length})` : text;
+    $('loot-' + list).replaceChildren(...t[list].map(x => dragRow({from: 'loot-' + list, item: x, name: x.name}, itemText(x), button('✕', `Take ${x.name} off the list`, () => change('treasure', {list, remove: x.name}, `${x.name} is off the list.`)))));
+    if (!t[list].length) $('loot-' + list).append(empty('Nothing yet. Drop an item here.'));
+    $(`loot-${list}-clear`).hidden = !t[list].length;
+  }
+}
+for (const [list, text] of Object.entries(LOOT)) {
+  dropOn('loot-' + list, d => d.from.startsWith('loot') && d.from !== 'loot-' + list && !!d.item.id, d => lootAdd(d.item, list));
+  $(`loot-${list}-clear`).onclick = () => confirm(`Take everything off the ${text} list?`) && change('treasure', {list, clear: true}, `The ${text} list is empty.`);
+}
+dropOn('loot-bag', d => /^loot-/.test(d.from), d => change('treasure', {list: d.from.slice(5), remove: d.name}, `${d.name} is off the list.`));
+$('loot-group').append(...Object.entries(LOOT_GROUPS).map(([value, textContent]) => el('option', {value, textContent})));
+$('loot-group-add').append(...lootButtons(list => {
+  const group = $('loot-group').value, name = LOOT_GROUPS[group];
+  if (list === 'drop' && !confirm(`Put all of this on the Drop list: ${name}?${lists?.treasure?.drops ? ' What you carry of it is thrown away now.' : ''}`)) return;
+  change('treasure', {list, group}, `${name}: on the ${LOOT[list]} list.`);
+}, 'this group').childNodes);
+$('loot-always').onchange = e => change('treasure', {always: e.target.checked}, e.target.checked ? 'It lots on everything you don\'t pass.' : 'It only lots on what is on your list.');
+$('loot-drops').onchange = e => {
+  const t = lists?.treasure, gone = t ? t.bag.filter(x => t.drop.some(y => y.name.toLowerCase() === x.name.toLowerCase())).map(x => x.name) : [];
+  if (e.target.checked && !confirm(gone.length ? `This throws away now: ${gone.join(', ')}. Go on?` : 'What is on the Drop list is thrown away as soon as you have it. Go on?')) { e.target.checked = false; return; }
+  change('treasure', {drops: e.target.checked}, e.target.checked ? 'The Drop list is thrown away.' : 'Nothing is thrown away.');
+};
+$('loot-stack').onchange = e => change('treasure', {stack: e.target.checked}, 'Saved.');
+$('loot-delay').onchange = e => change('treasure', {delay: +e.target.value}, 'Saved.');
+$('loot-lotall').onclick = () => change('treasure', {pool: 'lotall'}, 'Lotted on everything you had not chosen yet.');
+$('loot-passall').onclick = () => confirm('Pass on everything in the pool, also what you lotted on?') && change('treasure', {pool: 'passall'}, 'Passed on everything.');
+$('loot-find').oninput = () => {
+  clearTimeout(lootTimer);
+  lootTimer = setTimeout(async () => {
+    const text = $('loot-find').value.trim();
+    let found = null;
+    if (text) try { found = JSON.parse(await post('treasure-find', text)); } catch (e) { status("Couldn't search: " + e.message, 'bad'); }
+    if ($('loot-find').value.trim() !== text) return; // you typed on
+    lootFound = found; drawLists();
+  }, 250);
+};
+
+// ---- the Find items page: the answers of findAll, dupefind, Pouches and SpellCheck
+let usableSeen = '';
+function drawFinder() {
+  const why = !live || !game.job ? (live ? 'Log in to a character first.' : 'Type //ap ui in game to use this.') : !game.features?.includes('tools') ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.' : '';
+  for (const [id, key, name] of [['seek', 'findall', 'findAll'], ['use', 'pouches', 'Pouches'], ['twice', 'dupefind', 'dupefind'], ['spells', 'spellcheck', 'SpellCheck']]) {
+    const on = !why && shown(key);
+    $(id + '-setup').hidden = !on;
+    $(id + '-start').hidden = !!why || on; $(id + '-start').style.marginTop = '12px';
+    $(id + '-problem').hidden = on;
+    $(id + '-problem').textContent = why || `${name} is off.`;
+  }
+}
+async function ask(what, note) {
+  try { return JSON.parse(await post('ask', JSON.stringify(what))); } catch (e) { $(note).textContent = "That didn't work: " + e.message + '.'; return null; }
+}
+const tableOf = (heads, rows) => el('table', {className: 'found-table'}, el('tr', {}, ...heads.map(textContent => el('th', {textContent, scope: 'col'}))), ...rows.map(r => el('tr', {}, ...r.map(textContent => el('td', {textContent})))));
+const bagName = bag => bag.replace(/(\D)(\d+)$/, '$1 $2').replace(/ +/g, ' ').replace(/^./, c => c.toUpperCase());
+$('seek-form').onsubmit = async e => {
+  e.preventDefault();
+  const text = $('seek-text').value.trim();
+  if (!text) return;
+  $('seek-note').textContent = 'Looking…';
+  const a = await ask({what: 'find', text}, 'seek-note');
+  $('seek-found').replaceChildren(...(a?.rows.length ? [tableOf(['Item', 'Character', 'Where', 'How many'], a.rows.map(x => [x.name, x.who, bagName(x.bag), x.count]))] : []));
+  if (a) $('seek-note').textContent = a.rows.length ? `${a.total} in all.${a.more ? ` ${a.more} more places aren't shown. Type more of the name.` : ''}` : `Nobody has anything called "${text}".`;
+};
+$('twice-look').onclick = async () => {
+  const a = await ask({what: 'dupes', all: $('twice-all').checked}, 'twice-note');
+  $('twice-found').replaceChildren(...(a?.rows.length ? [tableOf(['Item', 'Where'], a.rows.map(x => [x.name, x.places.map(p => `${bagName(p.bag)} ${p.count}`).join(', ')]))] : []));
+  if (a) $('twice-note').textContent = a.rows.length ? `${a.rows.length} ${a.rows.length === 1 ? 'item is' : 'items are'} in more than one bag.` : 'Nothing is in more than one bag.';
+};
+$('spells-look').onclick = async () => {
+  const a = await ask({what: 'spells', text: $('spells-kind').value}, 'spells-note');
+  $('spells-found').replaceChildren(...(a?.rows || []).map(textContent => el('li', {textContent})));
+  if (a) $('spells-note').textContent = a.rows.length ? `You miss ${a.rows.length} of ${a.all}.` : `You have all ${a.all}.`;
+};
+async function loadUsable() {
+  if (!live || !game.job || !game.features?.includes('tools') || !shown('pouches')) return;
+  let a = null;
+  try { a = JSON.parse(await post('ask', JSON.stringify({what: 'usable'}))); } catch { return; }
+  const seen = JSON.stringify(a);
+  if (seen === usableSeen) return;
+  usableSeen = seen;
+  $('use-now').hidden = !a.using;
+  $('use-note').textContent = a.using ? `Using ${a.using}, ${a.left} to go.` : '';
+  $('use-list').replaceChildren(...a.rows.map(x => el('li', {className: 'listed'}, itemText(x, `You have ${x.count}`), button('Use all', `Use all ${x.name}`, () => {
+    if (confirm(`Use all ${x.count} ${x.name}, one after the other?`)) post('use', JSON.stringify({item: x.id})).then(() => { status(`Using ${x.name}.`, 'good'); return loadUsable(); }, e => status(e.message + '.', 'bad'));
+  }, !!a.using))));
+  if (!a.rows.length) $('use-list').append(empty('You carry nothing you can use on yourself.'));
+}
+$('use-stop').onclick = () => post('use', JSON.stringify({stop: true})).then(() => { status('Stopped.', 'good'); return loadUsable(); }, e => status(e.message + '.', 'bad'));
+
+// ---- the choices of each display and tool, under its switch on the Settings page. The addon says what there is, see lib/options.lua
+const toolBoxes = {};
+async function loadTools() {
+  let next = [];
+  try { if (game.job && game.features?.includes('tools')) { const r = await fetch('tools'); if (r.ok) next = await r.json(); } } catch { return; }
+  drawTools(next);
+}
+async function setTool(box, key, id, value) {
+  box.busy = Date.now() + 1500; // some need a moment, so don't show the old choice again
+  try { await post('tool', JSON.stringify({key, id, value})); status('Saved.', 'good'); } catch (e) { box.busy = 0; status("Couldn't change it: " + e.message + '.', 'bad'); await loadTools(); }
+}
+function toolChoice(box, key, o) {
+  const label = [o.label, ...(o.note ? [el('span', {className: 'when', textContent: o.note})] : [])];
+  if (o.kind === 'switch') {
+    const i = el('input', {type: 'checkbox', className: 'switch', onchange: () => setTool(box, key, o.id, i.checked)});
+    box.set[o.id] = v => { i.checked = v; };
+    return el('label', {}, i, el('span', {}, ...label));
+  }
+  if (o.kind === 'several') {
+    const all = o.choices.map(([value, text]) => { const i = el('input', {type: 'checkbox', value, onchange: () => setTool(box, key, o.id, all.filter(x => x.i.checked).map(x => x.i.value))}); return {i, row: el('label', {}, i, ' ' + text)}; });
+    box.set[o.id] = v => { for (const x of all) x.i.checked = v.includes(x.i.value); };
+    return el('div', {className: 'wide'}, ...label, el('div', {className: 'effects'}, ...all.map(x => x.row)));
+  }
+  const i = o.kind === 'number' ? el('input', {type: 'number', min: o.low, max: o.high, step: 'any'}) : el('select', {}, ...o.choices.map(([value, textContent]) => el('option', {value, textContent})));
+  i.onchange = () => {
+    if (o.kind !== 'number') return setTool(box, key, o.id, i.value);
+    if (i.value === '' || +i.value < o.low || +i.value > o.high) { status(`${o.label} goes from ${o.low} to ${o.high}.`, 'bad'); return; }
+    setTool(box, key, o.id, +i.value);
+  };
+  box.set[o.id] = v => { if (document.activeElement !== i) i.value = v; };
+  return el('label', {className: 'field'}, ...label, i);
+}
+function drawTools(all) {
+  for (const key of Object.keys(toolBoxes)) if (!all.some(t => t.key === key)) toolBoxes[key].hidden = true;
+  for (const t of all) {
+    const row = $('show-' + t.key)?.closest('li');
+    if (!row) continue;
+    const box = toolBoxes[t.key] ||= el('details', {className: 'choices'}), kinds = JSON.stringify([t.options.map(o => ({...o, value: 0})), t.actions]);
+    if (!box.parentNode) row.append(box);
+    box.hidden = false;
+    if (box.kinds !== kinds) { // another job, or the first time
+      box.kinds = kinds; box.set = {};
+      const said = el('p', {className: 'note wide', hidden: true});
+      said.setAttribute('role', 'status');
+      const press = a => async () => {
+        if (a.sure && !confirm(a.sure)) return;
+        said.hidden = false; said.textContent = 'One moment…';
+        try { said.textContent = await post('tool-press', JSON.stringify({key: t.key, id: a.id})); } catch (e) { said.textContent = "That didn't work: " + e.message + '.'; }
+      };
+      box.replaceChildren(el('summary', {textContent: 'Choices'}), el('div', {className: 'fields'}, ...t.options.map(o => toolChoice(box, t.key, o)),
+        ...(t.actions.length ? [el('div', {className: 'row wide'}, ...t.actions.map(a => el('button', {textContent: a.label, onclick: press(a)})))] : []), said));
+      box.firstChild.setAttribute('aria-label', `Choices for ${t.name}`);
+      box.busy = 0;
+    }
+    if (!(box.busy > Date.now())) for (const o of t.options) box.set[o.id](o.value);
+  }
+}
 
 // ---- fishing: saved in the game by character, apart from the profile
 let fishing = null, fishRev;
@@ -2753,6 +3017,8 @@ async function poll() {
       steps: rows.filter(x => x[0] === 'step'), log: rows.filter(x => x[0] === 'log').reverse()});
     drawStock();
     if (LIST_PAGES.some(p => !$('panel-' + p).hidden)) await loadLists();
+    if (!$('panel-settings').hidden) await loadTools();
+    if (!$('panel-finder').hidden) await loadUsable();
     if (zoneOpen() && (first || game.zone !== zoneName)) loadZone();
     if (first || fishRev !== game.fishing.rev && !typing()) { await loadFishing(); fishRev = fishing?.choices ? String(fishing.rev) : game.fishing.rev; }
     if (first && !unsaved && !opened) await loadFromGame();
@@ -2784,11 +3050,11 @@ function showGame(g, message) {
   $('auto').disabled = !g;
   $('auto').textContent = g && game.on ? 'Auto is ON' : 'Auto is OFF';
   $('auto').className = g && game.on ? 'on' : '';
-  if (!g) { game = {}; drawFishing(); drawFishNote(); lists = null; drawLists(); if (zoneOpen()) drawZone(); }
+  if (!g) { game = {}; drawFishing(); drawFishNote(); lists = null; drawLists(); drawTools([]); if (zoneOpen()) drawZone(); }
   $('shows-card').hidden = !game.shows?.length;
   $('tools-card').hidden = !game.shows?.some(([key]) => key === 'omen'); // an older addon doesn't have them
   for (const [key, on] of game.shows || []) if ($('show-' + key)) $('show-' + key).checked = on;
-  drawOverlay(); drawMenu();
+  drawOverlay(); drawMenu(); drawFinder();
   $('game-steps').replaceChildren(...(g?.steps || []).map((s, i) => el('li', {className: s[4]}, el('span', {textContent: `${i + 1}. ${s[1]}`}), /^[A-Z]/.test(s[2]) ? chip(s[2].split(' ').pop(), s[2]) : s[2] || '')));
   $('log').replaceChildren(...(g?.log || []).map(l => el('li', {}, el('span', {className: 'dim', textContent: l[2]}), el('span', {textContent: l[3]}))));
 }

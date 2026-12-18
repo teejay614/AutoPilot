@@ -332,8 +332,9 @@ if py.coverage then -- Lua watches each coroutine apart
     end
 end
 coroutine.schedule = function(fn, seconds)
-    scheduled[#scheduled + 1] = {at = game.clock + (seconds or 0), fn = fn}
-    return fn
+    local co = type(fn) == 'thread' and fn or create(fn) -- what Windower gives back, to ask about or close
+    scheduled[#scheduled + 1] = {at = game.clock + (seconds or 0), fn = co}
+    return co
 end
 coroutine.sleep = function(seconds) if coroutine.running() then coroutine.yield(seconds) end end
 coroutine.close = function(fn) for i = #scheduled, 1, -1 do if scheduled[i].fn == fn then table.remove(scheduled, i) end end end

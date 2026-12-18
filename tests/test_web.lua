@@ -143,7 +143,148 @@ test('Party invites: lists, names and modes', function()
     same(browse('POST', '/join', json.encode({mode = 'all'})), 400, 'not a mode')
 end)
 
+local function treasury() return json.decode(ask('GET', '/lists')).treasure end
+local function names(list)
+    local t = {}
+    for i, x in ipairs(list) do t[i] = x.name end
+    return table.concat(t, ', ')
+end
+
+test('Treasure: the lists, moving between them, groups and switches', function()
+    local t = treasury()
+    same(t.on, true, 'Treasury')
+    same(names(t.pass), 'Bat Wing', 'on the pass list')
+    local wing = id_of('items', 'Bat Wing')
+    ask('POST', '/treasure', json.encode({list = 'lot', add = wing}))
+    t = treasury()
+    same(names(t.lot), 'Bat Wing', 'on the lot list')
+    same(#t.pass, 0, 'left on the pass list')
+    check(read_file(windower.addon_path .. 'data/treasury.xml'):find('<Lot>Bat Wing</Lot>'), 'it was not saved')
+    ask('POST', '/treasure', json.encode({list = 'pass', group = 'crystals'}))
+    same(#treasury().pass, 8, 'crystals')
+    ask('POST', '/treasure', json.encode({list = 'pass', remove = 'Fire Crystal'}))
+    same(#treasury().pass, 7, 'after taking one off')
+    ask('POST', '/treasure', json.encode({list = 'pass', clear = true}))
+    ask('POST', '/treasure', json.encode({list = 'lot', clear = true, stack = false, delay = 5}))
+    t = treasury()
+    same(#t.pass + #t.lot + #t.drop, 0, 'after emptying them')
+    same(t.stack, false, 'stacking')
+    same(t.delay, 5, 'delay')
+    same(json.decode(ask('POST', '/treasure-find', 'bat win'))[1].name, 'Bat Wing', 'found')
+end)
+
+test('Treasure: the pool, and no to nonsense', function()
+    local done = {}
+    for _, what in ipairs({'lot_item', 'pass_item'}) do windower.ffxi[what] = function(slot) done[#done + 1] = what .. ' ' .. slot end end
+    game.items.treasure[4] = {item_id = id_of('items', 'Potion'), timestamp = 9}
+    game.items.treasure[2] = {item_id = id_of('items', 'Bat Wing'), timestamp = 5}
+    game.party.p0.lots = {[2] = 300}
+    local pool = treasury().pool
+    same(names(pool), 'Bat Wing, Potion', 'oldest first')
+    same(pool[1].state .. pool[1].lot .. pool[2].state, 'lot300open', 'what you chose')
+    ask('POST', '/treasure', json.encode({pool = 'lot', slot = 4, id = id_of('items', 'Potion')}))
+    same(table.concat(done, ', '), 'lot_item 4', 'lotted')
+    same(browse('POST', '/treasure', json.encode({pool = 'pass', slot = 4, id = id_of('items', 'Bat Wing')})), 400, 'something else in that place')
+    done = {}
+    ask('POST', '/treasure', json.encode({pool = 'lotall'}))
+    same(table.concat(done, ', '), 'lot_item 4', 'lotting on all')
+    for _, bad in ipairs({'x', '{"list": "keep", "add": 4112}', '{"list": "lot", "add": 999999}', '{"list": "lot", "group": "all"}', '{"delay": 99}', '{"pool": "eat"}'}) do
+        same(browse('POST', '/treasure', bad), 400, bad)
+    end
+    game.items.treasure, game.party.p0.lots = {}, nil
+end)
+
+test('every choice of every display and tool can be changed from the page, and changed back', function()
+    local displays = require('lib/displays')
+    for _, key in ipairs(displays.KEYS) do ap('show ' .. key .. ' on') end
+    ap('callout on')
+    play(3)
+    local function all()
+        local t = {}
+        for _, tool in ipairs(json.decode(ask('GET', '/tools'))) do for _, o in ipairs(tool.options) do t[tool.key .. ' ' .. o.id] = {tool.key, o} end end
+        return t
+    end
+    local function text(v) return type(v) == 'table' and table.concat(v, ',') or tostring(v) end
+    local before, n = all(), 0
+    for what, x in pairs(before) do
+        local key, o, new = x[1], x[2], nil
+        if o.kind == 'switch' then new = not o.value
+        elseif o.kind == 'number' then new = o.value + 1 <= o.high and o.value + 1 or o.value - 1
+        elseif o.kind == 'choice' then new = o.choices[2][1]
+        else new = json.list({'doom'}) end
+        n = n + 1
+        ask('POST', '/tool', json.encode({key = key, id = o.id, value = new}))
+        same(text(all()[what][2].value), text(new), what)
+        ask('POST', '/tool', json.encode({key = key, id = o.id, value = o.value}))
+        same(text(all()[what][2].value), text(o.value), what .. ', changed back')
+        same(browse('POST', '/tool', json.encode({key = key, id = o.id, value = 'nonsense'})), 400, what .. ', nonsense')
+    end
+    check(n > 50, 'only ' .. n .. ' choices')
+    same(browse('POST', '/tool', '{"key": "gear", "id": "nothing", "value": true}'), 400, 'a choice that is not there')
+    same(browse('POST', '/tool', '{"key": "nothing", "id": "size", "value": 20}'), 400, 'a tool that is not there')
+end)
+
+test('a choice is saved: Battlemod has it after it starts again', function()
+    ask('POST', '/tool', '{"key": "battlemod", "id": "oxford", "value": false}')
+    ap('show battlemod off')
+    play(1)
+    ap('show battlemod on')
+    play(2)
+    for _, t in ipairs(json.decode(ask('GET', '/tools'))) do
+        for _, o in ipairs(t.key == 'battlemod' and t.options or {}) do if o.id == 'oxford' then same(o.value, false, 'oxford') end end
+    end
+end)
+
+test('the buttons of the tools work', function()
+    check(ask('POST', '/tool-press', '{"key": "whereisdi", "id": "now"}'):find(di_at, 1, true), 'it does not say where DI is')
+    ask('POST', '/tool-press', '{"key": "scoreboard", "id": "reset"}')
+    clear()
+    ask('POST', '/tool-press', '{"key": "autora", "id": "start"}')
+    check(ordered('/shoot'), 'it does not shoot')
+    ask('POST', '/tool-press', '{"key": "autora", "id": "stop"}')
+    same(browse('POST', '/tool-press', '{"key": "autora", "id": "halt"}'), 400, 'a switch is not a button')
+end)
+
+test('Find items: where, twice, missing spells', function()
+    for i = 1, 9 do game.items.inventory[i] = {id = 0, count = 0, status = 0, slot = i, bazaar = 0} end
+    carry(1, 'Potion', 3)
+    carry(2, 'Fire Crystal', 4)
+    game.items.safe[2] = {id = id_of('items', 'Fire Crystal'), count = 5, status = 0, slot = 2}
+    local a = json.decode(ask('POST', '/ask', '{"what": "find", "text": "potion"}'))
+    same(a.rows[1].who .. a.rows[1].bag .. a.rows[1].count, 'Testerinventory3', 'yours first')
+    same(a.rows[2].who .. a.rows[2].count, 'Other5', 'your other character')
+    same(a.total, 8, 'in all')
+    a = json.decode(ask('POST', '/ask', '{"what": "dupes"}'))
+    same(#a.rows, 1, 'in two bags')
+    same(a.rows[1].name, 'Fire Crystal', 'in two bags')
+    local had = #json.decode(ask('POST', '/ask', '{"what": "spells", "text": "nin"}')).rows
+    knows({'Utsusemi: Ichi'})
+    same(#json.decode(ask('POST', '/ask', '{"what": "spells", "text": "nin"}')).rows, had - 1, 'missing spells after learning one')
+    same(browse('POST', '/ask', '{"what": "spells", "text": "war"}'), 400, 'no such magic')
+end)
+
+test('Find items: use all of something, and stop', function()
+    local function using() return json.decode(ask('POST', '/ask', '{"what": "usable"}')) end
+    same(#using().rows, 2, 'what you can use')
+    clear()
+    ask('POST', '/use', json.encode({item = id_of('items', 'Potion')}))
+    check(did('/item "potion"'), 'it does not use it')
+    same(browse('POST', '/use', json.encode({item = id_of('items', 'Fire Crystal')})), 400, 'a second one at once')
+    ask('POST', '/use', '{"stop": true}')
+    clear()
+    play(10)
+    same(did('/item'), nil, 'after stopping')
+    same(using().using, nil, 'still using')
+    same(browse('POST', '/use', json.encode({item = id_of('items', 'Bat Wing')})), 400, 'something you cannot use')
+end)
+
 test('both pages know when their tool is off', function()
+    ap('show treasury off')
+    ap('show findall off')
+    play(1)
+    same(treasury().on, false, 'treasure')
+    same(browse('POST', '/treasure', '{"always": true}'), 400, 'changing it')
+    same(browse('POST', '/ask', '{"what": "find", "text": "potion"}'), 400, 'finding')
     ap('show sellnpc off')
     ap('show autojoin off')
     play(1)

@@ -315,7 +315,7 @@ Change that under Settings on the page or with `//ap show <name>`. `//ap tools` 
 - Sold items are gone. With `//sellnpc auto on`, everything on that list is sold each time you open a shop. `//sellnpc auto list` shows it.
 - RollTracker stops your first Double-Up on a lucky roll, and your first Fold without a bust. Do it again if you mean it.
 - AutoRA shoots by itself, apart from Auto. `//ap off` doesn't stop it, Alt+D does.
-- The lists of SellNPC and AutoJoin can also be changed on the Selling and Party invites pages of the [editor](#the-editor-page).
+- Nearly all of this can be done in the [editor](#the-editor-page) while you play: the Selling, Treasure, Party invites and Find items pages, and Choices under each display and tool in Settings.
 - findAll knows a character from the first time you play it with findAll on. The lists are in `data/findall/`, and the ones you had in the separate addon are copied the first time.
   Add `--export=name` to a search to save what it found as `data/findall/name.csv`.
 - SellNPC's lists are in `data/sellnpc/`, with your item groups in `profiles.lua` there.
@@ -540,7 +540,13 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 - **Selling** page: what SellNPC sells when you open a shop. Drag items from your inventory onto the list or press +, and search for any other item.
   It asks before adding Rare or Exclusive ones, and says what the next shop would buy.
 - **Party invites** page: whose invites AutoJoin accepts. Drag a name to move it between Allowed and Blocked.
-  Both pages change the same lists as `//sellnpc auto` and `//aj`, save right away, and belong to your character, not to the profile.
+- **Treasure** page: what Treasury lots on, passes and drops. Drag items between the lists, press Lot, Pass or Drop next to one, search for any item, or add a whole group like crystals or seals.
+  It shows the treasure pool, with buttons to lot or pass on one thing or everything, and has switches for lotting on everything else, throwing away the Drop list and stacking your bag.
+  It asks before anything is thrown away.
+- These three pages change the same lists as `//sellnpc auto`, `//aj` and `//tr`, save right away, and belong to your character, not to the profile.
+- **Find items** page: where something is on all your characters, what you have in more than one bag, using all of one item, and the spells you are missing. The answers are on the page instead of in chat.
+- **Choices** on the Settings page: under each display and tool that is on, its own settings as switches and numbers, such as the size of the text, what Battlemod shortens, what stops AutoRA,
+  and which ailments are said in party chat. Buttons do the rest, like starting the scoreboard again or asking where Domain Invasion is. They work right away and are saved for this character.
 - **Order**: drag a row to move it in its list, or use its arrows. On a touch screen, drag it by its number.
 - **Back** in your browser returns to the page you were on before.
 
