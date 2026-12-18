@@ -22,6 +22,7 @@ displays.LIST = {
     {key = 'findall', name = 'findAll', addon = 'findall', commands = {findall = true, find = ':me'}, folder = {''}, files = '%.[lx]%a+$', tool = true}, -- //find is //findall for only you
     {key = 'pouches', name = 'Pouches', addon = 'pouches', commands = {pouches = true}, tool = true},
     {key = 'spellcheck', name = 'SpellCheck', addon = 'spellcheck', commands = {spellcheck = true}, tool = true},
+    {key = 'whereisdi', name = 'Whereisdi', addon = 'whereisdi', commands = {di = true, whereisdi = true}, tool = true}, -- asks whereisdi.com, and tells it what you see
 }
 
 displays.KEYS = {}

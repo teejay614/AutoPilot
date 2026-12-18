@@ -62,7 +62,10 @@ def bits(lua):
     return lua.table_from({
         'band': many(operator.and_), 'bor': many(operator.or_), 'bxor': many(operator.xor), 'bnot': lambda a: signed(~u(a)),
         'lshift': lambda a, n: signed(u(a) << int(n)), 'rshift': lambda a, n: signed(u(a) >> int(n)),
-        'arshift': lambda a, n: signed(signed(u(a)) >> int(n)), 'tobit': lambda a: signed(u(a))})
+        'arshift': lambda a, n: signed(signed(u(a)) >> int(n)), 'tobit': lambda a: signed(u(a)),
+        'rol': lambda a, n: signed((u(a) << (int(n) & 31) | u(a) >> (32 - (int(n) & 31))) & 0xffffffff),
+        'ror': lambda a, n: signed((u(a) >> (int(n) & 31) | u(a) << (32 - (int(n) & 31))) & 0xffffffff),
+        'tohex': lambda a, n=8: '%0*x' % (int(n), u(a) & ((1 << 4 * int(n)) - 1))})  # as LuaJIT's, which the hashing in Whereisdi needs
 
 
 def start(root, coverage):

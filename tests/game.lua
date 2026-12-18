@@ -191,7 +191,7 @@ windower = quiet({
     }),
     ffxi = quiet({
         get_info = function()
-            return {logged_in = game.logged_in, language = 'English', zone = game.zone, server = 1, mog_house = false, menu_open = false, target_arrow = {}, time = 600, day = 0, weather = 0, moon = 50}
+            return {logged_in = game.logged_in, language = 'English', zone = game.zone, server = 4, mog_house = false, menu_open = false, target_arrow = {}, time = 600, day = 0, weather = 0, moon = 50}
         end,
         get_player = function() return game.logged_in and copy(game.player) or nil end,
         get_items = function(bag, slot)
@@ -254,6 +254,27 @@ package.preload.socket = function()
             return c
         end})
     end})
+end
+
+-- The internet, which only Whereisdi uses: every request is kept in `web`, and the site says DI is at `di_at`.
+web, di_at = {}, 'Reisenjima in progress'
+ltn12 = ltn12 or {source = {string = function(text) return text end}, sink = {table = function(t) return t end}}
+package.preload['ssl.https'] = function()
+    return {request = function(r)
+        if type(r) == 'string' then -- a GET
+            web[#web + 1] = {url = r}
+            return '{"data":[{"date_created":"' .. os.date('!%Y-%m-%dT%H:%M:%S') .. '.000Z","location":{"en_us":"' .. di_at .. '","max_age":86400}}]}', 200
+        end
+        local body, source = {}, r.source
+        if type(source) == 'string' then body[1] = source end
+        while type(source) == 'function' do -- the real ltn12, if something loaded it
+            local part = source()
+            if not part then break end
+            body[#body + 1] = part
+        end
+        web[#web + 1] = {url = r.url, method = r.method, body = table.concat(body), headers = r.headers}
+        return 1, 204
+    end}
 end
 
 -- Opens an address the way a browser does. Returns the status number and the text. fields = {Origin = false} leaves one out.
