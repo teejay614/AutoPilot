@@ -177,6 +177,80 @@ test('Pouches: uses them one after the other', function()
     same(n, 2, 'times used')
 end)
 
+-- What Treasury did: 'lot_item 2', 'drop_item 3 5'. 0x0D2 tells what dropped, with its place in the pool.
+local treasure = {}
+for _, what in ipairs({'lot_item', 'pass_item', 'drop_item'}) do
+    windower.ffxi[what] = function(...) treasure[#treasure + 1] = table.concat({what, ...}, ' ') end
+end
+local function find(name)
+    treasure = {}
+    local p = ('\0'):rep(16) .. bytes(id_of('items', name), 2) .. '\0\0' .. bytes(2, 1) .. ('\0'):rep(39)
+    fire('incoming chunk', 0x0D2, p, p, false, false)
+    play(4)
+    return table.concat(treasure, ', ')
+end
+local function tr(line)
+    check(command('tr ' .. line), '//tr was not taken')
+    play(0.5)
+end
+
+test('Treasury: passes and lots by your lists, and leaves the rest alone', function()
+    for i = 1, 9 do game.items.inventory[i] = {id = 0, count = 0, status = 0, slot = i} end
+    game.items.inventory.count = 0
+    local real = windower.wc_match
+    windower.wc_match = function(text, pattern) return text:lower() == pattern:lower() end
+    same(find('Bat Wing'), 'pass_item 2', 'on the pass list you had')
+    same(find('Potion'), '', 'on no list')
+    tr('lot add potion')
+    same(find('Potion'), 'lot_item 2', 'on the lot list')
+    check(read_file(windower.addon_path .. 'data/treasury.xml'):find('Potion'), 'the list was not saved')
+    game.items.inventory.count = 80
+    same(find('Potion'), '', 'with a full bag')
+    game.items.inventory.count = 0
+    tr('lot remove potion')
+    same(find('Potion'), '', 'off the list again')
+    tr('alwayslot on')
+    same(find('Potion'), 'lot_item 2', 'with alwayslot')
+    same(find('Bat Wing'), 'pass_item 2', 'on the pass list, with alwayslot')
+    tr('alwayslot off')
+    windower.wc_match = real
+end)
+
+test('Treasury: drops only with autodrop, and never what took its place', function()
+    local real = windower.wc_match
+    windower.wc_match = function(text, pattern) return text:lower() == pattern:lower() end
+    carry(3, 'Fire Crystal', 5)
+    treasure = {}
+    tr('drop add fire crystal')
+    play(4)
+    same(table.concat(treasure, ', '), '', 'without autodrop')
+    tr('autodrop on')
+    tr('drop add fire crystal')
+    play(4)
+    same(table.concat(treasure, ', '), 'drop_item 3 5', 'with autodrop')
+    treasure = {}
+    tr('drop add fire crystal')
+    carry(3, 'Potion', 1)
+    play(4)
+    same(table.concat(treasure, ', '), '', 'after something else took its place')
+    tr('autodrop off')
+    windower.wc_match = real
+end)
+
+test('Treasury: does nothing more once it is off', function()
+    treasure = {}
+    tr('alwayslot on')
+    local p = ('\0'):rep(16) .. bytes(id_of('items', 'Potion'), 2) .. '\0\0' .. bytes(2, 1) .. ('\0'):rep(39)
+    fire('incoming chunk', 0x0D2, p, p, false, false)
+    ap('show treasury off')
+    play(4)
+    same(#treasure, 0, 'lots')
+    same(command('tr help'), false, '//tr')
+    ap('show treasury on')
+    play(1)
+    tr('alwayslot off')
+end)
+
 test('SpellCheck: says which spells you miss', function()
     check(command('spellcheck'), '//spellcheck was not taken')
     play(1)

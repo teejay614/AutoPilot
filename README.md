@@ -18,7 +18,7 @@ To keep it on when you zone, turn off "Turn Auto off when I zone" under Settings
 Turning it on stops Silmaril, and the Auto Buff of a separate GearSwap, so two tools don't act at once.
 
 AutoPilot also does the work of Silmaril, GearSwap (see [Changing your gear](#changing-your-gear)), equipviewer, scoreboard, Skillchains, battlemod, DistancePlus, TParty, PetTP, Debuffed, dbTracker and tTracker,
-and of the small [tools](#tools) Omen, autojoin, AutoRA, rolltracker, instaLS, SellNPC, dupefind, findAll, Pouches and SpellCheck.
+and of the small [tools](#tools) Omen, autojoin, AutoRA, rolltracker, instaLS, SellNPC, dupefind, findAll, Pouches, SpellCheck and Treasury.
 If Windower still loads one of those when the game starts, AutoPilot turns it off and tells you. Displays and tools you had as addons are switched on in AutoPilot the first time.
 Nothing is deleted. To keep them, set `replace_addons` to `false` in `data/settings.xml`.
 
@@ -294,7 +294,7 @@ AutoPilot comes with seven well known addons, so you don't need them separately.
 
 ## Tools
 
-Eleven small addons also come with AutoPilot. findAll and Whereisdi start on. The others start off, except the ones Windower was loading for you: those are switched on the first time, with your settings and lists.
+Twelve small addons also come with AutoPilot. findAll and Whereisdi start on. The others start off, except the ones Windower was loading for you: those are switched on the first time, with your settings and lists.
 Change that under Settings on the page or with `//ap show <name>`. `//ap tools` says which are on.
 
 | Tool | Turn it on | Its own commands |
@@ -309,6 +309,7 @@ Change that under Settings on the page or with `//ap show <name>`. `//ap tools` 
 | findAll: where you keep an item, on all your characters | on by itself | `//find <item>` for your own bags, `//findall <item>` for everyone, `//findall :Name <item>` for one character |
 | Pouches: uses every one of an item you have | `//ap show pouches` | `//pouches <item>`, and `/heal` stops it |
 | SpellCheck: the spells you are missing | `//ap show spellcheck` | `//spellcheck whm` |
+| Treasury: lots on, passes or drops items by your lists, and stacks your bag | `//ap show treasury` | `//tr lot add <item>`, `//tr pass add <item>`, `//tr lot list`, `//tr lotall`, `//tr passall`, `//tr help` |
 | Whereisdi: where Domain Invasion is on your server, from [whereisdi.com](https://whereisdi.com) | on by itself | `//di`, `//di mireu` (when Mireu was last beaten), `//di show` and `//di hide` for a box, `//di send` |
 
 - Sold items are gone. With `//sellnpc auto on`, everything on that list is sold each time you open a shop. `//sellnpc auto list` shows it.
@@ -318,6 +319,10 @@ Change that under Settings on the page or with `//ap show <name>`. `//ap tools` 
 - findAll knows a character from the first time you play it with findAll on. The lists are in `data/findall/`, and the ones you had in the separate addon are copied the first time.
   Add `--export=name` to a search to save what it found as `data/findall/name.csv`.
 - SellNPC's lists are in `data/sellnpc/`, with your item groups in `profiles.lua` there.
+- Treasury works with Auto on or off, and each character has its own lists. With `//tr alwayslot on` it lots on everything that isn't on your pass or drop list, as long as your bag has room.
+  Things on the drop list are passed. They are only thrown out of your bag after `//tr autodrop on`, and then they are gone. `//tr autostack off` stops the stacking.
+  Names can have wildcards, like `//tr pass add *crystal`, or be a group: `crystals`, `seals`, `currency`, `geodes`, `avatarites`, `detritus`, `heroism`, `moldy`, `dynad`, `papers` or `pool` (what is in the pool now).
+  Put `global` before the name to do it for your characters in the other game windows too.
 - Whereisdi is crowdsourced: when the Unity chat says where DI is, it tells whereisdi.com, so other players know too. It sends your server and a scrambled form of your name that nobody can turn back into it,
   and the first time it signs that up with the site. `//di send` stops the sending and starts it again. Each ask briefly holds up the game, so `//di show` only asks once a minute.
 - Some addons can't move in: XIPivot, ModernXI, XIris and Guildwork have parts of their own outside Lua. Keep loading those separately.
@@ -338,7 +343,7 @@ or `//ap help trust` for everything about trusts.
 | | Both show `TH 6` next to ON when the game says Treasure Hunter went up on your target. So does the page. The game doesn't say what it starts at |
 | `//ap show gear`, `skillchains`, `scoreboard`, `distance`, `tparty`, `pettp`, `battlemod`, `all` | Turn a [display](#displays) on or off. Add `on` or `off` to be exact. `all` leaves battlemod and the tools as they are |
 | `//ap tools` | Which [tools](#tools) are on |
-| `//ap show omen`, `autojoin`, `autora`, `rolltracker`, `instals`, `sellnpc`, `dupefind`, `findall`, `pouches`, `spellcheck`, `whereisdi` | Turn a tool on or off |
+| `//ap show omen`, `autojoin`, `autora`, `rolltracker`, `instals`, `sellnpc`, `dupefind`, `findall`, `pouches`, `spellcheck`, `treasury`, `whereisdi` | Turn a tool on or off |
 | `//ap scoreboard reset`, `//ap equipviewer size 32` | The displays' own commands, once they are on. `//sb`, `//ev` and `//sc` do the same |
 | `//ap show list` | Which displays are on |
 | `//ap overlay timers` | Same as full, plus your job abilities and their timers |
@@ -638,7 +643,7 @@ The Zone page and the move lookup show text from [BG Wiki](https://www.bg-wiki.c
 The displays keep their authors' own BSD licence, which is in each file (PetTP's has no licence text): Equipviewer by Tako and Rubenator, SkillChains by Ivaar,
 Scoreboard by Suji (Jerry Hebert), DistancePlus by Sammeh, TParty by Cliff, PetTP by SnickySnacks, and BattleMod by Byrth, SnickySnacks and Kenshi.
 
-So do the tools: Omen by Braden and Sechs, AutoJoin by Arcon, AutoRA by Banggugyangu, RollTracker by Balloon, instaLS by Byrth, dupefind by Lili, findAll by Zohno (Giuliano Riccio), Pouches by Omnys and SpellCheck by Zubis (Damien Dennehy).
+So do the tools: Omen by Braden and Sechs, AutoJoin by Arcon, AutoRA by Banggugyangu, RollTracker by Balloon, instaLS by Byrth, dupefind by Lili, findAll by Zohno (Giuliano Riccio), Pouches by Omnys, SpellCheck by Zubis (Damien Dennehy) and Treasury by Ihina.
 SellNPC by Ivaar and Kaiconure is under the MIT licence, in `displays/sellnpc/LICENSE`. So is [Whereisdi](https://github.com/aphung/whereisdi) by Kosumi (Asura), in `displays/whereisdi/LICENSE`,
 with sha2.lua by Egor Skriptunoff (MIT) and the JSON reader from a gist by Tyler Neylon that Whereisdi ships. AutoPilot only makes it ask once a minute for its box.
 
