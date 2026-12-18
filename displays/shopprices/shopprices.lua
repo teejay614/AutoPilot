@@ -14,6 +14,7 @@ local PATIENCE = 15  -- seconds for one page
 local GAP = 0.5      -- seconds between pages, to be kind to the site
 local KEEP = 14 * 86400 -- an old price is still there this long, to show while it reads the new one
 local REST = 300     -- seconds to leave the site alone when it doesn't answer
+local RECENT = 10    -- sales that count for a price
 local MOST = 32      -- lines in the box
 local MOST_BAG = 25  -- and in the one with your items
 -- FFXIAH's own number for each server. The game has other ones, so they are matched by name.
@@ -53,15 +54,15 @@ local function server() -- its name, or nil on a private one
 end
 local function key(id, stack) return (server() or '') .. ' ' .. id .. ' ' .. (stack and 1 or 0) end
 local function price(id, stack) return prices[key(id, stack)] end
-local function old(p) return os.time() - p.time > settings.hours * 3600 end
+local function old(p) return p.redo or os.time() - p.time > settings.hours * 3600 end
 local function ancient(p) return os.time() - p.time > KEEP end
 
 local function load_prices()
     local f = io.open(FILE, 'r')
     if not f then return end
     for l in f:lines() do
-        local k, median, rate, time = l:match('^(%a+ %d+ [01])\t(%d+)\t([%d.]+)\t(%d+)')
-        local p = k and {median = tonumber(median), rate = tonumber(rate) or 0, time = tonumber(time)}
+        local k, median, rate, time, kind = l:match('^(%a+ %d+ [01])\t(%d+)\t([%d.]+)\t(%d+)\t?(%a*)')
+        local p = k and {median = tonumber(median), rate = tonumber(rate) or 0, time = tonumber(time), redo = kind ~= 'recent'} -- the first version kept FFXIAH's own median, so that is read again
         if p and not ancient(p) then prices[k] = p end
         local id, pays = l:match('^npc\t(%d+)\t(%d+)')
         if id then npc[tonumber(id)] = tonumber(pays) end
@@ -74,7 +75,7 @@ local function save_prices()
     local f = io.open(FILE, 'w')
     if not f then return end
     for k, p in pairs(prices) do
-        if not ancient(p) then f:write(('%s\t%d\t%.4f\t%d\n'):format(k, p.median, p.rate, p.time)) end
+        if not ancient(p) then f:write(('%s\t%d\t%.4f\t%d\t%s\n'):format(k, p.median, p.rate, p.time, p.redo and 'old' or 'recent')) end
     end
     for id, pays in pairs(npc) do f:write(('npc\t%d\t%d\n'):format(id, pays)) end
     f:close()
@@ -144,6 +145,18 @@ local function get(path, site)
     return table.concat(parts)
 end
 
+-- The middle price of the last sales. FFXIAH's own median looks back much further, so it is late when a price changes.
+local function recent(page)
+    local list = {}
+    for n in (page:match('Item%.sales = (%b[])') or ''):gmatch('"price":"?(%d+)') do -- the newest is first
+        list[#list + 1] = tonumber(n)
+        if #list == RECENT then break end
+    end
+    if #list == 0 then return 0 end
+    table.sort(list)
+    return math.floor((list[math.ceil(#list / 2)] + list[math.floor(#list / 2) + 1]) / 2)
+end
+
 -- Reads the price of one item. Returns {median, rate, time}, or nil, why not, and true if the site wants to be left alone.
 local function look_up(id, stack, site)
     local name = slugs[id] or res.items[id].en:lower():gsub("'", ''):gsub('[^%w]+', '-'):gsub('^%-', ''):gsub('%-$', '')
@@ -154,7 +167,7 @@ local function look_up(id, stack, site)
         if status == '200' then
             if not page:find('Item.sales', 1, true) then return nil, 'a page without prices' end
             slugs[id] = name
-            return {median = tonumber(page:match('<td>Median</td>%s*<td><span class=number%-format>(%d+)')) or 0, rate = tonumber(page:match("sales%-rate'>([%d.]+)<")) or 0, time = os.time()}
+            return {median = recent(page), rate = tonumber(page:match("sales%-rate'>([%d.]+)<")) or 0, time = os.time()}
         elseif status == '301' or status == '302' then
             name = page:match('\r\n[Ll]ocation: [^\r\n]-/item/' .. id .. '/([%w%-_%%.]+)')
             if not name then return {median = 0, rate = 0, time = os.time()} end -- it doesn't know this item
