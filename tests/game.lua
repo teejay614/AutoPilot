@@ -250,7 +250,7 @@ windower = quiet({
 
 local waiting -- a connection to the page's server
 package.preload.socket = function()
-    return quiet({udp = function() return quiet({}) end, tcp = function()
+    return quiet({tcp = function()
         return quiet({bind = function() return 1 end, listen = function() return 1 end, accept = function()
             local c = waiting
             waiting = nil
