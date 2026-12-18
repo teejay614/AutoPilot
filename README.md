@@ -228,6 +228,19 @@ All of this is off until you turn it on, on the Combat page or with the commands
   Going around an enemy or backing away releases your target lock.
 - **Keep facing the enemy**: turns you back when you are standing still.
 
+## Following another player
+
+`//ap follow <name>` runs after another player, like Silmaril's follow, whether Auto is on or off. A few letters of a party member's name
+are enough, and `//ap follow t` follows the player you target.
+
+- It starts running when they are more than 1 yalm past the distance you set (2 yalms to start with, `//ap follow 4` for 4) and stops at it.
+- It waits while you fight, rest, are knocked out or the moving is held back, and while they are knocked out, out of sight or more than 50 yalms away.
+- It steps around what is in the way the same way it does to reach an enemy. If it still can't get there, it tries again 3 seconds later.
+- **Zone lines**: when you play more than one character on this PC, each in its own game window with AutoPilot, the one you follow tells the others
+  when it walks into a zone line. Followers in the same zone within 25 yalms of that spot run to it, and keep following on the other side.
+- `//ap follow me` makes your characters in the other game windows follow this one. `//ap follow me off` stops them.
+- Following stops with `//ap follow off` and when you log out. `//ap follow on` follows the same player again.
+
 ## The zone you are in
 
 The Zone page shows what BG Wiki knows about where you are: the fish and the skill each one needs, monsters and bosses with what they drop, people and quests. It changes when you zone.
@@ -452,6 +465,10 @@ or `//ap help trust` for everything about trusts.
 | `//ap camp here` | Set your camp where you stand |
 | `//ap camp 25` | How many yalms from camp it may fight |
 | `//ap camp back on` or `off` | Walk back to camp after each fight |
+| `//ap follow <name>`, `//ap follow t` | Follow a player, or the one you target, also through zone lines |
+| `//ap follow off`, `follow on` | Stop following, or follow the same player again |
+| `//ap follow 4` | How many yalms away to stop, from 1 to 20. It starts at 2 |
+| `//ap follow me`, `follow me off` | Your characters in other game windows follow you, or stop |
 | `//ap enemy add`, `enemy never` | Put every enemy with your target's name on the list, to attack or leave alone |
 | `//ap enemy id` | Add only the exact one you target |
 | `//ap enemy add goblin shaman`, `enemy never 17227968` | The same, by typing a name or ID |
