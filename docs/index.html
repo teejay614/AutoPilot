@@ -2479,13 +2479,20 @@ function drawStock() {
   for (const e of document.querySelectorAll('.magic-note')) { if (e.textContent !== (game.magicNote || '')) e.textContent = game.magicNote || ''; e.hidden = !game.magicNote; }
 }
 
+// The ranged weapon that goes with your main one, for its weaponskills: the one you have on, or what your job uses.
+function rangedSkills() {
+  if (held() && game.ranged) return Object.hasOwn(WEAPONSKILLS, game.ranged) && game.ranged !== weapon ? [game.ranged] : [];
+  if (held()) return [];
+  return ({COR: ['Marksmanship'], RNG: ['Archery', 'Marksmanship']}[profile.job] || []).filter(r => r !== weapon);
+}
 function drawWs() {
   $('ws-on').checked = profile.ws.on; $('ws-tp').value = profile.ws.tp; $('start-tp').value = profile.chain.start_tp;
-  const names = Object.keys(WEAPONSKILLS[weapon]), prefer = profile.ws.prefer[weapon] || [], avoid = profile.ws.avoid;
+  const ranged = rangedSkills(), names = [weapon, ...ranged].flatMap(w => Object.keys(WEAPONSKILLS[w])), prefer = profile.ws.prefer[weapon] || [], avoid = profile.ws.avoid;
   const own = profile.ws.tp_by, usable = game.have?.length && weapon === game.skill ? names.filter(n => game.have.includes(n) || own[n]) : names;
-  $('tp-title').textContent = `TP for each ${weapon} weaponskill`;
+  const kinds = [weapon, ...ranged].join(' and ');
+  $('tp-title').textContent = `TP for each ${kinds} weaponskill`;
   $('tp-note').textContent = `Optional. How much TP to save up before using each one. Leave it blank to use ${profile.ws.tp}, the number above. In a skillchain only the first one waits for this.`;
-  $('pick-title').textContent = `${weapon} weaponskills to prefer or avoid`;
+  $('pick-title').textContent = `${kinds} weaponskills to prefer or avoid`;
   $('tp-by').replaceChildren(...[...usable].sort((a, b) => a.localeCompare(b)).map(n => el('li', {}, el('label', {}, named(n),
     el('input', {type: 'number', min: 1000, max: 3000, step: 50, value: own[n] ?? '', placeholder: profile.ws.tp,
       onchange: e => { if (e.target.value) own[n] = num(e.target.valueAsNumber, 1000, 3000, 1000); else delete own[n]; changed(); }})))));
@@ -2495,8 +2502,9 @@ function drawWs() {
     button('✕', `Allow ${n}`, () => { avoid.splice(avoid.indexOf(n), 1); changed(); }))));
   fill($('prefer-add'), 'Add a favourite', names.filter(n => !prefer.includes(n)));
   fill($('avoid-add'), 'Add one', names.filter(n => !avoid.includes(n)));
-  $('prefer-add').onchange = e => { (profile.ws.prefer[weapon] ||= []).push(e.target.value); changed(); };
-  $('avoid-add').onchange = e => { avoid.push(e.target.value); changed(); };
+  const drop = (list, n) => { const i = list.indexOf(n); if (i >= 0) list.splice(i, 1); }; // a favourite is never also on Never use
+  $('prefer-add').onchange = e => { (profile.ws.prefer[weapon] ||= []).push(e.target.value); drop(avoid, e.target.value); changed(); };
+  $('avoid-add').onchange = e => { avoid.push(e.target.value); drop(prefer, e.target.value); changed(); };
 }
 
 // ---------------------------------------------------------------- controls
@@ -2694,7 +2702,7 @@ async function poll() {
     if (rows[0][0] !== 'AUTOPILOT1') { showGame(null, 'Connected. Log in to a character.'); return; }
     const [, name, job] = find('char'), [, on, tp, hp, engaged, target, targetHp, note] = find('state');
     const first = game.name !== name || game.job !== job, held = game.weapon, heldType = game.skill, newRev = find('rev')[1];
-    game = {name, job, features: rows.find(x => x[0] === 'features')?.slice(1) || [], on: on === '1', weapon: find('gear')[1], skill: find('gear')[5], have: rows.filter(x => x[0] === 'skill').map(x => x[1]),
+    game = {name, job, features: rows.find(x => x[0] === 'features')?.slice(1) || [], on: on === '1', weapon: find('gear')[1], skill: find('gear')[5], ranged: find('gear')[6] || '', have: rows.filter(x => x[0] === 'skill').map(x => x[1]),
       trusts: Object.fromEntries(rows.filter(x => x[0] === 'trust').map(x => [x[1], x[2]])), trustNote: find('trustnote')[1], magicNote: find('magicnote')[1], castable: rows.find(x => x[0] === 'castable')?.slice(1), members: rows.filter(x => x[0] === 'member').map(x => ({name: x[1], trust: x[2] === 'trust'})), party: rows.filter(x => x[0] === 'party').map(x => x[1]),
       items: Object.fromEntries(rows.filter(x => x[0] === 'item').map(x => [x[1], +x[2]])),
       overlay: (([, main, foe, moves, party, placing, plan]) => main && {main, plan: plan && plan === '1', foe: foe === '1', moves: moves === '1', party: party === '1', placing: placing === '1'})(find('overlay')),

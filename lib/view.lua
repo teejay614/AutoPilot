@@ -204,7 +204,7 @@ function view.message(d)
     L[#L + 1] = row('char', d.name, d.job)
     L[#L + 1] = row('state', d.on and 1 or 0, d.tp, d.hpp, d.engaged and 1 or 0, d.target, d.target_hpp, d.note)
     if d.mpp then L[#L + 1] = row('mp', d.mpp) end
-    L[#L + 1] = row('gear', d.weapon, d.gear, d.gear_weapon, d.gear_linked and 1 or 0, d.weapon_skill)
+    L[#L + 1] = row('gear', d.weapon, d.gear, d.gear_weapon, d.gear_linked and 1 or 0, d.weapon_skill, d.ranged_skill)
     L[#L + 1] = row('ws', d.ws_on and 1 or 0, d.ws_tp)
     L[#L + 1] = row('chain', d.mode, d.start_tp, d.window, d.custom_note)
     L[#L + 1] = row('trustnote', d.trust_note)

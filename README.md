@@ -519,6 +519,8 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 - Opening a file, a shared link, a starter, an example or an empty profile never replaces yours until you press Save profile.
 - **Weaponskills** page: the General TP is for all of them. Give any weaponskill its own TP below that. In a chain, only the
   first step waits for its TP. Later steps go as soon as the window opens and you have 1000.
+  With a gun or bow on (or as Corsair or Ranger), its weaponskills are listed with your main weapon's, so one favourites list
+  puts them all in order, like Leaden Salute, then Last Stand, then Evisceration. Adding one to Favourites takes it off Never use.
 - **Abilities** page: every ability your main and support job can have, A to Z. Switch on the ones you want used.
   Merit abilities are marked. With the game connected, the ones you can't use right now are in their own section below,
   and move up by themselves once you can. Level, master level and merits all count.
