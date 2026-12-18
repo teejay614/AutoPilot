@@ -64,12 +64,47 @@ local function find(res, text)
     return {rows = json.list(some), total = total, more = #rows - #some}
 end
 
--- The same thing in more than one of your bags. all: also what doesn't stack, like gear.
-local function dupes(res, all)
+-- The same on all your characters, by dupefind's rules: not what is fine to have twice, nor Exclusive things the other one can't be sent.
+local function everyone_dupes(res, e, all)
+    local f, problem = env('findall')
+    if not f then return nil, problem end
+    local me, places, together = windower.ffxi.get_player(), {}, {}
+    local everyone = f.saved_storages()
+    local now = me and f.zone_search and f.get_local_storage()
+    if now then everyone[me.name] = now end
+    for _, names in ipairs(require('lib/options').accounts()) do
+        local group, mine = {}, false
+        for name in names:gmatch('[^,%s]+') do group[name] = true mine = mine or me and name == me.name end
+        if mine then together = group end
+    end
+    for who, bags in pairs(everyone) do
+        local other = not me or who ~= me.name
+        for bag, items in pairs(e.ignore_players:contains(who) and {} or bags) do
+            if e.bags:contains(bag) and type(items) == 'table' then
+                for id, count in pairs(items) do
+                    id = tonumber(id)
+                    if id and res.items[id] and not e.ignore_ids:contains(id) and not e.IsRare(id) and (all or e.IsStackable(id))
+                        and not (other and (e.ignore_across_ids:contains(id) or e.IsExclusive(id) and not (e.CanSendPol(id) and together[who]))) then
+                        places[id] = places[id] or {}
+                        places[id][who .. ', ' .. bag] = count
+                    end
+                end
+            end
+        end
+    end
+    return places
+end
+
+-- The same thing in more than one of your bags. all: also what doesn't stack, like gear. everyone: on all your characters.
+local function dupes(res, all, everyone)
     local e, problem = env('dupefind')
     if not e then return nil, problem end
     local bags, places = windower.ffxi.get_items(), {}
-    for bag in pairs(e.bags) do
+    if everyone then
+        places, problem = everyone_dupes(res, e, all)
+        if not places then return nil, problem end
+    end
+    for bag in pairs(everyone and {} or e.bags) do
         for _, x in ipairs(bags and bags[bag] or {}) do
             if type(x) == 'table' and x.id and x.id > 0 and res.items[x.id] and not e.ignore_ids:contains(x.id) and not e.IsRare(x.id) and (all or e.IsStackable(x.id)) then
                 places[x.id] = places[x.id] or {}
@@ -87,7 +122,9 @@ local function dupes(res, all)
         end
     end
     table.sort(rows, by('name'))
-    return {rows = json.list(rows)}
+    local some = {}
+    for i = 1, math.min(#rows, MOST) do some[i] = rows[i] end
+    return {rows = json.list(some), more = #rows - #some}
 end
 
 local function can_use(item) return item and item.category == 'Usable' and type(item.cast_time) == 'number' and item.targets and item.targets.Self end
@@ -129,7 +166,7 @@ end
 -- ask: {what = 'find', 'dupes', 'usable' or 'spells', text, all}. Returns the answer, or nil and why not.
 function finder.ask(ask, res)
     if ask.what == 'find' then return find(res, ask.text)
-    elseif ask.what == 'dupes' then return dupes(res, ask.all == true)
+    elseif ask.what == 'dupes' then return dupes(res, ask.all == true, ask.everyone == true)
     elseif ask.what == 'usable' then return usable(res)
     elseif ask.what == 'spells' then return spells(res, ask.text) end
     return nil, 'No such question'

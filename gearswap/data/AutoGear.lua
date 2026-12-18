@@ -946,7 +946,17 @@ end
 
 local last_report
 
+local last_more
 local function report(everything) -- AutoPilot shows your modes and can change them
+    local more = {}
+    for _, m in ipairs(modes_in_use()) do -- the others: Treasure Hunter and what this job adds
+        if m[1] ~= 'gear' and m[1] ~= 'weapon' then more[#more + 1] = table.concat({m[1], m[3], tostring(m[2].value), table.concat(m[2], ',')}, '=') end
+    end
+    more = 'ap gsmore ' .. table.concat(more, '|')
+    if more ~= last_more or everything then
+        last_more = more
+        windower.send_command(more)
+    end
     local line = 'ap gs ' .. tostring(state.OffenseMode.value) .. ',' .. tostring(state.WeaponMode.value)
     if line ~= last_report or everything then
         last_report = line

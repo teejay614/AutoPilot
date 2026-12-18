@@ -51,6 +51,7 @@ local settings = config.load({
     took_treasury = false, -- and Treasury, the last one
     box = {pos = {x = 20, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     -- The smaller boxes: debuffs on your target, what enemies are about to do, debuffs on your party, and what is on in its order.
+    auto_key = '', ui_key = '', -- keys that start and stop Auto, and open the editor: see lib/keys.lua
     follow_gap = 2, -- yalms from the player you follow to stop at
     debuff_log = true, -- write how long debuffs last to data/debuffs.tsv
     show = {foe = true, moves = true, party = true, plan = false, -- these boxes, then the displays in lib/displays.lua
@@ -1822,6 +1823,7 @@ local HELP = {
     {'ja', 'turn a job ability on or off', {'ja <name> [on|off]', 'ja [on|off]  all of them, your choices are kept'}},
     {'lowhp', 'safer gear when hurt', {'lowhp [on|off]'}},
     {'debuff', 'weaken enemies with magic', {'debuff [on|off]', 'debuff <name> [on|off]  like debuff slow on', 'debuff first <name>  cast it before the others', 'debuff hp <0-99>  not on enemies below this HP%', 'debuff list', 'debuff mp <0-99>  stop below this MP%'}},
+    {'follow', 'run after another player', {'follow <name>  or follow t for your target', 'follow off', 'follow on  the same one again', 'follow <1-20>  yalms away to stop', 'follow me [off]  your characters in other game windows follow you'}},
     {'food', 'food', {'food [on|off]  eat for you when no food is active', 'food <name> [on|off]  allow or block one', 'food add <name>', 'food list', 'food remove <name>'}},
     {'med', 'medicine', {'med [on|off]  use it for you', 'med <item> [on|off]  allow or block one', 'med add <item>', 'med list', 'med remove <item>'}},
     {'on / off', 'start or stop Auto', {'toggle  switch between them'}},
@@ -1829,6 +1831,7 @@ local HELP = {
     {'log', 'write how long debuffs really last to a file', {'log [on|off]'}},
     {'overlay', 'the in-game boxes', {'overlay foe [on|off]  debuffs on your target', 'overlay full', 'overlay move  show all the boxes, to drag them. Again when you are done', 'overlay moves [on|off]  what enemies are about to do',
         'overlay off', 'overlay party [on|off]  debuffs on your party', 'overlay plan [on|off]  what is on, in its order', 'overlay small', 'overlay timers  adds your job abilities'}},
+    {'pull', 'bring each enemy to you before the fight', {'pull [on|off]', 'pull add <name>  an ability, a spell or ranged', 'pull first <name>', 'pull remove <name>', 'pull clear', 'pull list'}},
     {'raise', 'raise people', {'raise [on|off]', 'raise <spell> [on|off]  like raise arise off', 'raise fight [on|off]  also during fights', 'raise list', 'raise mp <0-99>  stop below this MP%', 'raise who <players|alliance> [on|off]'}},
     {'range', 'how far away it may attack from', {'range <1-30>  in yalms'}},
     {'react', 'answer enemy moves: stun them or turn away', {'react [on|off]', 'react stun <move>  like react stun mortal ray', 'react turn <move>  face away until it is over, then back', 'react either <move>  stun it, or turn away when you can\'t',
@@ -2021,6 +2024,13 @@ function handle(args)
         return
     elseif cmd == 'gsmodes' and a2 then
         gear[a2 == 'weapon' and 'weapon_modes' or 'offense_modes'] = table.concat(args, ' ', 3)
+        return
+    elseif cmd == 'gsmore' then -- the other modes of the job file: word=name=value=choices|...
+        gear.more = {}
+        for one in table.concat(args, ' ', 2):gmatch('[^|]+') do
+            local word, name, value, choices = one:match('^([^=]+)=([^=]*)=([^=]*)=(.*)$')
+            if word then gear.more[#gear.more + 1] = {word = word, name = name, value = value, choices = choices} end
+        end
         return
     elseif cmd == 'help' then
         help(a2)
@@ -2793,10 +2803,10 @@ local web_routes = {
         local problem = type(raw) ~= 'table' and (err or 'Not a change') or require('lib/treasure').change(res.items, raw)
         return problem and 400 or 200, 'txt', problem or 'OK'
     end,
-    ['GET /tools'] = function() return 200, 'json', json.encode(require('lib/options').state(settings)) end, -- the choices of each display and tool
+    ['GET /tools'] = function() return 200, 'json', json.encode(require('lib/options').state()) end, -- the choices of each display and tool
     ['POST /tool'] = function(body)
         local raw, err = json.decode(body)
-        local problem = type(raw) ~= 'table' and (err or 'Not a change') or require('lib/options').change(raw, settings, switches.save)
+        local problem = type(raw) ~= 'table' and (err or 'Not a change') or require('lib/options').change(raw)
         return problem and 400 or 200, 'txt', problem or 'OK'
     end,
     ['POST /tool-press'] = function(body)
@@ -2836,7 +2846,10 @@ local web_routes = {
     end,
 }
 
+require('lib/options').setup({settings = settings, save = function() switches.save() end, gear = gear, run = function(...) handle({...}) end, tracing = function() return rod.trace ~= nil end})
+windower.register_event('login', function() require('lib/keys').sync(settings) end)
 windower.register_event('load', function()
+    require('lib/keys').sync(settings)
     web.start(require('socket'), settings.web_port, web_routes)
     local last = windower.packets.last_incoming(0x076) -- what your party has on right now
     if last then status.packet(last) end
@@ -2886,7 +2899,7 @@ windower.register_event('job change', function()
     set_on(false)
     profile, casting, powers, magic.seen, speed = nil, nil, {}, {}, {}
     magic.roles.clear()
-    gear.linked, gear.before_low = false, nil
+    gear.linked, gear.before_low, gear.more = false, nil, nil
     windower.send_command('wait 4;gs c autopilot') -- a new support job doesn't start the job file again, so ask for its modes
 end)
 
@@ -2920,6 +2933,7 @@ windower.register_event('logout', function()
 end)
 
 windower.register_event('unload', function()
+    require('lib/keys').stop()
     fisher.stop(rod)
     displays.stop_all()
     gearswap.stop()

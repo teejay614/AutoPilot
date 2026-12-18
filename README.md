@@ -1,25 +1,53 @@
 # AutoPilot
 
-Keeps buffs up, weaponskills and skillchains for you. It can also heal and buff with magic, call your trusts, use medicine, change your gear, move you in fights and go fishing. The addon makes every decision in game.
-The browser page shows what it is doing and edits your profile. Auto mode keeps running if you close the page.
+A Windower addon for Final Fantasy XI that plays along with you. It does the weaponskills and skillchains, and can heal, buff, change your gear, call trusts, lot on treasure, move you in fights and go fishing.
+You choose what it may do on a page in your browser, also while you play.
 
-## Start
+## Quick start
 
-1. Download `AutoPilot.zip` from [the latest release](https://github.com/teejay614/AutoPilot/releases/latest) and unzip it into `Windower/addons`,
-   so you have `Windower/addons/AutoPilot`. Then in FFXI: `//lua load AutoPilot`
-2. `//ap ui` opens the editor in your browser. No exe needed.
-3. Engage a monster, then press the Auto button on the page or type `//ap on`
+You need [Windower 4](https://www.windower.net). Nothing else has to be installed.
 
-To update, unzip the new one over the old folder and type `//lua reload AutoPilot`, or use `git pull` if you cloned it.
-Profiles saved from the page are kept: an update never contains or changes them.
+1. **Download** `AutoPilot.zip` from [the latest release](https://github.com/teejay614/AutoPilot/releases/latest) and unzip it into `Windower/addons`, so you have `Windower/addons/AutoPilot`.
+2. **Load it.** Log in to your character and type `//lua load AutoPilot`.
+3. **Open the editor.** Type `//ap ui`. It opens in your browser, on a page called Start here.
+4. **Choose what it may do.** Every job starts filled in, with weaponskills, skillchains and the safe abilities on. Healing, buffs, trusts and medicine are one switch each.
+5. **Turn Auto on** with the button on the page or `//ap on`, and attack something. `//ap off` stops it.
 
-Auto always starts OFF. It turns off when you zone, change job or log out, and does nothing in towns.
-To keep it on when you zone, turn off "Turn Auto off when I zone" under Settings, or type `//ap zone off`.
-Turning it on stops Silmaril, and the Auto Buff of a separate GearSwap, so two tools don't act at once.
+That is all. To load it every time, add `lua load AutoPilot` to the end of `Windower/scripts/init.txt`.
 
-AutoPilot also does the work of Silmaril, GearSwap (see [Changing your gear](#changing-your-gear)), equipviewer, scoreboard, Skillchains, battlemod, DistancePlus, TParty, PetTP, Debuffed, dbTracker and tTracker,
-and of the small [tools](#tools) Omen, autojoin, AutoRA, rolltracker, instaLS, SellNPC, dupefind, findAll, Pouches, SpellCheck and Treasury.
-If Windower still loads one of those when the game starts, AutoPilot turns it off and tells you. Displays and tools you had as addons are switched on in AutoPilot the first time.
+Good to know:
+
+- **Auto always starts off.** It also turns off when you zone, change jobs or log out, and does nothing in towns. "Turn Auto off when I zone" is under Settings.
+- **It only starts fights if you ask it to**, on the Combat page. Until then you pick the enemy.
+- **Your gear:** AutoPilot changes it too, and the job files it comes with name their author's gear. Put your own in `gearswap/data/` as [explained below](#changing-your-gear), or type `//ap gearswap off` to keep using the GearSwap addon you have.
+- **Looking for a setting?** Type it in "Find a setting" on the page. In the game, `//ap help` lists the commands.
+- **Use it at your own risk.** Square Enix doesn't allow third party tools in the game.
+
+| If | Then |
+|---|---|
+| The page says it isn't connected | Use the page that `//ap ui` opens. The public one can only edit files |
+| Auto is on but nothing happens | Read the line under the Auto button. It says what AutoPilot is waiting for |
+| It does too much or too little | Start here on the page has one switch for each thing |
+| Your gear changes to nothing or the wrong things | Type `//ap gearswap off`, then see [Changing your gear](#changing-your-gear) |
+
+## Updating
+
+Unzip the new version over the old folder and type `//lua reload AutoPilot`, or use `git pull` if you cloned it.
+An update never changes your profiles or the choices in `data/`. It does replace the job files in `gearswap/data/`, so name yours after your character, like `Anna_WAR.lua`. Those are used first and no update touches them.
+
+## What is in here
+
+- Playing: [starter profiles](#starter-profiles), [skillchains](#skillchain-modes), [magic](#magic), [songs, rolls, geomancy and runes](#songs-rolls-geomancy-and-runes), [attack magic](#attack-magic), [reactions](#reactions), [trusts](#trusts), [medicine and food](#medicine-and-food), [priorities](#priorities)
+- Moving: [starting fights](#moving-and-starting-fights), [following someone](#following-another-player)
+- The world: [the zone you are in](#the-zone-you-are-in), [fishing](#fishing)
+- Your screen and bags: [displays](#displays), [tools](#tools), [changing your gear](#changing-your-gear)
+- Looking things up: [the editor page](#the-editor-page), [every command](#commands), [sharing profiles](#sharing-profiles), [files](#files)
+
+## Addons it replaces
+
+AutoPilot does the work of Silmaril, GearSwap, equipviewer, scoreboard, Skillchains, battlemod, DistancePlus, TParty, PetTP, Debuffed, dbTracker and tTracker,
+and of the small [tools](#tools) Omen, autojoin, AutoRA, rolltracker, instaLS, SellNPC, dupefind, findAll, Pouches, SpellCheck, Treasury and Whereisdi.
+If Windower still loads one of those when the game starts, AutoPilot turns it off and tells you, so two tools don't act at once. Displays and tools you had as addons are switched on in AutoPilot the first time.
 Nothing is deleted. To keep them, set `replace_addons` to `false` in `data/settings.xml`.
 
 ## Starter profiles
@@ -230,7 +258,7 @@ All of this is off until you turn it on, on the Combat page or with the commands
 
 ## Following another player
 
-`//ap follow <name>` runs after another player, like Silmaril's follow, whether Auto is on or off. A few letters of a party member's name
+On the Combat page under Follow another player, or with a command: `//ap follow <name>` runs after another player, like Silmaril's follow, whether Auto is on or off. A few letters of a party member's name
 are enough, and `//ap follow t` follows the player you target.
 
 - It starts running when they are more than 1 yalm past the distance you set (2 yalms to start with, `//ap follow 4` for 4) and stops at it.
@@ -289,8 +317,8 @@ AutoPilot comes with seven well known addons, so you don't need them separately.
 - If you used equipviewer, Skillchains, scoreboard, DistancePlus, TParty, PetTP or battlemod before, your positions and choices are copied the first time.
 - Turning one on closes the separate addon, because two would draw over each other. Take the separate ones out of the Windower launcher, or they load again next time.
 - Distance is green when a mage's spells reach your target. On COR it shows your shooting range: green is good, blue is best. On RNG, say what you shoot with first: `//ap distance gun`, `bow` or `xbow`.
-- Battlemod's colors and filters are in `data/battlemod/`. Type `//bm reload` after you change them. ModernXI's combat log does the same job, so use one of the two.
-- They work with Auto on or off. Your choices are saved for each character, not in the profile. They start once you are logged in.
+- Which lines Battlemod leaves out, and its colors, are under its Choices in Settings. The files are in `data/battlemod/`, and a job can have its own, like `filters/filters-WAR.xml`. ModernXI's combat log does the same job, so use one of the two.
+- They work with Auto on or off. Which ones are on is the same for all your characters. Their own choices are saved for each character, and neither is in the profile. They start once you are logged in.
 
 ## Tools
 
@@ -317,14 +345,16 @@ Change that under Settings on the page or with `//ap show <name>`. `//ap tools` 
 - AutoRA shoots by itself, apart from Auto. `//ap off` doesn't stop it, Alt+D does.
 - Nearly all of this can be done in the [editor](#the-editor-page) while you play: the Selling, Treasure, Party invites and Find items pages, and Choices under each display and tool in Settings.
 - findAll knows a character from the first time you play it with findAll on. The lists are in `data/findall/`, and the ones you had in the separate addon are copied the first time.
+  Its Choices can put a box in the game that counts the items you name, and your free room.
   Add `--export=name` to a search to save what it found as `data/findall/name.csv`.
-- SellNPC's lists are in `data/sellnpc/`, with your item groups in `profiles.lua` there.
+- SellNPC's lists are in `data/sellnpc/`, with your item groups in `profiles.lua` there. Under its Choices you can also sell something just once, or add one of those groups.
 - Treasury works with Auto on or off, and each character has its own lists. With `//tr alwayslot on` it lots on everything that isn't on your pass or drop list, as long as your bag has room.
   Things on the drop list are passed. They are only thrown out of your bag after `//tr autodrop on`, and then they are gone. `//tr autostack off` stops the stacking.
   Names can have wildcards, like `//tr pass add *crystal`, or be a group: `crystals`, `seals`, `currency`, `geodes`, `avatarites`, `detritus`, `heroism`, `moldy`, `dynad`, `papers` or `pool` (what is in the pool now).
   Put `global` before the name to do it for your characters in the other game windows too.
 - Whereisdi is crowdsourced: when the Unity chat says where DI is, it tells whereisdi.com, so other players know too. It sends your server and a scrambled form of your name that nobody can turn back into it,
   and the first time it signs that up with the site. `//di send` stops the sending and starts it again. Each ask briefly holds up the game, so `//di show` only asks once a minute.
+- **Ailments in party chat** (`//ap callout on`) says it in party chat when you are asleep, petrified, charmed, doomed, silenced and so on, so someone can help. You pick which ones. Only with other players in your party, and once in 30 seconds for each.
 - Some addons can't move in: XIPivot, ModernXI, XIris and Guildwork have parts of their own outside Lua. Keep loading those separately.
 
 ## Commands
@@ -346,6 +376,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap show omen`, `autojoin`, `autora`, `rolltracker`, `instals`, `sellnpc`, `dupefind`, `findall`, `pouches`, `spellcheck`, `treasury`, `whereisdi` | Turn a tool on or off |
 | `//ap scoreboard reset`, `//ap equipviewer size 32` | The displays' own commands, once they are on. `//sb`, `//ev` and `//sc` do the same |
 | `//ap show list` | Which displays are on |
+| `//ap callout on` or `off` | Say in party chat when you are asleep, petrified, doomed and so on. `callout add paralysis`, `callout remove sleep`, `callout list`, `callout reset` |
 | `//ap overlay timers` | Same as full, plus your job abilities and their timers |
 | `//ap overlay foe [on\|off]` | Box with the debuffs on your target, the time left on each and who cast it |
 | `//ap overlay moves [on\|off]` | Box with the moves and spells enemies are starting |
@@ -519,11 +550,12 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 
 ## The editor page
 
-- The menu on the left has every page. A green dot means that page is switched on and has something to do. In a narrow window it is a list at the top.
+- **Start here** has the three steps to get going, and one switch for each thing AutoPilot can do on your job.
+- **Find a setting** looks through every page. Type a word, then press Enter or pick one, and it takes you there.
 - **Auto sync** saves your edits about a second after you make them, and shows changes made with `//ap` commands.
   Turn it off to save only when you press Save profile.
 - Opening a file, a shared link, a starter, an example or an empty profile never replaces yours until you press Save profile.
-- **The menu** on the left groups the pages: Fighting, Magic, Support, World, Tools and Setup. Each page has a switch to turn it on or off
+- **The menu** on the left groups the pages: Fighting, Magic, Support, World, Tools and Setup. In a narrow window it is a list at the top. Each page has a switch to turn it on or off
   without opening it, and a light: green when it's doing something now, a ring when it's on but waiting for you to turn Auto on.
   Fishing and the tools don't wait for Auto. Healing has several switches, so it has its light only.
 - **Weaponskills** page: the General TP is for all of them. Give any weaponskill its own TP below that. In a chain, only the
@@ -544,9 +576,12 @@ After updating the addon itself, use `//lua reload AutoPilot`.
   It shows the treasure pool, with buttons to lot or pass on one thing or everything, and has switches for lotting on everything else, throwing away the Drop list and stacking your bag.
   It asks before anything is thrown away.
 - These three pages change the same lists as `//sellnpc auto`, `//aj` and `//tr`, save right away, and belong to your character, not to the profile.
-- **Find items** page: where something is on all your characters, what you have in more than one bag, using all of one item, and the spells you are missing. The answers are on the page instead of in chat.
-- **Choices** on the Settings page: under each display and tool that is on, its own settings as switches and numbers, such as the size of the text, what Battlemod shortens, what stops AutoRA,
+- **Gear** page: the modes of your job file, such as gear, weapon and Treasure Hunter. Buttons keep on what you are wearing, use a Warp Ring or teleport ring, or read the job file again.
+- **Find items** page: where something is on all your characters, what you have in more than one bag or on more than one character, using all of one item, and the spells you are missing. The answers are on the page instead of in chat.
+- **Choices** on the Settings page: under each display and tool that is on, its own settings, such as the size and color of the text, what Battlemod shortens and leaves out, which enemies the scoreboard counts, what dupefind ignores, what stops AutoRA,
   and which ailments are said in party chat. Buttons do the rest, like starting the scoreboard again or asking where Domain Invasion is. They work right away and are saved for this character.
+- **Keys** on the Settings page: pick a key to start and stop Auto, and one to open this page. They start as none.
+- **Finding a problem** on the Settings page: write down how long debuffs last or what happens while you fish, for when something goes wrong.
 - **Order**: drag a row to move it in its list, or use its arrows. On a touch screen, drag it by its number.
 - **Back** in your browser returns to the page you were on before.
 
@@ -580,7 +615,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `examples/JOB_SUB.json`: profiles people share. `tools/examples.py` copies yours there and adds them to the page.
 - `data/`: your remembered choices, and your fishing picks. Delete a character's file to go back to the profile.
 - `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/react.lua` picks the answer to a move, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
-  `lib/profile.lua` checks shared files, `lib/web.lua` serves the page.
+  `lib/profile.lua` checks shared files, `lib/web.lua` serves the page, `lib/options.lua` describes every choice of the displays and tools for it, `lib/treasure.lua` and `lib/finder.lua` are behind the Treasure and Find items pages, `lib/keys.lua` sets your keys.
 - `displays/`: the displays and tools, by their own authors. `lib/displays.lua` runs each one apart from the rest. Their settings are in `data/`.
 - `gearswap/engine/`: GearSwap itself, unchanged. `lib/gearswap.lua` runs it apart from the rest. `gearswap/data/`: the job files and what they share.
 - `tools/make_site_data.py` rebuilds `docs/data.js`, `lib/items.lua` and `lib/spells.lua` after a game update.
@@ -594,7 +629,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 AutoPilot can change your gear for every spell, weaponskill and ability by itself, with [GearSwap](https://github.com/Windower/Lua/tree/live/addons/GearSwap) built in.
 You don't need the separate GearSwap addon. It starts switched on, and if you had it off from before version 0.10 it is switched on once.
 
-1. Your job files go in `gearswap/data/`. The 22 that are there are the author's own, so they name the author's gear. Use them as a start, or put yours there:
+1. Your job files go in `gearswap/data/`. The 22 that are there are the author's own, so they name the author's gear. Use them as a start, or put yours there under a name like `Anna_WAR.lua`, which no update replaces:
    a job file made for GearSwap works as it is. If it includes other files, such as Mote's from `GearSwap/libs/`, put those there too.
 2. Type `//gs reload` to read your files again. The separate GearSwap is unloaded, if you have it, because two of them would fight over your gear.
 3. Once you are happy with it, untick GearSwap in the Windower launcher. `//ap gearswap off` goes back to the separate one, and AutoPilot remembers that.
