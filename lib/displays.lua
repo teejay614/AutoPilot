@@ -21,6 +21,7 @@ displays.LIST = {
     {key = 'dupefind', name = 'dupefind', addon = 'dupefind', commands = {df = true, dupe = true, dupefind = true}, tool = true},
     {key = 'findall', name = 'findAll', addon = 'findall', commands = {findall = true, find = ':me'}, folder = {''}, files = '%.[lx]%a+$', tool = true}, -- //find is //findall for only you
     {key = 'pouches', name = 'Pouches', addon = 'pouches', commands = {pouches = true}, tool = true},
+    {key = 'treasury', name = 'Treasury', addon = 'treasury', commands = {tr = true, treasury = true}, tool = true}, -- lots, passes, drops and stacks
     {key = 'spellcheck', name = 'SpellCheck', addon = 'spellcheck', commands = {spellcheck = true}, tool = true},
     {key = 'whereisdi', name = 'Whereisdi', addon = 'whereisdi', commands = {di = true, whereisdi = true}, tool = true}, -- asks whereisdi.com, and tells it what you see
 }
