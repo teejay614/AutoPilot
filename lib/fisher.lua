@@ -46,7 +46,9 @@ for _, b in ipairs(BAGS) do BAG[b[1]] = b[2] end
 -- The game's numbers for what you are doing: 56 to 62 are fishing, 57 is a bite, 58 and 61 a catch, 62 nothing.
 local function at_it(status) return status >= 56 and status <= 62 end
 
--- tell(what, value) hears 'caught' for every catch, yours by hand too, and 'stopped' with why.
+-- tell(what, value) hears 'caught' for every catch, yours by hand too, 'stopped' with why,
+-- and 'chat' with a line for the chat log and its colour: the same lines the fisher addon wrote.
+local INFO, WARN = 207, 200
 function fisher.new(tell)
     return {tell = tell, on = false, caught = 0, note = '', now = 0}
 end
@@ -214,12 +216,19 @@ local function bite(f, p)
     local names, keep = {}, false
     for _, item in ipairs(identify(p, modifiers, rod_id)) do
         names[#names + 1] = (f.names[item.id] or item.name) .. (item.count and ' x' .. item.count or '')
+        f.tell('chat', 'Hooked: ' .. names[#names], WARN)
         keep = keep or f.fish[item.id]
     end
     f.hooked = table.concat(names, ' or ') .. (keep and '' or ', let go')
     trace(f, f.hooked)
-    if keep then later(f, fight_time(p), function() reel(f, 0, p[9]) end)
-    else later(f, RELEASE, function() reel(f, 200, 0) end) end
+    if keep then
+        local wait = fight_time(p)
+        f.tell('chat', ('Catching in %d seconds'):format(wait), INFO)
+        later(f, wait, function() reel(f, 0, p[9]) end)
+    else
+        f.tell('chat', ('Letting it go in %d seconds'):format(RELEASE), INFO)
+        later(f, RELEASE, function() reel(f, 200, 0) end)
+    end
 end
 
 ------------------------------------------------------------------ from AutoPilot
@@ -235,6 +244,7 @@ function fisher.start(f, picks, now, status)
     f.now, f.on, f.status, f.caught, f.hooked, f.empty, f.over = now, true, status, 0, nil, 0, nil
     f.note = 'Fishing'
     trace(f, 'start')
+    f.tell('chat', f.limit > 0 and ('Started fishing (stop after %d)'):format(f.limit) or 'Started fishing', WARN)
     later(f, START, function() cast(f, 0, 0, 0) end)
 end
 
@@ -252,10 +262,15 @@ local function changed(f, old, status)
     if status == 58 or status == 61 then
         f.tell('caught')
         f.caught = f.caught + 1
-        if f.on and f.limit > 0 and f.caught >= f.limit then fisher.stop(f, 'that was the number you wanted') end
+        if f.on and f.limit > 0 then
+            if f.caught >= f.limit then fisher.stop(f, 'that was the number you wanted')
+            else f.tell('chat', ('%d more to catch'):format(f.limit - f.caught), INFO) end
+        end
     end
     if not f.on then return end
-    if status == 0 then later(f, RECAST, function() cast(f, 0, 0, 0) end)
+    if status == 0 then
+        f.tell('chat', ('Casting in %d seconds'):format(RECAST), INFO)
+        later(f, RECAST, function() cast(f, 0, 0, 0) end)
     elseif status == 56 then f.job = nil
     elseif status == 57 then f.empty = 0
     elseif status == 62 and old ~= 57 then

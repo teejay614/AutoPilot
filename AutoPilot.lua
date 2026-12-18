@@ -439,12 +439,16 @@ local function pick_fish(raw)
     fisher.pick(rod, fishing.picks(fish_picks, catches)) -- also counts if it is fishing already
 end
 
-rod = fisher.new(function(what, why)
-    if what == 'caught' then
+rod = fisher.new(function(what, why, colour)
+    if what == 'chat' then
+        windower.add_to_chat(colour or 207, '[AutoPilot] ' .. why)
+        if why:match('^Started') and fish_day then say(fishing.fatigue_line(fish_day)) end
+    elseif what == 'caught' then
         if not fish_choices() then return end
         fish_day = fishing.tally(fish_day)
         fish_day.caught = fish_day.caught + 1
         save_fish()
+        say(fishing.fatigue_line(fish_day))
     else
         windower.send_command('gs enable range ammo')
         note('Fishing stopped: ' .. why)

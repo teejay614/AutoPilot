@@ -83,6 +83,27 @@ test('the fish you picked is reeled in', function()
     same(p.data:byte(17), 7, 'the number that came with the bite')
 end)
 
+test('it says in chat what it is doing, like the fisher addon', function()
+    begin(3)
+    ap('fish on')
+    check(said('Started fishing %(stop after 3%)'), 'no start line')
+    check(said('Fishing fatigue %d+/200, resets in %d+h%d+m'), 'no fatigue at the start')
+    play(8)
+    status(56)
+    status(57)
+    bite(707)
+    check(said('Hooked: '), 'no hooked line')
+    check(said('Letting it go in 3 seconds'), 'no letting go line')
+    bite(2300, 12, 10, 320)
+    check(said('Hooked: Moat Carp'), 'it does not name the fish')
+    check(said('Catching in %d+ seconds'), 'no catching line')
+    clear()
+    for _, n in ipairs({58, 0}) do status(n) end
+    check(said('2 more to catch'), 'no count down')
+    check(said('Fishing fatigue %d+/200'), 'no fatigue after a catch')
+    check(said('Casting in 3 seconds'), 'no casting line')
+end)
+
 -- A line of the battle log, packet 0x029, like "Tester's fishing skill rises 0.2 points".
 local function message(id, skill, amount, about)
     about = about or ME
