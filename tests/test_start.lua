@@ -137,9 +137,35 @@ test('what is on is the same for all your characters', function()
     ap('show scoreboard off')
     log_in_as('Tester')
     same(displays.find('scoreboard').on or false, false, 'off again for the first one')
-    -- Known, and older than this: after a display was switched off, a login or logout can hit a text box it left behind
-    -- (texts.lua: attempt to index local 'm'). Anything else is new.
-    for i = #errors, 1, -1 do if errors[i]:find("texts.lua:%d+: attempt to index local 'm'") then table.remove(errors, i) end end
+end)
+
+-- Login and logout put every text box back in place. One that is gone must not be asked to: texts.lua broke on it.
+test('no box that is gone is put back in place at login and logout', function()
+    local displays = require('lib/displays')
+    for _, d in ipairs(displays.LIST) do
+        if not d.chat then -- battlemod rewrites the chat log
+            ap('show ' .. d.key .. ' on')
+            play(1)
+            ap('show ' .. d.key .. ' off')
+            play(1)
+            same(d.on or false, false, d.key .. ' is still on')
+        end
+    end
+    ap('gs off')
+    play(1)
+    ap('gs on')
+    play(3)
+    -- GearSwap destroys the job file's box each time it loads the file again
+    become('COR', 'WAR')
+    become('WAR', 'SAM')
+    fire('login', game.player.name) -- another character, with GearSwap still on
+    play(3)
+    game.logged_in = false
+    fire('logout')
+    play(1)
+    game.logged_in = true
+    fire('login', game.player.name)
+    play(3)
 end)
 
 test('it leaves cleanly', function()

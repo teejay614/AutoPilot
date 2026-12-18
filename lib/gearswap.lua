@@ -82,6 +82,34 @@ local function world()
         end,
     }, {__index = windower})
 
+    -- A text box or image with settings asks the config library to put it back in place at every login and logout,
+    -- and destroying it doesn't stop that. GearSwap destroys the job file's boxes each time it loads the file again,
+    -- and then the next login or logout broke on a box that was gone. So destroying one now also stops the asking.
+    local refresh = setmetatable({}, {__mode = 'k'})
+    local function forgets_when_gone(lib)
+        local new, destroy = lib.new, lib.destroy
+        lib.new = function(...)
+            local config = env._libs.config
+            if not config then return new(...) end
+            local register, settings, key = config.register
+            config.register = function(s, ...)
+                settings, key = s, register(s, ...)
+                return key
+            end
+            local ok, box = pcall(new, ...)
+            config.register = register
+            if not ok then error(box, 0) end
+            if key then refresh[box] = {config, settings, key} end
+            return box
+        end
+        lib.destroy = function(box, ...)
+            local r = refresh[box]
+            refresh[box] = nil
+            if r then r[1].unregister(r[2], r[3]) end
+            return destroy(box, ...)
+        end
+    end
+
     local loaded = {}
     env.require = function(name)
         if loaded[name] ~= nil then return loaded[name] end
@@ -96,6 +124,7 @@ local function world()
         local result = setfenv(assert(loadfile(path)), env)(name)
         if name == 'logger' then loaded.config = real_config end
         if result ~= nil then loaded[name] = result end
+        if name == 'texts' or name == 'images' then forgets_when_gone(loaded[name]) end
         return loaded[name]
     end
     env.package = {loaded = setmetatable({}, {__index = function(_, name) return loaded[name] or package.loaded[name] end})}
