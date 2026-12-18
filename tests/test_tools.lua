@@ -182,10 +182,13 @@ local treasure = {}
 for _, what in ipairs({'lot_item', 'pass_item', 'drop_item'}) do
     windower.ffxi[what] = function(...) treasure[#treasure + 1] = table.concat({what, ...}, ' ') end
 end
-local function find(name)
+local function falls(name)
     treasure = {}
-    local p = ('\0'):rep(16) .. bytes(id_of('items', name), 2) .. '\0\0' .. bytes(2, 1) .. ('\0'):rep(39)
+    local p = '\210' .. ('\0'):rep(15) .. bytes(id_of('items', name), 2) .. '\0\0' .. bytes(2, 1) .. ('\0'):rep(39)
     fire('incoming chunk', 0x0D2, p, p, false, false)
+end
+local function find(name)
+    falls(name)
     play(4)
     return table.concat(treasure, ', ')
 end
@@ -238,10 +241,9 @@ test('Treasury: drops only with autodrop, and never what took its place', functi
 end)
 
 test('Treasury: does nothing more once it is off', function()
-    treasure = {}
     tr('alwayslot on')
-    local p = ('\0'):rep(16) .. bytes(id_of('items', 'Potion'), 2) .. '\0\0' .. bytes(2, 1) .. ('\0'):rep(39)
-    fire('incoming chunk', 0x0D2, p, p, false, false)
+    same(find('Potion'), 'lot_item 2', 'while it is on')
+    falls('Potion')
     ap('show treasury off')
     play(4)
     same(#treasure, 0, 'lots')
