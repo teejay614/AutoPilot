@@ -227,6 +227,7 @@ function view.message(d)
     end
     for _, key in ipairs(d.displays or {}) do L[#L + 1] = row('show', key, d.show[key] and 1 or 0) end -- see lib/displays.lua
     if d.gearswap ~= nil then L[#L + 1] = row('show', 'gearswap', d.gearswap and 1 or 0) end -- the built-in GearSwap
+    if d.callout ~= nil then L[#L + 1] = row('show', 'callout', d.callout and 1 or 0) end -- ailments in party chat
     L[#L + 1] = row('hunter', d.hunter or '') -- Treasure Hunter on your target, once the game has said it
     L[#L + 1] = row('zone', d.zone or '')
     L[#L + 1] = row('camp', d.camp) -- yalms from your camp, if there is one
