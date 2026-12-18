@@ -200,8 +200,8 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
 .drag .name { display: block; font-weight: 550; } .drag .when { display: block; font-size: 13px; color: var(--dim); } .drag li > :nth-child(2) { margin-right: 0; } .drag .small { border-color: var(--line); }
 .drag.over { border-color: var(--accent); background: var(--accent-soft); } .drag li.lifted { opacity: .4; }
 #trust-note, #fish-note { background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
-#trusts li, #food li, #enemies li, #near-list li, #rules li, #seen-list li, #look-list li { border-top: 1px solid var(--line); padding: 8px 0; }
-:is(#trusts, #food, #enemies, #near-list, #rules, #seen-list, #look-list) .name { display: block; font-weight: 550; } :is(#trusts, #food, #enemies, #near-list, #rules, #seen-list, #look-list) .when { display: block; font-size: 13px; color: var(--dim); }
+#trusts li, #food li, #enemies li, #pulls li, #near-list li, #rules li, #seen-list li, #look-list li { border-top: 1px solid var(--line); padding: 8px 0; }
+:is(#trusts, #food, #enemies, #pulls, #near-list, #rules, #seen-list, #look-list) .name { display: block; font-weight: 550; } :is(#trusts, #food, #enemies, #pulls, #near-list, #rules, #seen-list, #look-list) .when { display: block; font-size: 13px; color: var(--dim); }
 :is(#enemies, #rules) li { flex-wrap: wrap; } :is(#enemies, #rules) li > :nth-child(2) { flex: 1 1 130px; } :is(#enemies, #rules) { margin-bottom: 14px; } #rules .when.bad { color: var(--bad, #f07070); }
 :is(#near-box, #seen-box) { margin-top: 24px; } :is(#near-box, #seen-box) h3 { margin-bottom: 8px; } :is(#near-list, #seen-list) { max-height: 340px; overflow-y: auto; scrollbar-width: thin; }
 :is(#near-list, #seen-list, #look-list) li > :first-child { margin-right: auto; } :is(#near-list, #seen-list, #look-list) .tools { flex: none; margin-right: 8px; gap: 8px; } :is(#near-list, #seen-list, #look-list) .tools button { border-color: var(--line); }
@@ -451,6 +451,14 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           <label class="field" id="wait-label">Seconds before it attacks <input type="number" id="wait" min="0" max="10" step="0.5"></label>
         </div>
         <p class="note" id="engage-note" style="margin-top:12px"></p>
+      </section>
+      <section class="card" id="pull-card">
+        <div class="head"><h2>Pull</h2><p class="note">Bring each enemy to you before the fight, with an ability, a spell or a ranged attack.</p></div>
+        <ul class="options"><li><label><input type="checkbox" class="switch" id="pull-on"> Pull enemies before attacking</label></li></ul>
+        <ol id="pulls" class="list"></ol>
+        <p class="note" id="pulls-empty">Nothing to pull with yet. Add Provoke, a spell like Dia or Flash, or Ranged attack.</p>
+        <div class="row" style="margin-top:14px"><input type="text" id="pull-add" class="add" list="pull-names" maxlength="40" placeholder="Add an ability, spell or Ranged attack" aria-label="Add something to pull with" size="34" autocomplete="off" spellcheck="false"><datalist id="pull-names"></datalist></div>
+        <p class="note" id="pull-note" style="margin-top:12px"></p>
       </section>
       <section class="card">
         <div class="head"><h2>Where you stand</h2></div>
@@ -1040,6 +1048,13 @@ function reactions(raw) {
   }).filter(x => { const key = x && `${x.move}|${x.enemy || ''}`.toLowerCase(); return x && !seen.has(key) && seen.add(key); }).slice(0, MAX_RULES)};
 }
 // Trusts, medicine, movement and magic. Same rules as profile.extras in lib/profile.lua.
+// What to pull with, in order: names of abilities and spells for an enemy, or Ranged attack. AutoPilot checks the names.
+const MAX_PULLS = 6, PULL_COMMON = ['Ranged attack', 'Provoke', 'Flash', 'Dia', 'Dia II', 'Bio', 'Stone', 'Poison', 'Slow', 'Paralyze', 'Silence', 'Foot Kick', 'Jump', 'Box Step', 'Quickstep', 'Animated Flourish', 'Sic', 'Fire Shot', 'Light Shot', 'Dark Shot'];
+function pullSet(raw) {
+  const v = raw && typeof raw === 'object' ? raw : {}, seen = new Set();
+  const list = (Array.isArray(v.with) ? v.with : []).filter(n => isText(n) && n.length <= 40 && !seen.has(n) && seen.add(n)).slice(0, MAX_PULLS);
+  return {on: v.on === true, with: list};
+}
 function extras(raw) {
   const t = obj(raw.trusts), m = obj(raw.medicine), v = obj(raw.move), list = l => Array.isArray(l) ? l : [], far = tenths(v.far, 1, 18, 2.5), near = Math.min(far - 1, tenths(v.near, 0, 17, 0)), seen = new Set();
   return {
@@ -1055,7 +1070,7 @@ function extras(raw) {
     })},
     move: {run: typeof v.run === 'boolean' ? v.run : raw.chase === true, close: typeof v.close === 'boolean' ? v.close : far === 2.5 && near === 0, far, near, face: v.face === true,
       side: SIDES.includes(v.side) ? v.side : 'any', engage: ENGAGE.includes(v.engage) ? v.engage : 'off',
-      range: tenths(v.range, 1, 30, 20), wait: tenths(v.wait, 0, 10, 1), assist: isText(v.assist) && /^[a-z]{1,15}$/i.test(v.assist) ? v.assist : '', camp: v.camp === true, camp_range: tenths(v.camp_range, 5, 50, 25), camp_back: v.camp_back !== false, enemies: enemies(v.enemies)},
+      range: tenths(v.range, 1, 30, 20), wait: tenths(v.wait, 0, 10, 1), assist: isText(v.assist) && /^[a-z]{1,15}$/i.test(v.assist) ? v.assist : '', camp: v.camp === true, camp_range: tenths(v.camp_range, 5, 50, 25), camp_back: v.camp_back !== false, enemies: enemies(v.enemies), pull: pullSet(v.pull)},
     magic: magic(raw.magic),
     priority: priority(raw.priority),
     react: reactions(raw.react),
@@ -1380,6 +1395,7 @@ function drawCombat() {
     list: 'It looks for the enemies on your list and fights them one after another. Whatever is already fighting you goes first, then the top of your list.' + picks,
     any: 'It fights one enemy after another. Whatever is already fighting you goes first, then the ones on your list, then the nearest.' + picks}[v.engage] + (v.engage === 'off' ? '' : ' The yalms are how far away it may start, not how close you stand.' + far);
   $('camp-card').hidden = ['off', 'target'].includes(v.engage);
+  drawPull(v);
   $('camp').checked = v.camp; $('camp_range').value = v.camp_range; $('camp_back').checked = v.camp_back; $('camp-more').hidden = $('camp-back-row').hidden = !v.camp;
   drawCamp();
   const foes = v.enemies;
@@ -1535,6 +1551,20 @@ function drawPriorities() {
   if ($('hold-add').options[1]?.value === 'HP') $('hold-add').options[1].textContent = 'Low HP';
 }
 
+function drawPull(v) {
+  const p = v.pull, picks = ['target', 'list', 'any'].includes(v.engage), live = game.pulls && game.job === gameJob();
+  $('pull-card').hidden = !picks;
+  $('pull-on').checked = p.on;
+  $('pulls').replaceChildren(...p.with.map((name, i) => el('li', {}, el('span', {className: 'num', textContent: i + 1}),
+    el('span', {}, el('span', {className: 'name', textContent: name}), el('span', {className: 'when', textContent: live && !game.pulls.includes(name) ? 'Not with these jobs, passed over' : i === 0 ? 'Used first' : 'When the ones above are not ready'})),
+    tools(p.with, i, name))));
+  $('pulls-empty').hidden = p.with.length > 0;
+  $('pull-add').disabled = p.with.length >= MAX_PULLS;
+  const names = live ? game.pulls : PULL_COMMON, list = $('pull-names');
+  if (list.dataset.names !== names.join('|')) { list.dataset.names = names.join('|'); list.replaceChildren(...names.map(n => el('option', {value: n}))); }
+  $('pull-note').textContent = !p.on ? '' : (v.camp ? 'It gets in reach, pulls, walks back to your camp and attacks there.' : 'It gets in reach, pulls, and attacks once the enemy has come to you, or after 12 seconds.')
+    + ' Keep "Within this many yalms" above about 16 for Provoke, 20 for spells, 24 for a ranged attack.';
+}
 function drawCamp() {
   const text = !profile.move.camp || !game.job ? '' : game.camp ? `You are ${game.camp} yalms from your camp.` : 'No camp yet. It is set when you turn Auto on.';
   $('camp-here').hidden = !live || !game.job; $('camp-note').hidden = !text;
@@ -2484,6 +2514,17 @@ $('zone-off').onchange = e => { profile.zone_off = e.target.checked; changed(); 
 const setMove = (key, value) => { profile.move = extras({move: {...profile.move, [key]: value}}).move; changed(); };
 for (const id of ['engage', 'side']) $(id).onchange = e => setMove(id, e.target.value);
 for (const id of ['run', 'close', 'face', 'camp', 'camp_back']) $(id).onchange = e => setMove(id, e.target.checked);
+$('pull-on').onchange = e => setMove('pull', {...profile.move.pull, on: e.target.checked});
+$('pull-add').onchange = e => {
+  const text = e.target.value.trim(), choices = [...(game.pulls || []), ...PULL_COMMON];
+  if (!text) return;
+  const name = choices.find(n => n.toLowerCase() === text.toLowerCase()) || (/^ranged?$|^ra$/i.test(text) ? 'Ranged attack' : null);
+  if (!name && game.pulls && game.job === gameJob()) { status(`You can't use "${text}" on an enemy with these jobs. Pick one from the list.`, 'bad'); return; }
+  e.target.value = '';
+  const p = profile.move.pull, add = name || text;
+  if (p.with.includes(add)) return;
+  setMove('pull', {on: true, with: [...p.with, add]});
+};
 $('assist').onchange = e => {
   const name = e.target.value.trim();
   if (name && !/^[a-z]{1,15}$/i.test(name)) { status('That is not a character name.', 'bad'); e.target.value = profile.move.assist; return; }
@@ -2653,7 +2694,7 @@ async function poll() {
       shows: rows.filter(x => x[0] === 'show').map(x => [x[1], x[2] === '1']),
       zone: find('zone')[1] || (game.name === name && game.zone) || '', // empty while you zone
       camp: find('camp')[1], near: rows.filter(x => x[0] === 'near').map(x => ({id: x[1], name: x[2], yalms: x[3]})),
-      abilities: rows.find(x => x[0] === 'have')?.slice(1)};
+      abilities: rows.find(x => x[0] === 'have')?.slice(1), pulls: rows.find(x => x[0] === 'pulls')?.slice(1)};
     const knew = known; known = JSON.stringify([game.abilities, game.castable, game.members]);
     showGame({note: game.fishing.on ? game.fishing.line : note, tp, hp, mp: find('mp')[1], target: name + (target ? (engaged === '1' ? `, engaged with ${target} (${targetHp}%)` : `, not engaged. Target: ${target}`) : ', no target') + (find('hunter')[1] ? `. Treasure Hunter ${find('hunter')[1]}` : ''),
       steps: rows.filter(x => x[0] === 'step'), log: rows.filter(x => x[0] === 'log').reverse()});

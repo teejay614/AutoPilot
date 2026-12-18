@@ -97,6 +97,9 @@ local turned                       -- the enemy you were turned away from, until
 local hunter = {}                  -- Treasure Hunter on each enemy, by its number
 local rod                          -- the fishing going on, see lib/fisher.lua
 local moving = {}                  -- what lib/support.lua remembers about where it is going
+-- Pulling. moves[name] = {kind, yalms}. pulled = the enemy you pulled, until you fight it: {id, at}.
+-- to = what lib/support.lua remembers while it gets in range to pull: {id, yalms}. One table, as Lua allows only so many names here.
+local pulling = {moves = {}, RANGED = 'Ranged attack'}
 
 local udp = socket.udp()
 udp:settimeout(0)
@@ -145,7 +148,7 @@ for i, name in ipairs(SC) do SC_MESSAGE[287 + i] = name; SC_MESSAGE[384 + i] = n
 local WS_LANDED = set({185, 187, 802})
 
 local ja_by_name = {}
-local known = {abilities = {}, weaponskills = {}, skills = {}, trusts = {}, items = {}} -- what a profile file may mention
+local known = {abilities = {}, weaponskills = {}, skills = {}, trusts = {}, items = {}, pulls = {}} -- what a profile file may mention
 for _, ja in pairs(res.job_abilities) do
     if type(ja) == 'table' and ja.en and not ja_by_name[ja.en] then
         ja_by_name[ja.en] = ja
@@ -188,6 +191,27 @@ do
     end
 end
 for name in pairs(items.medicines) do known.items[name] = true end
+-- What can pull an enemy: a ranged attack, and every ability and spell that goes on an enemy. yalms: how far it reaches.
+do
+local REACH_OF = {[2] = 3.4, [3] = 4.5, [4] = 5.8, [5] = 6.9, [6] = 7.8, [7] = 8.4, [8] = 10.4, [9] = 12.4, [10] = 14.5, [11] = 16, [12] = 20}
+pulling.moves[pulling.RANGED], known.pulls[pulling.RANGED] = {kind = 'ra', yalms = 24}, true
+local function on_enemy(x) -- Windower's resources give the targets as a set, the raw files as a number
+    if type(x) ~= 'table' or not x.en then return false end
+    local t = x.targets
+    if type(t) == 'table' then return t.Enemy == true or t.enemy == true end
+    return math.floor((tonumber(t) or 0) / 32) % 2 == 1
+end
+for _, ja in pairs(res.job_abilities) do
+    if on_enemy(ja) and not pulling.moves[ja.en] and ja.type ~= 'WeaponSkill' then
+        pulling.moves[ja.en], known.pulls[ja.en] = {kind = 'ja', yalms = REACH_OF[ja.range] or 16, ja = ja}, true
+    end
+end
+for _, sp in pairs(res.spells) do
+    if on_enemy(sp) and not pulling.moves[sp.en] and sp.type ~= 'Trust' then
+        pulling.moves[sp.en], known.pulls[sp.en] = {kind = 'spell', yalms = REACH_OF[sp.range] or 20, sp = sp}, true
+    end
+end
+end
 for _, name in ipairs(items.foods) do known.items[name] = true end
 -- Party names are compared without spaces or capitals.
 local function plain(name) return (name:lower():gsub('[^%w]', '')) end
@@ -813,6 +837,30 @@ local function snapshot(now)
     end
     s.left = left
     s.foe, s.speed, s.immune, s.acting = read_foe(s, now), speed, immune, read_acting(s, now)
+    if pulling.pulled then
+        local m = windower.ffxi.get_mob_by_id(pulling.pulled.id)
+        if s.engaged or not m or not m.valid_target or m.hpp == 0 or now - pulling.pulled.at > 60 then pulling.pulled = nil end
+    end
+    s.pulled, s.bringing = pulling.pulled, pulling.pulled and homeward ~= nil and s.camp ~= nil
+    s.pull_moves = {}
+    if profile.move.pull.on then
+        local gear = windower.ffxi.get_items('equipment') or {}
+        for _, name in ipairs(profile.move.pull.with) do
+            local x = pulling.moves[name]
+            local m = {kind = x.kind, yalms = x.yalms}
+            if x.kind == 'ra' then
+                m.known = (gear.range or 0) ~= 0 or (gear.ammo or 0) ~= 0
+                m.ready = m.known and not s.blocked
+            elseif x.kind == 'ja' then
+                m.known = s.have[name]
+                m.ready = m.known and not s.blocked and (recasts[x.ja.recast_id] or 0) <= 0
+            else
+                m.known = can_cast(x.sp, player, spells_known, s.buffs)
+                m.ready = m.known and not s.no_magic and (cast[x.sp.recast_id] or 0) <= 0 and s.mp >= (x.sp.mp_cost or 0)
+            end
+            s.pull_moves[name] = m
+        end
+    end
     return s
 end
 
@@ -1017,6 +1065,31 @@ local function act(action, s)
         packets.inject(packets.new('incoming', 0x058, {['Player'] = s.player.id, ['Target'] = action.mob.id, ['Player Index'] = s.player.index}))
         busy_until, busy_text = s.now + 0.6, 'Targeting ' .. action.name
         attempt = {name = '#see' .. action.mob.id, at = s.now, wait = 0.5, worked = function(x) return x.target and x.target.id == action.mob.id end}
+    elseif action.kind == 'approach' then
+        if not pulling.to or pulling.to.id ~= action.mob.id then
+            pulling.to = {id = action.mob.id, yalms = action.yalms}
+            homeward = nil -- the next enemy comes before going back
+            note(action.text)
+        end
+        pulling.to.yalms = action.yalms
+    elseif action.kind == 'pull' then
+        stop_running()
+        pulling.to = nil
+        local x = pulling.moves[action.name]
+        local wait = x.kind == 'spell' and x.sp.cast_time + 1.5 or x.kind == 'ra' and 4 or 1.5
+        if x.kind == 'ra' then windower.chat.input('/ra <t>')
+        else windower.chat.input((x.kind == 'spell' and '/ma' or '/ja') .. ' "' .. action.name .. '" <t>') end
+        busy_until, busy_text, hold_until = s.now + wait, action.text, s.now + wait
+        local id = action.mob.id
+        pulling.pulled = {id = id, at = s.now + wait} -- until we know, so it doesn't run in and attack
+        attempt = {name = '#pull' .. id, at = s.now, wait = wait, worked = function(y)
+            local m = windower.ffxi.get_mob_by_id(id)
+            local ok = m and y.party.ids[m.claim_id]
+            if ok and y.camp and profile.move.camp_back then homeward = {}
+            elseif not ok then pulling.pulled = nil end
+            return ok
+        end}
+        note(action.text)
     elseif action.kind == 'engage' then
         windower.chat.input('/attack <t>')
         busy_until, busy_text = s.now + 2, 'Attacking ' .. action.name
@@ -1062,8 +1135,8 @@ local function check_attempt(s)
 end
 
 -- Notice when TP has stopped rising in a fight, so a chain isn't held back for TP that will never come.
-local STALL_TIME = 10
 local function watch_tp(s)
+    local STALL_TIME = 10
     local id = s.target and s.target.id
     if tp_seen.target ~= id then tp_seen = {tp = s.tp, at = s.now, target = id} end
     if s.tp ~= tp_seen.tp or not s.on or not s.engaged or not s.in_range or s.blocked or s.busy then
@@ -1119,12 +1192,19 @@ local function look_away(s)
     turned = nil
 end
 
-local LEAVE_TIME = 3 -- the game refuses a new attack right after you stop one
 local function move(s)
+    local LEAVE_TIME = 3 -- the game refuses a new attack right after you stop one
     if look_away(s) then return end
     s.hold = s.ctx.hold or s.now < hold_until
     local go, problem, gave_up = support.move(s, profile, moving)
-    if s.engaged then homeward = {}
+    if s.engaged then homeward, pulling.to = {}, nil
+    elseif pulling.to then
+        local done
+        go, problem, done = support.go_pull(s, pulling.to)
+        if done then
+            if problem then backoff['#pull' .. pulling.to.id] = s.now + 30 end
+            pulling.to = nil
+        end
     elseif homeward then
         local done
         go, problem, done = support.go_home(s, profile, homeward)
@@ -1184,7 +1264,7 @@ end
 
 local function set_on(value, why)
     if value == on then return end
-    on, left, homeward, camp_check, unreachable = value, nil, nil, true, {}
+    on, left, homeward, camp_check, unreachable, pulling.pulled, pulling.to = value, nil, nil, true, {}, nil, nil
     casting, refused_casts = nil, 0
     local text = (on and 'Auto ON' or 'Auto OFF') .. (why and (' (' .. why .. ')') or '')
     note(text)
@@ -1401,6 +1481,20 @@ end)
 
 ------------------------------------------------------------------ overlay and desktop app
 
+-- Abilities and spells you could pull with on these jobs, for the page. Worked out again when your jobs change.
+pulling.cache = {}
+function pulling.choices(s)
+    local key = s.player.main_job .. (s.player.main_job_level or 0) .. (s.player.sub_job or '') .. (s.player.sub_job_level or 0)
+    if pulling.cache.key == key and #pulling.cache.list > 0 then return pulling.cache.list end
+    local list, spells_known = {pulling.RANGED}, windower.ffxi.get_spells() or {}
+    for name, x in pairs(pulling.moves) do
+        if x.kind == 'ja' and s.have[name] or x.kind == 'spell' and spells_known[x.sp.id] and can_cast(x.sp, s.player, spells_known, s.buffs) then list[#list + 1] = name end
+    end
+    table.sort(list, function(a, b) return a ~= pulling.RANGED and (b == pulling.RANGED or a < b) end)
+    pulling.cache = {key = key, list = list}
+    return list
+end
+
 local function describe(s, text, ctx)
     local d = {on = on, name = s.player.name, job = s.player.main_job .. '/' .. (s.player.sub_job or '-'), tp = s.tp, hpp = s.hpp,
         engaged = s.engaged, target = s.target and s.target.name or '', target_hpp = s.target and s.target.hpp or 0, note = text, ctx = ctx,
@@ -1434,6 +1528,7 @@ local function describe(s, text, ctx)
     d.hunter = s.target and hunter[s.target.id] or ''
     local zone = res.zones[windower.ffxi.get_info().zone]
     d.zone = zone and zone.en or '' -- the page looks it up on BG Wiki
+    d.pulls = pulling.choices(s)
     d.camp = camp and ('%.0f'):format(math.sqrt((camp.x - s.me.x) ^ 2 + (camp.y - s.me.y) ^ 2)) or ''
     for i = 1, math.min(15, #s.enemies) do
         local m = s.enemies[i]
@@ -1718,6 +1813,15 @@ local HELP = {
         'ws tp <1000-3000> <name>  TP for just one (0 = back to the general one)', 'ws use <name> [on|off]  allow or block one'}},
     {'zone', 'turn Auto off when you zone', {'zone [on|off]'}},
 }
+-- Lua can only take so many in one list, so the newer ones go in here, still A to Z.
+for _, h in ipairs({
+    {'pull', 'bring enemies to you before attacking', {'pull [on|off]', 'pull add <ability, spell or ranged>  like pull add provoke', 'pull clear  empty the list',
+        'pull first <name>  try it before the others', 'pull list', 'pull remove <name>'}},
+}) do
+    local at = #HELP + 1
+    for i, x in ipairs(HELP) do if x[1] > h[1] then at = i break end end
+    table.insert(HELP, at, h)
+end
 local SAME = {tool = 'tools', omen = 'tools', autojoin = 'tools', aj = 'tools', autora = 'tools', ara = 'tools', rolltracker = 'tools', rt = 'tools', instals = 'tools', sellnpc = 'tools', dupefind = 'tools', dupe = 'tools', df = 'tools', findall = 'tools', find = 'tools', pouches = 'tools', spellcheck = 'tools', gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', bm = 'show', battlemod = 'show', dp = 'show', distance = 'show', distanceplus = 'show', tparty = 'show', pettp = 'show', ptp = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', waltzes = 'waltz', songs = 'song', sing = 'song', rolls = 'roll', geomancy = 'geo', runes = 'rune', defaults = 'default', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
 local GREEN = 158
 
@@ -2398,6 +2502,39 @@ function handle(args)
         if not profile.priority.combat then say('Combat is switched off. Type //ap combat on to use this') end
         say(('Run to enemy %s (%s), stand: %s, face enemy %s, attack: %s within %s yalms after %s seconds'):format(v.run and 'ON' or 'OFF',
             v.close and 'close enough to hit' or 'stop at ' .. v.far .. ' yalms' .. (v.near > 0 and ', back away under ' .. v.near or ''), v.side, v.face and 'ON' or 'OFF', v.engage == 'assist' and 'assist ' .. v.assist or v.engage, v.range, v.wait))
+    elseif cmd == 'pull' then
+        local v, text = profile.move.pull, table.concat(args, ' ', 3)
+        local function named()
+            if text:lower() == 'ranged' or text:lower() == 'ra' then return pulling.RANGED end
+            local hit
+            for name in pairs(pulling.moves) do
+                if name:lower() == text:lower() then return name end
+                if not hit and name:lower():sub(1, #text) == text:lower() then hit = name end
+            end
+            return hit
+        end
+        if a2 == 'add' or a2 == 'first' then
+            local name = text ~= '' and named()
+            if not name then return say('No ability or spell for an enemy is called ' .. text) end
+            local list = a2 == 'first' and {name} or {}
+            for _, n in ipairs(v.with) do if n ~= name then list[#list + 1] = n end end
+            if a2 == 'add' then list[#list + 1] = name end
+            if #list > profiles.MAX_PULLS then return say('Your pull list is full. Remove one first') end
+            v.with = list
+            v.on = true
+        elseif a2 == 'remove' then
+            local n = text ~= '' and pick(v.with, text, function(x) return x end)
+            if not n then return say('Not on your pull list') end
+            for i, x in ipairs(v.with) do if x == n then table.remove(v.with, i) break end end
+        elseif a2 == 'clear' then
+            for i = #v.with, 1, -1 do v.with[i] = nil end
+        elseif a2 == 'on' or a2 == 'off' or not a2 then v.on = on_off(a2, v.on)
+        elseif a2 ~= 'list' then return say('Use //ap pull on, off, add, first, remove, clear or list') end
+        profile.move.pull = profiles.extras({move = {pull = v}}, known).move.pull
+        v = profile.move.pull
+        say(('Pull %s with: %s'):format(v.on and 'ON' or 'OFF', #v.with > 0 and table.concat(v.with, ', ') or 'nothing yet, like //ap pull add provoke'))
+        local e = profile.move.engage
+        if v.on and e ~= 'target' and e ~= 'list' and e ~= 'any' then say('It only pulls when AutoPilot starts fights, like //ap fight any') end
     elseif cmd == 'camp' then
         local v = profile.move
         if a2 == 'here' then
@@ -2635,7 +2772,7 @@ windower.register_event('zone change', function()
     chains = {}
     busy_until, busy_text = os.clock() + 5, 'Zoning'
     backoff, fails, attempt, trust_fails, fighting, left, leaving = {}, {}, nil, 0, nil, nil, nil
-    camp, homeward, unreachable = nil, nil, {}
+    camp, homeward, unreachable, pulling.pulled, pulling.to = nil, nil, {}, nil, nil
     casting, refused_casts = nil, 0
     status.clear()
     track.clear()

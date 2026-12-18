@@ -4,7 +4,7 @@ local json = require('lib/json')
 local items = require('lib/items')
 local spells = require('lib/spells')
 local defaults = require('lib/defaults')
-local profile = {MAX_TRUSTS = 5, MAX_ENEMIES = 50, MAX_RULES = 50, MAX_NAMES = 10}
+local profile = {MAX_TRUSTS = 5, MAX_PULLS = 6, MAX_ENEMIES = 50, MAX_RULES = 50, MAX_NAMES = 10}
 
 local TIMING = {before_ws = true}
 local MODES = {off = true, auto = true, custom = true, ['2'] = true, ['3'] = true, ['4'] = true, ['5'] = true, ['6'] = true}
@@ -309,6 +309,20 @@ function profile.react(raw)
 end
 
 -- Trusts, medicine, movement and magic, for any profile: missing parts get safe defaults.
+-- Pulling: what to use on an enemy to bring it to you, first that is ready. names.pulls = every ability and spell that can go on an enemy.
+local function pull(raw, names, dropped)
+    raw = type(raw) == 'table' and raw or {}
+    local out, seen = {on = raw.on == true, with = json.list({})}, {}
+    for _, n in each(raw.with) do
+        if #out.with >= profile.MAX_PULLS then break end
+        if type(n) == 'string' and (names.pulls or {})[n] then
+            if not seen[n] then out.with[#out.with + 1] = n end
+            seen[n] = true
+        else dropped[#dropped + 1] = tostring(n) end
+    end
+    return out
+end
+
 function profile.extras(raw, names, dropped)
     dropped = dropped or {}
     local function part(key) return type(raw[key]) == 'table' and raw[key] or {} end
@@ -359,7 +373,7 @@ function profile.extras(raw, names, dropped)
         range = yalms(v.range, 1, 30, 20), wait = yalms(v.wait, 0, 10, 1), -- wait: seconds between targeting and attacking
         assist = type(v.assist) == 'string' and #v.assist <= 15 and v.assist:match('^%a+$') or '',
         camp = v.camp == true, camp_range = yalms(v.camp_range, 5, 50, 25), camp_back = v.camp_back ~= false,
-        enemies = enemies(v.enemies)}
+        enemies = enemies(v.enemies), pull = pull(v.pull, names, dropped)}
     return {trusts = trusts, medicine = medicine, move = move, magic = profile.magic(raw.magic, dropped), priority = profile.priority(raw.priority), react = profile.react(raw.react)}
 end
 

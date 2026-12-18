@@ -298,3 +298,93 @@ test('your choices are still there after changing jobs', function()
     for _, a in ipairs(p.abilities) do if a.name == 'Aggressor' then found = a end end
     same(found and found.on, false, 'Aggressor')
 end)
+
+------------------------------------------------------------------ pulling
+
+local function pull_setup(far_away)
+    begin()
+    game.abilities = ids_of('job_abilities', {'Provoke'})
+    game.mobs[5000] = nil
+    local m = add_mob({id = 5001, name = 'Pull Crab', far = far_away})
+    ap('fight any')
+    ap('range 25')
+    ap('pull clear')
+    ap('pull add provoke')
+    clear()
+    for _ = 1, 20 do if not targets() then play(0.1) end end
+    game.target = 5001 -- the game does what the packet says
+    return m
+end
+local function claim(m) m.claim_id, m.status = ME, 1 end
+
+test('it pulls with Provoke instead of running in, and attacks once the enemy has come', function()
+    local m = pull_setup(12)
+    same(wait_for('^/', 3), '/ja "Provoke" <t>', 'typed first')
+    claim(m)
+    same(wait_for('^/attack', 3), nil, 'attacking before the enemy came')
+    far(m, 2)
+    same(wait_for('^/attack', 3), '/attack <t>', 'typed')
+end)
+
+test('a pulled enemy that never comes is attacked after a while', function()
+    local m = pull_setup(12)
+    check(wait_for('^/ja "Provoke"', 3), 'it did not pull')
+    claim(m)
+    same(wait_for('^/attack', 15), '/attack <t>', 'typed')
+end)
+
+test('it runs until the enemy is in reach of the pull', function()
+    local m = pull_setup(22)
+    play(2.5) -- it waits a second after targeting, like before attacking
+    check(type(running) == 'number', 'it does not run')
+    same(wait_for('^/ja', 1), nil, 'pulled from too far')
+    far(m, 12)
+    same(wait_for('^/ja', 3), '/ja "Provoke" <t>', 'typed once in reach')
+    same(running, false, 'still running while it pulls')
+end)
+
+test('the next one on your list when the first is not ready', function()
+    local m = pull_setup(12)
+    game.ability_recasts[5] = 30 -- Provoke
+    ap('pull add ranged')
+    wear('range', 'Self Bow')
+    same(wait_for('^/', 4), '/ra <t>', 'typed')
+    game.ability_recasts[5] = 0
+    claim(m)
+    ap('pull off')
+end)
+
+test('//ap pull keeps an ordered list of what may be used', function()
+    begin()
+    ap('pull clear')
+    ap('pull add provoke')
+    ap('pull add dia')
+    ap('pull first dia')
+    ap('pull add nothing like this')
+    local p = require('lib/json').decode(select(2, browse('GET', '/profile')))
+    same(table.concat(p.move.pull.with, ','), 'Dia,Provoke', 'list')
+    same(p.move.pull.on, true, 'switched on')
+    ap('pull remove dia')
+    ap('pull off')
+    p = require('lib/json').decode(select(2, browse('GET', '/profile')))
+    same(table.concat(p.move.pull.with, ','), 'Provoke', 'list after remove')
+    same(p.move.pull.on, false, 'switched off')
+    ap('pull clear')
+end)
+
+test('with a camp, it walks back there with the pulled enemy before attacking', function()
+    local me = game.mobs[ME]
+    local m = pull_setup(12)
+    ap('camp on')
+    ap('camp here') -- where you stand, x = 0
+    me.x = 8 -- you went a little way to pull
+    check(wait_for('^/ja "Provoke"', 3), 'it did not pull')
+    claim(m)
+    play(2)
+    check(type(running) == 'number', 'it does not walk back to camp')
+    same(wait_for('^/attack', 2), nil, 'attacking on the way back')
+    me.x = 0
+    far(m, 2)
+    same(wait_for('^/attack', 3), '/attack <t>', 'typed back at camp')
+    ap('camp off')
+end)

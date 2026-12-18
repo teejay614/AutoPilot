@@ -207,6 +207,12 @@ All of this is off until you turn it on, on the Combat page or with the commands
   It also stops following one that goes more than 5 yalms past that, and walks back to camp after each fight unless you turn that off.
   Your camp is where you stood when you turned Auto on, until you zone or set it again. It fights what is already hitting you, wherever you are.
   Camps work in every mode but `off` and `target`.
+- **Pull**: with "Pull enemies before attacking" on, it brings each new enemy to you instead of running in. Make a list of what to pull with:
+  any ability or spell that goes on an enemy, like Provoke, Flash or Dia, or Ranged attack. It uses the first one that is ready, and waits for one if none are.
+  - It runs until the enemy is in reach (about 16 yalms for Provoke, 20 for spells, 24 for a ranged attack), then pulls.
+  - With a camp, it walks back there and attacks when the enemy arrives. Without one, it waits where it pulled from, for up to 12 seconds.
+  - It only pulls in the `target`, `list` and `any` modes, and never what is already fighting you. Set "Within this many yalms" high enough to see enemies that far away.
+  - Something on your list that your jobs can't use is passed over. If none of them can be used, it attacks the usual way.
 - **Enemy list**: add an enemy by name for every one of them, or by ID for exactly one. With the game connected, the Combat page shows
   the enemies around you with their IDs, ready to add. The order is who goes first. `Never attack` leaves one alone in every mode.
   The short ID some addons show (the enemy's index, like 192) works too, but means a different enemy in each zone.
@@ -439,6 +445,9 @@ or `//ap help trust` for everything about trusts.
 | `//ap fight wait 1.5` | Seconds between targeting an enemy and attacking it, from 0 to 10. It starts at 1 |
 | `//ap fight assist clumps` | Attack what this player is fighting |
 | `//ap range 12` | How many yalms away it may attack from |
+| `//ap pull on` or `off` | Pull each new enemy to you before attacking |
+| `//ap pull add provoke` | Add something to pull with: an ability, a spell, or `ranged` |
+| `//ap pull first dia`, `//ap pull remove dia`, `//ap pull clear`, `//ap pull list` | Change the order, take one off, empty the list, see it |
 | `//ap camp on` or `off` | Only pick enemies near your camp |
 | `//ap camp here` | Set your camp where you stand |
 | `//ap camp 25` | How many yalms from camp it may fight |

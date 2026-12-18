@@ -306,7 +306,8 @@ function brain.decide(s, p)
         local fight, why_not, soon = support.engage(s, p)
         waiting = waiting or why_not
         if soon then arriving, later = true, later or why_not end -- don't start a long cast below this in the pause before attacking
-        if fight then return fight, 'Attacking ' .. fight.name end
+        if fight and fight.kind == 'approach' then arriving = true end
+        if fight then return fight, fight.text or 'Attacking ' .. fight.name end
     end
 
     -- Doom is always first. When abilities are blocked, medicine and magic still work.
