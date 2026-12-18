@@ -23,7 +23,7 @@ test('it starts when you ask, and the separate one is told to leave first', func
 end)
 
 test('it takes //gs', function() same(command('gs c autopilot'), true, '//gs') end)
-test('it tells its other modes too', function() check(ordered('ap gsmore th=TH='), 'no Treasure Hunter mode') end)
+test('it tells its other modes too', function() command('gs c autopilot') check(ordered('ap gsmore th=TH='), 'no Treasure Hunter mode') end)
 
 test('it puts on what the job file says', function()
     clear()

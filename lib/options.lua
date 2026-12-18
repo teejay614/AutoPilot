@@ -364,7 +364,8 @@ local OWN = {
             if v == '' then return ctx.run('follow', 'off') end
             if not v:match('^%a+$') or #v < 3 or #v > 15 then return 'A name has 3 to 15 letters' end
             ctx.run('follow', v)
-            if not require('lib/follow').following() then return "You can't follow " .. v end
+            local now = require('lib/follow').following() -- still the last one if it didn't take this name
+            if not now or now:sub(1, #v):lower() ~= v:lower() then return "You can't follow " .. v end
         end},
         number('gap', 'Yalms away to stop', 1, 20, function() return ctx.settings.follow_gap end, set('follow_gap')),
         {id = 'target', label = 'Follow my target', act = function() return follow_says('t') end},
