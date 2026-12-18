@@ -823,6 +823,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           <li><label><input type="checkbox" class="switch" id="show-findall"> findAll</label> <span class="note">Finds where you keep an item. Type //find fire crystal for your own bags, or //findall fire crystal for all your characters</span></li>
           <li><label><input type="checkbox" class="switch" id="show-pouches"> Pouches</label> <span class="note">Uses every one of an item you have, like //pouches bayld crystal. /heal stops it</span></li>
           <li><label><input type="checkbox" class="switch" id="show-spellcheck"> SpellCheck</label> <span class="note">Lists the spells you are missing. Type //spellcheck whm, blm, smn, nin, brd, blu, geo or tru</span></li>
+          <li><label><input type="checkbox" class="switch" id="show-whereisdi"> Whereisdi</label> <span class="note">Where Domain Invasion is on your server, from whereisdi.com. Type //di. It also tells the site where DI is when you see it, to help other players. //di send stops that</span></li>
         </ul>
       </section>
       <section class="card">
@@ -2747,7 +2748,7 @@ async function post(path, body) {
 }
 $('camp-here').onclick = () => post('camp', '').then(() => { status('Camp set where you are.', 'good'); return poll(); }, e => status(e.message, 'bad'));
 $('fish-go').onclick = () => post('fish', game.fishing?.on ? 'off' : 'on').then(poll, e => status(e.message + '.', 'bad'));
-for (const key of ['gear', 'skillchains', 'scoreboard', 'distance', 'tparty', 'pettp', 'battlemod', 'omen', 'autojoin', 'autora', 'rolltracker', 'instals', 'sellnpc', 'dupefind', 'findall', 'pouches', 'spellcheck'])
+for (const key of ['gear', 'skillchains', 'scoreboard', 'distance', 'tparty', 'pettp', 'battlemod', 'omen', 'autojoin', 'autora', 'rolltracker', 'instals', 'sellnpc', 'dupefind', 'findall', 'pouches', 'spellcheck', 'whereisdi'])
   $('show-' + key).onchange = e => post('show', key + (e.target.checked ? ' on' : ' off')).then(poll, err => { status(err.message, 'bad'); return poll(); });
 const setOverlay = text => post('overlay', text).then(poll, e => { status(e.message, 'bad'); drawOverlay(); });
 function drawOverlay() {

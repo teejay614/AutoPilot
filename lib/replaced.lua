@@ -13,6 +13,7 @@ local LIST = {
     {addon = 'instaLS', display = 'instals', once = 'took_tools'}, {addon = 'SellNPC', display = 'sellnpc', once = 'took_tools'},
     {addon = 'dupefind', display = 'dupefind', once = 'took_tools'}, {addon = 'findAll', display = 'findall', once = 'took_tools'}, {addon = 'Pouches', display = 'pouches', once = 'took_tools'},
     {addon = 'SpellCheck', display = 'spellcheck', once = 'took_tools'},
+    {addon = 'whereisdi', display = 'whereisdi'}, -- starts on anyway
     {addon = 'GearSwap', gearswap = true}, -- only with the built-in one on: lib/gearswap.lua turns it off
 }
 local SCRIPTS = {'scripts/init.txt', 'scripts/autoload/autoload.txt'}

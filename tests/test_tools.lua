@@ -201,3 +201,42 @@ test('//ap <tool> works too, and //ap tools and help tell about them', function(
     ap('help tools')
     check(#chat > 0, 'no help')
 end)
+
+test('Whereisdi: //di asks the site, and a DI sighting in Unity chat is sent to it', function()
+    clear()
+    ap('show whereisdi off')
+    play(0.5)
+    ap('show whereisdi on')
+    play(1)
+    check(displays.find('whereisdi').on, 'Whereisdi is not on: ' .. table.concat(chat, ' | '))
+    play(6) -- it signs up five seconds after it starts
+    local signed
+    for _, r in ipairs(web) do if r.url:find('/users$') then signed = r end end
+    check(signed and not signed.body:find('Tester'), 'no sign-up, or it has your name in it')
+    clear()
+    di_at = 'Escha - Zi\'Tah in progress'
+    check(command('di'), '//di was not taken')
+    play(0.5)
+    check(said("Zi'Tah"), 'it does not say where DI is: ' .. table.concat(chat, ' | '))
+    check(web[#web].url:find('filter%[server%]%[_eq%]=4$'), 'it did not ask about your server')
+    local before = #web
+    fire('chat message', ('x'):rep(17) .. '0000002f,00000121,00000001,00000001', 'Ygnas', 33, false)
+    play(0.5)
+    local sent_it = web[before + 1]
+    check(sent_it and sent_it.method == 'POST' and sent_it.url:find('di_location$'), 'the sighting was not sent')
+    check(sent_it.body:find('0000002f000001210000000100000001') and not sent_it.body:find('Tester'), 'what it sent: ' .. tostring(sent_it.body))
+    fire('chat message', 'just people talking in Unity, nothing about DI here', 'Someone', 33, false)
+    play(0.5)
+    same(#web, before + 1, 'requests after ordinary Unity chat')
+end)
+
+test('Whereisdi: //di send stops the sending', function()
+    command('di send')
+    play(0.5)
+    local before = #web
+    fire('chat message', ('x'):rep(17) .. '0000002f,00000121,00000001,00000001', 'Ygnas', 33, false)
+    play(0.5)
+    same(#web, before, 'requests with sending off')
+    command('di send')
+    play(0.5)
+end)

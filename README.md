@@ -292,7 +292,7 @@ AutoPilot comes with seven well known addons, so you don't need them separately.
 
 ## Tools
 
-Ten small addons also come with AutoPilot. findAll starts on. The others start off, except the ones Windower was loading for you: those are switched on the first time, with your settings and lists.
+Eleven small addons also come with AutoPilot. findAll and Whereisdi start on. The others start off, except the ones Windower was loading for you: those are switched on the first time, with your settings and lists.
 Change that under Settings on the page or with `//ap show <name>`. `//ap tools` says which are on.
 
 | Tool | Turn it on | Its own commands |
@@ -307,6 +307,7 @@ Change that under Settings on the page or with `//ap show <name>`. `//ap tools` 
 | findAll: where you keep an item, on all your characters | on by itself | `//find <item>` for your own bags, `//findall <item>` for everyone, `//findall :Name <item>` for one character |
 | Pouches: uses every one of an item you have | `//ap show pouches` | `//pouches <item>`, and `/heal` stops it |
 | SpellCheck: the spells you are missing | `//ap show spellcheck` | `//spellcheck whm` |
+| Whereisdi: where Domain Invasion is on your server, from [whereisdi.com](https://whereisdi.com) | on by itself | `//di`, `//di mireu` (when Mireu was last beaten), `//di show` and `//di hide` for a box, `//di send` |
 
 - Sold items are gone. With `//sellnpc auto on`, everything on that list is sold each time you open a shop. `//sellnpc auto list` shows it.
 - RollTracker stops your first Double-Up on a lucky roll, and your first Fold without a bust. Do it again if you mean it.
@@ -315,6 +316,8 @@ Change that under Settings on the page or with `//ap show <name>`. `//ap tools` 
 - findAll knows a character from the first time you play it with findAll on. The lists are in `data/findall/`, and the ones you had in the separate addon are copied the first time.
   Add `--export=name` to a search to save what it found as `data/findall/name.csv`.
 - SellNPC's lists are in `data/sellnpc/`, with your item groups in `profiles.lua` there.
+- Whereisdi is crowdsourced: when the Unity chat says where DI is, it tells whereisdi.com, so other players know too. It sends your server and a scrambled form of your name that nobody can turn back into it,
+  and the first time it signs that up with the site. `//di send` stops the sending and starts it again. Each ask briefly holds up the game, so `//di show` only asks once a minute.
 - Some addons can't move in: XIPivot, ModernXI, XIris and Guildwork have parts of their own outside Lua. Keep loading those separately.
 
 ## Commands
@@ -333,7 +336,7 @@ or `//ap help trust` for everything about trusts.
 | | Both show `TH 6` next to ON when the game says Treasure Hunter went up on your target. So does the page. The game doesn't say what it starts at |
 | `//ap show gear`, `skillchains`, `scoreboard`, `distance`, `tparty`, `pettp`, `battlemod`, `all` | Turn a [display](#displays) on or off. Add `on` or `off` to be exact. `all` leaves battlemod and the tools as they are |
 | `//ap tools` | Which [tools](#tools) are on |
-| `//ap show omen`, `autojoin`, `autora`, `rolltracker`, `instals`, `sellnpc`, `dupefind`, `findall`, `pouches`, `spellcheck` | Turn a tool on or off |
+| `//ap show omen`, `autojoin`, `autora`, `rolltracker`, `instals`, `sellnpc`, `dupefind`, `findall`, `pouches`, `spellcheck`, `whereisdi` | Turn a tool on or off |
 | `//ap scoreboard reset`, `//ap equipviewer size 32` | The displays' own commands, once they are on. `//sb`, `//ev` and `//sc` do the same |
 | `//ap show list` | Which displays are on |
 | `//ap overlay timers` | Same as full, plus your job abilities and their timers |
@@ -629,7 +632,8 @@ The displays keep their authors' own BSD licence, which is in each file (PetTP's
 Scoreboard by Suji (Jerry Hebert), DistancePlus by Sammeh, TParty by Cliff, PetTP by SnickySnacks, and BattleMod by Byrth, SnickySnacks and Kenshi.
 
 So do the tools: Omen by Braden and Sechs, AutoJoin by Arcon, AutoRA by Banggugyangu, RollTracker by Balloon, instaLS by Byrth, dupefind by Lili, findAll by Zohno (Giuliano Riccio), Pouches by Omnys and SpellCheck by Zubis (Damien Dennehy).
-SellNPC by Ivaar and Kaiconure is under the MIT licence, in `displays/sellnpc/LICENSE`.
+SellNPC by Ivaar and Kaiconure is under the MIT licence, in `displays/sellnpc/LICENSE`. So is [Whereisdi](https://github.com/aphung/whereisdi) by Kosumi (Asura), in `displays/whereisdi/LICENSE`,
+with sha2.lua by Egor Skriptunoff (MIT) and the JSON reader from a gist by Tyler Neylon that Whereisdi ships. AutoPilot only makes it ask once a minute for its box.
 
 The gear changing is [GearSwap](https://github.com/Windower/Lua/tree/live/addons/GearSwap) by Byrth, under its own BSD licence, which is in each file of `gearswap/engine/`.
 The job files began from Mirdain's. Thank you for those.
