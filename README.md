@@ -47,7 +47,7 @@ An update never changes your profiles or the choices in `data/`. It does replace
 
 AutoPilot does the work of Silmaril, GearSwap, equipviewer, scoreboard, Skillchains, battlemod, DistancePlus, TParty, PetTP, Debuffed, dbTracker and tTracker,
 and of the small [tools](#tools) Omen, autojoin, AutoRA, rolltracker, instaLS, SellNPC, dupefind, findAll, Pouches, SpellCheck, Treasury and Whereisdi. It also shows [auction house prices](#shop-prices) at an NPC's shop.
-If Windower still loads one of those when the game starts, AutoPilot turns it off and tells you, so two tools don't act at once. Displays and tools you had as addons are switched on in AutoPilot the first time.
+If Windower still loads one of those when the game starts, AutoPilot turns it off and writes that in the log on the editor page, so two tools don't act at once. In chat it only says how to open the editor when it starts. Displays and tools you had as addons are switched on in AutoPilot the first time.
 Nothing is deleted. To keep them, set `replace_addons` to `false` in `data/settings.xml`.
 
 ## Starter profiles

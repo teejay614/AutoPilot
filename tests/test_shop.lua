@@ -167,7 +167,7 @@ test('what you sold is gone from the box, and //shop bag hides it', function()
     check(bag(), 'it does not come back')
     leave()
     same(bag(), nil, 'after leaving')
-    check(read_file(windower.addon_path .. 'data/shop_prices.tsv'):find('npc\t' .. ore .. '\t3\n'), 'what the NPC pays is not saved')
+    check(read_file(windower.addon_path .. 'data/shop_prices.tsv'):find('npc\t' .. ore .. '\t3%s'), 'what the NPC pays is not saved')
     game.items.inventory[1] = {id = 0, count = 0, status = 0, slot = 1, bazaar = 0}
 end)
 

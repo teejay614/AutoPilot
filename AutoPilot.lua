@@ -1703,7 +1703,11 @@ windower.register_event('prerender', function()
     friends = s.party.ids
     local function tell(text) note(text) say(text) end
     local old = replaced.sync(settings, now, function() switches.save() end)
-    if old then say('Turned off ' .. table.concat(old, ', ') .. ". AutoPilot does that now. Untick them in Windower's launcher, or take them out of its scripts") end
+    if old then note('Turned off ' .. table.concat(old, ', ') .. ". AutoPilot does that now. Untick them in Windower's launcher, or take them out of its scripts") end
+    if not web.welcomed then -- the only line in chat when it starts
+        web.welcomed = true
+        say('Ready. Type //ap ui to open the editor and set everything up')
+    end
     displays.sync(settings, tell)
     gearswap.sync(settings.gearswap, now, tell)
     check_attempt(s)

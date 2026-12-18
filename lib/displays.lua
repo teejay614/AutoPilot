@@ -167,12 +167,16 @@ end
 -- Returns nil, or why it didn't work.
 local function start(d)
     windower.send_command('lua unload ' .. d.addon) -- two of the same would draw over each other
+    libraries()
+    local notice = _G.notice
+    _G.notice = function() end -- Windower's libraries say it in chat when they make a settings file
     local ok, err = pcall(function()
         take_over(d)
         world(d).require(d.addon)
         d.on = true
         for _, s in ipairs(d.settings) do displays.libs.config.reload(s) end -- what happens when an addon loads
     end)
+    _G.notice = notice
     if not ok then
         stop(d)
         return tostring(err)
