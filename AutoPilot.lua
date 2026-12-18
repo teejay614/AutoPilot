@@ -40,6 +40,8 @@ local settings = config.load({
     one_list = false, -- the main box shows what is on since 0.9, so the box that only did that was switched off once
     gear_shown = false, -- the equipment display starts on since 0.9, so it was switched on once
     gearswap = true, -- run the GearSwap in gearswap/ instead of the separate addon
+    callout = false, -- say in party chat when you get an ailment: see lib/callout.lua
+    callout_list = require('lib/callout').DEFAULT,
     gearswap_first = false, -- it starts on since 0.10, so it was switched on once
     stop_silmaril = true, -- tell Silmaril to stop acting when AutoPilot starts
     replace_addons = true, -- turn off the addons AutoPilot does the work of: see lib/replaced.lua
@@ -61,18 +63,23 @@ local settings = config.load({
 -- Which boxes, displays and tools are on is the same for all your characters, so it has a file of its own.
 -- So is the built-in GearSwap. Windower keeps settings.xml per character and puts that character's back at each login.
 local switches = {new = not windower.file_exists(windower.addon_path .. 'data/switches.xml')} -- then it starts with what you have now
-switches.file = config.load('data/switches.xml', {show = table.copy(settings.show), gearswap = settings.gearswap})
+switches.file = config.load('data/switches.xml', {show = table.copy(settings.show), gearswap = settings.gearswap, callout = settings.callout, callout_list = settings.callout_list})
 function switches.use()
     for key, on in pairs(switches.file.show) do settings.show[key] = on end
     settings.gearswap = switches.file.gearswap
+    settings.callout, settings.callout_list = switches.file.callout, switches.file.callout_list
 end
 switches.use()
 windower.register_event('login', switches.use) -- after Windower put this character's settings back
+
+-- An ailment that stops you goes in party chat, if you switched that on
+windower.register_event('gain buff', function(id) require('lib/callout').gain(id, settings, res, os.clock()) end)
 
 -- Saves settings.xml for this character, and the switches for all of them.
 function switches.save()
     for key, on in pairs(settings.show) do switches.file.show[key] = on end
     switches.file.gearswap = settings.gearswap
+    switches.file.callout, switches.file.callout_list = settings.callout, settings.callout_list
     config.save(switches.file, 'all')
     config.save(settings)
 end
@@ -1542,7 +1549,7 @@ local function describe(s, text, ctx)
         heals = magic.heal.have(s), castable = magic.castable(s), curaga = magic.best(s, {'Curaga', 'Curaga II', 'Curaga III', 'Curaga IV', 'Curaga V'}) ~= nil, members = s.members, slots = s.party.slots, leader_id = s.party.leader_id, magic_note = magic.note(s, profile),
         ws_on = profile.ws.on, ws_tp = profile.ws.tp, mode = ctx.mode or profile.chain.mode, start_tp = profile.chain.start_tp,
         custom_note = s.custom_note, weapon_skill = s.weapon_skill, ranged_skill = s.ranged_skill,
-        overlay = settings.overlay, show = settings.show, displays = displays.KEYS, gearswap = settings.gearswap, placing = placing,
+        overlay = settings.overlay, show = settings.show, displays = displays.KEYS, gearswap = settings.gearswap, callout = settings.callout, placing = placing,
         near = {}, trusts = {}, trust_note = support.trust_note(s, profile), medicine = {}, party = s.trusts_out,
         chase = profile.move.run, low_hp = profile.low_hp.on, low_hp_at = profile.low_hp.hpp, log = log, abilities = {}, have = {}, weaponskills = {}, window = ''}
     if ctx.live then
@@ -1791,6 +1798,7 @@ local HELP = {
     {'burst', 'magic burst on skillchains', {'burst [on|off]', 'burst <1-6>  how many spells in one skillchain', 'burst <name> [on|off]  like burst holy on, or burst holy ii off for one version', 'burst debuffs [on|off]  your debuffs go first',
         'burst first <name>  try it before the others', 'burst list', 'burst mp <0-99>  stop below this MP%'}},
     {'camp', 'stay near one spot when it picks enemies', {'camp [on|off]', 'camp <5-50>  how many yalms from it to fight', 'camp back [on|off]  walk back after each fight', 'camp here  set it where you stand'}},
+    {'callout', 'say in party chat when you are asleep, petrified, charmed, doomed and so on', {'callout [on|off]', 'callout list', 'callout add <effect>  like callout add paralysis', 'callout remove <effect>', 'callout reset  back to the usual list'}},
     {'chain', 'your own skillchain for this weapon', {'chain <ws> > <ws> > ...  set it', 'chain clear  remove it'}},
     {'combat', 'start fights and move you, all of it', {'combat [on|off]  your choices are kept'}},
     {'cure', 'heal yourself, your party, trusts and alliance', {'cure [on|off]', 'cure hp <1-99>  cure people below this HP%', 'cure danger <1-99>  below this they go before anything else', 'cure alliance <1-99>  cure your alliance below this HP%', 'cure top <1-99>  keep your party above this HP% with small cures. cure top mp <0-99>  only with this much MP. cure top off', 'cure first <name>  cure them before the others. cure first hp <1-99>  and earlier', 'cure over <0-200>  how many % too big a cure may be. cure group over <0-200>  the same for Curaga', 'cure use <cure> [on|off]  which cures it may use',
@@ -2024,6 +2032,9 @@ function handle(args)
         return
     elseif cmd == 'show' then
         show_command(a2, args[3] and args[3]:lower())
+        return
+    elseif cmd == 'callout' then
+        say(require('lib/callout').command(args, settings, res, switches.save))
         return
     elseif cmd == 'follow' then
         say(follow.command(args, settings, function() switches.save() end))
@@ -2779,6 +2790,10 @@ local web_routes = {
         local key, state = body:match('^(%l+) (%l+)$')
         if key == 'gearswap' and (state == 'on' or state == 'off') then
             gearswap_command(state)
+            return 200, 'txt', 'OK'
+        end
+        if key == 'callout' and (state == 'on' or state == 'off') then
+            say(require('lib/callout').command({'callout', state}, settings, res, switches.save))
             return 200, 'txt', 'OK'
         end
         if not key or state ~= 'on' and state ~= 'off' or not show_display(key, state) then return 400, 'txt', 'No such display' end

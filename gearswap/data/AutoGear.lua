@@ -408,7 +408,12 @@ local function who_gets(spell)
         if buffactive['Accession'] and spreads(spell.name) then return ' on pt' end
     end
     if target.type == 'SELF' then return spell.action_type == 'Magic' and ' on you' or '' end
-    return target.name and target.name ~= '' and ' on ' .. target.name or ''
+    local name = target.name
+    if name and name:match('^<.+>$') then -- sent as "<t>", which the game hasn't turned into a name yet
+        local mob = windower.ffxi.get_mob_by_target(name:sub(2, -2))
+        name = mob and mob.name
+    end
+    return name and name ~= '' and ' on ' .. name or ''
 end
 
 function Layers:tell(spell)
