@@ -65,7 +65,8 @@ function replaced.sync(settings, now, save)
     for once in pairs(took) do settings[once] = true end
     if next(took) then save() end
     for _, r in ipairs(LIST) do
-        local ours = not (r.display or r.box) and not r.gearswap or settings.show[r.display or r.box] or r.gearswap and settings.gearswap
+        local theirs = r.display and require('lib/displays').picked_original(settings, r.display) -- you picked that one
+        local ours = not theirs and (not (r.display or r.box) and not r.gearswap or settings.show[r.display or r.box] or r.gearswap and settings.gearswap)
         if ours and found[r.addon:lower()] then
             off[#off + 1] = r.addon
             if not r.display and not r.gearswap then windower.send_command('lua unload ' .. r.addon) end -- those two turn theirs off themselves

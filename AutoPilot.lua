@@ -54,6 +54,7 @@ local settings = config.load({
     auto_key = '', ui_key = '', -- keys that start and stop Auto, and open the editor: see lib/keys.lua
     follow_gap = 2, -- yalms from the player you follow to stop at
     debuff_log = true, -- write how long debuffs last to data/debuffs.tsv
+    original = '', -- the displays and tools you use Windower's own version of, like battlemod,omen
     show = {foe = true, moves = true, party = true, plan = false, -- these boxes, then the displays in lib/displays.lua
         gear = true, skillchains = false, scoreboard = false, distance = true, tparty = true, pettp = true, battlemod = false,
         omen = false, autojoin = false, autora = false, rolltracker = false, instals = false, sellnpc = false, dupefind = false, findall = true, pouches = false, spellcheck = false, treasury = false, whereisdi = true},
@@ -65,10 +66,10 @@ local settings = config.load({
 -- Which boxes, displays and tools are on is the same for all your characters, so it has a file of its own.
 -- So is the built-in GearSwap. Windower keeps settings.xml per character and puts that character's back at each login.
 local switches = {new = not windower.file_exists(windower.addon_path .. 'data/switches.xml')} -- then it starts with what you have now
-switches.file = config.load('data/switches.xml', {show = table.copy(settings.show), gearswap = settings.gearswap, callout = settings.callout, callout_list = settings.callout_list})
+switches.file = config.load('data/switches.xml', {show = table.copy(settings.show), gearswap = settings.gearswap, callout = settings.callout, callout_list = settings.callout_list, original = settings.original})
 function switches.use()
     for key, on in pairs(switches.file.show) do settings.show[key] = on end
-    settings.gearswap = switches.file.gearswap
+    settings.gearswap, settings.original = switches.file.gearswap, switches.file.original or ''
     settings.callout, settings.callout_list = switches.file.callout, switches.file.callout_list
 end
 switches.use()
@@ -80,7 +81,7 @@ windower.register_event('gain buff', function(id) require('lib/callout').gain(id
 -- Saves settings.xml for this character, and the switches for all of them.
 function switches.save()
     for key, on in pairs(settings.show) do switches.file.show[key] = on end
-    switches.file.gearswap = settings.gearswap
+    switches.file.gearswap, switches.file.original = settings.gearswap, settings.original
     switches.file.callout, switches.file.callout_list = settings.callout, settings.callout_list
     config.save(switches.file, 'all')
     config.save(settings)
@@ -1722,7 +1723,7 @@ windower.register_event('prerender', function()
     local function tell(text) note(text) say(text) end
     local old = replaced.sync(settings, now, function() switches.save() end)
     if old then say('Turned off ' .. table.concat(old, ', ') .. ". AutoPilot does that now. Untick them in Windower's launcher, or take them out of its scripts") end
-    displays.sync(settings.show, tell)
+    displays.sync(settings, tell)
     gearswap.sync(settings.gearswap, now, tell)
     check_attempt(s)
     check_cast(now)
@@ -1839,7 +1840,7 @@ local HELP = {
     {'reload', 'read your profile file again'},
     {'run', 'run to your enemy', {'run [on|off]', 'run close  get close enough to hit', 'run <yalms>  stop at your own distance'}},
     {'sc', 'skillchains', {'sc auto|custom|2-6|off  which kind', 'sc tp <1000-3000>  TP to open chains of 3 or more steps'}},
-    {'show', 'equipment, skillchain, damage, distance and TP displays, and a shorter battle log', {'show <gear|skillchains|scoreboard|distance|tparty|pettp|battlemod|all> [on|off]', 'show list',
+    {'show', 'equipment, skillchain, damage, distance and TP displays, and a shorter battle log', {'show <gear|skillchains|scoreboard|distance|tparty|pettp|battlemod|all> [on|off]', 'show list', 'show <name> original|ours  use Windower\'s own version of it, or AutoPilot\'s',
         'scoreboard [on|off]  also skillchains and equipviewer', 'scoreboard reset  once it is on. Every command: scoreboard help', 'battlemod [on|off]  a shorter battle log. battlemod help lists its choices', 'distance [on|off]  how far away your target is. distance gun, bow, xbow or magic colors it by range', 'tparty [on|off]  everyone\'s TP at the party list, and your target\'s HP%. tparty tp or tparty hp for one of them', 'pettp [on|off]  your pet\'s HP, MP and TP', '//sb, //sc, //ev, //dp and //bm work too'}},
     {'side', 'where to stand', {'side any|behind|front|left|right'}},
     {'spam', 'repeat one weaponskill, no skillchains', {'spam <name>  (again to undo)', 'spam [on|off]  with the last one you picked or your top favourite'}},
@@ -1977,6 +1978,13 @@ local function show_display(which, state)
 end
 
 local function show_command(which, state)
+    if state == 'original' or state == 'ours' then
+        local d = displays.find(which)
+        local problem = not d and 'Use //ap show <name> original or ours' or displays.pick_original(settings, d, state == 'original')
+        if problem then return say(problem) end
+        switches.save()
+        return say(d.name .. (state == 'ours' and ": AutoPilot's version" or ": Windower's own version") .. (settings.show[d.key] and '' or ', once you turn it on'))
+    end
     if which and which ~= 'list' and which ~= 'tools' and (state and state ~= 'on' and state ~= 'off' or not show_display(which, state)) then
         return say('Use //ap show gear, skillchains, scoreboard, distance, tparty, pettp, battlemod, all or one of the tools, then on or off. //ap help tools lists those')
     end
@@ -2008,7 +2016,8 @@ local function pass_on(cmd, args)
     end
     local d = cmd ~= 'gear' and cmd ~= 'sc' and displays.find(cmd) -- //ap gear is the gear mode, and //ap sc your own skillchains
     if not d then return false end
-    if not word or word == 'on' or word == 'off' then show_command(cmd, word)
+    if not word or word == 'on' or word == 'off' or word == 'original' or word == 'ours' then show_command(cmd, word)
+    elseif d.outside then windower.send_command('lua c ' .. d.addon .. ' ' .. table.concat(args, ' ', 2))
     elseif not d.on then say(d.name .. ' is off. Type //ap ' .. cmd .. ' on first')
     else displays.command(d.commands[cmd] and cmd or d.addon, unpack(args, 2)) end
     return true

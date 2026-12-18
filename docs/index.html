@@ -973,6 +973,11 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
             </div></li>
         </ul>
       </section>
+      <section class="card" id="versions-card" hidden>
+        <div class="head"><h2>Whose version</h2><p class="note">AutoPilot has its own version of these displays and tools, changed to fit in. If you also have the separate addon, you can use that one here instead. It is loaded for you, keeps its own settings, and Windower's launcher keeps it up to date. Its choices and its page here only work with AutoPilot's. This is the same for all your characters.</p></div>
+        <p class="note" id="versions-none">None of the separate addons is on this PC. Tick one in Windower's launcher, or put its folder in Windower/addons, and it shows up here.</p>
+        <div id="tool-versions"></div>
+      </section>
       <section class="card" id="trouble-card" hidden>
         <div class="head"><h2>Finding a problem</h2><p class="note">These write to files in your AutoPilot folder, to look at or to send along when you report something.</p></div>
         <div id="tool-trouble"></div>
@@ -1988,7 +1993,7 @@ for (const form of document.querySelectorAll('[data-join]')) form.onsubmit = e =
   if (!/^[a-z]{3,15}$/i.test(name)) return status('A character name has 3 to 15 letters.', 'bad');
   box.value = ''; joinMove(name[0].toUpperCase() + name.slice(1).toLowerCase(), form.dataset.join);
 };
-for (const [key, tool] of [['sell', 'sellnpc'], ['join', 'autojoin'], ['loot', 'treasury'], ['seek', 'findall'], ['use', 'pouches'], ['twice', 'dupefind'], ['spells', 'spellcheck']]) $(key + '-start').onclick = () => post('show', tool + ' on').then(poll, e => status(e.message, 'bad'));
+for (const [key, tool] of [['sell', 'sellnpc'], ['join', 'autojoin'], ['loot', 'treasury'], ['seek', 'findall'], ['use', 'pouches'], ['twice', 'dupefind'], ['spells', 'spellcheck']]) $(key + '-start').onclick = () => (drawTools.others?.some(o => o.id === tool && o.value === 'original') ? post('tool', JSON.stringify({key: 'versions', id: tool, value: 'ours'})) : Promise.resolve()).then(() => post('show', tool + ' on')).then(poll, e => status(e.message, 'bad'));
 
 // ---- Treasury's lists and the pool
 const LOOT = {lot: 'Lot', pass: 'Pass', drop: 'Drop'};
@@ -2163,7 +2168,9 @@ function toolChoice(box, key, o) {
 }
 function drawTools(all) {
   for (const key of Object.keys(toolBoxes)) if (!all.some(t => t.key === key)) toolBoxes[key].hidden = true;
-  for (const key of ['follow', 'keys', 'trouble']) $(key + '-card').hidden = !all.some(t => t.key === key);
+  for (const key of ['follow', 'keys', 'versions', 'trouble']) $(key + '-card').hidden = !all.some(t => t.key === key);
+  drawTools.others = all.find(t => t.key === 'versions')?.options || [];
+  $('versions-none').hidden = drawTools.others.length > 0;
   const modes = all.find(t => t.key === 'modes');
   $('gear-note').textContent = !live || !game.job ? 'Connect to your game to change these. Type //ap ui in game.' : !modes ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.'
     : modes.options.length || modes.actions.length ? 'The modes of your job file. They change what AutoPilot puts on for each thing you do.' : 'Your job file has not told AutoPilot its modes. Turn on GearSwap under Settings, or wait a moment after changing jobs.';

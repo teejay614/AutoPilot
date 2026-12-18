@@ -671,14 +671,23 @@ The tests play AutoPilot in a pretend game: they change your HP, TP, buffs and e
 Add a name to run one part, like `python tests/run.py heal`, or `--coverage` to see which functions no test has run. GitHub runs them on every pull request,
 and one by the owner of the repository merges by itself when they pass. `tests/game.lua` is the pretend game.
 
+## Using Windower's own version instead
+
+AutoPilot's versions of the displays and tools are changed to fit in, and it uses those. If you would rather have the original of one, tick it in Windower's launcher (or put its folder in `Windower/addons`),
+then pick "Windower's own" under Settings, Whose version, or type `//ap show battlemod original`. AutoPilot then loads that one and leaves its own off. `//ap show battlemod ours` goes back.
+The original keeps its own settings, and its page and choices in the editor only work with AutoPilot's version. For your gear, `//ap gearswap off` goes back to the separate GearSwap.
+
 ## When their authors update the built-in addons
 
 Windower's launcher can't update the addons that are inside AutoPilot. So once a week GitHub looks if their authors changed them, and opens
-[an issue](https://github.com/teejay614/AutoPilot/issues) that says what is new. It never changes AutoPilot by itself, because most of those addons were changed to fit in.
+[an issue](https://github.com/teejay614/AutoPilot/issues) that says what is new.
+
+Most of those addons were changed to fit in, and those changes stay. It only adds what the author changed since the version we have, and puts that on a branch with a link to make
+a pull request of it. The tests run on that, and it merges when they pass. If the author changed the same lines as we did, it leaves the addon alone and says it has to be done by hand.
 
     python tools/upstream.py
 
-shows the same list on your PC, with [gh](https://cli.github.com) signed in. `tools/upstream.json` says where each one comes from and which version we have: change `seen` there when you bring something in, and the issue closes the next time it looks.
+shows the same list on your PC, with [gh](https://cli.github.com) signed in. `tools/upstream.json` says where each one comes from and which version we have. If you bring something in by hand, change `seen` there too. The issue closes when all is in.
 
 ## Licence
 
