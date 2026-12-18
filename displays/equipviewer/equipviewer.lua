@@ -209,6 +209,44 @@ local function setup_ui()
     display_ammo_count()
 end
 
+-- Puts everything where settings.pos says, without making it all again
+local function move_ui()
+    refresh_ui_settings()
+    bg_image:pos(settings.pos.x, settings.pos.y)
+    for _, slot in pairs(equipment_data) do
+        if slot.image then position(slot) end
+    end
+    for _, slot in pairs(encumbrance_data) do
+        if slot.image then position(slot) end
+    end
+    if ammo_count_text then
+        local where = settings.left_justify and ammo_count_text_settings_left_justify or ammo_count_text_settings
+        ammo_count_text:pos(where.pos.x, where.pos.y)
+    end
+end
+
+-- Hold the left mouse button on it to drag it somewhere else, like the other boxes
+local dragging -- where on the box you took hold of it
+windower.register_event('mouse', function(kind, x, y, delta, blocked)
+    if kind == 1 then -- left button down
+        if blocked or not bg_image or not bg_image:visible() then return end
+        local left, top, wide = settings.pos.x, settings.pos.y, settings.size * 4
+        if x >= left and x < left + wide and y >= top and y < top + wide then
+            dragging = {x - left, y - top}
+            return true
+        end
+    elseif kind == 0 and dragging then -- moving
+        if not bg_image then dragging = nil return end
+        settings.pos.x, settings.pos.y = x - dragging[1], y - dragging[2]
+        move_ui()
+        return true
+    elseif kind == 2 and dragging then -- let go
+        dragging = nil
+        config.save(settings)
+        return true
+    end
+end)
+
 -- Called when the addon is first loaded.
 windower.register_event('load', function()
     --Make sure icons directory exists
@@ -611,7 +649,7 @@ windower.register_event('addon command', function (...)
         end
     else
         log('HELP:')
-        log('ev position <xpos> <ypos>: move to position (from top left)')
+        log('ev position <xpos> <ypos>: move to position (from top left), or drag it with the mouse')
         log('ev size <pixels>: set pixel size of each item slot')
         log('ev scale <factor>: scale multiplier for each item slot (from 32px)')
         log('ev alpha <opacity>: set opacity of icons (out of 255)')

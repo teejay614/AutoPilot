@@ -6,7 +6,6 @@ _addon.author = 'teejay614'
 _addon.version = '0.11'
 _addon.commands = {'autopilot', 'ap'}
 
-local socket = require('socket')
 local config = require('config')
 local texts = require('texts')
 local res = require('resources')
@@ -59,6 +58,25 @@ local settings = config.load({
     plan_box = {pos = {x = 320, y = 480}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     party_box = {pos = {x = 20, y = 480}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
 })
+-- Which boxes, displays and tools are on is the same for all your characters, so it has a file of its own.
+-- So is the built-in GearSwap. Windower keeps settings.xml per character and puts that character's back at each login.
+local switches = {new = not windower.file_exists(windower.addon_path .. 'data/switches.xml')} -- then it starts with what you have now
+switches.file = config.load('data/switches.xml', {show = table.copy(settings.show), gearswap = settings.gearswap})
+function switches.use()
+    for key, on in pairs(switches.file.show) do settings.show[key] = on end
+    settings.gearswap = switches.file.gearswap
+end
+switches.use()
+windower.register_event('login', switches.use) -- after Windower put this character's settings back
+
+-- Saves settings.xml for this character, and the switches for all of them.
+function switches.save()
+    for key, on in pairs(settings.show) do switches.file.show[key] = on end
+    switches.file.gearswap = settings.gearswap
+    config.save(switches.file, 'all')
+    config.save(settings)
+end
+
 local box = texts.new('', settings.box, settings)
 local boxes = {foe = texts.new('', settings.foe_box, settings), moves = texts.new('', settings.moves_box, settings), party = texts.new('', settings.party_box, settings), plan = texts.new('', settings.plan_box, settings)}
 local placing = false -- showing examples in all of them, so you can drag them
@@ -103,7 +121,7 @@ local moving = {}                  -- what lib/support.lua remembers about where
 -- to = what lib/support.lua remembers while it gets in range to pull: {id, yalms}. One table, as Lua allows only so many names here.
 local pulling = {moves = {}, RANGED = 'Ranged attack'}
 
-local udp = socket.udp()
+local udp = require('socket').udp()
 udp:settimeout(0)
 udp:setpeername('127.0.0.1', settings.port)
 
@@ -1524,7 +1542,7 @@ local function describe(s, text, ctx)
         heals = magic.heal.have(s), castable = magic.castable(s), curaga = magic.best(s, {'Curaga', 'Curaga II', 'Curaga III', 'Curaga IV', 'Curaga V'}) ~= nil, members = s.members, slots = s.party.slots, leader_id = s.party.leader_id, magic_note = magic.note(s, profile),
         ws_on = profile.ws.on, ws_tp = profile.ws.tp, mode = ctx.mode or profile.chain.mode, start_tp = profile.chain.start_tp,
         custom_note = s.custom_note, weapon_skill = s.weapon_skill, ranged_skill = s.ranged_skill,
-        overlay = settings.overlay, show = settings.show, displays = displays.KEYS, placing = placing,
+        overlay = settings.overlay, show = settings.show, displays = displays.KEYS, gearswap = settings.gearswap, placing = placing,
         near = {}, trusts = {}, trust_note = support.trust_note(s, profile), medicine = {}, party = s.trusts_out,
         chase = profile.move.run, low_hp = profile.low_hp.on, low_hp_at = profile.low_hp.hpp, log = log, abilities = {}, have = {}, weaponskills = {}, window = ''}
     if ctx.live then
@@ -1631,16 +1649,19 @@ end
 
 local function draw()
     if data and not settings.one_list then -- not before you log in: these are your character's
-        settings.one_list, settings.show.plan = true, false
-        config.save(settings)
+        settings.one_list = true
+        if switches.new then settings.show.plan = false end
+        switches.save()
     end
     if data and not settings.gear_shown then
-        settings.gear_shown, settings.show.gear = true, true
-        config.save(settings)
+        settings.gear_shown = true
+        if switches.new then settings.show.gear = true end
+        switches.save()
     end
     if data and not settings.gearswap_first then
-        settings.gearswap_first, settings.gearswap = true, true
-        config.save(settings)
+        settings.gearswap_first = true
+        if switches.new then settings.gearswap = true end
+        switches.save()
         say('GearSwap is built in and on now, with the job files in AutoPilot/gearswap/data. //ap gearswap off goes back to the separate addon')
     end
     if settings.overlay == 'off' or not data then
@@ -1690,7 +1711,7 @@ windower.register_event('prerender', function()
     end
     friends = s.party.ids
     local function tell(text) note(text) say(text) end
-    local old = replaced.sync(settings, now, function() config.save(settings) end)
+    local old = replaced.sync(settings, now, function() switches.save() end)
     if old then say('Turned off ' .. table.concat(old, ', ') .. ". AutoPilot does that now. Untick them in Windower's launcher, or take them out of its scripts") end
     displays.sync(settings.show, tell)
     gearswap.sync(settings.gearswap, now, tell)
@@ -1748,7 +1769,7 @@ local function set_overlay(what, state, quiet)
         settings.show[what] = on_off(state, settings.show[what])
         if not quiet then say(BOX_NAMES[what] .. (settings.show[what] and ' ON' or ' OFF')) end
     else return end
-    config.save(settings)
+    switches.save()
     draw()
     return true
 end
@@ -1936,7 +1957,7 @@ local function show_display(which, state)
             d.failed = false -- try again
         end
     end
-    config.save(settings)
+    switches.save()
     if one and one.key == 'battlemod' and settings.show.battlemod and replaced.startup().modernxi then
         say("ModernXI shortens the combat log too. If you see lines twice, turn off one of them")
     end
@@ -1958,7 +1979,7 @@ local function gearswap_command(choice)
     if choice and choice ~= 'on' and choice ~= 'off' then return say('Use //ap gearswap on or off') end
     local state = gearswap.state()
     settings.gearswap = on_off(choice, settings.gearswap and (state == 'on' or state == 'starting'))
-    config.save(settings)
+    switches.save()
     gearswap.retry()
     say('Built-in GearSwap ' .. (settings.gearswap and 'ON' or 'OFF'))
 end
@@ -2005,7 +2026,7 @@ function handle(args)
         show_command(a2, args[3] and args[3]:lower())
         return
     elseif cmd == 'follow' then
-        say(follow.command(args, settings, function() config.save(settings) end))
+        say(follow.command(args, settings, function() switches.save() end))
         if not follow.following() then stop_running() end
         return
     elseif pass_on(cmd, args) then return end
@@ -2628,7 +2649,7 @@ function handle(args)
         say('Reactions ' .. (profile.react.on and 'ON' or 'OFF') .. (profile.react.ws and ', weaponskills too' or '') .. ': ' .. (#names > 0 and table.concat(names, ', ') or 'no moves picked yet'))
     elseif cmd == 'log' then
         settings.debuff_log = on_off(a2, settings.debuff_log)
-        config.save(settings)
+        switches.save()
         return say('Debuff log ' .. (settings.debuff_log and 'ON, in data/debuffs.tsv' or 'OFF'))
     elseif cmd == 'zone' then
         profile.zone_off = on_off(a2, profile.zone_off ~= false)
@@ -2756,6 +2777,10 @@ local web_routes = {
     end,
     ['POST /show'] = function(body) -- like "gear on"
         local key, state = body:match('^(%l+) (%l+)$')
+        if key == 'gearswap' and (state == 'on' or state == 'off') then
+            gearswap_command(state)
+            return 200, 'txt', 'OK'
+        end
         if not key or state ~= 'on' and state ~= 'off' or not show_display(key, state) then return 400, 'txt', 'No such display' end
         return 200, 'txt', 'OK'
     end,
@@ -2767,7 +2792,7 @@ local web_routes = {
 }
 
 windower.register_event('load', function()
-    web.start(socket, settings.web_port, web_routes)
+    web.start(require('socket'), settings.web_port, web_routes)
     local last = windower.packets.last_incoming(0x076) -- what your party has on right now
     if last then status.packet(last) end
     if windower.ffxi.get_player() then load_profile() end

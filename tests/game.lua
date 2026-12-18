@@ -181,6 +181,8 @@ windower = quiet({
             boxes[name].shown = shown
         end,
         delete = function(name) boxes[name] = nil end,
+        get_location = function() return 0, 0 end, -- for the mouse: where a box is and how big
+        get_extents = function() return 100, 20 end,
     }),
     prim = quiet({}),
     chat = quiet({input = function(text) typed[#typed + 1] = text end}),

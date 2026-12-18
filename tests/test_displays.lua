@@ -30,6 +30,23 @@ test('Scoreboard counts damage', function()
     check(on_screen('Buddy'), 'the other one is not on it')
 end)
 
+test('the equipment box can be dragged with the mouse', function()
+    local s = displays.find('gear').env.settings
+    local x, y = s.pos.x, s.pos.y
+    fire('mouse', 1, x + 5, y + 5, 0, false)
+    fire('mouse', 0, x + 105, y + 55, 0, false)
+    fire('mouse', 2, x + 105, y + 55, 0, false)
+    same(s.pos.x, x + 100, 'x')
+    same(s.pos.y, y + 50, 'y')
+    fire('mouse', 0, x + 300, y + 300, 0, false)
+    same(s.pos.x, x + 100, 'it still moves after you let go')
+    fire('mouse', 1, x - 50, y - 50, 0, false) -- beside it
+    fire('mouse', 0, x + 300, y + 300, 0, false)
+    fire('mouse', 2, x + 300, y + 300, 0, false)
+    same(s.pos.x, x + 100, 'a click beside it takes hold')
+    for _, e in ipairs(errors) do check(not e:find('equipviewer'), e) end
+end)
+
 test('everything that can happen in a fight goes by without an error', function()
     local hits = {
         {ME, 1, 0, mob.id, {message = 1, param = 300, reaction = 8, stagger = 2}}, {ME, 1, 0, mob.id, {message = 67, param = 600}}, {ME, 1, 0, mob.id, {message = 15, param = 0, reaction = 1}},

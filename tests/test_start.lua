@@ -123,6 +123,51 @@ test('logging out and back in works', function()
     check(#select(2, browse('GET', '/state')) > 100, 'no news for the page after logging in')
 end)
 
+test('what is on is the same for all your characters', function()
+    local displays = require('lib/displays')
+    local function log_in_as(name) -- login is when Windower puts that character's own settings back
+        game.player.name = name
+        game.logged_in = true
+        fire('login', name)
+        play(3)
+    end
+    ap('show scoreboard on')
+    log_in_as('Othername')
+    same(displays.find('scoreboard').on, true, 'on for the other character')
+    ap('show scoreboard off')
+    log_in_as('Tester')
+    same(displays.find('scoreboard').on or false, false, 'off again for the first one')
+end)
+
+-- Login and logout put every text box back in place. One that is gone must not be asked to: texts.lua broke on it.
+test('no box that is gone is put back in place at login and logout', function()
+    local displays = require('lib/displays')
+    for _, d in ipairs(displays.LIST) do
+        if not d.chat then -- battlemod rewrites the chat log
+            ap('show ' .. d.key .. ' on')
+            play(1)
+            ap('show ' .. d.key .. ' off')
+            play(1)
+            same(d.on or false, false, d.key .. ' is still on')
+        end
+    end
+    ap('gs off')
+    play(1)
+    ap('gs on')
+    play(3)
+    -- GearSwap destroys the job file's box each time it loads the file again
+    become('COR', 'WAR')
+    become('WAR', 'SAM')
+    fire('login', game.player.name) -- another character, with GearSwap still on
+    play(3)
+    game.logged_in = false
+    fire('logout')
+    play(1)
+    game.logged_in = true
+    fire('login', game.player.name)
+    play(3)
+end)
+
 test('it leaves cleanly', function()
     ap('autora start')
     fire('unload')
