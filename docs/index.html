@@ -84,10 +84,15 @@ header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10p
 /* menu */
 #sidebar { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 80px; max-height: calc(100vh - 96px); overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; }
 #sidebar > * { flex: none; margin: 0; }
-#menu { padding: 12px 10px; }
-#menu h2 { font-size: 13px; font-weight: 600; color: var(--dim); padding: 0 10px; margin: 12px 0 2px; }
-#menu > :first-child h2 { margin-top: 0; }
-#menu button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 34px; padding: 4px 10px; border: 0; background: none; color: var(--dim); text-align: left; }
+#menu { padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+#menu > div { border: 1px solid var(--line); border-radius: 10px; background: var(--raised); padding: 8px 4px 4px; }
+#menu h2 { font-size: 15px; font-weight: 700; color: var(--text); padding: 0 10px; margin: 0 0 4px; }
+#menu li { display: flex; align-items: center; gap: 6px; padding-right: 6px; }
+#menu li input.switch { width: 30px; height: 18px; flex: none; }
+#menu li input.switch::before { width: 12px; height: 12px; }
+#menu li input.switch:checked::before { transform: translateX(12px); }
+.dot.waiting { background: none; box-shadow: inset 0 0 0 2px var(--edge); }
+#menu button { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 34px; padding: 4px 10px; border: 0; background: none; color: var(--dim); text-align: left; }
 #menu button:hover { background: var(--raised); color: var(--text); }
 #menu button[aria-current] { background: var(--accent-soft); color: var(--text); font-weight: 650; }
 #menu button:focus-visible { outline-offset: -2px; }
@@ -1481,11 +1486,27 @@ const ACTIVE = {
   invites: () => !!game.shows?.some(([k, on]) => k === 'autojoin' && on),
   food: () => profile.medicine.food && profile.medicine.rules.some(r => r.on && r.food),
 };
+// The switch on each page, so the sidebar can turn it on and off too. Healing has several, so it has none here.
+const SWITCHES = {combat: 'combat-on', ws: 'ws-on', chain: 'chain-on', abilities: 'abilities-on', react: 'react-on', buffs: 'buffs-on', bursts: 'burst-on', debuffs: 'debuffs-on',
+  songs: 'songs-on', rolls: 'rolls-on', geo: 'geo-on', runes: 'runes-on', trusts: 'trusts-on', medicine: 'medicine-on', food: 'food-on',
+  fishing: () => !!game.fishing?.on, selling: () => !!game.shows?.some(([k, on]) => k === 'sellnpc' && on), invites: () => !!game.shows?.some(([k, on]) => k === 'autojoin' && on)};
+const TOOLS = {selling: 'sellnpc', invites: 'autojoin'};
+const switchedOn = page => typeof SWITCHES[page] === 'function' ? SWITCHES[page]() : !!$(SWITCHES[page])?.checked;
+function flip(page, box) {
+  if (page === 'fishing') return post('fish', game.fishing?.on ? 'off' : 'on').then(poll, e => { status(e.message + '.', 'bad'); box.checked = !box.checked; });
+  if (TOOLS[page]) return post('show', TOOLS[page] + (box.checked ? ' on' : ' off')).then(poll, e => { status(e.message, 'bad'); box.checked = !box.checked; });
+  const real = $(SWITCHES[page]);
+  if (!real) return;
+  real.checked = box.checked;
+  real.dispatchEvent(new Event('change', {bubbles: true}));
+}
 for (const [group, pages] of Object.entries(MENU)) {
   $('menu').append(el('div', {}, el('h2', {textContent: group}), el('ul', {}, ...Object.entries(pages).map(([page, name]) => {
     const b = el('button', {}, name, el('span', {className: 'dot', hidden: true}, el('span', {className: 'unseen', textContent: ', on'})));
     b.dataset.page = page;
-    return el('li', {}, b);
+    const sw = SWITCHES[page] && el('input', {type: 'checkbox', className: 'switch', onchange: e => flip(page, e.target)});
+    if (sw) sw.setAttribute('aria-label', `${name} on or off`);
+    return el('li', {}, b, ...(sw ? [sw] : []));
   }))));
   $('menu-pick').append(el('optgroup', {label: group}, ...Object.entries(pages).map(([page, name]) => el('option', {value: page, textContent: name}))));
 }
@@ -1498,7 +1519,17 @@ function drawMenu() {
     o.hidden = o.disabled = off;
     if (off && !$('panel-' + page).hidden) showPage('healing');
   }
-  for (const b of document.querySelectorAll('#menu button')) b.lastChild.hidden = !ACTIVE[b.dataset.page]?.();
+  // Green: doing it now. A ring: switched on, but waiting for Auto. Fishing and the tools don't wait for Auto.
+  const waiting = live && game.job && !game.on;
+  for (const b of document.querySelectorAll('#menu button')) {
+    const page = b.dataset.page, dot = b.lastChild, on = !!ACTIVE[page]?.(), waits = waiting && !['fishing', 'selling', 'invites'].includes(page);
+    dot.hidden = !on;
+    dot.classList.toggle('waiting', on && waits);
+    dot.title = on ? (waits ? 'On, waiting for Auto' : 'On') : '';
+    dot.firstChild.textContent = waits ? ', on, waiting for Auto' : ', on';
+    const sw = b.nextElementSibling;
+    if (sw) { sw.checked = switchedOn(page); sw.disabled = (page === 'fishing' || TOOLS[page]) ? !(live && game.job) : false; }
+  }
   for (const o of $('menu-pick').options) { const text = o.closest('optgroup') && MENU[o.closest('optgroup').label][o.value] + (ACTIVE[o.value]?.() ? ' (on)' : ''); if (o.textContent !== text) o.textContent = text; }
 }
 function showPage(page, top) {
