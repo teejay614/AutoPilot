@@ -325,6 +325,12 @@ local OF = {
         end, function(d, v) send(d, v) end, 'The groups are in data/sellnpc/profiles.lua'),
     },
     treasury = {switch('verbose', 'Say more in chat about what it does', read('Verbose'), write('Verbose'))},
+    shopprices = {
+        switch('stacks', 'The price of a stack too', read('stacks'), function(d) send(d, 'stacks') end, 'Takes twice as long for things that stack'),
+        number('hours', 'Hours to keep a price', 1, 168, read('hours'), write('hours'), 'After that it asks FFXIAH again'),
+        number('size', 'Size of the text', 6, 30, read('box.text.size'), write('box.text.size', function(_, e, v) e.box:size(v) end)),
+        percent('bg', 'Background, % solid', 0, read('box.bg.alpha'), write('box.bg.alpha', function(_, e, v) e.box:bg_alpha(v) end)),
+    },
     whereisdi = {
         switch('show', 'A box with where it is', function(d) return saved(d).show == true end, function(d, v)
             send(d, v and 'show' or 'hide')

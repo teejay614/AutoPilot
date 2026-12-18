@@ -1,0 +1,159 @@
+-- The box with auction house prices at an NPC's shop.
+start_addon()
+local displays = require('lib/displays')
+
+local function number(n, size)
+    local t = {}
+    for i = 1, size do t[i] = string.char(n % 256) n = math.floor(n / 256) end
+    return table.concat(t)
+end
+local function shop(list, from) -- {{name, price}, ...}
+    local t = {('\0'):rep(4), number(from or 0, 2), '\0\0'}
+    for i, x in ipairs(list) do t[#t + 1] = number(x[2], 4) .. number(id_of('items', x[1]), 2) .. number(i - 1, 2) .. ('\0'):rep(4) end
+    fire('incoming chunk', 0x03C, table.concat(t), table.concat(t), false)
+end
+local function enter(...) game.menu_open = true shop(...) end
+local function leave() game.menu_open = false play(2) end
+local function box() for _, b in pairs(boxes) do if b.shown and b.text and b.text:find('FFXIAH') then return b.text end end end
+local function line_of(name) return (box() or ''):match('[^\n]*' .. name .. '[^\n]*') end
+
+-- A page like FFXIAH's: without a median if it was never sold.
+local function page(median, rate)
+    return 'HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n<script>Item.sales = [];</script>' .. (median and
+        ("<span class='sales-rate'>%s</span><td>Median</td>\n            <td><span class=number-format>%d</span></td>"):format(rate, median) or '')
+end
+local ore, fire_crystal = id_of('items', 'Copper Ore'), id_of('items', 'Fire Crystal')
+
+game.server = 28 -- Bismarck here, and Asura on FFXIAH
+ffxiah = function(path)
+    if path:find('^/item/' .. ore .. '/copper%-ore$') then return page(50, '0.4') end
+    if path:find('^/item/' .. ore .. '/copper%-ore%?stack=1$') then return page(12000, '31.5') end
+    if path:find('^/item/' .. fire_crystal .. '/fire%-crystal') then return 'HTTP/1.1 302 Found\r\nLocation: /item/' .. fire_crystal .. '/crystal-of-fire' .. (path:match('%?.*') or '') .. '\r\n\r\n' end
+    if path:find('/crystal%-of%-fire') then return page(90, '0.01') end
+    return page()
+end
+
+test('it starts on, and asks nothing before there is a shop', function()
+    same(displays.find('shopprices').on, true, 'on')
+    play(5)
+    same(#asked, 0, 'pages')
+    same(box(), nil, 'the box')
+end)
+
+test('a shop shows its things at once, and their prices as they come in', function()
+    enter({{'Copper Ore', 11}, {'Fire Crystal', 150}})
+    play(0.2)
+    check(line_of('Copper Ore'):find('11') and line_of('Copper Ore'):find('%.%.%.'), 'before the prices: ' .. tostring(box()))
+    play(20)
+    local l = line_of('Copper Ore')
+    check(l:find('50') and l:find('0%.4') and l:find('12,000') and l:find('31'), 'copper ore: ' .. l)
+    check(l:find('cs%(130,255,130%)'), 'it sells for more, but is not green: ' .. l)
+    l = line_of('Fire Crystal')
+    check(l:find('90') and l:find('<0%.1'), 'fire crystal, which the site calls something else: ' .. l)
+    check(l:find('cs%(255,220,110%)'), 'it is cheaper there, but not yellow: ' .. l)
+end)
+
+test('it asks for your server by name, and says nothing about you', function()
+    for _, a in ipairs(asked) do
+        same(a.site, 25, 'the number FFXIAH has for Bismarck')
+        check(not a.text:find('Tester'), 'your name is in it')
+    end
+    check(box():find('Bismarck'), 'the box does not name the server')
+end)
+
+test('it goes away with the shop, and the next time the prices are there without asking', function()
+    leave()
+    same(box(), nil, 'the box after leaving')
+    check(read_file(windower.addon_path .. 'data/shop_prices.tsv'):find('Bismarck ' .. ore .. ' 1\t12000'), 'the prices are not saved')
+    ap('show shopprices off')
+    play(1)
+    ap('show shopprices on')
+    play(1)
+    local before = #asked
+    enter({{'Copper Ore', 11}, {'Fire Crystal', 150}})
+    play(3)
+    same(#asked, before, 'pages')
+    check(line_of('Copper Ore'):find('12,000'), 'the price is not there')
+end)
+
+test('a long list in two parts is one list', function()
+    shop({{'Copper Ore', 11}}, 0)
+    shop({{'Fire Crystal', 150}}, 1)
+    play(0.3)
+    check(line_of('Copper Ore') and line_of('Fire Crystal'), 'a part is missing')
+    shop({{'Fire Crystal', 150}}, 0)
+    play(0.3)
+    same(line_of('Copper Ore'), nil, 'what the last shop had')
+    leave()
+end)
+
+test('//shop hides it, and shows the last shop again when you are out of it', function()
+    enter({{'Copper Ore', 11}})
+    play(0.5)
+    check(command('shop'), '//shop was not taken')
+    play(0.5)
+    same(box(), nil, 'after hiding')
+    leave()
+    command('shop')
+    play(0.5)
+    check(line_of('Copper Ore'), 'the last shop does not come back')
+    local before = #asked
+    command('shop again')
+    play(5)
+    same(#asked, before + 2, 'pages it read again')
+    command('shop stacks')
+    play(0.5)
+    check(not box():find('stack'), 'the stacks are still there')
+    command('shop stacks')
+    command('shop')
+    play(0.5)
+    same(box(), nil, 'after hiding it again')
+end)
+
+test('a guild works too, and things you cannot sell are not asked for', function()
+    local before = #asked
+    local data = ('\0'):rep(4) .. number(ore, 2) .. '\5\20' .. number(9, 4) .. number(id_of('items', 'Kraken Club'), 2) .. '\1\1' .. number(5, 4)
+    local closed
+    for id, i in pairs(require('resources').items) do if type(i) == 'table' and i.flags and i.flags['No Auction'] and id < 65536 and id > 0 then closed = i break end end
+    data = data .. number(closed.id, 2) .. '\1\1' .. number(7, 4)
+    data = data .. ('\0'):rep(0xF8 - #data)
+    game.menu_open = true
+    fire('incoming chunk', 0x083, data, data, false)
+    play(6)
+    check(line_of('Copper Ore'), 'copper ore is missing')
+    check(line_of('Kraken Club'):find('no sales'), 'never sold: ' .. tostring(line_of('Kraken Club')))
+    check(box():find('not on the auction house'), 'it does not say what you cannot sell')
+    for i = before + 1, #asked do check(not asked[i].path:find('/item/' .. closed.id .. '/'), 'it asked for ' .. closed.en) end
+    leave()
+end)
+
+test('when the site says no, it is left alone for a while', function()
+    ffxiah = function() return 'HTTP/1.1 429 Too Many Requests\r\n\r\n' end
+    local before = #asked
+    enter({{'Bronze Sword', 100}, {'Bronze Dagger', 100}, {'Bronze Axe', 100}})
+    play(10)
+    same(#asked, before + 1, 'pages')
+    check(box():find("doesn't answer"), 'it does not say so')
+    leave()
+end)
+
+test('a site that never answers is given up, and the game goes on', function()
+    play(301)
+    ffxiah = function() end
+    enter({{'Bronze Sword', 100}, {'Bronze Dagger', 100}, {'Bronze Axe', 100}, {'Bronze Knife', 100}})
+    play(70)
+    check(box():find("doesn't answer"), 'it does not give up')
+    leave()
+end)
+
+test('turned off, it does nothing', function()
+    ap('show shopprices off')
+    play(1)
+    local before = #asked
+    enter({{'Bronze Sword', 100}})
+    play(3)
+    same(box(), nil, 'the box')
+    same(#asked, before, 'pages')
+    same(command('shop'), false, '//shop')
+    leave()
+end)
