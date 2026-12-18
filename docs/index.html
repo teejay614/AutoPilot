@@ -1280,7 +1280,7 @@ function drawChain() {
     pick.value = order[i];
     pick.setAttribute('aria-label', `Step ${i + 1}`);
     return el('li', {}, el('span', {className: 'num', textContent: i + 1}), pick,
-      made ? chip(made[0], result(made)) : el('span', {className: i === 0 ? 'open' : 'none', textContent: i === 0 ? 'Opens the chain' : "Doesn't link, starts a new chain"}),
+      made ? chip(made[0], result(made)) : el('span', {className: i === 0 ? 'open' : 'none', textContent: i > 0 ? "Doesn't link, starts a new chain" : order.length === 1 ? 'Used every time. Add another to make a chain' : 'Opens the chain'}),
       tools(order, i, order[i]));
   }));
   sortable('steps', order);
@@ -1311,7 +1311,7 @@ function drawChain() {
   const usable = game.have?.length && weapon === game.skill ? names.filter(n => game.have.includes(n)) : names;
   const choices = active ? usable.map(n => ({n, made: linkWs(active, n, step)})).filter(c => c.made).sort((a, b) => b.made[1] - a.made[1]) : [];
   $('next-title').textContent = full ? 'That is the longest order it can hold.' : !order.length ? 'Pick the first weaponskill'
-    : choices.length ? 'What links next, strongest first' : active ? 'Nothing you can use on this weapon links from here. The order starts again from step 1.' : 'The chain ends here. The order starts again from step 1.';
+    : choices.length ? (order.length === 1 ? `To chain instead of repeating ${order[0]}, add what links next, strongest first` : 'What links next, strongest first') : active ? 'Nothing you can use on this weapon links from here. The order starts again from step 1.' : 'The chain ends here. The order starts again from step 1.';
   const shown = full ? [] : order.length ? choices : usable.map(n => ({n}));
   if (game.have && order.some(n => weapon === game.skill && !game.have.includes(n))) $('next-title').textContent = "This character can't use every step, so the game will use Auto instead.";
   $('next').replaceChildren(...shown.map(({n, made}) => about(el('button', {onclick: () => add(n)}, el('span', {className: 'about', textContent: n}),

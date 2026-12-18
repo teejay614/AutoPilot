@@ -87,6 +87,13 @@ function fishing.picks(choices, c)
     return p
 end
 
+-- Fishing fatigue, as the fisher addon wrote it: the game lets you catch 200 a day.
+function fishing.fatigue_line(t)
+    local now = os.date('!*t', os.time() + 9 * 60 * 60)
+    local left = 24 * 60 - (now.hour * 60 + now.min)
+    return ('Fishing fatigue %d/200, resets in %dh%dm'):format(fishing.tally(t).caught, math.floor(left / 60), left % 60)
+end
+
 -- How many you caught today. The game starts a new day at midnight in Japan. t = {day, caught}, as it was saved.
 function fishing.tally(t)
     local day = os.date('!%Y-%m-%d', os.time() + 9 * 60 * 60)
