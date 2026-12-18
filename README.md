@@ -360,7 +360,7 @@ Change that under Settings on the page or with `//ap show <name>`. `//ap tools` 
 
 ### Shop prices
 
-Open the shop of an NPC or a guild, and a box lists what it sells: the shop's price, the median price on your server's auction house for one and for a stack, and how fast it sells.
+Open the shop of an NPC or a guild, and a box lists what it sells: the shop's price, the middle price of the last 10 sales on your server's auction house, for one and for a stack, and how fast it sells.
 At an NPC's shop a second box lists your own items, so you can see what not to sell to the NPC.
 
 - Green sells for more on the auction house than the shop asks. Yellow is cheaper on the auction house. Gray can't be sold there. Look at how fast it sells too: a high price means little if nobody buys.

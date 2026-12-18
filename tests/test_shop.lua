@@ -17,10 +17,12 @@ local function leave() game.menu_open = false play(2) end
 local function box() for _, b in pairs(boxes) do if b.shown and b.text and b.text:find('^FFXIAH') then return b.text end end end
 local function line_of(name) return (box() or ''):match('[^\n]*' .. name .. '[^\n]*') end
 
--- A page like FFXIAH's: without a median if it was never sold.
-local function page(median, rate)
-    return 'HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n<script>Item.sales = [];</script>' .. (median and
-        ("<span class='sales-rate'>%s</span><td>Median</td>\n            <td><span class=number-format>%d</span></td>"):format(rate, median) or '')
+-- A page like FFXIAH's: without sales if it was never sold. The last ten are around `price`, with an odd one. Its own median and the sales before that are far off.
+local function page(price, rate)
+    local sales = {}
+    for i = 1, price and 14 or 0 do sales[i] = ('{"saleon":%d,"seller":1,"price":%d,"seller_name":"A"}'):format(1800000000 - i, i == 3 and 9999999 or i > 10 and 1 or price) end
+    return 'HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n<script>Item.sales = [' .. table.concat(sales, ',') .. '];</script>' .. (price and
+        ("<span class='sales-rate'>%s</span><td>Median</td>\n            <td><span class=number-format>%d</span></td>"):format(rate, 888888) or '')
 end
 local ore, fire_crystal = id_of('items', 'Copper Ore'), id_of('items', 'Fire Crystal')
 
@@ -171,11 +173,11 @@ test('what you sold is gone from the box, and //shop bag hides it', function()
     game.items.inventory[1] = {id = 0, count = 0, status = 0, slot = 1, bazaar = 0}
 end)
 
-test('an old price is shown while it reads the new one', function()
+test('an old price, or one from the first version, is shown while it reads the new one', function()
     local file = windower.addon_path .. 'data/shop_prices.tsv'
     ap('show shopprices off')
     play(1)
-    local f = io.open(file, 'w') f:write(('npc\t%d\t3\n'):format(ore)) f:write(('Bismarck %d 0\t77\t2.0000\t%d\n'):format(ore, os.time() - 2 * 86400)) f:close()
+    local f = io.open(file, 'w') f:write(('npc\t%d\t3\n'):format(ore)) f:write(('Bismarck %d 0\t77\t2.0000\t%d\n'):format(ore, os.time() - 60)) f:close()
     ap('show shopprices on')
     play(1)
     enter({{'Copper Ore', 11}})
