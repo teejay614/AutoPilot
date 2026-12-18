@@ -2,10 +2,10 @@
 start_addon()
 local v = game.player.vitals
 local mob
-local function begin()
-    become('WAR', 'SAM')
+local function begin(main, sub) -- Warrior/Samurai unless you say
+    become(main or 'WAR', sub or 'SAM')
     wear('main', 'Bravura')
-    game.mobs[5000], game.mobs[5001], game.party.p1, game.mobs[BUDDY] = nil, nil, nil, nil
+    game.mobs[5000], game.mobs[5001], game.mobs[5002], game.party.p1, game.mobs[BUDDY] = nil, nil, nil, nil, nil
     game.weapon_skills = ids_of('weapon_skills', {'Upheaval', "Ukko's Fury", 'Full Break', 'Steel Cyclone'})
     v.tp = 0
     health(nil, 100)
@@ -123,6 +123,65 @@ test('abilities: used when ready, not again while they recharge or are active', 
     game.player.buffs, game.ability_recasts = {58}, {}
     same(wait_for('^/ja "Berserk"', 4), nil, 'after switching it off')
     ap('ja berserk on')
+end)
+
+test('the circles know their monsters by model, then by name', function()
+    local families = require('lib/families')
+    same(families.of({name = 'Test Crab'}), nil, 'a crab')
+    same(families.of({name = 'Anything', models = {421}}), 'Dragon', 'the dragon model')
+    same(families.of({name = 'Anything', models = {564}}), 'Undead', 'the skeleton model')
+    same(families.of({name = 'Anything', models = {412}}), 'Arcana', 'the magic pot model')
+    same(families.of({name = 'Anything', models = {1727}}), 'Demon', 'the imp model')
+    same(families.of({name = 'Spiny Puk', models = {99999}}), 'Dragon', 'a puk the model list does not know')
+    same(families.of({name = 'Wight Lord'}), 'Undead', 'a wight with no model')
+    same(families.of({name = 'Dragon Rabbit', models = {268}}), nil, 'a rabbit model with a dragon name')
+    same(families.of({name = 'Impish Bat'}), nil, 'only whole words count')
+    same(families.waits('Ancient Circle', {target = {name = 'Test Crab'}}), 'only against dragons', 'waiting text')
+    same(families.waits('Berserk', {target = {name = 'Test Crab'}}), nil, 'other abilities')
+end)
+
+test('Ancient Circle: only against a dragon, and not while it is on', function()
+    begin('DRG', 'SAM')
+    game.abilities = ids_of('job_abilities', {'Ancient Circle'})
+    ap('ja ancient circle on')
+    fight(mob)
+    same(wait_for('^/ja', 4), nil, 'against a crab')
+    local wyvern = add_mob({id = 5001, name = 'Test Wyvern', models = {318}})
+    fight(wyvern)
+    same(wait_for('^/ja', 3), '/ja "Ancient Circle" <me>', 'against a wyvern')
+    game.player.buffs = {118}
+    same(wait_for('^/ja', 4), nil, 'while it is on')
+    game.player.buffs = {}
+    game.ability_recasts[require('resources').job_abilities[id_of('job_abilities', 'Ancient Circle')].recast_id] = 300
+    same(wait_for('^/ja', 4), nil, 'while it recharges')
+    game.ability_recasts = {}
+    ap('ja ancient circle off')
+    same(wait_for('^/ja', 4), nil, 'switched off')
+    stop_fighting()
+end)
+
+test('Holy Circle on a skeleton, Warding Circle on an imp', function()
+    local bones, imp
+    local function as(main, ability)
+        begin(main, 'WAR')
+        game.abilities = ids_of('job_abilities', {ability})
+        ap('ja ' .. ability:lower() .. ' on')
+        bones = add_mob({id = 5001, name = 'Test Bones', models = {564}})
+        imp = add_mob({id = 5002, name = 'Test Imp', models = {1727}})
+    end
+    as('PLD', 'Holy Circle')
+    fight(imp)
+    same(wait_for('^/ja', 4), nil, 'Holy Circle against an imp')
+    fight(bones)
+    same(wait_for('^/ja', 3), '/ja "Holy Circle" <me>', 'against a skeleton')
+    ap('ja holy circle off')
+    as('SAM', 'Warding Circle')
+    fight(bones)
+    same(wait_for('^/ja', 4), nil, 'Warding Circle against a skeleton')
+    fight(imp)
+    same(wait_for('^/ja', 3), '/ja "Warding Circle" <me>', 'against an imp')
+    ap('ja warding circle off')
+    stop_fighting()
 end)
 
 test('amnesia, sleep, stun and towns stop it', function()

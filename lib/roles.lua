@@ -2,6 +2,7 @@
 -- roles.look adds what these need to the snapshot: s.count[buff] = how many of it are on you, s.lasts[buff] = seconds left on each of them,
 -- s.pet = your luopan or automaton, and the recasts of the abilities they use.
 local magic = require('lib/magic')
+local families = require('lib/families')
 local spells = require('lib/spells')
 local unpack = unpack or table.unpack
 local roles = {sung = {}, solo = {}, used = {}, was = {}}
@@ -436,6 +437,7 @@ function roles.waits(a, s, p)
     if name == 'Activate' or name == 'Deus Ex Automata' then return s.pet and 'already out' or nil end
     if name == 'Deploy' then return not s.pet and 'no automaton' or s.pet.status == 1 and 'already fighting' or nil end
     if name == 'Repair' then return not s.pet and 'no automaton' or s.pet.hpp >= at and ('below %d%% pet HP'):format(at) or nil end
+    return families.waits(name, s)
 end
 
 ------------------------------------------------------------------ commands
