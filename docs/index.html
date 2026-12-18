@@ -1965,10 +1965,16 @@ function readMoves(text) {
     return {name: f('Name'), gaze: /gaze/i.test(area + ' ' + effect), about: [area, f('Class'), f('Type')].filter(Boolean).join(' \u00b7 '), effect, when: f('Condition'), boss: !!m.NM?.trim()};
   }).filter(m => m.name && !seen.has(m.name) && seen.add(m.name)).sort((a, b) => b.gaze - a.gaze);
 }
-async function askWiki(what) {
+async function askWiki(what, all) {
   const r = await fetch(`${WIKI}/api.php?${new URLSearchParams({action: 'query', redirects: 1, format: 'json', formatversion: 2, origin: '*', ...what})}`, {signal: AbortSignal.timeout(20000), credentials: 'omit', referrerPolicy: 'no-referrer'});
   if (!r.ok) throw 0;
-  return (await r.json()).query.pages[0];
+  const pages = (await r.json()).query.pages;
+  return all ? pages : pages[0];
+}
+// BG Wiki's page names care about capitals after the first letter: "glassy thinker" is the page Glassy Thinker.
+function wikiSpellings(name) {
+  const big = name.replace(/(^|[\s(-])(\p{Ll})/gu, (_, a, b) => a + b.toUpperCase());
+  return [...new Set([name, big, big.replace(/ (Of|The|De|Du|La|Le|No|In|And) /g, m => m.toLowerCase())])].map(n => n.replace(/[|#<>[\]{}]/g, ''));
 }
 async function lookUp(name) {
   name = name.trim();
@@ -1979,7 +1985,7 @@ async function lookUp(name) {
     const here = keptZone(game.zone), met = [...here?.bosses || [], ...here?.monsters || []].find(m => m.name.toLowerCase() === name.toLowerCase());
     let family = same(FAMILIES) || FAMILIES.find(x => x === met?.family);
     if (!family) { // its own page says which family it is in
-      const page = await askWiki({prop: 'categories', cllimit: 'max', titles: name.replace(/[|#<>[\]{}]/g, '')}), in_ = (page?.categories || []).map(c => c.title.slice(9));
+      const pages = await askWiki({prop: 'categories', cllimit: 'max', titles: wikiSpellings(name).join('|')}, true), in_ = (pages || []).flatMap(p => p.categories || []).map(c => c.title.slice(9));
       family = FAMILIES.find(x => in_.includes(x));
     }
     if (!family) look = {name, problem: `BG Wiki doesn't say what family ${name} is in. Try the family's name instead.`};
