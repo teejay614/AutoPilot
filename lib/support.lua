@@ -132,6 +132,44 @@ local function far_from(camp, m) return math.sqrt((m.x - camp.x) ^ 2 + (m.y - ca
 
 local SAME_WALL = 10 -- yalms: enemies this close to one that can't be reached are probably behind the same wall
 
+------------------------------------------------------------------ pulling
+
+support.PULL_WAIT = 12 -- seconds to wait for a pulled enemy to come to you before going to it
+local ARRIVED = 4      -- yalms from its edge to yours: close enough to start hitting it
+
+-- Whether to pull before attacking. Only in the modes that start fights.
+function support.pulls(p)
+    local v = p.move
+    return v.pull.on and #v.pull.with > 0 and (v.engage == 'target' or v.engage == 'list' or v.engage == 'any')
+end
+
+-- Pull t to you, or wait for it to come. s.pull_moves[name] = {ready, known, yalms} for each move on your list.
+-- s.pulled = {id, at} once you have pulled something, s.bringing while you walk back to camp with it.
+-- Returns an action, or nil and why it waits (true third: wait without starting anything long). Nothing at all: just attack.
+function support.pull(s, p, t, ours)
+    local gap = s.distance - (t.model_size or 0)
+    if s.pulled and s.pulled.id == t.id then
+        if s.bringing then return nil, 'Bringing ' .. t.name .. ' back to camp', true end
+        if gap - (s.me.model_size or 0) > ARRIVED and s.now - s.pulled.at < support.PULL_WAIT then return nil, 'Waiting for ' .. t.name .. ' to come', true end
+        return
+    end
+    if ours then return end -- it is fighting you already
+    if not ready(s, '#pull' .. t.id) then return nil, "Couldn't pull " .. t.name .. ', trying again soon', true end
+    local closest, waiting
+    for _, name in ipairs(p.move.pull.with) do
+        local m = s.pull_moves[name]
+        if m and m.known then
+            if m.ready then
+                if gap <= m.yalms - 1 then return {kind = 'pull', name = name, how = m.kind, mob = t, text = ('Pulling %s with %s'):format(t.name, name)} end
+                closest = closest or m
+            else waiting = waiting or name end
+        end
+    end
+    if closest then return {kind = 'approach', name = t.name, mob = t, yalms = closest.yalms - 1, text = 'Getting in range to pull ' .. t.name}, nil end
+    if waiting then return nil, ('Waiting for %s to pull %s'):format(waiting, t.name), true end
+    -- None of them can be used with these jobs: fight it the usual way.
+end
+
 -- Attack your target, or pick one. s.enemies are the living enemies around you, nearest first.
 -- It leaves alone what others have claimed, what is on your never list, and the one you stopped fighting.
 -- Returns an action, or nil and why not.
@@ -160,6 +198,10 @@ function support.engage(s, p)
     if t and wanted(t, s.distance) then
         local left = (v.wait or 0) - (s.now - (s.target_at or 0))
         if left > 0 then return nil, ('Attacking %s in %.0fs'):format(t.name, math.ceil(left)), true end
+        if support.pulls(p) then
+            local action, why, soon = support.pull(s, p, t, ours(t))
+            if action or why then return action, why, soon end
+        end
         return {kind = 'engage', name = t.name, mob = t}
     end
     if mode == 'target' then return end
@@ -221,6 +263,17 @@ function support.go_home(s, p, w)
     if gap <= HOME then return nil, nil, true end
     local go, text, stuck = approach(s, w, gap, s.camp)
     return go, text or stuck and "Can't get back to your camp" or nil, stuck
+end
+
+-- Get within reach of an enemy to pull it. w = {id, yalms} plus what approach remembers. The third result means it is done, there or not.
+function support.go_pull(s, w)
+    if not s.on or s.engaged or s.blocked or s.hold or s.ctx.held.moving then return nil, nil, true end
+    local t = s.target
+    if not t or t.id ~= w.id then return nil, nil, true end
+    local gap = s.distance - (t.model_size or 0)
+    if gap <= w.yalms then return nil, nil, true end
+    local go, text, stuck = approach(s, w, gap, t)
+    return go, text or stuck and "Can't get in range to pull " .. t.name or nil, stuck
 end
 
 -- Whether it still has some running to do: on its way already, or too far from the enemy. m is what support.move remembers.
