@@ -1,18 +1,23 @@
 """Looks if the addons built into AutoPilot were changed by their own authors, and keeps one issue about it.
 
     python tools/upstream.py          shows what is new
-    python tools/upstream.py --issue  also opens, updates or closes the issue (GitHub does this every week)
+    python tools/upstream.py --issue  also makes the branches, and opens, updates or closes the issue (GitHub does this every week)
 
-It never changes a file: most of the addons were changed to fit in, so a new version can't just be copied over them.
-After you bring a change in, put the newest commit in "seen" in tools/upstream.json and the issue closes by itself.
-Needs the gh command of GitHub, signed in.
+Most of the addons were changed to fit in, and ours stays as it is: only what the author changed since the version we have
+is added, the way git merges. If both changed the same lines it leaves the whole addon alone and says so.
+What can be added goes on a branch of its own, never on main. The issue has a link that makes a pull request of it.
+Needs git and the gh command of GitHub, signed in.
 """
+import base64
 import json
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
+from urllib.parse import quote
 
+ROOT = Path(__file__).resolve().parent.parent
 TITLE = 'Updates to the built-in addons'
 BOT = 'github-actions[bot]'
 MOST = 10  # changes to name for each addon
@@ -57,12 +62,105 @@ def new_releases(ask, d):
     return got
 
 
-def look(ask, sources):
+def files_at(ask, a, ref):
+    """The files of an addon in one version: what each is called, and the mark of what is in it."""
+    return {f['name']: f['sha'] for f in ask(f"repos/{a['repo']}/contents/{a['path']}".rstrip('/'), ref=ref) if f['type'] == 'file'}
+
+
+def blob(ask, a, sha):
+    return base64.b64decode(ask(f"repos/{a['repo']}/git/blobs/{sha}")['content'])
+
+
+def merge(ours, base, theirs):
+    """Ours with what changed from base to theirs, or None if both changed the same lines."""
+    unix = [x.replace(b'\r\n', b'\n') for x in (ours, base, theirs)]
+    if unix[0] == unix[1]:
+        return theirs
+    if any(b'\0' in x for x in unix):
+        return None
+    with tempfile.TemporaryDirectory() as d:
+        names = [Path(d) / n for n in ('ours', 'base', 'theirs')]
+        for path, text in zip(names, unix):
+            path.write_bytes(text)
+        r = subprocess.run(['git', 'merge-file', '-p'] + [str(n) for n in names], capture_output=True, timeout=60)
+    if r.returncode:
+        return None
+    return r.stdout.replace(b'\n', b'\r\n') if b'\r\n' in ours else r.stdout
+
+
+def bring_in(ask, a, to, root=ROOT):
+    """Our files as they would be with the author's changes, and why it has to be done by hand ([] if it doesn't)."""
+    base, new, done, by_hand = files_at(ask, a, a['seen']), files_at(ask, a, to), {}, []
+    have = {p.name.lower(): p for p in (root / a['ours']).iterdir() if p.is_file()}
+    for name in sorted(base.keys() | new.keys()):
+        path = have.get(name.lower())
+        if base.get(name) == new.get(name):
+            continue
+        if name not in base:
+            if name.endswith('.lua'):
+                by_hand.append(f'{name} is new')
+        elif not path:
+            continue  # one we left out
+        elif name not in new:
+            by_hand.append(f'{name} is gone')
+        else:
+            ours = path.read_bytes()
+            merged = merge(ours, blob(ask, a, base[name]), blob(ask, a, new[name]))
+            if merged is None:
+                by_hand.append(f'{name} changed in the same places as ours')
+            elif merged != ours:
+                done[path] = merged
+    return done, by_hand
+
+
+def git(*args):
+    r = subprocess.run(['git', *args], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', timeout=120)
+    if r.returncode:
+        raise RuntimeError(f'git {args[0]}: {r.stderr.strip()}')
+    return r.stdout.strip()
+
+
+def make_branch(name, a, to, files):
+    """Puts the changed files on a branch of their own on GitHub, unless it is there already. Gives its name."""
+    branch = f'update/{name.lower()}-{to[:8]}'
+    if git('ls-remote', '--heads', 'origin', branch):
+        return branch
+    start = git('rev-parse', 'HEAD')
+    try:
+        git('checkout', '-q', '-B', branch, start)
+        for path, text in files.items():
+            path.write_bytes(text)
+        listed = ROOT / 'tools/upstream.json'
+        listed.write_bytes(listed.read_bytes().replace(a['seen'].encode(), to.encode()))
+        git('add', '--', 'tools/upstream.json', *[str(p) for p in files])
+        git('-c', f'user.name={BOT}', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com', 'commit', '-q', '-m',
+            f"{name}: what its author changed\n\nhttps://github.com/{a['repo']}/compare/{a['seen'][:12]}...{to[:12]}")
+        git('push', '-q', 'origin', branch)
+    finally:
+        git('checkout', '-q', '-f', start)
+    return branch
+
+
+def how(ask, name, a, to, repo, publish, root=ROOT):
+    """What to do with the new version, in a sentence."""
+    files, by_hand = bring_in(ask, a, to, root)
+    if by_hand:
+        return 'This one has to be done by hand: ' + ', '.join(plain(x) for x in by_hand) + f'. Then put `{to}` in `seen`.'
+    what = ', '.join(f'`{p.name}`' for p in files) or 'None of our files'
+    if not publish:
+        return f'{what} would change, and nothing of ours is in the way.'
+    link = f"https://github.com/{repo}/compare/main...{publish(name, a, to, files)}?quick_pull=1&title={quote(name + ': what its author changed')}"
+    return (f'{what} would change, and nothing of ours is in the way. **[See it and open the pull request]({link})**. '
+            'It merges by itself when the tests pass, so read it first.')
+
+
+def look(ask, sources, repo='', publish=None, root=ROOT):
     """The text of the issue ('' if there is nothing new), a short line for each new thing, and what it could not look at."""
     parts, short, failed = [], {}, []
     for name, a in sources['addons'].items():
         try:
             new, more = new_commits(ask, a)
+            todo = new and how(ask, name, a, new[0]['sha'], repo, publish, root)
         except Exception as e:
             failed.append(f'{name}: {e}')
             continue
@@ -75,7 +173,7 @@ def look(ask, sources):
         lines += [f"- {c['commit']['committer']['date'][:10]} {plain(c['commit']['message'])}" for c in new[:MOST]]
         if len(new) > MOST:
             lines.append(f'- and {len(new) - MOST} older')
-        lines += ['', f"Once it is in, `seen` is `{new[0]['sha']}`."]
+        lines += ['', todo]
         parts.append('\n'.join(lines))
     loose = []
     for name, d in sources.get('downloads', {}).items():
@@ -91,7 +189,7 @@ def look(ask, sources):
         parts.append('\n'.join(['### To download yourself', 'Not part of AutoPilot.', ''] + loose))
     if not parts:
         return '', short, failed
-    top = 'Their authors changed these since they were built into AutoPilot. Nothing was changed here. `tools/upstream.json` says what we have.'
+    top = 'Their authors changed these since they were built into AutoPilot. None of it is in AutoPilot yet. `tools/upstream.json` says which versions we have.'
     return '\n\n'.join([top] + parts) + '\n', short, failed
 
 
@@ -121,9 +219,10 @@ def keep_issue(ask, repo, body, short, failed):
 def main():
     sys.stdout.reconfigure(encoding='utf-8')
     sources = json.loads((Path(__file__).parent / 'upstream.json').read_text(encoding='utf-8'))
-    body, short, failed = look(gh, sources)
+    issue = '--issue' in sys.argv
+    body, short, failed = look(gh, sources, os.environ.get('GH_REPO', ''), make_branch if issue else None)
     print(body or 'Nothing new.')
-    if '--issue' in sys.argv:
+    if issue:
         print('Issue:', keep_issue(gh, os.environ['GH_REPO'], body, short, failed))
     if failed:
         sys.exit('Could not look at:\n' + '\n'.join(failed))

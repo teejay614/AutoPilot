@@ -391,6 +391,21 @@ local OWN = {
         return t
     end},
     {key = 'keys', name = 'Keys', of = function() return {key('auto_key', 'Start and stop Auto'), key('ui_key', 'Open this page')} end},
+    {key = 'versions', name = 'Whose version', of = function()
+        local displays, t = require('lib/displays'), {}
+        for _, d in ipairs(displays.LIST) do
+            if displays.has_original(d) or displays.picked_original(ctx.settings, d.key) then
+                t[#t + 1] = {id = d.key, label = d.name, kind = 'choice', choices = {{'ours', "AutoPilot's"}, {'original', "Windower's own"}},
+                    get = function() return displays.picked_original(ctx.settings, d.key) and 'original' or 'ours' end,
+                    set = function(_, v)
+                        local problem = displays.pick_original(ctx.settings, d, v == 'original')
+                        if problem then return problem end
+                        ctx.save()
+                    end}
+            end
+        end
+        return t
+    end},
     {key = 'trouble', name = 'Finding a problem', of = function() return {
         switch('debuff_log', 'Write down how long debuffs last', function() return ctx.settings.debuff_log == true end, set('debuff_log'), 'In data/debuffs.tsv'),
         switch('trace', 'Write down what happens while I fish', function() return ctx.tracing() end, run('fish', 'trace'), 'In data/fishing_trace.txt'),

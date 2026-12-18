@@ -179,11 +179,37 @@ local function start(d)
     for _, fn in ipairs(d.own.load or {}) do d.later(fn) end
 end
 
+-- Windower's own version of one, from its launcher or from its author, if you have that too. AutoPilot's is used unless you picked the other.
+function displays.has_original(d) return windower.file_exists(windower.addon_path .. '../' .. d.addon .. '/' .. d.addon .. '.lua') end
+function displays.picked_original(settings, key) return (',' .. settings.original .. ','):find(',' .. key .. ',', 1, true) ~= nil end
+
+-- Returns nil, or why it can't. Call displays.sync after it.
+function displays.pick_original(settings, d, original)
+    if original and not displays.has_original(d) then return d.name .. " is not on this PC as a separate addon. Tick it in Windower's launcher, or put its folder in Windower/addons" end
+    local list = {}
+    for key in settings.original:gmatch('[^,]+') do if key ~= d.key then list[#list + 1] = key end end
+    if original then list[#list + 1] = d.key end
+    settings.original = table.concat(list, ',')
+end
+
+-- The separate addon instead of ours. Returns false if it is not there (any more).
+local function outside(d, wanted)
+    if wanted and not d.outside then
+        if not displays.has_original(d) then return false end
+        if d.on then stop(d) end
+        windower.send_command('lua unload ' .. d.addon .. ';lua load ' .. d.addon) -- Windower may have loaded it already
+    elseif not wanted and d.outside then windower.send_command('lua unload ' .. d.addon) end
+    d.outside = wanted
+    return true
+end
+
 -- Turns displays on and off until they match your choices. Call this often, while you are logged in.
 -- tell(text) is for when one doesn't work.
-function displays.sync(wanted, tell)
+function displays.sync(settings, tell)
+    local wanted = settings.show
     for _, d in ipairs(displays.LIST) do
-        if not wanted[d.key] then
+        local other = outside(d, wanted[d.key] == true and displays.picked_original(settings, d.key)) and d.outside
+        if not wanted[d.key] or other then
             if d.on then stop(d) end
             d.failed = false
         elseif not d.on and not d.failed then
@@ -202,6 +228,7 @@ end
 function displays.stop_all()
     for _, d in ipairs(displays.LIST) do
         if d.on then stop(d) end
+        outside(d, false)
         d.failed = false
     end
 end
