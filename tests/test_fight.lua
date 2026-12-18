@@ -388,3 +388,26 @@ test('with a camp, it walks back there with the pulled enemy before attacking', 
     same(wait_for('^/attack', 3), '/attack <t>', 'typed back at camp')
     ap('camp off')
 end)
+
+test('a ranged weaponskill in your main weapon list is used, and the page hears your ranged skill', function()
+    local json = require('lib/json')
+    begin()
+    become('COR', 'DNC')
+    wear('main', 'Bronze Dagger')
+    carry(79, 'Anarchy', 1, 5)
+    game.items.equipment.range, game.items.equipment.range_bag = 79, 0
+    game.weapon_skills = ids_of('weapon_skills', {'Wasp Sting', 'Evisceration', 'Leaden Salute', 'Hot Shot'})
+    local mine = json.decode(select(2, browse('GET', '/profile')))
+    mine.ws.prefer = {Dagger = {'Leaden Salute', 'Evisceration'}}
+    mine.ws.avoid = {}
+    same(browse('POST', '/profile', json.encode(mine)), 200, 'saving')
+    ap('on')
+    play(2)
+    local _, state = browse('GET', '/state')
+    check(tostring(state):match('gear\t[^\n]*\tDagger\tMarksmanship'), 'the page is not told about the gun')
+    fight(mob)
+    v.tp = 1000
+    same(wait_for('^/ws', 3), '/ws "Leaden Salute" <t>', 'typed')
+    game.items.equipment.range = 0
+    begin()
+end)

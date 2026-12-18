@@ -478,13 +478,20 @@ end
 
 ------------------------------------------------------------------ reading the game
 
+-- Your main weapon, its skill, and the skill of your ranged weapon if it has weaponskills (Archery or Marksmanship).
 local function main_weapon()
     local e = windower.ffxi.get_items('equipment')
-    if not e or not e.main or e.main == 0 then return 'Unarmed', 'Hand-to-Hand' end
-    local slot = windower.ffxi.get_items(e.main_bag, e.main)
-    local item = slot and res.items[slot.id]
-    if not item then return '?', '' end
-    return item.en, item.skill and res.skills[item.skill] and res.skills[item.skill].en or ''
+    local function skill(bag, at)
+        local slot = at and at ~= 0 and windower.ffxi.get_items(bag, at)
+        local item = slot and res.items[slot.id]
+        return item, item and item.skill and res.skills[item.skill] and res.skills[item.skill].en or ''
+    end
+    local _, ranged = skill(e and e.range_bag, e and e.range)
+    if ranged ~= 'Archery' and ranged ~= 'Marksmanship' then ranged = nil end
+    if not e or not e.main or e.main == 0 then return 'Unarmed', 'Hand-to-Hand', ranged end
+    local item, main = skill(e.main_bag, e.main)
+    if not item then return '?', '', ranged end
+    return item.en, main, ranged
 end
 
 -- The chain step your aeonic aftermath counts from, or nil without one.
@@ -504,10 +511,12 @@ local function properties(r)
 end
 
 -- Weaponskills you can use now, favourites first. Also returns everything for the app's list.
-local function weaponskills(ids, weapon, skill)
+-- Your main weapon's list can hold ranged ones too. A list of their own, from before, comes after it.
+local function weaponskills(ids, weapon, skill, ranged)
     local favourites = {}
     if saved.first then favourites[1] = saved.first end
     for _, n in ipairs(profile.ws.prefer_by_mode[gear.weapon] or profile.ws.prefer[skill] or {}) do favourites[#favourites + 1] = n end
+    for _, n in ipairs(ranged and profile.ws.prefer[ranged] or {}) do favourites[#favourites + 1] = n end
     local rank, avoid = {}, set(profile.ws.avoid)
     for i, n in ipairs(favourites) do rank[n] = rank[n] or i end
     local list, all = {}, {}
@@ -786,9 +795,9 @@ local function snapshot(now)
         s.trusts[name] = {party_name = plain(sp.party_name), known = spells_known[sp.id], recast = (cast[sp.recast_id] or 0) / 60}
     end
     s.trusts_out = trusts_out(s.party, spells_known)
-    s.weapon, s.weapon_skill = main_weapon()
+    s.weapon, s.weapon_skill, s.ranged_skill = main_weapon()
     s.aeonic_from = aeonic_from(player, s.weapon)
-    s.ws, s.all_ws = weaponskills(abilities.weapon_skills, s.weapon, s.weapon_skill)
+    s.ws, s.all_ws = weaponskills(abilities.weapon_skills, s.weapon, s.weapon_skill, s.ranged_skill)
     s.broken, s.custom_pos, s.custom_note = refused, custom_pos, ''
     if profile.chain.mode == 'custom' and not profile.chain.off[s.weapon_skill] then
         local usable, steps = {}, {}
@@ -1510,7 +1519,7 @@ local function describe(s, text, ctx)
         offense_modes = gear.offense_modes, weapon_modes = gear.weapon_modes,
         heals = magic.heal.have(s), castable = magic.castable(s), curaga = magic.best(s, {'Curaga', 'Curaga II', 'Curaga III', 'Curaga IV', 'Curaga V'}) ~= nil, members = s.members, slots = s.party.slots, leader_id = s.party.leader_id, magic_note = magic.note(s, profile),
         ws_on = profile.ws.on, ws_tp = profile.ws.tp, mode = ctx.mode or profile.chain.mode, start_tp = profile.chain.start_tp,
-        custom_note = s.custom_note, weapon_skill = s.weapon_skill,
+        custom_note = s.custom_note, weapon_skill = s.weapon_skill, ranged_skill = s.ranged_skill,
         overlay = settings.overlay, show = settings.show, displays = displays.KEYS, placing = placing,
         near = {}, trusts = {}, trust_note = support.trust_note(s, profile), medicine = {}, party = s.trusts_out,
         chase = profile.move.run, low_hp = profile.low_hp.on, low_hp_at = profile.low_hp.hpp, log = log, abilities = {}, have = {}, weaponskills = {}, window = ''}
