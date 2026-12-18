@@ -1,5 +1,5 @@
 -- What the things in an NPC's shop go for on the auction house, from FFXIAH, in a box while the shop is open. A second box has the things you could sell there. Runs inside AutoPilot, see lib/displays.lua.
--- It reads one page at a time, a bit of it each frame, so the game never waits for the site. What it read is kept for a day.
+-- It reads one page at a time, a bit of it each frame, so the game never waits for the site. What it read is kept, and read again when it is a day old.
 -- luau's error only writes in chat here, so problems are given back instead.
 config = require('config')
 texts = require('texts')
@@ -12,6 +12,7 @@ _addon.commands = {'shop', 'shopprices'}
 local HOST = 'www.ffxiah.com'
 local PATIENCE = 15  -- seconds for one page
 local GAP = 0.5      -- seconds between pages, to be kind to the site
+local KEEP = 14 * 86400 -- an old price is still there this long, to show while it reads the new one
 local REST = 300     -- seconds to leave the site alone when it doesn't answer
 local MOST = 32      -- lines in the box
 local MOST_BAG = 25  -- and in the one with your items
@@ -52,6 +53,7 @@ end
 local function key(id, stack) return (server() or '') .. ' ' .. id .. ' ' .. (stack and 1 or 0) end
 local function price(id, stack) return prices[key(id, stack)] end
 local function old(p) return os.time() - p.time > settings.hours * 3600 end
+local function ancient(p) return os.time() - p.time > KEEP end
 
 local function load_prices()
     local f = io.open(FILE, 'r')
@@ -59,7 +61,7 @@ local function load_prices()
     for l in f:lines() do
         local k, median, rate, time = l:match('^(%a+ %d+ [01])\t(%d+)\t([%d.]+)\t(%d+)')
         local p = k and {median = tonumber(median), rate = tonumber(rate) or 0, time = tonumber(time)}
-        if p and not old(p) then prices[k] = p end
+        if p and not ancient(p) then prices[k] = p end
         local id, pays = l:match('^npc\t(%d+)\t(%d+)')
         if id then npc[tonumber(id)] = tonumber(pays) end
     end
@@ -71,7 +73,7 @@ local function save_prices()
     local f = io.open(FILE, 'w')
     if not f then return end
     for k, p in pairs(prices) do
-        if not old(p) then f:write(('%s\t%d\t%.4f\t%d\n'):format(k, p.median, p.rate, p.time)) end
+        if not ancient(p) then f:write(('%s\t%d\t%.4f\t%d\n'):format(k, p.median, p.rate, p.time)) end
     end
     for id, pays in pairs(npc) do f:write(('npc\t%d\t%d\n'):format(id, pays)) end
     f:close()
@@ -324,7 +326,7 @@ end
 
 local function leave()
     if not open then return end
-    open, queue = false, {}
+    open, shop.left = false, os.clock() -- it goes on reading what is still in the queue, for the next time
     save_prices()
     draw()
 end
@@ -344,7 +346,16 @@ local function appraised(data)
 end
 
 windower.register_event('incoming chunk', function(id, data)
-    if id == 0x03D and open then return appraised(data) end
+    if id == 0x03D and server() then
+        if not open then -- you are selling, so there is a shop
+            shop = {rows = {}}
+            show_shop()
+        end
+        return appraised(data)
+    elseif id == 0x03E and server() and not open then -- Buy or Sell: the list comes before or after it
+        shop = {rows = {}}
+        return show_shop()
+    end
     if id ~= 0x03C and id ~= 0x083 or not server() then return end
     if id == 0x03C then -- a shop. A long list comes in parts, which say where they start
         if #data < 20 then return end
@@ -357,16 +368,29 @@ windower.register_event('incoming chunk', function(id, data)
     show_shop()
 end)
 
+local function near(yalms) -- you are still where you opened it
+    local me = windower.ffxi.get_mob_by_target('me')
+    return not (me and shop.x) or (me.x - shop.x) ^ 2 + (me.y - shop.y) ^ 2 < yalms ^ 2
+end
+
 -- The game doesn't say when a shop closes, so this looks if a menu is still open.
 local function still_there(now)
     if windower.ffxi.get_info().menu_open then
         shop.seen, shop.gone = true, nil
     else
         shop.gone = shop.gone or now
-        if now - shop.gone > (shop.seen and 0.7 or 10) then return false end
+        if now - shop.gone > (shop.seen and 0.7 or 60) then return false end -- Buy or Sell may not count as a menu
     end
-    local me = windower.ffxi.get_mob_by_target('me')
-    return not (me and shop.x) or (me.x - shop.x) ^ 2 + (me.y - shop.y) ^ 2 < 100
+    return near(shop.seen and 10 or 2)
+end
+
+-- Going back from a list to Buy or Sell can look like leaving. So when a menu opens again soon, and you didn't walk away, you are still there.
+local function came_back(now)
+    if not (shop and shop.left and now - shop.left < 30 and windower.ffxi.get_info().menu_open and near(2)) then return end
+    open, shop.seen, shop.gone = true, true, nil
+    read_bag()
+    fill_queue()
+    draw()
 end
 
 local function finished(done, p, leave_alone)
@@ -384,9 +408,10 @@ end
 
 windower.register_event('prerender', function()
     local now = os.clock()
-    if open and now - checked > 0.2 then
+    if shop and now - checked > 0.2 then
         checked = now
-        if not still_there(now) then leave()
+        if not open then came_back(now)
+        elseif not still_there(now) then leave()
         elseif settings.bag and read_bag() then -- you sold or bought something
             fill_queue()
             draw()
@@ -408,6 +433,7 @@ end)
 
 windower.register_event('zone change', 'logout', function()
     leave()
+    if shop then shop.left = nil end
     pinned = false
     draw()
 end)

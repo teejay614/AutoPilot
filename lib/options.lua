@@ -328,7 +328,7 @@ local OF = {
     shopprices = {
         switch('stacks', 'The price of a stack too', read('stacks'), function(d) send(d, 'stacks') end, 'Takes twice as long for things that stack'),
         toggle('bag', 'A box with my own items too', read('bag'), 'bag', 'What you could sell to the NPC, and what it goes for'),
-        number('hours', 'Hours to keep a price', 1, 168, read('hours'), write('hours'), 'After that it asks FFXIAH again'),
+        number('hours', 'Hours to keep a price', 1, 168, read('hours'), write('hours'), 'After that it asks FFXIAH again, and shows the old one until then'),
         number('size', 'Size of the text', 6, 30, read('box.text.size'), write('box.text.size', function(d, e, v)
             e.settings.bag_box.text.size = v
             e.box:size(v) e.bag_box:size(v)

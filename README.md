@@ -368,7 +368,8 @@ At an NPC's shop a second box lists your own items, so you can see what not to s
 - With your own items, green means the auction house pays more than the NPC, and yellow that the NPC pays as much or more. What is worth most comes first.
   The game only says what an NPC pays when you pick the item in its sell list. That item then goes to the top of the box, and AutoPilot remembers the price for next time. The price of a stack is only there if you have a full one.
 - Items you wear, have in your bazaar or can't sell to an NPC are left out. At a guild only the first box shows. `//shop bag` turns the box with your items on or off.
-- The prices come in one by one while you look, so a long list takes a little while. They are kept for a day in `data/shop_prices.tsv`, so the next time they are there at once.
+- The prices come in one by one while you look, so a long list takes a little while. They are kept in `data/shop_prices.tsv`, so the next time they are there at once. A price older than a day is still shown while AutoPilot reads the new one.
+  It finishes the list after you leave the shop, and "Hours to keep a price" in Settings can make that day up to a week.
 - The box goes away when you leave the shop. `//shop` hides it sooner, or shows the last shop again. `//shop again` reads new prices. `//shop stacks` turns the price of a stack on or off. Drag the box to move it.
 - It asks ffxiah.com for the pages of those items, for your server. It sends nothing about you or your character. `//ap show shopprices off` stops it.
 

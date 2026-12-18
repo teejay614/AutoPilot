@@ -1250,8 +1250,6 @@ function jobsetup(lockstyle, book, page)
     if Random_Lockstyle and #Lockstyle_List > 0 then lockstyle = Lockstyle_List[math.random(#Lockstyle_List)] end
     windower.send_command('wait 1;input /macro book ' .. book .. ';wait 1;input /macro set ' .. page .. ';wait 3;input /lockstyleset ' .. lockstyle)
     for key, command in pairs(KEYS) do windower.send_command('bind ' .. key .. ' gs c ' .. command) end
-    say('F9 weapon, F11 TH, F12 gear' .. (UI_Name2 ~= '' and ', Ctrl+F11 ' .. UI_Name2 or '') .. (UI_Name ~= '' and ', Ctrl+F12 ' .. UI_Name or '')
-        .. '. Ctrl+F10 lists them all')
 end
 
 local unloaded

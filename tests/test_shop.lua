@@ -171,6 +171,52 @@ test('what you sold is gone from the box, and //shop bag hides it', function()
     game.items.inventory[1] = {id = 0, count = 0, status = 0, slot = 1, bazaar = 0}
 end)
 
+test('an old price is shown while it reads the new one', function()
+    local file = windower.addon_path .. 'data/shop_prices.tsv'
+    ap('show shopprices off')
+    play(1)
+    local f = io.open(file, 'w') f:write(('Bismarck %d 0\t77\t2.0000\t%d\n'):format(ore, os.time() - 2 * 86400)) f:close()
+    ap('show shopprices on')
+    play(1)
+    enter({{'Copper Ore', 11}})
+    check(line_of('Copper Ore'):find(' 77 '), 'the old price is not there: ' .. tostring(box()))
+    play(10)
+    check(line_of('Copper Ore'):find(' 50 '), 'the new price is not there')
+    leave()
+end)
+
+test('it finishes the list after you leave', function()
+    local before = #asked
+    enter({{'Bronze Mace', 11}, {'Bronze Rod', 11}, {'Bronze Spear', 11}})
+    play(0.3)
+    leave()
+    play(15)
+    same(#asked, before + 3, 'pages')
+end)
+
+test('Buy or Sell is enough, also when you go back to it', function()
+    carry(1, 'Copper Ore', 12)
+    game.menu_open = false
+    fire('incoming chunk', 0x03E, ('\4'):rep(8), ('\4'):rep(8), false)
+    play(15)
+    check(mine('Copper Ore x12'), 'your items are not there before there is a list')
+    game.menu_open = true
+    play(1)
+    game.menu_open = false
+    play(2)
+    same(bag(), nil, 'after the menu closed')
+    game.menu_open = true
+    play(1)
+    check(mine('Copper Ore x12'), 'it does not come back with the menu')
+    game.menu_open = false
+    play(40)
+    game.menu_open = true
+    play(1)
+    same(bag(), nil, 'another menu, much later')
+    game.items.inventory[1] = {id = 0, count = 0, status = 0, slot = 1, bazaar = 0}
+    leave()
+end)
+
 test('when the site says no, it is left alone for a while', function()
     ffxiah = function() return 'HTTP/1.1 429 Too Many Requests\r\n\r\n' end
     local before = #asked

@@ -1667,7 +1667,7 @@ local function draw()
         settings.gearswap_first = true
         if switches.new then settings.gearswap = true end
         switches.save()
-        say('GearSwap is built in and on now, with the job files in AutoPilot/gearswap/data. //ap gearswap off goes back to the separate addon')
+        note('GearSwap is built in and on now, with the job files in AutoPilot/gearswap/data. //ap gearswap off goes back to the separate addon')
     end
     if settings.overlay == 'off' or not data then
         box:hide()
