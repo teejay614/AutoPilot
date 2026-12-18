@@ -38,6 +38,7 @@ local prices = {}     -- ['server id stack'] = {median, rate, time}
 local bag, bag_was = {}, ''  -- the things you carry that an NPC takes: {id, name, count, stack, sells}
 local picked          -- the id of the one you last picked to sell
 local npc = {}        -- what an NPC pays for one, by id. The game only says it when you pick the item
+local said_here = {}  -- the ids this NPC gave its price for. The others are from an earlier one, who may pay a little more or less
 local failed = {}     -- the ids it could not read in this shop
 local slugs = {}      -- the name FFXIAH has for an item in its addresses, by id
 local queue, job, line = {}, nil, nil -- what to read, what it is reading, and the connection
@@ -246,10 +247,10 @@ local function draw_bag()
         local known = price(row.id) and (not wants_stack(row) or price(row.id, true))
         local color = pays and (most and most > pays and GREEN or known and YELLOW) or WHITE
         local count = row.count > 1 and ' x' .. row.count or ''
-        lines[#lines + 1] = row_text(row, (row.id == picked and '>' or '') .. clip(row.name, 23 - #count) .. count, pays and short(pays) or '-', color)
+        lines[#lines + 1] = row_text(row, (row.id == picked and '>' or '') .. clip(row.name, 23 - #count) .. count, pays and (said_here[row.id] and '' or '~') .. short(pays) or '-', color)
     end
     lines[#lines + 1] = footer(paint('auction house pays more', GREEN), paint('NPC pays as much or more', YELLOW))
-    lines[#lines + 1] = paint('Pick an item in the game to see what the NPC pays for one.', GRAY)
+    lines[#lines + 1] = paint('Pick an item in the game to see what this NPC pays for one. ~ is what the last one paid.', GRAY)
     bag_box:text(table.concat(lines, '\n'))
     bag_box:show()
 end
@@ -315,7 +316,7 @@ local function add(id, cost)
 end
 
 local function show_shop()
-    open, hidden, pinned, picked, failed = true, false, false, nil, {}
+    open, hidden, pinned, picked, failed, said_here = true, false, false, nil, {}, {}
     read_bag()
     shop.last, shop.seen, shop.gone = os.clock(), false, nil
     local me = windower.ffxi.get_mob_by_target('me')
@@ -339,7 +340,7 @@ local function appraised(data)
     if #data < 16 or data:byte(10) ~= 0 or u32(data, 13) > 1 then return end -- that one is about a sale
     local x = windower.ffxi.get_items(0, data:byte(9))
     if not x or x.id == 0 then return end
-    picked = x.id
+    picked, said_here[x.id] = x.id, true
     if npc[x.id] ~= u32(data, 5) then npc[x.id], dirty = u32(data, 5), true end
     fill_queue()
     draw()

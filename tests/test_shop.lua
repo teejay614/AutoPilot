@@ -151,7 +151,7 @@ test('your own items have a box too, and say what the NPC pays once you pick one
     check(mine('>Copper Ore'):find('cs%(130,255,130%)'), 'the auction house pays more, but it is not green')
     appraise(1, 36, 1) -- the sale itself
     play(0.5)
-    check(not mine('Copper Ore'):find(' 36 '), 'it took the sale for a price')
+    check(not mine('Copper Ore'):find(' 36%D'), 'it took the sale for a price')
 end)
 
 test('what you sold is gone from the box, and //shop bag hides it', function()
@@ -175,13 +175,13 @@ test('an old price is shown while it reads the new one', function()
     local file = windower.addon_path .. 'data/shop_prices.tsv'
     ap('show shopprices off')
     play(1)
-    local f = io.open(file, 'w') f:write(('Bismarck %d 0\t77\t2.0000\t%d\n'):format(ore, os.time() - 2 * 86400)) f:close()
+    local f = io.open(file, 'w') f:write(('npc\t%d\t3\n'):format(ore)) f:write(('Bismarck %d 0\t77\t2.0000\t%d\n'):format(ore, os.time() - 2 * 86400)) f:close()
     ap('show shopprices on')
     play(1)
     enter({{'Copper Ore', 11}})
-    check(line_of('Copper Ore'):find(' 77 '), 'the old price is not there: ' .. tostring(box()))
+    check(line_of('Copper Ore'):find(' 77%D'), 'the old price is not there: ' .. tostring(box()))
     play(10)
-    check(line_of('Copper Ore'):find(' 50 '), 'the new price is not there')
+    check(line_of('Copper Ore'):find(' 50%D'), 'the new price is not there')
     leave()
 end)
 
@@ -200,6 +200,10 @@ test('Buy or Sell is enough, also when you go back to it', function()
     fire('incoming chunk', 0x03E, ('\4'):rep(8), ('\4'):rep(8), false)
     play(15)
     check(mine('Copper Ore x12'), 'your items are not there before there is a list')
+    check(mine('Copper Ore x12'):find('~3'), 'it does not say that price is from an earlier NPC: ' .. bag())
+    appraise(1, 4)
+    play(0.5)
+    check(mine('Copper Ore x12'):find(' 4') and not mine('Copper Ore x12'):find('~'), 'it does not take over what this one pays: ' .. bag())
     game.menu_open = true
     play(1)
     game.menu_open = false
