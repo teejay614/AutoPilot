@@ -166,7 +166,7 @@ end
 
 -- Returns nil, or why it didn't work.
 local function start(d)
-    windower.send_command('lua unload ' .. d.addon) -- two of the same would draw over each other
+    require('lib/replaced').unload(d.addon) -- two of the same would draw over each other
     libraries()
     local notice = _G.notice
     _G.notice = function() end -- Windower's libraries say it in chat when they make a settings file
@@ -203,7 +203,7 @@ local function outside(d, wanted)
         if not displays.has_original(d) then return false end
         if d.on then stop(d) end
         windower.send_command('lua unload ' .. d.addon .. ';lua load ' .. d.addon) -- Windower may have loaded it already
-    elseif not wanted and d.outside then windower.send_command('lua unload ' .. d.addon) end
+    elseif not wanted and d.outside then require('lib/replaced').unload(d.addon) end
     d.outside = wanted
     return true
 end

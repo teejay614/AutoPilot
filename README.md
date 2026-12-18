@@ -333,7 +333,7 @@ Change that under Settings on the page or with `//ap show <name>`. `//ap tools` 
 | RollTracker: Corsair rolls in chat right away, with the bonus and who got it | `//ap show rolltracker` | `//rt help` |
 | instaLS: talk in your linkshell right after you zone | `//ap show instals` | none |
 | SellNPC: sells the items you picked when you open a shop | `//ap show sellnpc` | `//sellnpc <item>`, `//sellnpc auto add <item>`, `//sellnpc auto on` |
-| dupefind: items you keep in more than one place | `//ap show dupefind` | `//dupe`, `//dupe nostack` |
+| dupefind: items you keep in more than one place, and furniture you have more than one of | `//ap show dupefind` | `//dupe`, `//dupe nostack` |
 | findAll: where you keep an item, on all your characters | on by itself | `//find <item>` for your own bags, `//findall <item>` for everyone, `//findall :Name <item>` for one character |
 | Pouches: uses every one of an item you have | `//ap show pouches` | `//pouches <item>`, and `/heal` stops it |
 | SpellCheck: the spells you are missing | `//ap show spellcheck` | `//spellcheck whm` |

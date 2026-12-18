@@ -28,6 +28,13 @@ local function read(path)
     return text
 end
 
+-- Turns off a separate addon, if it is on this PC at all: Windower complains in chat about one it can't find. Returns whether it is.
+function replaced.unload(name)
+    if not windower.file_exists(windower.addon_path .. '../' .. name .. '/' .. name .. '.lua') then return false end
+    windower.send_command('lua unload ' .. name)
+    return true
+end
+
 -- The addons Windower loads by itself: the ones ticked in its launcher, and "lua load" in its scripts. {[name in small letters] = true}
 function replaced.startup()
     local found = {}
@@ -67,10 +74,7 @@ function replaced.sync(settings, now, save)
     for _, r in ipairs(LIST) do
         local theirs = r.display and require('lib/displays').picked_original(settings, r.display) -- you picked that one
         local ours = not theirs and (not (r.display or r.box) and not r.gearswap or settings.show[r.display or r.box] or r.gearswap and settings.gearswap)
-        if ours and found[r.addon:lower()] then
-            off[#off + 1] = r.addon
-            if not r.display and not r.gearswap then windower.send_command('lua unload ' .. r.addon) end -- those two turn theirs off themselves
-        end
+        if ours and found[r.addon:lower()] and replaced.unload(r.addon) then off[#off + 1] = r.addon end
     end
     return #off > 0 and off or nil
 end

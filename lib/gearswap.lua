@@ -187,7 +187,7 @@ function gearswap.sync(wanted, now, tell)
         end
     elseif problem then return
     elseif not waiting then
-        windower.send_command('lua unload gearswap') -- two of them would fight over your gear
+        require('lib/replaced').unload('gearswap') -- two of them would fight over your gear
         waiting = now + 2
     elseif now > waiting then
         waiting, heard = nil, false

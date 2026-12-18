@@ -38,7 +38,7 @@ shorthands: //dupe, //df
 
 dupefind by default does not display:
 - items with the RARE or EXclusive tags
-- items that cannot be stacked (with a stack size of 1)
+- items that cannot be stacked (with a stack size of 1), except furniture
 - items that cannot be sent to another character on the same account
 and will only disply items on the currently logged in character.
 
@@ -135,6 +135,8 @@ function CanSendPol(id) return S(res.items[id].flags):contains('Can Send POL') e
 function IsRare(id) return S(res.items[id].flags):contains('Rare') end
 function IsExclusive(id) return S(res.items[id].flags):contains('Exclusive') or S(res.items[id].flags):contains('No PC Trade') end
 function IsStackable(id) return res.items[id].stack > 1 end
+local FURNITURE = {[10] = true, [12] = true, [14] = true} -- furnishings, flowerpots and mannequins
+function IsFurniture(id) return FURNITURE[res.items[id].type] == true end -- AutoPilot: never stacks, but is listed anyway, also twice in the same bag
 
 function work(...)
     args = {...}    
@@ -204,7 +206,7 @@ function work(...)
                         --if item is valid, stackable, not ignored, not rare, not Exclusive
                         if res.items[id] 
                             and (not ignore_ids:contains(id))
-                            and (IsStackable(id) or not ignore_nostack)
+                            and (IsStackable(id) or IsFurniture(id) or not ignore_nostack)
                             and (not IsRare(id) or not ignore_rare)
                             and (player_only or (character == player)
                                 or not IsExclusive(id)
@@ -225,7 +227,9 @@ function work(...)
 
     --print duplicates
     for id,locations in pairs(haystack) do
-        if table.length(locations) > 1 then
+        local all = 0
+        for _, count in pairs(locations) do all = all + count end
+        if table.length(locations) > 1 or IsFurniture(id) and all > 1 then
             results = results +1
             log(res.items[id].name,'found in:')
             for location,count in pairs(locations) do
