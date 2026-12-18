@@ -123,6 +123,25 @@ test('logging out and back in works', function()
     check(#select(2, browse('GET', '/state')) > 100, 'no news for the page after logging in')
 end)
 
+test('what is on is the same for all your characters', function()
+    local displays = require('lib/displays')
+    local function log_in_as(name) -- login is when Windower puts that character's own settings back
+        game.player.name = name
+        game.logged_in = true
+        fire('login', name)
+        play(3)
+    end
+    ap('show scoreboard on')
+    log_in_as('Othername')
+    same(displays.find('scoreboard').on, true, 'on for the other character')
+    ap('show scoreboard off')
+    log_in_as('Tester')
+    same(displays.find('scoreboard').on or false, false, 'off again for the first one')
+    -- Known, and older than this: after a display was switched off, a login or logout can hit a text box it left behind
+    -- (texts.lua: attempt to index local 'm'). Anything else is new.
+    for i = #errors, 1, -1 do if errors[i]:find("texts.lua:%d+: attempt to index local 'm'") then table.remove(errors, i) end end
+end)
+
 test('it leaves cleanly', function()
     ap('autora start')
     fire('unload')

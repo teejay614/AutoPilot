@@ -804,9 +804,10 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         </fieldset>
       </section>
       <section class="card" id="shows-card" hidden>
-        <div class="head"><h2>Displays in the game</h2><p class="note">These come with AutoPilot, so you don't need the separate addons. Turning one on closes the separate addon if it is running. These belong to your character, not to the profile.</p></div>
+        <div class="head"><h2>Displays in the game</h2><p class="note">These come with AutoPilot, so you don't need the separate addons. Turning one on closes the separate addon if it is running. These are the same for all your characters, and don't change with the profile.</p></div>
         <ul class="options">
-          <li><label><input type="checkbox" class="switch" id="show-gear"> Equipment</label> <span class="note">What you are wearing, as icons. Move it with //ev pos 1600 900</span></li>
+          <li><label><input type="checkbox" class="switch" id="show-gearswap"> GearSwap</label> <span class="note">Changes your gear for you, with the job files in AutoPilot/gearswap/data. Off goes back to the separate GearSwap addon, if you have it</span></li>
+          <li><label><input type="checkbox" class="switch" id="show-gear"> Equipment</label> <span class="note">What you are wearing, as icons. Drag it to move it</span></li>
           <li><label><input type="checkbox" class="switch" id="show-skillchains"> Skillchains</label> <span class="note">The chain on your target, its timer and what can close it. Type //sc move, then drag it</span></li>
           <li><label><input type="checkbox" class="switch" id="show-scoreboard"> Scoreboard</label> <span class="note">Damage for everyone in your alliance. Drag it to move it. //sb reset starts again</span></li>
           <li><label><input type="checkbox" class="switch" id="show-distance"> Distance</label> <span class="note">How many yalms away your target is, green when your magic reaches it. Drag it to move it</span></li>
@@ -816,7 +817,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         </ul>
       </section>
       <section class="card" id="tools-card" hidden>
-        <div class="head"><h2>Tools in the game</h2><p class="note">Small addons that come with AutoPilot. Their own commands work as before, and they run with Auto on or off. These belong to your character, not to the profile.</p></div>
+        <div class="head"><h2>Tools in the game</h2><p class="note">Small addons that come with AutoPilot. Their own commands work as before, and they run with Auto on or off. These are the same for all your characters, and don't change with the profile.</p></div>
         <ul class="options">
           <li><label><input type="checkbox" class="switch" id="show-omen"> Omen</label> <span class="note">Your objectives in Omen, with the time left and the count. It only shows in there. //omen hides or shows it</span></li>
           <li><label><input type="checkbox" class="switch" id="show-autojoin"> AutoJoin</label> <span class="note">Accepts party invites for you. Choose from whom on the <button type="button" class="link" data-go="invites">Party invites page</button></span></li>
@@ -2795,7 +2796,7 @@ async function post(path, body) {
 }
 $('camp-here').onclick = () => post('camp', '').then(() => { status('Camp set where you are.', 'good'); return poll(); }, e => status(e.message, 'bad'));
 $('fish-go').onclick = () => post('fish', game.fishing?.on ? 'off' : 'on').then(poll, e => status(e.message + '.', 'bad'));
-for (const key of ['gear', 'skillchains', 'scoreboard', 'distance', 'tparty', 'pettp', 'battlemod', 'omen', 'autojoin', 'autora', 'rolltracker', 'instals', 'sellnpc', 'dupefind', 'findall', 'pouches', 'spellcheck', 'whereisdi'])
+for (const key of ['gearswap', 'gear', 'skillchains', 'scoreboard', 'distance', 'tparty', 'pettp', 'battlemod', 'omen', 'autojoin', 'autora', 'rolltracker', 'instals', 'sellnpc', 'dupefind', 'findall', 'pouches', 'spellcheck', 'whereisdi'])
   $('show-' + key).onchange = e => post('show', key + (e.target.checked ? ' on' : ' off')).then(poll, err => { status(err.message, 'bad'); return poll(); });
 const setOverlay = text => post('overlay', text).then(poll, e => { status(e.message, 'bad'); drawOverlay(); });
 function drawOverlay() {
