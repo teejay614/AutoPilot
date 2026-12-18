@@ -2004,6 +2004,8 @@ async function lookUp(name) {
   } catch { look = {name, problem: "Couldn't read BG Wiki. It may be down, or turning AutoPilot away for now. Try again later."}; }
   looking = ''; drawLook();
 }
+// "Cure" is Cure I to most people, so every tier has its number.
+function tierName(n) { return / [IVX]+$/.test(n) ? n : n + ' I'; }
 function drawLook() {
   const moves = look?.moves || [], listed = name => profile.react.rules.some(x => !x.enemy && x.move.toLowerCase() === name.toLowerCase());
   $('look-note').replaceChildren(...(looking ? [`Reading about ${looking}\u2026`] : !look ? [] : look.problem ? [look.problem]
@@ -2363,7 +2365,7 @@ function drawMagic() {
   $('cure-over').value = c.over; $('cure-group-over').value = c.group_over; $('cure-ally').value = c.ally_hpp; $('cure-first-hpp').value = c.first_hpp; $('cure-ally-row').hidden = !m.who.alliance;
   const tick = (checked, label, set, title) => { const e = el('input', {type: 'checkbox', checked, onchange: v => { set(v.target.checked); changed(); }}); e.setAttribute('aria-label', title); return el('label', {}, e, label); };
   for (const [id, all] of [['cure-tiers', CURES], ['curaga-tiers', CURAGAS]])
-    $(id).replaceChildren(el('span', {className: 'dim', textContent: 'Use'}), ...all.map(n => tick(!c.skip.includes(n), n.replace(/^(Cure|Curaga) /, '').replace(/^(Cure|Curaga)$/, 'I'), v => c.skip = [...CURES, ...CURAGAS].filter(x => x === n ? !v : c.skip.includes(x)), `Allow ${n}`)));
+    $(id).replaceChildren(el('span', {className: 'dim', textContent: 'Use'}), ...all.map(n => tick(!c.skip.includes(n), tierName(n), v => c.skip = [...CURES, ...CURAGAS].filter(x => x === n ? !v : c.skip.includes(x)), `Allow ${n}`)));
   const firstName = el('input', {type: 'text', size: 18, maxLength: 20, placeholder: 'Add a name', autocomplete: 'off', spellcheck: false, onchange: e => { const n = whoText(e.target.value);
     if (!n) { if (e.target.value) status('That is not a character name.', 'bad'); return; }
     if (c.first.length >= MAX_NAMES) return status('That list is full.', 'bad');
@@ -2379,7 +2381,7 @@ function drawMagic() {
     const k = HEALS[kind], x = m[kind], set = (key, value) => { profile.magic = magic({...m, [kind]: {...x, [key]: value}}); changed(); };
     const field = (text, key, min, max) => { const e = el('input', {type: 'number', min, max, value: x[key], onchange: v => set(key, v.target.value ? v.target.valueAsNumber : undefined)}); e.setAttribute('aria-label', `${k.title}: ${text}`); return el('label', {className: 'field'}, text + ' ', e); };
     const box = (text, key) => { const e = el('input', {type: 'checkbox', className: 'switch', id: key === 'on' ? kind + '-on' : '', checked: x[key], onchange: v => set(key, v.target.checked)}); return el('label', {}, e, ' ' + text); };
-    const pick = names => el('div', {className: 'pick', style: 'flex-basis:100%'}, el('span', {className: 'dim', textContent: 'Use'}), ...names.map(n => tick(!x.skip.includes(n), n.replace(/^(Curing|Divine) Waltz ?(.*)/, (_, a, t) => t || 'I').replace(/^Cura ?/, '') || 'I', v => x.skip = [...(k.single || []), ...k.area].filter(y => y === n ? !v : x.skip.includes(y)), `Allow ${n}`)));
+    const pick = names => el('div', {className: 'pick', style: 'flex-basis:100%'}, el('span', {className: 'dim', textContent: 'Use'}), ...names.map(n => tick(!x.skip.includes(n), tierName(n), v => x.skip = [...(k.single || []), ...k.area].filter(y => y === n ? !v : x.skip.includes(y)), `Allow ${n}`)));
     const several = [field('How many', 'group_count', 2, 6), field('Below HP %', 'group_hpp', 1, 99), field('Too big by up to %', 'group_over', 0, 200), pick(k.area)];
     return el('section', {className: 'card'}, el('div', {className: 'head'}, el('h2', {textContent: k.title}), box(k.enable, 'on'), el('p', {className: 'note', textContent: k.note})),
       el('ul', {className: 'options'}, ...(k.single ? [el('li', {}, el('div', {className: 'row'}, field('Heal below HP %', 'hpp', 1, 99), field('In danger below HP %', 'danger', 1, 99), field('Too big by up to %', 'over', 0, 200))), el('li', {}, pick(k.single)),
