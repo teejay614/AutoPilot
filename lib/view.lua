@@ -1,4 +1,4 @@
--- Turns the current state into text: the in-game overlay and the messages for the desktop app.
+-- Turns the current state into text: the in-game overlay and the messages for the browser page.
 local chain = require('lib/chain')
 local view = {}
 local unpack = unpack or table.unpack

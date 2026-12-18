@@ -19,7 +19,7 @@ from lupa import lua51
 LIBS = os.environ.get('WINDOWER_LIBS') or os.path.join(REPO, '..', 'libs')
 RES = os.environ.get('WINDOWER_RES') or os.path.join(REPO, '..', '..', 'res')
 TOO_LONG = 180  # seconds for one test file: then something goes round and round for ever
-NOT_ADDON = ('tests', 'app-source', 'tools', '.github')  # not used in the game
+NOT_ADDON = ('tests', 'tools', '.github')  # not used in the game
 
 
 def read(path):

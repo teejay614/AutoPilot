@@ -622,7 +622,6 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
   `tools/items.py` lists the medicines it may use and what each one is for, and `tools/spells.py` does the same for spells.
   `tools/ability_jobs.py` lists which job has each ability, so add new abilities there.
   `tools/descriptions.py` reads the game's help texts from your FFXI folder. `tools/trust_jobs.py` has each trust's job.
-- `app-source/`: an older, optional desktop app (status and toggles). Build it with `dotnet publish -c Release -o ../app` from that folder.
 
 ## Changing your gear
 

@@ -8,8 +8,5 @@ gearswap/data/wishlist/
 gearswap/data/export/
 gearswap/data/*_*.lua
 
-# Build output
-app/
-bin/
-obj/
+# Made by Python
 __pycache__/

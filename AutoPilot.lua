@@ -34,7 +34,6 @@ local fisher = require('lib/fisher')
 local follow = require('lib/follow')
 
 local settings = config.load({
-    port = 2626,      -- status messages for the old desktop app
     web_port = 2630,  -- the browser page; each extra game window uses the next number
     overlay = 'full', -- full, small, timers or off
     one_list = false, -- the main box shows what is on since 0.9, so the box that only did that was switched off once
@@ -108,7 +107,7 @@ local tp_seen = {tp = 0, at = 0}  -- when TP last changed, and the most it reach
 local custom_pos = 1             -- next step of your own chain
 local running = false
 local data                         -- last snapshot for the overlay and app
-local last_tick, last_draw, last_send = 0, 0, 0
+local last_tick, last_draw = 0, 0
 local aimed = {at = 0}             -- the enemy you have targeted, and since when
 local fighting, left               -- the enemy you are on, and one you chose to leave
 local leaving                      -- an enemy it stopped fighting because it can't get there
@@ -130,10 +129,6 @@ local moving = {}                  -- what lib/support.lua remembers about where
 -- Pulling. moves[name] = {kind, yalms}. pulled = the enemy you pulled, until you fight it: {id, at}.
 -- to = what lib/support.lua remembers while it gets in range to pull: {id, yalms}. One table, as Lua allows only so many names here.
 local pulling = {moves = {}, RANGED = 'Ranged attack'}
-
-local udp = require('socket').udp()
-udp:settimeout(0)
-udp:setpeername('127.0.0.1', settings.port)
 
 local function say(text) windower.add_to_chat(207, '[AutoPilot] ' .. text) end
 
@@ -1527,7 +1522,7 @@ windower.register_event('action', function(a)
     chains[target.id] = c
 end)
 
------------------------------------------------------------------- overlay and desktop app
+------------------------------------------------------------------ overlay and page
 
 -- Abilities and spells you could pull with on these jobs, for the page. Worked out again when your jobs change.
 pulling.cache = {}
@@ -1689,25 +1684,11 @@ end
 
 local handle -- commands, defined below
 
-local function receive()
-    for _ = 1, 10 do
-        local msg = udp:receive()
-        if not msg then return end
-        local line = msg:match('^cmd\t([^\r\n]+)')
-        if line then
-            local args = {}
-            for w in line:gmatch('%S+') do args[#args + 1] = w end
-            handle(args)
-        end
-    end
-end
-
 windower.register_event('prerender', function()
     local now = os.clock()
     web.update(now)
     if now - last_tick < 0.1 then return end
     last_tick = now
-    receive()
     if not profile then load_profile() end
     local angler = windower.ffxi.get_player()
     if angler then fisher.update(rod, now, angler.status) end
@@ -1742,10 +1723,6 @@ windower.register_event('prerender', function()
         last_draw = now
         draw()
         draw_boxes(s)
-    end
-    if now - last_send > 0.25 then
-        last_send = now
-        udp:send(view.message(data))
     end
 end)
 
@@ -2949,5 +2926,4 @@ windower.register_event('unload', function()
     follow.stop()
     stop_running()
     web.stop()
-    udp:close()
 end)
