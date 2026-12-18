@@ -92,6 +92,7 @@ src = json.loads((ROOT / 'tools/upstream.json').read_text(encoding='utf-8'))
 for name, a in src['addons'].items():
     assert (ROOT / a['ours']).is_dir(), f'{name}: no {a["ours"]}'
     same(len(a['seen']), 40, name)
-missing = {'displays/' + d.name for d in (ROOT / 'displays').iterdir() if d.is_dir()} - {a['ours'] for a in src['addons'].values()}
+OURS = {'displays/shopprices'}  # made for AutoPilot, so there is no other author
+missing = {'displays/' + d.name for d in (ROOT / 'displays').iterdir() if d.is_dir()} - {a['ours'] for a in src['addons'].values()} - OURS
 assert not missing, f'nobody looks for updates to {missing}'
 print('The weekly look at the addons works.')
