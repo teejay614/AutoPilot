@@ -2,10 +2,10 @@
 start_addon()
 local v = game.player.vitals
 local mob
-local function begin()
-    become('WAR', 'SAM')
+local function begin(main, sub) -- Warrior/Samurai unless you say
+    become(main or 'WAR', sub or 'SAM')
     wear('main', 'Bravura')
-    game.mobs[5000], game.mobs[5001], game.party.p1, game.mobs[BUDDY] = nil, nil, nil, nil
+    game.mobs[5000], game.mobs[5001], game.mobs[5002], game.party.p1, game.mobs[BUDDY] = nil, nil, nil, nil, nil
     game.weapon_skills = ids_of('weapon_skills', {'Upheaval', "Ukko's Fury", 'Full Break', 'Steel Cyclone'})
     v.tp = 0
     health(nil, 100)
@@ -141,8 +141,7 @@ test('the circles know their monsters by model, then by name', function()
 end)
 
 test('Ancient Circle: only against a dragon, and not while it is on', function()
-    begin()
-    become('DRG', 'SAM')
+    begin('DRG', 'SAM')
     game.abilities = ids_of('job_abilities', {'Ancient Circle'})
     ap('ja ancient circle on')
     fight(mob)
@@ -162,28 +161,27 @@ test('Ancient Circle: only against a dragon, and not while it is on', function()
 end)
 
 test('Holy Circle on a skeleton, Warding Circle on an imp', function()
-    begin()
-    become('PLD', 'WAR')
-    game.abilities = ids_of('job_abilities', {'Holy Circle'})
-    ap('ja holy circle on')
-    local bones = add_mob({id = 5001, name = 'Test Bones', models = {564}})
-    local imp = add_mob({id = 5002, name = 'Test Imp', models = {1727}})
+    local bones, imp
+    local function as(main, ability)
+        begin(main, 'WAR')
+        game.abilities = ids_of('job_abilities', {ability})
+        ap('ja ' .. ability:lower() .. ' on')
+        bones = add_mob({id = 5001, name = 'Test Bones', models = {564}})
+        imp = add_mob({id = 5002, name = 'Test Imp', models = {1727}})
+    end
+    as('PLD', 'Holy Circle')
     fight(imp)
     same(wait_for('^/ja', 4), nil, 'Holy Circle against an imp')
     fight(bones)
     same(wait_for('^/ja', 3), '/ja "Holy Circle" <me>', 'against a skeleton')
     ap('ja holy circle off')
-    stop_fighting()
-    become('SAM', 'WAR')
-    game.abilities = ids_of('job_abilities', {'Warding Circle'})
-    ap('ja warding circle on')
+    as('SAM', 'Warding Circle')
     fight(bones)
     same(wait_for('^/ja', 4), nil, 'Warding Circle against a skeleton')
     fight(imp)
     same(wait_for('^/ja', 3), '/ja "Warding Circle" <me>', 'against an imp')
     ap('ja warding circle off')
     stop_fighting()
-    game.mobs[5002] = nil
 end)
 
 test('amnesia, sleep, stun and towns stop it', function()
