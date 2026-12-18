@@ -59,6 +59,19 @@ test('RollTracker: says the roll in chat, and which numbers are lucky', function
     check(said('Lucky roll!') and line:find('%(Lucky!%)'), 'it does not say it is lucky: ' .. line)
 end)
 
+test('RollTracker: says the lucky numbers once for each new roll, not every other time', function()
+    local function told(name, n) clear() roll(name, n) return said('Lucky #') and true or false end
+    same(told('Samurai Roll', 3), true, 'a new roll')
+    same(told('Samurai Roll', 5), false, 'the first Double-Up')
+    same(told('Samurai Roll', 8), false, 'the second Double-Up')
+    same(told('Samurai Roll', 4), true, 'the same roll again from the start')
+    same(told('Chaos Roll', 3), true, 'another roll')
+    clear()
+    roll('Chaos Roll', 12)
+    check(said('Bust!'), 'it says nothing about a bust')
+    roll('Chaos Roll', 4)
+end)
+
 test('RollTracker: stops a Double-Up on a lucky roll once, then lets you', function()
     local line = '/ja "Double-Up" <me>'
     same(fire('outgoing text', line, line)[1], '', 'the first Double-Up')
