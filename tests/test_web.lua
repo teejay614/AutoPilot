@@ -211,15 +211,18 @@ test('every choice of every display and tool can be changed from the page, and c
         if o.kind == 'switch' then new = not o.value
         elseif o.kind == 'number' then new = o.value + 1 <= o.high and o.value + 1 or o.value - 1
         elseif o.kind == 'choice' then new = o.choices[2][1]
-        else new = json.list({'doom'}) end
+        elseif o.kind == 'color' then new = '#102030'
+        elseif o.kind == 'text' then new = 'Joachim'
+        elseif o.kind == 'several' then new = json.list({o.choices[2][1]})
+        else new = json.list({o.id == 'accounts' and 'Anna, Bob' or o.id == 'players' and 'Anna' or 'Potion'}) end
         n = n + 1
         ask('POST', '/tool', json.encode({key = key, id = o.id, value = new}))
-        same(text(all()[what][2].value), text(new), what)
-        ask('POST', '/tool', json.encode({key = key, id = o.id, value = o.value}))
+        if not o.once then same(text(all()[what][2].value), text(new), what) end
+        ask('POST', '/tool', json.encode({key = key, id = o.id, value = type(o.value) == 'table' and json.list(o.value) or o.value}))
         same(text(all()[what][2].value), text(o.value), what .. ', changed back')
-        same(browse('POST', '/tool', json.encode({key = key, id = o.id, value = 'nonsense'})), 400, what .. ', nonsense')
+        same(browse('POST', '/tool', json.encode({key = key, id = o.id, value = 'nonsense!'})), 400, what .. ', nonsense')
     end
-    check(n > 50, 'only ' .. n .. ' choices')
+    check(n > 130, 'only ' .. n .. ' choices')
     same(browse('POST', '/tool', '{"key": "gear", "id": "nothing", "value": true}'), 400, 'a choice that is not there')
     same(browse('POST', '/tool', '{"key": "nothing", "id": "size", "value": 20}'), 400, 'a tool that is not there')
 end)
@@ -233,6 +236,118 @@ test('a choice is saved: Battlemod has it after it starts again', function()
     for _, t in ipairs(json.decode(ask('GET', '/tools'))) do
         for _, o in ipairs(t.key == 'battlemod' and t.options or {}) do if o.id == 'oxford' then same(o.value, false, 'oxford') end end
     end
+end)
+
+local function choice(key, id)
+    for _, tool in ipairs(json.decode(ask('GET', '/tools'))) do
+        for _, o in ipairs(tool.key == key and tool.options or {}) do if o.id == id then return o end end
+    end
+end
+local function pick(key, id, value) return browse('POST', '/tool', json.encode({key = key, id = id, value = value})) end
+
+test('Battlemod: what it leaves out and its colors reach it, and are still there after it starts again', function()
+    local e = require('lib/displays').find('battlemod').env
+    same(pick('battlemod', 'hide_party', {'misses', 'healing'}), 200, 'leaving out')
+    same(pick('battlemod', 'hide_enemies_rest', {'casting'}), 200, 'leaving out')
+    same(pick('battlemod', 'color_mydmg', 204), 200, 'color')
+    same(e.filter.party.misses, true, 'misses of the party')
+    same(e.filter.me.misses, false, 'your misses')
+    same(e.filter.enemies.others.casting, true, 'what enemies cast on others')
+    same(e.filter.enemies.me.casting, false, 'what they cast on you')
+    same(e.color_arr.mydmg, e.colconv(204, 'mydmg'), 'the color it uses')
+    ap('show battlemod off')
+    play(1)
+    ap('show battlemod on')
+    play(2)
+    same(table.concat(choice('battlemod', 'hide_party').value, ','), 'healing,misses', 'left out after a restart')
+    same(choice('battlemod', 'color_mydmg').value, 204, 'the color after a restart')
+end)
+
+test('dupefind: a usual item taken off its list stays off', function()
+    same(pick('dupefind', 'across', {'echo drops'}), 200, 'a shorter list')
+    ap('show dupefind off')
+    play(1)
+    ap('show dupefind on')
+    play(1)
+    same(table.concat(choice('dupefind', 'across').value, ','), 'echo drops', 'after a restart')
+    same(pick('dupefind', 'items', {'No Such Thing'}), 400, 'an item that is not there')
+    pick('dupefind', 'items', {'fire crystal'})
+    check(require('lib/displays').find('dupefind').env.ignore_ids:contains(id_of('items', 'Fire Crystal')), 'it still lists it')
+    pick('dupefind', 'items', json.list({}))
+end)
+
+test('findAll: the box counts what you name and keeps what you wrote yourself', function()
+    local s = require('lib/displays').find('findall').settings[1]
+    s.Track = 'Mine: ${safe:Potion}'
+    same(pick('findall', 'track', {'Potion'}), 200, 'an item')
+    same(pick('findall', 'free', true), 200, 'free room')
+    same(s.Track, 'Mine: ${safe:Potion} | Free: ${inventory:$freespace} | Potion: ${all:Potion}', 'its text')
+    pick('findall', 'track', json.list({}))
+    pick('findall', 'free', false)
+    same(s.Track, 'Mine: ${safe:Potion}', 'after taking them off')
+    s.Track = ''
+end)
+
+test('SellNPC: once, and a group', function()
+    same(pick('sellnpc', 'queue', {'Bat Wing'}), 200, 'once')
+    same(choice('sellnpc', 'queue').value[1], 'Bat Wing', 'in line')
+    same(pick('sellnpc', 'group', 'ore'), 200, 'a group')
+    same(#choice('sellnpc', 'queue').value, 4, 'with the ores')
+    same(pick('sellnpc', 'group', 'everything'), 400, 'no such group')
+    pick('sellnpc', 'queue', json.list({}))
+end)
+
+test('scoreboard: only some enemies, also with a - in their name', function()
+    same(pick('scoreboard', 'filter', {'Yagudo', "Ix'zdei-x"}), 200, 'names')
+    local db = require('lib/displays').find('scoreboard').env.dps_db
+    check(db:_filter_contains_mob('Yagudo Avatar') and db:_filter_contains_mob("Ix'zdei-x"), 'it does not count them')
+    check(not db:_filter_contains_mob('Goblin'), 'it counts a goblin')
+    same(choice('scoreboard', 'filter').value[2], "Ix'zdei-x", 'shown as you typed it')
+    pick('scoreboard', 'filter', json.list({}))
+end)
+
+test('following from the page', function()
+    same(pick('follow', 'who', 'joachim'), 200, 'a name')
+    same(choice('follow', 'who').value, 'Joachim', 'who')
+    same(pick('follow', 'who', 'Tester'), 400, 'yourself')
+    same(pick('follow', 'gap', 25), 400, 'too far')
+    same(pick('follow', 'who', ''), 200, 'nobody')
+    same(choice('follow', 'who').value, '', 'who')
+end)
+
+test('keys: they are set, changed and given back, and no two are the same', function()
+    clear()
+    same(pick('keys', 'auto_key', '^f7'), 200, 'a key')
+    check(ordered('bind ^f7 ap toggle'), 'the key is not set')
+    same(pick('keys', 'ui_key', '^f7'), 400, 'the same key')
+    same(pick('keys', 'ui_key', 'a'), 400, 'a letter')
+    clear()
+    same(pick('keys', 'auto_key', ''), 200, 'no key')
+    check(ordered('unbind ^f7'), 'the key is not given back')
+end)
+
+test('the Gear page has the modes the job file tells, and asks for them', function()
+    same(choice('modes', 'gear'), nil, 'before it told any')
+    ap('gsmodes offense TP,ACC,DT')
+    ap('gsmodes weapon Naegling,Savage Blade')
+    ap('gsmore th=TH=None=None,Tag,Full Time|jobmode=Shots=OFF=OFF,ON')
+    ap('gs ACC,Naegling')
+    same(choice('modes', 'gear').value, 'ACC', 'gear')
+    same(#choice('modes', 'th').choices, 3, 'Treasure Hunter')
+    clear()
+    same(pick('modes', 'th', 'Full Time'), 200, 'a mode')
+    check(ordered('gs c th Full Time'), 'it does not ask for it')
+    same(pick('modes', 'gear', 'PDL'), 400, 'a mode that is not there')
+    ask('POST', '/tool-press', '{"key": "modes", "id": "hold"}')
+    check(ordered('gs c hold'), 'the button does nothing')
+end)
+
+test('the same item on two characters', function()
+    carry(1, 'Potion', 3)
+    local a = json.decode(ask('POST', '/ask', '{"what": "dupes", "everyone": true}'))
+    local where = ''
+    for _, x in ipairs(a.rows) do if x.name == 'Potion' then for _, p in ipairs(x.places) do where = where .. p.bag .. ' ' .. p.count .. ';' end end end
+    same(where, 'Other, safe 5;Tester, inventory 3;', 'Potion')
 end)
 
 test('the buttons of the tools work', function()

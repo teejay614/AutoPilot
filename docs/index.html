@@ -29,10 +29,10 @@ ol, ul { list-style: none; margin: 0; padding: 0; }
 .note { color: var(--dim); font-size: 14px; max-width: 68ch; }
 
 /* controls */
-button, select, input[type=number], input[type=text] {
+button, select, input[type=number], :is(input[type=text], input[type=search]) {
   font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; min-height: 38px;
 }
-select, input[type=number], input[type=text] { border-color: var(--edge); }
+select, input[type=number], :is(input[type=text], input[type=search]) { border-color: var(--edge); }
 select { max-width: 100%; }
 input[type=number] { width: 88px; font-variant-numeric: tabular-nums; }
 button { cursor: pointer; background: var(--raised); font-weight: 550; transition: background .12s, border-color .12s; }
@@ -206,6 +206,12 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
 .columns.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 20px; } .columns.three .drag { max-height: 380px; }
 .choices { flex-basis: 100%; } .choices summary { cursor: pointer; width: fit-content; font-size: 14px; color: var(--accent); } .choices .fields { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 12px 24px; align-items: start; }
 .choices .fields > label:not(.field) { display: flex; align-items: flex-start; gap: 10px; } .choices .when { display: block; font-size: 13px; color: var(--dim); } .choices .wide { grid-column: 1 / -1; } .choices .wide .effects { margin-top: 8px; }
+.choices details { margin-top: 12px; } .choices details .fields { margin-top: 12px; } .choices .lines { margin: 6px 0 0; padding: 0; list-style: none; max-width: 420px; } .choices .lines li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1px solid var(--line); }
+.choices input[type=color] { width: 56px; height: 34px; padding: 3px; } .choices .add-line { display: flex; gap: 8px; margin-top: 8px; max-width: 420px; } .choices .add-line input { flex: 1; min-width: 0; }
+#find { width: 100%; } #find input { width: 100%; } #find li .when { display: block; font-size: 13px; color: var(--dim); } label.lit, .lit > label { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+.plain { margin: 0; padding-left: 18px; display: grid; gap: 8px; max-width: 75ch; list-style: disc; }
+#steps-start { display: grid; gap: 22px; margin: 0; padding: 0; list-style: none; } #steps-start > li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 2px 12px; } #steps-start > li > * { grid-column: 2; } #steps-start .step { grid-column: 1; grid-row: 1 / 4; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 650; background: var(--raised); }
+#steps-start .done .step { background: var(--good); color: var(--panel); } #steps-start h3 { margin: 3px 0 0; } #may { margin-top: 10px; } #may li { padding: 8px 0; } #may .note { flex: 1 1 200px; } #may button { margin-left: auto; border-color: var(--line); }
 #panel-treasure .small { border-color: var(--line); }
 .found-table { width: 100%; border-collapse: collapse; margin-top: 12px; } .found-table th { text-align: left; font-size: 13px; font-weight: 600; color: var(--dim); } .found-table :is(th, td) { padding: 6px 12px 6px 0; border-top: 1px solid var(--line); } .found-table tr:first-child th { border-top: 0; } .found-table :is(th, td):last-child { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; }
 .scroll { max-height: 460px; overflow: auto; scrollbar-width: thin; } .names { columns: 220px; margin-top: 12px; } .names li { padding: 3px 0; break-inside: avoid; }
@@ -237,7 +243,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
 
 @media (max-width: 900px) {
   #layout { grid-template-columns: minmax(0, 1fr); }
-  #sidebar { display: contents; } #menu { display: none; } #now { order: 1; }
+  #sidebar { display: contents; } #menu { display: none; } #now { order: 1; } #find ul { max-height: 260px; }
   #menu-small { display: grid; justify-items: stretch; }
   #log { max-height: 120px; }
 }
@@ -278,6 +284,10 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       <div class="stat"><span>TP</span><div class="meter"><i id="tp-fill"></i></div><b id="tp"></b></div>
     </div>
   </section>
+  <div id="find" class="finder">
+    <input type="search" id="find-text" placeholder="Find a setting" aria-label="Find a setting" role="combobox" aria-expanded="false" aria-controls="find-list" aria-autocomplete="list" autocomplete="off" spellcheck="false">
+    <ul id="find-list" class="list" role="listbox" aria-label="Settings found" hidden></ul>
+  </div>
   <nav id="menu" class="card" aria-label="Settings pages"></nav>
   <label id="menu-small" class="field">Settings page <select id="menu-pick"></select></label>
   <section id="now" class="card" aria-label="What AutoPilot is doing" hidden>
@@ -291,6 +301,33 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       <label class="field">Main job <select id="job"></select></label>
       <label class="field">Support job <select id="sub"></select></label>
       <label class="field">Weapon <select id="weapon"></select></label>
+    </div>
+    <div class="page" id="panel-start" hidden>
+      <section class="card">
+        <div class="head"><h2>Start here</h2><p class="note">Three steps, and it plays along. Everything else can wait until you want it.</p></div>
+        <ol id="steps-start">
+          <li id="step-game"><span class="step">1</span><h3>Connect your game</h3><p class="note" id="step-game-note"></p></li>
+          <li id="step-may"><span class="step">2</span><h3>Choose what it may do</h3><p class="note">This is for the job you are on. Your choices are saved by themselves while Auto sync is on.</p>
+            <ul id="may" class="options"></ul></li>
+          <li id="step-auto"><span class="step">3</span><h3>Turn Auto on</h3><p class="note" id="step-auto-note"></p><div class="row" style="margin-top: 8px"><button id="step-auto-go" class="main">Turn Auto on</button></div></li>
+        </ol>
+      </section>
+      <section class="card">
+        <div class="head"><h2>Good to know</h2></div>
+        <ul class="plain">
+          <li>Stop it any time: press the Auto button, type //ap off, or pick a key for it under <button type="button" class="link" data-at="keys-card">Keys</button>.</li>
+          <li>Auto starts off each time you log in. It also turns off when you change jobs or zone, and does nothing in towns.</li>
+          <li>In the menu, green means it is doing that now. A ring means it is on, and waits for Auto.</li>
+          <li>Looking for something? Type it in Find a setting, like camp or party invites.</li>
+          <li>Point at the name of a spell or ability to read what it does.</li>
+        </ul>
+      </section>
+    </div>
+    <div class="page" id="panel-gear" hidden>
+      <section class="card">
+        <div class="head"><h2>Gear</h2><p class="note" id="gear-note"></p></div>
+        <div id="tool-modes"></div>
+      </section>
     </div>
     <div class="page" id="panel-chain" hidden>
       <section class="card">
@@ -500,6 +537,10 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
             <p class="note indent" id="camp-note"></p></li>
           <li id="camp-back-row"><label><input type="checkbox" class="switch" id="camp_back"> Walk back to it after each fight</label></li>
         </ul>
+      </section>
+      <section class="card" id="follow-card" hidden>
+        <div class="head"><h2>Follow another player</h2><p class="note">Works with Auto on or off, and waits while you fight. Your own characters on this PC also follow through zone lines.</p></div>
+        <div id="tool-follow"></div>
       </section>
       <section class="card">
         <div class="head"><h2>Enemy list</h2><p class="note" id="enemies-note"></p></div>
@@ -815,10 +856,10 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         </div>
       </section>
       <section class="card" id="twice">
-        <div class="head"><h2>In more than one bag</h2><p class="note">What you could put together to free up room. Only this character. Rare items are left out.</p></div>
+        <div class="head"><h2>In more than one bag</h2><p class="note">What you could put together to free up room. Rare items are left out. Choose what else to leave out under dupefind's choices in Settings.</p></div>
         <p class="note" id="twice-problem"></p><button id="twice-start" hidden>Turn on dupefind</button>
         <div id="twice-setup" hidden>
-          <div class="row" style="align-items: center"><button id="twice-look">Look</button><label><input type="checkbox" id="twice-all"> Gear and other things that don't stack too</label></div>
+          <div class="row" style="align-items: center"><button id="twice-look">Look</button><label><input type="checkbox" id="twice-all"> Gear and other things that don't stack too</label><label id="twice-everyone-label"><input type="checkbox" id="twice-everyone"> All my characters</label></div>
           <p class="note" id="twice-note" role="status" style="margin-top: 12px"></p>
           <div class="scroll" id="twice-found"></div>
         </div>
@@ -885,6 +926,10 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           <div class="row" style="margin-top:14px"><button id="overlay-place"></button><p class="note" id="overlay-hint" style="margin:0"></p></div>
         </fieldset>
       </section>
+      <section class="card" id="keys-card" hidden>
+        <div class="head"><h2>Keys</h2><p class="note">Press one in the game instead of typing. They are for this character.</p></div>
+        <div id="tool-keys"></div>
+      </section>
       <section class="card" id="shows-card" hidden>
         <div class="head"><h2>Displays in the game</h2><p class="note">These come with AutoPilot, so you don't need the separate addons. Turning one on closes the separate addon if it is running. These are the same for all your characters, and don't change with the profile.</p></div>
         <ul class="options">
@@ -906,7 +951,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           <li><label><input type="checkbox" class="switch" id="show-autora"> AutoRA</label> <span class="note">Keeps shooting while you are engaged. Ctrl+D starts and Alt+D stops</span></li>
           <li><label><input type="checkbox" class="switch" id="show-rolltracker"> RollTracker</label> <span class="note">Corsair rolls in chat right away: the bonus, who got it and the chance to bust. Stops the first Double-Up on a lucky roll, so press it again if you mean it</span></li>
           <li><label><input type="checkbox" class="switch" id="show-instals"> instaLS</label> <span class="note">Lets you talk in your linkshell right after you zone</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-sellnpc"> SellNPC</label> <span class="note">Sells the items you picked when you open a shop. Queue one with //sellnpc item, or keep a list on the <button type="button" class="link" data-go="selling">Selling page</button>. Sold items are gone</span></li>
+          <li><label><input type="checkbox" class="switch" id="show-sellnpc"> SellNPC</label> <span class="note">Sells the items you picked when you open a shop. Sell something once under its choices, or keep a list on the <button type="button" class="link" data-go="selling">Selling page</button>. Sold items are gone</span></li>
           <li><label><input type="checkbox" class="switch" id="show-dupefind"> dupefind</label> <span class="note">Finds items you keep in more than one bag. Type //dupe, or use the <button type="button" class="link" data-go="finder">Find items page</button></span></li>
           <li><label><input type="checkbox" class="switch" id="show-findall"> findAll</label> <span class="note">Finds where you keep an item. Type //find fire crystal for your own bags, or //findall fire crystal for all your characters. The <button type="button" class="link" data-go="finder">Find items page</button> does it too</span></li>
           <li><label><input type="checkbox" class="switch" id="show-pouches"> Pouches</label> <span class="note">Uses every one of an item you have, like //pouches bayld crystal, or from the <button type="button" class="link" data-go="finder">Find items page</button>. /heal stops it</span></li>
@@ -927,6 +972,10 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
               <label class="field">Until HP % <input type="number" id="low-restore" min="2" max="100"></label>
             </div></li>
         </ul>
+      </section>
+      <section class="card" id="trouble-card" hidden>
+        <div class="head"><h2>Finding a problem</h2><p class="note">These write to files in your AutoPilot folder, to look at or to send along when you report something.</p></div>
+        <div id="tool-trouble"></div>
       </section>
       <section class="card">
         <div class="head"><h2>Profile</h2><p class="note" id="howto"></p></div>
@@ -1542,9 +1591,11 @@ const PLACES = {
     return t ? t[0].toUpperCase() + t.slice(1) : 'Starting fights and moving. Nothing picked yet'; }},
 };
 // The menu on the left. A dot means that page is switched on and has something to do.
+const TOOL_PAGES = ['settings', 'combat', 'gear'];
 const LIST_PAGES = ['selling', 'treasure', 'invites'];
 const MENU = {
-  Fighting: {combat: 'Combat', ws: 'Weaponskills', chain: 'Skillchain', abilities: 'Abilities', react: 'Reactions'},
+  Start: {start: 'Start here'},
+  Fighting: {combat: 'Combat', ws: 'Weaponskills', chain: 'Skillchain', abilities: 'Abilities', react: 'Reactions', gear: 'Gear'},
   Magic: {healing: 'Healing', buffs: 'Buffs', bursts: 'Magic bursts', debuffs: 'Debuffs', songs: 'Songs', rolls: 'Rolls', geo: 'Geomancy', runes: 'Runes'},
   Support: {trusts: 'Trusts', medicine: 'Medicine', food: 'Food'},
   World: {fishing: 'Fishing', zone: 'Zone'},
@@ -1617,9 +1668,37 @@ function drawMenu() {
     dot.title = on ? (waits ? 'On, waiting for Auto' : 'On') : '';
     dot.firstChild.textContent = waits ? ', on, waiting for Auto' : ', on';
     const sw = b.nextElementSibling;
-    if (sw) { sw.checked = switchedOn(page); sw.disabled = (page === 'fishing' || TOOLS[page]) ? !(live && game.job) : false; }
+    if (sw?.matches('input')) { sw.checked = switchedOn(page); sw.disabled = (page === 'fishing' || TOOLS[page]) ? !(live && game.job) : false; }
   }
   for (const o of $('menu-pick').options) { const text = o.closest('optgroup') && MENU[o.closest('optgroup').label][o.value] + (ACTIVE[o.value]?.() ? ' (on)' : ''); if (o.textContent !== text) o.textContent = text; }
+  drawStart();
+}
+
+// ---- the first page: three steps. The switches are the ones on the other pages.
+const MAY = [['weaponskills', 'Use weaponskills'], ['chain', 'Make skillchains with them'], ['abilities', 'Use job abilities'], ['cures', 'Heal my party', () => can(CURE_JOBS)], ['buffs', 'Keep buffs up', () => Object.values(BUFFS).some(b => can(b.jobs))],
+  ['songs', 'Sing', () => can(['BRD'])], ['rolls', 'Roll', () => can(['COR'])], ['geo', 'Use geomancy', () => can(['GEO'])], ['runes', 'Keep runes up', () => can(['RUN'])], ['debuffs', 'Weaken enemies', () => Object.values(DEBUFFS).some(d => d.spells.some(canLearn))],
+  ['trusts', 'Call my trusts'], ['medicine', 'Use medicine'], ['food', 'Eat food'], ['combat', 'Start fights and move me']];
+const mayPlace = key => key === 'chain' ? {page: 'chain', at: 'chain-on', about: () => 'It saves TP and waits for the right moment'} : PLACES[key];
+let mayRows = {}, maySeen = '';
+function drawStart() {
+  const keys = MAY.filter(([, , fits]) => !fits || fits()), seen = profile.job + profile.sub;
+  if (seen !== maySeen) {
+    maySeen = seen; mayRows = {};
+    $('may').replaceChildren(...keys.map(([key, text]) => {
+      const p = mayPlace(key), note = el('span', {className: 'note'}), sw = el('input', {type: 'checkbox', className: 'switch', onchange: () => { const real = $(p.at); real.checked = sw.checked; real.dispatchEvent(new Event('change', {bubbles: true})); }});
+      mayRows[key] = {sw, note, p};
+      return el('li', {}, el('label', {}, sw, ' ' + text), note, button('More', `More about: ${text}`, () => openPlace(p)));
+    }));
+  }
+  for (const {sw, note, p} of Object.values(mayRows)) { sw.checked = !!$(p.at)?.checked; const t = p === PLACES.combat && !ACTIVE.combat() ? 'Leaves both to you until you choose on the Combat page' : p.about(); if (note.textContent !== t) note.textContent = t; }
+  const on = live && !!game.job;
+  $('step-game').classList.toggle('done', on);
+  $('step-game-note').textContent = on ? `Connected to ${game.name}, ${game.job}.` : live ? 'Log in to a character.' : 'Type //ap ui in the game, and use the page it opens. This one can only edit files.';
+  $('step-may').classList.toggle('done', Object.values(mayRows).some(r => r.sw.checked));
+  $('step-auto').classList.toggle('done', on && !!game.on);
+  $('step-auto-note').textContent = !on ? 'This needs your game.' : game.on ? 'It is on. Fight something and watch what it does on the left.' : 'Then attack an enemy. It starts fights by itself only if you choose that on the Combat page.';
+  $('step-auto-go').disabled = !on;
+  $('step-auto-go').textContent = on && game.on ? 'Turn Auto off' : 'Turn Auto on';
 }
 function showPage(page, top) {
   for (const p of document.querySelectorAll('.page')) p.hidden = p.id !== 'panel-' + page;
@@ -1627,7 +1706,7 @@ function showPage(page, top) {
   $('menu-pick').value = page;
   if (page === 'zone') loadZone();
   if (LIST_PAGES.includes(page)) loadLists();
-  if (page === 'settings') loadTools();
+  if (TOOL_PAGES.includes(page)) loadTools();
   if (page === 'finder') loadUsable();
   const main = document.querySelector('main');
   if (top && main.getBoundingClientRect().top < 0) main.scrollIntoView(); // a new page starts at its top
@@ -2005,9 +2084,9 @@ $('seek-form').onsubmit = async e => {
   if (a) $('seek-note').textContent = a.rows.length ? `${a.total} in all.${a.more ? ` ${a.more} more places aren't shown. Type more of the name.` : ''}` : `Nobody has anything called "${text}".`;
 };
 $('twice-look').onclick = async () => {
-  const a = await ask({what: 'dupes', all: $('twice-all').checked}, 'twice-note');
+  const a = await ask({what: 'dupes', all: $('twice-all').checked, everyone: $('twice-everyone').checked}, 'twice-note');
   $('twice-found').replaceChildren(...(a?.rows.length ? [tableOf(['Item', 'Where'], a.rows.map(x => [x.name, x.places.map(p => `${bagName(p.bag)} ${p.count}`).join(', ')]))] : []));
-  if (a) $('twice-note').textContent = a.rows.length ? `${a.rows.length} ${a.rows.length === 1 ? 'item is' : 'items are'} in more than one bag.` : 'Nothing is in more than one bag.';
+  if (a) $('twice-note').textContent = a.rows.length ? `${a.rows.length} ${a.rows.length === 1 ? 'item is' : 'items are'} in more than one ${$('twice-everyone').checked ? 'place' : 'bag'}.${a.more ? ` ${a.more} more aren't shown.` : ''}` : 'Nothing is in more than one bag.';
 };
 $('spells-look').onclick = async () => {
   const a = await ask({what: 'spells', text: $('spells-kind').value}, 'spells-note');
@@ -2048,6 +2127,25 @@ function toolChoice(box, key, o) {
     box.set[o.id] = v => { i.checked = v; };
     return el('label', {}, i, el('span', {}, ...label));
   }
+  if (o.kind === 'list') {
+    const rows = el('ul', {className: 'lines'}), add = el('input', {type: 'text', maxLength: 60, placeholder: o.hint || '', autocomplete: 'off', spellcheck: false});
+    add.setAttribute('aria-label', `Add to: ${o.label}`);
+    let now = [], seen = null;
+    const save = v => { draw(v); return setTool(box, key, o.id, v); };
+    const draw = v => {
+      if (JSON.stringify(v) === seen) return;
+      seen = JSON.stringify(v); now = v;
+      rows.replaceChildren(...v.map(x => el('li', {}, el('span', {textContent: x}), button('✕', `Take ${x} off`, () => save(now.filter(y => y !== x))))));
+    };
+    box.set[o.id] = draw;
+    const form = el('form', {className: 'add-line', onsubmit: e => { e.preventDefault(); const t = add.value.trim(); if (t && !now.some(x => x.toLowerCase() === t.toLowerCase())) save([...now, t]); add.value = ''; add.focus(); }}, add, el('button', {textContent: 'Add'}));
+    return el('div', {className: 'wide'}, ...label, rows, form);
+  }
+  if (o.kind === 'color' || o.kind === 'text') {
+    const i = el('input', {type: o.kind, ...(o.kind === 'text' ? {maxLength: 40, placeholder: o.hint || '', autocomplete: 'off', spellcheck: false} : {}), onchange: () => setTool(box, key, o.id, i.value.trim())});
+    box.set[o.id] = v => { if (document.activeElement !== i) i.value = v; };
+    return el('label', {className: 'field'}, ...label, i);
+  }
   if (o.kind === 'several') {
     const all = o.choices.map(([value, text]) => { const i = el('input', {type: 'checkbox', value, onchange: () => setTool(box, key, o.id, all.filter(x => x.i.checked).map(x => x.i.value))}); return {i, row: el('label', {}, i, ' ' + text)}; });
     box.set[o.id] = v => { for (const x of all) x.i.checked = v.includes(x.i.value); };
@@ -2055,6 +2153,7 @@ function toolChoice(box, key, o) {
   }
   const i = o.kind === 'number' ? el('input', {type: 'number', min: o.low, max: o.high, step: 'any'}) : el('select', {}, ...o.choices.map(([value, textContent]) => el('option', {value, textContent})));
   i.onchange = () => {
+    if (o.once) { const v = i.value; i.value = ''; return setTool(box, key, o.id, v); }
     if (o.kind !== 'number') return setTool(box, key, o.id, i.value);
     if (i.value === '' || +i.value < o.low || +i.value > o.high) { status(`${o.label} goes from ${o.low} to ${o.high}.`, 'bad'); return; }
     setTool(box, key, o.id, +i.value);
@@ -2064,12 +2163,16 @@ function toolChoice(box, key, o) {
 }
 function drawTools(all) {
   for (const key of Object.keys(toolBoxes)) if (!all.some(t => t.key === key)) toolBoxes[key].hidden = true;
+  for (const key of ['follow', 'keys', 'trouble']) $(key + '-card').hidden = !all.some(t => t.key === key);
+  const modes = all.find(t => t.key === 'modes');
+  $('gear-note').textContent = !live || !game.job ? 'Connect to your game to change these. Type //ap ui in game.' : !modes ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.'
+    : modes.options.length || modes.actions.length ? 'The modes of your job file. They change what AutoPilot puts on for each thing you do.' : 'Your job file has not told AutoPilot its modes. Turn on GearSwap under Settings, or wait a moment after changing jobs.';
   for (const t of all) {
-    const row = $('show-' + t.key)?.closest('li');
+    const own = $('tool-' + t.key), row = own || $('show-' + t.key)?.closest('li');
     if (!row) continue;
-    const box = toolBoxes[t.key] ||= el('details', {className: 'choices'}), kinds = JSON.stringify([t.options.map(o => ({...o, value: 0})), t.actions]);
+    const box = toolBoxes[t.key] ||= el(own ? 'div' : 'details', {className: 'choices'}), kinds = JSON.stringify([t.options.map(o => ({...o, value: 0})), t.actions]); // without what is picked
     if (!box.parentNode) row.append(box);
-    box.hidden = false;
+    box.hidden = !t.options.length && !t.actions.length;
     if (box.kinds !== kinds) { // another job, or the first time
       box.kinds = kinds; box.set = {};
       const said = el('p', {className: 'note wide', hidden: true});
@@ -2079,14 +2182,84 @@ function drawTools(all) {
         said.hidden = false; said.textContent = 'One moment…';
         try { said.textContent = await post('tool-press', JSON.stringify({key: t.key, id: a.id})); } catch (e) { said.textContent = "That didn't work: " + e.message + '.'; }
       };
-      box.replaceChildren(el('summary', {textContent: 'Choices'}), el('div', {className: 'fields'}, ...t.options.map(o => toolChoice(box, t.key, o)),
-        ...(t.actions.length ? [el('div', {className: 'row wide'}, ...t.actions.map(a => el('button', {textContent: a.label, onclick: press(a)})))] : []), said));
-      box.firstChild.setAttribute('aria-label', `Choices for ${t.name}`);
+      const part = name => { // what belongs together. Those without a name come first
+        const mine = t.options.filter(o => (o.group || '') === name), acts = t.actions.filter(a => (a.group || '') === name);
+        return el('div', {className: 'fields'}, ...mine.map(o => toolChoice(box, t.key, o)), ...(acts.length ? [el('div', {className: 'row wide'}, ...acts.map(a => el('button', {textContent: a.label, onclick: press(a)})))] : []));
+      };
+      const groups = [...new Set([...t.options, ...t.actions].map(x => x.group).filter(Boolean))];
+      box.replaceChildren(...(own ? [] : [el('summary', {textContent: 'Choices'})]), part(''), ...groups.map(g => el('details', {}, el('summary', {textContent: g}), part(g))), said);
+      if (!own) box.firstChild.setAttribute('aria-label', `Choices for ${t.name}`);
       box.busy = 0;
     }
     if (!(box.busy > Date.now())) for (const o of t.options) box.set[o.id](o.value);
   }
 }
+
+// ---- find a setting: looks through the names on every page
+const pageName = page => Object.values(MENU).map(pages => pages[page]).find(Boolean);
+const ownText = node => [...node.childNodes].map(n => n.nodeType === 3 ? n.textContent : n.matches?.('select, input, button, .when, .note, ul, .row, .unseen') ? '' : ownText(n)).join(' ').replace(/\s+/g, ' ').trim();
+function findable() {
+  const all = [], hid = (x, panel) => { for (; x !== panel; x = x.parentElement) if (x.hidden) return true; return false; };
+  for (const panel of document.querySelectorAll('.page')) {
+    const page = panel.id.slice(6);
+    if (page === 'start' || ONLY_FOR[page] && !can(ONLY_FOR[page])) continue;
+    all.push({page, text: pageName(page), where: 'Page', at: panel, more: ''});
+    for (const card of panel.querySelectorAll('section.card')) {
+      if (hid(card, panel)) continue;
+      const title = ownText(card.querySelector('h2') || card), seen = new Set();
+      if (title !== pageName(page)) all.push({page, text: title, where: pageName(page), at: card, more: card.querySelector('.note')?.textContent || ''});
+      for (const x of card.querySelectorAll('label, .wide, .choices summary')) {
+        const text = ownText(x).replace(/ Add$/, ''), tool = x.closest('details.choices')?.closest('li')?.querySelector('label');
+        if (!text || hid(x, panel) || text.length > 90 || text === 'Choices' || seen.has(text + tool?.textContent)) continue;
+        seen.add(text + tool?.textContent);
+        all.push({page, text, where: [pageName(page), tool ? tool.textContent.trim() : title].filter((t, i, l) => l.indexOf(t) === i).join(', '), at: x, more: x.closest('li')?.querySelector('.note')?.textContent || ''});
+      }
+    }
+  }
+  return all;
+}
+function goTo(at) {
+  const page = at.closest('.page');
+  goPage(page.id.slice(6));
+  for (let d = at.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+  if (at === page) return;
+  const card = at.closest('section.card');
+  (at === card ? card : at).scrollIntoView({block: at === card ? 'start' : 'center'});
+  (at.matches('label') ? at.querySelector('input, select') : at.matches('summary') ? at : null)?.focus({preventScroll: true});
+  const lit = at === card ? 'found' : 'lit';
+  at.classList.add(lit);
+  setTimeout(() => at.classList.remove(lit), 2500);
+}
+let found = [], foundAt = -1;
+function closeFind() { $('find-list').hidden = true; $('find-text').setAttribute('aria-expanded', 'false'); $('find-text').removeAttribute('aria-activedescendant'); foundAt = -1; }
+function markFound(i) {
+  foundAt = i;
+  [...$('find-list').children].forEach((li, n) => li.setAttribute('aria-selected', n === i));
+  if (i >= 0) { $('find-text').setAttribute('aria-activedescendant', 'found-' + i); $('find-list').children[i].scrollIntoView({block: 'nearest'}); }
+}
+function pickFound(i) { const x = found[i]; if (!x) return; $('find-text').value = ''; closeFind(); goTo(x.at); }
+function lookForSetting() {
+  const words = $('find-text').value.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return closeFind();
+  const has = text => words.every(w => text.toLowerCase().includes(w)), score = x => has(x.text) ? (x.text.toLowerCase().startsWith(words[0]) ? 0 : 1) : has(x.text + ' ' + x.where) ? 2 : has(x.text + ' ' + x.where + ' ' + x.more) ? 3 : 9;
+  found = findable().map(x => [score(x), x]).filter(([n]) => n < 9).sort((a, b) => a[0] - b[0]).slice(0, 12).map(([, x]) => x);
+  $('find-list').replaceChildren(...(found.length ? found.map((x, i) => {
+    const li = el('li', {id: 'found-' + i, onmousedown: e => { e.preventDefault(); pickFound(i); }}, x.text, el('span', {className: 'when', textContent: x.where}));
+    li.setAttribute('role', 'option');
+    return li;
+  }) : [el('li', {className: 'none', textContent: 'Nothing with that name'})]));
+  $('find-list').hidden = false;
+  $('find-text').setAttribute('aria-expanded', 'true');
+  markFound(found.length ? 0 : -1);
+}
+$('find-text').oninput = lookForSetting;
+$('find-text').onfocus = () => loadTools().then(() => { if ($('find-text').value) lookForSetting(); }); // the choices of the tools come from the game
+$('find-text').onblur = closeFind;
+$('find-text').onkeydown = e => {
+  if (e.key === 'Escape') { $('find-text').value = ''; closeFind(); }
+  else if (e.key === 'Enter') { e.preventDefault(); pickFound(foundAt); }
+  else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && found.length && !$('find-list').hidden) { e.preventDefault(); markFound((foundAt + (e.key === 'ArrowDown' ? 1 : found.length - 1)) % found.length); }
+};
 
 // ---- fishing: saved in the game by character, apart from the profile
 let fishing = null, fishRev;
@@ -2909,6 +3082,7 @@ $('food-add').onchange = e => {
 
 for (const b of document.querySelectorAll('#menu button')) b.onclick = () => goPage(b.dataset.page);
 $('menu-pick').onchange = e => goPage(e.target.value);
+for (const b of document.querySelectorAll('[data-at]')) b.onclick = () => goTo($(b.dataset.at));
 for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => goPage(b.dataset.go);
 $('to-debuffs').onclick = () => openPlace(PLACES.debuffs);
 // Each page you go to is a step in the browser's history, so Back returns to the one before.
@@ -2918,7 +3092,12 @@ function goPage(page) {
 }
 function pageFromLink() {
   const name = location.hash.match(/^#tab=([a-z]+)$/)?.[1];
-  showPage(Object.values(MENU).some(pages => Object.hasOwn(pages, name)) ? name : 'chain', true);
+  const known = Object.values(MENU).some(pages => Object.hasOwn(pages, name));
+  showPage(known ? name : /^#[pz]=/.test(location.hash) || seenStart() ? 'chain' : 'start', true);
+}
+function seenStart() { // the first time here, the page starts with the three steps
+  try { if (localStorage.getItem('started')) return true; localStorage.setItem('started', '1'); } catch { /* not allowed to remember */ }
+  return false;
 }
 pageFromLink();
 window.onpopstate = () => { if (!/^#[pz]=/.test(location.hash)) pageFromLink(); };
@@ -3017,7 +3196,7 @@ async function poll() {
       steps: rows.filter(x => x[0] === 'step'), log: rows.filter(x => x[0] === 'log').reverse()});
     drawStock();
     if (LIST_PAGES.some(p => !$('panel-' + p).hidden)) await loadLists();
-    if (!$('panel-settings').hidden) await loadTools();
+    if (TOOL_PAGES.some(p => !$('panel-' + p).hidden)) await loadTools();
     if (!$('panel-finder').hidden) await loadUsable();
     if (zoneOpen() && (first || game.zone !== zoneName)) loadZone();
     if (first || fishRev !== game.fishing.rev && !typing()) { await loadFishing(); fishRev = fishing?.choices ? String(fishing.rev) : game.fishing.rev; }
@@ -3083,6 +3262,7 @@ function drawOverlay() {
 $('overlay-main').onchange = e => setOverlay(e.target.value);
 for (const k of ['foe', 'moves', 'party', 'plan']) $('show-' + k).onchange = e => setOverlay(`${k} ${e.target.checked ? 'on' : 'off'}`);
 $('overlay-place').onclick = () => setOverlay(`move ${game.overlay?.placing ? 'off' : 'on'}`);
+$('step-auto-go').onclick = () => $('auto').click();
 $('auto').onclick = () => post('auto', game.on ? 'off' : 'on').then(poll, e => status(e.message, 'bad'));
 const typing = () => sorting || document.activeElement?.matches('input[type=number], input[type=text]');
 const whyNotSynced = () => sync && game.job && game.job !== gameJob() ? `Not synced. This profile is for ${gameJob()}, but you are ${game.job}.` : '';

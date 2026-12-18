@@ -111,12 +111,16 @@ bags = S{'safe','safe2','storage','locker','inventory','satchel','sack','case','
 -------------------------------------------------------------------------------------------------------------
 preferences()
 
+function read_ignores() -- AutoPilot: again when you change the lists on the page
+preferences()
 ignore_ids = res.items:filter(function(item) 
         return ignore_items:contains(item.name:lower()) or ignore_items:contains(item.name_log:lower()) 
     end):keyset()
 ignore_across_ids = res.items:filter(function(item) 
         return ignore_across:contains(item.name:lower()) or ignore_across:contains(item.name_log:lower()) 
     end):keyset()
+end
+read_ignores()
     
 local get_flag = function(args, flag, default)
     for _, arg in ipairs(args) do
