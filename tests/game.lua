@@ -194,7 +194,7 @@ windower = quiet({
     }),
     ffxi = quiet({
         get_info = function()
-            return {logged_in = game.logged_in, language = 'English', zone = game.zone, server = 4, mog_house = false, menu_open = false, target_arrow = {}, time = 600, day = 0, weather = 0, moon = 50}
+            return {logged_in = game.logged_in, language = 'English', zone = game.zone, server = game.server or 4, mog_house = false, menu_open = game.menu_open == true, target_arrow = {}, time = 600, day = 0, weather = 0, moon = 50}
         end,
         get_player = function() return game.logged_in and copy(game.player) or nil end,
         get_items = function(bag, slot)
@@ -251,12 +251,43 @@ windower = quiet({
 local waiting -- a connection to the page's server
 package.preload.socket = function()
     return quiet({tcp = function()
-        return quiet({bind = function() return 1 end, listen = function() return 1 end, accept = function()
+        return quiet({connect = function() return nil, 'timeout' end, bind = function() return 1 end, listen = function() return 1 end, accept = function()
             local c = waiting
             waiting = nil
             return c
         end})
-    end})
+    end, select = function(_, w) return {}, w end})
+end
+
+-- FFXIAH: every page it is asked for is kept in `asked`, and `ffxiah(path, cookie)` gives the answer, or nil for none. It comes in pieces.
+asked, ffxiah = {}, function() end
+package.preload.ssl = function()
+    return {wrap = function()
+        local shaken, request, answer = false, '', nil
+        return quiet({
+            dohandshake = function()
+                if shaken then return true end
+                shaken = true
+                return nil, 'wantread'
+            end,
+            send = function(_, data, from)
+                request = request .. data:sub(from or 1)
+                return #data
+            end,
+            receive = function(_, n)
+                if not answer then
+                    local path, site = request:match('^GET (%S+)'), request:match('Cookie: sid=(%d+)')
+                    asked[#asked + 1] = {path = path, site = tonumber(site), text = request}
+                    answer = ffxiah(path) or false
+                end
+                if not answer then return nil, 'wantread', '' end
+                local part = answer:sub(1, math.min(n, 40))
+                answer = answer:sub(#part + 1)
+                if answer == '' then return nil, 'closed', part end
+                return nil, 'wantread', part
+            end,
+        })
+    end}
 end
 
 -- The internet, which only Whereisdi uses: every request is kept in `web`, and the site says DI is at `di_at`.

@@ -46,7 +46,7 @@ An update never changes your profiles or the choices in `data/`. It does replace
 ## Addons it replaces
 
 AutoPilot does the work of Silmaril, GearSwap, equipviewer, scoreboard, Skillchains, battlemod, DistancePlus, TParty, PetTP, Debuffed, dbTracker and tTracker,
-and of the small [tools](#tools) Omen, autojoin, AutoRA, rolltracker, instaLS, SellNPC, dupefind, findAll, Pouches, SpellCheck, Treasury and Whereisdi.
+and of the small [tools](#tools) Omen, autojoin, AutoRA, rolltracker, instaLS, SellNPC, dupefind, findAll, Pouches, SpellCheck, Treasury and Whereisdi. It also shows [auction house prices](#shop-prices) at an NPC's shop.
 If Windower still loads one of those when the game starts, AutoPilot turns it off and tells you, so two tools don't act at once. Displays and tools you had as addons are switched on in AutoPilot the first time.
 Nothing is deleted. To keep them, set `replace_addons` to `false` in `data/settings.xml`.
 
@@ -322,7 +322,7 @@ AutoPilot comes with seven well known addons, so you don't need them separately.
 
 ## Tools
 
-Twelve small addons also come with AutoPilot. findAll and Whereisdi start on. The others start off, except the ones Windower was loading for you: those are switched on the first time, with your settings and lists.
+Twelve small addons also come with AutoPilot, and one tool of its own, Shop prices. findAll, Whereisdi and Shop prices start on. The others start off, except the ones Windower was loading for you: those are switched on the first time, with your settings and lists.
 Change that under Settings on the page or with `//ap show <name>`. `//ap tools` says which are on.
 
 | Tool | Turn it on | Its own commands |
@@ -339,6 +339,7 @@ Change that under Settings on the page or with `//ap show <name>`. `//ap tools` 
 | SpellCheck: the spells you are missing | `//ap show spellcheck` | `//spellcheck whm` |
 | Treasury: lots on, passes or drops items by your lists, and stacks your bag | `//ap show treasury` | `//tr lot add <item>`, `//tr pass add <item>`, `//tr lot list`, `//tr lotall`, `//tr passall`, `//tr help` |
 | Whereisdi: where Domain Invasion is on your server, from [whereisdi.com](https://whereisdi.com) | on by itself | `//di`, `//di mireu` (when Mireu was last beaten), `//di show` and `//di hide` for a box, `//di send` |
+| Shop prices: what the things in an NPC's shop go for on the auction house, from [FFXIAH](https://www.ffxiah.com) | on by itself | `//shop`, `//shop again`, `//shop stacks`, `//shop help` |
 
 - Sold items are gone. With `//sellnpc auto on`, everything on that list is sold each time you open a shop. `//sellnpc auto list` shows it.
 - RollTracker stops your first Double-Up on a lucky roll, and your first Fold without a bust. Do it again if you mean it.
@@ -357,6 +358,15 @@ Change that under Settings on the page or with `//ap show <name>`. `//ap tools` 
 - **Ailments in party chat** (`//ap callout on`) says it in party chat when you are asleep, petrified, charmed, doomed, silenced and so on, so someone can help. You pick which ones. Only with other players in your party, and once in 30 seconds for each.
 - Some addons can't move in: XIPivot, ModernXI, XIris and Guildwork have parts of their own outside Lua. Keep loading those separately.
 
+### Shop prices
+
+Open the shop of an NPC or a guild, and a box lists what it sells: the shop's price, the median price on your server's auction house for one and for a stack, and how many are sold in a day.
+
+- Green sells for more on the auction house than the shop asks. Yellow is cheaper on the auction house. Gray can't be sold there. Look at the sales in a day too: a high price means little if nobody buys.
+- The prices come in one by one while you look, so a long list takes a little while. They are kept for a day in `data/shop_prices.tsv`, so the next time they are there at once.
+- The box goes away when you leave the shop. `//shop` hides it sooner, or shows the last shop again. `//shop again` reads new prices. `//shop stacks` turns the price of a stack on or off. Drag the box to move it.
+- It asks ffxiah.com for the pages of those items, for your server. It sends nothing about you or your character. `//ap show shopprices off` stops it.
+
 ## Commands
 
 Names can be typed in lower case. You only need `//ap ui`: it opens the editor, and almost everything below can be set there.
@@ -373,7 +383,7 @@ or `//ap help trust` for everything about trusts.
 | | Both show `TH 6` next to ON when the game says Treasure Hunter went up on your target. So does the page. The game doesn't say what it starts at |
 | `//ap show gear`, `skillchains`, `scoreboard`, `distance`, `tparty`, `pettp`, `battlemod`, `all` | Turn a [display](#displays) on or off. Add `on` or `off` to be exact. `all` leaves battlemod and the tools as they are |
 | `//ap tools` | Which [tools](#tools) are on |
-| `//ap show omen`, `autojoin`, `autora`, `rolltracker`, `instals`, `sellnpc`, `dupefind`, `findall`, `pouches`, `spellcheck`, `treasury`, `whereisdi` | Turn a tool on or off |
+| `//ap show omen`, `autojoin`, `autora`, `rolltracker`, `instals`, `sellnpc`, `dupefind`, `findall`, `pouches`, `spellcheck`, `treasury`, `whereisdi`, `shopprices` | Turn a tool on or off |
 | `//ap scoreboard reset`, `//ap equipviewer size 32` | The displays' own commands, once they are on. `//sb`, `//ev` and `//sc` do the same |
 | `//ap show list` | Which displays are on |
 | `//ap callout on` or `off` | Say in party chat when you are asleep, petrified, doomed and so on. `callout add paralysis`, `callout remove sleep`, `callout list`, `callout reset` |
