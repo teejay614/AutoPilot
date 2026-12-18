@@ -15,8 +15,12 @@ end)
 test('it starts when you ask, and the separate one is told to leave first', function()
     become('WAR', 'SAM')
     carry(1, 'Chango') carry(2, 'Utu Grip') -- it only looks in your bags when it starts
+    local folder = windower.addon_path .. '../gearswap/'
+    windower.create_dir(folder)
+    local f = io.open(folder .. 'gearswap.lua', 'wb') f:write('-- theirs') f:close()
     ap('gearswap on')
     play(1)
+    os.remove(folder .. 'gearswap.lua')
     check(ordered('lua unload gearswap'), 'the separate one stays')
     play(3)
     same(gearswap.state(), 'on', 'state')

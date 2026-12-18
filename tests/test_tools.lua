@@ -135,6 +135,24 @@ test('dupefind: finds the same thing in two bags', function()
     check(said('[Ff]ire [Cc]rystal'), 'it did not find it')
 end)
 
+test('dupefind: finds furniture, also twice in the same bag', function()
+    for i = 1, 9 do game.items.inventory[i] = {id = 0, count = 0, status = 0, slot = i} end
+    game.items.safe[3] = {id = id_of('items', 'Oak Bed'), count = 1, status = 0, slot = 3}
+    game.items.safe[4] = {id = id_of('items', 'Oak Bed'), count = 1, status = 0, slot = 4}
+    game.items.safe[5] = {id = id_of('items', 'Bronze Bed'), count = 1, status = 0, slot = 5}
+    clear()
+    command('dupe')
+    play(1)
+    check(said('Oak Bed'), 'it did not find it')
+    same(said('Bronze Bed'), nil, 'one bed')
+    local a = require('lib/finder').ask({what = 'dupes'}, require('resources'))
+    local found = {}
+    for _, x in ipairs(a.rows) do found[x.name] = x.places[1].count end
+    same(found['Oak Bed'], 2, 'on the page')
+    same(found['Bronze Bed'], nil, 'one bed on the page')
+    for i = 3, 5 do game.items.safe[i] = {id = 0, count = 0, status = 0, slot = i} end
+end)
+
 test('findAll: //find looks in your own bags, //findall on all your characters', function()
     for i = 1, 9 do game.items.inventory[i] = {id = 0, count = 0, status = 0, slot = i} end
     carry(4, 'Potion', 3)

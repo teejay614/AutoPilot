@@ -83,7 +83,7 @@ local function everyone_dupes(res, e, all)
             if e.bags:contains(bag) and type(items) == 'table' then
                 for id, count in pairs(items) do
                     id = tonumber(id)
-                    if id and res.items[id] and not e.ignore_ids:contains(id) and not e.IsRare(id) and (all or e.IsStackable(id))
+                    if id and res.items[id] and not e.ignore_ids:contains(id) and not e.IsRare(id) and (all or e.IsStackable(id) or e.IsFurniture(id))
                         and not (other and (e.ignore_across_ids:contains(id) or e.IsExclusive(id) and not (e.CanSendPol(id) and together[who]))) then
                         places[id] = places[id] or {}
                         places[id][who .. ', ' .. bag] = count
@@ -95,7 +95,7 @@ local function everyone_dupes(res, e, all)
     return places
 end
 
--- The same thing in more than one of your bags. all: also what doesn't stack, like gear. everyone: on all your characters.
+-- The same thing in more than one of your bags, and furniture you have two of anywhere. all: also what doesn't stack, like gear. everyone: on all your characters.
 local function dupes(res, all, everyone)
     local e, problem = env('dupefind')
     if not e then return nil, problem end
@@ -106,7 +106,7 @@ local function dupes(res, all, everyone)
     end
     for bag in pairs(everyone and {} or e.bags) do
         for _, x in ipairs(bags and bags[bag] or {}) do
-            if type(x) == 'table' and x.id and x.id > 0 and res.items[x.id] and not e.ignore_ids:contains(x.id) and not e.IsRare(x.id) and (all or e.IsStackable(x.id)) then
+            if type(x) == 'table' and x.id and x.id > 0 and res.items[x.id] and not e.ignore_ids:contains(x.id) and not e.IsRare(x.id) and (all or e.IsStackable(x.id) or e.IsFurniture(x.id)) then
                 places[x.id] = places[x.id] or {}
                 places[x.id][bag] = (places[x.id][bag] or 0) + x.count
             end
@@ -114,9 +114,12 @@ local function dupes(res, all, everyone)
     end
     local rows = {}
     for id, where in pairs(places) do
-        local list = {}
-        for bag, count in pairs(where) do list[#list + 1] = {bag = bag, count = count} end
-        if #list > 1 then
+        local list, have = {}, 0
+        for bag, count in pairs(where) do
+            list[#list + 1] = {bag = bag, count = count}
+            have = have + count
+        end
+        if #list > 1 or have > 1 and e.IsFurniture(id) then
             table.sort(list, by('bag'))
             rows[#rows + 1] = {name = res.items[id].name, places = list}
         end

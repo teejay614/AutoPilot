@@ -856,7 +856,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         </div>
       </section>
       <section class="card" id="twice">
-        <div class="head"><h2>In more than one bag</h2><p class="note">What you could put together to free up room. Rare items are left out. Choose what else to leave out under dupefind's choices in Settings.</p></div>
+        <div class="head"><h2>In more than one bag</h2><p class="note">What you could put together to free up room, and furniture you have more than one of, even in the same bag. Rare items are left out. Choose what else to leave out under dupefind's choices in Settings.</p></div>
         <p class="note" id="twice-problem"></p><button id="twice-start" hidden>Turn on dupefind</button>
         <div id="twice-setup" hidden>
           <div class="row" style="align-items: center"><button id="twice-look">Look</button><label><input type="checkbox" id="twice-all"> Gear and other things that don't stack too</label><label id="twice-everyone-label"><input type="checkbox" id="twice-everyone"> All my characters</label></div>
@@ -952,7 +952,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           <li><label><input type="checkbox" class="switch" id="show-rolltracker"> RollTracker</label> <span class="note">Corsair rolls in chat right away: the bonus, who got it and the chance to bust. Stops the first Double-Up on a lucky roll, so press it again if you mean it</span></li>
           <li><label><input type="checkbox" class="switch" id="show-instals"> instaLS</label> <span class="note">Lets you talk in your linkshell right after you zone</span></li>
           <li><label><input type="checkbox" class="switch" id="show-sellnpc"> SellNPC</label> <span class="note">Sells the items you picked when you open a shop. Sell something once under its choices, or keep a list on the <button type="button" class="link" data-go="selling">Selling page</button>. Sold items are gone</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-dupefind"> dupefind</label> <span class="note">Finds items you keep in more than one bag. Type //dupe, or use the <button type="button" class="link" data-go="finder">Find items page</button></span></li>
+          <li><label><input type="checkbox" class="switch" id="show-dupefind"> dupefind</label> <span class="note">Finds items you keep in more than one bag, and furniture you have twice. Type //dupe, or use the <button type="button" class="link" data-go="finder">Find items page</button></span></li>
           <li><label><input type="checkbox" class="switch" id="show-findall"> findAll</label> <span class="note">Finds where you keep an item. Type //find fire crystal for your own bags, or //findall fire crystal for all your characters. The <button type="button" class="link" data-go="finder">Find items page</button> does it too</span></li>
           <li><label><input type="checkbox" class="switch" id="show-pouches"> Pouches</label> <span class="note">Uses every one of an item you have, like //pouches bayld crystal, or from the <button type="button" class="link" data-go="finder">Find items page</button>. /heal stops it</span></li>
           <li><label><input type="checkbox" class="switch" id="show-spellcheck"> SpellCheck</label> <span class="note">Lists the spells you are missing. See them on the <button type="button" class="link" data-go="finder">Find items page</button>, or type //spellcheck whm</span></li>
@@ -2092,7 +2092,7 @@ $('seek-form').onsubmit = async e => {
 $('twice-look').onclick = async () => {
   const a = await ask({what: 'dupes', all: $('twice-all').checked, everyone: $('twice-everyone').checked}, 'twice-note');
   $('twice-found').replaceChildren(...(a?.rows.length ? [tableOf(['Item', 'Where'], a.rows.map(x => [x.name, x.places.map(p => `${bagName(p.bag)} ${p.count}`).join(', ')]))] : []));
-  if (a) $('twice-note').textContent = a.rows.length ? `${a.rows.length} ${a.rows.length === 1 ? 'item is' : 'items are'} in more than one ${$('twice-everyone').checked ? 'place' : 'bag'}.${a.more ? ` ${a.more} more aren't shown.` : ''}` : 'Nothing is in more than one bag.';
+  if (a) $('twice-note').textContent = a.rows.length ? `${a.rows.length} ${a.rows.length === 1 ? 'item' : 'items'} found.${a.more ? ` ${a.more} more aren't shown.` : ''}` : 'Nothing found.';
 };
 $('spells-look').onclick = async () => {
   const a = await ask({what: 'spells', text: $('spells-kind').value}, 'spells-note');

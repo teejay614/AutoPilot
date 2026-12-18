@@ -11,10 +11,20 @@ test('every Lua file can be read', function()
 end)
 
 test('it starts without an error', function()
+    local there = {'Silmaril', 'sellnpc', 'omen', 'autojoin'} -- on this PC as separate addons
+    local function main(name) return windower.addon_path .. '../' .. name .. '/' .. name .. '.lua' end
+    for _, name in ipairs(there) do
+        windower.create_dir(windower.addon_path .. '../' .. name)
+        local f = io.open(main(name), 'wb') f:write('-- theirs') f:close()
+    end
     start_addon()
     check(not said("didn't start"), 'a display did not start')
     check(#chat == 1 and said('//ap ui'), 'it says more than one line in chat when it starts')
-    for _, name in ipairs({'Silmaril', 'sellnpc', 'omen', 'autojoin'}) do check(ordered('lua unload ' .. name), name .. ' is not turned off') end
+    for _, name in ipairs(there) do
+        check(ordered('lua unload ' .. name), name .. ' is not turned off')
+        os.remove(main(name))
+    end
+    for _, name in ipairs({'pouches', 'rolltracker', 'findAll'}) do same(ordered('lua unload ' .. name), nil, name .. ', which is not on this PC') end
 end)
 
 test('it switches on the tools you had as addons, and turns those off', function()
