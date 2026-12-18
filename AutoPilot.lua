@@ -1826,7 +1826,7 @@ local HELP = {
         'omen  your objectives in Omen. //omen hides or shows the box', 'autojoin  accept party invites. //aj lists who may invite you', 'autora  keep shooting: Ctrl+D starts, Alt+D stops, //ara haltontp',
         'rolltracker  Corsair rolls in chat, and a warning before you double up on a lucky one. //rt help', 'instals  talk in your linkshell right after you zone', 'sellnpc  sell items when you open a shop: //sellnpc <item>, //sellnpc auto list',
         'dupefind  items you keep in more than one place: //dupe', 'findall  where you keep something: //find <item> for you, //findall <item> for all your characters', 'pouches  use all of one item: //pouches <item>', 'spellcheck  spells you are missing: //spellcheck whm', 'treasury  lot, pass or drop items by your lists, and stack your bag: //tr lot add <item>, //tr pass add <item>, //tr help', 'whereisdi  where Domain Invasion is on your server: //di, //di mireu, //di show',
-        'shopprices  what the things in an NPC\'s shop go for on the auction house, while you are in it. //shop hides it or shows the last one again, //shop again reads new prices'}},
+        'shopprices  what the things in an NPC\'s shop go for on the auction house, while you are in it. //shop hides it or shows the last one again, //shop again reads new prices, //shop bag for the box with your own items'}},
     {'trust', 'your trust party', {'trust [on|off]  call them when out of combat', 'trust add <name>', 'trust clear  empty the list', 'trust list',
         'trust remove <name>', 'trust save  use the trusts you have out now'}},
     {'weapon', 'change the GearSwap weapon mode', {'weapon <mode>'}},

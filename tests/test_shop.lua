@@ -14,7 +14,7 @@ local function shop(list, from) -- {{name, price}, ...}
 end
 local function enter(...) game.menu_open = true shop(...) end
 local function leave() game.menu_open = false play(2) end
-local function box() for _, b in pairs(boxes) do if b.shown and b.text and b.text:find('FFXIAH') then return b.text end end end
+local function box() for _, b in pairs(boxes) do if b.shown and b.text and b.text:find('^FFXIAH') then return b.text end end end
 local function line_of(name) return (box() or ''):match('[^\n]*' .. name .. '[^\n]*') end
 
 -- A page like FFXIAH's: without a median if it was never sold.
@@ -46,10 +46,10 @@ test('a shop shows its things at once, and their prices as they come in', functi
     check(line_of('Copper Ore'):find('11') and line_of('Copper Ore'):find('%.%.%.'), 'before the prices: ' .. tostring(box()))
     play(20)
     local l = line_of('Copper Ore')
-    check(l:find('50') and l:find('0%.4') and l:find('12,000') and l:find('31'), 'copper ore: ' .. l)
+    check(l:find('50') and l:find('50.* Slow') and l:find('12,000.*Very Fast'), 'copper ore: ' .. l)
     check(l:find('cs%(130,255,130%)'), 'it sells for more, but is not green: ' .. l)
     l = line_of('Fire Crystal')
-    check(l:find('90') and l:find('<0%.1'), 'fire crystal, which the site calls something else: ' .. l)
+    check(l:find('90') and l:find('Dead Slow'), 'fire crystal, which the site calls something else: ' .. l)
     check(l:find('cs%(255,220,110%)'), 'it is cheaper there, but not yellow: ' .. l)
 end)
 
@@ -125,6 +125,50 @@ test('a guild works too, and things you cannot sell are not asked for', function
     check(box():find('not on the auction house'), 'it does not say what you cannot sell')
     for i = before + 1, #asked do check(not asked[i].path:find('/item/' .. closed.id .. '/'), 'it asked for ' .. closed.en) end
     leave()
+end)
+
+local function bag() for _, b in pairs(boxes) do if b.shown and b.text and b.text:find('^Your items') then return b.text end end end
+local function mine(name) return (bag() or ''):match('[^\n]*' .. name .. '[^\n]*') end
+local function appraise(slot, gil, kind)
+    local data = ('\0'):rep(4) .. number(gil, 4) .. string.char(slot, kind or 0) .. '\0\0' .. number(1, 4)
+    fire('incoming chunk', 0x03D, data, data, false)
+end
+
+test('your own items have a box too, and say what the NPC pays once you pick one', function()
+    carry(1, 'Copper Ore', 12) carry(2, 'Fire Crystal', 3) carry(3, 'Bronze Cap', 1, 5) -- you wear that one
+    enter({{'Kraken Club', 5}})
+    play(15)
+    check(mine('Copper Ore x12'):find('12,000'), 'the price of your full stack: ' .. tostring(bag()))
+    check(mine('Fire Crystal x3') and not mine('Bronze Cap'), 'the wrong items: ' .. bag())
+    check(bag():find('Copper Ore.*Fire Crystal'), 'what is worth most is not first')
+    appraise(2, 200)
+    play(0.5)
+    local l = mine('>Fire Crystal')
+    check(l and l:find('200') and l:find('cs%(255,220,110%)'), 'the NPC pays more, but it does not say so: ' .. bag())
+    check(bag():find('Fire Crystal.*Copper Ore'), 'what you picked is not on top')
+    appraise(1, 3)
+    play(0.5)
+    check(mine('>Copper Ore'):find('cs%(130,255,130%)'), 'the auction house pays more, but it is not green')
+    appraise(1, 36, 1) -- the sale itself
+    play(0.5)
+    check(not mine('Copper Ore'):find(' 36 '), 'it took the sale for a price')
+end)
+
+test('what you sold is gone from the box, and //shop bag hides it', function()
+    game.items.inventory[2] = {id = 0, count = 0, status = 0, slot = 2, bazaar = 0}
+    play(1)
+    same(mine('Fire Crystal'), nil, 'the sold one')
+    command('shop bag')
+    play(0.5)
+    same(bag(), nil, 'after //shop bag')
+    check(box(), 'the other box is gone too')
+    command('shop bag')
+    play(0.5)
+    check(bag(), 'it does not come back')
+    leave()
+    same(bag(), nil, 'after leaving')
+    check(read_file(windower.addon_path .. 'data/shop_prices.tsv'):find('npc\t' .. ore .. '\t3\n'), 'what the NPC pays is not saved')
+    game.items.inventory[1] = {id = 0, count = 0, status = 0, slot = 1, bazaar = 0}
 end)
 
 test('when the site says no, it is left alone for a while', function()

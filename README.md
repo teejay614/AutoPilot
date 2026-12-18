@@ -339,7 +339,7 @@ Change that under Settings on the page or with `//ap show <name>`. `//ap tools` 
 | SpellCheck: the spells you are missing | `//ap show spellcheck` | `//spellcheck whm` |
 | Treasury: lots on, passes or drops items by your lists, and stacks your bag | `//ap show treasury` | `//tr lot add <item>`, `//tr pass add <item>`, `//tr lot list`, `//tr lotall`, `//tr passall`, `//tr help` |
 | Whereisdi: where Domain Invasion is on your server, from [whereisdi.com](https://whereisdi.com) | on by itself | `//di`, `//di mireu` (when Mireu was last beaten), `//di show` and `//di hide` for a box, `//di send` |
-| Shop prices: what the things in an NPC's shop go for on the auction house, from [FFXIAH](https://www.ffxiah.com) | on by itself | `//shop`, `//shop again`, `//shop stacks`, `//shop help` |
+| Shop prices: what the things in an NPC's shop go for on the auction house, from [FFXIAH](https://www.ffxiah.com) | on by itself | `//shop`, `//shop again`, `//shop stacks`, `//shop bag`, `//shop help` |
 
 - Sold items are gone. With `//sellnpc auto on`, everything on that list is sold each time you open a shop. `//sellnpc auto list` shows it.
 - RollTracker stops your first Double-Up on a lucky roll, and your first Fold without a bust. Do it again if you mean it.
@@ -360,9 +360,14 @@ Change that under Settings on the page or with `//ap show <name>`. `//ap tools` 
 
 ### Shop prices
 
-Open the shop of an NPC or a guild, and a box lists what it sells: the shop's price, the median price on your server's auction house for one and for a stack, and how many are sold in a day.
+Open the shop of an NPC or a guild, and a box lists what it sells: the shop's price, the median price on your server's auction house for one and for a stack, and how fast it sells.
+At an NPC's shop a second box lists your own items, so you can see what not to sell to the NPC.
 
-- Green sells for more on the auction house than the shop asks. Yellow is cheaper on the auction house. Gray can't be sold there. Look at the sales in a day too: a high price means little if nobody buys.
+- Green sells for more on the auction house than the shop asks. Yellow is cheaper on the auction house. Gray can't be sold there. Look at how fast it sells too: a high price means little if nobody buys.
+- How fast it sells is in FFXIAH's words: Very Fast is 8 or more in a day, Fast 4, Average 1, Slow at least one in a week, Very Slow at least one in a month, and Dead Slow even less.
+- With your own items, green means the auction house pays more than the NPC, and yellow that the NPC pays as much or more. What is worth most comes first.
+  The game only says what an NPC pays when you pick the item in its sell list. That item then goes to the top of the box, and AutoPilot remembers the price for next time. The price of a stack is only there if you have a full one.
+- Items you wear, have in your bazaar or can't sell to an NPC are left out. At a guild only the first box shows. `//shop bag` turns the box with your items on or off.
 - The prices come in one by one while you look, so a long list takes a little while. They are kept for a day in `data/shop_prices.tsv`, so the next time they are there at once.
 - The box goes away when you leave the shop. `//shop` hides it sooner, or shows the last shop again. `//shop again` reads new prices. `//shop stacks` turns the price of a stack on or off. Drag the box to move it.
 - It asks ffxiah.com for the pages of those items, for your server. It sends nothing about you or your character. `//ap show shopprices off` stops it.
