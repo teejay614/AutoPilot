@@ -66,10 +66,10 @@ end
 
 ------------------------------------------------------------------ what comes out
 
-chat, sent, typed, packets_sent, errors, turns = {}, {}, {}, {}, {}, {}
+chat, sent, typed, packets_sent, errors, turns, ipc = {}, {}, {}, {}, {}, {}, {} -- ipc: what it told AutoPilot in other game windows
 boxes = {}      -- what the boxes on the screen say, by their name
 running = false -- the way it runs, or false
-local OUT = {chat, sent, typed, packets_sent, errors, turns}
+local OUT = {chat, sent, typed, packets_sent, errors, turns, ipc}
 function clear() for _, t in ipairs(OUT) do for i = #t, 1, -1 do t[i] = nil end end end
 
 ------------------------------------------------------------------ the game
@@ -157,6 +157,7 @@ windower = quiet({
     end,
     unregister_event = function(id) for i = #events, 1, -1 do if events[i].id == id then table.remove(events, i) end end end,
     add_to_chat = function(_, text) chat[#chat + 1] = tostring(text) end,
+    send_ipc_message = function(text) ipc[#ipc + 1] = text end,
     send_command = function(text)
         sent[#sent + 1] = text
         local seconds, line = text:match('^wait (%d+);(gs .*)$')

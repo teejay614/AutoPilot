@@ -254,6 +254,7 @@ local function approach(s, w, gap, to)
     end
     return {run = -(toward + w.around), sideways = true}
 end
+support.approach = approach
 
 -- Walk back to your camp after a fight. w is nil when there is no need to. The third result means it is done, there or not.
 function support.go_home(s, p, w)

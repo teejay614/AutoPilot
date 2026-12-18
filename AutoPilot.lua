@@ -32,6 +32,7 @@ local replaced = require('lib/replaced')
 local fishing = require('lib/fishing')
 local auction = require('lib/auction')
 local fisher = require('lib/fisher')
+local follow = require('lib/follow')
 
 local settings = config.load({
     port = 2626,      -- status messages for the old desktop app
@@ -48,6 +49,7 @@ local settings = config.load({
     took_tools = false, -- and the tools, which came after that
     box = {pos = {x = 20, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     -- The smaller boxes: debuffs on your target, what enemies are about to do, debuffs on your party, and what is on in its order.
+    follow_gap = 2, -- yalms from the player you follow to stop at
     debuff_log = true, -- write how long debuffs last to data/debuffs.tsv
     show = {foe = true, moves = true, party = true, plan = false, -- these boxes, then the displays in lib/displays.lua
         gear = true, skillchains = false, scoreboard = false, distance = true, tparty = true, pettp = true, battlemod = false,
@@ -1194,6 +1196,7 @@ end
 
 local function move(s)
     local LEAVE_TIME = 3 -- the game refuses a new attack right after you stop one
+    follow.track(s.me)
     if look_away(s) then return end
     s.hold = s.ctx.hold or s.now < hold_until
     local go, problem, gave_up = support.move(s, profile, moving)
@@ -1205,10 +1208,14 @@ local function move(s)
             if problem then backoff['#pull' .. pulling.to.id] = s.now + 30 end
             pulling.to = nil
         end
-    elseif homeward then
-        local done
-        go, problem, done = support.go_home(s, profile, homeward)
-        if done then homeward = nil end
+    else
+        local led, text = follow.step(s, settings.follow_gap or 2)
+        if led or follow.following() then go, problem = led, text or problem
+        elseif homeward then
+            local done
+            go, problem, done = support.go_home(s, profile, homeward)
+            if done then homeward = nil end
+        end
     end
     local mode = profile.move.engage
     if gave_up and not s.in_range and (mode == 'list' or mode == 'any') then
@@ -1815,6 +1822,8 @@ local HELP = {
 }
 -- Lua can only take so many in one list, so the newer ones go in here, still A to Z.
 for _, h in ipairs({
+    {'follow', 'follow another player, also through zone lines', {'follow <name>  run after them, Auto on or off', 'follow t  the player you target', 'follow off', 'follow on  the last one again',
+        'follow <1-20>  how many yalms away to stop', 'follow me  your characters in other game windows follow you. follow me off stops them'}},
     {'pull', 'bring enemies to you before attacking', {'pull [on|off]', 'pull add <ability, spell or ranged>  like pull add provoke', 'pull clear  empty the list',
         'pull first <name>  try it before the others', 'pull list', 'pull remove <name>'}},
 }) do
@@ -1981,6 +1990,10 @@ function handle(args)
         return
     elseif cmd == 'show' then
         show_command(a2, args[3] and args[3]:lower())
+        return
+    elseif cmd == 'follow' then
+        say(follow.command(args, settings, function() config.save(settings) end))
+        if not follow.following() then stop_running() end
         return
     elseif pass_on(cmd, args) then return end
     if not profile then load_profile() end
@@ -2756,7 +2769,16 @@ windower.register_event('incoming chunk', function(id, data, _, injected)
     fisher.incoming(rod, id, data)
 end)
 
-windower.register_event('outgoing chunk', function(id, data, _, injected) fisher.outgoing(rod, id, data, injected) end)
+windower.register_event('outgoing chunk', function(id, data, _, injected)
+    fisher.outgoing(rod, id, data, injected)
+    if not injected then follow.outgoing(id) end
+end)
+
+-- Your characters in other game windows: one walked into a zone line, or asks to be followed.
+windower.register_event('ipc message', function(msg)
+    local text = follow.ipc(msg, os.clock())
+    if text then say(text) end
+end)
 
 windower.register_event('job change', function()
     fisher.stop(rod, 'you changed job')
@@ -2778,6 +2800,7 @@ windower.register_event('zone change', function()
     track.clear()
     turned = nil
     hunter = {}
+    follow.zoned()
     stop_running()
     if profile and profile.zone_off ~= false then set_on(false, 'you zoned') end
 end)
@@ -2785,6 +2808,7 @@ end)
 windower.register_event('logout', function()
     fisher.stop(rod, 'you logged out')
     fishing.new_session() -- the next character has its own
+    follow.stop()
     set_on(false)
     displays.stop_all()
     profile, data, chains, hunter = nil, nil, {}, {}
@@ -2798,6 +2822,7 @@ windower.register_event('unload', function()
     fisher.stop(rod)
     displays.stop_all()
     gearswap.stop()
+    follow.stop()
     stop_running()
     web.stop()
     udp:close()
