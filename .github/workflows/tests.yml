@@ -44,6 +44,9 @@ jobs:
       - name: Check the script of the editor page
         working-directory: AutoPilot
         run: python tests/page.py
+      - name: Check the weekly look at the addons
+        working-directory: AutoPilot
+        run: python tests/upstream.py
 
   merge:
     needs: test

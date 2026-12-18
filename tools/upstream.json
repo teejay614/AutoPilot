@@ -1,0 +1,27 @@
+{
+  "addons": {
+    "GearSwap": {"ours": "gearswap/engine", "repo": "Windower/Lua", "branch": "dev", "path": "addons/GearSwap", "seen": "b9d9bdbc6ca92c0da9c6366eced9d62d67d0b13d"},
+    "AutoJoin": {"ours": "displays/autojoin", "repo": "Windower/Lua", "branch": "dev", "path": "addons/autojoin", "seen": "71a4c89b40d3029b3b23b39524fe24678b938b02"},
+    "AutoRA": {"ours": "displays/autora", "repo": "Windower/Lua", "branch": "dev", "path": "addons/AutoRA", "seen": "b646a7733e59598b8b93c58ddc2d3a8c2f834e24"},
+    "Battlemod": {"ours": "displays/battlemod", "repo": "Windower/Lua", "branch": "dev", "path": "addons/battlemod", "seen": "0010f278c25689e858f584046b709223e34884c3"},
+    "DistancePlus": {"ours": "displays/distanceplus", "repo": "Windower/Lua", "branch": "dev", "path": "addons/DistancePlus", "seen": "da25b19f952ca74ccfbd36b1de947895ccde2528"},
+    "dupefind": {"ours": "displays/dupefind", "repo": "lili-ffxi/FFXI-Addons", "branch": "master", "path": "dupefind", "seen": "db11cc908d8180a509b0c6e4d949fb9250d79508"},
+    "Equipviewer": {"ours": "displays/equipviewer", "repo": "Windower/Lua", "branch": "dev", "path": "addons/equipviewer", "seen": "61ac5ed407e3cd67690a657084e8514bda114745"},
+    "findAll": {"ours": "displays/findall", "repo": "Windower/Lua", "branch": "dev", "path": "addons/findAll", "seen": "e0af05727c40ce522e005712f7ca59978b48419b"},
+    "instaLS": {"ours": "displays/instals", "repo": "Windower/Lua", "branch": "dev", "path": "addons/instaLS", "seen": "10346161c503684b3840b1a13e5b6230a57e1063"},
+    "Omen": {"ours": "displays/omen", "repo": "Windower/Lua", "branch": "dev", "path": "addons/Omen", "seen": "5a4ac1b98b24299f3fcab2ddf10398dedc7c720f"},
+    "PetTP": {"ours": "displays/pettp", "repo": "Windower/Lua", "branch": "dev", "path": "addons/PetTP", "seen": "fdc31938e352bfee27cf72e593492769a329b548"},
+    "Pouches": {"ours": "displays/pouches", "repo": "Windower/Lua", "branch": "dev", "path": "addons/Pouches", "seen": "1a940b66c74d4f182c1bf9c84f22e8bec964b51f"},
+    "RollTracker": {"ours": "displays/rolltracker", "repo": "Windower/Lua", "branch": "dev", "path": "addons/rolltracker", "seen": "de2559209803fc68a17896ae7b6f6225c9d04b0c"},
+    "Scoreboard": {"ours": "displays/scoreboard", "repo": "Windower/Lua", "branch": "dev", "path": "addons/scoreboard", "seen": "3bdd58aed6754501077da388aec44b4af667df2c"},
+    "SellNPC": {"ours": "displays/sellnpc", "repo": "Kaiconure/SellNPC", "branch": "main", "path": "", "seen": "a34d4517e94f833c5bae8c29cd8da5d63bdd3c45"},
+    "Skillchains": {"ours": "displays/skillchains", "repo": "Ivaar/Skillchains", "branch": "master", "path": "", "seen": "c703f9fb7a5d561c4c361ede52c090fc9abf38c8"},
+    "SpellCheck": {"ours": "displays/spellcheck", "repo": "Windower/Lua", "branch": "dev", "path": "addons/SpellCheck", "seen": "6bed1ba3234ea6999ccd7ee1651b9e9aeae6eeb2"},
+    "TParty": {"ours": "displays/tparty", "repo": "Windower/Lua", "branch": "dev", "path": "addons/TParty", "seen": "12309060f415a9845e9d58482d3c2b80614de5e3"},
+    "Treasury": {"ours": "displays/treasury", "repo": "Windower/Lua", "branch": "dev", "path": "addons/Treasury", "seen": "d4838ad5517e2bcb5c1dff9ef2dc1807211f1a08"},
+    "Whereisdi": {"ours": "displays/whereisdi", "repo": "aphung/whereisdi", "branch": "main", "path": "", "seen": "49e4f34563ae195af38c8eeaa4e1cc09113665fe"}
+  },
+  "downloads": {
+    "XIris": {"repo": "KraturLabs/XIris", "seen": "v1.0.15"}
+  }
+}

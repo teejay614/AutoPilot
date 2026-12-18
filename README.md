@@ -671,6 +671,15 @@ The tests play AutoPilot in a pretend game: they change your HP, TP, buffs and e
 Add a name to run one part, like `python tests/run.py heal`, or `--coverage` to see which functions no test has run. GitHub runs them on every pull request,
 and one by the owner of the repository merges by itself when they pass. `tests/game.lua` is the pretend game.
 
+## When their authors update the built-in addons
+
+Windower's launcher can't update the addons that are inside AutoPilot. So once a week GitHub looks if their authors changed them, and opens
+[an issue](https://github.com/teejay614/AutoPilot/issues) that says what is new. It never changes AutoPilot by itself, because most of those addons were changed to fit in.
+
+    python tools/upstream.py
+
+shows the same list on your PC, with [gh](https://cli.github.com) signed in. `tools/upstream.json` says where each one comes from and which version we have: change `seen` there when you bring something in, and the issue closes the next time it looks.
+
 ## Licence
 
 AutoPilot is free software under the [GNU General Public License](LICENSE), version 3 or later. You can use, change and share it, as long as what you share
