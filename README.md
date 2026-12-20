@@ -295,6 +295,7 @@ The Zone page shows what BG Wiki knows about where you are: the fish and the ski
   from there.
 - Your fishing skill-ups are counted from when you logged in or loaded AutoPilot, also when you fish by hand. The box in the game shows the total while it fishes,
   and the Fishing page and `//ap fish skill` list each one with the time and the last bite.
+- The [Fish market](#fish-market) page shows what fish sell for and how fast.
 - The [Fishing log](#fishing-log) page keeps every cast and skill-up, with graphs. `//ap fish log` says today's numbers in chat.
 - The stamina bar stays full until the fish is in. It doesn't press the arrows: it waits about as long as the fight would take, then reels in.
 - Your picks are saved for each character, not in the profile. If you used the separate fisher addon, they start as what you had picked there. Changes count right away, also while you are fishing.
@@ -316,6 +317,16 @@ your skill-ups. The Fishing log page shows today, the last 7 or 30 days, or ever
 
 "Got away" is a fish that you or AutoPilot tried to catch. "Let go" is one that wasn't on your list. A monster on the hook counts as caught.
 The log is `data/<your character>_fishing_log.tsv`. Delete it to start again. The page reads the newest 15000 lines or so.
+
+### Fish market
+
+The Fish market page helps you pick what to fish for gil. Press Read prices, and it reads what every fish goes for on your server from FFXIAH. The first time takes several minutes, while you go on playing.
+
+- For each fish: the price of one and of a stack (the middle of the last 10 sales), how many sell in a day, and the two together as gil a day. That is what all buyers on the server spend, so you only get a part of it.
+- Sort by gil a day, price, or how many sell. The ten best are shown, and Show more has the rest.
+- It also shows the skill each fish needs to stop giving skill-ups, and where to catch it, from BG Wiki. "Only up to my skill" hides the harder ones.
+- Keep puts a fish on your fishing list.
+- Prices are kept like those of [Shop prices](#shop-prices), which has to be switched on. Pressing Read prices again only reads what is older than a day.
 
 ## Displays
 
@@ -653,7 +664,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `profiles/JOB_SUB.json`: your edited profile, used instead of the `.lua` one.
 - `examples/JOB_SUB.json`: profiles people share. `tools/examples.py` copies yours there and adds them to the page.
 - `data/`: your remembered choices, and your fishing picks. Delete a character's file to go back to the profile.
-- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/react.lua` picks the answer to a move, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishlog.lua` keeps the fishing log, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
+- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/react.lua` picks the answer to a move, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishlog.lua` keeps the fishing log, `lib/fishmarket.lua` has the prices of fish, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page, `lib/options.lua` describes every choice of the displays and tools for it, `lib/treasure.lua` and `lib/finder.lua` are behind the Treasure and Find items pages, `lib/keys.lua` sets your keys, `lib/gearfit.lua` checks your gear against all your job files.
 - `displays/`: the displays and tools, by their own authors. `lib/displays.lua` runs each one apart from the rest. Their settings are in `data/`.
 - `gearswap/engine/`: GearSwap itself, unchanged. `lib/gearswap.lua` runs it apart from the rest. `gearswap/data/`: the job files and what they share.

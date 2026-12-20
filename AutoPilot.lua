@@ -2771,6 +2771,9 @@ local web_routes = {
         local name, from = body:match('^(%a+)\t(%d+)$')
         return 200, 'txt', fishing.log.read(fish_owner, name == fish_owner and tonumber(from) or nil)
     end,
+    ['POST /fishmarket'] = function(body) -- 'read', 'stop', or nothing to only look
+        return 200, 'json', json.encode(require('lib/fishmarket').state(body, catches, res.items))
+    end,
     ['GET /bait'] = function() -- what you have with you, for the Fishing page
         local items, names = windower.ffxi.get_items(), {}
         for _, n in ipairs(catches.bait) do names[catches.ids[n]] = n end

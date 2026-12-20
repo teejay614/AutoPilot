@@ -42,7 +42,7 @@ local npc = {}        -- what an NPC pays for one, by id. The game only says it 
 local said_here = {}  -- the ids this NPC gave its price for. The others are from an earlier one, who may pay a little more or less
 local failed = {}     -- the ids it could not read in this shop
 local slugs = {}      -- the name FFXIAH has for an item in its addresses, by id
-local extra = {}      -- things //ap export gear wants the price of
+local extra = {gear = {}, fish = {}} -- what //ap export gear and the Fish market page want the price of
 local queue, job, line = {}, nil, nil -- what to read, what it is reading, and the connection
 local next_page, rest_till, failures = 0, 0, 0
 local dirty, checked = false, 0
@@ -202,7 +202,7 @@ local function amount(id, stack)
     if not p then return (failed[id] or os.clock() < rest_till) and '?' or '...' end
     return p.median == 0 and 'no sales' or short(p.median)
 end
-local function wants_stack(row) return settings.stacks and row.stack > 1 and (not row.count or row.count >= row.stack) end
+local function wants_stack(row) return (settings.stacks or row.full) and row.stack > 1 and (not row.count or row.count >= row.stack) end
 
 -- The most and the least that one of them goes for, or nil if nobody buys it or we don't know yet.
 local function worth(row)
@@ -335,26 +335,35 @@ local function fill_queue()
     if picked then want(mine, picked) end
     if shop then want(shop.rows) end
     want(mine)
-    want(extra)
+    want(extra.gear)
+    want(extra.fish)
 end
 
--- For lib/gearfit.lua, which can be there without a shop. Returns how many it has to read.
-function look_up_prices(ids)
+-- For lib/gearfit.lua ('gear') and lib/fishmarket.lua ('fish'), which can be there without a shop. Returns how many pages it has to read.
+function look_up_prices(ids, who)
+    who = who or 'gear'
     if not server() then return 0 end
-    extra = {}
-    for _, id in ipairs(ids) do extra[#extra + 1], failed[id] = {id = id, stack = 1, sells = true}, nil end
+    extra[who] = {}
+    for _, id in ipairs(ids) do
+        extra[who][#extra[who] + 1], failed[id] = {id = id, stack = who == 'fish' and res.items[id].stack or 1, full = true, sells = true}, nil
+    end
     fill_queue()
-    return prices_left()
+    return prices_left(who)
 end
-function prices_left()
-    if os.clock() < rest_till then return 0 end -- the site doesn't answer
+function prices_resting() return os.clock() < rest_till end -- the site doesn't answer
+function prices_left(who)
+    if prices_resting() then return 0 end
     local n = 0
-    for _, row in ipairs(extra) do
-        local p = price(row.id)
-        if not failed[row.id] and (not p or old(p)) then n = n + 1 end
+    for _, row in ipairs(extra[who or 'gear']) do
+        for _, stack in ipairs({false, true}) do
+            local p = price(row.id, stack)
+            if not failed[row.id] and (not stack or wants_stack(row)) and (not p or old(p)) then n = n + 1 end
+        end
     end
     return n
 end
+function price_info(id, stack) return price(id, stack) end
+function price_server() return server() end
 function known_price(id)
     local p = price(id)
     return p and p.median > 0 and p.median or nil
