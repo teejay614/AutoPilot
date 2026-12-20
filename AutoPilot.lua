@@ -2759,6 +2759,11 @@ local web_routes = {
         if not choices then return 200, 'json', json.encode({problem = problem}) end
         return 200, 'json', json.encode({choices = choices, fish = catches.fish, other = catches.other, bait = catches.bait, rev = fish_rev, max = fishing.MAX})
     end,
+    ['GET /bait'] = function() -- what you have with you, for the Fishing page
+        local items, names = windower.ffxi.get_items(), {}
+        for _, n in ipairs(catches.bait) do names[catches.ids[n]] = n end
+        return 200, 'json', json.encode(json.list(items and fisher.carried(items, names) or {}))
+    end,
     ['POST /fishing'] = function(body)
         local choices, problem = fish_choices()
         if not choices then return 400, 'txt', problem end

@@ -173,6 +173,34 @@ test('skill-ups by hand count too, and logging out starts again', function()
     check(said('no skill%-ups yet'), 'they are still there')
 end)
 
+test('the page gets the bait you have with you', function()
+    begin()
+    local function put(bag, slot, name, count, status) game.items[bag][slot] = {id = id_of('items', name), count = count, status = status or 0, slot = slot, bazaar = 0} end
+    local function rows()
+        local out = {}
+        for _, b in ipairs(require('lib/json').decode(select(2, browse('GET', '/bait')))) do out[b.name] = b end
+        return out
+    end
+    local satchel, wardrobe, was = game.items.satchel[1], game.items.wardrobe[1], game.items.satchel.enabled
+    game.items.satchel.enabled = true
+    carry(3, 'Insect Ball', 5, 5) -- on you
+    carry(4, 'Insect Ball', 7, 25) -- in your bazaar
+    put('wardrobe', 1, 'Minnow', 1)
+    put('satchel', 1, 'Sardine Ball', 9)
+    local got = rows()
+    same(got['Insect Ball'].have, 17, 'two stacks, without the bazaar')
+    same(got['Minnow'].have, 1, 'from a wardrobe')
+    same(got['Sardine Ball'].have, 0, 'the satchel counts as ready')
+    same(got['Sardine Ball'].stored, 9, 'in the satchel')
+    same(got['Sardine Ball'].bag, 'satchel', 'which bag')
+    same(got['Halcyon Rod'], nil, 'a rod as bait')
+    game.items.satchel.enabled = false
+    same(rows()['Sardine Ball'], nil, 'a satchel you cannot open')
+    game.items.satchel[1], game.items.wardrobe[1], game.items.satchel.enabled = satchel, wardrobe, was
+    for i = 1, 4 do empty(i) end
+    same(select(2, browse('GET', '/bait')), '[]', 'no bait at all')
+end)
+
 test('it stops when something else happens', function()
     for what, how in pairs({
         ['you are in a fight'] = function() status(1) end,

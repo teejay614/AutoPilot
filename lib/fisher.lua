@@ -107,6 +107,35 @@ local function wear(f, items, slot, fits)
     end
 end
 
+-- What you have of some items, sorted by name: {name, have, stored, bag}. have is what it can put on, so also what you have on already.
+-- stored is in your satchel, sack or case, and bag is the first of those: it can't be put on from there. names = {[id] = name}.
+function fisher.carried(items, names)
+    local rows, by_id = {}, {}
+    local function count(bag, key)
+        for n = 1, items['max_' .. bag] or 0 do
+            local item = items[bag][n]
+            local name = item and names[item.id]
+            if name and (key == 'stored' or item.status == 0 or item.status == 5) then -- 5 is on you. The others are in your bazaar
+                local row = by_id[item.id]
+                if not row then
+                    row = {name = name, have = 0, stored = 0}
+                    by_id[item.id], rows[#rows + 1] = row, row
+                end
+                row[key] = row[key] + item.count
+                if key == 'stored' then row.bag = row.bag or bag end
+            end
+        end
+    end
+    for i, b in ipairs(BAGS) do
+        if items[b[2]] and (i <= 3 or items['enabled_' .. b[2]]) then count(b[2], 'have') end
+    end
+    for _, bag in ipairs({'satchel', 'sack', 'case'}) do
+        if items[bag] and items['enabled_' .. bag] then count(bag, 'stored') end
+    end
+    table.sort(rows, function(a, b) return a.name < b.name end)
+    return rows
+end
+
 local function wear_rod(f, items)
     for _, best in ipairs(BEST) do
         if wear(f, items, 2, function(id) return id == best end) then return true end

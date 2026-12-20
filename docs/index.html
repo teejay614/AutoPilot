@@ -172,6 +172,8 @@ section.card { scroll-margin-top: 76px; transition: border-color .4s; } section.
 :is(#avoid, #fish, #bait) li > :first-child { margin-right: auto; }
 :is(#fish, #bait) li > :nth-child(2) { margin-right: 0; }
 #fish-limit { width: 100px; }
+#bait .count { color: var(--dim); font-size: 14px; text-align: right; } #bait .count.bad { color: var(--bad); }
+#bait-have { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } #bait-have button { font-size: 14px; } #bait-with { margin-top: 14px; }
 #zone-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 18px; margin: 0; } #zone-facts:empty { display: none; } #zone-facts dt { color: var(--dim); } #zone-facts dd { margin: 0; }
 #zone-cards { margin-top: 16px; } #zone-cards a, #zone-note a { color: var(--accent); } #zone-cards .name a, #zone-cards .when a { color: inherit; text-decoration: underline; text-decoration-color: var(--dim); text-underline-offset: 3px; } #zone-cards .name a:hover, #zone-cards .when a:hover { color: var(--accent); text-decoration-color: currentColor; } #zone-cards a.ah { color: var(--accent); font-size: 12px; font-weight: 650; text-decoration: none; padding: 2px 3px; } #zone-cards a.ah:hover { text-decoration: underline; }
 #zone-cards li { display: flex; align-items: center; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--line); } #zone-cards li > :first-child { flex: 1; min-width: 0; }
@@ -644,6 +646,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <div class="head"><h2>Bait</h2><p class="note">It puts on any of these that you have with you.</p></div>
         <ul id="bait" class="list"></ul>
         <p class="note" id="bait-empty">No bait picked yet.</p>
+        <div id="bait-with" hidden><p class="note" id="bait-with-note">Other bait you have with you. Press one to add it.</p><div id="bait-have" role="group" aria-labelledby="bait-with-note"></div></div>
         <select id="bait-add" class="add" aria-label="Add a bait"></select>
       </section>
     </div>
@@ -1722,6 +1725,7 @@ function showPage(page, top) {
   if (LIST_PAGES.includes(page)) loadLists();
   if (TOOL_PAGES.includes(page)) loadTools();
   if (page === 'finder') loadUsable();
+  if (page === 'fishing') loadBait();
   const main = document.querySelector('main');
   if (top && main.getBoundingClientRect().top < 0) main.scrollIntoView(); // a new page starts at its top
 }
@@ -2340,10 +2344,33 @@ function drawFishing() {
   };
   list('fish', [['Fish', fishing.fish], ['Other catches', fishing.other]], 'Add a catch');
   list('bait', [['Bait', fishing.bait]], 'Add a bait');
+  drawBait();
   drawZoneFish();
   const limit = $('fish-limit');
   if (document.activeElement !== limit) limit.value = c.limit || '';
   limit.onchange = () => { c.limit = limit.value ? num(limit.valueAsNumber, 1, 200, 0) : 0; limit.value = c.limit || ''; save(); };
+}
+// The bait in your bags: how many of each you picked, and a button for each that you didn't.
+let bags = null, bagsSeen = '';
+async function loadBait() {
+  let next = null;
+  try { if (game.features?.includes('bait')) { const r = await fetch('bait'); if (r.ok) next = await r.json(); } } catch { }
+  const seen = JSON.stringify(next);
+  if (seen === bagsSeen) return;
+  bags = next; bagsSeen = seen; drawBait();
+}
+function drawBait() {
+  const mine = fishing?.choices?.bait || [], stored = b => `${b.stored} in your ${b.bag}`;
+  [...$('bait').children].forEach((li, i) => {
+    li.querySelector('.count')?.remove();
+    if (!bags) return;
+    const b = bags.find(b => b.name === mine[i]);
+    li.lastChild.before(el('span', {className: b?.have ? 'count' : 'count bad', textContent: b?.have ? '×' + b.have : b ? `${stored(b)}, move it to your inventory to use it` : 'None with you'}));
+  });
+  const more = (bags || []).filter(b => !mine.includes(b.name));
+  $('bait-with').hidden = !more.length;
+  $('bait-have').replaceChildren(...more.map(b => el('button', {textContent: `${b.name} ${b.have ? '×' + b.have : `(${stored(b)})`}`, disabled: mine.length >= fishing.max,
+    onclick: () => { if (!mine.includes(b.name)) mine.push(b.name); saveFishing(); }})));
 }
 let shownUps = '';
 function drawFishNote() {
@@ -3246,6 +3273,7 @@ async function poll() {
     if (LIST_PAGES.some(p => !$('panel-' + p).hidden)) await loadLists();
     if (TOOL_PAGES.some(p => !$('panel-' + p).hidden)) await loadTools();
     if (!$('panel-finder').hidden) await loadUsable();
+    if (!$('panel-fishing').hidden) await loadBait();
     if (zoneOpen() && (first || game.zone !== zoneName)) loadZone();
     if (first || fishRev !== game.fishing.rev && !typing()) { await loadFishing(); fishRev = fishing?.choices ? String(fishing.rev) : game.fishing.rev; }
     if (first && !unsaved && !opened) await loadFromGame();
