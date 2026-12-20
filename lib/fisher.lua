@@ -240,13 +240,14 @@ end
 
 local function name_of(f, item) return (f.names[item.id] or item.name) .. (item.count and ' x' .. item.count or '') end
 
--- Only for the log: you are holding the rod yourself.
+-- Only says what it is, in chat and in the log: you are holding the rod yourself.
 local function bite_by_hand(f, p)
     trace(f, 'bite by hand ' .. table.concat(p, ','))
     local modifiers, rod_id = rod(windower.ffxi.get_items())
     local names = {}
     for i, item in ipairs(modifiers and identify(p, modifiers, rod_id) or {}) do names[i] = name_of(f, item) end
     f.fight = {what = table.concat(names, ' or ')}
+    f.tell('chat', 'Hooked: ' .. (names[1] and f.fight.what or "can't tell with this rod or ring"), WARN)
 end
 
 local function bite(f, p)
