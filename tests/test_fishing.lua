@@ -201,6 +201,74 @@ test('the page gets the bait you have with you', function()
     same(select(2, browse('GET', '/bait')), '[]', 'no bait at all')
 end)
 
+-- The log: one cast from the water to the end. stamina is what bites, like for bite().
+local function log_lines(from) return select(2, browse('POST', '/fishlog', from or '')) end
+local function one_cast(ends, hook, text)
+    play(8)
+    status(56)
+    if hook then
+        status(57)
+        hook()
+        if text then fire('incoming text', text, text, 0, 0, false) end
+    end
+    status(ends)
+    status(0)
+end
+local function carp() bite(2300, 12, 10, 320) end
+
+test('the log has what you caught, let go and lost, and casts for nothing', function()
+    begin()
+    ap('fish on')
+    one_cast(58, carp)
+    one_cast(62, function() bite(707) end)
+    one_cast(62, carp, 'You lost your catch due to your lack of skill.')
+    one_cast(60, carp)
+    one_cast(62, carp)
+    one_cast(62)
+    local text = log_lines()
+    check(text:find('^Tester\t0\t%d+\n'), 'the first line is wrong: ' .. text:sub(1, 40))
+    check(text:find('\tcaught\tMoat Carp\t\t[^\t\n]+\tInsect Ball\t0\n'), 'the catch, with its zone and bait: ' .. text)
+    check(text:find('\tskipped\t'), 'the one it let go')
+    check(text:find('\tlost\tMoat Carp\tSkill too low\t'), 'why it was lost')
+    check(text:find('\tlost\tMoat Carp\tLine broke\t'), 'a broken line')
+    check(text:find('\tlost\tMoat Carp\tGot away\t'), 'one that got away')
+    check(text:find('\tnothing\t\t'), 'a cast without a bite')
+    clear()
+    ap('fish log')
+    check(said('1 let go, 3 got away, 1 cast without a bite'), 'the numbers in chat')
+end)
+
+test('the page only gets what is new in the log', function()
+    local size = log_lines():match('^Tester\t%d+\t(%d+)\n')
+    check(page_rows():find('\nfishing\t[^\n]*\tTester:' .. size .. '\n'), 'the page cannot see how long the log is')
+    same(log_lines('Tester\t' .. size), 'Tester\t' .. size .. '\t' .. size .. '\n', 'nothing new')
+    message(38, 48, 2)
+    local new = log_lines('Tester\t' .. size)
+    check(new:find('^Tester\t' .. size .. '\t%d+\n%d+\tskill\t[^\t\n]*\t2\t[^\n]*\n$'), 'the skill-up: ' .. new)
+    check(log_lines('Somebody\t' .. size):find('^Tester\t0\t'), 'another character gets all of it')
+    check(log_lines('Tester\t99999999'):find('^Tester\t0\t'), 'a log that was deleted starts again')
+end)
+
+test('a long log starts at a whole line', function()
+    local log = fishing.log
+    local most = log.MOST
+    log.MOST = 100
+    local start, text = log_lines():match('^Tester\t(%d+)\t%d+\n(.*)$')
+    log.MOST = most
+    check(tonumber(start) > 0 and #text <= 100, 'it is not cut')
+    check(text:find('^%d+\t%l+\t'), 'it starts with ' .. text:sub(1, 20))
+end)
+
+test('what you fish by hand is in the log too', function()
+    begin()
+    play(8)
+    local size = log_lines():match('^Tester\t%d+\t(%d+)\n')
+    game.items.equipment.range, game.items.equipment.ammo = 1, 2
+    one_cast(58, carp)
+    local new = log_lines('Tester\t' .. size)
+    check(new:find('\tcaught\tMoat Carp\t\t[^\t\n]*\tInsect Ball\t1\n'), 'it says ' .. new)
+end)
+
 test('it stops when something else happens', function()
     for what, how in pairs({
         ['you are in a fight'] = function() status(1) end,

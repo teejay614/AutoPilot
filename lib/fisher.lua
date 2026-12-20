@@ -46,11 +46,11 @@ for _, b in ipairs(BAGS) do BAG[b[1]] = b[2] end
 -- The game's numbers for what you are doing: 56 to 62 are fishing, 57 is a bite, 58 and 61 a catch, 62 nothing.
 local function at_it(status) return status >= 56 and status <= 62 end
 
--- tell(what, value) hears 'caught' for every catch, yours by hand too, 'stopped' with why,
+-- tell(what, value) hears 'caught' for every catch, yours by hand too, 'stopped' with why, 'ended' when a cast is over, for the log,
 -- and 'chat' with a line for the chat log and its colour: the same lines the fisher addon wrote.
 local INFO, WARN = 207, 200
 function fisher.new(tell)
-    return {tell = tell, on = false, caught = 0, note = '', now = 0}
+    return {tell = tell, on = false, caught = 0, note = '', now = 0, names = {}}
 end
 
 -- Writes down what happens, for finding out what went wrong. f.trace is an open file.
@@ -238,17 +238,29 @@ local function reel(f, stamina, gold)
     windower.packets.inject_outgoing(0x110, string.pack('IIIHHI', 0xB10, me.id, stamina, me.index, 3, gold))
 end
 
+local function name_of(f, item) return (f.names[item.id] or item.name) .. (item.count and ' x' .. item.count or '') end
+
+-- Only for the log: you are holding the rod yourself.
+local function bite_by_hand(f, p)
+    trace(f, 'bite by hand ' .. table.concat(p, ','))
+    local modifiers, rod_id = rod(windower.ffxi.get_items())
+    local names = {}
+    for i, item in ipairs(modifiers and identify(p, modifiers, rod_id) or {}) do names[i] = name_of(f, item) end
+    f.fight = {what = table.concat(names, ' or ')}
+end
+
 local function bite(f, p)
     trace(f, 'bite ' .. table.concat(p, ','))
     local modifiers, rod_id = rod(windower.ffxi.get_items())
     if not modifiers then return fisher.stop(f, 'your fishing rod came off') end
     local names, keep = {}, false
     for _, item in ipairs(identify(p, modifiers, rod_id)) do
-        names[#names + 1] = (f.names[item.id] or item.name) .. (item.count and ' x' .. item.count or '')
+        names[#names + 1] = name_of(f, item)
         f.tell('chat', 'Hooked: ' .. names[#names], WARN)
         keep = keep or f.fish[item.id]
     end
-    f.hooked = table.concat(names, ' or ') .. (keep and '' or ', let go')
+    f.fight = {what = table.concat(names, ' or '), skip = not keep}
+    f.hooked = f.fight.what .. (keep and '' or ', let go')
     trace(f, f.hooked)
     if keep then
         local wait = fight_time(p)
@@ -286,8 +298,41 @@ function fisher.pick(f, picks)
     elseif f.limit > 0 and f.caught >= f.limit then fisher.stop(f, 'that was the number you wanted') end
 end
 
+-- For the log: what came of each cast. The game says why a fish got away around the same time, so this waits until the rod is in.
+local ENDS = {[58] = 'caught', [59] = 'lost', [60] = 'lost', [61] = 'monster', [62] = 'lost'}
+local WHY = {[59] = 'Rod broke', [60] = 'Line broke', [62] = 'Got away'}
+local SAID = {{'lack of skill', 'Skill too low'}, {'too large', 'Too big for the rod'}, {'too big', 'Too big for the rod'}, {'too small', 'Too small for the rod'}}
+
+local function keep_log(f, old, status)
+    if status == 56 then
+        f.fight, f.ended = nil, nil
+        f.cast = {bait = equipped('ammo', windower.ffxi.get_items()), hand = not f.on}
+    elseif ENDS[status] then
+        local fight, kind = f.fight, ENDS[status]
+        if status == 62 and fight and fight.skip then kind = 'skipped'
+        elseif status == 62 and not fight and old ~= 57 then kind = 'nothing' end
+        f.ended = {kind = kind, detail = kind == 'lost' and WHY[status] or nil}
+    elseif f.ended then
+        local e, c, fight = f.ended, f.cast or {}, f.fight or {}
+        f.ended = nil
+        if e.kind == 'lost' and e.detail == WHY[62] then e.detail = fight.why or e.detail end
+        e.what, e.bait, e.hand = fight.what, c.bait, c.hand
+        f.tell('ended', e)
+    end
+end
+
+-- A line in the chat window.
+function fisher.heard(f, text)
+    if not f.fight then return end
+    text = text:lower()
+    for _, s in ipairs(SAID) do
+        if text:find(s[1], 1, true) then f.fight.why = s[2] return end
+    end
+end
+
 local function changed(f, old, status)
     trace(f, 'status ' .. status)
+    keep_log(f, old, status)
     if status == 58 or status == 61 then
         f.tell('caught')
         f.caught = f.caught + 1
@@ -329,21 +374,21 @@ end
 function fisher.busy(f) return f.on or f.hand ~= nil and f.now - f.hand < HAND end
 
 function fisher.incoming(f, id, packet)
-    if not f.on and not f.trace then return end
     if id == 0x115 then
         local p = {string.unpack(packet, 'HHHHHHHHI', 5)}
-        if f.on then bite(f, p) else trace(f, 'bite by hand ' .. table.concat(p, ',')) end
+        if f.on then bite(f, p) else bite_by_hand(f, p) end
+    elseif not f.on then return
     elseif id == 0x00B then fisher.stop(f, packet:byte(5) == 1 and 'you logged out' or 'you zoned')
     elseif id == 0x017 and packet:byte(6) % 2 == 1 then fisher.stop(f, 'a GM sent you a message') end
 end
 
 function fisher.outgoing(f, id, packet, injected)
-    if not f.on and not f.trace then return end
     if id == 0x01A then
-        if packet:byte(11) ~= 14 then fisher.stop(f, 'you did something else') end
+        if f.on and packet:byte(11) ~= 14 then fisher.stop(f, 'you did something else') end
     elseif id == 0x110 then
         local _, stamina, _, kind = string.unpack(packet, 'IIHHI', 5)
         trace(f, ('sent stamina %d, kind %d%s'):format(stamina, kind, injected and '' or ', by the game'))
+        if f.fight and kind == 3 and stamina == 200 and not injected then f.fight.skip = true end -- you let it go yourself
         if kind == 3 and stamina == 300 then fisher.stop(f, 'the fish got away')
         elseif kind == 3 and not injected then fisher.stop(f, 'you took over the rod') end
     end

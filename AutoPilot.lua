@@ -445,6 +445,7 @@ local function fish_choices()
             fish_picks, fish_day = fishing.clean(raw, catches), fishing.tally(raw)
         end
         fish_owner, fish_rev = p.name, fish_rev + 1
+        fishing.log.owner = p.name
     end
     return fish_picks
 end
@@ -472,6 +473,8 @@ rod = fisher.new(function(what, why, colour)
         fish_day.caught = fish_day.caught + 1
         save_fish()
         say(fishing.fatigue_line(fish_day))
+    elseif what == 'ended' then
+        if fish_choices() then fishing.keep(why, catches, res) end -- one more line in the log
     else
         windower.send_command('gs enable range ammo')
         note('Fishing stopped: ' .. why)
@@ -479,6 +482,8 @@ rod = fisher.new(function(what, why, colour)
         if #fishing.ups > 0 then say(fishing.skill_line(windower.ffxi.get_player()) .. ' this session. //ap fish skill lists them') end
     end
 end)
+
+rod.names = catches.by_id
 
 -- Returns nil, or why it can't start.
 local function start_fishing()
@@ -1567,7 +1572,7 @@ local function describe(s, text, ctx)
     d.seen, d.no_move = track.pick(near, 40), {}
     for _, r in ipairs(profile.react.rules) do if not is_move(r.move) then d.no_move[#d.no_move + 1] = r.move end end
     d.fishing = {on = rod.on, line = fisher.line(rod), today = fish_day and fishing.tally(fish_day).caught or 0, rev = fish_rev,
-        skill = fishing.skill_line(s.player), ups = fishing.ups}
+        skill = fishing.skill_line(s.player), ups = fishing.ups, log = fishing.log.mark()}
     d.hunter = s.target and hunter[s.target.id] or ''
     local zone = res.zones[windower.ffxi.get_info().zone]
     d.zone = zone and zone.en or '' -- the page looks it up on BG Wiki
@@ -1794,7 +1799,7 @@ local HELP = {
     {'fight', 'start fights for you', {'fight any  attack the nearest enemy', 'fight assist <name>  attack what they fight',
         'fight list  attack only what is on your list (//ap enemy)', 'fight off', 'fight party  join your party\'s fights', 'fight target  attack your target', 'fight wait <0-10>  seconds before it attacks'}},
     {'fish', 'go fishing', {'fish [on|off]  start or stop', 'fish add <name>  a fish or other catch to keep', 'fish bait <name>  a bait to use (again to undo)', 'fish clear  empty both lists',
-        'fish limit <0-200>  stop after this many (0 = keep going)', 'fish list', 'fish remove <name>', 'fish skill  your skill-ups since you logged in', 'fish trace  write down what happens, to find a problem (again to stop)'}},
+        'fish limit <0-200>  stop after this many (0 = keep going)', 'fish list', 'fish log  today in numbers. The page has all of it', 'fish remove <name>', 'fish skill  your skill-ups since you logged in', 'fish trace  write down what happens, to find a problem (again to stop)'}},
     {'gear', 'change the GearSwap gear mode', {'gear <mode>'}},
     {'gearswap', 'change your gear for you, without the GearSwap addon', {'gearswap [on|off]  off goes back to the separate addon, if you have it', 'gs  your gear modes and keys', 'gs warp  also holla, dem, mea and use <item>', 'gs reload  read your job file again', 'gs sets <word>  your sets. All commands: gearswap/data/AutoGear.lua', '//gs c warp  works too, and so does everything else with //gs'}},
     {'helper', 'abilities that help your magic', {'helper [on|off]  use them', 'helper <name> [on|off]  like helper divine seal on', 'helper devotion <1-99>  give MP below this MP%',
@@ -1908,6 +1913,7 @@ local function fish_command(a2, args)
     end
     local choices, problem = fish_choices()
     if not choices then return say(problem) end
+    if a2 == 'log' then return say(fishing.log.today(fish_owner)) end
     if not a2 or a2 == 'on' or a2 == 'start' then
         problem = start_fishing()
         return say(problem or 'Fishing. Everything else waits until you stop')
@@ -1934,7 +1940,7 @@ local function fish_command(a2, args)
         if not (name and (without(new.fish, name) or without(new.bait, name)) or without(new.fish, known[1]) or without(new.bait, known[2])) then return say('Not on your lists') end
     elseif a2 == 'limit' and tonumber(args[3]) then new.limit = tonumber(args[3])
     elseif a2 == 'clear' then new.fish, new.bait = {}, {}
-    elseif a2 ~= 'list' then return say('Use //ap fish on, off, add, bait, remove, limit, clear, list, skill or trace') end
+    elseif a2 ~= 'list' then return say('Use //ap fish on, off, add, bait, remove, limit, clear, list, log, skill or trace') end
     if a2 ~= 'list' then pick_fish(new) end
     local f = fish_picks
     say('Keep: ' .. (#f.fish > 0 and table.concat(f.fish, ', ') or 'nothing picked') .. '. Bait: ' .. (#f.bait > 0 and table.concat(f.bait, ', ') or 'none picked')
@@ -2759,6 +2765,12 @@ local web_routes = {
         if not choices then return 200, 'json', json.encode({problem = problem}) end
         return 200, 'json', json.encode({choices = choices, fish = catches.fish, other = catches.other, bait = catches.bait, rev = fish_rev, max = fishing.MAX})
     end,
+    ['POST /fishlog'] = function(body) -- "name<tab>bytes" of what the page has already, or nothing
+        local choices, problem = fish_choices()
+        if not choices then return 400, 'txt', problem end
+        local name, from = body:match('^(%a+)\t(%d+)$')
+        return 200, 'txt', fishing.log.read(fish_owner, name == fish_owner and tonumber(from) or nil)
+    end,
     ['GET /bait'] = function() -- what you have with you, for the Fishing page
         local items, names = windower.ffxi.get_items(), {}
         for _, n in ipairs(catches.bait) do names[catches.ids[n]] = n end
@@ -2875,8 +2887,11 @@ local function action_message(data)
     local me = windower.ffxi.get_player()
     if casting and me and number(0x05, 4) == me.id then cast_held(message, os.clock()) end
     if me and target == me.id then
-        local up = fishing.skill_up(message, param, number(0x11, 4), rod.on and rod.hooked and rod.hooked:gsub(', let go$', '') or nil)
-        if up then note(('Fishing skill +%.1f'):format(up.amount / 10)) end
+        local up = fishing.skill_up(message, param, number(0x11, 4), rod.fight and rod.fight.what)
+        if up then
+            if fish_choices() then fishing.keep({kind = 'skill', what = up.what, detail = up.amount, bait = rod.cast and rod.cast.bait, hand = not rod.on}, catches, res) end
+            note(('Fishing skill +%.1f'):format(up.amount / 10))
+        end
     end
     status.message(target, message, param, os.clock())
     track.message(target, message, param, os.clock(), res, who)
@@ -2889,6 +2904,8 @@ windower.register_event('incoming chunk', function(id, data, _, injected)
     elseif id == 0x029 and not injected then action_message(data) end
     fisher.incoming(rod, id, data)
 end)
+
+windower.register_event('incoming text', function(text) fisher.heard(rod, text) end) -- why a fish got away
 
 windower.register_event('outgoing chunk', function(id, data, _, injected)
     fisher.outgoing(rod, id, data, injected)

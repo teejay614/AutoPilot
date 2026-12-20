@@ -172,6 +172,19 @@ section.card { scroll-margin-top: 76px; transition: border-color .4s; } section.
 :is(#avoid, #fish, #bait) li > :first-child { margin-right: auto; }
 :is(#fish, #bait) li > :nth-child(2) { margin-right: 0; }
 #fish-limit { width: 100px; }
+#fish-log-go { margin-left: auto; }
+:root { --c-caught: #257de0; --c-lost: #f47230; --c-skipped: #00b894; --c-nothing: #a3adba; --c-skill: #6a4ce2; }
+@media (prefers-color-scheme: dark) { :root { --c-caught: #338ced; --c-lost: #e76624; --c-skipped: #00a888; --c-nothing: #5c6a7d; --c-skill: #9887ef; } }
+#log-filters { margin-bottom: 16px; align-items: center; } #log-filters .picker, #log-by { margin: 0; }
+#log-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(130px, 22%), 1fr)); gap: 12px; margin-bottom: 16px; } #log-tiles:empty { display: none; }
+#log-tiles > div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; } #log-tiles dt { font-size: 13px; color: var(--dim); } #log-tiles dd { margin: 0; font-size: 26px; font-weight: 650; line-height: 1.25; } #log-tiles dd + dd { font-size: 13px; font-weight: 400; color: var(--dim); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--dim); } .key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--key); margin-right: 7px; flex: none; }
+.chart { position: relative; } .chart svg { display: block; width: 100%; overflow: visible; } .chart text { fill: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; } .chart .grid { stroke: var(--line); } .chart .hit { fill: transparent; outline: none; } .chart .hit:hover, .chart .hit:focus-visible { fill: var(--text); fill-opacity: .07; }
+.chart .tip { position: absolute; top: 0; z-index: 1; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 28px #0006; padding: 8px 12px; font-size: 13px; white-space: nowrap; } .chart .tip div { display: flex; align-items: center; gap: 6px; color: var(--dim); } .chart .tip b { color: var(--text); min-width: 2ch; text-align: right; } .chart .tip .key { width: 12px; height: 3px; margin: 0; }
+#panel-fishlog .found-table :is(th, td) { text-align: right; font-variant-numeric: tabular-nums; } #panel-fishlog .found-table :is(th, td).text { text-align: left; font-variant-numeric: normal; } #panel-fishlog .found-table td.when { white-space: nowrap; color: var(--dim); }
+.share { display: flex; gap: 2px; height: 8px; min-width: 90px; } .share i { border-radius: 2px; background: var(--key); min-width: 2px; }
+#log-why li { display: grid; grid-template-columns: minmax(120px, 190px) 1fr; align-items: center; gap: 12px; padding: 5px 0; font-size: 14px; } #log-why li > div { display: flex; align-items: center; gap: 8px; } #log-why i { height: 14px; border-radius: 0 4px 4px 0; background: var(--c-lost); }
+#log-more { margin-top: 12px; }
 #bait .count { color: var(--dim); font-size: 14px; text-align: right; } #bait .count.bad { color: var(--bad); }
 #bait-have { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } #bait-have button { font-size: 14px; } #bait-with { margin-top: 14px; }
 #zone-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 18px; margin: 0; } #zone-facts:empty { display: none; } #zone-facts dt { color: var(--dim); } #zone-facts dd { margin: 0; }
@@ -621,6 +634,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       <section class="card">
         <div class="head">
           <h2>Fishing</h2>
+          <button id="fish-log-go" data-go="fishlog">Fishing log</button>
           <button id="fish-go" hidden>Start fishing</button>
           <p class="note">Stand at the water, then start. It puts on your rod and bait, casts and reels in by itself. Everything else AutoPilot does waits until you stop, because doing anything else ends the fishing. The stamina bar stays full until the fish is in. That is normal.</p>
         </div>
@@ -649,6 +663,44 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <div id="bait-with" hidden><p class="note" id="bait-with-note">Other bait you have with you. Press one to add it.</p><div id="bait-have" role="group" aria-labelledby="bait-with-note"></div></div>
         <select id="bait-add" class="add" aria-label="Add a bait"></select>
       </section>
+    </div>
+
+    <div class="page" id="panel-fishlog" hidden>
+      <section class="card" id="log-none">
+        <div class="head"><h2>Fishing log</h2></div>
+        <p class="note" id="log-none-note" role="status"></p>
+      </section>
+      <div id="log-all" hidden>
+        <div class="row" id="log-filters">
+          <div class="picker" id="log-span" role="group" aria-label="Which days"></div>
+          <select id="log-zone" aria-label="Zone"></select>
+          <span class="note" id="log-since"></span>
+        </div>
+        <dl id="log-tiles"></dl>
+        <section class="card">
+          <div class="head"><h2 id="log-casts-title">Casts</h2><div class="legend" id="log-legend"></div></div>
+          <div class="chart" id="log-casts"></div>
+        </section>
+        <section class="card">
+          <div class="head"><h2 id="log-skill-title">Skill gained</h2></div>
+          <div class="chart" id="log-skill"></div>
+          <p class="note" id="log-skill-none">No skill-ups in this time.</p>
+        </section>
+        <section class="card">
+          <div class="head"><h2>What you caught, let go and lost</h2><div class="picker" id="log-by" role="group" aria-label="Count by"></div></div>
+          <div class="scroll"><table class="found-table" id="log-table"></table></div>
+        </section>
+        <section class="card" id="log-why-card">
+          <div class="head"><h2>Why they got away</h2><p class="note">Fish that AutoPilot or you tried to catch, and lost.</p></div>
+          <ul id="log-why"></ul>
+        </section>
+        <section class="card">
+          <div class="head"><h2>Look it up</h2><p class="note">Every cast and skill-up, newest first.</p></div>
+          <div class="row"><input type="search" id="log-text" placeholder="Fish, bait or zone" aria-label="Fish, bait or zone"><select id="log-kind" aria-label="What happened"></select><span class="note" id="log-count" role="status"></span></div>
+          <div class="scroll"><table class="found-table" id="log-rows"></table></div>
+          <button id="log-more">Show more</button>
+        </section>
+      </div>
     </div>
 
     <div class="page" id="panel-zone" hidden>
@@ -1615,7 +1667,7 @@ const MENU = {
   Fighting: {combat: 'Combat', ws: 'Weaponskills', chain: 'Skillchain', abilities: 'Abilities', react: 'Reactions', gear: 'Gear'},
   Magic: {healing: 'Healing', buffs: 'Buffs', bursts: 'Magic bursts', debuffs: 'Debuffs', songs: 'Songs', rolls: 'Rolls', geo: 'Geomancy', runes: 'Runes'},
   Support: {trusts: 'Trusts', medicine: 'Medicine', food: 'Food'},
-  World: {fishing: 'Fishing', zone: 'Zone'},
+  World: {fishing: 'Fishing', fishlog: 'Fishing log', zone: 'Zone'},
   Tools: {selling: 'Selling', treasure: 'Treasure', invites: 'Party invites', finder: 'Find items'},
   Setup: {priorities: 'Priorities', settings: 'Settings'},
 };
@@ -1726,6 +1778,7 @@ function showPage(page, top) {
   if (TOOL_PAGES.includes(page)) loadTools();
   if (page === 'finder') loadUsable();
   if (page === 'fishing') loadBait();
+  if (page === 'fishlog') { drawFishLog(); loadFishLog(); }
   const main = document.querySelector('main');
   if (top && main.getBoundingClientRect().top < 0) main.scrollIntoView(); // a new page starts at its top
 }
@@ -2372,6 +2425,157 @@ function drawBait() {
   $('bait-have').replaceChildren(...more.map(b => el('button', {textContent: `${b.name} ${b.have ? '×' + b.have : `(${stored(b)})`}`, disabled: mine.length >= fishing.max,
     onclick: () => { if (!mine.includes(b.name)) mine.push(b.name); saveFishing(); }})));
 }
+// ---- the fishing log: the game keeps a line for each cast and skill-up, and this page counts them
+const FATE = {caught: 'Caught', lost: 'Got away', skipped: 'Let go', nothing: 'No bite'}; // in the order they are stacked
+const LOG_SPANS = {today: 'Today', week: '7 days', month: '30 days', all: 'Everything'}, LOG_BY = {what: 'Fish', bait: 'Bait', zone: 'Zone'};
+const BREAK = 5 * 60; // seconds without a cast, after which you weren't fishing
+let fishLog = {who: '', at: 0, rows: []}, logSpan = 'today', logBy = 'what', logShown = 50, logBusy = false;
+async function loadFishLog() {
+  if (logBusy || !live || !game.job || game.fishing?.log === undefined) return drawFishLog();
+  if (game.fishing.log && game.fishing.log === `${fishLog.who}:${fishLog.at}`) return;
+  logBusy = true;
+  try {
+    const text = await post('fishlog', fishLog.who ? `${fishLog.who}\t${fishLog.at}` : '');
+    const [head, ...lines] = text.split('\n'), [who, start, end] = head.split('\t');
+    const rows = lines.map(l => l.split('\t')).filter(x => x.length >= 7).map(([time, kind, what, detail, zone, bait, hand]) =>
+      ({time: +time, kind: kind === 'monster' ? 'caught' : kind, monster: kind === 'monster', what: what.replace(/ x\d+$/, ''), full: what, detail, zone, bait, hand: hand === '1'}));
+    const more = who === fishLog.who && +start === fishLog.at;
+    fishLog = {who, at: +end, rows: more ? fishLog.rows.concat(rows) : rows, cut: more ? fishLog.cut : +start > 0};
+    drawFishLog();
+  } catch { } finally { logBusy = false; }
+}
+const dayOf = (d, add = 0) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + add);
+const unix = d => d.getTime() / 1000;
+const inWords = (time, how) => new Date(time * 1000).toLocaleString([], how);
+// The bars of both graphs: hours, days, weeks or months, from the first moment to now. Each has its start and a name.
+function logBars(first) {
+  const now = new Date(), from = new Date(first * 1000), days = (now - from) / 864e5, bars = [];
+  const unit = logSpan === 'today' ? 'hour' : days <= 45 ? 'day' : days <= 400 ? 'week' : 'month';
+  const step = {hour: d => new Date(d.getTime() + 36e5), day: d => dayOf(d, 1), week: d => dayOf(d, 7), month: d => new Date(d.getFullYear(), d.getMonth() + 1, 1)}[unit];
+  let d = unit === 'hour' ? new Date(new Date(from).setMinutes(0, 0, 0)) : unit === 'month' ? new Date(from.getFullYear(), from.getMonth(), 1) : dayOf(from);
+  for (; d <= now; d = step(d)) bars.push({at: unix(d), name: inWords(unix(d), unit === 'hour' ? {hour: 'numeric'} : unit === 'month' ? {month: 'short', year: 'numeric'} : {day: 'numeric', month: 'short'})});
+  return {unit, bars};
+}
+function svg(tag, props = {}, ...children) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(props)) e.setAttribute(k, v);
+  e.append(...children);
+  return e;
+}
+// Stacked bars. series = [{name, color, of: bar => number}], show writes a number.
+function drawBars(box, bars, series, show, title) {
+  const W = Math.max(280, box.clientWidth), H = 200, left = 34, bottom = 22, top = 14, w = (W - left) / bars.length, thick = Math.max(2, Math.min(24, w - 2));
+  const most = Math.max(...bars.map(b => series.reduce((n, s) => n + s.of(b), 0))), digit = 10 ** Math.floor(Math.log10(most / 4 || 1));
+  const tick = Math.max(show(.1) === '0' ? 1 : .1, [1, 2, 5, 10].map(n => n * digit).find(n => n * 4 >= most * .999) || 1), ticks = Math.max(1, Math.ceil(most / tick - 1e-9)), y = n => top + (H - top - bottom) * (1 - n / (tick * ticks));
+  const tip = el('div', {className: 'tip', hidden: true}), pic = svg('svg', {viewBox: `0 0 ${W} ${H}`, height: H, role: 'group', 'aria-label': title});
+  for (let i = 0; i <= ticks; i++) pic.append(svg('line', {class: 'grid', x1: left, x2: W, y1: y(i * tick), y2: y(i * tick)}), svg('text', {x: left - 8, y: y(i * tick) + 4, 'text-anchor': 'end'}, show(i * tick)));
+  const every = Math.ceil(64 / w);
+  bars.forEach((b, i) => {
+    const x = left + i * w + (w - thick) / 2, parts = series.map(s => [s, s.of(b)]).filter(([, n]) => n > 0);
+    let sum = 0;
+    parts.forEach(([s, n], k) => {
+      const last = k === parts.length - 1, low = y(sum) - (k ? 2 : 0), high = Math.min(y(sum += n), low - 1), r = last ? Math.min(4, thick / 2, low - high) : 0;
+      pic.append(svg('path', {d: `M${x} ${low}V${high + r}q0 ${-r} ${r} ${-r}h${thick - 2 * r}q${r} 0 ${r} ${r}V${low}z`, style: `fill: ${s.color}`}));
+    });
+    if (i % every === 0 && left + i * w + w / 2 < W - 12) pic.append(svg('text', {x: left + i * w + w / 2, y: H - 4, 'text-anchor': 'middle'}, b.name));
+    if (!parts.length) return;
+    const hit = svg('rect', {class: 'hit', x: left + i * w, y: top, width: w, height: H - top - bottom, tabindex: 0, role: 'img', 'aria-label': `${b.name}: ${parts.map(([s, n]) => `${s.name} ${show(n)}`).join(', ')}`});
+    const open = () => {
+      tip.replaceChildren(el('div', {textContent: b.name}), ...parts.slice().reverse().map(([s, n]) => { const key = el('span', {className: 'key'}); key.style.setProperty('--key', s.color); return el('div', {}, key, el('b', {textContent: show(n)}), s.name); }));
+      tip.hidden = false;
+      const mid = left + i * w + w / 2, right = mid > W / 2;
+      tip.style.left = right ? '' : mid + w / 2 + 6 + 'px'; tip.style.right = right ? W - mid + w / 2 + 6 + 'px' : '';
+    };
+    hit.onpointerenter = hit.onfocus = open; hit.onpointerleave = hit.onblur = () => { tip.hidden = true; };
+    pic.append(hit);
+  });
+  box.replaceChildren(pic, tip);
+}
+const tally = rows => { const t = {caught: 0, lost: 0, skipped: 0, nothing: 0, skill: 0}; for (const r of rows) t[r.kind] += r.kind === 'skill' ? +r.detail : 1; return t; };
+const landed = t => t.caught + t.lost ? Math.round(100 * t.caught / (t.caught + t.lost)) + '%' : '–';
+const points = n => (n / 10).toFixed(1);
+const dot = kind => { const e = el('span', {className: 'key'}); e.style.setProperty('--key', `var(--c-${kind})`); return e; };
+const cells = (row, tag = 'td') => el('tr', {}, ...row.map(([value, className = '']) => el(tag, {className}, value)));
+function drawPicker(id, names, now, pick) {
+  $(id).replaceChildren(...Object.entries(names).map(([key, textContent]) => { const b = el('button', {textContent, onclick: () => { pick(key); drawFishLog(); $(id).children[Object.keys(names).indexOf(key)].focus(); }}); b.setAttribute('aria-pressed', key === now); return b; }));
+}
+function drawFishLog() {
+  if ($('panel-fishlog').hidden) return;
+  const ready = live && !!game.job && fishLog.rows.length > 0;
+  $('log-none').hidden = ready; $('log-all').hidden = !ready;
+  if (!ready) {
+    $('log-none-note').textContent = !live ? 'Type //ap ui in game to see your log.' : !game.job ? 'Log in to a character to see its log.' : 'Nothing yet. From now on every cast is written down here: what you caught, what was let go, what got away, and your skill-ups.';
+    return;
+  }
+  if (!$('log-all').contains(document.activeElement) || !document.activeElement.matches('button')) {
+    drawPicker('log-span', LOG_SPANS, logSpan, k => { logSpan = k; logShown = 50; });
+    drawPicker('log-by', LOG_BY, logBy, k => { logBy = k; });
+  }
+  for (const [id, names, now] of [['log-span', LOG_SPANS, logSpan], ['log-by', LOG_BY, logBy]]) [...$(id).children].forEach((b, i) => b.setAttribute('aria-pressed', Object.keys(names)[i] === now));
+  const zones = [...new Set(fishLog.rows.map(r => r.zone).filter(Boolean))].sort(), pick = $('log-zone'), had = pick.value;
+  if (pick.options.length !== zones.length + 1 || zones.some((z, i) => pick.options[i + 1].value !== z)) {
+    pick.replaceChildren(el('option', {value: '', textContent: 'Every zone'}), ...zones.map(z => el('option', {value: z, textContent: z})));
+    pick.value = zones.includes(had) ? had : '';
+  }
+  const today = new Date(), since = {today: unix(dayOf(today)), week: unix(dayOf(today, -6)), month: unix(dayOf(today, -29)), all: 0}[logSpan];
+  const rows = fishLog.rows.filter(r => r.time >= since && (!pick.value || r.zone === pick.value)), casts = rows.filter(r => r.kind !== 'skill'), t = tally(rows);
+  $('log-since').textContent = logSpan === 'all' ? `Since ${inWords(fishLog.rows[0].time, {dateStyle: 'medium'})}${fishLog.cut ? ', the newest part of a long log' : ''}` : '';
+
+  // the numbers
+  let busy = 0;
+  casts.forEach((r, i) => { const gap = i ? r.time - casts[i - 1].time : Infinity; busy += gap >= 0 && gap < BREAK ? gap : 30; }); // the first cast of a stretch counts as half a minute
+  const minutes = Math.round(busy / 60), bites = casts.length - t.nothing;
+  $('log-tiles').replaceChildren(...[
+    ['Caught', t.caught, busy >= 600 ? `${(t.caught * 3600 / busy).toFixed(1)} an hour` : ''], ['Got away', t.lost, 'tried, but lost'], ['Let go', t.skipped, 'not on your list'], ['No bite', t.nothing, `of ${casts.length} cast${casts.length === 1 ? '' : 's'}`],
+    ['Landed', landed(t), 'of those you tried'], ['Bites', casts.length ? Math.round(100 * bites / casts.length) + '%' : '–', 'of your casts'],
+    ['Skill gained', '+' + points(t.skill), (n => `${n} skill-up${n === 1 ? '' : 's'}`)(rows.length - casts.length)], ['Time fishing', minutes < 60 ? minutes + 'm' : `${Math.floor(minutes / 60)}h ${minutes % 60}m`, 'about']
+  ].map(([name, value, more]) => el('div', {}, el('dt', {textContent: name}), el('dd', {textContent: value}), el('dd', {textContent: more || '\u00a0'}))));
+
+  // the graphs
+  const {unit, bars} = logBars(logSpan === 'today' || logSpan === 'all' ? rows[0]?.time ?? unix(today) : since);
+  let at = 0;
+  for (const b of bars) b.rows = [];
+  for (const r of rows) { while (at > 0 && bars[at].at > r.time) at--; while (bars[at + 1]?.at <= r.time) at++; bars[at].rows.push(r); }
+  for (const b of bars) b.t = tally(b.rows);
+  $('log-casts-title').textContent = `Casts each ${unit}`; $('log-skill-title').textContent = `Skill gained each ${unit}`;
+  $('log-legend').replaceChildren(...Object.entries(FATE).map(([k, name]) => el('span', {}, dot(k), name)));
+  drawBars($('log-casts'), bars, Object.entries(FATE).map(([k, name]) => ({name, color: `var(--c-${k})`, of: b => b.t[k]})), n => String(Math.round(n)), `Casts each ${unit}`);
+  $('log-skill').hidden = !t.skill; $('log-skill-none').hidden = !!t.skill;
+  if (t.skill) drawBars($('log-skill'), bars, [{name: 'Skill', color: 'var(--c-skill)', of: b => b.t.skill / 10}], n => n.toFixed(1), `Skill gained each ${unit}`);
+
+  // by fish, bait or zone
+  const groups = new Map(), fish = logBy === 'what';
+  for (const r of rows) if (!(fish && r.kind === 'nothing')) { const key = r[logBy] || 'Not known'; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(r); }
+  const list = [...groups].map(([name, rows]) => ({name, ...tally(rows)})), sizeOf = g => g.caught + g.lost + g.skipped + (fish ? 0 : g.nothing), biggest = Math.max(1, ...list.map(sizeOf));
+  list.sort((a, b) => b.caught - a.caught || sizeOf(b) - sizeOf(a) || a.name.localeCompare(b.name));
+  $('log-table').replaceChildren(cells([[LOG_BY[logBy], 'text'], ['', 'text'], ['Caught'], ['Got away'], ['Let go'], ...(fish ? [] : [['No bite']]), ['Landed'], ['Skill']], 'th'), ...list.map(g => {
+    const bar = el('div', {className: 'share'}, ...Object.keys(FATE).filter(k => g[k] && !(fish && k === 'nothing')).map(k => { const i = el('i'); i.style.setProperty('--key', `var(--c-${k})`); i.style.width = 100 * g[k] / biggest + '%'; return i; }));
+    bar.setAttribute('aria-hidden', 'true');
+    return cells([[g.name, 'text'], [bar, 'text'], [g.caught], [g.lost], [g.skipped], ...(fish ? [] : [[g.nothing]]), [landed(g)], [g.skill ? '+' + points(g.skill) : '–']]);
+  }));
+
+  // why they got away
+  const why = new Map();
+  for (const r of rows) if (r.kind === 'lost') why.set(r.detail || 'Got away', (why.get(r.detail || 'Got away') || 0) + 1);
+  const reasons = [...why].sort((a, b) => b[1] - a[1]);
+  $('log-why-card').hidden = !reasons.length;
+  $('log-why').replaceChildren(...reasons.map(([name, n]) => { const i = el('i'); i.style.width = 85 * n / reasons[0][1] + '%'; return el('li', {}, name, el('div', {}, i, String(n))); }));
+
+  // look it up
+  const words = $('log-text').value.toLowerCase().split(/\s+/).filter(Boolean), kind = $('log-kind').value;
+  const hits = rows.filter(r => (!kind || r.kind === kind) && words.every(w => `${r.full} ${r.bait} ${r.zone} ${r.detail}`.toLowerCase().includes(w))).reverse();
+  $('log-count').textContent = `${hits.length} found`;
+  $('log-rows').replaceChildren(cells([['When', 'text'], ['What happened', 'text'], ['Fish', 'text'], ['Bait', 'text'], ['Zone', 'text']], 'th'), ...hits.slice(0, logShown).map(r => cells([
+    [inWords(r.time, logSpan === 'today' ? {timeStyle: 'medium'} : {dateStyle: 'medium', timeStyle: 'short'}), 'text when'],
+    [el('span', {}, dot(r.kind), r.kind === 'skill' ? `Skill +${points(r.detail)}` : r.monster ? 'Caught a monster' : r.kind === 'lost' && r.detail !== 'Got away' ? `${FATE.lost}: ${r.detail.toLowerCase()}` : FATE[r.kind], r.hand ? ' (by hand)' : ''), 'text'], [r.full, 'text'], [r.bait, 'text'], [r.zone, 'text']])));
+  $('log-more').hidden = hits.length <= logShown;
+}
+$('log-kind').append(...Object.entries({'': 'Everything', ...FATE, skill: 'Skill-ups'}).map(([value, textContent]) => el('option', {value, textContent})));
+$('log-zone').onchange = $('log-kind').onchange = $('log-text').oninput = () => { logShown = 50; drawFishLog(); };
+$('log-more').onclick = () => { logShown += 100; drawFishLog(); };
+let logWide = 0;
+new ResizeObserver(() => { const w = $('log-casts').clientWidth; if (w && w !== logWide) { logWide = w; drawFishLog(); } }).observe($('log-casts'));
+
 let shownUps = '';
 function drawFishNote() {
   const f = game.fishing || {}, text = f.line ? f.line + (+f.today ? `. ${f.today} of 200 today` : '') : '';
@@ -3261,7 +3465,7 @@ async function poll() {
       items: Object.fromEntries(rows.filter(x => x[0] === 'item').map(x => [x[1], +x[2]])),
       overlay: (([, main, foe, moves, party, placing, plan]) => main && {main, plan: plan && plan === '1', foe: foe === '1', moves: moves === '1', party: party === '1', placing: placing === '1'})(find('overlay')),
       seen: rows.filter(x => x[0] === 'seen').map(x => ({enemy: x[1], move: x[2], spell: x[3] === 'spell'})), noMove: rows.filter(x => x[0] === 'nomove').map(x => x[1]),
-      fishing: {on: find('fishing')[1] === '1', line: find('fishing')[2], today: find('fishing')[3], rev: find('fishing')[4], skill: find('fishing')[5], ups: rows.filter(x => x[0] === 'skillup').map(x => ({time: x[1], amount: x[2], what: x[3]}))},
+      fishing: {on: find('fishing')[1] === '1', line: find('fishing')[2], today: find('fishing')[3], rev: find('fishing')[4], skill: find('fishing')[5], log: find('fishing')[6], ups: rows.filter(x => x[0] === 'skillup').map(x => ({time: x[1], amount: x[2], what: x[3]}))},
       shows: rows.filter(x => x[0] === 'show').map(x => [x[1], x[2] === '1']),
       zone: find('zone')[1] || (game.name === name && game.zone) || '', // empty while you zone
       camp: find('camp')[1], near: rows.filter(x => x[0] === 'near').map(x => ({id: x[1], name: x[2], yalms: x[3]})),
@@ -3274,6 +3478,7 @@ async function poll() {
     if (TOOL_PAGES.some(p => !$('panel-' + p).hidden)) await loadTools();
     if (!$('panel-finder').hidden) await loadUsable();
     if (!$('panel-fishing').hidden) await loadBait();
+    if (!$('panel-fishlog').hidden) await loadFishLog();
     if (zoneOpen() && (first || game.zone !== zoneName)) loadZone();
     if (first || fishRev !== game.fishing.rev && !typing()) { await loadFishing(); fishRev = fishing?.choices ? String(fishing.rev) : game.fishing.rev; }
     if (first && !unsaved && !opened) await loadFromGame();
@@ -3305,7 +3510,7 @@ function showGame(g, message) {
   $('auto').disabled = !g;
   $('auto').textContent = g && game.on ? 'Auto is ON' : 'Auto is OFF';
   $('auto').className = g && game.on ? 'on' : '';
-  if (!g) { game = {}; drawFishing(); drawFishNote(); lists = null; drawLists(); drawTools([]); if (zoneOpen()) drawZone(); }
+  if (!g) { game = {}; drawFishing(); drawFishNote(); drawFishLog(); lists = null; drawLists(); drawTools([]); if (zoneOpen()) drawZone(); }
   $('shows-card').hidden = !game.shows?.length;
   $('tools-card').hidden = !game.shows?.some(([key]) => key === 'omen'); // an older addon doesn't have them
   for (const [key, on] of game.shows || []) if ($('show-' + key)) $('show-' + key).checked = on;
