@@ -302,6 +302,7 @@ The Zone page shows what BG Wiki knows about where you are: the fish and the ski
 - The stamina bar stays full until the fish is in. It doesn't press the arrows: it waits about as long as the fight would take, then reels in.
 - Your picks are saved for each character, not in the profile. If you used the separate fisher addon, they start as what you had picked there. Changes count right away, also while you are fishing.
 - Like the fisher addon, it says in chat what it is doing: what is hooked, when it catches, lets go and casts, how many are left to your limit, and your fishing fatigue out of 200 a day.
+  When you fish by hand it says what is hooked as soon as it bites, so you can decide whether to fight it.
 - You don't need the separate fisher addon any more, and AutoPilot unloads it when you start. Its commands still work:
   `//fisher start [how many]`, `stop`, `add`, `remove`, `list`, `fatigue` and `trace`.
 - If it keeps losing fish, type `//ap fish trace`, fish for a while, then type it again. What happened is in `data/fishing_trace.txt`.

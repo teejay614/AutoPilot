@@ -269,6 +269,22 @@ test('what you fish by hand is in the log too', function()
     check(new:find('\tcaught\tMoat Carp\t\t[^\t\n]*\tInsect Ball\t1\n'), 'it says ' .. new)
 end)
 
+test('by hand it says in chat what is on the hook, while it is still on', function()
+    begin()
+    play(8)
+    game.items.equipment.range, game.items.equipment.ammo = 1, 2
+    status(56)
+    status(57)
+    local sent = #packets_sent
+    carp()
+    check(said('Hooked: Moat Carp'), 'it does not name the fish')
+    check(not said('Catching in'), 'it says it will catch it for you')
+    play(40)
+    same(#packets_sent, sent, 'it leaves the rod to you')
+    status(62)
+    status(0)
+end)
+
 test('it stops when something else happens', function()
     for what, how in pairs({
         ['you are in a fight'] = function() status(1) end,
