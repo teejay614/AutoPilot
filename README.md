@@ -295,12 +295,27 @@ The Zone page shows what BG Wiki knows about where you are: the fish and the ski
   from there.
 - Your fishing skill-ups are counted from when you logged in or loaded AutoPilot, also when you fish by hand. The box in the game shows the total while it fishes,
   and the Fishing page and `//ap fish skill` list each one with the time and the last bite.
+- The [Fishing log](#fishing-log) page keeps every cast and skill-up, with graphs. `//ap fish log` says today's numbers in chat.
 - The stamina bar stays full until the fish is in. It doesn't press the arrows: it waits about as long as the fight would take, then reels in.
 - Your picks are saved for each character, not in the profile. If you used the separate fisher addon, they start as what you had picked there. Changes count right away, also while you are fishing.
 - Like the fisher addon, it says in chat what it is doing: what is hooked, when it catches, lets go and casts, how many are left to your limit, and your fishing fatigue out of 200 a day.
 - You don't need the separate fisher addon any more, and AutoPilot unloads it when you start. Its commands still work:
   `//fisher start [how many]`, `stop`, `add`, `remove`, `list`, `fatigue` and `trace`.
 - If it keeps losing fish, type `//ap fish trace`, fish for a while, then type it again. What happened is in `data/fishing_trace.txt`.
+
+### Fishing log
+
+Every cast is written down from now on, also when you fish by hand: what you caught, what was let go, what got away and why, and casts without a bite. So are
+your skill-ups. The Fishing log page shows today, the last 7 or 30 days, or everything, for one zone or all of them:
+
+- Numbers: caught and how many an hour, got away, let go, no bite, how many you landed of those you tried, skill gained and time spent fishing.
+- A graph of your casts and one of your skill-ups, by hour, day, week or month. Point at a bar for its numbers.
+- A table by fish, bait or zone, so you can see which bait works best.
+- Why fish got away: your skill is too low, the line or rod broke, or the fish was too big or small for the rod.
+- Every cast and skill-up, newest first, to search by fish, bait or zone.
+
+"Got away" is a fish that you or AutoPilot tried to catch. "Let go" is one that wasn't on your list. A monster on the hook counts as caught.
+The log is `data/<your character>_fishing_log.tsv`. Delete it to start again. The page reads the newest 15000 lines or so.
 
 ## Displays
 
@@ -549,6 +564,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap fish remove moat carp` | Take a catch or bait off your lists |
 | `//ap fish limit 50` | Stop after this many catches, up to 200. `0` keeps going |
 | `//ap fish list`, `fish clear` | Show or empty your lists |
+| `//ap fish log` | Today's catch in numbers. The Fishing log page has the rest |
 | `//ap fish skill` | Your fishing skill-ups since you logged in |
 | `//ap fish trace` | Write down what happens while you fish, to find a problem. Again to stop |
 
@@ -636,7 +652,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `profiles/JOB_SUB.json`: your edited profile, used instead of the `.lua` one.
 - `examples/JOB_SUB.json`: profiles people share. `tools/examples.py` copies yours there and adds them to the page.
 - `data/`: your remembered choices, and your fishing picks. Delete a character's file to go back to the profile.
-- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/react.lua` picks the answer to a move, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
+- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/react.lua` picks the answer to a move, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishlog.lua` keeps the fishing log, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page, `lib/options.lua` describes every choice of the displays and tools for it, `lib/treasure.lua` and `lib/finder.lua` are behind the Treasure and Find items pages, `lib/keys.lua` sets your keys, `lib/gearfit.lua` checks your gear against all your job files.
 - `displays/`: the displays and tools, by their own authors. `lib/displays.lua` runs each one apart from the rest. Their settings are in `data/`.
 - `gearswap/engine/`: GearSwap itself, unchanged. `lib/gearswap.lua` runs it apart from the rest. `gearswap/data/`: the job files and what they share.

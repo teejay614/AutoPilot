@@ -1,6 +1,6 @@
 -- Your fishing choices: what there is to catch, what you picked, and how much you caught today. lib/fisher.lua does the fishing.
 local json = require('lib/json')
-local fishing = {MAX = 60, ANY = 'Any Fish'}
+local fishing = {MAX = 60, ANY = 'Any Fish', log = require('lib/fishlog')}
 
 ------------------------------------------------------------------ what there is to catch
 
@@ -99,6 +99,14 @@ function fishing.tally(t)
     local day = os.date('!%Y-%m-%d', os.time() + 9 * 60 * 60)
     if type(t) ~= 'table' or t.day ~= day or type(t.caught) ~= 'number' then return {day = day, caught = 0} end
     return {day = day, caught = t.caught}
+end
+
+-- Adds a line to the log of whoever is fishing. e comes from lib/fisher.lua, with the bait's number.
+function fishing.keep(e, c, res)
+    if not fishing.log.owner then return end
+    local zone = res.zones[windower.ffxi.get_info().zone]
+    e.zone, e.bait = zone and zone.en, c.by_id[e.bait]
+    fishing.log.add(fishing.log.owner, e)
 end
 
 ------------------------------------------------------------------ skill-ups, since you logged in
