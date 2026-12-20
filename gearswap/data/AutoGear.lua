@@ -18,6 +18,8 @@ Commands:
   //gs c hold                      keep on what you are wearing now
   //gs c auto                      back to automatic
   //gs c use <item>                put on an enchanted item and use it. Also: warp, warp club, holla, dem, mea, cp
+  //gs c fish                      put your fishing rod on, on any job, or take it off again
+  //gs c rod [name|best]           which rod that is. best = the best one you carry
   //gs c food, temps, display, info
 ]]
 
@@ -259,6 +261,7 @@ local ABILITIES = S {'JobAbility', 'PetCommand', 'BloodPactWard', 'BloodPactRage
 local settings = config.load('data/autogear.xml', {
     visible = true, -- the box with your modes
     info = true,    -- say in chat which set was used
+    rod = 'best',   -- the fishing rod for //gs c fish, on every job
     box = {pos = {x = 1636, y = 803}, text = {size = 10, font = 'Consolas'}, bg = {alpha = 102}, padding = 2, flags = {draggable = true}},
 })
 local box = texts.new('', settings.box, settings)
@@ -451,7 +454,9 @@ end
 
 function choose_set()
     if buffactive['Sleep'] then return end
-    if state.WeaponMode.value == 'Fishing' and find('Idle', 'Fishing') then return sets.Idle.Fishing end
+    if state.WeaponMode.value == 'Fishing' and find('Idle', 'Fishing') then
+        return settings.rod == 'best' and sets.Idle.Fishing or set_combine(sets.Idle.Fishing, {range = settings.rod})
+    end
     local l = layers()
     if player.status == 'Engaged' then engaged_gear(l) else idle_gear(l) end
     l:ammo()
@@ -506,13 +511,53 @@ local function keeps(slot)
     return true
 end
 
+-- A fishing rod stays on, with your bait or lure, until you fight, pick another weapon or take it off. So you can fish by hand.
+local FISHING = 48 -- the skill of rods and bait
+local BEST_RODS = {'Ebisu F. Rod +1', 'Ebisu Fishing Rod', "Lu Shang's F. Rod +1", "Lu Shang's F. Rod"}
+local rods, baits      -- by name in small letters, once needed
+local rod_worn         -- the rod you had on when last seen
+local rod_told         -- the rod you were told about
+local rod_may_go = 0   -- until then it can come off
+
+local function learn_rods()
+    if rods then return end
+    rods, baits = {}, {}
+    for _, i in pairs(res.items) do
+        if i.skill == FISHING and i.slots then (i.slots:contains(2) and rods or baits)[i.en:lower()] = i.en end
+    end
+end
+
+local function worn(slot)
+    local name = player.equipment[slot]
+    return type(name) == 'string' and name:lower() or ''
+end
+
+local function rod_on()
+    learn_rods()
+    local name = worn('range')
+    if look_again and (name == '' or name == 'empty') then return rod_worn end -- while you zone, it isn't known what you wear
+    rod_worn = rods[name]
+    return rod_worn
+end
+
+local function keeps_rod()
+    local rod = rod_on()
+    if not rod then rod_told = nil return false end
+    if player.status == 'Engaged' or os.clock() < rod_may_go then return false end
+    if rod_told ~= rod then
+        rod_told = rod
+        say('Leaving ' .. rod .. ' and your bait on until you fight. //gs c fish takes it off')
+    end
+    return true
+end
+
 local put_on = equip
 function equip(...)
     for i = 1, select('#', ...) do if type(select(i, ...)) ~= 'table' then return put_on(...) end end
-    local gear = {}
+    local gear, fishing = {}, keeps_rod()
     for key, item in pairs(set_combine(...)) do
         local slot = GS.slot_map[key] and GS.default_slot_map[GS.slot_map[key]]
-        if not slot or not keeps(slot) then gear[key] = item end
+        if not slot or not (fishing and (slot == 'range' or slot == 'ammo')) and not keeps(slot) then gear[key] = item end
     end
     return put_on(gear)
 end
@@ -1062,7 +1107,10 @@ local function mode_command(word, choice)
     elseif choice == 'back' then mode:cycleback()
     elseif not mode:set(choice) then return say('No ' .. name .. ' called ' .. choice .. '. There is ' .. table.concat(mode, ', ')) end
     show_choices(word)
-    if word == 'weapon' then check_weapons() end
+    if word == 'weapon' then
+        check_weapons()
+        if mode.value ~= 'Fishing' then rod_may_go = os.clock() + 3 end
+    end
     if self_command_custom then self_command_custom(word == 'gear' and 'offensemode' or word == 'weapon' and 'weaponmode' or word) end
     display_box_update()
     wear_now()
@@ -1138,6 +1186,53 @@ local COMMANDS = {['update auto'] = function() wear_now() end, autopilot = funct
 
 function COMMANDS.wear(name) if name == '' then hold() else wear_set(name) end end
 function COMMANDS.use(name) if name == '' then say('Use what? Like //gs c use warp ring') else use_item(name) end end
+
+-- The rods you carry, best first.
+local function my_rods()
+    learn_rods()
+    local list, rank = {}, {}
+    for i, name in ipairs(BEST_RODS) do rank[name] = i end
+    for _, name in pairs(rods) do if count(name) > 0 then list[#list + 1] = name end end
+    table.sort(list, function(a, b)
+        local x, y = rank[a] or 99, rank[b] or 99
+        if x ~= y then return x < y end
+        return a < b
+    end)
+    return list
+end
+
+function COMMANDS.fish()
+    if rod_on() then
+        if state.WeaponMode.value == 'Fishing' then mode_command('weapon', state.WeaponMode[1]) end -- or it goes right back on
+        rod_may_go = os.clock() + 3
+        put_on({range = empty, ammo = empty})
+        say('Your fishing rod comes off')
+        return wear_now()
+    end
+    if player.status == 'Engaged' then return say('Finish the fight first') end
+    local rod = settings.rod
+    if rod == 'best' then rod = my_rods()[1] end
+    if not rod then return say('You are not carrying a fishing rod') end
+    if count(rod) == 0 then return say('You are not carrying ' .. rod .. '. Pick another with //gs c rod <name>, or //gs c rod best') end
+    rod_may_go = 0
+    put_on({range = rod, ammo = not baits[worn('ammo')] and empty or nil})
+    say(rod .. ' goes on. Now put on your bait or lure')
+end
+
+function COMMANDS.rod(word)
+    local mine = my_rods()
+    if word == '' then
+        return say('Your rod on every job: ' .. settings.rod .. '. You carry ' .. (#mine > 0 and table.concat(mine, ', ') or 'none'))
+    end
+    local pick = word == 'best' and word or rods[word]
+    if not pick then -- part of a name will do, if you carry it
+        for _, name in ipairs(mine) do if name:lower():find(word, 1, true) then pick = name break end end
+    end
+    if not pick then return say('You carry no fishing rod called ' .. word) end
+    settings.rod = pick
+    config.save(settings)
+    say('Your rod on every job: ' .. pick)
+end
 
 function COMMANDS.food()
     if Food == '' then return say('Food is not set in this job file') end

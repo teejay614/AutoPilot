@@ -288,9 +288,11 @@ The Zone page shows what BG Wiki knows about where you are: the fish and the ski
 - The Bait card shows how many you have of each bait you picked, and a button for every other bait in your bags: press one to add it.
   Bait in your satchel, sack or case is shown too, but move it to your inventory before you fish, because it can't be put on from there.
 - It puts your rod and bait on from your inventory or any wardrobe, casts, and reels in or lets go. With a full inventory, it moves your catches to your satchel, sack or case.
-- With GearSwap, it locks the range and ammo slots while you fish, so your rod stays on, and unlocks them when it stops.
+- With GearSwap, it locks the range and ammo slots while you fish, so your rod stays on, and unlocks them when it stops. The rod stays on after that too, until you fight or type `//gs c fish`.
 - Everything else AutoPilot does waits until the fishing stops, because doing anything else ends it. Auto can be on or off, and towns are fine.
   It also waits while you fish by hand.
+- To fish by hand, put your rod and lure on and cast. With the GearSwap inside AutoPilot they stay on until you fight, pick another weapon mode or take the rod off.
+  `//gs c fish` puts your rod on, on any job, and takes it off again. It uses the best rod you carry, or the one you pick with `//gs c rod lu shang`.
 - The page shows how many you caught and why it stopped, for example a full inventory, no bait left or an enemy attacking you. If Auto is on, it carries on
   from there.
 - Your fishing skill-ups are counted from when you logged in or loaded AutoPilot, also when you fish by hand. The box in the game shows the total while it fishes,
@@ -625,7 +627,7 @@ After updating the addon itself, use `//lua reload AutoPilot`.
   It shows the treasure pool, with buttons to lot or pass on one thing or everything, and has switches for lotting on everything else, throwing away the Drop list and stacking your bag.
   It asks before anything is thrown away.
 - These three pages change the same lists as `//sellnpc auto`, `//aj` and `//tr`, save right away, and belong to your character, not to the profile.
-- **Gear** page: the modes of your job file, such as gear, weapon and Treasure Hunter. Buttons keep on what you are wearing, use a Warp Ring or teleport ring, or read the job file again.
+- **Gear** page: the modes of your job file, such as gear, weapon and Treasure Hunter. Buttons keep on what you are wearing, put your fishing rod on, use a Warp Ring or teleport ring, or read the job file again.
   **Where your gear fits** below that has the answers of `//ap fit`, job by job, and saves your gear to a file.
 - **Find items** page: where something is on all your characters, what you have in more than one bag or on more than one character, using all of one item, and the spells you are missing. The answers are on the page instead of in chat.
 - **Choices** on the Settings page: under each display and tool that is on, its own settings, such as the size and color of the text, what Battlemod shortens and leaves out, which enemies the scoreboard counts, what dupefind ignores, what stops AutoRA,
@@ -696,6 +698,8 @@ You don't need the separate GearSwap addon. It starts switched on, and if you ha
 | | `//gs c sets cure` | The names of your sets with that word in them |
 | | `//gs c wear Midcast.Cure` | Put on a set and keep it on until `//gs c auto` |
 | | `//gs c use <item>` | Put on an enchanted item and use it. Also `warp`, `holla`, `dem`, `mea` and `cp` |
+| | `//gs c fish` | Put your fishing rod on, on any job, or take it off again |
+| | `//gs c rod <name>` | Which rod that is, on every job. `best` is the best one you carry, and no name shows what is picked |
 | | `//gs c wishlist` | Gear to go for on this job |
 
 Put on a Warp Ring, or anything else you use, and it stays on for a minute so you can use it. After that, or when you zone, your normal gear comes back by itself. `//gs c warp` does it all for you.
