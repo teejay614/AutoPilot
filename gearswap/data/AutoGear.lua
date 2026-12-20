@@ -463,6 +463,14 @@ end
 local KEEP_FOR = 60
 local kept = {}      -- by slot: {name, till}
 local usable         -- the names of all gear you can use, once needed
+local look_again     -- when to choose your gear again after you zone
+
+local function keeps_over() -- is it time for something to come off?
+    local now, over = os.clock(), false
+    for _, k in pairs(kept) do if k.till > 0 and now >= k.till then k.till, over = 0, true end end
+    if look_again and now >= look_again then look_again, over = nil, true end
+    return over
+end
 
 local function in_a_set(name) -- then it was probably put on for you
     local inside = {}
@@ -483,6 +491,7 @@ end
 local function keeps(slot)
     local name = player.equipment[slot]
     name = type(name) == 'string' and name:lower() or ''
+    if name == '' or name == 'empty' then return false end -- while you zone, it isn't known what you wear
     local k = kept[slot]
     if k and k.name == name then return os.clock() < k.till end
     kept[slot] = nil
@@ -1208,6 +1217,8 @@ windower.raw_register_event('target change', function() if state.TreasureMode.va
 windower.raw_register_event('zone change', function()
     tagged, chain = {}, {}
     free_item_slot()
+    for _, k in pairs(kept) do k.till = 0 end -- it took you here, or you don't need it any more
+    look_again = os.clock() + 5               -- by then the game has told what you wear
 end)
 
 local function watch_moving()
@@ -1228,6 +1239,7 @@ windower.raw_register_event('prerender', function()
     if is_Busy and now > busy_until then is_Busy = false end
     if is_Busy then return end
     watch_moving()
+    if keeps_over() then stale = true end
     if Cycle_Timer and now - last_job > (Cycle_Time or 2) then
         last_job = now
         Cycle_Timer()

@@ -65,6 +65,45 @@ test('idle: running gear goes on while you move, and your idle gear comes back',
     check(at == 7 and bag == 10, 'your idle ring does not come back when you stop')
 end)
 
+test('a Warp Ring you put on comes off by itself after a minute, and right after you warp', function()
+    local function ring()
+        for i = #packets_sent, 1, -1 do
+            local p = packets_sent[i]
+            if p.id == 0x050 and p.data:byte(6) == 14 then return p.data:byte(5), p.data:byte(7) end
+        end
+    end
+    local function server_says(at, bag) -- what is on your right hand now
+        local packet = string.char(0x50, 4, 0, 0, at, 14, bag, 0)
+        fire('incoming chunk', 0x050, packet, packet, false, false)
+    end
+    ap('gearswap off')
+    play(1)
+    carry(80, 'Warp Ring')
+    ap('gearswap on')
+    play(6)
+    local function put_on_warp_ring()
+        clear()
+        server_says(7, 10) -- the ring it put on before
+        server_says(80, 0)
+        command('gs c update auto')
+        play(0.5)
+        check(said('Leaving Warp Ring on'), 'it does not stay on')
+        clear()
+    end
+    put_on_warp_ring()
+    play(50)
+    same(ring(), nil, 'the ring within the minute')
+    play(15)
+    same(ring(), 7, 'the ring after the minute, while you stand still')
+    server_says(7, 10)
+    command('gs c update auto')
+    play(1)
+    put_on_warp_ring()
+    fire('zone change', 1, 2)
+    play(8)
+    same(ring(), 7, 'the ring after you warp')
+end)
+
 test('every job file loads', function()
     local old, printed = print, {}
     print = function(...) printed[#printed + 1] = table.concat({...}, ' ') end
