@@ -513,7 +513,7 @@ end
 
 -- A fishing rod stays on, with your bait or lure, until you fight, pick another weapon or take it off. So you can fish by hand.
 local FISHING = 48 -- the skill of rods and bait
-local BEST_RODS = {'Ebisu F. Rod +1', 'Ebisu Fishing Rod', "Lu Shang's F. Rod +1", "Lu Shang's F. Rod"}
+local BEST_RODS = {'Ebisu F. Rod +1', 'Ebisu Fishing Rod', 'Lu Sh. F. Rod +1', "Lu Shang's F. Rod"}
 local rods, baits      -- by name in small letters, once needed
 local rod_worn         -- the rod you had on when last seen
 local rod_told         -- the rod you were told about
