@@ -42,6 +42,7 @@ local npc = {}        -- what an NPC pays for one, by id. The game only says it 
 local said_here = {}  -- the ids this NPC gave its price for. The others are from an earlier one, who may pay a little more or less
 local failed = {}     -- the ids it could not read in this shop
 local slugs = {}      -- the name FFXIAH has for an item in its addresses, by id
+local extra = {}      -- things //ap export gear wants the price of
 local queue, job, line = {}, nil, nil -- what to read, what it is reading, and the connection
 local next_page, rest_till, failures = 0, 0, 0
 local dirty, checked = false, 0
@@ -317,8 +318,31 @@ local function fill_queue()
     end
     local mine = open and settings.bag and not shop.guild and bag or {}
     if picked then want(mine, picked) end
-    want(shop.rows)
+    if shop then want(shop.rows) end
     want(mine)
+    want(extra)
+end
+
+-- For lib/gearfit.lua, which can be there without a shop. Returns how many it has to read.
+function look_up_prices(ids)
+    if not server() then return 0 end
+    extra = {}
+    for _, id in ipairs(ids) do extra[#extra + 1], failed[id] = {id = id, stack = 1, sells = true}, nil end
+    fill_queue()
+    return prices_left()
+end
+function prices_left()
+    if os.clock() < rest_till then return 0 end -- the site doesn't answer
+    local n = 0
+    for _, row in ipairs(extra) do
+        local p = price(row.id)
+        if not failed[row.id] and (not p or old(p)) then n = n + 1 end
+    end
+    return n
+end
+function known_price(id)
+    local p = price(id)
+    return p and p.median > 0 and p.median or nil
 end
 
 local function add(id, cost)

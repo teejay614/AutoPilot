@@ -55,7 +55,17 @@ D.alias = {
 D.hidden = {
     ['loquac. earring'] = {fc = 2},
     ['suppanomimi'] = {dw = 5},
+    ['brutal earring'] = {da = 5},
+    ['excelsis ring'] = {drain = 5},
+    ["eshmun's ring"] = {cursnarecv = 20},
+    ['geomancy pants'] = {fc = 10},
+    ['runeist bandeau'] = {fc = 10},
 }
+
+-- Numbers nobody picks gear for. For the rest that has no name in D.alias, //ap fit tells you to look at the piece yourself.
+D.dull = {'resist', 'killer', 'skill', 'dmg', 'delay', 'parrying', 'guarding', 'evasion'}
+-- A piece must make a set score this many percent higher before //ap fit names it. The weights are not more exact than that.
+D.fit_least = 2
 
 ------------------------------------------------------------------------------------------------------------
 -- Set bonuses. Keyed by the first word of the item's full name.
@@ -99,6 +109,11 @@ D.ranks = {
     ["gleti's gauntlets"] = {max = 30, stats = {att = 30, acc = 15, macc = 15, stp = 8, dex = 5}},
     ["gleti's breeches"] = {max = 30, stats = {att = 30, acc = 15, macc = 15, sb = 15, ta = 5}},
     ["gleti's boots"] = {max = 30, stats = {att = 30, acc = 15, macc = 15, eva = 15, str = 5}},
+    ["bunzi's hat"] = {max = 30, stats = {att = 30, mdmg = 30, acc = 15, macc = 15, stp = 8, qa = 3}},
+    ["bunzi's robe"] = {max = 30, stats = {att = 30, mdmg = 30, acc = 15, macc = 15, pdl = 8, dex = 5}},
+    ["bunzi's gloves"] = {max = 30, stats = {att = 30, mdmg = 30, acc = 15, macc = 15, mbd2 = 6, mnd = 5}},
+    ["bunzi's pants"] = {max = 30, stats = {att = 30, mdmg = 30, acc = 15, macc = 15, pet_dt = 5}},
+    ["bunzi's sabots"] = {max = 30, stats = {att = 30, mdmg = 30, acc = 15, macc = 15, regenpot = 10}},
     ['war. beads +2'] = {max = 25, stats = {hp = 100, str = 15, dex = 15, da = 7}},
     ['domin. earring +1'] = {max = 15, stats = {acc = 10, dex = 6}},
     ['coiste bodhar'] = {max = 30, exact = function(r) return {att = math.min(r, 15), str = over(r, 15), dex = over(r, 20)} end},
@@ -154,6 +169,7 @@ S.enh = {label = 'Enhancing', importance = 1, caster = true, ref = 250, w = {enh
 S.enf = {label = 'Enfeebling', importance = 1, w = {macc = 1, enfskill = 1, enfdur = 1.5, enfeff = 3, mnd = .5, int = .3}, cap = {}}
 S.dark = {label = 'Dark magic', importance = 1, w = {macc = .8, darkskill = 1, drain = 2, int = .4}, cap = {}}
 S.nuke = {label = 'Nuke', importance = 2, w = {mab = 1, mdmg = .6, int = .6, macc = .5, elemskill = .4}, cap = {}}
+S.quickdraw = {label = 'Quick Draw', importance = 1, w = {mab = 1, mdmg = .5, macc = .4, agi = .3}, cap = {}}
 S.burst = mix(S.nuke, {label = 'Magic burst', w = {mbd = 2, mbd2 = 2.4}, cap = {mbd = 40}})
 S.macc = {label = 'Magic accuracy', importance = 1, w = {macc = 1, chr = .2, dt = .3, hp = .01}, cap = {}}
 S.song = {label = 'Songs', importance = 2, w = {songs = 30, songdur = 3, singskill = .4, strskill = .3, windskill = .3, chr = .5, macc = .4, dt = .2}, cap = {}}

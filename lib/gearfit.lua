@@ -1,0 +1,397 @@
+-- //ap fit: where each piece of gear you own fits best, over the job files of all your jobs. //ap export gear: all of it in a file.
+-- The scoring is gearswap/data/BestInSlot.lua. It runs here with each job file in turn, in a world where nothing is worn, shown or sent,
+-- so it doesn't matter which job you are on, or if GearSwap is on. A little of it each frame, so the game goes on.
+local json = require('lib/json')
+local extdata = require('extdata')
+local res = require('resources')
+local gearfit = {}
+
+local FOLDER = windower.addon_path .. 'gearswap/'
+local BUDGET = 0.008 -- seconds of each frame
+local PRICE_PATIENCE = 240 -- seconds to wait for FFXIAH before it writes the file anyway
+local SLOTS = {[0] = 'main', 'sub', 'range', 'ammo', 'head', 'body', 'hands', 'legs', 'feet', 'neck', 'waist', 'left_ear', 'right_ear', 'left_ring', 'right_ring', 'back'}
+local SLOT_MAP = {ranged = 2, ear1 = 11, ear2 = 12, learring = 11, rearring = 12, lear = 11, rear = 12, lring = 13, rring = 14, ring1 = 13, ring2 = 14}
+for id, name in pairs(SLOTS) do SLOT_MAP[name] = id end
+
+------------------------------------------------------------------ a world for a job file
+
+local function noop() end
+local quiet -- answers everything with nothing, however deep you look
+quiet = setmetatable({}, {__index = function() return quiet end, __call = function() return quiet end, __newindex = noop})
+local function hushed(t) return setmetatable(t, {__index = function() return noop end}) end
+
+local function combine(...)
+    local out = {}
+    for i = 1, select('#', ...) do
+        local set = select(i, ...)
+        for key, item in pairs(type(set) == 'table' and set or {}) do if SLOT_MAP[key] then out[SLOTS[SLOT_MAP[key]]] = item end end
+    end
+    return out
+end
+
+local function path_of(name)
+    local me = windower.ffxi.get_player().name
+    name = name:gsub('%.lua$', '') .. '.lua'
+    for _, folder in ipairs({'data/' .. me .. '/', 'data/common/', 'data/', 'libs/'}) do
+        if windower.file_exists(FOLDER .. folder .. name) then return FOLDER .. folder .. name end
+    end
+end
+
+-- The job file GearSwap would load for this job (gearswap/engine/refresh.lua), or nil.
+local function file_of(job)
+    local me, long = windower.ffxi.get_player().name, res.jobs[job].en
+    for _, name in ipairs({me .. '_' .. res.jobs[job].ens, me .. '-' .. res.jobs[job].ens, me .. '_' .. long, me .. '-' .. long, me, res.jobs[job].ens, long}) do
+        if path_of(name) then return name end
+    end
+end
+
+local function world(job, cache)
+    for _, name in ipairs({'functions', 'tables', 'strings', 'lists', 'sets', 'queues', 'maths'}) do
+        local stop = error
+        require(name)
+        _G.error = stop -- some libraries change it to one that only writes in chat
+    end
+    local player, me = windower.ffxi.get_player(), windower.ffxi.get_mob_by_target('me')
+    player.main_job_id, player.main_job, player.main_job_full = job, res.jobs[job].ens, res.jobs[job].en
+    player.main_job_level = player.jobs[player.main_job]
+    player.status, player.equipment, player.race_id = 'Idle', {}, me and me.race
+    for _, bag in ipairs({'inventory', 'wardrobe', 'wardrobe2', 'wardrobe3', 'wardrobe4', 'wardrobe5', 'wardrobe6', 'wardrobe7', 'wardrobe8', 'satchel', 'sack', 'case'}) do player[bag] = {} end
+
+    local env
+    local function include(name)
+        local path = path_of(name)
+        if not path then error('it includes ' .. name .. ', which is not there', 0) end
+        return setfenv(assert(loadfile(path)), env)()
+    end
+    local wearable = function(id)
+        local item = res.items[id]
+        return item and item.jobs and item.slots and item.jobs[job] and item.level <= player.main_job_level
+            and (not player.race_id or not item.races or item.races[player.race_id]) and (player.superior_level or 0) >= (item.superior_level or 0) or false
+    end
+    local read_only = setmetatable({}, {__index = function(_, name) return name:find('^get_') and windower.ffxi[name] or noop end})
+    local gone = {open = function() return nil, 'not now' end, lines = function() return noop end}
+    env = setmetatable({
+        BIS_REPORT = {cache = cache}, player = player, buffactive = {}, pet = {isvalid = false}, sets = {}, state = {}, empty = {name = 'empty'},
+        world = {}, alliance = {}, party = {}, fellow = {}, _settings = {}, language = 'english', lua_base_path = FOLDER,
+        gearswap = {res = res, extdata = extdata, slot_map = SLOT_MAP, default_slot_map = SLOTS, equippable_item_bags = {res.bags:equippable(true):extract()},
+            check_wearable = wearable, require = require},
+        windower = hushed({ffxi = read_only, text = quiet, prim = quiet, chat = quiet, packets = quiet, addon_path = FOLDER, windower_path = windower.windower_path,
+            file_exists = windower.file_exists, dir_exists = windower.dir_exists}),
+        coroutine = setmetatable({schedule = noop, sleep = noop}, {__index = coroutine}), io = gone,
+        include = include, set_combine = combine, print = noop, add_to_chat = noop, texts = quiet,
+        require = function(name)
+            if name == 'texts' or name == 'images' then return quiet end
+            if name == 'config' then return {load = function(a, b) return b or a end, save = noop, register = noop, reload = noop} end
+            if path_of(name) then return include(name) end
+            return require(name)
+        end,
+    }, {__index = _G})
+    for _, name in ipairs({'equip', 'enable', 'disable', 'cancel_spell', 'change_target', 'cast_delay', 'print_set', 'send_command', 'set_language', 'show_swaps', 'debug_mode',
+        'include_path', 'register_unhandled_command', 'move_spell_target', 'midaction', 'pet_midaction'}) do env[name] = noop end
+    env._G = env
+    return env
+end
+
+-- Reads the job file, and fills its sets the way BestInSlot does in the game. Returns the world, or nil and why not.
+local function open_job(job, file, cache)
+    local env
+    local ok, problem = pcall(function()
+        env = world(job, cache)
+        env.include(file)
+        if not env.BIS then env.include('BestInSlot') end -- somebody's own file
+        env.get_sets()
+    end)
+    if ok then return env end
+    return nil, 'could not read ' .. file .. '.lua: ' .. tostring(problem)
+end
+
+------------------------------------------------------------------ your gear
+
+local function round(n, digits) local p = 10 ^ (digits or 1) return math.floor(n * p + 0.5) / p end
+local function sells(item) return not (item.flags and (item.flags['No Auction'] or item.flags['No PC Trade'] or item.flags['Exclusive'])) end
+local function shop() -- the tool that reads FFXIAH, if it is on
+    local d = require('lib/displays').find('shopprices')
+    return d and d.on and d.env and d.env.look_up_prices and d.env or nil
+end
+local function price_of(id) local s = shop() return s and s.known_price(id) or nil end
+
+-- Every piece of gear you have, wherever it is: {item, bag, at, where}. Nothing while you log in or zone.
+local function all_gear()
+    local all, out = windower.ffxi.get_items(), {}
+    if not all then return out end
+    for _, bag in pairs(res.bags) do
+        local key = type(bag) == 'table' and bag.en and bag.en:lower():gsub(' ', '')
+        if key and key ~= 'temporary' and key ~= 'recycle' then
+            for at, item in pairs(type(all[key]) == 'table' and all[key] or {}) do
+                local r = type(item) == 'table' and item.id and item.id > 0 and res.items[item.id]
+                if r and r.slots and r.jobs then out[#out + 1] = {item = item, bag = key, at = at, where = bag.en} end
+            end
+        end
+    end
+    local ok, slips = pcall(function() return require('slips').get_player_items() end)
+    for slip, ids in pairs(ok and slips or {}) do
+        for _, id in ipairs(ids) do
+            local r = res.items[id]
+            if r and r.slots and r.jobs then out[#out + 1] = {item = {id = id}, bag = 'slip', at = id, where = res.items[slip].en} end
+        end
+    end
+    table.sort(out, function(a, b) if a.bag ~= b.bag then return a.bag < b.bag end return a.at < b.at end)
+    return out
+end
+
+-- The names between quotes in a job file, without what is only in a comment.
+local function names_in(path, out)
+    local f = io.open(path, 'rb')
+    if not f then return end
+    local text = f:read('*a'):gsub('%-%-%[%[.-%]%]', ''):gsub('%-%-[^\n]*', '')
+    f:close()
+    for _, quote in ipairs({'"', "'"}) do
+        for line in text:gmatch('[^\n]+') do for name in line:gmatch(quote .. '(.-)' .. quote) do out[name:lower()] = true end end
+    end
+end
+
+------------------------------------------------------------------ the report
+
+local run           -- the one that is busy: {job, at, of, go}
+local last          -- the last report
+local last_problem
+
+-- What no set has, and that beats nothing either. Not what is on a storage slip: that takes no room.
+local function spare_gear(found, named, effects, least)
+    local out = {}
+    for _, g in ipairs(all_gear()) do
+        local r, key = res.items[g.item.id], g.bag .. ' ' .. g.at
+        local in_sets, gain, best = 0, 0, nil
+        for job, pieces in pairs(found) do
+            local p = pieces[key]
+            if p then
+                in_sets = in_sets + p.sets
+                gain = math.max(gain, p.gain or 0)
+                if p.share and (not best or p.share > best.share) then best = {share = p.share, job = job, set = p.set, now = p.now} end
+            end
+        end
+        if g.bag ~= 'slip' and in_sets == 0 and not named[r.en:lower()] and not named[(r.enl or r.en):lower()] and gain < least then
+            local what = effects(r.id)
+            out[#out + 1] = {name = r.en, where = g.where, kind = (r.slots[0] or r.slots[1] or r.slots[2]) and 'weapon' or (what.vague or r.cast_time or r.cast_delay) and 'effect' or 'plain',
+                share = best and math.min(100, round(best.share, 0)) or nil, job = best and best.job, set = best and best.set, now = best and best.now,
+                effect = what.vague, sells = sells(r) or nil, price = sells(r) and price_of(r.id) or nil}
+        end
+    end
+    table.sort(out, function(a, b) if a.name ~= b.name then return a.name < b.name end return a.where < b.where end)
+    return out
+end
+
+-- Runs in a coroutine. pause() gives the game its turn. It must not be called inside a pcall: Lua can't stop there.
+local function check(jobs, pause)
+    local cache, found, named, out, effects, least = {}, {}, {}, json.list({}), nil, nil
+    names_in(FOLDER .. 'data/AutoGear.lua', named)
+    for i, j in ipairs(jobs) do
+        run.job, run.at = j.name, i
+        pause()
+        local row = {job = j.name, file = j.file .. '.lua', sets = 0, swaps = json.list({}), fetch = json.list({})}
+        out[#out + 1] = row
+        names_in(path_of(j.file), named)
+        local env, problem = open_job(j.id, j.file, cache)
+        pause()
+        if env then
+            local ok, built = pcall(env.BIS.build)
+            if not ok then problem = 'could not fill the sets: ' .. tostring(built)
+            elseif not built then problem = 'you have too little gear for this job' end
+        end
+        pause()
+        if not problem then
+            effects = env.BIS.effects
+            local fit, ok, result = coroutine.create(env.BIS.fit), nil, nil
+            repeat
+                ok, result = coroutine.resume(fit, coroutine.yield)
+                pause()
+            until not ok or coroutine.status(fit) == 'dead'
+            if ok then
+                row.sets, found[j.name], least = result.sets, result.pieces, result.least
+                for k, s in ipairs(result.swaps) do
+                    row.swaps[k] = {slot = s.slot, use = s.use, now = s.now, gain = round(s.gain), sets = json.list(s.sets), away = s.away, check = s.check}
+                end
+                for k, x in ipairs(result.fetch) do row.fetch[k] = x end
+                if result.sets == 0 then problem = 'its sets have other names than the ones here, so they could not be scored' end
+            else problem = 'could not score the sets: ' .. tostring(result) end
+        end
+        row.problem = problem
+    end
+    return {character = windower.ffxi.get_player().name, made = os.date('%Y-%m-%d %H:%M'), jobs = out, whole = jobs.whole or nil,
+        spare = jobs.whole and effects and json.list(spare_gear(found, named, effects, least)) or nil}
+end
+
+local function count(report)
+    local swaps, fetch = 0, 0
+    for _, j in ipairs(report.jobs) do swaps, fetch = swaps + #j.swaps, fetch + #j.fetch end
+    return swaps, fetch
+end
+local function sets_text(sets) return table.concat(sets, ', ', 1, math.min(#sets, 4)) .. (#sets > 4 and (' and %d more'):format(#sets - 4) or '') end
+
+-- The report as text, to read or to hand to somebody.
+local function as_text(report)
+    local L = {'Where your gear fits: ' .. report.character .. ', ' .. report.made, '',
+        'The numbers are how much higher a set scores with that one piece changed. They are an estimate from the stats on the gear, not a damage test.',
+        'LOOK FIRST means the piece it replaces does something the numbers leave out.'}
+    for _, j in ipairs(report.jobs) do
+        L[#L + 1] = ''
+        L[#L + 1] = ('=== %s (%s, %d different sets) ==='):format(j.job, j.file, j.sets)
+        if j.problem then L[#L + 1] = 'Not checked: ' .. j.problem end
+        for _, s in ipairs(j.swaps) do
+            L[#L + 1] = ('+%.1f%%  %s: %s instead of %s%s'):format(s.gain, (s.slot:gsub('_', ' ')), s.use, s.now, s.away and ' (it is in your ' .. s.away .. ')' or '')
+            L[#L + 1] = '        in ' .. sets_text(s.sets)
+            if s.check then L[#L + 1] = '        LOOK FIRST: ' .. s.now .. ' has ' .. s.check end
+        end
+        if #j.swaps == 0 and not j.problem then L[#L + 1] = 'Nothing you own scores higher than what is in these sets.' end
+        for _, x in ipairs(j.fetch) do L[#L + 1] = ('Your file names %s, but it is in your %s.'):format(x.name, x.where) end
+    end
+    if report.spare then
+        for _, part in ipairs({{'plain', 'Gear that is in no set'}, {'effect', 'In no set, but it does something the numbers leave out'}, {'weapon', 'Weapons, shields, grips and instruments that no file names (these are not scored)'}}) do
+            L[#L + 1] = ''
+            L[#L + 1] = '=== ' .. part[2] .. ' ==='
+            for _, x in ipairs(report.spare) do
+                if x.kind == part[1] then
+                    L[#L + 1] = ('%s, %s'):format(x.name, x.where) .. (part[1] ~= 'weapon' and x.share and ('. Closest: %d%% as good as %s in %s %s'):format(x.share, x.now, x.job, x.set) or '')
+                        .. (x.effect and '. ' .. x.effect or '') .. (x.price and ('. Sells for about %d'):format(x.price) or '')
+                end
+            end
+        end
+    end
+    return table.concat(L, '\r\n') .. '\r\n'
+end
+
+local function write(name, text)
+    windower.create_dir(windower.addon_path .. 'exports')
+    local f = io.open(windower.addon_path .. 'exports/' .. name, 'wb')
+    if not f then return false end
+    f:write(text)
+    f:close()
+    return true
+end
+
+-- Starts it. only is a job like WAR, or nil for all. done(report) or failed(problem) is called later. Returns why it can't start.
+function gearfit.start(only, done, failed)
+    local me = windower.ffxi.get_player()
+    if not me then return 'Log in first' end
+    if run then return 'It is still checking your gear' end
+    if #all_gear() == 0 then return 'Your bags are still loading. Try again in a moment' end
+    local jobs = {whole = not only}
+    for id = 1, 22 do
+        local name = res.jobs[id].ens
+        if (me.jobs[name] or 0) > 0 and (not only or only:upper() == name) then
+            local file = file_of(id)
+            if file then jobs[#jobs + 1] = {id = id, name = name, file = file} end
+        end
+    end
+    if #jobs == 0 then return only and 'There is no job file for ' .. only:upper() or 'There are no job files' end
+    run, last_problem = {at = 1, of = #jobs, job = jobs[1].name}, nil
+    local mine = run
+    local work = coroutine.create(check)
+    local function step()
+        if run ~= mine then return end
+        local till = os.clock() + BUDGET
+        repeat
+            local ok, result = coroutine.resume(work, jobs, coroutine.yield)
+            if not ok then
+                run, last_problem = nil, tostring(result)
+                return failed and failed(last_problem)
+            elseif coroutine.status(work) == 'dead' then
+                run = nil
+                last = result
+                result.file = result.character .. (only and '_' .. only:upper() or '') .. '_gear_fit.txt'
+                if not write(result.file, as_text(result)) then result.file = nil end
+                return done and done(result)
+            end
+        until os.clock() >= till
+        coroutine.schedule(step, 0.03)
+    end
+    coroutine.schedule(step, 0)
+end
+
+function gearfit.stop() run = nil end
+
+-- For the page.
+function gearfit.state() return {busy = run and {job = run.job, at = run.at, of = run.of} or nil, problem = last_problem, report = last} end
+
+------------------------------------------------------------------ the export
+
+-- The game has a picture of each element in its texts
+local ELEMENTS = {[0] = 'Fire', 'Ice', 'Wind', 'Earth', 'Lightning', 'Water', 'Light', 'Dark'}
+local function plain(text) return (text:gsub('\238\128([\128-\135])', function(c) return ELEMENTS[c:byte() - 128] end)) end
+local function link(name) return (name:gsub(' ', '_'):gsub("'", '%%27')) end
+
+local function export_table()
+    local me, info = windower.ffxi.get_player(), windower.ffxi.get_info()
+    local env = world(me.main_job_id, {})
+    env.include('AutoGear')
+    env.include('BestInSlot')
+    local used = {}
+    for _, j in ipairs(last and last.jobs or {}) do
+        for _, s in ipairs(j.swaps) do used[s.use] = used[s.use] or {} table.insert(used[s.use], ('%s %s instead of %s'):format(j.job, s.slot, s.now)) end
+    end
+    local items = json.list({})
+    for i, g in ipairs(all_gear()) do
+        local r = res.items[g.item.id]
+        local copy, what = env.BIS.read_copy(g.item, g.bag, g.at), env.BIS.effects(r.id)
+        local stats, slots, jobs, augments = {}, json.list({}), json.list({}), json.list({})
+        for stat, value in pairs(copy.stats) do stats[stat] = round(value, 2) end
+        for id = 0, 15 do if r.slots[id] then slots[#slots + 1] = SLOTS[id] end end
+        for id = 1, 22 do if r.jobs[id] then jobs[#jobs + 1] = res.jobs[id].ens end end
+        for _, a in ipairs(copy.augments or {}) do if a ~= 'none' then augments[#augments + 1] = tostring(a) end end
+        local text = res.item_descriptions[r.id]
+        local row = {id = r.id, name = r.en, full_name = r.enl, bag = g.where, level = r.level, item_level = r.item_level, slots = slots, jobs = jobs,
+            augments = augments, rank = copy.rank, path = copy.path, stats = stats, text = text and plain(text.en) or nil, other_effects = what.vague, better_in = used[r.en] and json.list(used[r.en]) or nil,
+            bg_wiki = 'https://www.bg-wiki.com/ffxi/' .. link(r.en)}
+        if sells(r) then row.ffxiah, row.price = 'https://www.ffxiah.com/item/' .. r.id, price_of(r.id) end
+        items[i] = row
+    end
+    local levels = {}
+    for job, level in pairs(me.jobs or {}) do levels[job] = level end
+    return {character = me.name, server = res.servers[info.server] and res.servers[info.server].en or nil, made = os.date('%Y-%m-%d %H:%M'), job_levels = levels, gear = items}
+end
+
+local exporting = false
+-- Writes exports/NAME_gear.json, after it looked up what your gear sells for. say(text) tells how it goes. Returns why it can't start.
+function gearfit.export(say)
+    if not windower.ffxi.get_player() then return 'Log in first' end
+    if exporting then return 'It is still reading prices' end
+    local gear = all_gear()
+    if #gear == 0 then return 'Your bags are still loading. Try again in a moment' end
+    local function finish()
+        exporting = false
+        if not windower.ffxi.get_player() then return end
+        local ok, data = pcall(export_table)
+        if not ok then return say('Could not save your gear: ' .. tostring(data)) end
+        local name = data.character .. '_gear.json'
+        if not write(name, json.encode(data)) then return say('Could not write the file') end
+        say(('Saved %d pieces of gear in AutoPilot/exports/%s'):format(#data.gear, name))
+    end
+    local ids, seen = {}, {}
+    for _, g in ipairs(gear) do
+        if not seen[g.item.id] and sells(res.items[g.item.id]) then ids[#ids + 1], seen[g.item.id] = g.item.id, true end
+    end
+    local tool = shop()
+    local left = tool and tool.look_up_prices(ids) or 0
+    if left == 0 then return finish() end
+    exporting = true
+    say(('Reading %d prices from FFXIAH first. About %d seconds'):format(left, left * 2))
+    local till = os.clock() + PRICE_PATIENCE
+    local function wait()
+        local now = shop()
+        if now and now.prices_left() > 0 and os.clock() < till then return coroutine.schedule(wait, 1) end
+        finish()
+    end
+    coroutine.schedule(wait, 1)
+end
+
+-- //ap fit and //ap fit war
+function gearfit.command(job, say)
+    local problem = gearfit.start(job, function(report)
+        local swaps, fetch = count(report)
+        say(('%d swaps to look at%s%s. See the Gear page in //ap ui%s'):format(swaps, report.spare and (', %d pieces in no set'):format(#report.spare) or '',
+            fetch > 0 and (', %d to move to a wardrobe'):format(fetch) or '', report.file and ', or AutoPilot/exports/' .. report.file or ''))
+    end, function(why) say('Could not check your gear: ' .. why) end)
+    say(problem or job and 'Checking your gear for ' .. job:upper() or 'Checking your gear against your job files. You can go on playing')
+end
+
+return gearfit
