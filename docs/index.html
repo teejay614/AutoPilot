@@ -2435,9 +2435,8 @@ async function loadFishLog() {
   if (game.fishing.log && game.fishing.log === `${fishLog.who}:${fishLog.at}`) return;
   logBusy = true;
   try {
-    const r = await fetch('fishlog', {method: 'POST', body: fishLog.who ? `${fishLog.who}\t${fishLog.at}` : ''});
-    if (!r.ok) return;
-    const [head, ...lines] = (await r.text()).split('\n'), [who, start, end] = head.split('\t');
+    const text = await post('fishlog', fishLog.who ? `${fishLog.who}\t${fishLog.at}` : '');
+    const [head, ...lines] = text.split('\n'), [who, start, end] = head.split('\t');
     const rows = lines.map(l => l.split('\t')).filter(x => x.length >= 7).map(([time, kind, what, detail, zone, bait, hand]) =>
       ({time: +time, kind: kind === 'monster' ? 'caught' : kind, monster: kind === 'monster', what: what.replace(/ x\d+$/, ''), full: what, detail, zone, bait, hand: hand === '1'}));
     const more = who === fishLog.who && +start === fishLog.at;
