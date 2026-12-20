@@ -150,6 +150,8 @@ test('your own items have a box too, and say what the NPC pays once you pick one
     check(bag():find('Fire Crystal.*Copper Ore'), 'what you picked is not on top')
     appraise(1, 3)
     play(0.5)
+    same(mine('Fire Crystal'), nil, 'the NPC pays more for it, so it has no place in the list')
+    check(mine('Copper Ore'):find('12,000 a stack') and mine('Copper Ore'):find('Very Fast'), 'the best way to sell it: ' .. mine('Copper Ore'))
     check(mine('>Copper Ore'):find('cs%(130,255,130%)'), 'the auction house pays more, but it is not green')
     appraise(1, 36, 1) -- the sale itself
     play(0.5)
@@ -171,6 +173,30 @@ test('what you sold is gone from the box, and //shop bag hides it', function()
     same(bag(), nil, 'after leaving')
     check(read_file(windower.addon_path .. 'data/shop_prices.tsv'):find('npc\t' .. ore .. '\t3%s'), 'what the NPC pays is not saved')
     game.items.inventory[1] = {id = 0, count = 0, status = 0, slot = 1, bazaar = 0}
+end)
+
+test('only the ten that make the most gil are there, and nothing that does not sell', function()
+    local was, names = ffxiah, {'Copper Ore', 'Tin Ore', 'Iron Ore', 'Silver Ore', 'Zinc Ore', 'Bronze Sword', 'Bronze Dagger', 'Bronze Axe', 'Bronze Knife', 'Bronze Mace', 'Bronze Rod', 'Bronze Spear'}
+    ffxiah = function(path)
+        for i, name in ipairs(names) do
+            if path:find('^/item/' .. id_of('items', name) .. '/') then return i < 12 and page(i * 1000, '2') or page() end
+        end
+        return page()
+    end
+    for i, name in ipairs(names) do carry(i, name, 1) end
+    enter({{'Kraken Club', 5}})
+    command('shop again')
+    play(120)
+    local text = bag() or ''
+    for i in ipairs(names) do game.items.inventory[i] = {id = 0, count = 0, status = 0, slot = i, bazaar = 0} end
+    ffxiah = was
+    leave()
+    check(not text:find('Still reading'), 'it is not done: ' .. text)
+    local _, lines = text:gsub('Average', '')
+    same(lines, 10, 'items in the box')
+    check(not text:find('Bronze Spear'), 'one that never sold: ' .. text)
+    check(not text:find('Copper Ore'), 'the eleventh: ' .. text)
+    check(text:find('Bronze Rod.*Bronze Mace.*Tin Ore'), 'the best is not first: ' .. text)
 end)
 
 test('an old price, or one from the first version, is shown while it reads the new one', function()

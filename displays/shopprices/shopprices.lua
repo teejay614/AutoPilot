@@ -16,7 +16,6 @@ local KEEP = 14 * 86400 -- an old price is still there this long, to show while 
 local REST = 300     -- seconds to leave the site alone when it doesn't answer
 local RECENT = 10    -- sales that count for a price
 local MOST = 32      -- lines in the box
-local MOST_BAG = 25  -- and in the one with your items
 -- FFXIAH's own number for each server. The game has other ones, so they are matched by name.
 local SITES = {Bahamut = 1, Shiva = 2, Phoenix = 5, Carbuncle = 6, Fenrir = 7, Sylph = 8, Valefor = 9, Leviathan = 11, Odin = 12, Quetzalcoatl = 16, Siren = 17, Ragnarok = 20, Cerberus = 23, Bismarck = 25, Lakshmi = 27, Asura = 28}
 local FILE = autopilot.data .. 'shop_prices.tsv'
@@ -25,8 +24,9 @@ settings = config.load({
     stacks = true, -- the price of a stack too
     hours = 24,    -- how long a price is good for
     bag = true,    -- your own items too
+    bag_most = 10, -- how many of them
     box = {pos = {x = 560, y = 160}, text = {font = 'Consolas', size = 10}, bg = {alpha = 190}, padding = 6, flags = {draggable = true}},
-    bag_box = {pos = {x = math.max(0, windower.get_windower_settings().ui_x_res - 680), y = 160}, text = {font = 'Consolas', size = 10}, bg = {alpha = 190}, padding = 6, flags = {draggable = true}},
+    bag_box = {pos = {x = math.max(0, windower.get_windower_settings().ui_x_res - 560), y = 160}, text = {font = 'Consolas', size = 10}, bg = {alpha = 190}, padding = 6, flags = {draggable = true}},
 })
 box = texts.new('', settings.box, settings)
 bag_box = texts.new('', settings.bag_box, settings)
@@ -248,23 +248,38 @@ local function draw_shop()
     box:show()
 end
 
--- The one you picked is on top, then what is worth most.
+-- How your item is best sold on the auction house: the price, whether that is for a stack, and what we know about it.
+local function best_way(row)
+    local one, full = price(row.id), wants_stack(row) and price(row.id, true)
+    if full and full.median > 0 and full.median / row.stack > (one and one.median or 0) then return full.median, true, full end
+    if one and one.median > 0 then return one.median, false, one end
+end
+
+-- Only what is worth taking to the auction house, with the most gil first. The one you picked is always there, on top.
 local function draw_bag()
     if not open or hidden or not settings.bag or shop.guild or #bag == 0 then return bag_box:hide() end
-    local list, value = {}, {}
-    for i, row in ipairs(bag) do list[i], value[row] = row, row.id == picked and math.huge or (worth(row) or (row.sells and 0 or -1)) * row.count end
-    table.sort(list, function(a, b) if value[a] ~= value[b] then return value[a] > value[b] end return a.name < b.name end)
-    local lines = {header('Your items', 'NPC pays')}
-    for i, row in ipairs(list) do
-        if i > MOST_BAG then lines[#lines + 1] = ('and %d more, worth less'):format(#list - MOST_BAG) break end
-        local pays, most = npc[row.id], worth(row)
-        local known = price(row.id) and (not wants_stack(row) or price(row.id, true))
-        local color = pays and (most and most > pays and GREEN or known and YELLOW) or WHITE
-        local count = row.count > 1 and ' x' .. row.count or ''
-        lines[#lines + 1] = row_text(row, (row.id == picked and '>' or '') .. clip(row.name, 23 - #count) .. count, pays and (said_here[row.id] and '' or '~') .. short(pays) or '-', color)
+    local list, gain, reading = {}, {}, false
+    for _, row in ipairs(bag) do
+        local most, pays = worth(row), npc[row.id] or 0
+        if row.id == picked then list[#list + 1], gain[row] = row, math.huge
+        elseif most and most > pays then list[#list + 1], gain[row] = row, (most - pays) * row.count end
+        if row.sells and not failed[row.id] and not (price(row.id) and (not wants_stack(row) or price(row.id, true))) then reading = true end
     end
-    lines[#lines + 1] = footer(paint('auction house pays more', GREEN), paint('NPC pays as much or more', YELLOW))
-    lines[#lines + 1] = paint('Pick an item in the game to see what this NPC pays for one. ~ is what the last one paid.', GRAY)
+    table.sort(list, function(a, b) if gain[a] ~= gain[b] then return gain[a] > gain[b] end return a.name < b.name end)
+    local lines = {('%-24s %10s  %16s %-9s'):format('Your items', 'NPC pays', 'Auction house', 'Sells')}
+    for i = 1, math.min(#list, settings.bag_most) do
+        local row = list[i]
+        local pays, most = npc[row.id], worth(row)
+        local gil, stack, p = best_way(row)
+        local count = row.count > 1 and ' x' .. row.count or ''
+        local color = pays and most and (most > pays and GREEN or YELLOW) or WHITE
+        local where = not row.sells and 'not sold there' or gil and short(gil) .. (stack and ' a stack' or '') or amount(row.id)
+        lines[#lines + 1] = paint(('%-24s %10s  %16s'):format((row.id == picked and '>' or '') .. clip(row.name, 23 - #count) .. count, pays and (said_here[row.id] and '' or '~') .. short(pays) or '-', where), color) .. speed(p)
+    end
+    if os.clock() < rest_till then lines[#lines + 1] = footer()
+    elseif reading then lines[#lines + 1] = paint('Still reading prices...', GRAY)
+    elseif #list == 0 then lines[#lines + 1] = paint('Nothing here is worth taking to the auction house.', GRAY) end
+    lines[#lines + 1] = paint('Pick an item in the game to see what this NPC pays.', GRAY)
     bag_box:text(table.concat(lines, '\n'))
     bag_box:show()
 end
