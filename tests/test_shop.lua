@@ -186,15 +186,17 @@ test('only the ten that make the most gil are there, and nothing that does not s
     for i, name in ipairs(names) do carry(i, name, 1) end
     enter({{'Kraken Club', 5}})
     command('shop again')
-    play(40)
-    local _, lines = bag():gsub('Average', '')
-    same(lines, 10, 'items in the box')
-    same(mine('Bronze Spear'), nil, 'one that never sold')
-    same(mine('Copper Ore'), nil, 'the eleventh')
-    check(bag():find('Bronze Rod.*Bronze Mace.*Tin Ore'), 'the best is not first: ' .. bag())
+    play(120)
+    local text = bag() or ''
     for i in ipairs(names) do game.items.inventory[i] = {id = 0, count = 0, status = 0, slot = i, bazaar = 0} end
     ffxiah = was
     leave()
+    check(not text:find('Still reading'), 'it is not done: ' .. text)
+    local _, lines = text:gsub('Average', '')
+    same(lines, 10, 'items in the box')
+    check(not text:find('Bronze Spear'), 'one that never sold: ' .. text)
+    check(not text:find('Copper Ore'), 'the eleventh: ' .. text)
+    check(text:find('Bronze Rod.*Bronze Mace.*Tin Ore'), 'the best is not first: ' .. text)
 end)
 
 test('an old price, or one from the first version, is shown while it reads the new one', function()
