@@ -137,11 +137,11 @@ test('your fishing rod and lure stay on until you fight, on any job', function()
     command('gs c rod something')
     check(said('no fishing rod called something'), 'it takes any name')
 
-    server_says(2, 70) server_says(3, 71)
+    server_says(2, 74) server_says(3, 71)
     clear()
     command('gs c update auto')
     play(1)
-    check(said("Leaving Lu Shang's F. Rod"), 'it does not say so')
+    check(said('Leaving Lu Sh. F. Rod'), 'it does not say so')
     same(place(2), nil, 'the rod while you stand there')
     same(place(3), nil, 'the lure while you stand there')
 
