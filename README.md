@@ -285,6 +285,8 @@ The Zone page shows what BG Wiki knows about where you are: the fish and the ski
 1. On the Fishing page, pick what to keep and which bait to use. Anything else that bites is let go.
 2. Stand at the water, then press Start fishing or type `//ap fish on`.
 
+- The Bait card shows how many you have of each bait you picked, and a button for every other bait in your bags: press one to add it.
+  Bait in your satchel, sack or case is shown too, but move it to your inventory before you fish, because it can't be put on from there.
 - It puts your rod and bait on from your inventory or any wardrobe, casts, and reels in or lets go. With a full inventory, it moves your catches to your satchel, sack or case.
 - With GearSwap, it locks the range and ammo slots while you fish, so your rod stays on, and unlocks them when it stops.
 - Everything else AutoPilot does waits until the fishing stops, because doing anything else ends it. Auto can be on or off, and towns are fine.
