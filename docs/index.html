@@ -181,10 +181,11 @@ section.card { scroll-margin-top: 76px; transition: border-color .4s; } section.
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--dim); } .key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--key); margin-right: 7px; flex: none; }
 .chart { position: relative; } .chart svg { display: block; width: 100%; overflow: visible; } .chart text { fill: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; } .chart .grid { stroke: var(--line); } .chart .hit { fill: transparent; outline: none; } .chart .hit:hover, .chart .hit:focus-visible { fill: var(--text); fill-opacity: .07; }
 .chart .tip { position: absolute; top: 0; z-index: 1; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 28px #0006; padding: 8px 12px; font-size: 13px; white-space: nowrap; } .chart .tip div { display: flex; align-items: center; gap: 6px; color: var(--dim); } .chart .tip b { color: var(--text); min-width: 2ch; text-align: right; } .chart .tip .key { width: 12px; height: 3px; margin: 0; }
-#panel-fishlog .found-table :is(th, td) { text-align: right; font-variant-numeric: tabular-nums; } #panel-fishlog .found-table :is(th, td).text { text-align: left; font-variant-numeric: normal; } #panel-fishlog .found-table td.when { white-space: nowrap; color: var(--dim); }
+:is(#panel-fishlog, #panel-fishmarket) .found-table :is(th, td) { text-align: right; font-variant-numeric: tabular-nums; } :is(#panel-fishlog, #panel-fishmarket) .found-table :is(th, td).text { text-align: left; font-variant-numeric: normal; } #panel-fishlog .found-table td.when { white-space: nowrap; color: var(--dim); }
 .share { display: flex; gap: 2px; height: 8px; min-width: 90px; } .share i { border-radius: 2px; background: var(--key); min-width: 2px; }
 #log-why li { display: grid; grid-template-columns: minmax(120px, 190px) 1fr; align-items: center; gap: 12px; padding: 5px 0; font-size: 14px; } #log-why li > div { display: flex; align-items: center; gap: 8px; } #log-why i { height: 14px; border-radius: 0 4px 4px 0; background: var(--c-lost); }
-#log-more { margin-top: 12px; }
+#log-more, #market-more { margin-top: 12px; }
+#market-all .row { align-items: center; } #market-by { margin: 0; } #market-table .when { display: block; font-size: 13px; color: var(--dim); }
 #bait .count { color: var(--dim); font-size: 14px; text-align: right; } #bait .count.bad { color: var(--bad); }
 #bait-have { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } #bait-have button { font-size: 14px; } #bait-with { margin-top: 14px; }
 #zone-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 18px; margin: 0; } #zone-facts:empty { display: none; } #zone-facts dt { color: var(--dim); } #zone-facts dd { margin: 0; }
@@ -635,6 +636,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <div class="head">
           <h2>Fishing</h2>
           <button id="fish-log-go" data-go="fishlog">Fishing log</button>
+          <button id="fish-market-go" data-go="fishmarket">Fish market</button>
           <button id="fish-go" hidden>Start fishing</button>
           <p class="note">Stand at the water, then start. It puts on your rod and bait, casts and reels in by itself. Everything else AutoPilot does waits until you stop, because doing anything else ends the fishing. The stamina bar stays full until the fish is in. That is normal.</p>
         </div>
@@ -701,6 +703,21 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           <button id="log-more">Show more</button>
         </section>
       </div>
+    </div>
+
+    <div class="page" id="panel-fishmarket" hidden>
+      <section class="card">
+        <div class="head"><h2>Fish market</h2><button id="market-read" hidden>Read prices</button>
+          <p class="note">What each fish goes for on your server's auction house, and how many sell. The prices are the middle of the last 10 sales, from FFXIAH.</p></div>
+        <p class="note" id="market-note" role="status"></p>
+        <div id="market-all" hidden>
+          <div class="row"><div class="picker" id="market-by" role="group" aria-label="Best first by"></div>
+            <label id="market-mine-label"><input type="checkbox" id="market-mine" checked> <span id="market-mine-text"></span></label></div>
+          <div class="scroll"><table class="found-table" id="market-table"></table></div>
+          <button id="market-more">Show more</button>
+          <p class="note">Gil a day is what all buyers on your server together spend on that fish, so you only get a part of it. Skill is where a fish stops giving skill-ups. The skill and the places come from <a href="https://www.bg-wiki.com/ffxi/Category:Fishing/Zone" target="_blank" rel="noopener noreferrer">BG Wiki</a>.</p>
+        </div>
+      </section>
     </div>
 
     <div class="page" id="panel-zone" hidden>
@@ -1667,7 +1684,7 @@ const MENU = {
   Fighting: {combat: 'Combat', ws: 'Weaponskills', chain: 'Skillchain', abilities: 'Abilities', react: 'Reactions', gear: 'Gear'},
   Magic: {healing: 'Healing', buffs: 'Buffs', bursts: 'Magic bursts', debuffs: 'Debuffs', songs: 'Songs', rolls: 'Rolls', geo: 'Geomancy', runes: 'Runes'},
   Support: {trusts: 'Trusts', medicine: 'Medicine', food: 'Food'},
-  World: {fishing: 'Fishing', fishlog: 'Fishing log', zone: 'Zone'},
+  World: {fishing: 'Fishing', fishlog: 'Fishing log', fishmarket: 'Fish market', zone: 'Zone'},
   Tools: {selling: 'Selling', treasure: 'Treasure', invites: 'Party invites', finder: 'Find items'},
   Setup: {priorities: 'Priorities', settings: 'Settings'},
 };
@@ -1778,6 +1795,7 @@ function showPage(page, top) {
   if (TOOL_PAGES.includes(page)) loadTools();
   if (page === 'finder') loadUsable();
   if (page === 'fishing') loadBait();
+  if (page === 'fishmarket') { drawMarket(); loadMarket(); loadFishPlaces(); }
   if (page === 'fishlog') { drawFishLog(); loadFishLog(); }
   const main = document.querySelector('main');
   if (top && main.getBoundingClientRect().top < 0) main.scrollIntoView(); // a new page starts at its top
@@ -2587,6 +2605,78 @@ function drawFishNote() {
   if ($('skillup-total').textContent !== (f.skill || '')) $('skillup-total').textContent = f.skill || '';
   if (shownUps !== key) { shownUps = key; $('skillups').replaceChildren(...ups.map(textContent => el('li', {textContent}))); }
 }
+
+// ---- the fish market: prices the game read from FFXIAH, and where each fish is from BG Wiki
+const MARKET_BY = {gil: 'Most gil a day', price: 'Highest price', sold: 'Sells most'}, MARKET_FIRST = 10;
+let market = null, marketBy = 'gil', marketShown = MARKET_FIRST, marketAt = 0, fishPlaces = null, placesBusy = false;
+async function loadMarket(what = '') {
+  if (!live || !game.job || !game.features?.includes('fishmarket')) return drawMarket();
+  if (!what && market && Date.now() - marketAt < 3000) return; // it is a long list, and a price takes about a second
+  marketAt = Date.now();
+  try { market = JSON.parse(await post('fishmarket', what)); } catch (e) { if (what) status(e.message + '.', 'bad'); }
+  drawMarket();
+}
+// {fish in lower case: {cap, zones}}. Asked once a week.
+async function loadFishPlaces() {
+  if (placesBusy || fishPlaces && Date.now() - fishPlaces.read < ZONE_DAYS * 864e5) return;
+  try { fishPlaces = fishPlaces || JSON.parse(localStorage.getItem('fishplaces1')); } catch { }
+  if (fishPlaces && Date.now() - fishPlaces.read < ZONE_DAYS * 864e5) return drawMarket();
+  placesBusy = true;
+  try {
+    const page = await askWiki({prop: 'revisions', rvprop: 'content', rvslots: 'main', titles: ALL_FISH}), fish = {};
+    for (const [, zone, text] of page.revisions[0].slots.main.content.matchAll(/transcludesection\|([^|{}]*) Fishing\}\}\}([^]*?)<\/onlyinclude>/g)) for (const f of templates(text, 'Zone Fishing Row')) {
+      const at = fish[plain(f.Catch).toLowerCase()] ??= {cap: 0, zones: []};
+      at.cap ||= parseInt(plain(f.Cap)) || 0;
+      if (!at.zones.includes(zone)) at.zones.push(zone);
+    }
+    fishPlaces = {fish, read: Date.now()};
+    try { localStorage.setItem('fishplaces1', JSON.stringify(fishPlaces)); } catch { } // no room: it asks again next time
+  } catch { } finally { placesBusy = false; }
+  drawMarket();
+}
+// Both ways of selling together: single ones, and stacks. Nothing without a price.
+function marketRow(f) {
+  const ways = [[f.one, 1], [f.full, f.stack]].filter(([p]) => p?.price);
+  const place = fishPlaces?.fish[f.name.toLowerCase()];
+  return {...f, cap: place?.cap || 0, zones: place?.zones || [], known: ways.length > 0, price: Math.max(0, ...ways.map(([p, n]) => p.price / n)),
+    sold: ways.reduce((sum, [p, n]) => sum + p.rate * n, 0), gil: ways.reduce((sum, [p]) => sum + p.rate * p.price, 0)};
+}
+function drawMarket() {
+  if ($('panel-fishmarket').hidden) return;
+  const why = !live ? 'Type //ap ui in game to see prices.' : !game.job ? 'Log in to a character to see prices.' : !game.features?.includes('fishmarket') ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.' : market?.problem;
+  const rows = why ? [] : (market?.fish || []).map(marketRow).filter(f => f.known), reading = !why && market?.left > 0;
+  $('market-read').hidden = !!why || !market;
+  $('market-read').textContent = reading ? 'Stop reading' : 'Read prices';
+  $('market-all').hidden = !rows.length;
+  const times = rows.flatMap(f => [f.one, f.full]).filter(Boolean).map(p => p.time);
+  $('market-note').textContent = why || (!market ? 'Looking…' : reading ? `Reading ${market.left} more page${market.left === 1 ? '' : 's'} from FFXIAH, about ${Math.ceil(market.left * 2 / 60)} min. You can go on playing, and leave this page.`
+    : market.resting ? "FFXIAH doesn't answer. Try again in a few minutes." : rows.length ? `${market.server}. The oldest price here is from ${inWords(Math.min(...times), {dateStyle: 'medium', timeStyle: 'short'})}.` : 'No prices yet. Press Read prices. The first time takes several minutes.');
+  if (!rows.length) return;
+  const skill = +game.fishing?.skill?.match(/^Skill (\d+)/)?.[1] || 0, mine = skill > 0 && !!fishPlaces;
+  $('market-mine-label').hidden = !mine;
+  $('market-mine-text').textContent = `Only up to my skill (${skill})`;
+  const names = Object.keys(MARKET_BY);
+  if (!$('market-by').children.length) $('market-by').append(...names.map(k => el('button', {textContent: MARKET_BY[k], onclick: () => { marketBy = k; marketShown = MARKET_FIRST; drawMarket(); }})));
+  [...$('market-by').children].forEach((b, i) => b.setAttribute('aria-pressed', names[i] === marketBy));
+  const list = rows.filter(f => !mine || !$('market-mine').checked || f.cap <= skill).sort((a, b) => b[marketBy] - a[marketBy] || a.name.localeCompare(b.name));
+  const gil = p => p?.price ? p.price.toLocaleString() : '–', most = Math.max(1, ...list.map(f => f.gil)), kept = fishing?.choices?.fish;
+  const focused = document.activeElement?.dataset?.market;
+  $('market-table').replaceChildren(cells([['Fish', 'text'], ['Skill'], ['One'], ['Stack'], ['Sold a day'], ['Gil a day'], ['', 'text'], ['', 'text']], 'th'), ...list.slice(0, marketShown).map(f => {
+    const where = el('span', {className: 'when', title: f.zones.join(', '), textContent: f.zones.slice(0, 2).join(', ') + (f.zones.length > 2 ? ` and ${f.zones.length - 2} more` : '')});
+    const i = el('i'); i.style.setProperty('--key', 'var(--c-caught)'); i.style.width = 100 * f.gil / most + '%';
+    const bar = el('div', {className: 'share'}, i), has = kept?.includes(f.name);
+    bar.setAttribute('aria-hidden', 'true');
+    const keep = kept ? button(has ? 'Kept' : 'Keep', has ? `${f.name} is on your list` : `Keep ${f.name} when fishing`, () => { kept.push(f.name); saveFishing(); drawMarket(); }, has || kept.length >= fishing.max) : '';
+    if (keep) keep.dataset.market = f.name;
+    return cells([[el('span', {}, el('a', {href: AUCTION + f.id, target: '_blank', rel: 'noopener noreferrer', textContent: f.name}), where), 'text'], [f.cap || '?'], [gil(f.one)], [f.stack > 1 ? gil(f.full) : '–'],
+      [f.sold >= 10 ? Math.round(f.sold).toLocaleString() : f.sold >= 0.1 ? f.sold.toFixed(1) : 'under 0.1'], [Math.round(f.gil).toLocaleString()], [bar, 'text'], [keep, 'text']]);
+  }));
+  if (focused) [...$('market-table').querySelectorAll('button')].find(b => b.dataset.market === focused)?.focus();
+  $('market-more').hidden = list.length <= marketShown;
+}
+$('market-read').onclick = () => loadMarket(market?.left > 0 ? 'stop' : 'read');
+$('market-mine').onchange = () => { marketShown = MARKET_FIRST; drawMarket(); };
+$('market-more').onclick = () => { marketShown += 20; drawMarket(); };
 
 // ---- the zone you are in, read from its page on BG Wiki (CC BY-NC-SA 3.0)
 const WIKI = 'https://www.bg-wiki.com', AUCTION = 'https://www.ffxiah.com/item/', ZONE_DAYS = 7, ALL_FISH = 'Category:Fishing/Zone';
@@ -3479,6 +3569,7 @@ async function poll() {
     if (!$('panel-finder').hidden) await loadUsable();
     if (!$('panel-fishing').hidden) await loadBait();
     if (!$('panel-fishlog').hidden) await loadFishLog();
+    if (!$('panel-fishmarket').hidden) await loadMarket();
     if (zoneOpen() && (first || game.zone !== zoneName)) loadZone();
     if (first || fishRev !== game.fishing.rev && !typing()) { await loadFishing(); fishRev = fishing?.choices ? String(fishing.rev) : game.fishing.rev; }
     if (first && !unsaved && !opened) await loadFromGame();
@@ -3510,7 +3601,7 @@ function showGame(g, message) {
   $('auto').disabled = !g;
   $('auto').textContent = g && game.on ? 'Auto is ON' : 'Auto is OFF';
   $('auto').className = g && game.on ? 'on' : '';
-  if (!g) { game = {}; drawFishing(); drawFishNote(); drawFishLog(); lists = null; drawLists(); drawTools([]); if (zoneOpen()) drawZone(); }
+  if (!g) { game = {}; drawFishing(); drawFishNote(); drawFishLog(); market = null; drawMarket(); lists = null; drawLists(); drawTools([]); if (zoneOpen()) drawZone(); }
   $('shows-card').hidden = !game.shows?.length;
   $('tools-card').hidden = !game.shows?.some(([key]) => key === 'omen'); // an older addon doesn't have them
   for (const [key, on] of game.shows || []) if ($('show-' + key)) $('show-' + key).checked = on;
