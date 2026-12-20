@@ -1789,7 +1789,7 @@ local HELP = {
         'cure group [on|off]  Curaga', 'cure group <2-6>  how many must be hurt', 'cure group hp <1-99>  below this HP% they count', 'cure who <me|players|trusts|alliance> [on|off]'}},
     {'enemy', 'your list of enemies to attack or leave alone', {'enemy add [name or ID]  attack it (no name = all like your target)', 'enemy clear  empty the list',
         'enemy id  attack only the exact one you target', 'enemy list', 'enemy never [name or ID]  leave it alone', 'enemy remove <name or ID>'}},
-    {'export', 'save your profile to exports/JOB_SUB.json'},
+    {'export', 'save your profile to exports/JOB_SUB.json', {'export gear  all your gear with its stats, to exports/NAME_gear.json'}},
     {'face', 'turn to your enemy', {'face [on|off]'}},
     {'fight', 'start fights for you', {'fight any  attack the nearest enemy', 'fight assist <name>  attack what they fight',
         'fight list  attack only what is on your list (//ap enemy)', 'fight off', 'fight party  join your party\'s fights', 'fight target  attack your target', 'fight wait <0-10>  seconds before it attacks'}},
@@ -1805,6 +1805,7 @@ local HELP = {
     {'ja', 'turn a job ability on or off', {'ja <name> [on|off]', 'ja [on|off]  all of them, your choices are kept'}},
     {'lowhp', 'safer gear when hurt', {'lowhp [on|off]'}},
     {'debuff', 'weaken enemies with magic', {'debuff [on|off]', 'debuff <name> [on|off]  like debuff slow on', 'debuff first <name>  cast it before the others', 'debuff hp <0-99>  not on enemies below this HP%', 'debuff list', 'debuff mp <0-99>  stop below this MP%'}},
+    {'fit', 'where your gear fits best, over all your job files', {'fit  every job, also what is in no set', 'fit <job>  like fit war'}},
     {'follow', 'run after another player', {'follow <name>  or follow t for your target', 'follow off', 'follow on  the same one again', 'follow <1-20>  yalms away to stop', 'follow me [off]  your characters in other game windows follow you'}},
     {'food', 'food', {'food [on|off]  eat for you when no food is active', 'food <name> [on|off]  allow or block one', 'food add <name>', 'food list', 'food remove <name>'}},
     {'med', 'medicine', {'med [on|off]  use it for you', 'med <item> [on|off]  allow or block one', 'med add <item>', 'med list', 'med remove <item>'}},
@@ -2157,6 +2158,10 @@ function handle(args)
         say('Editor: ' .. url)
         if windower.open_url then windower.open_url(url) end
         return
+    elseif cmd == 'fit' then return require('lib/gearfit').command(a2, say)
+    elseif cmd == 'export' and a2 == 'gear' then
+        local problem = require('lib/gearfit').export(say)
+        return problem and say(problem)
     elseif cmd == 'export' then
         local p = windower.ffxi.get_player()
         local name = p.main_job .. '_' .. (p.sub_job or 'NONE') .. '.json'
@@ -2815,6 +2820,12 @@ local web_routes = {
     ['POST /use'] = function(body)
         local raw, err = json.decode(body)
         local problem = type(raw) ~= 'table' and (err or 'Not a change') or require('lib/finder').use(raw, res)
+        return problem and 400 or 200, 'txt', problem or 'OK'
+    end,
+    ['GET /fit'] = function() return 200, 'json', json.encode(require('lib/gearfit').state()) end, -- the Gear page
+    ['POST /fit'] = function(body)
+        local problem
+        if body == 'export' then problem = require('lib/gearfit').export(say) else problem = require('lib/gearfit').start(body ~= 'all' and body or nil) end
         return problem and 400 or 200, 'txt', problem or 'OK'
     end,
     ['POST /show'] = function(body) -- like "gear on"

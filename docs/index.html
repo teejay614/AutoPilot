@@ -214,6 +214,7 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
 #steps-start .done .step { background: var(--good); color: var(--panel); } #steps-start h3 { margin: 3px 0 0; } #may { margin-top: 10px; } #may li { padding: 8px 0; } #may .note { flex: 1 1 200px; } #may button { margin-left: auto; border-color: var(--line); }
 #panel-treasure .small { border-color: var(--line); }
 .found-table { width: 100%; border-collapse: collapse; margin-top: 12px; } .found-table th { text-align: left; font-size: 13px; font-weight: 600; color: var(--dim); } .found-table :is(th, td) { padding: 6px 12px 6px 0; border-top: 1px solid var(--line); } .found-table tr:first-child th { border-top: 0; } .found-table :is(th, td):last-child { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; }
+#fit-found th:last-child, #fit-found td:last-child { text-align: left; }
 .scroll { max-height: 460px; overflow: auto; scrollbar-width: thin; } .names { columns: 220px; margin-top: 12px; } .names li { padding: 3px 0; break-inside: avoid; }
 .drag.over { border-color: var(--accent); background: var(--accent-soft); } .drag li.lifted { opacity: .4; }
 #trust-note, #fish-note { background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
@@ -327,6 +328,13 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       <section class="card">
         <div class="head"><h2>Gear</h2><p class="note" id="gear-note"></p></div>
         <div id="tool-modes"></div>
+      </section>
+      <section class="card" id="fit">
+        <div class="head"><h2>Where your gear fits</h2></div>
+        <p class="note">Scores everything you own in the sets of all your job files, whatever job you are on. It finds better pieces you already have, gear to move to a wardrobe, and gear no set uses. It only tells you. Your job files stay as they are.</p>
+        <div class="row" style="align-items: center; margin-top: 12px"><button id="fit-go">Check my gear</button><button id="fit-save">Save my gear to a file</button><label id="fit-pick" hidden>Show <select id="fit-job"></select></label></div>
+        <p class="note" id="fit-note" role="status" style="margin-top: 12px"></p>
+        <div class="scroll" id="fit-found"></div>
       </section>
     </div>
     <div class="page" id="panel-chain" hidden>
@@ -2089,6 +2097,36 @@ $('seek-form').onsubmit = async e => {
   $('seek-found').replaceChildren(...(a?.rows.length ? [tableOf(['Item', 'Character', 'Where', 'How many'], a.rows.map(x => [x.name, x.who, bagName(x.bag), x.count]))] : []));
   if (a) $('seek-note').textContent = a.rows.length ? `${a.total} in all.${a.more ? ` ${a.more} more places aren't shown. Type more of the name.` : ''}` : `Nobody has anything called "${text}".`;
 };
+// ---- where your gear fits
+let fit = null, fitTimer = 0;
+async function lookFit() {
+  clearTimeout(fitTimer);
+  let a;
+  try { const r = await fetch('fit'); if (!r.ok) throw Error(); a = await r.json(); } catch { $('fit-note').textContent = "The game doesn't answer."; $('fit-go').disabled = false; return; }
+  $('fit-go').disabled = !!a.busy;
+  if (a.busy) { $('fit-note').textContent = `Checking ${a.busy.job}, ${a.busy.at} of ${a.busy.of}…`; fitTimer = setTimeout(lookFit, 1000); return; }
+  if (a.problem) { $('fit-note').textContent = `That didn't work: ${a.problem}`; return; }
+  if (a.report) { fit = a.report; drawFit(); }
+}
+function drawFit() {
+  const pick = $('fit-job'), was = pick.value, kinds = [['plain', 'Gear in no set'], ['effect', 'In no set, with a special effect'], ['weapon', 'Weapons no file names']];
+  pick.replaceChildren(...fit.jobs.map(j => el('option', {value: j.job, textContent: `${j.job} (${j.swaps.length})`})), ...(fit.spare ? kinds.map(([k, name]) => el('option', {value: k, textContent: `${name} (${fit.spare.filter(x => x.kind === k).length})`})) : []));
+  pick.value = [...pick.options].some(o => o.value === was) ? was : fit.jobs.some(j => j.job === game.job) ? game.job : pick.options[0].value;
+  $('fit-pick').hidden = false;
+  const job = fit.jobs.find(j => j.job === pick.value), part = kinds.find(k => k[0] === pick.value);
+  if (part) {
+    const rows = fit.spare.filter(x => x.kind === part[0]);
+    $('fit-note').textContent = part[0] === 'weapon' ? 'Weapons, shields, grips and instruments are not scored, so look at these yourself.' : part[0] === 'effect' ? 'These do something the numbers leave out, like an enchantment.' : 'No set uses these, and they beat nothing you wear. What is on a storage slip is left out.';
+    $('fit-found').replaceChildren(tableOf(['Item', 'Where', 'Closest', 'Sells for'], rows.map(x => [x.name, bagName(x.where), x.kind !== 'weapon' && x.share ? `${x.share}% as good as ${x.now} in ${x.job} ${x.set}` : x.effect || '', x.price ? x.price.toLocaleString('en') : ''])));
+    return;
+  }
+  $('fit-note').textContent = job.problem ? `Not checked: ${job.problem}` : [`Checked ${fit.made}. The numbers are how much higher a set scores with that one piece changed. They are an estimate from the stats, not a damage test.`,
+    job.fetch.length && `Your file names these, but they are put away: ${job.fetch.map(x => `${x.name} (${x.where})`).join(', ')}.`, !job.swaps.length && 'Nothing you own scores higher than what is in these sets.'].filter(Boolean).join(' ');
+  $('fit-found').replaceChildren(...(job.swaps.length ? [tableOf(['Better by', 'Slot', 'Use', 'Instead of', 'In'], job.swaps.map(s => [`${s.gain}%`, s.slot.replace('_', ' '), s.use + (s.away ? ` (in your ${s.away})` : ''), s.now + (s.check ? `. Look first, it has: ${s.check}` : ''), s.sets.slice(0, 4).join(', ') + (s.sets.length > 4 ? ` and ${s.sets.length - 4} more` : '')]))] : []));
+}
+$('fit-job').onchange = drawFit;
+$('fit-go').onclick = async () => { $('fit-go').disabled = true; try { await post('fit', 'all'); } catch (e) { $('fit-note').textContent = e.message; $('fit-go').disabled = false; return; } lookFit(); };
+$('fit-save').onclick = async () => { try { await post('fit', 'export'); $('fit-note').textContent = `Saving exports/${game.name}_gear.json in the AutoPilot folder. With prices to read it takes about a minute. The game says when it is done.`; } catch (e) { $('fit-note').textContent = e.message; } };
 $('twice-look').onclick = async () => {
   const a = await ask({what: 'dupes', all: $('twice-all').checked, everyone: $('twice-everyone').checked}, 'twice-note');
   $('twice-found').replaceChildren(...(a?.rows.length ? [tableOf(['Item', 'Where'], a.rows.map(x => [x.name, x.places.map(p => `${bagName(p.bag)} ${p.count}`).join(', ')]))] : []));
@@ -2172,6 +2210,8 @@ function drawTools(all) {
   for (const key of ['follow', 'keys', 'versions', 'trouble']) $(key + '-card').hidden = !all.some(t => t.key === key);
   drawTools.others = all.find(t => t.key === 'versions')?.options || [];
   $('versions-none').hidden = drawTools.others.length > 0;
+  $('fit').hidden = !live || !game.job || !game.features?.includes('fit');
+  if (!$('fit').hidden && drawFit.who !== game.name) { drawFit.who = game.name; lookFit(); }
   const modes = all.find(t => t.key === 'modes');
   $('gear-note').textContent = !live || !game.job ? 'Connect to your game to change these. Type //ap ui in game.' : !modes ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.'
     : modes.options.length || modes.actions.length ? 'The modes of your job file. They change what AutoPilot puts on for each thing you do.' : 'Your job file has not told AutoPilot its modes. Turn on GearSwap under Settings, or wait a moment after changing jobs.';

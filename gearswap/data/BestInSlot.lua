@@ -27,6 +27,11 @@ local CASTERS = S {'WHM', 'BLM', 'RDM', 'PLD', 'BRD', 'BLU', 'SCH', 'GEO', 'RUN'
 
 BIS = {auto = true, tier = 'TP', dw_need = 0, ready = false}
 
+-- lib/gearfit.lua runs the job files of all your jobs apart from the game, for //ap fit and //ap export gear. Then this is
+-- {cache = {}}: what is the same for every job, so it is only worked out once. Nothing is worn or shown then.
+local report = BIS_REPORT
+local cache = report and report.cache or {}
+
 -- Like coroutine.schedule, but not after you change jobs.
 local function later(fn, seconds) coroutine.schedule(function() if not BIS.stopped then fn() end end, seconds) end
 
@@ -37,17 +42,20 @@ local function say(msg) windower.add_to_chat(207, 'Gear: ' .. msg) end
 ------------------------------------------------------------------------------------------------------------
 
 -- Adds the stats found in a piece of item text to out. prefix is 'pet_' for the part about a pet.
+local unknown -- collects the names of numbers that are not in D.alias, while a piece is read for the report
 local function read_stats(text, out, prefix)
     for name, sign, number in text:gmatch('([^%d]-)%s*([%+%-]?)(%d+)') do
         name = name:lower():gsub('^[^%a]+', ''):gsub('[%s:]+$', '')
         local value = tonumber(number)
         if sign == '-' then value = -value end
         local stat
+        local whole = name
         while name ~= '' do
             stat = D.alias[name]
             if stat ~= nil then break end
             name = name:match('^%S+%s+(.+)$') or ''
         end
+        if stat == nil and unknown and whole ~= '' then table.insert(unknown, whole) end
         if stat then
             if stat:sub(1, 1) == '-' then stat = stat:sub(2); value = -value end
             stat = prefix .. stat
@@ -81,7 +89,8 @@ local function read_text(text, out)
     return out
 end
 
-local text_cache = {}
+cache.text, cache.effects = cache.text or {}, cache.effects or {}
+local text_cache = cache.text
 local function item_text_stats(id)
     if not text_cache[id] then
         local entry = res.item_descriptions[id]
@@ -113,10 +122,12 @@ local function total_stats(id, augments, rank, path)
     return out
 end
 
-local by_name, families = {}, {}
+local by_name, families = cache.by_name or {}, cache.families or {}
 local function base_name(id) return (res.items[id].enl:lower():gsub('%s*%+%d+$', '')) end
 local function plus(id) return tonumber(res.items[id].enl:match('%+(%d+)$')) or 0 end
 local function index_items()
+    if cache.by_name then return end
+    cache.by_name, cache.families = by_name, families
     for id, item in pairs(res.items) do
         if type(item) == 'table' and item.slots and item.jobs and item.enl then
             by_name[item.enl:lower()] = by_name[item.enl:lower()] or id
@@ -146,6 +157,18 @@ end
 -- What you own
 ------------------------------------------------------------------------------------------------------------
 local owned, by_slot, elsewhere = {}, {}, {}   -- owned[id] = list of copies you can equip; elsewhere[id] = where it is
+local put_away = {}                            -- by slot: copies in bags you can't equip from. Only for the report
+
+-- One item in a bag, with everything we can read about it. at is its place in that bag.
+local function read_copy(item, bag, at)
+    local ok, decoded = pcall(extdata.decode, item)
+    decoded = ok and decoded or {}
+    local copy = {id = item.id, name = res.items[item.id].en, bag = bag, at = at, augments = decoded.augments, rank = decoded.rank, path = decoded.path}
+    copy.stats = total_stats(item.id, copy.augments, copy.rank, copy.path)
+    copy.family = set_family(item.id)
+    return copy
+end
+BIS.read_copy = read_copy
 
 local function read_gear()
     local equippable = {}
@@ -154,18 +177,21 @@ local function read_gear()
     if not all then return 0 end
     for bag_id, bag in pairs(res.bags) do
         local key = bag.en:lower():gsub(' ', '')
-        for _, item in pairs(type(all[key]) == 'table' and all[key] or {}) do
+        for at, item in pairs(type(all[key]) == 'table' and all[key] or {}) do
             local r = type(item) == 'table' and item.id and item.id > 0 and res.items[item.id]
             if r and r.slots and r.jobs then
                 if not equippable[bag_id] then
                     elsewhere[item.id] = elsewhere[item.id] or bag.en
+                    if report and GS.check_wearable(item.id) then
+                        local copy = read_copy(item, key, at)
+                        copy.away = bag.en
+                        for slot in pairs(SLOTS) do
+                            if r.slots[slot] then put_away[slot] = put_away[slot] or {}; table.insert(put_away[slot], copy) end
+                        end
+                    end
                 elseif GS.check_wearable(item.id) then
                     count = count + 1
-                    local ok, decoded = pcall(extdata.decode, item)
-                    decoded = ok and decoded or {}
-                    local copy = {id = item.id, name = r.en, bag = key, augments = decoded.augments, rank = decoded.rank, path = decoded.path}
-                    copy.stats = total_stats(item.id, copy.augments, copy.rank, copy.path)
-                    copy.family = set_family(item.id)
+                    local copy = read_copy(item, key, at)
                     owned[item.id] = owned[item.id] or {}
                     table.insert(owned[item.id], copy)
                     for slot in pairs(SLOTS) do
@@ -182,6 +208,14 @@ local function read_gear()
         for slip_id, ids in pairs(GS.require('slips').get_player_items()) do
             for _, id in ipairs(ids) do
                 elsewhere[id] = elsewhere[id] or res.items[slip_id].en
+                local r = res.items[id]
+                if report and r and r.slots and GS.check_wearable(id) then
+                    local copy = read_copy({id = id}, 'slip', id)
+                    copy.away = res.items[slip_id].en
+                    for slot in pairs(SLOTS) do
+                        if r.slots[slot] then put_away[slot] = put_away[slot] or {}; table.insert(put_away[slot], copy) end
+                    end
+                end
             end
         end
     end)
@@ -334,6 +368,16 @@ local function generic_ws()
     return D.mix(SC.ws, {w = {[stat] = .6}})
 end
 
+-- The weapon skills of archery and marksmanship, by name
+local shots
+local function shot_with_a_gun_or_bow(name)
+    if not shots then
+        shots = {}
+        for _, ws in pairs(res.weapon_skills) do if type(ws) == 'table' and (ws.skill == 25 or ws.skill == 26) then shots[ws.en] = true end end
+    end
+    return shots[name]
+end
+
 local function classify(path)
     local top, second, last = path[1]:lower(), path[2] and path[2]:lower() or '', path[#path]:lower()
     local all = table.concat(path, '.'):lower()
@@ -353,6 +397,7 @@ local function classify(path)
         if second == 'acc' then return SC.ws_acc elseif second == 'crit' then return SC.ws_crit elseif second == 'pdl' then return SC.ws_pdl
         elseif second == 'mab' then return SC.ws_magic elseif second == 'sb' then return SC.tp_sb end
         if Elemental_WS and Elemental_WS:contains(path[2]) then return SC.ws_magic end
+        if shot_with_a_gun_or_bow(path[2]) then return SC.ws_ranged end
         return generic_ws()
     end
     if has('enmity', 'provoke', 'flash', 'animated flourish') then return SC.enmity end
@@ -369,7 +414,7 @@ local function classify(path)
     if top == 'idle' or top == 'meva' or top == 'max_hp' then return has('meva') and SC.idle_meva or SC.idle end
     if top == 'waltz' then return SC.waltz end
     if top == 'step' or top == 'flourish' or top == 'samba' or top == 'jig' then return top == 'step' and SC.tp_acc or SC.macc end
-    if top == 'quickdraw' then return last == 'stp' and SC.ra or SC.ws_magic end
+    if top == 'quickdraw' then return last == 'stp' and SC.ra or last == 'acc' and SC.macc or SC.quickdraw end
     if top == 'geomancy' then return SC.geo end
     if top == 'helix' then return SC.nuke end
     if top == 'precast' then
@@ -1033,6 +1078,151 @@ function BIS.build()
     return true
 end
 
+------------------------------------------------------------------------------------------------------------
+-- Where does your gear fit? For //ap fit, after BIS.build()
+------------------------------------------------------------------------------------------------------------
+
+-- What a piece does that the numbers leave out: a phrase without a number, and the numbers we have no name for.
+local VAGUE = {'Enhances', 'Augments', 'Occ', 'Latent', 'Adds', 'Increases', 'Converts', 'Depending', 'TP not depleted', 'Same elemental'}
+local function effects(id)
+    if cache.effects[id] then return cache.effects[id] end
+    local entry, out = res.item_descriptions[id], {}
+    local text = entry and entry.en:gsub('[\r\n]+', ' ') or ''
+    local whole = text
+    text = text:gsub('Unity Ranking:.*$', '')
+    if set_family(id) then text = text:gsub('Set:.*$', '') end
+    if not D.hidden[res.items[id].en:lower()] then
+        local first
+        for _, word in ipairs(VAGUE) do
+            local at = text:find(word, 1, true)
+            if at and (not first or at < first) then first = at end
+        end
+        out.vague = first and text:sub(first, first + 59):gsub('"', ''):gsub('[\128-\255]+', '-'):gsub('%s+$', '') or nil
+    end
+    unknown = {}
+    read_text(whole, {})
+    local names = {}
+    for _, name in ipairs(unknown) do
+        local dull = false
+        for _, word in ipairs(D.dull) do if name:find(word, 1, true) then dull = true end end
+        if not dull and name:find('%a%a%a') then table.insert(names, name) end
+    end
+    unknown = nil
+    out.names = names[1] and table.concat(names, ', ', 1, math.min(#names, 3)) or nil
+    cache.effects[id] = out
+    return out
+end
+BIS.effects = effects
+
+-- The pieces you really wear in a set, with the sets it goes on top of (see AutoGear.lua).
+local function worn_in(path)
+    local gear, at = {}, sets
+    local function add(set) for slot, entry in pairs(gear_in(set)) do gear[slot] = entry end end
+    if path[1] == 'Midcast' then add(sets.Idle) end
+    for i, name in ipairs(path) do
+        at = at[name]
+        add(at)
+        if i == 1 and name == 'Precast' and path[2] and path[2] ~= 'RA' then add(at.FastCast) end
+    end
+    return copies_of(gear), gear_in(at)
+end
+
+-- pause() is called often, so this can be spread over many frames. Returns
+-- swaps: pieces that score higher than what a set has, best first; pieces: for each thing you could wear, by its bag and place,
+-- in how many sets it is, the most it adds to another one, and where it comes closest to what is worn; sets: how many sets were scored.
+function BIS.fit(pause)
+    local swaps, by_swap, pieces, scored, done = {}, {}, {}, 0, {}
+    local function piece(copy)
+        local key = copy.bag .. ' ' .. copy.at
+        pieces[key] = pieces[key] or {id = copy.id, sets = 0}
+        return pieces[key]
+    end
+    local function judge(path, sc, worn, own)
+        local label = table.concat(path, '.')
+        local now = score_set(worn, sc)
+        local whole = math.max(now, sc.ref or 60)
+        local fighting = path[1] == 'OffenseMode' or path[1] == 'WS'
+        local overlay = sc.need == 'th' or sc.need == 'move' -- only its own pieces go on, over anything else
+        for _, slot in ipairs({'ammo', unpack(ARMOR)}) do
+            local before, best, best_gain = worn[slot], nil, 0
+            worn[slot] = nil
+            local without = score_set(worn, sc)
+            local part = now - without -- what this piece brings
+            worn[slot] = before
+            if before and (not overlay or own[slot]) and usable_filler(before, slot) then
+                for _, list in ipairs({by_slot[SLOT_ID[slot]] or {}, put_away[SLOT_ID[slot]] or {}}) do
+                    for _, copy in ipairs(list) do
+                        if copy ~= before and copy ~= worn[PAIRS[slot]] and usable_filler(copy, slot) and not (copy.stats.right_only and slot == 'left_ear') then
+                            worn[slot] = copy
+                            local score = score_set(worn, sc)
+                            local gain = (score - now) / whole * 100
+                            local p = piece(copy)
+                            p.gain = math.max(p.gain or gain, gain)
+                            local share = part > 1 and (score - without) / part * 100 or 0 -- how much of that this one brings
+                            if share > (p.share or 0) then p.share, p.set, p.now = share, label, before.name end
+                            if gain > best_gain then best, best_gain = copy, gain end
+                        end
+                    end
+                end
+                worn[slot] = before
+                if best and best_gain >= D.fit_least then
+                    local key = slot .. ' ' .. before.bag .. before.at .. ' ' .. best.bag .. best.at
+                    local swap = by_swap[key]
+                    if not swap then
+                        local lost = effects(before.id)
+                        swap = {slot = slot, use = best.name, use_id = best.id, now = before.name, now_id = before.id, gain = 0, sets = {}, away = best.away,
+                            check = lost.vague or not fighting and lost.names or nil}
+                        by_swap[key] = swap
+                        table.insert(swaps, swap)
+                    end
+                    swap.gain = math.max(swap.gain, best_gain)
+                    table.insert(swap.sets, label)
+                end
+                pause()
+            end
+        end
+    end
+    local function visit(set, path, seen)
+        if seen[set] then return end
+        seen[set] = true
+        if path[1] and next(gear_in(set)) then
+            local sc = classify(path)
+            local worn, own = worn_in(path)
+            for _, copy in pairs(copies_of(set)) do piece(copy).sets = piece(copy).sets + 1 end
+            if type(sc) == 'table' then
+                -- many sets are the same gear under another name
+                local key = {tostring(sc)}
+                for slot = 0, 15 do
+                    local copy = worn[SLOTS[slot]]
+                    table.insert(key, copy and copy.bag .. copy.at or '-')
+                end
+                key = table.concat(key, ' ')
+                if not done[key] then
+                    done[key] = true
+                    scored = scored + 1
+                    judge(path, sc, worn, own)
+                end
+            end
+        end
+        local children = {}
+        for key, value in pairs(set) do
+            if not is_gear(key, value) and type(value) == 'table' and key ~= 'naked' then table.insert(children, key) end
+        end
+        table.sort(children)
+        for _, key in ipairs(children) do
+            path[#path + 1] = key
+            visit(set[key], path, seen)
+            path[#path] = nil
+        end
+    end
+    visit(sets, {}, {})
+    table.sort(swaps, function(a, b) if a.gain ~= b.gain then return a.gain > b.gain end return a.use .. a.now < b.use .. b.now end)
+    local fetch = {}
+    for id, where in pairs(storage_wish) do table.insert(fetch, {name = res.items[id].en, where = where}) end
+    table.sort(fetch, function(a, b) return a.name < b.name end)
+    return {least = D.fit_least, swaps = swaps, pieces = pieces, sets = scored, fetch = fetch}
+end
+
 local function start(tries)
     local ok, done = pcall(BIS.build)
     if not ok then return say('Could not check your gear, so your job file is used as written. ' .. tostring(done)) end
@@ -1046,6 +1236,7 @@ end
 local job_get_sets = get_sets
 function get_sets()
     if job_get_sets then job_get_sets() end
+    if report then return end
     start(12)
 end
 

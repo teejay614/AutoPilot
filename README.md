@@ -555,11 +555,13 @@ or `//ap help trust` for everything about trusts.
 | `//ap gear DT`, `//ap weapon Chango` | Change your GearSwap modes (see [Changing your gear](#changing-your-gear)) |
 | `//ap gearswap on` or `off` | Change your gear for you, without the GearSwap addon |
 | `//ap gs` | Your gear modes and keys. `//ap gs warp`, `//ap gs use <item>`, `//ap gs sets cure` and `//ap gs reload` are the same as with `//gs c` and `//gs` |
+| `//ap fit`, `//ap fit war` | Where your gear fits best, over all your job files or one job, see [Where your gear fits](#where-your-gear-fits) |
 | `//ap lowhp on` or `off` | Switch to safer gear when HP is low |
 
 | Profiles | |
 |---|---|
 | `//ap export` | Write `exports/JOB_SUB.json` to share |
+| `//ap export gear` | Write `exports/NAME_gear.json`: all your gear with its stats, see [Where your gear fits](#where-your-gear-fits) |
 | `//ap import` | Load `profiles/JOB_SUB.json` |
 | `//ap reload` | Read the profile again after editing a file |
 
@@ -594,6 +596,7 @@ After updating the addon itself, use `//lua reload AutoPilot`.
   It asks before anything is thrown away.
 - These three pages change the same lists as `//sellnpc auto`, `//aj` and `//tr`, save right away, and belong to your character, not to the profile.
 - **Gear** page: the modes of your job file, such as gear, weapon and Treasure Hunter. Buttons keep on what you are wearing, use a Warp Ring or teleport ring, or read the job file again.
+  **Where your gear fits** below that has the answers of `//ap fit`, job by job, and saves your gear to a file.
 - **Find items** page: where something is on all your characters, what you have in more than one bag or on more than one character, using all of one item, and the spells you are missing. The answers are on the page instead of in chat.
 - **Choices** on the Settings page: under each display and tool that is on, its own settings, such as the size and color of the text, what Battlemod shortens and leaves out, which enemies the scoreboard counts, what dupefind ignores, what stops AutoRA,
   and which ailments are said in party chat. Buttons do the rest, like starting the scoreboard again or asking where Domain Invasion is. They work right away and are saved for this character.
@@ -632,7 +635,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `examples/JOB_SUB.json`: profiles people share. `tools/examples.py` copies yours there and adds them to the page.
 - `data/`: your remembered choices, and your fishing picks. Delete a character's file to go back to the profile.
 - `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/react.lua` picks the answer to a move, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
-  `lib/profile.lua` checks shared files, `lib/web.lua` serves the page, `lib/options.lua` describes every choice of the displays and tools for it, `lib/treasure.lua` and `lib/finder.lua` are behind the Treasure and Find items pages, `lib/keys.lua` sets your keys.
+  `lib/profile.lua` checks shared files, `lib/web.lua` serves the page, `lib/options.lua` describes every choice of the displays and tools for it, `lib/treasure.lua` and `lib/finder.lua` are behind the Treasure and Find items pages, `lib/keys.lua` sets your keys, `lib/gearfit.lua` checks your gear against all your job files.
 - `displays/`: the displays and tools, by their own authors. `lib/displays.lua` runs each one apart from the rest. Their settings are in `data/`.
 - `gearswap/engine/`: GearSwap itself, unchanged. `lib/gearswap.lua` runs it apart from the rest. `gearswap/data/`: the job files and what they share.
 - `tools/make_site_data.py` rebuilds `docs/data.js`, `lib/items.lua` and `lib/spells.lua` after a game update.
@@ -673,6 +676,23 @@ Hold Shift with F9 to F12 to go back one. With the Ctrl+F11 and Ctrl+F12 modes, 
 
 `BestInSlot.lua` fills those sets from the gear you own, with BG Wiki's and the game's own numbers. It counts set bonuses, and while you fight it changes to more attack once
 your haste and accuracy are enough. Each time you change jobs it shows the gear you are missing for a while. Both files explain themselves at the top.
+
+### Where your gear fits
+
+`//ap fit` scores everything you own in the sets of all your job files, whatever job you are on. It takes a minute or less, and you can go on playing. `//ap fit war` does one job.
+The Gear page of the editor and `exports/NAME_gear_fit.txt` then show:
+
+- pieces you own that score higher than what a set has now, with the sets they are for
+- gear your job file names that is in a bag you can't equip from
+- gear that is in no set, with where it comes closest. What is on a storage slip is left out, as it takes no room.
+
+It only tells you, and never changes a job file. The scores are estimates from the stats on the gear, with the weights in `BestInSlot-Data.lua`. They are not a damage test.
+"Look first" means the piece it would replace does something the numbers leave out. Weapons, shields, grips and instruments are not scored.
+It understands job files with sets named like the ones here, such as `sets.OffenseMode`, `sets.WS` and `sets.Midcast`.
+
+`//ap export gear` writes every piece you own to `exports/NAME_gear.json`, like xigear does, with its bag, augments, rank, stats, jobs and the game's text, links to BG Wiki and FFXIAH,
+and what it sells for if the shop prices tool is on. With prices to read it takes about a minute.
+The file has your character's name in it, and nothing is sent anywhere.
 
 To use the separate GearSwap with AutoPilot instead, copy `gearswap/AutoPilot-Link.lua` to `GearSwap/data/` and add `include('AutoPilot-Link')` as the last line of your job file.
 It lets the page show and AutoPilot change your gear and weapon modes, if your file calls them `state.OffenseMode` and `state.WeaponMode`.

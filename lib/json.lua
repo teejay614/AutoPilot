@@ -94,7 +94,7 @@ function json.decode(text)
 end
 
 local function quote(s)
-    return '"' .. s:gsub('[%c"\\]', function(c) return ('\\u%04x'):format(c:byte()) end) .. '"'
+    return '"' .. s:gsub('[%z\1-\31\127"\\]', function(c) return ('\\u%04x'):format(c:byte()) end) .. '"'
 end
 
 -- Lists are tables with [1]; empty tables are written as {} unless marked with json.list.
