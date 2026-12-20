@@ -104,6 +104,79 @@ test('a Warp Ring you put on comes off by itself after a minute, and right after
     same(ring(), 7, 'the ring after you warp')
 end)
 
+test('your fishing rod and lure stay on until you fight, on any job', function()
+    local function place(slot) -- where the last thing put in this slot came from: 0 is nothing
+        for i = #packets_sent, 1, -1 do
+            local p = packets_sent[i]
+            if p.id == 0x050 and p.data:byte(6) == slot then return p.data:byte(5) end
+            if p.id == 0x051 then -- many pieces at once
+                for at = 9, 9 + 4 * (p.data:byte(5) - 1), 4 do
+                    if p.data:byte(at + 1) == slot then return p.data:byte(at) end
+                end
+            end
+        end
+    end
+    local function server_says(slot, at)
+        game.items.equipment[slot == 2 and 'range' or 'ammo'], game.items.equipment[(slot == 2 and 'range' or 'ammo') .. '_bag'] = at, 0
+        local packet = string.char(0x50, 4, 0, 0, at, slot, 0, 0)
+        fire('incoming chunk', 0x050, packet, packet, false, false)
+    end
+    ap('gearswap off')
+    play(1)
+    become('WAR', 'SAM')
+    carry(70, "Lu Shang's F. Rod") carry(71, 'Minnow') carry(72, 'Halcyon Rod') carry(73, 'Staunch Tathlum +1')
+    ap('gearswap on')
+    play(6)
+
+    clear()
+    command('gs c fish')
+    play(1)
+    same(place(2), 70, 'the best rod')
+    command('gs c rod halcyon')
+    check(said('every job: Halcyon Rod'), 'it does not take part of a name')
+    command('gs c rod something')
+    check(said('no fishing rod called something'), 'it takes any name')
+
+    server_says(2, 70) server_says(3, 71)
+    clear()
+    command('gs c update auto')
+    play(1)
+    check(said("Leaving Lu Shang's F. Rod"), 'it does not say so')
+    same(place(2), nil, 'the rod while you stand there')
+    same(place(3), nil, 'the lure while you stand there')
+
+    clear()
+    command('gs c fish')
+    play(1)
+    same(place(2), 0, 'the rod when you ask')
+    check(place(3) and place(3) ~= 71, 'the lure stays on')
+
+    server_says(2, 0) server_says(3, 0)
+    play(4)
+    clear()
+    command('gs c fish')
+    play(1)
+    same(place(2), 72, 'the rod you picked')
+
+    server_says(2, 72) server_says(3, 71)
+    game.player.status, game.mobs[ME].status = 1, 1
+    fire('status change', 1, 0)
+    play(1)
+    clear()
+    command('gs c fish') -- in a fight this only takes it off
+    play(1)
+    same(place(2), 0, 'the rod in a fight')
+    server_says(2, 0) server_says(3, 0)
+    clear()
+    command('gs c fish')
+    play(1)
+    check(said('Finish the fight first'), 'it goes on in a fight')
+    stop_fighting()
+    fire('status change', 0, 1)
+    command('gs c rod best')
+    for at = 70, 73 do game.items.inventory[at] = nil end
+end)
+
 test('every job file loads', function()
     local old, printed = print, {}
     print = function(...) printed[#printed + 1] = table.concat({...}, ' ') end

@@ -401,6 +401,7 @@ local OWN = {
         for _, m in ipairs(g.more or {}) do mode(m.word, m.name, split(m.choices), m.value, m.word) end
         for _, o in ipairs({
             gs('hold', 'Keep on what I am wearing, or let go', 'c hold', 'Press it again to go back to automatic.'), gs('auto', 'Automatic again', 'c auto', 'AutoPilot picks your gear again.'),
+            gs('fish', 'Fishing rod on or off', 'c fish', 'Put your bait or lure on yourself. The rod stays on until you fight.'),
             gs('warp', 'Warp', 'c warp', 'Putting on your Warp Ring.', 'Use your Warp Ring now?'), gs('holla', 'Holla', 'c holla', 'Putting on the ring.', 'Teleport to Holla now?'),
             gs('dem', 'Dem', 'c dem', 'Putting on the ring.', 'Teleport to Dem now?'), gs('mea', 'Mea', 'c mea', 'Putting on the ring.', 'Teleport to Mea now?'),
             gs('list', 'List my modes and keys in chat', 'c modes', 'They are in your chat log.'), gs('reload', 'Read my job file again', 'reload', 'Reading it again.')}) do t[#t + 1] = o end
