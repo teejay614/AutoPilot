@@ -89,6 +89,31 @@ test('a chain of your own goes in your order', function()
     ap('chain clear')
 end)
 
+test('each step of your own chain waits for its own TP, but not until the chain is lost', function()
+    begin()
+    ap("chain full break > upheaval > ukko's fury")
+    ap('sc custom')
+    ap('sc tp 2000')
+    ap('ws tp 1300 full break')
+    ap('ws tp 1500 upheaval')
+    ap("ws tp 3000 ukko's fury")
+    fight(mob)
+    v.tp = 1200
+    no_ws(3, 'the first step below its own TP')
+    v.tp = 1300
+    same(wait_for('^/ws', 3), '/ws "Full Break" <t>', 'the first step, at its own TP and not at 2000')
+    v.tp = 1200
+    end_ws(ME, 'Full Break', mob.id)
+    no_ws(4.5, 'the second step below its own TP')
+    v.tp = 1500
+    same(wait_for('^/ws', 2), '/ws "Upheaval" <t>', 'the second step')
+    v.tp = 1200
+    end_ws(ME, 'Upheaval', mob.id)
+    same(wait_for('^/ws', 12), '/ws "Ukko\'s Fury" <t>', 'the third step, before the window shuts')
+    for _, name in ipairs({'full break', 'upheaval', "ukko's fury"}) do ap('ws tp 0 ' .. name) end
+    ap('chain clear')
+end)
+
 test('a planned skillchain goes through with every step linking', function()
     begin()
     ap('sc 2')
