@@ -8,7 +8,7 @@
     {"buff": 517, "name": "Collimated Fervor", "on": false},
     {"name": "Radial Arcana", "on": false},
     {"name": "Full Circle", "on": false},
-    {"buff": 513, "name": "Bolster", "on": false}
+    {"buff": 513, "name": "Bolster", "on": true}
   ],
   "app": "AutoPilot",
   "chain": {
@@ -78,15 +78,15 @@
       "low": true,
       "mpp": 30,
       "normal": true,
-      "on": false
+      "on": true
     },
     "burst": {
       "by": {"Darkness": "Ice", "Distortion": "Ice", "Fragmentation": "Thunder", "Fusion": "Fire", "Gravitation": "Earth", "Light": "Thunder"},
       "count": 2,
       "debuffs": false,
       "each": [
-        {"delay": 0, "down": false, "ebullience": false, "element": "Thunder", "high": 100, "low": 0, "mode": "list", "seal": false, "tier": 0, "type": "nuke", "up": false, "within": 10},
-        {"delay": 0, "down": false, "ebullience": false, "element": "Thunder", "high": 100, "low": 0, "mode": "list", "seal": false, "tier": 0, "type": "nuke", "up": false, "within": 10},
+        {"delay": 0, "down": true, "ebullience": false, "element": "Thunder", "high": 100, "low": 0, "mode": "any", "seal": false, "tier": 2, "type": "nuke", "up": false, "within": 10},
+        {"delay": 0, "down": false, "ebullience": false, "element": "Thunder", "high": 100, "low": 0, "mode": "any", "seal": false, "tier": 1, "type": "nuke", "up": true, "within": 10},
         {"delay": 0, "down": false, "ebullience": false, "element": "Thunder", "high": 100, "low": 0, "mode": "list", "seal": false, "tier": 0, "type": "nuke", "up": false, "within": 10},
         {"delay": 0, "down": false, "ebullience": false, "element": "Thunder", "high": 100, "low": 0, "mode": "list", "seal": false, "tier": 0, "type": "nuke", "up": false, "within": 10},
         {"delay": 0, "down": false, "ebullience": false, "element": "Thunder", "high": 100, "low": 0, "mode": "list", "seal": false, "tier": 0, "type": "nuke", "up": false, "within": 10},
@@ -155,7 +155,7 @@
         }
       ],
       "mpp": 20,
-      "on": false
+      "on": true
     },
     "cura": {
       "group_count": 3,
@@ -175,7 +175,7 @@
       "group_hpp": 80,
       "group_over": 30,
       "hpp": 75,
-      "on": false,
+      "on": true,
       "over": 30,
       "skip": [],
       "top": false,
@@ -212,7 +212,7 @@
       "on": false
     },
     "dispel": {"mpp": 20, "on": false},
-    "geo": {"arcana": true, "arcana_at": 10, "blaze": true, "circle": true, "circle_at": 6, "cycle": true, "cycle_at": 40, "dematerialize": true, "ecliptic": true, "entrust": "Frailty", "entrust_to": "", "fight": false, "geo": "Haste", "geo_to": "Koenignovi", "hpp": 10, "indi": "Fury", "on": true},
+    "geo": {"arcana": true, "arcana_at": 10, "blaze": true, "circle": true, "circle_at": 6, "cycle": true, "cycle_at": 40, "dematerialize": true, "ecliptic": true, "entrust": "STR", "entrust_to": "Naut", "fight": false, "geo": "Frailty", "geo_to": "", "hpp": 10, "indi": "Fury", "on": true},
     "helpers": {
       "devotion": 30,
       "devotion_to": [],
@@ -296,7 +296,7 @@
     "who": {"alliance": true, "me": true, "players": true, "trusts": true}
   },
   "medicine": {
-    "food": false,
+    "food": true,
     "on": false,
     "rules": [
       {
@@ -314,7 +314,7 @@
         "item": "Echo Drops",
         "on": true
       },
-      {"food": true, "item": "Tropical Crepe", "on": true}
+      {"fight": true, "food": true, "item": "Rolan. Daifuku", "on": true}
     ]
   },
   "move": {
@@ -346,7 +346,7 @@
         "when": "Doom"
       }
     ],
-    "order": ["geo", "food", "medicine", "cura", "curaga", "cures", "waltz", "blue", "removal_high", "removal", "removal_low", "topup", "rolls", "songs", "runes", "abilities", "dispel", "debuffs", "raise", "burst", "buffs_high", "buffs", "buffs_low", "trusts", "weaponskills", "combat"]
+    "order": ["food", "medicine", "geo", "cura", "curaga", "cures", "waltz", "blue", "removal_high", "removal", "removal_low", "topup", "rolls", "songs", "runes", "abilities", "dispel", "debuffs", "raise", "burst", "buffs_high", "buffs", "buffs_low", "trusts", "weaponskills", "combat"]
   },
   "react": {
     "on": false,
