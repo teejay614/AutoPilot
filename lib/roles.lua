@@ -12,10 +12,10 @@ local NEAR = 10 -- yalms a song reaches around you
 local NITRO = {'Nightingale', 'Troubadour'}
 local NIGHTINGALE, TROUBADOUR, MARCATO, SOUL_VOICE, CLARION, PIANISSIMO = 347, 348, 231, 52, 499, 409
 local DOUBLE_UP, BUST, SNAKE_EYE, CROOKED = 308, 309, 357, 601
-local COLURE, ENTRUST, BLAZE, DEMATERIALIZE = 612, 584, 569, 518
+local COLURE, ENTRUST, BLAZE, DEMATERIALIZE, BOLSTER = 612, 584, 569, 518, 513
 local ROLL_REACH = 8
 local USES = {'Nightingale', 'Troubadour', 'Marcato', 'Clarion Call', 'Pianissimo', 'Double-Up', 'Snake Eye', 'Fold', 'Crooked Cards', 'Full Circle', 'Entrust', 'Blaze of Glory', 'Dematerialize',
-    'Life Cycle', 'Ecliptic Attrition', 'Radial Arcana'}
+    'Life Cycle', 'Ecliptic Attrition', 'Radial Arcana', 'Bolster'}
 roles.SHOTS = {'Fire', 'Ice', 'Wind', 'Earth', 'Thunder', 'Water', 'Light', 'Dark'}
 for name in pairs(spells.rolls) do USES[#USES + 1] = name end
 for name in pairs(spells.runes) do USES[#USES + 1] = name end
@@ -91,6 +91,7 @@ function roles.look(s, player, recasts, abilities, pet, clock)
     end
     s.pet = pet and pet.hpp and pet.hpp > 0 and {id = pet.id, name = pet.name, hpp = pet.hpp, x = pet.x, y = pet.y, far = math.sqrt(pet.distance or 0), status = pet.status} or nil
     if s.buffs[TROUBADOUR] then roles.nitro = roles.nitro or s.now else roles.nitro = nil end
+    if s.buffs[BOLSTER] then roles.bolster = roles.bolster or s.now else roles.bolster = nil end
     if not s.pet then roles.luopan = nil end
     if not s.buffs[COLURE] then roles.indi = nil end
     -- Between two rolls the game takes a moment to show that you can double up.
@@ -122,6 +123,11 @@ function roles.landed(action, name, now, backoff, nothing)
         roles.luopan = {name = name, on = action.on, at = now}
         backoff[action.key] = now + 5
     elseif action.dispel then backoff[action.key] = now + (nothing and 20 or 2) end
+end
+
+-- A spell you cast yourself. A luopan you put out by hand counts too, and stays even if it is not the one you picked.
+function roles.by_hand(sp, on, now)
+    if sp and sp.en:match('^Geo%-') then roles.luopan = {name = sp.en, on = on, at = now, hand = true} end
 end
 
 -- A roll of ours, or a double-up. The game gives the total, and 12 for a bust.
@@ -314,6 +320,14 @@ function roles.geomancy(s, p, held)
         return cast(name, target, who, key, text, more)
     end
 
+    -- Bolster goes first: it makes the Indi you have up stronger, but not a luopan that is already out.
+    if s.fighting then
+        if coming(s, 'Bolster', BOLSTER) then return end
+        for _, a in ipairs(p.abilities) do
+            if a.name == 'Bolster' and a.on and not s.buffs[BOLSTER] and can(s, 'Bolster') then return ja('Bolster', 'Using Bolster for your geomancy') end
+        end
+    end
+
     -- Your luopan
     local geo = g.geo ~= '' and 'Geo-' .. g.geo or nil
     if geo and not s.spells[geo] then geo = nil end
@@ -323,13 +337,19 @@ function roles.geomancy(s, p, held)
         if can(s, 'Full Circle') and g.circle and s.fighting and spot and (not out or s.now - out.at > 5) then
             -- Too far from where it helps, or it is a different one than you picked.
             local gap = spot.x and magic.apart(s.pet, spot) - (against and spot.body or 0) or 0
-            if gap > g.circle_at or out and out.name ~= geo then return ja('Full Circle', gap > g.circle_at and 'Your luopan is too far away, using Full Circle' or 'Changing your luopan, using Full Circle') end
+            if gap > g.circle_at or out and out.name ~= geo and not out.hand then return ja('Full Circle', gap > g.circle_at and 'Your luopan is too far away, using Full Circle' or 'Changing your luopan, using Full Circle') end
+        end
+        -- Put out before Bolster, so without it. Only if the new one can go out right away, and has a while left to use it.
+        if g.circle and s.fighting and spot and out and out.name == geo and roles.bolster and out.at < roles.bolster and s.now - roles.bolster < 120 and can(s, 'Full Circle')
+            and not s.moving and not why and magic.usable(s, geo) and (against and foe.far or spot.far) <= magic.REACH
+            and (against and not held.attack and foe.hpp >= g.hpp or not against and not held.buffs) then
+            return ja('Full Circle', 'Placing your luopan again for Bolster, using Full Circle')
         end
         if g.arcana and s.mpp < g.arcana_at and can(s, 'Radial Arcana') then return ja('Radial Arcana', 'Using Radial Arcana for MP') end
         if s.fighting then
             if g.dematerialize and out and s.now - out.at < 30 and not s.buffs[DEMATERIALIZE] and can(s, 'Dematerialize') then return ja('Dematerialize') end
             if g.cycle and s.pet.hpp < g.cycle_at and s.hpp > 60 and can(s, 'Life Cycle') then return ja('Life Cycle', 'Giving your luopan HP with Life Cycle') end
-            if g.ecliptic and s.pet.hpp >= 75 and out and not out.ecliptic and can(s, 'Ecliptic Attrition') then
+            if g.ecliptic and not s.buffs[BOLSTER] and s.pet.hpp >= 75 and out and not out.ecliptic and can(s, 'Ecliptic Attrition') then
                 out.ecliptic = true
                 return ja('Ecliptic Attrition')
             end
@@ -419,6 +439,7 @@ local function finishing(s)
     return 0
 end
 roles.ANYTIME = {Convert = true, Activate = true, ['Deus Ex Automata'] = true, Repair = true, ['Vivacious Pulse'] = true} -- these also matter between fights
+roles.IN_FIGHTS = {Bolster = true} -- in any fight of your party, also when you stand back
 roles.BELOW = {Convert = {'mpp', 20}, ['Vivacious Pulse'] = {'hpp', 60}, Repair = {'hpp', 50}} -- what they wait for, and the usual %
 local PART_OF = {Nightingale = {'songs', 'nitro'}, Troubadour = {'songs', 'nitro'}, Marcato = {'songs', 'marcato'}, ['Clarion Call'] = {'songs', 'clarion'}, ['Snake Eye'] = {'rolls', 'snake'}, Fold = {'rolls', 'fold'}, ['Crooked Cards'] = {'rolls', 'crooked'},
     ['Full Circle'] = {'geo', 'circle'}, ['Blaze of Glory'] = {'geo', 'blaze'}, Dematerialize = {'geo', 'dematerialize'}, ['Ecliptic Attrition'] = {'geo', 'ecliptic'}, ['Life Cycle'] = {'geo', 'cycle'}, ['Radial Arcana'] = {'geo', 'arcana'}}

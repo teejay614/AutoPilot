@@ -1577,7 +1577,7 @@ function drawChain() {
 
 // What these wait for, and the usual %. The same as roles.BELOW and roles.waits in lib/roles.lua.
 const BELOW = {Convert: ['MP', 20], 'Vivacious Pulse': ['HP', 60], Repair: ["your automaton's HP", 50]}, ANYTIME = ['Convert', 'Activate', 'Deus Ex Automata', 'Repair', 'Vivacious Pulse'];
-const RUNE_FIRST = ['Vallation', 'Valiance', 'Pflug', 'Liement', 'Vivacious Pulse', 'Gambit', 'Rayke', 'Swipe', 'Lunge'], WAITS = {'Reverse Flourish': 'with 3 or more finishing moves', 'Building Flourish': 'with a finishing move', Activate: 'when your automaton is not out', 'Deus Ex Automata': 'when your automaton is not out', Deploy: 'sends your automaton in',
+const RUNE_FIRST = ['Vallation', 'Valiance', 'Pflug', 'Liement', 'Vivacious Pulse', 'Gambit', 'Rayke', 'Swipe', 'Lunge'], WAITS = {'Reverse Flourish': 'with 3 or more finishing moves', 'Building Flourish': 'with a finishing move', Activate: 'when your automaton is not out', 'Deus Ex Automata': 'when your automaton is not out', Deploy: 'sends your automaton in', Bolster: 'before the luopan, also when you stand back',
   // The circles, from families.CIRCLES in lib/families.lua.
   'Ancient Circle': 'only against dragons', 'Holy Circle': 'only against undead', 'Arcane Circle': 'only against arcana', 'Warding Circle': 'only against demons'};
 const fromBehind = a => a.behind ?? a.name === 'Sneak Attack'; // the same as in lib/brain.lua

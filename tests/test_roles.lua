@@ -80,6 +80,76 @@ test('a Geomancer puts up Indi, and a luopan in a fight', function()
     same(wait_for('^/ma', 5), '/ma "Geo-Frailty" <t>', 'typed in a fight')
 end)
 
+local function bolster(back)
+    begin('GEO', 'RDM', 'geo')
+    knows({'Indi-Fury', 'Geo-Frailty'})
+    game.abilities = ids_of('job_abilities', {'Bolster', 'Full Circle'})
+    ap('geo indi fury')
+    ap('geo luopan frailty')
+    ap('ja bolster on')
+    wait_for('^/ma', 4)
+    cast_done('Indi-Fury', ME, 0, 0)
+    p.buffs = {612}
+    play(6)
+    clear()
+    same(wait_for('Bolster', 4), nil, 'Bolster without a fight')
+end
+
+test('Bolster goes before the luopan', function()
+    bolster()
+    fight(mob)
+    same(wait_for('^/', 5), '/ja "Bolster" <me>', 'first')
+    p.buffs = {612, 513}
+    same(wait_for('^/ma', 6), '/ma "Geo-Frailty" <t>', 'then')
+    ap('ja bolster off')
+end)
+
+test('Bolster works when you stand back while your party fights', function()
+    bolster()
+    mob.claim_id, mob.status = BUDDY, 1
+    same(wait_for('^/ja', 5), '/ja "Bolster" <me>', 'typed')
+    ap('ja bolster off')
+end)
+
+test('a luopan from before Bolster is placed again, once', function()
+    bolster()
+    ap('ja bolster off')
+    fight(mob)
+    wait_for('^/ma', 5)
+    cast_done('Geo-Frailty', mob.id, 0, 0)
+    game.pet = 6000
+    add_mob({id = 6000, name = 'Luopan', hpp = 83, spawn_type = 2})
+    play(6)
+    clear()
+    p.buffs = {612, 513}
+    check(check(wait_for('^/ja', 5), 'nothing'):find('Full Circle'), 'the old luopan stays')
+    game.pet = nil
+    same(wait_for('^/ma', 8), '/ma "Geo-Frailty" <t>', 'typed')
+    cast_done('Geo-Frailty', mob.id, 0, 0)
+    game.pet = 6000
+    play(6)
+    clear()
+    same(wait_for('Full Circle', 8), nil, 'again')
+    game.pet, p.buffs = nil, {}
+end)
+
+test('a luopan you cast by hand is placed again for Bolster too', function()
+    bolster()
+    ap('ja bolster off')
+    ap('geo off')
+    fight(mob)
+    cast_done('Geo-Frailty', mob.id, 0, 0)
+    game.pet = 6000
+    add_mob({id = 6000, name = 'Luopan', hpp = 83, spawn_type = 2})
+    play(6)
+    ap('geo on')
+    clear()
+    same(wait_for('Full Circle', 5), nil, 'without Bolster')
+    p.buffs = {612, 513}
+    check(wait_for('Full Circle', 5), 'the one cast by hand stays')
+    game.pet, p.buffs = nil, {}
+end)
+
 test('the geomancy box follows what you cast by hand', function()
     begin('GEO', 'RDM', 'geo')
     ap('geo off')
