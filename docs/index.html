@@ -989,7 +989,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
 
     <div class="page" id="panel-priorities" hidden>
       <section class="card">
-        <div class="head"><h2>What goes first</h2><p class="note">When several things could be done at once, the one nearest the top happens first. Drag a row to move it, or use the arrows. Press a name to open its settings. Medicine for Doom always comes before everything.</p></div>
+        <div class="head"><h2>What goes first</h2><p class="note">When several things could be done at once, the one nearest the top happens first. Only what your jobs can do is listed. Drag a row to move it, or use the arrows. Press a name to open its settings. Medicine for Doom always comes before everything.</p></div>
         <ol id="order" class="list"></ol>
         <p class="note" style="margin-top:12px">Anything above Combat can stop AutoPilot's running, like a cure on the way to an enemy. Anything below Combat waits until it gets there.</p>
         <p class="reset"><button data-reset="order">Default order</button> <button data-reset="all">Default for healing, status effects, buffs, songs, rolls, geomancy and the order</button></p>
@@ -1685,7 +1685,7 @@ const PLACES = {
   cures: {page: 'healing', at: 'cures-on', of: () => profile.magic.cures, about: () => !can(CURE_JOBS) ? "Your jobs can't cast Cure" : `Below ${profile.magic.cures.hpp}% HP${profile.magic.who.alliance ? `, alliance below ${profile.magic.cures.ally_hpp}%` : ''}${profile.magic.cures.first.length ? `, ${few(profile.magic.cures.first)} below ${profile.magic.cures.first_hpp}%` : ''}`},
   curaga: {page: 'healing', at: 'cure-group', of: () => profile.magic.cures, key: 'group', whole: 'on', about: () => can(CURAGA_JOBS) ? `When ${profile.magic.cures.group_count} in your party are below ${profile.magic.cures.group_hpp}% HP` : "Your jobs can't cast Curaga"},
 ...Object.fromEntries(Object.keys(LEVELS).map(level => [level === 'normal' ? 'removal' : 'removal_' + level, {page: 'healing', at: 'removal-on', of: () => profile.magic.removal, key: level, whole: 'on',
-    about: () => few(profile.magic.removal.list.filter(x => x.on && levelOf(x) === level && can(REMOVALS.find(r => r.name === x.name).jobs)).map(x => x.name), 'Nothing your jobs can remove')}])),
+    about: () => few(profile.magic.removal.list.filter(x => x.on && levelOf(x) === level && can(REMOVALS.find(r => r.name === x.name).jobs)).map(x => x.name))}])),
   ...Object.fromEntries(Object.entries(HEALS).map(([kind, k]) => [kind, {page: 'healing', at: kind + '-on', of: () => profile.magic[kind], about: () => { const x = profile.magic[kind], several = `when ${x.group_count} near you are below ${x.group_hpp}% HP`;
     return !can(k.jobs) ? `Your jobs don't have ${k.single ? k.title.toLowerCase() : k.title}` : k.single ? `Below ${x.hpp}% HP${x.group ? `, and ${several}` : ''}` : several[0].toUpperCase() + several.slice(1) + (x.misery ? ', with Afflatus Misery' : ''); }}])),
   raise: {page: 'healing', at: 'raise-on', of: () => profile.magic.raise, about: () => RAISES.some(canLearn) ? few(profile.magic.raise.list.filter(canLearn)) : "Your jobs can't raise anyone"},
@@ -1708,6 +1708,15 @@ const PLACES = {
     ...(v.engage === 'off' ? [] : ['attacks ' + {target: 'what you target', party: 'enemies fighting your party', assist: `what ${v.assist || 'another player'} is fighting`, list: 'enemies on your list', any: 'any enemy'}[v.engage]]),
     ...(v.run ? ['runs to the enemy'] : []), ...(v.side === 'any' ? [] : [{behind: 'stands behind it', front: 'stands in front of it', left: 'stands on its left', right: 'stands on its right'}[v.side]]), ...(v.face ? ['keeps facing it'] : [])].join(', ');
     return t ? t[0].toUpperCase() + t.slice(1) : 'Starting fights and moving. Nothing picked yet'; }},
+};
+// What goes first only lists what your jobs can do. Anything not here is for every job. The others keep their places in the saved order.
+const FITS = {
+  cures: () => can(CURE_JOBS), topup: () => can(CURE_JOBS), curaga: () => can(CURAGA_JOBS),
+  ...Object.fromEntries(Object.entries(HEALS).map(([kind, k]) => [kind, () => can(k.jobs)])),
+  ...Object.fromEntries(Object.keys(LEVELS).map(level => [level === 'normal' ? 'removal' : 'removal_' + level, () => profile.magic.removal.list.some(x => levelOf(x) === level && can(REMOVALS.find(r => r.name === x.name).jobs))])),
+  ...Object.fromEntries(Object.keys(LEVELS).map(level => [level === 'normal' ? 'buffs' : 'buffs_' + level, () => Object.values(BUFFS).some(b => can(b.jobs))])),
+  raise: () => RAISES.some(canLearn), burst: () => Object.values(NUKES).some(spells => spells.some(canLearn)), debuffs: () => Object.values(DEBUFFS).some(d => d.spells.some(canLearn)), dispel: () => can(DISPEL_JOBS),
+  songs: () => can(['BRD']), rolls: () => can(['COR']), geo: () => can(['GEO']), runes: () => can(['RUN']),
 };
 // The menu on the left. A dot means that page is switched on and has something to do.
 const TOOL_PAGES = ['settings', 'combat', 'gear'];
@@ -1860,9 +1869,9 @@ function openPlace(p) {
   setTimeout(() => card.classList.remove('found'), 1500);
 }
 function drawPriorities() {
-  const {order, hold} = profile.priority;
-  $('order').replaceChildren(...order.map((g, i) => {
-    const bar = tools(order, i, GROUPS[g]);
+  const {order, hold} = profile.priority, shown = order.filter(g => !FITS[g] || FITS[g]());
+  $('order').replaceChildren(...shown.map((g, i) => {
+    const bar = tools(order, i, GROUPS[g], shown);
     bar.lastChild.remove(); // these can be moved, not removed
     const p = PLACES[g], key = p.key || 'on', on = p.of()[key] && (!p.whole || p.of()[p.whole]);
     const onOff = el('input', {type: 'checkbox', className: 'switch', checked: on, onchange: e => {
@@ -1876,7 +1885,7 @@ function drawPriorities() {
     const go = el('button', {className: 'go' + (on ? '' : ' off'), onclick: () => openPlace(p)}, el('span', {className: 'name', textContent: GROUPS[g]}), el('span', {className: 'when', textContent: p.about()}));
     return el('li', {}, el('span', {className: 'num', textContent: i + 1}), onOff, go, bar);
   }));
-  sortable('order', order);
+  sortable('order', order, shown);
   $('holds').replaceChildren(...hold.map((h, i) => {
     const hp = h.when === 'HP', name = hp ? 'HP is low' : h.when;
     const title = hp ? el('label', {className: 'holding'}, 'While HP is below', el('input', {type: 'number', min: 1, max: 99, value: h.hpp, onchange: e => { h.hpp = num(e.target.valueAsNumber, 1, 99, 30); changed(); }}), '%')
