@@ -87,21 +87,32 @@ test('the geomancy box follows what you cast by hand', function()
     cast_done('Indi-Haste', ME, 0, 0)
     p.buffs = {612}
     play(1)
-    check(on_screen('Indi%-Haste'), 'your Indi is not in the box')
+    check(on_screen('Indi%-Haste.*Attack speed %+'), 'your Indi and what it does are not in the box')
     cast_done('Geo-Frailty', mob.id, 0, 0)
     game.pet = 6000
     add_mob({id = 6000, name = 'Luopan', hpp = 83, spawn_type = 2})
     play(1)
-    check(on_screen('Geo%-Frailty.*83%%.*on Test Crab'), 'your luopan is not in the box')
+    check(on_screen('Geo%-Frailty.*Defense %-.*83%%.*on Test Crab'), 'your luopan is not in the box')
     cast_done('Indi-Fury', BUDDY, 0, 0)
     play(1)
-    check(on_screen('Indi%-Fury.*on Buddy'), 'the one from Entrust is not in the box')
+    check(on_screen('Indi%-Fury.*Attack %+.*on Buddy'), 'the one from Entrust is not in the box')
     check(on_screen('Indi%-Haste'), 'Entrust took your own out of the box')
     p.buffs, game.pet = {}, nil
     play(8)
     check(not on_screen('Indi%-Haste') and not on_screen('Geo%-Frailty'), 'they are still in the box')
     play(200)
     check(not on_screen('Indi%-Fury'), 'the one from Entrust never ends')
+end)
+
+test('the geomancy box still knows your Indi after a reload', function()
+    local function fresh() return assert(loadfile(windower.addon_path .. 'lib/colure.lua'))() end
+    local function look(left) return {now = 100, player = {name = 'Reloader', main_job = 'GEO', sub_job = 'RDM'}, lasts = {[612] = left and {left}}, buffs = {[612] = true}, members = {}, have = {}, recast = {}} end
+    local before = fresh()
+    before.landed({en = 'Indi-Fury'}, ME, {me = true}, 94)
+    before.list(look(170))
+    same(fresh().list(look(170))[1].name, 'Indi-Fury', 'after a reload')
+    same(fresh().list(look())[1].name, 'Indi-Fury', 'before the game says how long it has left')
+    same(fresh().list(look(60))[1].name, 'Indi spell', 'one cast while AutoPilot was off')
 end)
 
 test('a Rune Fencer keeps the runes you picked', function()

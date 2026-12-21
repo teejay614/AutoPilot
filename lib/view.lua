@@ -106,7 +106,7 @@ function view.geo(list)
             if g.hpp then state = ('%d%% HP'):format(g.hpp)
             elseif n then state = n <= 0 and 'soon' or (g.about and '~' or '') .. clock(n) end
             local color = not n and 'dim' or g.hpp and (n < 25 and 'bad' or n < 50 and 'head' or 'good') or not g.hpp and (n < 15 and 'bad' or n < 45 and 'head' or 'good')
-            L[#L + 1] = line .. ('%-16s '):format(g.name) .. paint(color, ('%-7s'):format(state)) .. (g.on and '  on ' .. g.on or '') .. (g.far and paint('dim', ('  %.0f yalms'):format(g.far)) or '')
+            L[#L + 1] = line .. ('%-16s '):format(g.name) .. paint('info', ('%-17s '):format(g.does or '')) .. paint(color, ('%-7s'):format(state)) .. (g.on and '  on ' .. g.on or '') .. (g.far and paint('dim', ('  %.0f yalms'):format(g.far)) or '')
         end
     end
     return table.concat(L, '\n')
@@ -207,7 +207,7 @@ end
 view.SAMPLES = {
     foe = view.foe({name = 'Target debuffs', hpp = 72, list = {{name = 'Paralyze II', left = 8, mine = true}, {name = 'Slow II', left = 95, mine = true}, {name = 'Dia III', left = 24, by = 'Joachim'}}}),
     moves = view.moves({{who = 'Enemy moves', name = 'Blizzard IV', element = 'Ice', on = 'you', me = true, left = 3}, {who = 'Goblin', name = 'Bomb Toss'}}),
-    geo = view.geo({{kind = 'Indi', name = 'Indi-Fury', on = 'you', left = 154}, {kind = 'Luopan', name = 'Geo-Frailty', on = 'Test Crab', hpp = 72, far = 8}, {kind = 'Entrust', name = 'Indi-Haste', on = 'Joachim', left = 41, about = true}}),
+    geo = view.geo({{kind = 'Indi', name = 'Indi-Fury', does = 'Attack +', on = 'you', left = 154}, {kind = 'Luopan', name = 'Geo-Frailty', does = 'Defense -', on = 'Test Crab', hpp = 72, far = 8}, {kind = 'Entrust', name = 'Indi-Haste', does = 'Attack speed +', on = 'Joachim', left = 41, about = true}}),
     party = view.party({{name = 'You', effects = {{name = 'Silence', danger = true}, {name = 'Poison', cure = true}}}, {name = 'Joachim', effects = {{name = 'Defense Down'}}}}),
 }
 
