@@ -49,8 +49,9 @@ local function at_it(status) return status >= 56 and status <= 62 end
 -- tell(what, value) hears 'caught' for every catch, yours by hand too, 'stopped' with why, 'ended' when a cast is over, for the log,
 -- and 'chat' with a line for the chat log and its colour: the same lines the fisher addon wrote.
 local INFO, WARN = 207, 200
+-- bar is whether the stamina bar goes down while it reels in, and numbers is the last bite: what came, and what the game got instead.
 function fisher.new(tell)
-    return {tell = tell, on = false, caught = 0, note = '', now = 0, names = {}}
+    return {tell = tell, on = false, bar = true, caught = 0, note = '', now = 0, names = {}}
 end
 
 -- Writes down what happens, for finding out what went wrong. f.trace is an open file.
@@ -261,7 +262,8 @@ end
 
 -- Returns the packet the game gets instead, if any.
 local function bite(f, p, packet)
-    trace(f, 'bite ' .. table.concat(p, ','))
+    f.numbers = table.concat(p, ',')
+    trace(f, 'bite ' .. f.numbers)
     local modifiers, rod_id = rod(windower.ffxi.get_items())
     if not modifiers then return fisher.stop(f, 'your fishing rod came off') end
     local names, keep = {}, false
@@ -279,7 +281,10 @@ local function bite(f, p, packet)
         later(f, wait, function() reel(f, 0, p[9]) end)
         if f.bar then
             f.fight.bar = true
-            return draining(p, wait, packet)
+            local changed = draining(p, wait, packet)
+            f.numbers = f.numbers .. ' to ' .. table.concat({string.unpack(changed, 'HHHHHHHHI', 5)}, ',')
+            trace(f, 'bar ' .. f.numbers)
+            return changed
         end
     else
         f.tell('chat', ('Letting it go in %d seconds'):format(RELEASE), INFO)

@@ -1817,7 +1817,7 @@ local HELP = {
     {'face', 'turn to your enemy', {'face [on|off]'}},
     {'fight', 'start fights for you', {'fight any  attack the nearest enemy', 'fight assist <name>  attack what they fight',
         'fight list  attack only what is on your list (//ap enemy)', 'fight off', 'fight party  join your party\'s fights', 'fight target  attack your target', 'fight wait <0-10>  seconds before it attacks'}},
-    {'fish', 'go fishing', {'fish [on|off]  start or stop', 'fish add <name>  a fish or other catch to keep', 'fish bait <name>  a bait to use (again to undo)', 'fish bar  let the stamina bar go down while it reels in (again to stop)', 'fish clear  empty both lists',
+    {'fish', 'go fishing', {'fish [on|off]  start or stop', 'fish add <name>  a fish or other catch to keep', 'fish bait <name>  a bait to use (again to undo)', 'fish bar  keep the stamina bar full while it reels in (again to let it go down)', 'fish clear  empty both lists',
         'fish contest  the Fish Ranking fish, once Chenon in Selbina told you', 'fish contest [on|off]  reminders to ask Chenon about a new contest', 'fish limit <0-200>  stop after this many (0 = keep going)', 'fish list', 'fish log  today in numbers. The page has all of it', 'fish remove <name>', 'fish skill  your skill-ups since you logged in', 'fish trace  write down what happens, to find a problem (again to stop)'}},
     {'gear', 'change the GearSwap gear mode', {'gear <mode>'}},
     {'gearswap', 'change your gear for you, without the GearSwap addon', {'gearswap [on|off]  off goes back to the separate addon, if you have it', 'gs  your gear modes and keys', 'gs warp  also holla, dem, mea and use <item>', 'gs reload  read your job file again', 'gs sets <word>  your sets. All commands: gearswap/data/AutoGear.lua', '//gs c warp  works too, and so does everything else with //gs'}},
@@ -1932,7 +1932,7 @@ local function fish_command(a2, args)
     if a2 == 'trace' then return trace_fishing() end
     if a2 == 'bar' then
         rod.bar = not rod.bar
-        return say(rod.bar and 'The stamina bar goes down while it reels in, from the next bite. Type this again to stop' or 'The stamina bar stays full again')
+        return say(rod.bar and 'The stamina bar goes down while it reels in, from the next bite. Type this again to stop' or 'The stamina bar stays full now. Type this again to let it go down')
     end
     if a2 == 'contest' then
         local a3 = args[3] and args[3]:lower()
@@ -2819,7 +2819,7 @@ local web_routes = {
     ['GET /fishing'] = function()
         local choices, problem = fish_choices()
         if not choices then return 200, 'json', json.encode({problem = problem}) end
-        return 200, 'json', json.encode({choices = choices, fish = catches.fish, other = catches.other, bait = catches.bait, rev = fish_rev, max = fishing.MAX})
+        return 200, 'json', json.encode({choices = choices, fish = catches.fish, other = catches.other, bait = catches.bait, rev = fish_rev, max = fishing.MAX, bar = rod.bar, bite = rod.numbers})
     end,
     ['POST /fishlog'] = function(body) -- "name<tab>bytes" of what the page has already, or nothing
         local choices, problem = fish_choices()
