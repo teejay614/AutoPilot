@@ -316,6 +316,7 @@ The Zone page shows what BG Wiki knows about where you are: the fish and the ski
 - The [Vana'diel clock](#vanadiel-clock) page shows which fish the Fish Ranking contest in Selbina wants.
 - The [Fishing log](#fishing-log) page keeps every cast and skill-up, with graphs. `//ap fish log` says today's numbers in chat.
 - The stamina bar stays full until the fish is in. It doesn't press the arrows: it waits about as long as the fight would take, then reels in.
+  `//ap fish bar` makes the bar go down over that time, until you type it again or reload AutoPilot. It is new and only changes what you see: the wait and the catch stay the same.
 - Your picks are saved for each character, not in the profile. If you used the separate fisher addon, they start as what you had picked there. Changes count right away, also while you are fishing.
 - Like the fisher addon, it says in chat what it is doing: what is hooked, when it catches, lets go and casts, how many are left to your limit, and your fishing fatigue out of 200 a day.
   When you fish by hand it says what is hooked as soon as it bites, so you can decide whether to fight it.
@@ -651,6 +652,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap fish contest off` or `on` | Stop or start the reminders to ask Chenon about a new contest |
 | `//ap fish log` | Today's catch in numbers. The Fishing log page has the rest |
 | `//ap fish skill` | Your fishing skill-ups since you logged in |
+| `//ap fish bar` | Let the stamina bar go down while it reels in. Again to stop |
 | `//ap fish trace` | Write down what happens while you fish, to find a problem. Again to stop |
 
 | Gear | |

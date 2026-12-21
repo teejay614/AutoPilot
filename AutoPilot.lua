@@ -1817,7 +1817,7 @@ local HELP = {
     {'face', 'turn to your enemy', {'face [on|off]'}},
     {'fight', 'start fights for you', {'fight any  attack the nearest enemy', 'fight assist <name>  attack what they fight',
         'fight list  attack only what is on your list (//ap enemy)', 'fight off', 'fight party  join your party\'s fights', 'fight target  attack your target', 'fight wait <0-10>  seconds before it attacks'}},
-    {'fish', 'go fishing', {'fish [on|off]  start or stop', 'fish add <name>  a fish or other catch to keep', 'fish bait <name>  a bait to use (again to undo)', 'fish clear  empty both lists',
+    {'fish', 'go fishing', {'fish [on|off]  start or stop', 'fish add <name>  a fish or other catch to keep', 'fish bait <name>  a bait to use (again to undo)', 'fish bar  let the stamina bar go down while it reels in (again to stop)', 'fish clear  empty both lists',
         'fish contest  the Fish Ranking fish, once Chenon in Selbina told you', 'fish contest [on|off]  reminders to ask Chenon about a new contest', 'fish limit <0-200>  stop after this many (0 = keep going)', 'fish list', 'fish log  today in numbers. The page has all of it', 'fish remove <name>', 'fish skill  your skill-ups since you logged in', 'fish trace  write down what happens, to find a problem (again to stop)'}},
     {'gear', 'change the GearSwap gear mode', {'gear <mode>'}},
     {'gearswap', 'change your gear for you, without the GearSwap addon', {'gearswap [on|off]  off goes back to the separate addon, if you have it', 'gs  your gear modes and keys', 'gs warp  also holla, dem, mea and use <item>', 'gs reload  read your job file again', 'gs sets <word>  your sets. All commands: gearswap/data/AutoGear.lua', '//gs c warp  works too, and so does everything else with //gs'}},
@@ -1930,6 +1930,10 @@ local function fish_command(a2, args)
         return fisher.stop(rod)
     end
     if a2 == 'trace' then return trace_fishing() end
+    if a2 == 'bar' then
+        rod.bar = not rod.bar
+        return say(rod.bar and 'The stamina bar goes down while it reels in, from the next bite. Type this again to stop' or 'The stamina bar stays full again')
+    end
     if a2 == 'contest' then
         local a3 = args[3] and args[3]:lower()
         if a3 ~= 'on' and a3 ~= 'off' then return say(fishing.contest.line()) end
@@ -1970,7 +1974,7 @@ local function fish_command(a2, args)
         if not (name and (without(new.fish, name) or without(new.bait, name)) or without(new.fish, known[1]) or without(new.bait, known[2])) then return say('Not on your lists') end
     elseif a2 == 'limit' and tonumber(args[3]) then new.limit = tonumber(args[3])
     elseif a2 == 'clear' then new.fish, new.bait = {}, {}
-    elseif a2 ~= 'list' then return say('Use //ap fish on, off, add, bait, remove, limit, clear, list, log, skill or trace') end
+    elseif a2 ~= 'list' then return say('Use //ap fish on, off, add, bait, remove, limit, clear, list, log, skill, bar or trace') end
     if a2 ~= 'list' then pick_fish(new) end
     local f = fish_picks
     say('Keep: ' .. (#f.fish > 0 and table.concat(f.fish, ', ') or 'nothing picked') .. '. Bait: ' .. (#f.bait > 0 and table.concat(f.bait, ', ') or 'none picked')
@@ -2973,9 +2977,10 @@ windower.register_event('incoming chunk', function(id, data, _, injected)
         require('lib/assault').incoming(data, say)
         require('lib/journal').incoming(data)
     elseif id == 0x029 and not injected then action_message(data) end
-    fisher.incoming(rod, id, data)
+    local changed = fisher.incoming(rod, id, data)
     local news = fishing.contest.incoming(id, data, res.items) -- what Chenon says about Fish Ranking
     if news then say(news) end
+    return changed
 end)
 
 windower.register_event('incoming text', function(text) fisher.heard(rod, text) end) -- why a fish got away
