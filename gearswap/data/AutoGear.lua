@@ -988,7 +988,22 @@ local function check_weapons()
     DualWield = can and table.contains(can.job_traits or {}, 18) or false
 end
 
+-- Your lockstyle set, a few seconds later: the game takes it off when you change jobs, and refuses a new one right away.
+local style, style_asked = nil, 0
+local function wear_style()
+    if not style then return end
+    style_asked = style_asked + 1
+    local this = style_asked
+    coroutine.schedule(function()
+        if this ~= style_asked then return end -- asked again since, so only the last one counts
+        local set = style
+        if Random_Lockstyle and Lockstyle_List and #Lockstyle_List > 0 then set = Lockstyle_List[math.random(#Lockstyle_List)] end
+        windower.send_command('input /lockstyleset ' .. set)
+    end, 5)
+end
+
 function sub_job_change(new, old)
+    wear_style()
     coroutine.schedule(function()
         check_weapons()
         equip_set_command()
@@ -1354,8 +1369,9 @@ local KEYS = {['f12'] = 'gear', ['f11'] = 'th', ['f9'] = 'weapon',
 
 -- Each job file calls this once, after its settings.
 function jobsetup(lockstyle, book, page)
-    if Random_Lockstyle and #Lockstyle_List > 0 then lockstyle = Lockstyle_List[math.random(#Lockstyle_List)] end
-    windower.send_command('wait 1;input /macro book ' .. book .. ';wait 1;input /macro set ' .. page .. ';wait 3;input /lockstyleset ' .. lockstyle)
+    style = lockstyle
+    wear_style()
+    windower.send_command('wait 1;input /macro book ' .. book .. ';wait 1;input /macro set ' .. page)
     for key, command in pairs(KEYS) do windower.send_command('bind ' .. key .. ' gs c ' .. command) end
 end
 
