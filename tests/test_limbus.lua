@@ -164,3 +164,63 @@ test('the box and the chat lines can be turned off', function()
     check(not said('%?%?%?'), 'it is said')
     same(#state().finds, 2, 'finds')
 end)
+
+-- What other players reported, from Vana Portal
+local portal = {}
+local function report(server, more)
+    local r = {area = 'temenos', tower = 'northern', floor = 4, server = server, spawnType = 'question', status = 'active', expired = false, enemyDisplay = '???', minutesSinceUpdate = 90.5}
+    for k, v in pairs(more or {}) do r[k] = v end
+    return r
+end
+local function asked_portal()
+    local n = 0
+    for _, a in ipairs(asked) do if a.path:find('^vana%-portal') then n = n + 1 portal.text = a.text end end
+    return n
+end
+ffxiah = function(path) if path == 'vana-portal/api/v1/reports' then return portal.answer end end
+local OK = 'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n'
+
+test('what other players found is only read while the page is open, and shows your server', function()
+    local mine = require('resources').servers[windower.ffxi.get_info().server].en
+    portal.answer = OK .. json.encode({success = true, data = json.list({report(mine), report('Elsewhere', {floor = 1}),
+        report(mine, {area = 'apollyon', tower = 'se', floor = 2, spawnType = 'nm', enemyDisplay = 'Foire', job = 'PUP', minutesSinceUpdate = 5}),
+        report(mine, {status = 'killed', floor = 5}), report(mine, {expired = true, floor = 6}), report(mine, {tower = 'basement'}), 'nonsense'})})
+    asked = {}
+    play(400) -- long after what the tests above asked for
+    same(asked_portal(), 0, 'times it asked with the page closed')
+    check(not state().others.known, 'it has them before it asked')
+    play(10)
+    local o = state().others
+    same(asked_portal(), 1, 'times it asked')
+    same(o.server, mine, 'the server')
+    same(#o.list, 2, 'reports')
+    same(o.list[1].name .. ' ' .. o.list[1].area .. ' ' .. o.list[1].spot .. ' ' .. o.list[1].ago, 'Foire (PUP) Apollyon SE 2 5m ago', 'the newest')
+    same(o.list[2].name .. ' ' .. o.list[2].spot .. ' ' .. o.list[2].ago, '??? North 4 1h 30m ago', 'the other')
+    check(not portal.text:find(mine) and not portal.text:find('Tester') and not portal.text:find('Cookie'), 'it tells the site about you: ' .. portal.text)
+end)
+
+test('it waits five minutes, and keeps the old reports when the site has trouble', function()
+    play(60)
+    state()
+    play(5)
+    same(asked_portal(), 1, 'times it asked within five minutes')
+    for i, bad in ipairs({'HTTP/1.1 503 Busy\r\n\r\n', OK .. '<html>', OK .. '{"data":5}'}) do
+        portal.answer = bad
+        play(310)
+        state()
+        play(10)
+        local o = state().others
+        same(asked_portal(), i + 1, 'times it asked')
+        same(#o.list, 2, 'reports after ' .. bad)
+        check(o.problem, 'no problem after ' .. bad)
+    end
+end)
+
+test('it can be turned off', function()
+    displays.find('limbus').env.settings.others = false
+    asked = {}
+    play(310)
+    same(state().others, nil, 'reports')
+    play(5)
+    same(asked_portal(), 0, 'times it asked')
+end)
