@@ -2,7 +2,7 @@
 -- It only remembers what goes by in battle. Nothing here decides what AutoPilot does.
 -- res = Windower's resources. who(id) = {name, enemy, watch = show its moves, me, ours = you or your party}, or nil.
 local status = require('lib/status')
-local track = {}
+local track = {colure = require('lib/colure')} -- your geomancy
 
 -- Status effects worth showing, by the game's number.
 track.NAMES = {
@@ -41,7 +41,7 @@ local foes, moves = {}, {} -- foes[id][buff] = {name, till, at, spell, mine, by 
 -- For the debuff log: what happened to one, how long it had been on, and how long it was expected to last.
 function track.log(event, id, buff, d, lasted) end -- AutoPilot.lua replaces this
 
-function track.clear() foes, moves = {}, {} end
+function track.clear() foes, moves = {}, {} track.colure.clear() end
 function track.seen() return seen end
 function track.learned(who, name, spell) end -- a new one. AutoPilot.lua replaces this to write it down
 
@@ -133,6 +133,7 @@ function track.action(a, now, res, who)
     local cat = a.category
     if cat ~= 1 and cat ~= 2 and cat ~= 3 and cat ~= 4 and cat ~= 6 and cat ~= 11 and cat ~= 13 and cat ~= 14 then return end
     local spell = cat == 4 and res.spells[a.param] or nil
+    if spell and spell.type == 'Geomancy' and actor.me then track.colure.landed(spell, a.targets[1].id, who(a.targets[1].id), now) end
     local ability = (cat == 6 or cat == 14) and res.job_abilities[a.param] or nil
     for _, t in ipairs(a.targets) do
         local target = who(t.id)

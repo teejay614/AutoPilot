@@ -89,7 +89,7 @@ function roles.look(s, player, recasts, abilities, pet, clock)
             s.recast[name], roles.was[name] = left, left
         end
     end
-    s.pet = pet and pet.hpp and pet.hpp > 0 and {id = pet.id, hpp = pet.hpp, x = pet.x, y = pet.y, far = math.sqrt(pet.distance or 0), status = pet.status} or nil
+    s.pet = pet and pet.hpp and pet.hpp > 0 and {id = pet.id, name = pet.name, hpp = pet.hpp, x = pet.x, y = pet.y, far = math.sqrt(pet.distance or 0), status = pet.status} or nil
     if s.buffs[TROUBADOUR] then roles.nitro = roles.nitro or s.now else roles.nitro = nil end
     if not s.pet then roles.luopan = nil end
     if not s.buffs[COLURE] then roles.indi = nil end
