@@ -31,7 +31,7 @@ function brain.ability_state(a, s, p, ctx)
     local recast = s.recast[a.name] or 0
     if recast > 0 then return false, ('%d:%02d'):format(math.floor(recast / 60), math.floor(recast % 60)) end
     if s.backoff[a.name] and s.backoff[a.name] > s.now then return false, 'retrying' end
-    if a.when ~= 'always' and not s.engaged and not roles.ANYTIME[a.name] then return false, 'ready (in combat)' end
+    if a.when ~= 'always' and not s.engaged and not roles.ANYTIME[a.name] and not (roles.IN_FIGHTS[a.name] and s.fighting) then return false, 'ready (in combat)' end
     if a.tp and s.tp < a.tp then return false, 'at ' .. a.tp .. ' TP' end
     if a.max_tp and s.tp >= a.max_tp then return false, 'below ' .. a.max_tp .. ' TP' end
     local waits = roles.waits(a, s, p)

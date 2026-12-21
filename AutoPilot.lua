@@ -1462,6 +1462,7 @@ windower.register_event('action', function(a)
             end
         elseif a.category == 4 then
             busy_until, busy_text = math.max(busy_until, os.clock() + 2), 'Recovering from casting'
+            magic.roles.by_hand(res.spells[a.param], a.targets[1] and a.targets[1].id, now)
         end
     end
     if a.category ~= 3 and a.category ~= 4 and a.category ~= 11 and a.category ~= 13 then return end
