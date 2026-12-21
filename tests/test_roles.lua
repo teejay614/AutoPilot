@@ -2,6 +2,7 @@
 start_addon()
 local v, p = game.player.vitals, game.player
 local buddy, mob
+local function on_screen(text) for _, b in pairs(boxes) do if b.shown ~= false and b.text and b.text:find(text) then return true end end return false end
 
 local function begin(job, sub, what)
     become(job, sub)
@@ -77,6 +78,30 @@ test('a Geomancer puts up Indi, and a luopan in a fight', function()
     same(wait_for('^/ma', 5), nil, 'a luopan without a fight')
     fight(mob)
     same(wait_for('^/ma', 5), '/ma "Geo-Frailty" <t>', 'typed in a fight')
+end)
+
+test('the geomancy box follows what you cast by hand', function()
+    begin('GEO', 'RDM', 'geo')
+    ap('geo off')
+    ap('overlay geo on')
+    cast_done('Indi-Haste', ME, 0, 0)
+    p.buffs = {612}
+    play(1)
+    check(on_screen('Indi%-Haste'), 'your Indi is not in the box')
+    cast_done('Geo-Frailty', mob.id, 0, 0)
+    game.pet = 6000
+    add_mob({id = 6000, name = 'Luopan', hpp = 83, spawn_type = 2})
+    play(1)
+    check(on_screen('Geo%-Frailty.*83%%.*on Test Crab'), 'your luopan is not in the box')
+    cast_done('Indi-Fury', BUDDY, 0, 0)
+    play(1)
+    check(on_screen('Indi%-Fury.*on Buddy'), 'the one from Entrust is not in the box')
+    check(on_screen('Indi%-Haste'), 'Entrust took your own out of the box')
+    p.buffs, game.pet = {}, nil
+    play(8)
+    check(not on_screen('Indi%-Haste') and not on_screen('Geo%-Frailty'), 'they are still in the box')
+    play(200)
+    check(not on_screen('Indi%-Fury'), 'the one from Entrust never ends')
 end)
 
 test('a Rune Fencer keeps the runes you picked', function()

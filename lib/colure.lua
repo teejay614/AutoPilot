@@ -1,0 +1,59 @@
+-- What the geomancy box shows: your Indi spell, your luopan, and who has the Indi you gave away with Entrust.
+-- It follows every cast of yours, by AutoPilot or by hand. Nothing here decides what AutoPilot does.
+local colure = {}
+
+local COLURE = 612     -- "Colure Active", on anyone with an Indi spell of their own or from Entrust
+local USUAL = 180      -- seconds an Indi spell lasts without gear
+local SETTLE = 5       -- seconds the game gets to show a new one
+
+local indi, luopan, given, length = nil, nil, {}, nil -- given[id] = {name, who, at, till, seen = the game listed it on them}. length = how long your own really lasts
+
+-- Zoning takes the luopan. Your own Indi goes when its buff does.
+function colure.clear() luopan, given = nil, {} end
+
+-- A spell of yours went off. sp = the spell, target = {name, me} from who() in AutoPilot.lua.
+function colure.landed(sp, id, target, now)
+    local kind = sp.en:match('^(%a+)%-')
+    if kind == 'Geo' then luopan = {name = sp.en, on = target and (target.me and 'you' or target.name) or '?', at = now}
+    elseif kind == 'Indi' and (not target or target.me) then indi = {name = sp.en, at = now}
+    elseif kind == 'Indi' then given[id] = {name = sp.en, who = target.name, at = now, till = now + (length or USUAL)} end
+end
+
+-- What is up now: rows of {kind, name, on, left, about = the time is a guess, hpp, far}. A row without a name is one you don't have up. nil = nothing to show.
+function colure.list(s)
+    local now, main = s.now, s.player.main_job == 'GEO'
+    if not main and s.player.sub_job ~= 'GEO' then indi, luopan, given = nil, nil, {} return end
+    local out = {}
+
+    local left
+    for _, x in ipairs(s.lasts[COLURE] or {}) do left = math.max(left or 0, x) end
+    if indi and not s.buffs[COLURE] and now - indi.at > SETTLE then indi = nil end
+    if indi and left and not indi.timed and now - indi.at > SETTLE then indi.timed, length = true, left + now - indi.at end
+    if indi or s.buffs[COLURE] then out[1] = {kind = 'Indi', name = indi and indi.name or 'Indi spell', on = 'you', left = left}
+    elseif main then out[1] = {kind = 'Indi'} end
+
+    if luopan and not s.pet and now - luopan.at > SETTLE then luopan = nil end
+    if s.pet and (luopan or s.pet.name == 'Luopan') then
+        out[#out + 1] = {kind = 'Luopan', name = luopan and luopan.name or 'Luopan', on = luopan and luopan.on, hpp = s.pet.hpp, far = s.pet.far}
+    elseif main then out[#out + 1] = {kind = 'Luopan'} end
+
+    local members, any = {}, false
+    for _, m in ipairs(s.members) do members[m.id] = m end
+    local ids = {}
+    for id, g in pairs(given) do
+        local m = members[id]
+        local has = m and m.status[COLURE]
+        if has and now - g.at > SETTLE then g.seen = true end
+        -- The game lists the buffs of players in your party, so there it is known when it ends. For anyone else the time has to do.
+        if m and m.hpp == 0 or g.seen and m and not has or not has and now > g.till then given[id] = nil else ids[#ids + 1] = id end
+    end
+    table.sort(ids, function(a, b) return given[a].at < given[b].at end)
+    for _, id in ipairs(ids) do
+        any = true
+        out[#out + 1] = {kind = 'Entrust', name = given[id].name, on = given[id].who, left = given[id].till - now, about = true}
+    end
+    if not any and s.have.Entrust then out[#out + 1] = {kind = 'Entrust', ready = math.max(0, s.recast.Entrust or 0)} end
+    return #out > 0 and out or nil
+end
+
+return colure

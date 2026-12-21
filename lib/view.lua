@@ -76,7 +76,7 @@ function view.overlay(d, size)
     return table.concat(L, '\n')
 end
 
--- The three smaller boxes. Each returns its text, or nil when there is nothing to show.
+-- The smaller boxes. Each returns its text, or nil when there is nothing to show.
 local ELEMENT = {Fire = '255,110,90', Ice = '150,225,255', Wind = '110,235,140', Earth = '205,165,95', Thunder = '205,140,255', Water = '110,165,255', Light = '255,255,225', Dark = '175,145,205'}
 local function tint(rgb, text) return '\\cs(' .. rgb .. ')' .. text .. '\\cr' end
 local function clock(left) return left >= 60 and ('%d:%02d'):format(math.floor(left / 60), math.floor(left % 60)) or ('%d'):format(math.floor(left)) end
@@ -89,6 +89,25 @@ function view.foe(foe)
         local time = not d.left and paint('dim', '    ?') or d.left <= 0 and paint('bad', ' soon') or paint(d.left < 10 and 'bad' or d.left < 30 and 'head' or 'good', ('%5s'):format(clock(d.left)))
         local name = ('%-16s'):format(d.name)
         L[#L + 1] = time .. '  ' .. (d.mine and name .. '  you' or paint('dim', name .. (d.by and '  ' .. d.by or '')))
+    end
+    return table.concat(L, '\n')
+end
+
+-- list = from colure.list. A time with ~ is a guess: the game doesn't tell how long an Indi spell on someone else has left.
+function view.geo(list)
+    if not list then return end
+    local L = {paint('head', 'Geomancy')}
+    for _, g in ipairs(list) do
+        local line = ('%-8s'):format(g.kind)
+        if g.ready then L[#L + 1] = paint(g.ready > 0 and 'dim' or 'info', line .. (g.ready > 0 and 'ready in ' .. clock(g.ready) or 'ready'))
+        elseif not g.name then L[#L + 1] = paint('dim', line .. 'none')
+        else
+            local n, state = g.hpp or g.left, ''
+            if g.hpp then state = ('%d%% HP'):format(g.hpp)
+            elseif n then state = n <= 0 and 'soon' or (g.about and '~' or '') .. clock(n) end
+            local color = not n and 'dim' or g.hpp and (n < 25 and 'bad' or n < 50 and 'head' or 'good') or not g.hpp and (n < 15 and 'bad' or n < 45 and 'head' or 'good')
+            L[#L + 1] = line .. ('%-16s '):format(g.name) .. paint(color, ('%-7s'):format(state)) .. (g.on and '  on ' .. g.on or '') .. (g.far and paint('dim', ('  %.0f yalms'):format(g.far)) or '')
+        end
     end
     return table.concat(L, '\n')
 end
@@ -188,6 +207,7 @@ end
 view.SAMPLES = {
     foe = view.foe({name = 'Target debuffs', hpp = 72, list = {{name = 'Paralyze II', left = 8, mine = true}, {name = 'Slow II', left = 95, mine = true}, {name = 'Dia III', left = 24, by = 'Joachim'}}}),
     moves = view.moves({{who = 'Enemy moves', name = 'Blizzard IV', element = 'Ice', on = 'you', me = true, left = 3}, {who = 'Goblin', name = 'Bomb Toss'}}),
+    geo = view.geo({{kind = 'Indi', name = 'Indi-Fury', on = 'you', left = 154}, {kind = 'Luopan', name = 'Geo-Frailty', on = 'Test Crab', hpp = 72, far = 8}, {kind = 'Entrust', name = 'Indi-Haste', on = 'Joachim', left = 41, about = true}}),
     party = view.party({{name = 'You', effects = {{name = 'Silence', danger = true}, {name = 'Poison', cure = true}}}, {name = 'Joachim', effects = {{name = 'Defense Down'}}}}),
 }
 
@@ -234,7 +254,7 @@ function view.message(d)
     L[#L + 1] = row('pulls', unpack(d.pulls or {})) -- what you could pull with on these jobs
     for _, m in ipairs(d.near) do L[#L + 1] = row('near', m.id, m.name, m.yalms) end -- enemies around you, to pick from
     L[#L + 1] = row('features', 'each_burst', 'boxes', 'food', 'wait', 'elemental', 'react', 'roles', 'lists', 'pull', 'tools', 'own', 'fit', 'bait', 'fishmarket') -- what this version can do, for the page
-    L[#L + 1] = row('overlay', d.overlay, d.show.foe and 1 or 0, d.show.moves and 1 or 0, d.show.party and 1 or 0, d.placing and 1 or 0, d.show.plan and 1 or 0)
+    L[#L + 1] = row('overlay', d.overlay, d.show.foe and 1 or 0, d.show.moves and 1 or 0, d.show.party and 1 or 0, d.placing and 1 or 0, d.show.plan and 1 or 0, d.show.geo and 1 or 0)
     L[#L + 1] = row('rev', d.rev) -- goes up whenever the profile changes, so the page knows to read it again
     L[#L + 1] = row('opts', d.chase and 1 or 0, d.low_hp and 1 or 0, d.low_hp_at)
     for _, r in ipairs(view.steps(d)) do L[#L + 1] = row('step', r.name, r.result, r.who or '', r.state) end
