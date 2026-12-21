@@ -87,15 +87,15 @@ test('the geomancy box follows what you cast by hand', function()
     cast_done('Indi-Haste', ME, 0, 0)
     p.buffs = {612}
     play(1)
-    check(on_screen('Indi%-Haste'), 'your Indi is not in the box')
+    check(on_screen('Indi%-Haste.*Attack speed %+'), 'your Indi and what it does are not in the box')
     cast_done('Geo-Frailty', mob.id, 0, 0)
     game.pet = 6000
     add_mob({id = 6000, name = 'Luopan', hpp = 83, spawn_type = 2})
     play(1)
-    check(on_screen('Geo%-Frailty.*83%%.*on Test Crab'), 'your luopan is not in the box')
+    check(on_screen('Geo%-Frailty.*Defense %-.*83%%.*on Test Crab'), 'your luopan is not in the box')
     cast_done('Indi-Fury', BUDDY, 0, 0)
     play(1)
-    check(on_screen('Indi%-Fury.*on Buddy'), 'the one from Entrust is not in the box')
+    check(on_screen('Indi%-Fury.*Attack %+.*on Buddy'), 'the one from Entrust is not in the box')
     check(on_screen('Indi%-Haste'), 'Entrust took your own out of the box')
     p.buffs, game.pet = {}, nil
     play(8)
