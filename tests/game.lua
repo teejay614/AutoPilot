@@ -277,6 +277,7 @@ package.preload.ssl = function()
             receive = function(_, n)
                 if not answer then
                     local path, site = request:match('^GET (%S+)'), request:match('Cookie: sid=(%d+)')
+                    if request:find('\r\nHost: vana%-portal%.com\r\n') then path = 'vana-portal' .. path end
                     asked[#asked + 1] = {path = path, site = tonumber(site), text = request}
                     answer = ffxiah(path) or false
                 end

@@ -382,7 +382,9 @@ The Missions and quests page shows every storyline and area, with what you finis
 - `//limbus` lists everything found on your server, also when you are somewhere else. Your characters share the list.
 - `//limbus copy` copies the list, so you can paste it in Discord.
 - A ??? that isn't there any more when you come back to it is taken off, and so is an NM you saw die. The rest is forgotten after 72 hours.
-- It only knows what your own characters came near. It doesn't scan the rest of the zone, and it sends nothing to anyone.
+- That list only has what your own characters came near. AutoPilot doesn't scan the rest of the zone, and it sends your finds to nobody.
+- Under it, the page shows what other players reported on your server, from [Vana Portal](https://vana-portal.com). It is only read while the page is open, every 5 minutes, and the site isn't told your server or anything else about you.
+  Reports can be old or miss things, as somebody has to send them in. They are not in the box in game, `//limbus` or the copy for Discord. Turn them off under Settings, Limbus.
 - If you load AutoPilot in the middle of a floor in Apollyon, the floor can be wrong until you go to the next one.
 
 **Assaults:** the page shows all 50, which ones you finished and the rank each one needs. Each name opens its page on BG Wiki. `//ap assault` says it in chat, and you get a line when you finish a new one.
@@ -854,7 +856,7 @@ So do the tools: Omen by Braden and Sechs, AutoJoin by Arcon, AutoRA by Banggugy
 SellNPC by Ivaar and Kaiconure is under the MIT licence, in `displays/sellnpc/LICENSE`. So is [Whereisdi](https://github.com/aphung/whereisdi) by Kosumi (Asura), in `displays/whereisdi/LICENSE`,
 with sha2.lua by Egor Skriptunoff (MIT) and the JSON reader from a gist by Tyler Neylon that Whereisdi ships. AutoPilot only makes it ask once a minute for its box.
 
-Where the floors of Limbus are and what the NMs there are called was learned from [Where Is NM](https://github.com/Mandracord/whereisnm-addon) by the Mandracord team, and the numbers of the assaults
+Where the floors of Limbus are and what the NMs there are called was learned from [Where Is NM](https://github.com/Mandracord/whereisnm-addon) by the Mandracord team, whose site Vana Portal also has the reports of other players. The numbers of the assaults are
 from [LandSandBoat](https://github.com/LandSandBoat/server) and [Chronicle](https://github.com/jintawk/ffxi-chronicle). The code is AutoPilot's own.
 
 The names of the missions and quests, and how to read each storyline, come from [Chronicle](https://github.com/jintawk/ffxi-chronicle) by jintawk, under a BSD licence, which is in `lib/journaldata.lua`.

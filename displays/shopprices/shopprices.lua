@@ -4,13 +4,13 @@
 config = require('config')
 texts = require('texts')
 local res = require('resources')
+local https = require('lib/https')
 
 _addon.name = 'Shop prices'
 _addon.author = 'AutoPilot'
 _addon.commands = {'shop', 'shopprices'}
 
 local HOST = 'www.ffxiah.com'
-local PATIENCE = 15  -- seconds for one page
 local GAP = 0.5      -- seconds between pages, to be kind to the site
 local KEEP = 14 * 86400 -- an old price is still there this long, to show while it reads the new one
 local REST = 300     -- seconds to leave the site alone when it doesn't answer
@@ -43,7 +43,7 @@ local said_here = {}  -- the ids this NPC gave its price for. The others are fro
 local failed = {}     -- the ids it could not read in this shop
 local slugs = {}      -- the name FFXIAH has for an item in its addresses, by id
 local extra = {gear = {}, fish = {}} -- what //ap export gear and the Fish market page want the price of
-local queue, job, line = {}, nil, nil -- what to read, what it is reading, and the connection
+local queue, job, held = {}, nil, {} -- what to read, what it is reading, and the connection
 local next_page, rest_till, failures = 0, 0, 0
 local dirty, checked = false, 0
 
@@ -85,66 +85,10 @@ end
 
 ------------------------------------------------------------------ the site
 
-local function hang_up()
-    if line then pcall(line.close, line) end
-    line = nil
-end
+local function hang_up() https.hang_up(held) end
 
--- Runs in a coroutine, and stops for a frame each time there is nothing to do yet. Returns the whole answer, or nil and why not.
-local function get(path, site)
-    local socket, ssl = require('socket'), require('ssl')
-    local till = os.clock() + PATIENCE
-    local function wait()
-        if os.clock() > till then return false end
-        coroutine.yield()
-        return true
-    end
-    local function busy(why) return why == 'timeout' or why == 'wantread' or why == 'wantwrite' end
-
-    line = socket.tcp()
-    line:settimeout(0)
-    local ok, why = line:connect(HOST, 443)
-    if not ok then
-        if why ~= 'timeout' then return nil, why end
-        repeat
-            if not wait() then return nil, 'timeout' end
-            local _, ready = socket.select(nil, {line}, 0)
-        until ready and ready[1]
-    end
-    local safe
-    safe, why = ssl.wrap(line, {mode = 'client', protocol = 'any', options = {'all', 'no_sslv2', 'no_sslv3', 'no_tlsv1'}, verify = 'none'})
-    if not safe then return nil, why end
-    line = safe
-    line:sni(HOST)
-    line:settimeout(0)
-    while true do
-        ok, why = line:dohandshake()
-        if ok then break end
-        if not busy(why) then return nil, why end
-        if not wait() then return nil, 'timeout' end
-    end
-
-    -- HTTP/1.0, so the answer comes in one piece and ends when the site hangs up. The cookie picks the server.
-    local ask = ('GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: Mozilla/5.0 (compatible; Windower addon)\r\nAccept: text/html\r\nCookie: sid=%d\r\nConnection: close\r\n\r\n'):format(path, HOST, site)
-    local from = 1
-    while from <= #ask do
-        local last, problem, partly = line:send(ask, from)
-        if not last and not busy(problem) then return nil, problem end
-        from = (last or partly or from - 1) + 1
-        if not last and not wait() then return nil, 'timeout' end
-    end
-
-    local parts = {}
-    while true do
-        local all, problem, part = line:receive(16384)
-        parts[#parts + 1] = all or part
-        if problem == 'closed' then break end
-        if problem and not busy(problem) then return nil, problem end
-        if not wait() then return nil, 'timeout' end
-    end
-    hang_up()
-    return table.concat(parts)
-end
+-- The cookie picks the server.
+local function get(path, site) return https.get(held, HOST, path, ('Accept: text/html\r\nCookie: sid=%d\r\n'):format(site)) end
 
 -- The middle price of the last sales. FFXIAH's own median looks back much further, so it is late when a price changes.
 local function recent(page)
