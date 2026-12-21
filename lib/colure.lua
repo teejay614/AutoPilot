@@ -14,6 +14,23 @@ local DOES = {Regen = 'HP over time +', Refresh = 'MP over time +', Haste = 'Att
 
 local indi, luopan, given, length = nil, nil, {}, nil -- given[id] = {name, who, at, till, seen = the game listed it on them}. length = how long your own really lasts
 
+-- The game says that an Indi spell is on you, not which one. So the last one you cast is written down with the time it ends, for after a reload.
+local looked = false -- in the file, once
+local function file(s) return windower.addon_path .. 'data/' .. s.player.name .. '_indi.txt' end
+local function remember(s, left)
+    local f = io.open(file(s), 'w')
+    if f then f:write(('%d %s\n'):format(os.time() + left, indi.name)) f:close() end
+end
+local function recall(s)
+    looked = true
+    local f = io.open(file(s), 'r')
+    if not f then return end
+    local ends, name = (f:read('*l') or ''):match('^(%d+) (.+)$')
+    f:close()
+    ends = tonumber(ends)
+    if ends and ends > os.time() then indi = {name = name, at = s.now - SETTLE - 1, ends = ends, timed = true} end
+end
+
 -- Zoning takes the luopan. Your own Indi goes when its buff does.
 function colure.clear() luopan, given = nil, {} end
 
@@ -33,8 +50,15 @@ function colure.list(s)
 
     local left
     for _, x in ipairs(s.lasts[COLURE] or {}) do left = math.max(left or 0, x) end
-    if indi and not s.buffs[COLURE] and now - indi.at > SETTLE then indi = nil end
-    if indi and left and not indi.timed and now - indi.at > SETTLE then indi.timed, length = true, left + now - indi.at end
+    if not indi and not looked and s.buffs[COLURE] then recall(s) end
+    if indi and indi.ends and left then -- the one from the file: another end means you cast a different one since
+        if math.abs(indi.ends - os.time() - left) > SETTLE then indi = nil else indi.ends = nil end
+    end
+    if indi then -- your buffs can be gone for a moment, like when you zone
+        indi.gone = not s.buffs[COLURE] and (indi.gone or now) or nil
+        if indi.gone and now - indi.gone > SETTLE then indi = nil end
+    end
+    if indi and left and not indi.timed and now - indi.at > SETTLE then indi.timed, length = true, left + now - indi.at remember(s, left) end
     if indi or s.buffs[COLURE] then out[1] = {kind = 'Indi', name = indi and indi.name or 'Indi spell', on = 'you', left = left}
     elseif main then out[1] = {kind = 'Indi'} end
 

@@ -104,6 +104,17 @@ test('the geomancy box follows what you cast by hand', function()
     check(not on_screen('Indi%-Fury'), 'the one from Entrust never ends')
 end)
 
+test('the geomancy box still knows your Indi after a reload', function()
+    local function fresh() return assert(loadfile(windower.addon_path .. 'lib/colure.lua'))() end
+    local function look(left) return {now = 100, player = {name = 'Reloader', main_job = 'GEO', sub_job = 'RDM'}, lasts = {[612] = left and {left}}, buffs = {[612] = true}, members = {}, have = {}, recast = {}} end
+    local before = fresh()
+    before.landed({en = 'Indi-Fury'}, ME, {me = true}, 94)
+    before.list(look(170))
+    same(fresh().list(look(170))[1].name, 'Indi-Fury', 'after a reload')
+    same(fresh().list(look())[1].name, 'Indi-Fury', 'before the game says how long it has left')
+    same(fresh().list(look(60))[1].name, 'Indi spell', 'one cast while AutoPilot was off')
+end)
+
 test('a Rune Fencer keeps the runes you picked', function()
     begin('RUN', 'WAR', 'rune')
     game.abilities = ids_of('job_abilities', {'Ignis', 'Lux'})
