@@ -160,6 +160,10 @@ Each item on the Medicine page has its own reasons to be used: status effects, H
 Adding one fills in its usual reason. Press Edit to change it. You can only pick what that item can fix, so Remedy offers
 five effects and Echo Drops is always for Silence.
 
+Temporary items work too. Healing Salve is for your pet's HP. Drinks, tonics, buffers and reraise items are used while you don't have
+what they give, so Monarch's Drink waits until you have no Regain. Most of those start as "only while fighting".
+Clear Salve and Super Revitalizer can't be added: the addon can't tell when they are needed.
+
 - Items are checked from the top down. Doom always comes first.
 - Food is eaten when none is active: the first one on the Food page that you are carrying.
 - Only items in your inventory (or temporary items) are used, and you need to be standing still. If AutoPilot is running for you, it stops first.

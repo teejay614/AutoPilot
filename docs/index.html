@@ -835,7 +835,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <div class="head">
           <h2>Medicine</h2>
           <label><input type="checkbox" class="switch" id="medicine-on"> Enable medicine</label>
-          <p class="note">Checked from the top down. Doom always comes first. Only items in your inventory are used.</p>
+          <p class="note">Checked from the top down. Doom always comes first. Only items in your inventory, or temporary items, are used.</p>
         </div>
         <ol id="medicine" class="abilities"></ol>
         <p class="note" id="medicine-empty">Nothing picked yet.</p>
@@ -3006,6 +3006,9 @@ function needs(r) {
   if (r.hpp) t.push(`HP below ${r.hpp}%`);
   if (r.mpp) t.push(`MP below ${r.mpp}%`);
   if (r.tp) t.push(`TP below ${r.tp}`);
+  if (r.pet) t.push(`Your pet's HP below ${r.pet}%`);
+  const {gives} = options(r.item);
+  if (gives) t.push(`When you don't have ${gives}`);
   return t.length ? t.join(', or ') + (r.fight ? ', only while fighting' : '') : 'Never used. Press Edit to choose when.';
 }
 let openRule = null;
@@ -3030,7 +3033,7 @@ function drawMedicine() {
     carried.dataset.item = r.item;
     const fields = open && el('div', {className: 'fields'},
       ...(can.length > 1 ? [el('fieldset', {}, el('legend', {textContent: 'Use it for'}), el('div', {className: 'effects'}, ...can.map(effect)))] : []),
-      ...numbers.map(k => k === 'tp' ? below(k, 'TP below', 'TP', 3000) : below(k, k === 'hpp' ? 'HP below' : 'MP below', '%', 99)),
+      ...numbers.map(k => k === 'tp' ? below(k, 'TP below', 'TP', 3000) : below(k, {hpp: 'HP below', mpp: 'MP below', pet: "Your pet's HP below"}[k], '%', 99)),
       check('fight', 'Only while fighting'));
     return el('li', {}, el('div', {className: 'line' + (r.on ? '' : ' off')},
       about(el('label', {}, onOff, el('span', {}, el('span', {className: 'name', textContent: r.item}), el('span', {className: 'when', textContent: needs(r)}), carried)), r.item), bar), ...(fields ? [fields] : []));

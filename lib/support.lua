@@ -74,6 +74,12 @@ function support.needs(rule, s)
     if rule.hpp and s.hpp > 0 and s.hpp < rule.hpp then return 'HP ' .. s.hpp .. '%' end
     if rule.mpp and s.mpp < rule.mpp then return 'MP ' .. s.mpp .. '%' end
     if rule.tp and s.tp < rule.tp then return 'TP ' .. s.tp end
+    if rule.pet and s.pet_hpp and s.pet_hpp < rule.pet then return 'pet HP ' .. s.pet_hpp .. '%' end
+    local gives = (items.options[rule.item] or {}).gives -- drinks, tonics and reraise: used while you don't have it
+    if gives then
+        for _, id in ipairs(items.gives[gives]) do if s.buffs[id] then return end end
+        return 'no ' .. gives
+    end
     if rule.food and not s.buffs[251] then return 'no food' end
 end
 
@@ -85,7 +91,7 @@ local function pick_item(s, p, food)
         if (r.food or false) == food and r.on and (s.items[r.item] or 0) > 0 and ready(s, r.item) then
             local why = support.needs(r, s)
             if why and (why == 'Doom' or not pick and not s.buffs[INVISIBLE]) then
-                pick = {kind = 'item', name = r.item, why = why, rule = r, again = why == 'Doom' or why:find('^[HM]P ') ~= nil}
+                pick = {kind = 'item', name = r.item, why = why, rule = r, again = why == 'Doom' or (why:find('^[HM]P ') or why:find('^pet HP ')) ~= nil}
                 if why == 'Doom' then break end
             end
         end

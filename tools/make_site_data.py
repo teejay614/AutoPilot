@@ -3,7 +3,7 @@ Run again after a game update adds new ones:  python tools/make_site_data.py"""
 import json, pathlib, re
 from ability_jobs import JOB_OF
 import descriptions
-from items import MEDICINES, OPTIONS, STATUS
+from items import GIVES, MEDICINES, OPTIONS, STATUS
 from spells import ACCESSION, BUFFS, CURAGAS, CURES, DEBUFFS, DISPELS, GEO, HELPERS, NUKES, RAISES, REMOVALS, ROLLS, RUNES, SONG_KINDS
 from trust_jobs import TRUST_JOBS
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -117,7 +117,7 @@ def lua(v):
 (root / 'lib' / 'items.lua').write_text('-- Made by tools/make_site_data.py from tools/items.py and the game\'s item list.\nreturn {\n    status = '
     + lua(STATUS) + ',\n    medicines = {\n' + ''.join(f'        [{lua(k)}] = {lua(v)},\n' for k, v in MEDICINES.items())
     + '    },\n    options = {\n' + ''.join(f'        [{lua(k)}] = {lua(v)},\n' for k, v in OPTIONS.items())
-    + '    },\n    foods = ' + lua(foods) + ',\n}\n', encoding='utf8', newline='\n')
+    + '    },\n    gives = ' + lua({buff: ids for buff, ids in GIVES.values()}) + ',\n    foods = ' + lua(foods) + ',\n}\n', encoding='utf8', newline='\n')
 def table(d): return '{\n' + ''.join(f'        [{lua(k)}] = {lua(v)},\n' for k, v in d.items()) + '    }'
 (root / 'lib' / 'spells.lua').write_text('-- Made by tools/make_site_data.py from tools/spells.py and the game\'s spell list.\nreturn {\n    buffs = '
     + table({n: {k: b[k] for k in ('spells', 'area', 'to', 'group', 'status', 'accession', 'any') if k in b} for n, b in sorted(BUFFS.items())})
