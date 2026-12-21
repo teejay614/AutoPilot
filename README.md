@@ -363,6 +363,20 @@ The Vana'diel clock page shows the time and day in the game, the moon, and what 
 
 The clock's idea and much of its timetable come from [FFXI Time Information by Pyogenes](https://www.pyogenes.com/ffxi/timer/v2.html).
 
+### Limbus and assaults
+
+**Limbus:** when a ??? or one of the roaming NMs is within 50 yalms of you in Temenos or Apollyon, AutoPilot says in chat what it is, on which floor and in what direction.
+
+- A box shows the floor you are on and what was found, only while you are in Limbus. Green is what is near you right now. Drag it to move it.
+- `//limbus` lists everything found on your server, also when you are somewhere else. Your characters share the list.
+- `//limbus copy` copies the list, so you can paste it in Discord.
+- A ??? that isn't there any more when you come back to it is taken off, and so is an NM you saw die. The rest is forgotten after 72 hours.
+- It only knows what your own characters came near. It doesn't scan the rest of the zone, and it sends nothing to anyone.
+- If you load AutoPilot in the middle of a floor in Apollyon, the floor can be wrong until you go to the next one.
+
+**Assaults:** the page shows all 50, which ones you finished and the rank each one needs. `//ap assault` says it in chat, and you get a line when you finish a new one.
+The game sends this each time you change zones, so change zones once on each character. Nyzul Isle isn't in it.
+
 ## Displays
 
 AutoPilot comes with seven well known addons, so you don't need them separately. Equipment, Distance, Party TP and Pet start on and the others off. Change that under Settings on the page or with `//ap show`.
@@ -385,7 +399,7 @@ AutoPilot comes with seven well known addons, so you don't need them separately.
 
 ## Tools
 
-Twelve small addons also come with AutoPilot, and one tool of its own, Shop prices. findAll, Whereisdi and Shop prices start on. The others start off, except the ones Windower was loading for you: those are switched on the first time, with your settings and lists.
+Twelve small addons also come with AutoPilot, and two tools of its own, Shop prices and Limbus. findAll, Whereisdi, Shop prices and Limbus start on. The others start off, except the ones Windower was loading for you: those are switched on the first time, with your settings and lists.
 Change that under Settings on the page or with `//ap show <name>`. `//ap tools` says which are on.
 
 | Tool | Turn it on | Its own commands |
@@ -403,6 +417,7 @@ Change that under Settings on the page or with `//ap show <name>`. `//ap tools` 
 | Treasury: lots on, passes or drops items by your lists, and stacks your bag | `//ap show treasury` | `//tr lot add <item>`, `//tr pass add <item>`, `//tr lot list`, `//tr lotall`, `//tr passall`, `//tr help` |
 | Whereisdi: where Domain Invasion is on your server, from [whereisdi.com](https://whereisdi.com) | on by itself | `//di`, `//di mireu` (when Mireu was last beaten), `//di show` and `//di hide` for a box, `//di send` |
 | Shop prices: what the things in an NPC's shop go for on the auction house, from [FFXIAH](https://www.ffxiah.com) | on by itself | `//shop`, `//shop again`, `//shop stacks`, `//shop bag`, `//shop help` |
+| [Limbus](#limbus-and-assaults): where the ??? and the roaming NMs are in Temenos and Apollyon | on by itself | `//limbus`, `//limbus copy`, `//limbus box`, `//limbus tell` |
 
 - Sold items are gone. With `//sellnpc auto on`, everything on that list is sold each time you open a shop. `//sellnpc auto list` shows it.
 - RollTracker stops your first Double-Up on a lucky roll, and your first Fold without a bust. Do it again if you mean it.
@@ -454,7 +469,9 @@ or `//ap help trust` for everything about trusts.
 | | Both show `TH 6` next to ON when the game says Treasure Hunter went up on your target. So does the page. The game doesn't say what it starts at |
 | `//ap show gear`, `skillchains`, `scoreboard`, `distance`, `tparty`, `pettp`, `battlemod`, `all` | Turn a [display](#displays) on or off. Add `on` or `off` to be exact. `all` leaves battlemod and the tools as they are |
 | `//ap tools` | Which [tools](#tools) are on |
-| `//ap show omen`, `autojoin`, `autora`, `rolltracker`, `instals`, `sellnpc`, `dupefind`, `findall`, `pouches`, `spellcheck`, `treasury`, `whereisdi`, `shopprices` | Turn a tool on or off |
+| `//ap assault` | How many [assaults](#limbus-and-assaults) you finished, and which are left |
+| `//ap assault lebros` | All ten of one area, with the rank each one needs |
+| `//ap show omen`, `autojoin`, `autora`, `rolltracker`, `instals`, `sellnpc`, `dupefind`, `findall`, `pouches`, `spellcheck`, `treasury`, `whereisdi`, `shopprices`, `limbus` | Turn a tool on or off |
 | `//ap scoreboard reset`, `//ap equipviewer size 32` | The displays' own commands, once they are on. `//sb`, `//ev` and `//sc` do the same |
 | `//ap show list` | Which displays are on |
 | `//ap callout on` or `off` | Say in party chat when you are asleep, petrified, doomed and so on. `callout add paralysis`, `callout remove sleep`, `callout list`, `callout reset` |
@@ -822,6 +839,9 @@ Scoreboard by Suji (Jerry Hebert), DistancePlus by Sammeh, TParty by Cliff, PetT
 So do the tools: Omen by Braden and Sechs, AutoJoin by Arcon, AutoRA by Banggugyangu, RollTracker by Balloon, instaLS by Byrth, dupefind by Lili, findAll by Zohno (Giuliano Riccio), Pouches by Omnys, SpellCheck by Zubis (Damien Dennehy) and Treasury by Ihina.
 SellNPC by Ivaar and Kaiconure is under the MIT licence, in `displays/sellnpc/LICENSE`. So is [Whereisdi](https://github.com/aphung/whereisdi) by Kosumi (Asura), in `displays/whereisdi/LICENSE`,
 with sha2.lua by Egor Skriptunoff (MIT) and the JSON reader from a gist by Tyler Neylon that Whereisdi ships. AutoPilot only makes it ask once a minute for its box.
+
+Where the floors of Limbus are and what the NMs there are called was learned from [Where Is NM](https://github.com/Mandracord/whereisnm-addon) by the Mandracord team, and the numbers of the assaults
+from [LandSandBoat](https://github.com/LandSandBoat/server) and [Chronicle](https://github.com/jintawk/ffxi-chronicle). The code is AutoPilot's own.
 
 The gear changing is [GearSwap](https://github.com/Windower/Lua/tree/live/addons/GearSwap) by Byrth, under its own BSD licence, which is in each file of `gearswap/engine/`.
 The job files began from Mirdain's. Thank you for those.

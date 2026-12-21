@@ -25,6 +25,7 @@ displays.LIST = {
     {key = 'spellcheck', name = 'SpellCheck', addon = 'spellcheck', commands = {spellcheck = true}, tool = true},
     {key = 'whereisdi', name = 'Whereisdi', addon = 'whereisdi', commands = {di = true, whereisdi = true}, tool = true}, -- asks whereisdi.com, and tells it what you see
     {key = 'shopprices', name = 'Shop prices', addon = 'shopprices', commands = {shop = true, shopprices = true}, tool = true}, -- AutoPilot's own: asks ffxiah.com what things in a shop go for
+    {key = 'limbus', name = 'Limbus', addon = 'limbus', commands = {limbus = true}, tool = true}, -- AutoPilot's own: where the ??? and the NMs are
 }
 
 displays.KEYS = {}
