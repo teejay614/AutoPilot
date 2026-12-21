@@ -2,7 +2,6 @@
 /data/
 /exports/
 /backup/
-profiles/*.json
 gearswap/data/*.xml
 gearswap/data/wishlist/
 gearswap/data/export/

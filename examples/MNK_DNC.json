@@ -1,0 +1,266 @@
+{
+  "app": "AutoPilot",
+  "job": "MNK",
+  "abilities": [
+    {
+      "name": "Impetus",
+      "on": true,
+      "buff": 461
+    },
+    {
+      "name": "Footwork",
+      "on": true,
+      "buff": 406,
+      "blocked_by": [
+        461
+      ]
+    },
+    {
+      "name": "Focus",
+      "on": true,
+      "buff": 59
+    },
+    {
+      "name": "Dodge",
+      "on": true,
+      "buff": 60
+    },
+    {
+      "name": "Mantra",
+      "on": true,
+      "buff": 88
+    },
+    {
+      "name": "Boost",
+      "on": false,
+      "timing": "before_ws"
+    },
+    {
+      "name": "Formless Strikes",
+      "on": true,
+      "buff": 341
+    },
+    {
+      "name": "Perfect Counter",
+      "on": true,
+      "buff": 436
+    },
+    {
+      "name": "Counterstance",
+      "on": true,
+      "buff": 61
+    },
+    {
+      "name": "Hundred Fists",
+      "on": false,
+      "buff": 46
+    },
+    {
+      "name": "Inner Strength",
+      "on": false,
+      "buff": 491
+    },
+    {
+      "name": "Haste Samba",
+      "on": true,
+      "buff": 370,
+      "tp": 350,
+      "blocked_by": [
+        411
+      ]
+    },
+    {
+      "name": "Chakra",
+      "on": true
+    },
+    {
+      "name": "Chi Blast",
+      "enemy": true,
+      "on": true
+    },
+    {
+      "name": "Quickstep",
+      "on": true,
+      "buff": 386,
+      "enemy": true
+    },
+    {
+      "name": "Box Step",
+      "on": true,
+      "buff": 391,
+      "enemy": true
+    },
+    {
+      "name": "Stutter Step",
+      "buff": 396,
+      "enemy": true,
+      "on": true
+    },
+    {
+      "name": "Reverse Flourish",
+      "on": true
+    }
+  ],
+  "ws": {
+    "on": true,
+    "tp": 1000,
+    "prefer": {
+      "Hand-to-Hand": [
+        "Victory Smite",
+        "Howling Fist",
+        "Raging Fists",
+        "Final Heaven",
+        "Ascetic's Fury",
+        "Maru Kala",
+        "Shijin Spiral",
+        "Tornado Kick",
+        "Asuran Fists",
+        "Dragon Kick"
+      ],
+      "Staff": [
+        "Shell Crusher",
+        "Shattersoul",
+        "Retribution",
+        "Full Swing"
+      ],
+      "Great Axe": [
+        "Upheaval"
+      ]
+    },
+    "prefer_by_mode": {},
+    "avoid": [
+      "Cyclone",
+      "Aeolian Edge",
+      "Circle Blade",
+      "Shockwave",
+      "Fell Cleave",
+      "Spinning Scythe",
+      "Sonic Thrust",
+      "Spinning Attack",
+      "Earth Crusher",
+      "Cataclysm",
+      "Flaming Arrow",
+      "Piercing Arrow",
+      "Dulling Arrow",
+      "Sidewinder",
+      "Blast Arrow",
+      "Arching Arrow",
+      "Empyreal Arrow",
+      "Namas Arrow",
+      "Refulgent Arrow",
+      "Jishnu's Radiance",
+      "Apex Arrow",
+      "Sarv",
+      "Hot Shot",
+      "Split Shot",
+      "Sniper Shot",
+      "Slug Shot",
+      "Blast Shot",
+      "Heavy Shot",
+      "Detonator",
+      "Coronach",
+      "Trueflight",
+      "Leaden Salute",
+      "Numbing Shot",
+      "Wildfire",
+      "Last Stand",
+      "Terminus"
+    ]
+  },
+  "chain": {
+    "mode": "auto",
+    "start_tp": 2000
+  },
+  "low_hp": {
+    "on": false,
+    "hpp": 50,
+    "restore": 80,
+    "mode": "DT"
+  },
+  "medicine": {
+    "on": false,
+    "rules": [
+      {
+        "item": "Holy Water",
+        "on": true,
+        "cures": [
+          "Doom"
+        ]
+      },
+      {
+        "item": "Remedy",
+        "on": true,
+        "cures": [
+          "Paralysis"
+        ]
+      },
+      {
+        "item": "Grape Daifuku",
+        "on": true,
+        "food": true
+      }
+    ]
+  },
+  "sub": "DNC",
+  "magic": {
+    "waltz": {
+      "on": true,
+      "hpp": 75,
+      "over": 30,
+      "group": true,
+      "group_hpp": 80,
+      "group_count": 3,
+      "group_over": 30,
+      "skip": [
+        "Divine Waltz II",
+        "Curing Waltz IV",
+        "Curing Waltz V"
+      ]
+    },
+    "who": {
+      "me": true,
+      "players": true,
+      "trusts": true,
+      "alliance": false
+    }
+  },
+  "move": {
+    "run": true,
+    "face": true,
+    "close": true,
+    "engage": "any"
+  },
+  "priority": {
+    "order": [
+      "weaponskills",
+      "combat",
+      "abilities",
+      "waltz",
+      "food",
+      "medicine",
+      "cura",
+      "curaga",
+      "cures",
+      "blue",
+      "removal_high",
+      "removal",
+      "removal_low",
+      "topup",
+      "rolls",
+      "songs",
+      "geo",
+      "runes",
+      "dispel",
+      "debuffs",
+      "raise",
+      "burst",
+      "buffs_high",
+      "buffs",
+      "buffs_low",
+      "trusts"
+    ],
+    "abilities": true,
+    "combat": true
+  },
+  "version": 1
+}

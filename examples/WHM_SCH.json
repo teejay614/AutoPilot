@@ -1,0 +1,385 @@
+{
+  "app": "AutoPilot",
+  "job": "WHM",
+  "abilities": [],
+  "ws": {
+    "on": true,
+    "tp": 1000,
+    "prefer": {
+      "Club": [
+        "Black Halo",
+        "Hexa Strike",
+        "Realmrazer",
+        "Judgment",
+        "True Strike"
+      ],
+      "Staff": [
+        "Shattersoul",
+        "Retribution",
+        "Full Swing"
+      ]
+    },
+    "prefer_by_mode": {
+      "Seraph Strike": [
+        "Seraph Strike"
+      ]
+    },
+    "avoid": [
+      "Cyclone",
+      "Aeolian Edge",
+      "Circle Blade",
+      "Shockwave",
+      "Fell Cleave",
+      "Spinning Scythe",
+      "Sonic Thrust",
+      "Spinning Attack",
+      "Earth Crusher",
+      "Cataclysm",
+      "Flaming Arrow",
+      "Piercing Arrow",
+      "Dulling Arrow",
+      "Sidewinder",
+      "Blast Arrow",
+      "Arching Arrow",
+      "Empyreal Arrow",
+      "Namas Arrow",
+      "Refulgent Arrow",
+      "Jishnu's Radiance",
+      "Apex Arrow",
+      "Sarv",
+      "Hot Shot",
+      "Split Shot",
+      "Sniper Shot",
+      "Slug Shot",
+      "Blast Shot",
+      "Heavy Shot",
+      "Detonator",
+      "Coronach",
+      "Trueflight",
+      "Leaden Salute",
+      "Numbing Shot",
+      "Wildfire",
+      "Last Stand",
+      "Terminus"
+    ]
+  },
+  "chain": {
+    "mode": "auto",
+    "start_tp": 2000
+  },
+  "low_hp": {
+    "on": false,
+    "hpp": 50,
+    "restore": 80,
+    "mode": "DT"
+  },
+  "magic": {
+    "cures": {
+      "on": true,
+      "hpp": 75,
+      "danger": 40,
+      "over": 30,
+      "first_hpp": 85,
+      "group": true,
+      "group_hpp": 80,
+      "group_count": 3,
+      "group_over": 30,
+      "skip": []
+    },
+    "who": {
+      "me": true,
+      "players": true,
+      "trusts": true,
+      "alliance": true
+    },
+    "removal": {
+      "on": true,
+      "list": [
+        {
+          "name": "Doom",
+          "on": true,
+          "level": "high"
+        },
+        {
+          "name": "Curse",
+          "on": true,
+          "level": "high"
+        },
+        {
+          "name": "Petrification",
+          "on": true,
+          "level": "high"
+        },
+        {
+          "name": "Max HP Down",
+          "on": true,
+          "level": "high"
+        },
+        {
+          "name": "Sleep",
+          "on": true,
+          "level": "normal"
+        },
+        {
+          "name": "Paralysis",
+          "on": true,
+          "level": "normal"
+        },
+        {
+          "name": "Silence",
+          "on": true,
+          "level": "normal"
+        },
+        {
+          "name": "Slow and Elegy",
+          "on": true,
+          "level": "normal"
+        },
+        {
+          "name": "Poison",
+          "on": true,
+          "level": "normal"
+        },
+        {
+          "name": "Blindness",
+          "on": true,
+          "level": "normal"
+        },
+        {
+          "name": "Disease and Plague",
+          "on": true,
+          "level": "normal"
+        },
+        {
+          "name": "Bind and Weight",
+          "on": true,
+          "level": "normal"
+        },
+        {
+          "name": "Addle",
+          "on": true,
+          "level": "normal"
+        },
+        {
+          "name": "Dia, Bio and other damage",
+          "on": true,
+          "level": "normal"
+        },
+        {
+          "name": "Max MP and TP Down",
+          "on": true,
+          "level": "normal"
+        },
+        {
+          "name": "Lowered stats",
+          "on": true,
+          "level": "low"
+        }
+      ],
+      "high": true,
+      "normal": true,
+      "low": true
+    },
+    "raise": {
+      "on": true,
+      "players": false,
+      "alliance": false,
+      "list": [
+        "Arise",
+        "Raise III"
+      ]
+    },
+    "buffs": {
+      "on": true,
+      "mpp": 30,
+      "list": [
+        {
+          "name": "Reraise",
+          "on": true
+        },
+        {
+          "name": "Blink",
+          "on": true
+        },
+        {
+          "name": "Klimaform",
+          "on": true
+        },
+        {
+          "name": "Aquaveil",
+          "on": true
+        },
+        {
+          "name": "Stoneskin",
+          "on": true
+        },
+        {
+          "name": "Auspice",
+          "on": true
+        },
+        {
+          "name": "Boost-STR",
+          "on": true
+        },
+        {
+          "name": "Ice Spikes",
+          "on": true
+        },
+        {
+          "name": "Barfira",
+          "on": true
+        },
+        {
+          "name": "Barsleepra",
+          "on": true
+        },
+        {
+          "name": "Shell",
+          "on": true,
+          "me": true,
+          "everyone": false
+        },
+        {
+          "name": "Haste",
+          "on": true,
+          "me": true,
+          "everyone": false
+        },
+        {
+          "name": "Regen",
+          "on": true,
+          "me": true,
+          "everyone": false
+        },
+        {
+          "name": "Aurorastorm",
+          "on": true,
+          "me": true,
+          "everyone": false
+        },
+        {
+          "name": "Protect",
+          "on": false,
+          "me": true
+        }
+      ]
+    },
+    "helpers": {
+      "on": true,
+      "list": [
+        "Accession",
+        "Addendum: White",
+        "Afflatus Solace",
+        "Devotion",
+        "Divine Caress",
+        "Light Arts",
+        "Martyr",
+        "Sublimation"
+      ]
+    },
+    "debuffs": {
+      "on": false,
+      "mpp": 40,
+      "hpp": 25,
+      "list": [
+        {
+          "name": "Dia",
+          "on": true
+        },
+        {
+          "name": "Slow",
+          "on": true
+        },
+        {
+          "name": "Paralyze",
+          "on": true
+        },
+        {
+          "name": "Addle",
+          "on": true
+        }
+      ]
+    },
+    "burst": {
+      "on": false,
+      "count": 3,
+      "mpp": 20,
+      "list": [
+        {
+          "name": "Holy",
+          "on": true
+        },
+        {
+          "name": "Banish",
+          "on": true
+        }
+      ]
+    }
+  },
+  "medicine": {
+    "on": true,
+    "rules": [
+      {
+        "item": "Holy Water",
+        "on": true,
+        "cures": [
+          "Doom"
+        ]
+      },
+      {
+        "item": "Remedy",
+        "on": true,
+        "cures": [
+          "Paralysis"
+        ]
+      },
+      {
+        "item": "Echo Drops",
+        "on": true,
+        "cures": [
+          "Silence"
+        ]
+      },
+      {
+        "item": "Pear Crepe",
+        "on": true,
+        "food": true
+      }
+    ],
+    "food": true
+  },
+  "priority": {
+    "order": [
+      "curaga",
+      "cures",
+      "abilities",
+      "removal_high",
+      "removal",
+      "removal_low",
+      "buffs_high",
+      "buffs",
+      "buffs_low",
+      "raise",
+      "food",
+      "medicine",
+      "cura",
+      "waltz",
+      "blue",
+      "topup",
+      "rolls",
+      "songs",
+      "geo",
+      "runes",
+      "dispel",
+      "debuffs",
+      "burst",
+      "trusts",
+      "weaponskills",
+      "combat"
+    ],
+    "abilities": true,
+    "combat": true
+  },
+  "sub": "SCH",
+  "version": 1
+}

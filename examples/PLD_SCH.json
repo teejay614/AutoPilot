@@ -1,0 +1,303 @@
+{
+  "app": "AutoPilot",
+  "job": "PLD",
+  "abilities": [
+    {
+      "name": "Majesty",
+      "on": true,
+      "buff": 621
+    },
+    {
+      "name": "Sentinel",
+      "on": true,
+      "buff": 62
+    },
+    {
+      "name": "Rampart",
+      "on": true,
+      "buff": 93
+    },
+    {
+      "name": "Palisade",
+      "on": true,
+      "buff": 478
+    },
+    {
+      "name": "Divine Emblem",
+      "on": false,
+      "buff": 438
+    },
+    {
+      "name": "Chivalry",
+      "on": true
+    },
+    {
+      "name": "Shield Bash",
+      "on": true,
+      "enemy": true
+    },
+    {
+      "name": "Fealty",
+      "on": false,
+      "buff": 344
+    },
+    {
+      "name": "Holy Circle",
+      "on": false,
+      "buff": 74
+    },
+    {
+      "name": "Sepulcher",
+      "on": false,
+      "buff": 463,
+      "enemy": true
+    },
+    {
+      "name": "Invincible",
+      "on": false,
+      "buff": 50
+    },
+    {
+      "name": "Intervene",
+      "on": false,
+      "buff": 496,
+      "enemy": true
+    },
+    {
+      "name": "Perpetuance",
+      "on": true
+    }
+  ],
+  "ws": {
+    "on": true,
+    "tp": 1000,
+    "prefer": {
+      "Sword": [
+        "Savage Blade",
+        "Knights of Round",
+        "Atonement",
+        "Chant du Cygne",
+        "Requiescat",
+        "Swift Blade",
+        "Vorpal Blade"
+      ],
+      "Great Sword": [
+        "Torcleaver",
+        "Resolution",
+        "Fimbulvetr",
+        "Ground Strike",
+        "Spinning Slash"
+      ],
+      "Club": [
+        "Black Halo",
+        "Judgment",
+        "Realmrazer"
+      ],
+      "Polearm": [
+        "Impulse Drive",
+        "Stardiver"
+      ],
+      "Staff": [
+        "Shattersoul",
+        "Retribution",
+        "Full Swing"
+      ]
+    },
+    "prefer_by_mode": {},
+    "avoid": [
+      "Cyclone",
+      "Aeolian Edge",
+      "Circle Blade",
+      "Shockwave",
+      "Fell Cleave",
+      "Spinning Scythe",
+      "Sonic Thrust",
+      "Spinning Attack",
+      "Earth Crusher",
+      "Cataclysm",
+      "Flaming Arrow",
+      "Piercing Arrow",
+      "Dulling Arrow",
+      "Sidewinder",
+      "Blast Arrow",
+      "Arching Arrow",
+      "Empyreal Arrow",
+      "Namas Arrow",
+      "Refulgent Arrow",
+      "Jishnu's Radiance",
+      "Apex Arrow",
+      "Sarv",
+      "Hot Shot",
+      "Split Shot",
+      "Sniper Shot",
+      "Slug Shot",
+      "Blast Shot",
+      "Heavy Shot",
+      "Detonator",
+      "Coronach",
+      "Trueflight",
+      "Leaden Salute",
+      "Numbing Shot",
+      "Wildfire",
+      "Last Stand",
+      "Terminus"
+    ]
+  },
+  "chain": {
+    "mode": "auto",
+    "start_tp": 2000
+  },
+  "low_hp": {
+    "on": false,
+    "hpp": 50,
+    "restore": 80,
+    "mode": "DT"
+  },
+  "magic": {
+    "cures": {
+      "on": true,
+      "hpp": 75,
+      "danger": 40,
+      "over": 30,
+      "first_hpp": 85,
+      "group": false,
+      "group_hpp": 80,
+      "group_count": 3,
+      "group_over": 30,
+      "skip": [
+        "Cure V",
+        "Cure VI"
+      ]
+    },
+    "removal": {
+      "on": false
+    },
+    "raise": {
+      "on": false
+    },
+    "buffs": {
+      "on": false,
+      "mpp": 30,
+      "list": [
+        {
+          "name": "Crusade",
+          "on": true
+        },
+        {
+          "name": "Phalanx",
+          "on": true
+        },
+        {
+          "name": "Protect",
+          "on": true,
+          "me": true
+        },
+        {
+          "name": "Shell",
+          "on": true,
+          "me": true
+        },
+        {
+          "name": "Reraise",
+          "on": true
+        }
+      ]
+    },
+    "helpers": {
+      "on": true,
+      "list": [
+        "Accession",
+        "Addendum: White",
+        "Light Arts"
+      ]
+    },
+    "debuffs": {
+      "on": false,
+      "mpp": 40,
+      "hpp": 25,
+      "list": []
+    },
+    "burst": {
+      "on": false,
+      "count": 2,
+      "mpp": 20,
+      "list": []
+    },
+    "who": {
+      "me": true,
+      "players": true,
+      "trusts": true,
+      "alliance": false
+    }
+  },
+  "medicine": {
+    "on": false,
+    "rules": [
+      {
+        "item": "Holy Water",
+        "on": true,
+        "cures": [
+          "Doom"
+        ]
+      },
+      {
+        "item": "Remedy",
+        "on": true,
+        "cures": [
+          "Paralysis"
+        ]
+      },
+      {
+        "item": "Echo Drops",
+        "on": true,
+        "cures": [
+          "Silence"
+        ]
+      },
+      {
+        "item": "Miso Ramen",
+        "on": true,
+        "food": true
+      }
+    ]
+  },
+  "sub": "SCH",
+  "move": {
+    "run": true,
+    "face": true,
+    "close": true
+  },
+  "priority": {
+    "order": [
+      "combat",
+      "abilities",
+      "cures",
+      "food",
+      "medicine",
+      "cura",
+      "curaga",
+      "waltz",
+      "blue",
+      "removal_high",
+      "removal",
+      "removal_low",
+      "topup",
+      "rolls",
+      "songs",
+      "geo",
+      "runes",
+      "dispel",
+      "debuffs",
+      "raise",
+      "burst",
+      "buffs_high",
+      "buffs",
+      "buffs_low",
+      "trusts",
+      "weaponskills"
+    ],
+    "abilities": true,
+    "combat": true
+  },
+  "version": 1
+}

@@ -33,7 +33,7 @@ Good to know:
 ## Updating
 
 Unzip the new version over the old folder and type `//lua reload AutoPilot`, or use `git pull` if you cloned it.
-An update never changes your profiles or the choices in `data/`. It does replace the job files in `gearswap/data/`, so name yours after your character, like `Anna_WAR.lua`. Those are used first and no update touches them.
+An update from the zip never changes your profiles or the choices in `data/`. The zip leaves out `profiles/*.json`: those in this repo are the owner's own, so a `git pull` takes them to the owner's other PCs. It does replace the job files in `gearswap/data/`, so name yours after your character, like `Anna_WAR.lua`. Those are used first and no update touches them.
 
 ## What is in here
 
@@ -651,6 +651,7 @@ and any name the game doesn't know is skipped.
 - Try a real one: the buttons under **Examples** in Settings load the profiles in the `examples/` folder, which people play with themselves.
   They are only copies to start from. The game never reads that folder, so updating it can't change your setup.
 - Add yours to the examples: `python tools/examples.py WAR_SAM` copies your saved WAR/SAM profile there without other players' names.
+  With no name, `python tools/examples.py` copies all your profiles, and your settings of the built-in addons to `examples/settings/`.
   Then open a pull request. If that name is taken, call the file something like `WAR_SAM_tank.json` and run `python tools/starters.py`.
 - Undo: delete that `.json` file and type `//ap reload` to go back to the built-in `.lua` profile
 
@@ -666,6 +667,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `profiles/default.lua`: explains the settings in these files. Only used if a job's file is gone.
 - `profiles/JOB_SUB.json`: your edited profile, used instead of the `.lua` one.
 - `examples/JOB_SUB.json`: profiles people share. `tools/examples.py` copies yours there and adds them to the page.
+- `examples/settings/`: settings of the built-in addons people play with, laid out like `data/`. Copy a file into `data/` to use it.
 - `data/`: your remembered choices, and your fishing picks. Delete a character's file to go back to the profile.
 - `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/react.lua` picks the answer to a move, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishlog.lua` keeps the fishing log, `lib/fishmarket.lua` has the prices of fish, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page, `lib/options.lua` describes every choice of the displays and tools for it, `lib/treasure.lua` and `lib/finder.lua` are behind the Treasure and Find items pages, `lib/keys.lua` sets your keys, `lib/gearfit.lua` checks your gear against all your job files.

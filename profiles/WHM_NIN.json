@@ -1,0 +1,141 @@
+{
+  "abilities": [],
+  "app": "AutoPilot",
+  "chain": {
+    "aeonic": {},
+    "custom": {},
+    "mode": "auto",
+    "off": {},
+    "spam": {},
+    "start_tp": 2000
+  },
+  "job": "WHM",
+  "low_hp": {"hpp": 50, "mode": "DT", "on": false, "restore": 80},
+  "magic": {
+    "buffs": {
+      "list": [
+        {"name": "Reraise", "on": true},
+        {
+          "everyone": false,
+          "me": true,
+          "name": "Haste",
+          "names": [],
+          "on": true
+        },
+        {
+          "everyone": false,
+          "me": true,
+          "name": "Shell",
+          "names": [],
+          "on": true
+        },
+        {
+          "everyone": false,
+          "fight": true,
+          "me": true,
+          "name": "Regen",
+          "names": [],
+          "on": true
+        },
+        {"name": "Blink", "on": true},
+        {"name": "Klimaform", "on": true},
+        {"name": "Aquaveil", "on": true},
+        {"name": "Stoneskin", "on": true},
+        {"fight": true, "name": "Auspice", "on": true},
+        {"fight": true, "name": "Boost-STR", "on": true},
+        {"name": "Ice Spikes", "on": true},
+        {"name": "Barfira", "on": true},
+        {"name": "Barsleepra", "on": true},
+        {
+          "everyone": false,
+          "me": true,
+          "name": "Aurorastorm",
+          "names": [],
+          "on": true
+        }
+      ],
+      "mpp": 30,
+      "on": true
+    },
+    "cures": {"danger": 40, "group": true, "group_count": 3, "group_hpp": 80, "hpp": 75, "on": true},
+    "helpers": {
+      "list": ["Addendum: White", "Afflatus Solace", "Divine Caress", "Light Arts", "Sublimation"],
+      "on": false
+    },
+    "removal": {
+      "list": [
+        {"name": "Doom", "on": true},
+        {"name": "Curse", "on": true},
+        {"name": "Petrification", "on": true},
+        {"name": "Max HP Down", "on": true},
+        {"name": "Sleep", "on": true},
+        {"name": "Paralysis", "on": true},
+        {"name": "Silence", "on": true},
+        {"name": "Slow and Elegy", "on": true},
+        {"name": "Poison", "on": true},
+        {"name": "Blindness", "on": true},
+        {"name": "Disease and Plague", "on": true},
+        {"name": "Bind and Weight", "on": true},
+        {"name": "Addle", "on": true},
+        {"name": "Dia, Bio and other damage", "on": true},
+        {"name": "Max MP and TP Down", "on": true},
+        {"name": "Lowered stats", "on": true}
+      ],
+      "on": false
+    },
+    "who": {"alliance": true, "me": true, "players": true, "trusts": true}
+  },
+  "medicine": {
+    "on": false,
+    "rules": []
+  },
+  "move": {
+    "assist": "",
+    "camp": false,
+    "camp_back": true,
+    "camp_range": 25,
+    "close": true,
+    "enemies": [],
+    "engage": "target",
+    "face": true,
+    "far": 2.5,
+    "near": 0,
+    "range": 25,
+    "run": true,
+    "side": "front"
+  },
+  "priority": {
+    "abilities": true,
+    "combat": true,
+    "hold": [
+      {
+        "stop": ["weaponskills"],
+        "when": "Doom"
+      }
+    ],
+    "order": ["cures", "removal", "medicine", "trusts", "abilities", "weaponskills", "buffs", "combat"]
+  },
+  "sub": "NIN",
+  "trusts": {
+    "list": ["Cornelia", "Ulmia", "Joachim", "Koru-Moru", "Qultada"],
+    "on": true
+  },
+  "version": 1,
+  "ws": {
+    "avoid": ["Fell Cleave", "Circle Blade", "Cyclone", "Sonic Thrust"],
+    "on": true,
+    "prefer": {
+      "Axe": ["Decimation", "Ruinator", "Cloudsplitter"],
+      "Dagger": ["Aeolian Edge", "Evisceration"],
+      "Great Axe": ["Upheaval", "Ukko's Fury", "King's Justice", "Full Break", "Steel Cyclone"],
+      "Polearm": ["Impulse Drive", "Stardiver"],
+      "Sword": ["Savage Blade"]
+    },
+    "prefer_by_mode": {
+      "Ukonvasara": ["Ukko's Fury", "Upheaval", "King's Justice", "Full Break"]
+    },
+    "tp": 1000,
+    "tp_by": {}
+  },
+  "zone_off": true
+}

@@ -1,0 +1,19 @@
+<?xml version="1.1" ?>
+<settings>
+    <global>
+        <accounts />
+        <ignore_across>
+            <1>remedy</1>
+            <2>echo drops</2>
+            <3>holy water</3>
+            <4>eye drops</4>
+            <5>prism powder</5>
+            <6>silent oil</6>
+        </ignore_across>
+        <ignore_items>
+            <1>linkshell</1>
+            <2>linkpearl</2>
+        </ignore_items>
+        <ignore_players />
+    </global>
+</settings>

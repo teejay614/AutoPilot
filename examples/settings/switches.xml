@@ -1,0 +1,34 @@
+<?xml version="1.1" ?>
+<settings>
+    <global>
+        <callout>false</callout>
+        <callout_list>sleep,petrification,terror,charm,doom,silence,amnesia</callout_list>
+        <gearswap>true</gearswap>
+        <original />
+        <show>
+            <autojoin>true</autojoin>
+            <autora>true</autora>
+            <battlemod>true</battlemod>
+            <distance>true</distance>
+            <dupefind>true</dupefind>
+            <findall>true</findall>
+            <foe>true</foe>
+            <gear>true</gear>
+            <instals>true</instals>
+            <moves>true</moves>
+            <omen>true</omen>
+            <party>true</party>
+            <pettp>true</pettp>
+            <plan>false</plan>
+            <pouches>true</pouches>
+            <rolltracker>true</rolltracker>
+            <scoreboard>true</scoreboard>
+            <sellnpc>true</sellnpc>
+            <skillchains>true</skillchains>
+            <spellcheck>true</spellcheck>
+            <tparty>true</tparty>
+            <treasury>true</treasury>
+            <whereisdi>true</whereisdi>
+        </show>
+    </global>
+</settings>

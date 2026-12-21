@@ -1,0 +1,196 @@
+{
+  "app": "AutoPilot",
+  "job": "BST",
+  "abilities": [
+    {
+      "name": "Killer Instinct",
+      "on": true,
+      "buff": 349
+    },
+    {
+      "name": "Spur",
+      "on": false
+    },
+    {
+      "name": "Run Wild",
+      "on": false
+    },
+    {
+      "name": "Reward",
+      "on": false
+    },
+    {
+      "name": "Snarl",
+      "on": false
+    },
+    {
+      "name": "Feral Howl",
+      "on": false,
+      "enemy": true
+    },
+    {
+      "name": "Familiar",
+      "on": false
+    },
+    {
+      "name": "Unleash",
+      "on": false,
+      "buff": 498
+    },
+    {
+      "name": "Haste Samba",
+      "on": true,
+      "buff": 370,
+      "tp": 350,
+      "blocked_by": [
+        411
+      ]
+    }
+  ],
+  "ws": {
+    "on": true,
+    "tp": 1000,
+    "prefer": {
+      "Axe": [
+        "Decimation",
+        "Blitz",
+        "Primal Rend",
+        "Cloudsplitter",
+        "Calamity",
+        "Mistral Axe",
+        "Onslaught",
+        "Ruinator",
+        "Rampage"
+      ],
+      "Scythe": [
+        "Entropy",
+        "Guillotine",
+        "Spiral Hell",
+        "Vorpal Scythe"
+      ],
+      "Dagger": [
+        "Evisceration"
+      ],
+      "Sword": [
+        "Savage Blade"
+      ],
+      "Club": [
+        "Judgment"
+      ]
+    },
+    "prefer_by_mode": {},
+    "avoid": [
+      "Cyclone",
+      "Aeolian Edge",
+      "Circle Blade",
+      "Shockwave",
+      "Fell Cleave",
+      "Spinning Scythe",
+      "Sonic Thrust",
+      "Spinning Attack",
+      "Earth Crusher",
+      "Cataclysm",
+      "Flaming Arrow",
+      "Piercing Arrow",
+      "Dulling Arrow",
+      "Sidewinder",
+      "Blast Arrow",
+      "Arching Arrow",
+      "Empyreal Arrow",
+      "Namas Arrow",
+      "Refulgent Arrow",
+      "Jishnu's Radiance",
+      "Apex Arrow",
+      "Sarv",
+      "Hot Shot",
+      "Split Shot",
+      "Sniper Shot",
+      "Slug Shot",
+      "Blast Shot",
+      "Heavy Shot",
+      "Detonator",
+      "Coronach",
+      "Trueflight",
+      "Leaden Salute",
+      "Numbing Shot",
+      "Wildfire",
+      "Last Stand",
+      "Terminus"
+    ]
+  },
+  "chain": {
+    "mode": "auto",
+    "start_tp": 2000
+  },
+  "low_hp": {
+    "on": false,
+    "hpp": 50,
+    "restore": 80,
+    "mode": "DT"
+  },
+  "medicine": {
+    "on": false,
+    "rules": [
+      {
+        "item": "Holy Water",
+        "on": true,
+        "cures": [
+          "Doom"
+        ]
+      },
+      {
+        "item": "Remedy",
+        "on": true,
+        "cures": [
+          "Paralysis"
+        ]
+      },
+      {
+        "item": "Grape Daifuku",
+        "on": true,
+        "food": true
+      }
+    ]
+  },
+  "sub": "DNC",
+  "magic": {},
+  "move": {
+    "run": true,
+    "face": true,
+    "close": true,
+    "engage": "any"
+  },
+  "priority": {
+    "order": [
+      "abilities",
+      "combat",
+      "food",
+      "medicine",
+      "cura",
+      "curaga",
+      "cures",
+      "waltz",
+      "blue",
+      "removal_high",
+      "removal",
+      "removal_low",
+      "topup",
+      "rolls",
+      "songs",
+      "geo",
+      "runes",
+      "dispel",
+      "debuffs",
+      "raise",
+      "burst",
+      "buffs_high",
+      "buffs",
+      "buffs_low",
+      "trusts",
+      "weaponskills"
+    ],
+    "abilities": true,
+    "combat": true
+  },
+  "version": 1
+}
