@@ -1,7 +1,9 @@
 -- Finds the ??? and the roaming NMs in Limbus (Temenos and Apollyon), says on which floor they are, and remembers them. Runs inside AutoPilot, see lib/displays.lua.
--- It only looks at what the game already gave you, up to 50 yalms away: it asks the game nothing, and sends nothing anywhere.
+-- It only looks at what the game already gave you, up to 50 yalms away: it asks the game nothing, and sends what you find to nobody.
+-- What other players found is only on the page, see lib/limbusreports.lua.
 config = require('config')
 texts = require('texts')
+local reports = require('lib/limbusreports')
 
 _addon.name = 'Limbus'
 _addon.author = 'AutoPilot'
@@ -32,6 +34,7 @@ settings = config.load({
     show = true, -- the box
     most = 8,    -- lines in it
     hours = 72,  -- how long to remember one
+    others = true, -- what other players reported, on the page
     box = {pos = {x = 560, y = 160}, text = {font = 'Consolas', size = 10}, bg = {alpha = 190}, padding = 6, flags = {draggable = true}},
 })
 box = texts.new('', settings.box, settings)
@@ -222,6 +225,10 @@ function known(zone)
     table.sort(list, function(a, b) if a.seen ~= b.seen then return a.seen > b.seen end return a.id < b.id end)
     return list
 end
+function others() -- what other players reported on your server, or nil
+    local s = settings.others and require('resources').servers[server()]
+    return s and reports.of(s.en, ago) or nil
+end
 function read_again() read_file() end -- for the page, as another window may have found something
 function here() local zone = limbus() return zone and spot and (AREAS[zone] .. ' ' .. spot) or nil end
 
@@ -269,6 +276,7 @@ windower.register_event('zone change', function()
 end)
 
 windower.register_event('prerender', function()
+    reports.step()
     local now = os.clock()
     if now - looked < 1 then return end
     looked = now
@@ -283,7 +291,10 @@ windower.register_event('prerender', function()
     if now - saved > 30 then write_file() end
 end)
 
-windower.register_event('unload', write_file)
+windower.register_event('unload', function()
+    reports.stop()
+    write_file()
+end)
 
 windower.register_event('addon command', function(what)
     what = what and what:lower()

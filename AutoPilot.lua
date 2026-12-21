@@ -2835,7 +2835,7 @@ local web_routes = {
         local limbus = {on = d.on == true}
         if d.on then
             d.env.read_again()
-            limbus.here, limbus.finds = d.env.here(), json.list(d.env.known())
+            limbus.here, limbus.finds, limbus.others = d.env.here(), json.list(d.env.known()), d.env.others()
         end
         return 200, 'json', json.encode({assaults = require('lib/assault').state(), limbus = limbus})
     end,

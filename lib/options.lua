@@ -344,6 +344,7 @@ local OF = {
     limbus = {
         switch('show', 'A box while you are in Limbus', read('show'), write('show', function(d, e) e.draw() end), 'The floor you are on, and what was found'),
         switch('tell', 'Say it in chat', read('tell'), write('tell')),
+        switch('others', 'What other players found, on the page', read('others'), write('others'), 'From vana-portal.com. It is read while the Limbus page is open, and told nothing about you'),
         {id = 'copy', label = 'Copy the list for Discord', act = function(d) return d.env.copy() end},
         number('most', 'Lines in the box', 1, 20, read('most'), write('most')),
         number('hours', 'Hours to remember a find', 1, 168, read('hours'), write('hours')),
