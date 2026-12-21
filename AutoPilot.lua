@@ -1634,7 +1634,7 @@ local function working()
     local on = {
         cures = m.cures.on, raise = m.raise.on, trusts = profile.trusts.on and #profile.trusts.list > 0,
         removal = view.active(profile, 'removal'), removal_high = view.active(profile, 'removal_high'), removal_low = view.active(profile, 'removal_low'),
-        cura = m.cura.on and data.heals.cura[1] ~= nil, waltz = m.waltz.on and data.heals.waltz[1] ~= nil, blue = m.blue.on and data.heals.blue[1] ~= nil, burst = m.burst.on, debuffs = m.debuffs.on and any(m.debuffs.list),
+        cura = m.cura.on and data.heals.cura[1] ~= nil, waltz = m.waltz.on and data.heals.waltz[1] ~= nil, blue = m.blue.on and data.heals.blue[1] ~= nil, burst = m.burst.on, debuffs = view.active(profile, 'debuffs'), debuffs_high = view.active(profile, 'debuffs_high'), debuffs_low = view.active(profile, 'debuffs_low'),
         curaga = m.cures.on and m.cures.group and data.curaga, songs = have.songs, rolls = have.rolls, geo = have.geo, runes = have.runes, dispel = have.dispel, topup = view.active(profile, 'topup'), buffs = view.active(profile, 'buffs'), buffs_high = view.active(profile, 'buffs_high'), buffs_low = view.active(profile, 'buffs_low'), medicine = profile.medicine.on and rules(false), food = profile.medicine.food and rules(true),
         abilities = profile.priority.abilities and (any(profile.abilities) or m.helpers.on and #m.helpers.list > 0),
         weaponskills = profile.ws.on, combat = profile.priority.combat and (v.engage ~= 'off' or v.run or v.side ~= 'any' or v.face)}
@@ -1829,7 +1829,7 @@ local HELP = {
     {'food', 'food', {'food [on|off]  eat for you when no food is active', 'food <name> [on|off]  allow or block one', 'food add <name>', 'food list', 'food remove <name>'}},
     {'med', 'medicine', {'med [on|off]  use it for you', 'med <item> [on|off]  allow or block one', 'med add <item>', 'med list', 'med remove <item>'}},
     {'on / off', 'start or stop Auto', {'toggle  switch between them'}},
-    {'order', 'what goes first', {'order <first> <second> ...  cura, curaga, cures, waltz, blue, removal_high, removal, removal_low, topup, songs, rolls, geo, runes, dispel, raise, medicine, food, trusts, abilities, burst, weaponskills, debuffs, buffs_high, buffs, buffs_low, combat'}},
+    {'order', 'what goes first', {'order <first> <second> ...  cura, curaga, cures, waltz, blue, removal_high, removal, removal_low, topup, songs, rolls, geo, runes, dispel, raise, medicine, food, trusts, abilities, burst, weaponskills, debuffs_high, debuffs, debuffs_low, buffs_high, buffs, buffs_low, combat'}},
     {'log', 'write how long debuffs really last to a file', {'log [on|off]'}},
     {'overlay', 'the in-game boxes', {'overlay foe [on|off]  debuffs on your target', 'overlay full', 'overlay geo [on|off]  your Indi, luopan and Entrust', 'overlay move  show all the boxes, to drag them. Again when you are done', 'overlay moves [on|off]  what enemies are about to do',
         'overlay off', 'overlay party [on|off]  debuffs on your party', 'overlay plan [on|off]  what is on, in its order', 'overlay small', 'overlay timers  adds your job abilities'}},
@@ -2338,10 +2338,10 @@ function handle(args)
         for _, line in ipairs(magic.roles.about(profile.magic, magic.roles.COMMANDS[cmd])) do say(line) end
         if text then say(text) end
     elseif cmd == 'default' or cmd == 'defaults' then
-        local what = a2 and a2 ~= 'all' and pick(profiles.RESETS, ({status = 'removal', priorities = 'order', cure = 'cures', buff = 'buffs'})[a2] or a2, function(x) return x end)
-        if not a2 or a2 ~= 'all' and not what then return say('Use //ap default cures, cura, waltz, blue, status, buffs, songs, rolls, geo, order or all') end
+        local what = a2 and a2 ~= 'all' and pick(profiles.RESETS, ({status = 'removal', priorities = 'order', cure = 'cures', buff = 'buffs', debuff = 'debuffs'})[a2] or a2, function(x) return x end)
+        if not a2 or a2 ~= 'all' and not what then return say('Use //ap default cures, cura, waltz, blue, status, buffs, debuffs, songs, rolls, geo, order or all') end
         for _, x in ipairs(what and {what} or profiles.RESETS) do profiles.reset(profile, x) end
-        say((what and a2 or 'Healing, status, buffs, songs, rolls, geomancy and order') .. ' back to default. What you have picked stays')
+        say((what and a2 or 'Healing, status, buffs, debuffs, songs, rolls, geomancy and order') .. ' back to default. What you have picked stays')
     elseif cmd == 'status' or cmd == 'removal' then
         local r = profile.magic.removal
         local step = (a2 == 'high' or a2 == 'normal' or a2 == 'low') and a2
@@ -2440,6 +2440,13 @@ function handle(args)
         elseif burst and tonumber(a2) then x.count = tonumber(a2)
         elseif burst and a2 == 'debuffs' then x.debuffs = on_off(a3, x.debuffs)
         elseif not burst and a2 == 'hp' and n then x.hpp = n
+        elseif not burst and (a2 == 'high' or a2 == 'normal' or a2 == 'low') then
+            if not a3 or a3 == 'on' or a3 == 'off' then x[a2] = on_off(a3, x[a2])
+            else
+                local entry = pick(x.list, table.concat(args, ' ', 3), function(v) return v.name end)
+                if not entry then return say('No debuff with that name. Type //ap debuff list') end
+                entry.level, entry.on = a2, true
+            end
         elseif a2 and a2 ~= 'on' and a2 ~= 'off' and a2 ~= 'list' then
             local name, state = name_and_state(args, a2 == 'first' and 3 or 2)
             local entry = name ~= '' and pick(x.list, name, function(v) return v.name end)
@@ -2474,7 +2481,16 @@ function handle(args)
             local own = {}
             for i = 1, x.count do if x.each[i].mode ~= 'list' then own[#own + 1] = i end end
             if #own > 0 then say('Burst ' .. table.concat(own, ', ') .. ' picks its own spells instead. See Magic bursts in //ap ui') end
-        else say(('Debuffs %s, on enemies above %d%% HP, down to %d%% MP: %s'):format(x.on and 'ON' or 'OFF', x.hpp, x.mpp, picked)) end
+        else
+            local steps = {}
+            for _, level in ipairs(magic.LEVELS) do
+                local here = {}
+                for _, v in ipairs(x.list) do if v.on and v.level == level then here[#here + 1] = v.name end end
+                if #here > 0 then steps[#steps + 1] = level:upper() .. (x[level] and ' ' or ' (off) ') .. table.concat(here, ', ') end
+            end
+            if #steps > 0 then picked = table.concat(steps, ' > ') end
+            say(('Debuffs %s, on enemies above %d%% HP, down to %d%% MP: %s'):format(x.on and 'ON' or 'OFF', x.hpp, x.mpp, picked))
+        end
         if a2 == 'list' then say('Others: ' .. table.concat(others, ', ')) end
     elseif cmd == 'raise' then
         local r = profile.magic.raise

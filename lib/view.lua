@@ -35,7 +35,7 @@ function view.chain_label(mode)
 end
 
 local GROUPS = {songs = 'Songs', rolls = 'Rolls', geo = 'Geomancy', runes = 'Runes', dispel = 'Dispel', react = 'Reactions', curaga = 'Curaga', topup = 'Top up', buffs_high = 'Buffs high', buffs_low = 'Buffs low', cures = 'Cures', removal = 'Status normal', removal_high = 'Status high', removal_low = 'Status low', cura = 'Cura', waltz = 'Waltzes', blue = 'Blue cures', raise = 'Raise', medicine = 'Medicine', food = 'Food', trusts = 'Trusts',
-    abilities = 'Abilities', burst = 'Magic bursts', weaponskills = 'Weaponskills', debuffs = 'Debuffs', buffs = 'Buffs', combat = 'Combat'}
+    abilities = 'Abilities', burst = 'Magic bursts', weaponskills = 'Weaponskills', debuffs = 'Debuffs', debuffs_high = 'Debuffs high', debuffs_low = 'Debuffs low', buffs = 'Buffs', combat = 'Combat'}
 
 -- What the game box shows: 'small' is what it is doing, 'full' adds what is on in your order and the chain, 'timers' adds job abilities.
 function view.overlay(d, size)
@@ -173,7 +173,9 @@ local PLAN = {
     abilities = {'Abilities', function(p) return p.priority.abilities end, 'abilities'},
     burst = {'Magic bursts', function(p) return p.magic.burst.on, 'up to ' .. p.magic.burst.count end, 'attack'},
     weaponskills = {'Weaponskills', function(p) return p.ws.on, 'at ' .. p.ws.tp .. ' TP' end, 'weaponskills'},
-    debuffs = {'Debuffs', function(p) return p.magic.debuffs.on end, 'attack'},
+    debuffs_high = {'Debuffs high', function(p) return level(p, 'high', 'debuffs') end, 'attack'},
+    debuffs = {'Debuffs', function(p) return level(p, 'normal', 'debuffs') end, 'attack'},
+    debuffs_low = {'Debuffs low', function(p) return level(p, 'low', 'debuffs') end, 'attack'},
     buffs = {'Buffs', function(p) return level(p, 'normal') end, 'buffs'},
     combat = {'Combat', function(p) return p.priority.combat, FIGHTS[p.move.engage] .. (p.move.run and ', runs in' or '') end, 'fights'},
 }
