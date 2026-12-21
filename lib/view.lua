@@ -112,6 +112,19 @@ function view.geo(list)
     return table.concat(L, '\n')
 end
 
+-- c = from countdown.list. What is on you turns red when it is nearly over, a recast turns white when it is nearly ready.
+function view.countdown(c)
+    local L = {}
+    local function part(title, list, color)
+        if #list == 0 then return end
+        L[#L + 1] = paint('head', title)
+        for _, x in ipairs(list) do L[#L + 1] = paint(color(x.left), ('%6s'):format(clock(x.left))) .. '  ' .. x.name end
+    end
+    part('On you', c.buffs, function(left) return left < 15 and 'bad' or left < 45 and 'head' or 'good' end)
+    part('Ready in', c.recasts, function(left) return left < 10 and 'info' or 'dim' end)
+    return #L > 0 and table.concat(L, '\n') or nil
+end
+
 function view.moves(list)
     if #list == 0 then return end
     local L = {}
@@ -210,6 +223,7 @@ view.SAMPLES = {
     foe = view.foe({name = 'Target debuffs', hpp = 72, list = {{name = 'Paralyze II', left = 8, mine = true}, {name = 'Slow II', left = 95, mine = true}, {name = 'Dia III', left = 24, by = 'Joachim'}}}),
     moves = view.moves({{who = 'Enemy moves', name = 'Blizzard IV', element = 'Ice', on = 'you', me = true, left = 3}, {who = 'Goblin', name = 'Bomb Toss'}}),
     geo = view.geo({{kind = 'Indi', name = 'Indi-Fury', does = 'Attack +', on = 'you', left = 154}, {kind = 'Luopan', name = 'Geo-Frailty', does = 'Defense -', on = 'Test Crab', hpp = 72, far = 8}, {kind = 'Entrust', name = 'Indi-Haste', does = 'Attack speed +', on = 'Joachim', left = 41, about = true}}),
+    countdown = view.countdown({buffs = {{name = 'Haste', left = 38}, {name = 'Protect', left = 1604}}, recasts = {{name = 'Provoke', left = 7}, {name = 'Berserk', left = 212}}}),
     party = view.party({{name = 'You', effects = {{name = 'Silence', danger = true}, {name = 'Poison', cure = true}}}, {name = 'Joachim', effects = {{name = 'Defense Down'}}}}),
 }
 
@@ -256,7 +270,7 @@ function view.message(d)
     L[#L + 1] = row('pulls', unpack(d.pulls or {})) -- what you could pull with on these jobs
     for _, m in ipairs(d.near) do L[#L + 1] = row('near', m.id, m.name, m.yalms) end -- enemies around you, to pick from
     L[#L + 1] = row('features', 'each_burst', 'boxes', 'food', 'wait', 'elemental', 'react', 'roles', 'lists', 'pull', 'tools', 'own', 'fit', 'bait', 'fishmarket') -- what this version can do, for the page
-    L[#L + 1] = row('overlay', d.overlay, d.show.foe and 1 or 0, d.show.moves and 1 or 0, d.show.party and 1 or 0, d.placing and 1 or 0, d.show.plan and 1 or 0, d.show.geo and 1 or 0)
+    L[#L + 1] = row('overlay', d.overlay, d.show.foe and 1 or 0, d.show.moves and 1 or 0, d.show.party and 1 or 0, d.placing and 1 or 0, d.show.plan and 1 or 0, d.show.geo and 1 or 0, d.show.countdown and 1 or 0)
     L[#L + 1] = row('rev', d.rev) -- goes up whenever the profile changes, so the page knows to read it again
     L[#L + 1] = row('opts', d.chase and 1 or 0, d.low_hp and 1 or 0, d.low_hp_at)
     for _, r in ipairs(view.steps(d)) do L[#L + 1] = row('step', r.name, r.result, r.who or '', r.state) end

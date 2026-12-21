@@ -188,6 +188,28 @@ test('the geomancy box follows what you cast by hand', function()
     check(not on_screen('Indi%-Fury'), 'the one from Entrust never ends')
 end)
 
+test('the timers box counts down your buffs and recasts', function()
+    become('WAR', 'NIN')
+    ap('overlay countdown on')
+    local res, kinds, times = require('resources'), '', ''
+    local ends = ((os.time() - 1009810800 + 90) * 60) % 2 ^ 32
+    for i = 1, 32 do kinds, times = kinds .. bytes(i == 1 and 33 or 255, 2), times .. bytes(i == 1 and ends or 0, 4) end
+    p.buffs = {33} -- Haste
+    fire('incoming chunk', 0x063, bytes(0, 4) .. bytes(9, 2) .. bytes(0, 2) .. kinds .. times, '', false)
+    game.ability_recasts[res.job_abilities[id_of('job_abilities', 'Berserk')].recast_id] = 200
+    game.spell_recasts[res.spells[id_of('spells', 'Utsusemi: Ni')].recast_id] = 40 * 60
+    play(1)
+    check(on_screen('On you.*1:%d%d.*Haste'), 'the buff is not in the box')
+    check(on_screen('Ready in.*Utsusemi: Ni.*3:20.*Berserk'), 'the recasts are not in the box, soonest first')
+    ap('overlay countdown off')
+    play(1)
+    check(not on_screen('Ready in'), 'the box is still there')
+    ap('overlay countdown on')
+    p.buffs, game.ability_recasts, game.spell_recasts = {}, {}, {}
+    play(1)
+    check(not on_screen('Ready in') and not on_screen('On you'), 'an empty box stays')
+end)
+
 test('the geomancy box still knows your Indi after a reload', function()
     local function fresh() return assert(loadfile(windower.addon_path .. 'lib/colure.lua'))() end
     local function look(left) return {now = 100, player = {name = 'Reloader', main_job = 'GEO', sub_job = 'RDM'}, lasts = {[612] = left and {left}}, buffs = {[612] = true}, members = {}, have = {}, recast = {}} end
