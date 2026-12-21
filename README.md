@@ -384,7 +384,7 @@ The Missions and quests page shows every storyline and area, with what you finis
 - It only knows what your own characters came near. It doesn't scan the rest of the zone, and it sends nothing to anyone.
 - If you load AutoPilot in the middle of a floor in Apollyon, the floor can be wrong until you go to the next one.
 
-**Assaults:** the page shows all 50, which ones you finished and the rank each one needs. `//ap assault` says it in chat, and you get a line when you finish a new one.
+**Assaults:** the page shows all 50, which ones you finished and the rank each one needs. Each name opens its page on BG Wiki. `//ap assault` says it in chat, and you get a line when you finish a new one.
 The game sends this each time you change zones, so change zones once on each character. Nyzul Isle isn't in it.
 
 ## Displays
