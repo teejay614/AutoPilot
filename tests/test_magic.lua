@@ -75,10 +75,10 @@ test('debuffs: one that is missing, then not again while it is on', function()
 end)
 
 test('debuffs: high before normal, whatever the list says, and a step can be off', function()
-    begin({'Blind', 'Slow'})
-    for _, x in ipairs({'normal blind', 'high slow', 'first blind', 'on'}) do ap('debuff ' .. x) end
-    same(wait_for('^/ma', 8), '/ma "Slow" <t>', 'first')
-    begin({'Blind', 'Slow'})
+    begin({'Blind', 'Bio'})
+    for _, x in ipairs({'normal blind', 'high bio', 'first blind', 'on'}) do ap('debuff ' .. x) end
+    same(wait_for('^/ma', 8), '/ma "Bio" <t>', 'first')
+    begin({'Blind', 'Bio'})
     ap('debuff high off')
     ap('debuff on')
     same(wait_for('^/ma', 8), '/ma "Blind" <t>', 'with high off')
