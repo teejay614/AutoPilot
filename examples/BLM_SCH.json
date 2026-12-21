@@ -1,0 +1,319 @@
+{
+  "app": "AutoPilot",
+  "job": "BLM",
+  "abilities": [
+    {
+      "name": "Dark Arts",
+      "on": true,
+      "buff": 359,
+      "when": "always",
+      "blocked_by": [
+        358,
+        401,
+        402
+      ]
+    },
+    {
+      "name": "Elemental Seal",
+      "on": false,
+      "buff": 79
+    },
+    {
+      "name": "Mana Wall",
+      "on": false,
+      "buff": 437
+    },
+    {
+      "name": "Manawell",
+      "on": false,
+      "buff": 229
+    },
+    {
+      "name": "Cascade",
+      "on": false,
+      "buff": 598
+    },
+    {
+      "name": "Enmity Douse",
+      "on": false,
+      "enemy": true
+    },
+    {
+      "name": "Manafont",
+      "on": false,
+      "buff": 47
+    },
+    {
+      "name": "Subtle Sorcery",
+      "on": true,
+      "buff": 493
+    },
+    {
+      "name": "Tabula Rasa",
+      "on": true,
+      "buff": 377
+    },
+    {
+      "name": "Addendum: Black",
+      "buff": 402,
+      "on": true
+    }
+  ],
+  "ws": {
+    "on": true,
+    "tp": 1000,
+    "prefer": {
+      "Staff": [
+        "Vidohunir",
+        "Shattersoul",
+        "Retribution",
+        "Full Swing"
+      ],
+      "Club": [
+        "Judgment",
+        "True Strike"
+      ],
+      "Scythe": [
+        "Spiral Hell",
+        "Vorpal Scythe"
+      ],
+      "Dagger": [
+        "Evisceration"
+      ]
+    },
+    "prefer_by_mode": {},
+    "avoid": [
+      "Cyclone",
+      "Aeolian Edge",
+      "Circle Blade",
+      "Shockwave",
+      "Fell Cleave",
+      "Spinning Scythe",
+      "Sonic Thrust",
+      "Spinning Attack",
+      "Earth Crusher",
+      "Cataclysm",
+      "Flaming Arrow",
+      "Piercing Arrow",
+      "Dulling Arrow",
+      "Sidewinder",
+      "Blast Arrow",
+      "Arching Arrow",
+      "Empyreal Arrow",
+      "Namas Arrow",
+      "Refulgent Arrow",
+      "Jishnu's Radiance",
+      "Apex Arrow",
+      "Sarv",
+      "Hot Shot",
+      "Split Shot",
+      "Sniper Shot",
+      "Slug Shot",
+      "Blast Shot",
+      "Heavy Shot",
+      "Detonator",
+      "Coronach",
+      "Trueflight",
+      "Leaden Salute",
+      "Numbing Shot",
+      "Wildfire",
+      "Last Stand",
+      "Terminus"
+    ]
+  },
+  "chain": {
+    "mode": "auto",
+    "start_tp": 2000
+  },
+  "low_hp": {
+    "on": false,
+    "hpp": 50,
+    "restore": 80,
+    "mode": "DT"
+  },
+  "magic": {
+    "cures": {
+      "on": true,
+      "hpp": 75,
+      "danger": 40,
+      "over": 30,
+      "first_hpp": 85,
+      "group": false,
+      "group_hpp": 80,
+      "group_count": 3,
+      "group_over": 30,
+      "skip": [
+        "Cure IV",
+        "Cure V",
+        "Cure VI"
+      ]
+    },
+    "removal": {
+      "on": false
+    },
+    "raise": {
+      "on": false
+    },
+    "buffs": {
+      "on": false,
+      "mpp": 30,
+      "list": [
+        {
+          "name": "Haste",
+          "on": true,
+          "me": true
+        },
+        {
+          "name": "Klimaform",
+          "on": true
+        },
+        {
+          "name": "Stoneskin",
+          "on": true
+        },
+        {
+          "name": "Blink",
+          "on": true
+        },
+        {
+          "name": "Aquaveil",
+          "on": true
+        }
+      ]
+    },
+    "helpers": {
+      "on": true,
+      "list": [
+        "Sublimation"
+      ]
+    },
+    "debuffs": {
+      "on": false,
+      "mpp": 40,
+      "hpp": 25,
+      "list": []
+    },
+    "burst": {
+      "on": true,
+      "count": 1,
+      "mpp": 20,
+      "list": [
+        {
+          "name": "Thunder",
+          "on": true
+        },
+        {
+          "name": "Blizzard",
+          "on": true
+        },
+        {
+          "name": "Fire",
+          "on": true
+        },
+        {
+          "name": "Aero",
+          "on": true
+        },
+        {
+          "name": "Water",
+          "on": true
+        },
+        {
+          "name": "Stone",
+          "on": true
+        },
+        {
+          "name": "Comet",
+          "on": true
+        }
+      ],
+      "each": [
+        {
+          "mode": "any",
+          "type": "nuke",
+          "tier": 2,
+          "up": true,
+          "down": true,
+          "seal": true,
+          "ebullience": true
+        }
+      ]
+    },
+    "who": {
+      "me": true,
+      "players": true,
+      "trusts": true,
+      "alliance": false
+    }
+  },
+  "medicine": {
+    "on": false,
+    "rules": [
+      {
+        "item": "Holy Water",
+        "on": true,
+        "cures": [
+          "Doom"
+        ]
+      },
+      {
+        "item": "Remedy",
+        "on": true,
+        "cures": [
+          "Paralysis"
+        ]
+      },
+      {
+        "item": "Echo Drops",
+        "on": true,
+        "cures": [
+          "Silence"
+        ]
+      },
+      {
+        "item": "Tropical Crepe",
+        "on": true,
+        "food": true
+      }
+    ]
+  },
+  "sub": "SCH",
+  "move": {
+    "run": true,
+    "face": true,
+    "close": true
+  },
+  "priority": {
+    "order": [
+      "combat",
+      "burst",
+      "abilities",
+      "cures",
+      "food",
+      "medicine",
+      "cura",
+      "curaga",
+      "waltz",
+      "blue",
+      "removal_high",
+      "removal",
+      "removal_low",
+      "topup",
+      "rolls",
+      "songs",
+      "geo",
+      "runes",
+      "dispel",
+      "debuffs",
+      "raise",
+      "buffs_high",
+      "buffs",
+      "buffs_low",
+      "trusts",
+      "weaponskills"
+    ],
+    "abilities": true,
+    "combat": true
+  },
+  "version": 1
+}

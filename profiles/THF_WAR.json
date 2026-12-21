@@ -1,0 +1,244 @@
+{
+  "abilities": [
+    {"buff": 462, "name": "Conspirator", "on": true},
+    {"buff": 343, "name": "Feint", "on": true},
+    {"enemy": true, "name": "Bully", "on": true},
+    {
+      "blocked_by": [87],
+      "buff": 65,
+      "name": "Sneak Attack",
+      "on": true,
+      "timing": "before_ws"
+    },
+    {
+      "blocked_by": [65],
+      "buff": 87,
+      "name": "Trick Attack",
+      "on": true,
+      "timing": "before_ws"
+    },
+    {"buff": 342, "name": "Assassin's Charge", "on": false, "timing": "before_ws"},
+    {"enemy": true, "name": "Mug", "on": false},
+    {"enemy": true, "name": "Despoil", "on": false},
+    {"enemy": true, "name": "Steal", "on": false},
+    {"name": "Accomplice", "on": false},
+    {"name": "Collaborator", "on": false},
+    {"buff": 49, "name": "Perfect Dodge", "on": false},
+    {"enemy": true, "name": "Larceny", "on": false},
+    {"buff": 56, "name": "Berserk", "on": true, "tp": 1000},
+    {"buff": 58, "name": "Aggressor", "on": true, "tp": 1000},
+    {
+      "blocked_by": [460],
+      "buff": 68,
+      "name": "Warcry",
+      "on": true,
+      "tp": 1000
+    }
+  ],
+  "app": "AutoPilot",
+  "chain": {
+    "aeonic": {},
+    "custom": {},
+    "mode": "auto",
+    "off": {},
+    "spam": {},
+    "start_tp": 2000
+  },
+  "job": "THF",
+  "low_hp": {"hpp": 50, "mode": "DT", "on": false, "restore": 80},
+  "magic": {
+    "buffs": {
+      "list": [],
+      "mpp": 30,
+      "on": false
+    },
+    "burst": {
+      "count": 2,
+      "debuffs": false,
+      "list": [
+        {
+          "name": "Holy",
+          "on": false,
+          "skip": []
+        },
+        {
+          "name": "Banish",
+          "on": false,
+          "skip": []
+        },
+        {
+          "name": "Thunder",
+          "on": false,
+          "skip": []
+        },
+        {
+          "name": "Blizzard",
+          "on": false,
+          "skip": []
+        },
+        {
+          "name": "Fire",
+          "on": false,
+          "skip": []
+        },
+        {
+          "name": "Aero",
+          "on": false,
+          "skip": []
+        },
+        {
+          "name": "Water",
+          "on": false,
+          "skip": []
+        },
+        {
+          "name": "Stone",
+          "on": false,
+          "skip": []
+        },
+        {
+          "name": "Helix",
+          "on": false,
+          "skip": []
+        },
+        {
+          "name": "Comet",
+          "on": false,
+          "skip": []
+        },
+        {
+          "name": "Drain",
+          "on": false,
+          "skip": []
+        },
+        {
+          "name": "Aspir",
+          "on": false,
+          "skip": []
+        }
+      ],
+      "mpp": 20,
+      "on": false
+    },
+    "cures": {"danger": 40, "group": true, "group_count": 3, "group_hpp": 80, "hpp": 75, "on": false},
+    "debuffs": {
+      "hpp": 25,
+      "list": [
+        {"name": "Dia", "on": false},
+        {"name": "Slow", "on": false},
+        {"name": "Paralyze", "on": false},
+        {"name": "Silence", "on": false},
+        {"name": "Addle", "on": false},
+        {"name": "Blind", "on": false},
+        {"name": "Distract", "on": false},
+        {"name": "Frazzle", "on": false},
+        {"name": "Inundation", "on": false},
+        {"name": "Gravity", "on": false},
+        {"name": "Poison", "on": false},
+        {"name": "Bio", "on": false}
+      ],
+      "mpp": 40,
+      "on": false
+    },
+    "helpers": {
+      "devotion": 30,
+      "devotion_to": [],
+      "list": [],
+      "martyr": 30,
+      "on": false
+    },
+    "raise": {
+      "alliance": true,
+      "fight": true,
+      "list": ["Arise", "Raise III", "Raise II", "Raise"],
+      "mpp": 30,
+      "on": false,
+      "players": true
+    },
+    "removal": {
+      "list": [
+        {"name": "Doom", "on": true},
+        {"name": "Curse", "on": true},
+        {"name": "Petrification", "on": true},
+        {"name": "Max HP Down", "on": true},
+        {"name": "Sleep", "on": true},
+        {"name": "Paralysis", "on": true},
+        {"name": "Silence", "on": true},
+        {"name": "Slow and Elegy", "on": true},
+        {"name": "Poison", "on": true},
+        {"name": "Blindness", "on": true},
+        {"name": "Disease and Plague", "on": true},
+        {"name": "Bind and Weight", "on": true},
+        {"name": "Addle", "on": true},
+        {"name": "Dia, Bio and other damage", "on": true},
+        {"name": "Max MP and TP Down", "on": true},
+        {"name": "Lowered stats", "on": true}
+      ],
+      "on": false
+    },
+    "who": {"alliance": true, "me": true, "players": true, "trusts": true}
+  },
+  "medicine": {
+    "on": false,
+    "rules": [
+      {
+        "cures": ["Doom"],
+        "item": "Holy Water",
+        "on": true
+      },
+      {
+        "cures": ["Paralysis"],
+        "item": "Remedy",
+        "on": true
+      },
+      {"food": true, "item": "Grape Daifuku", "on": true}
+    ]
+  },
+  "move": {
+    "assist": "",
+    "camp": false,
+    "camp_back": true,
+    "camp_range": 25,
+    "close": true,
+    "enemies": [
+      {"mob": "Crossbones"}
+    ],
+    "engage": "list",
+    "face": false,
+    "far": 2.5,
+    "near": 0,
+    "range": 20,
+    "run": false,
+    "side": "any"
+  },
+  "priority": {
+    "abilities": true,
+    "combat": true,
+    "hold": [
+      {
+        "stop": ["weaponskills"],
+        "when": "Doom"
+      }
+    ],
+    "order": ["trusts", "combat", "cures", "removal", "raise", "medicine", "abilities", "burst", "weaponskills", "debuffs", "buffs"]
+  },
+  "sub": "WAR",
+  "trusts": {
+    "list": ["Monberaux", "Cornelia", "Joachim", "Ulmia", "Koru-Moru"],
+    "on": true
+  },
+  "version": 1,
+  "ws": {
+    "avoid": ["Cyclone", "Aeolian Edge", "Circle Blade", "Shockwave", "Fell Cleave", "Spinning Scythe", "Sonic Thrust", "Spinning Attack", "Earth Crusher", "Cataclysm", "Flaming Arrow", "Piercing Arrow", "Dulling Arrow", "Sidewinder", "Blast Arrow", "Arching Arrow", "Empyreal Arrow", "Namas Arrow", "Refulgent Arrow", "Jishnu's Radiance", "Apex Arrow", "Sarv", "Hot Shot", "Split Shot", "Sniper Shot", "Slug Shot", "Blast Shot", "Heavy Shot", "Detonator", "Coronach", "Trueflight", "Leaden Salute", "Numbing Shot", "Wildfire", "Last Stand", "Terminus"],
+    "on": true,
+    "prefer": {
+      "Dagger": ["Rudra's Storm", "Ruthless Stroke", "Mandalic Stab", "Shark Bite", "Evisceration", "Mercy Stroke", "Exenterator", "Dancing Edge"],
+      "Hand-to-Hand": ["Asuran Fists", "Raging Fists"],
+      "Sword": ["Savage Blade"]
+    },
+    "prefer_by_mode": {},
+    "tp": 1000,
+    "tp_by": {}
+  },
+  "zone_off": true
+}

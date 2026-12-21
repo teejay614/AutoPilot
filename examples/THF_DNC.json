@@ -1,0 +1,245 @@
+{
+  "app": "AutoPilot",
+  "job": "THF",
+  "abilities": [
+    {
+      "name": "Conspirator",
+      "on": true,
+      "buff": 462
+    },
+    {
+      "name": "Feint",
+      "on": true,
+      "buff": 343
+    },
+    {
+      "name": "Bully",
+      "on": true,
+      "enemy": true
+    },
+    {
+      "name": "Sneak Attack",
+      "on": true,
+      "buff": 65,
+      "timing": "before_ws",
+      "blocked_by": [
+        87
+      ]
+    },
+    {
+      "name": "Trick Attack",
+      "on": true,
+      "buff": 87,
+      "timing": "before_ws",
+      "blocked_by": [
+        65
+      ]
+    },
+    {
+      "name": "Assassin's Charge",
+      "on": false,
+      "buff": 342,
+      "timing": "before_ws"
+    },
+    {
+      "name": "Mug",
+      "on": false,
+      "enemy": true
+    },
+    {
+      "name": "Despoil",
+      "on": false,
+      "enemy": true
+    },
+    {
+      "name": "Steal",
+      "on": false,
+      "enemy": true
+    },
+    {
+      "name": "Accomplice",
+      "on": false
+    },
+    {
+      "name": "Collaborator",
+      "on": false
+    },
+    {
+      "name": "Perfect Dodge",
+      "on": false,
+      "buff": 49
+    },
+    {
+      "name": "Larceny",
+      "on": false,
+      "enemy": true
+    },
+    {
+      "name": "Haste Samba",
+      "on": true,
+      "buff": 370,
+      "tp": 350,
+      "blocked_by": [
+        411
+      ]
+    }
+  ],
+  "ws": {
+    "on": true,
+    "tp": 1000,
+    "prefer": {
+      "Dagger": [
+        "Rudra's Storm",
+        "Ruthless Stroke",
+        "Mandalic Stab",
+        "Shark Bite",
+        "Evisceration",
+        "Mercy Stroke",
+        "Exenterator",
+        "Dancing Edge"
+      ],
+      "Sword": [
+        "Savage Blade"
+      ],
+      "Hand-to-Hand": [
+        "Asuran Fists",
+        "Raging Fists"
+      ]
+    },
+    "prefer_by_mode": {},
+    "avoid": [
+      "Cyclone",
+      "Aeolian Edge",
+      "Circle Blade",
+      "Shockwave",
+      "Fell Cleave",
+      "Spinning Scythe",
+      "Sonic Thrust",
+      "Spinning Attack",
+      "Earth Crusher",
+      "Cataclysm",
+      "Flaming Arrow",
+      "Piercing Arrow",
+      "Dulling Arrow",
+      "Sidewinder",
+      "Blast Arrow",
+      "Arching Arrow",
+      "Empyreal Arrow",
+      "Namas Arrow",
+      "Refulgent Arrow",
+      "Jishnu's Radiance",
+      "Apex Arrow",
+      "Sarv",
+      "Hot Shot",
+      "Split Shot",
+      "Sniper Shot",
+      "Slug Shot",
+      "Blast Shot",
+      "Heavy Shot",
+      "Detonator",
+      "Coronach",
+      "Trueflight",
+      "Leaden Salute",
+      "Numbing Shot",
+      "Wildfire",
+      "Last Stand",
+      "Terminus"
+    ]
+  },
+  "chain": {
+    "mode": "auto",
+    "start_tp": 2000
+  },
+  "low_hp": {
+    "on": false,
+    "hpp": 50,
+    "restore": 80,
+    "mode": "DT"
+  },
+  "medicine": {
+    "on": false,
+    "rules": [
+      {
+        "item": "Holy Water",
+        "on": true,
+        "cures": [
+          "Doom"
+        ]
+      },
+      {
+        "item": "Remedy",
+        "on": true,
+        "cures": [
+          "Paralysis"
+        ]
+      },
+      {
+        "item": "Grape Daifuku",
+        "on": true,
+        "food": true
+      }
+    ]
+  },
+  "sub": "DNC",
+  "magic": {
+    "waltz": {
+      "on": true,
+      "hpp": 75,
+      "over": 30,
+      "group": true,
+      "group_hpp": 80,
+      "group_count": 3,
+      "group_over": 30,
+      "skip": [
+        "Divine Waltz II",
+        "Curing Waltz IV",
+        "Curing Waltz V"
+      ]
+    },
+    "who": {
+      "me": true,
+      "players": true,
+      "trusts": true,
+      "alliance": false
+    }
+  },
+  "move": {
+    "run": true,
+    "face": true,
+    "close": true,
+    "engage": "any"
+  },
+  "priority": {
+    "order": [
+      "waltz",
+      "combat",
+      "food",
+      "medicine",
+      "cura",
+      "curaga",
+      "cures",
+      "blue",
+      "removal_high",
+      "removal",
+      "removal_low",
+      "topup",
+      "rolls",
+      "songs",
+      "geo",
+      "runes",
+      "abilities",
+      "dispel",
+      "debuffs",
+      "raise",
+      "burst",
+      "buffs_high",
+      "buffs",
+      "buffs_low",
+      "trusts",
+      "weaponskills"
+    ],
+    "abilities": true,
+    "combat": true
+  },
+  "version": 1
+}

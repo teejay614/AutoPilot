@@ -29,7 +29,8 @@ def read(path):
 
 def addon_files():
     out = subprocess.run(['git', 'ls-files', '--cached', '--others', '--exclude-standard'], cwd=REPO, capture_output=True, text=True, check=True).stdout
-    return sorted({f for f in out.splitlines() if f.split('/')[0] not in NOT_ADDON and os.path.isfile(os.path.join(REPO, f))})
+    mine = re.compile(r'profiles/[^/]+\.json$')  # the owner's saved profiles: the tests start from the starter ones
+    return sorted({f for f in out.splitlines() if f.split('/')[0] not in NOT_ADDON and not mine.match(f) and os.path.isfile(os.path.join(REPO, f))})
 
 
 def make_windower(root):

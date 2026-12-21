@@ -1,0 +1,284 @@
+{
+  "app": "AutoPilot",
+  "job": "DRK",
+  "abilities": [
+    {
+      "name": "Last Resort",
+      "on": true,
+      "buff": 64,
+      "tp": 1000
+    },
+    {
+      "name": "Scarlet Delirium",
+      "on": true,
+      "buff": 479
+    },
+    {
+      "name": "Diabolic Eye",
+      "on": true,
+      "buff": 346
+    },
+    {
+      "name": "Souleater",
+      "on": true,
+      "buff": 63,
+      "tp": 1000
+    },
+    {
+      "name": "Consume Mana",
+      "on": true,
+      "buff": 599,
+      "timing": "before_ws"
+    },
+    {
+      "name": "Arcane Circle",
+      "on": true,
+      "buff": 75
+    },
+    {
+      "name": "Arcane Crest",
+      "on": false,
+      "buff": 464,
+      "enemy": true
+    },
+    {
+      "name": "Weapon Bash",
+      "on": true,
+      "enemy": true
+    },
+    {
+      "name": "Dark Seal",
+      "on": false,
+      "buff": 345
+    },
+    {
+      "name": "Nether Void",
+      "on": false,
+      "buff": 439
+    },
+    {
+      "name": "Blood Weapon",
+      "on": false,
+      "buff": 51
+    },
+    {
+      "name": "Soul Enslavement",
+      "on": false,
+      "buff": 497
+    },
+    {
+      "name": "Haste Samba",
+      "on": true,
+      "buff": 370,
+      "tp": 350,
+      "blocked_by": [
+        411
+      ]
+    },
+    {
+      "name": "Quickstep",
+      "on": true,
+      "buff": 386,
+      "enemy": true
+    },
+    {
+      "name": "Box Step",
+      "on": true,
+      "buff": 391,
+      "enemy": true
+    },
+    {
+      "name": "Stutter Step",
+      "buff": 396,
+      "enemy": true,
+      "on": true
+    },
+    {
+      "name": "Feather Step",
+      "on": true,
+      "buff": 448,
+      "enemy": true
+    },
+    {
+      "name": "Reverse Flourish",
+      "on": true
+    }
+  ],
+  "ws": {
+    "on": true,
+    "tp": 1000,
+    "prefer": {
+      "Great Sword": [
+        "Torcleaver",
+        "Fimbulvetr",
+        "Resolution",
+        "Scourge",
+        "Ground Strike",
+        "Spinning Slash"
+      ],
+      "Scythe": [
+        "Cross Reaper",
+        "Origin",
+        "Insurgency",
+        "Quietus",
+        "Catastrophe",
+        "Entropy",
+        "Guillotine",
+        "Spiral Hell"
+      ],
+      "Axe": [
+        "Decimation",
+        "Ruinator",
+        "Mistral Axe",
+        "Calamity",
+        "Rampage"
+      ],
+      "Great Axe": [
+        "Upheaval",
+        "Full Break",
+        "Steel Cyclone",
+        "Raging Rush"
+      ],
+      "Sword": [
+        "Savage Blade",
+        "Vorpal Blade"
+      ],
+      "Club": [
+        "Judgment"
+      ]
+    },
+    "prefer_by_mode": {},
+    "avoid": [
+      "Cyclone",
+      "Aeolian Edge",
+      "Circle Blade",
+      "Shockwave",
+      "Fell Cleave",
+      "Spinning Scythe",
+      "Sonic Thrust",
+      "Spinning Attack",
+      "Earth Crusher",
+      "Cataclysm",
+      "Flaming Arrow",
+      "Piercing Arrow",
+      "Dulling Arrow",
+      "Sidewinder",
+      "Blast Arrow",
+      "Arching Arrow",
+      "Empyreal Arrow",
+      "Namas Arrow",
+      "Refulgent Arrow",
+      "Jishnu's Radiance",
+      "Apex Arrow",
+      "Sarv",
+      "Hot Shot",
+      "Split Shot",
+      "Sniper Shot",
+      "Slug Shot",
+      "Blast Shot",
+      "Heavy Shot",
+      "Detonator",
+      "Coronach",
+      "Trueflight",
+      "Leaden Salute",
+      "Numbing Shot",
+      "Wildfire",
+      "Last Stand",
+      "Terminus"
+    ]
+  },
+  "chain": {
+    "mode": "auto",
+    "start_tp": 2000
+  },
+  "low_hp": {
+    "on": false,
+    "hpp": 50,
+    "restore": 80,
+    "mode": "DT"
+  },
+  "medicine": {
+    "on": false,
+    "rules": [
+      {
+        "item": "Holy Water",
+        "on": true,
+        "cures": [
+          "Doom"
+        ]
+      },
+      {
+        "item": "Remedy",
+        "on": true,
+        "cures": [
+          "Paralysis"
+        ]
+      },
+      {
+        "item": "Grape Daifuku",
+        "on": true,
+        "food": true
+      }
+    ]
+  },
+  "sub": "DNC",
+  "magic": {
+    "waltz": {
+      "on": true,
+      "hpp": 75,
+      "over": 30,
+      "group": false,
+      "group_hpp": 80,
+      "group_count": 3,
+      "group_over": 30,
+      "skip": [
+        "Curing Waltz IV",
+        "Curing Waltz V"
+      ]
+    },
+    "who": {
+      "me": true,
+      "players": true,
+      "trusts": true,
+      "alliance": false
+    }
+  },
+  "move": {
+    "run": true,
+    "face": true,
+    "close": true
+  },
+  "priority": {
+    "order": [
+      "abilities",
+      "combat",
+      "waltz",
+      "food",
+      "medicine",
+      "cura",
+      "curaga",
+      "cures",
+      "blue",
+      "removal_high",
+      "removal",
+      "removal_low",
+      "topup",
+      "rolls",
+      "songs",
+      "geo",
+      "runes",
+      "dispel",
+      "debuffs",
+      "raise",
+      "burst",
+      "buffs_high",
+      "buffs",
+      "buffs_low",
+      "trusts",
+      "weaponskills"
+    ],
+    "abilities": true,
+    "combat": true
+  },
+  "version": 1
+}

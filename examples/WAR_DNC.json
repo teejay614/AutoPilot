@@ -1,0 +1,308 @@
+{
+  "app": "AutoPilot",
+  "job": "WAR",
+  "abilities": [
+    {
+      "name": "Berserk",
+      "on": true,
+      "buff": 56,
+      "tp": 1000
+    },
+    {
+      "name": "Aggressor",
+      "on": true,
+      "buff": 58,
+      "tp": 1000
+    },
+    {
+      "name": "Warcry",
+      "on": true,
+      "buff": 68,
+      "tp": 1000,
+      "blocked_by": [
+        460
+      ]
+    },
+    {
+      "name": "Blood Rage",
+      "on": true,
+      "buff": 460,
+      "tp": 1000,
+      "blocked_by": [
+        68
+      ]
+    },
+    {
+      "name": "Retaliation",
+      "on": true,
+      "buff": 405
+    },
+    {
+      "name": "Restraint",
+      "on": true,
+      "buff": 435
+    },
+    {
+      "name": "Warrior's Charge",
+      "on": true,
+      "buff": 340,
+      "timing": "before_ws"
+    },
+    {
+      "name": "Tomahawk",
+      "on": false,
+      "enemy": true,
+      "tp": 1000
+    },
+    {
+      "name": "Mighty Strikes",
+      "on": false,
+      "buff": 44,
+      "tp": 1000
+    },
+    {
+      "name": "Brazen Rush",
+      "on": false,
+      "buff": 490,
+      "tp": 1000
+    },
+    {
+      "name": "Provoke",
+      "on": false,
+      "enemy": true
+    },
+    {
+      "name": "Defender",
+      "on": false,
+      "buff": 57
+    },
+    {
+      "name": "Haste Samba",
+      "on": true,
+      "buff": 370,
+      "tp": 350,
+      "blocked_by": [
+        411
+      ]
+    },
+    {
+      "name": "Quickstep",
+      "on": true,
+      "buff": 386,
+      "enemy": true
+    },
+    {
+      "name": "Box Step",
+      "on": true,
+      "buff": 391,
+      "enemy": true
+    },
+    {
+      "name": "Stutter Step",
+      "buff": 396,
+      "enemy": true,
+      "on": true
+    },
+    {
+      "name": "Reverse Flourish",
+      "on": true
+    }
+  ],
+  "ws": {
+    "on": true,
+    "tp": 1000,
+    "prefer": {
+      "Great Axe": [
+        "Upheaval",
+        "Ukko's Fury",
+        "Disaster",
+        "King's Justice",
+        "Full Break",
+        "Steel Cyclone",
+        "Raging Rush"
+      ],
+      "Great Sword": [
+        "Resolution",
+        "Fimbulvetr",
+        "Ground Strike",
+        "Spinning Slash"
+      ],
+      "Sword": [
+        "Savage Blade",
+        "Vorpal Blade"
+      ],
+      "Axe": [
+        "Decimation",
+        "Ruinator",
+        "Mistral Axe",
+        "Calamity",
+        "Rampage"
+      ],
+      "Polearm": [
+        "Impulse Drive",
+        "Stardiver",
+        "Wheeling Thrust",
+        "Penta Thrust"
+      ],
+      "Club": [
+        "Judgment",
+        "Black Halo",
+        "True Strike"
+      ],
+      "Dagger": [
+        "Evisceration"
+      ],
+      "Scythe": [
+        "Guillotine",
+        "Spiral Hell",
+        "Vorpal Scythe"
+      ],
+      "Staff": [
+        "Shattersoul",
+        "Retribution",
+        "Full Swing"
+      ]
+    },
+    "prefer_by_mode": {
+      "Ukonvasara": [
+        "Ukko's Fury",
+        "Upheaval",
+        "King's Justice",
+        "Full Break"
+      ]
+    },
+    "avoid": [
+      "Cyclone",
+      "Aeolian Edge",
+      "Circle Blade",
+      "Shockwave",
+      "Fell Cleave",
+      "Spinning Scythe",
+      "Sonic Thrust",
+      "Spinning Attack",
+      "Earth Crusher",
+      "Cataclysm",
+      "Flaming Arrow",
+      "Piercing Arrow",
+      "Dulling Arrow",
+      "Sidewinder",
+      "Blast Arrow",
+      "Arching Arrow",
+      "Empyreal Arrow",
+      "Namas Arrow",
+      "Refulgent Arrow",
+      "Jishnu's Radiance",
+      "Apex Arrow",
+      "Sarv",
+      "Hot Shot",
+      "Split Shot",
+      "Sniper Shot",
+      "Slug Shot",
+      "Blast Shot",
+      "Heavy Shot",
+      "Detonator",
+      "Coronach",
+      "Trueflight",
+      "Leaden Salute",
+      "Numbing Shot",
+      "Wildfire",
+      "Last Stand",
+      "Terminus"
+    ]
+  },
+  "chain": {
+    "mode": "auto",
+    "start_tp": 2000
+  },
+  "low_hp": {
+    "on": false,
+    "hpp": 50,
+    "restore": 80,
+    "mode": "DT"
+  },
+  "medicine": {
+    "on": false,
+    "rules": [
+      {
+        "item": "Holy Water",
+        "on": true,
+        "cures": [
+          "Doom"
+        ]
+      },
+      {
+        "item": "Remedy",
+        "on": true,
+        "cures": [
+          "Paralysis"
+        ]
+      },
+      {
+        "item": "Grape Daifuku",
+        "on": true,
+        "food": true
+      }
+    ]
+  },
+  "sub": "DNC",
+  "magic": {
+    "waltz": {
+      "on": true,
+      "hpp": 75,
+      "over": 30,
+      "group": true,
+      "group_hpp": 80,
+      "group_count": 3,
+      "group_over": 30,
+      "skip": [
+        "Divine Waltz II",
+        "Curing Waltz IV",
+        "Curing Waltz V"
+      ]
+    },
+    "who": {
+      "me": true,
+      "players": true,
+      "trusts": true,
+      "alliance": false
+    }
+  },
+  "move": {
+    "run": true,
+    "face": true,
+    "close": true
+  },
+  "priority": {
+    "order": [
+      "weaponskills",
+      "combat",
+      "abilities",
+      "waltz",
+      "food",
+      "medicine",
+      "cura",
+      "curaga",
+      "cures",
+      "blue",
+      "removal_high",
+      "removal",
+      "removal_low",
+      "topup",
+      "rolls",
+      "songs",
+      "geo",
+      "runes",
+      "dispel",
+      "debuffs",
+      "raise",
+      "burst",
+      "buffs_high",
+      "buffs",
+      "buffs_low",
+      "trusts"
+    ],
+    "abilities": true,
+    "combat": true
+  },
+  "version": 1
+}
