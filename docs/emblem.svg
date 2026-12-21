@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 128 72" role="img" aria-label="AutoPilot">
+  <defs>
+    <linearGradient id="em-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffdf8c"/><stop offset=".5" stop-color="#e5a834"/><stop offset="1" stop-color="#a86d10"/></linearGradient>
+    <g id="em-wing">
+      <path fill="url(#em-gold)" d="M81 25 Q104 21 126 5 Q123 25 103 32 Q93 35.5 81 36Z"/>
+      <path fill="url(#em-gold)" d="M81 39 Q101 38 117 29 Q112 43 97 47 Q89 49 80 48.5Z"/>
+      <path fill="url(#em-gold)" d="M79.5 51.5 Q94 52 105 45.5 Q100 57 88 59 Q81 60 75 58.5Z"/>
+    </g>
+  </defs>
+  <use xlink:href="#em-wing"/>
+  <use xlink:href="#em-wing" transform="matrix(-1 0 0 1 128 0)"/>
+  <g class="em-crystal">
+    <path fill="#8fe3ff" d="M64 2 L50 22 L59 26Z"/>
+    <path fill="#e2f9ff" d="M64 2 L59 26 L69 26Z"/>
+    <path fill="#55bdf0" d="M64 2 L69 26 L78 22Z"/>
+    <path fill="#3aa5e6" d="M50 22 L59 26 L59 48 L50 46Z"/>
+    <path fill="#a5e8ff" d="M59 26 L69 26 L69 48 L59 48Z"/>
+    <path fill="#2478c4" d="M69 26 L78 22 L78 46 L69 48Z"/>
+    <path fill="#2a86d0" d="M50 46 L59 48 L64 70Z"/>
+    <path fill="#5cc0f2" d="M59 48 L69 48 L64 70Z"/>
+    <path fill="#17589c" d="M69 48 L78 46 L64 70Z"/>
+  </g>
+</svg>

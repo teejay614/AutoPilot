@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AutoPilot profile editor</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23171e29'/%3E%3Cpath fill='%23eab54a' d='M22 12Q27 11 30 6Q30 17 22 18ZM22 20Q26 20 28 18Q27 25 20 25ZM10 12Q5 11 2 6Q2 17 10 18ZM10 20Q6 20 4 18Q5 25 12 25Z'/%3E%3Cpath fill='%238fe3ff' d='M16 2L10.5 10V21L16 30Z'/%3E%3Cpath fill='%233aa5e6' d='M16 2L21.5 10V21L16 30Z'/%3E%3C/svg%3E">
 <style>
 :root {
   --back: #f2f4f8; --panel: #fff; --raised: #f5f7fa; --field: #fff; --line: #d9dfe8; --edge: #8492a5; --text: #18212d; --dim: #566375;
@@ -70,6 +71,9 @@ input.switch:checked::before { transform: translateX(16px); }
 .wrap { max-width: 1360px; margin: 0 auto; padding: 0 20px; }
 header { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line); }
 header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-height: 60px; padding-top: 10px; padding-bottom: 10px; }
+#emblem { width: 64px; height: 36px; flex: none; }
+#emblem .em-crystal { transition: filter .3s; }
+#emblem.on .em-crystal { filter: drop-shadow(0 0 5px #55bdf0) brightness(1.12); }
 #who { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 13px; }
 #status { flex: 1 1 200px; font-size: 14px; color: var(--dim); min-height: 1.5em; }
 #status.bad { color: var(--bad); } #status.good { color: var(--good); }
@@ -290,6 +294,30 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
 </head>
 <body>
 <header><div class="wrap">
+  <!-- The same drawing as emblem.svg. It is in the page because the game serves only this file. -->
+  <svg viewBox="0 0 128 72" id="emblem" aria-hidden="true">
+    <defs>
+      <linearGradient id="em-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffdf8c"/><stop offset=".5" stop-color="#e5a834"/><stop offset="1" stop-color="#a86d10"/></linearGradient>
+      <g id="em-wing">
+        <path fill="url(#em-gold)" d="M81 25 Q104 21 126 5 Q123 25 103 32 Q93 35.5 81 36Z"/>
+        <path fill="url(#em-gold)" d="M81 39 Q101 38 117 29 Q112 43 97 47 Q89 49 80 48.5Z"/>
+        <path fill="url(#em-gold)" d="M79.5 51.5 Q94 52 105 45.5 Q100 57 88 59 Q81 60 75 58.5Z"/>
+      </g>
+    </defs>
+    <use href="#em-wing"/>
+    <use href="#em-wing" transform="matrix(-1 0 0 1 128 0)"/>
+    <g class="em-crystal">
+      <path fill="#8fe3ff" d="M64 2 L50 22 L59 26Z"/>
+      <path fill="#e2f9ff" d="M64 2 L59 26 L69 26Z"/>
+      <path fill="#55bdf0" d="M64 2 L69 26 L78 22Z"/>
+      <path fill="#3aa5e6" d="M50 22 L59 26 L59 48 L50 46Z"/>
+      <path fill="#a5e8ff" d="M59 26 L69 26 L69 48 L59 48Z"/>
+      <path fill="#2478c4" d="M69 26 L78 22 L78 46 L69 48Z"/>
+      <path fill="#2a86d0" d="M50 46 L59 48 L64 70Z"/>
+      <path fill="#5cc0f2" d="M59 48 L69 48 L64 70Z"/>
+      <path fill="#17589c" d="M69 48 L78 46 L64 70Z"/>
+    </g>
+  </svg>
   <h1>AutoPilot <span id="who"></span></h1>
   <p id="status" role="status"></p>
   <label id="sync-label" hidden><input type="checkbox" class="switch" id="sync"> Auto sync</label>
@@ -3828,6 +3856,7 @@ const NEWS = [
     "Set the TP for each weaponskill right beside it, on the Skillchain page. In your own chain the later steps wait for theirs too.",
     "Your lockstyle set goes back on when you change only your support job.",
     "Start here can be hidden, with the button on that page. Settings has a switch to bring it back.",
+    "AutoPilot has an emblem: a winged crystal, that glows while Auto is on.",
     "This list: what changed, shown once after each update."]},
   {version: '0.12', items: [
     "Fishing log and Fish market pages: every catch and skill-up, and what each fish sells for.",
@@ -3992,6 +4021,7 @@ function showGame(g, message) {
   $('auto').disabled = !g;
   $('auto').textContent = g && game.on ? 'Auto is ON' : 'Auto is OFF';
   $('auto').className = g && game.on ? 'on' : '';
+  $('emblem').classList.toggle('on', !!(g && game.on));
   if (!g) { game = {}; drawFishing(); drawFishNote(); drawFishLog(); market = null; drawMarket(); contest = null; contestAt = 0; drawClock(); duties = null; dutiesAt = 0; drawDuties(); journal = null; journalAt = 0; drawJournal(); lists = null; drawLists(); drawTools([]); if (zoneOpen()) drawZone(); }
   $('shows-card').hidden = !game.shows?.length;
   $('tools-card').hidden = !game.shows?.some(([key]) => key === 'omen'); // an older addon doesn't have them

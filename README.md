@@ -1,7 +1,9 @@
+<img src="docs/emblem.svg" alt="" width="220">
+
 # AutoPilot
 
 A Windower addon for Final Fantasy XI that plays along with you. It does the weaponskills and skillchains, and can heal, buff, change your gear, call trusts, lot on treasure, move you in fights and go fishing.
-You choose what it may do on a page in your browser, also while you play.
+You choose what it may do on a page in your browser, also while you play. The crystal at the top of the page glows while Auto is on.
 
 ## Quick start
 
