@@ -19,4 +19,13 @@ with open(os.path.join(root, 'AutoPilot.lua'), encoding='utf-8') as f:
 newest = re.search(r"const NEWS = \[\s*\{version: '([^']+)'", '\n'.join(scripts))
 if not newest or newest.group(1) != version:
     sys.exit(f"AutoPilot.lua is version {version}, so NEWS in docs/index.html has to start with what is new in it")
+with open(page, encoding='utf-8') as f:
+    html = f.read()
+inline = re.search(r'<svg[^>]*id="emblem".*?</svg>', html, re.S)
+with open(os.path.join(root, 'docs', 'emblem.svg'), encoding='utf-8') as f:
+    drawing = re.findall(r' d="([^"]+)"', f.read())
+if not inline or not drawing or re.findall(r' d="([^"]+)"', inline.group()) != drawing:
+    sys.exit('The emblem in docs/index.html has to be the same drawing as docs/emblem.svg')
+if '<link rel="icon"' not in html:
+    sys.exit('The page has no tab icon')
 print('The page\'s script is fine')
