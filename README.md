@@ -445,6 +445,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap overlay foe [on\|off]` | Box with the debuffs on your target, the time left on each and who cast it |
 | `//ap overlay moves [on\|off]` | Box with the moves and spells enemies are starting |
 | `//ap overlay geo [on\|off]` | Box with your Indi spell and its time left, your luopan with its HP and distance, and who has your Entrust, each with the stat it changes. Only shows on Geomancer |
+| `//ap overlay countdown [on\|off]` | Timers: the time left on everything that is on you, and when your abilities and spells are ready again. Spells with a recast under 15 seconds are left out |
 | `//ap overlay party [on\|off]` | Box with the debuffs on your party and trusts |
 | `//ap log on` or `off` | Write when each debuff lands and wears off to `data/debuffs.tsv` on your PC, to check the countdowns |
 | `//ap overlay plan [on\|off]` | What is switched on in a box of its own, instead of in the main box |

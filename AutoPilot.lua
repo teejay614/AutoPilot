@@ -49,19 +49,20 @@ local settings = config.load({
     took_tools = false, -- and the tools, which came after that
     took_treasury = false, -- and Treasury, the last one
     box = {pos = {x = 20, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
-    -- The smaller boxes: debuffs on your target, what enemies are about to do, debuffs on your party, what is on in its order, and your geomancy.
+    -- The smaller boxes: debuffs on your target, what enemies are about to do, debuffs on your party, what is on in its order, your geomancy, and your timers.
     auto_key = '', ui_key = '', -- keys that start and stop Auto, and open the editor: see lib/keys.lua
     pact_assault = true, -- //ap pact also sends your avatar at the enemy: see lib/pact.lua
     follow_gap = 2, -- yalms from the player you follow to stop at
     debuff_log = true, -- write how long debuffs last to data/debuffs.tsv
     original = '', -- the displays and tools you use Windower's own version of, like battlemod,omen
-    show = {foe = true, moves = true, party = true, plan = false, geo = true, -- these boxes, then the displays in lib/displays.lua
+    show = {foe = true, moves = true, party = true, plan = false, geo = true, countdown = true, -- these boxes, then the displays in lib/displays.lua
         gear = true, skillchains = false, scoreboard = false, distance = true, tparty = true, pettp = true, battlemod = false,
         omen = false, autojoin = false, autora = false, rolltracker = false, instals = false, sellnpc = false, dupefind = false, findall = true, pouches = false, spellcheck = false, treasury = false, whereisdi = true, shopprices = true},
     foe_box = {pos = {x = 320, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     moves_box = {pos = {x = 500, y = 160}, text = {font = 'Consolas', size = 14}, bg = {alpha = 170}, padding = 6, flags = {draggable = true, bold = true}},
     plan_box = {pos = {x = 320, y = 480}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     geo_box = {pos = {x = 320, y = 400}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
+    countdown_box = {pos = {x = 620, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     party_box = {pos = {x = 20, y = 480}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
 })
 -- Which boxes, displays and tools are on is the same for all your characters, so it has a file of its own.
@@ -89,7 +90,7 @@ function switches.save()
 end
 
 local box = texts.new('', settings.box, settings)
-local boxes = {foe = texts.new('', settings.foe_box, settings), moves = texts.new('', settings.moves_box, settings), party = texts.new('', settings.party_box, settings), plan = texts.new('', settings.plan_box, settings), geo = texts.new('', settings.geo_box, settings)}
+local boxes = {foe = texts.new('', settings.foe_box, settings), moves = texts.new('', settings.moves_box, settings), party = texts.new('', settings.party_box, settings), plan = texts.new('', settings.plan_box, settings), geo = texts.new('', settings.geo_box, settings), countdown = texts.new('', settings.countdown_box, settings)}
 local placing = false -- showing examples in all of them, so you can drag them
 local friends = {}    -- character ids of you, your party and your alliance
 
@@ -1605,6 +1606,7 @@ local function draw_boxes(s)
         if settings.show.foe and s.target then text.foe = view.foe({name = s.target.name, hpp = s.target.hpp, list = track.foe(s.target.id, now)}) end
         if settings.show.moves then text.moves = view.moves(track.moves(now)) end
         if settings.show.geo then text.geo = view.geo(track.colure.list(s)) end
+        if settings.show.countdown then text.countdown = view.countdown(require('lib/countdown').list(s, res, windower.ffxi.get_ability_recasts(), windower.ffxi.get_spell_recasts())) end
         if settings.show.party then
             local cures, list = {}, {}
             for _, r in ipairs(spells.removals) do
@@ -1768,7 +1770,7 @@ local function on_off(word, current)
 end
 
 -- The overlay, from a command or the page. Returns nothing if it doesn't know what.
-local OVERLAYS, BOX_NAMES = {full = true, small = true, timers = true, off = true}, {foe = 'Debuffs on your target', moves = 'Enemy moves', party = 'Debuffs on your party', plan = 'Priority order', geo = 'Geomancy'}
+local OVERLAYS, BOX_NAMES = {full = true, small = true, timers = true, off = true}, {foe = 'Debuffs on your target', moves = 'Enemy moves', party = 'Debuffs on your party', plan = 'Priority order', geo = 'Geomancy', countdown = 'Timers'}
 local function set_overlay(what, state, quiet)
     if what == 'move' then
         placing = on_off(state, placing)
@@ -1831,7 +1833,7 @@ local HELP = {
     {'on / off', 'start or stop Auto', {'toggle  switch between them'}},
     {'order', 'what goes first', {'order <first> <second> ...  cura, curaga, cures, waltz, blue, removal_high, removal, removal_low, topup, songs, rolls, geo, runes, dispel, raise, medicine, food, trusts, abilities, burst, weaponskills, debuffs_high, debuffs, debuffs_low, buffs_high, buffs, buffs_low, combat'}},
     {'log', 'write how long debuffs really last to a file', {'log [on|off]'}},
-    {'overlay', 'the in-game boxes', {'overlay foe [on|off]  debuffs on your target', 'overlay full', 'overlay geo [on|off]  your Indi, luopan and Entrust', 'overlay move  show all the boxes, to drag them. Again when you are done', 'overlay moves [on|off]  what enemies are about to do',
+    {'overlay', 'the in-game boxes', {'overlay countdown [on|off]  time left on your buffs and recasts', 'overlay foe [on|off]  debuffs on your target', 'overlay full', 'overlay geo [on|off]  your Indi, luopan and Entrust', 'overlay move  show all the boxes, to drag them. Again when you are done', 'overlay moves [on|off]  what enemies are about to do',
         'overlay off', 'overlay party [on|off]  debuffs on your party', 'overlay plan [on|off]  what is on, in its order', 'overlay small', 'overlay timers  adds your job abilities'}},
     {'pull', 'bring each enemy to you before the fight', {'pull [on|off]', 'pull add <name>  an ability, a spell or ranged', 'pull first <name>', 'pull remove <name>', 'pull clear', 'pull list'}},
     {'raise', 'raise people', {'raise [on|off]', 'raise <spell> [on|off]  like raise arise off', 'raise fight [on|off]  also during fights', 'raise list', 'raise mp <0-99>  stop below this MP%', 'raise who <players|alliance> [on|off]'}},
