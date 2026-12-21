@@ -357,6 +357,7 @@ The Vana'diel clock page shows the time and day in the game, the moon, and what 
 - The next conquest tally.
 - Fish Ranking: the fish that Chenon in Selbina (H-9) takes for the contest, whether size or weight counts, whether the greatest or the smallest wins, and how long it takes them.
   Nobody publishes which fish is next and no order is known, so talk to Chenon once in each contest. AutoPilot remembers the answer for every character on that server.
+  It reminds you in chat to talk to Chenon: each time you come to Selbina without knowing the fish, and once wherever you are when a new contest should have begun. `//ap fish contest off` stops that.
   It also shows the best fish you have for it in your bags, and where to catch one. Fish that were entered before can't be used again, so it leaves those out.
   Chenon takes fish for two weeks, then the results are up for two weeks. What comes after the part you asked about is an estimate.
 
@@ -618,6 +619,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap fish limit 50` | Stop after this many catches, up to 200. `0` keeps going |
 | `//ap fish list`, `fish clear` | Show or empty your lists |
 | `//ap fish contest` | The Fish Ranking fish and what wins, once Chenon in Selbina told you |
+| `//ap fish contest off` or `on` | Stop or start the reminders to ask Chenon about a new contest |
 | `//ap fish log` | Today's catch in numbers. The Fishing log page has the rest |
 | `//ap fish skill` | Your fishing skill-ups since you logged in |
 | `//ap fish trace` | Write down what happens while you fish, to find a problem. Again to stop |
