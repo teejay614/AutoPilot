@@ -238,7 +238,7 @@ end
 -- back for each arrow you miss, and the bot misses them all.
 local function draining(p, wait, packet)
     local speed = math.min(128, math.ceil(p[1] / (60 * wait)))
-    local stamina = math.min(65535, math.floor(speed * 60 * wait)) -- a little more than it has, to be empty right on time
+    local stamina = math.min(65535, math.floor(speed * 60 * wait + 0.5)) -- a little more than it has, to be empty right on time
     return packet:sub(1, 4) .. string.pack('HHHHHH', stamina, p[2], 128 - speed, p[4], p[5], 0) .. packet:sub(17)
 end
 
