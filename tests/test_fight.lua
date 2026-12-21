@@ -35,6 +35,32 @@ test('it types nothing at all with Auto off', function()
     same(#typed, 0, 'things typed')
 end)
 
+test('temporary items: a drink in a fight without its buff, a salve for the pet', function()
+    begin()
+    local function temporary(name) game.items.temporary[1] = {id = id_of('items', name), count = 1, status = 0, slot = 1, bazaar = 0} end
+    ap('med on')
+    ap("med add Monarch's Drink")
+    temporary("Monarch's Drink")
+    same(wait_for('^/item', 3), nil, 'a drink outside a fight')
+    fight(mob)
+    game.player.buffs = {170}
+    same(wait_for('^/item', 3), nil, 'a drink with Regain on')
+    game.player.buffs = {}
+    same(wait_for('^/item', 5), '/item "Monarch\'s Drink" <me>', 'typed')
+    ap("med remove Monarch's Drink")
+    ap('med add Healing Salve I')
+    temporary('Healing Salve I')
+    add_mob({id = 5003, name = 'Test Pet', hpp = 90})
+    game.pet = 5003
+    clear()
+    same(wait_for('^/item', 3), nil, 'a salve for a healthy pet')
+    game.mobs[5003].hpp = 30
+    same(wait_for('^/item', 5), '/item "Healing Salve I" <me>', 'typed')
+    ap('med remove Healing Salve I')
+    ap('med off')
+    game.pet, game.mobs[5003], game.items.temporary[1].id = nil, nil, 0
+end)
+
 test('//ap ws tp and //ap ws off', function()
     begin()
     ap('ws tp 2000')

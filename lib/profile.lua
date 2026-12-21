@@ -354,7 +354,7 @@ function profile.extras(raw, names, dropped)
                 end
                 for _, k in ipairs(can.below or {}) do below[k] = optional(r[k], 1, k == 'tp' and 3000 or 99) end
                 medicine.rules[#medicine.rules + 1] = {item = r.item, on = r.on == true, cures = #cures > 0 and cures or nil,
-                    hpp = below.hpp, mpp = below.mpp, tp = below.tp, food = not items.options[r.item] or nil, fight = r.fight == true or nil}
+                    hpp = below.hpp, mpp = below.mpp, tp = below.tp, pet = below.pet, food = not items.options[r.item] or nil, fight = r.fight == true or nil}
             end
             seen[r.item] = true
         else

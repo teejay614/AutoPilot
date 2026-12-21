@@ -822,7 +822,9 @@ local function snapshot(now)
     end
     local spells_known, cast = windower.ffxi.get_spells() or {}, windower.ffxi.get_spell_recasts() or {}
     s.spells, s.charges, s.powers = read_spells(player, spells_known, cast, s.buffs), read_charges(player, recasts), powers
-    magic.roles.look(s, player, recasts, ja_by_name, windower.ffxi.get_mob_by_target('pet'), os.time())
+    local pet = windower.ffxi.get_mob_by_target('pet')
+    s.pet_hpp = pet and (pet.hpp or 0) > 0 and pet.hpp or nil
+    magic.roles.look(s, player, recasts, ja_by_name, pet, os.time())
     s.members, s.waltzes = read_members(player, me, s.buffs, now), magic.heal.waltzes(s, recasts, ja_by_name)
     for _, name in ipairs(profile.trusts.list) do
         local sp = trust_by_name[name]
