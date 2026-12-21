@@ -132,8 +132,8 @@ NUKES = {
 }
 
 # What each kind of song does, by the buff it gives.
-SONG_KINDS = {195: 'Restores HP', 196: 'Restores MP', 197: 'More defense', 198: 'More attack', 199: 'More accuracy', 200: 'More ranged accuracy', 201: 'More evasion', 202: 'Resist sleep', 203: 'Resist poison',
-    205: 'Resist blindness', 206: 'Resist silence', 207: 'Resist petrification', 209: 'Resist curse', 210: 'Resist bind', 213: 'More damage', 214: 'Faster attacks', 215: 'More of one stat', 216: 'Resist one element',
+SONG_KINDS = {195: 'Restores HP', 196: 'Restores MP', 197: 'Defense', 198: 'Attack', 199: 'Accuracy', 200: 'Ranged accuracy', 201: 'Evasion', 202: 'Resist sleep', 203: 'Resist poison',
+    205: 'Resist blindness', 206: 'Resist silence', 207: 'Resist petrification', 209: 'Resist curse', 210: 'Resist bind', 213: 'Damage', 214: 'Faster attacks', 215: 'One stat', 216: 'Resist one element',
     218: 'Get back up when knocked out', 219: 'Move faster', 220: 'Less enmity lost', 221: 'Less enmity', 222: 'Saves you from one huge hit'}
 
 # The total to stop at, and the one to get away from.
@@ -145,8 +145,8 @@ ROLLS = {
     "Rogue's": (5, 9, 'Critical hits'), "Runeist's": (4, 8, 'Magic evasion'), 'Samurai': (2, 6, 'Store TP'), "Scholar's": (2, 6, 'Conserve MP'), "Tactician's": (5, 8, 'Regain'), "Warlock's": (4, 8, 'Magic accuracy'), "Wizard's": (5, 9, 'Magic attack'),
 }
 
-GEO = {'Regen': 'Restores HP', 'Refresh': 'Restores MP', 'Haste': 'Faster attacks', **{x: f'More {x}' for x in ('STR', 'DEX', 'VIT', 'AGI', 'INT', 'MND', 'CHR')}, 'Fury': 'More attack', 'Barrier': 'More defense', 'Acumen': 'More magic attack',
-    'Fend': 'More magic defense', 'Precision': 'More accuracy', 'Voidance': 'More evasion', 'Focus': 'More magic accuracy', 'Attunement': 'More magic evasion', 'Poison': 'Enemy: hurts it slowly', 'Wilt': 'Enemy: less attack', 'Frailty': 'Enemy: less defense',
+GEO = {'Regen': 'Restores HP', 'Refresh': 'Restores MP', 'Haste': 'Faster attacks', **{x: '' for x in ('STR', 'DEX', 'VIT', 'AGI', 'INT', 'MND', 'CHR')}, 'Fury': 'Attack', 'Barrier': 'Defense', 'Acumen': 'Magic attack',
+    'Fend': 'Magic defense', 'Precision': 'Accuracy', 'Voidance': 'Evasion', 'Focus': 'Magic accuracy', 'Attunement': 'Magic evasion', 'Poison': 'Enemy: hurts it slowly', 'Wilt': 'Enemy: less attack', 'Frailty': 'Enemy: less defense',
     'Fade': 'Enemy: less magic attack', 'Malaise': 'Enemy: less magic defense', 'Slip': 'Enemy: less accuracy', 'Torpor': 'Enemy: less evasion', 'Vex': 'Enemy: less magic accuracy', 'Languor': 'Enemy: less magic evasion', 'Slow': 'Enemy: attacks less often',
     'Paralysis': 'Enemy: sometimes loses its turn', 'Gravity': 'Enemy: moves slower'}
 RUNES = {'Ignis': 'Fire', 'Gelus': 'Ice', 'Flabra': 'Wind', 'Tellus': 'Earth', 'Sulpor': 'Thunder', 'Unda': 'Water', 'Lux': 'Light', 'Tenebrae': 'Dark'}

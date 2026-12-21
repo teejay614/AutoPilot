@@ -3223,7 +3223,7 @@ function drawRoles() {
       el('p', {className: 'reset'}, resetButton('rolls'))),
     el('section', {className: 'card'}, el('div', {className: 'head'}, el('h2', {textContent: 'Quick Draw'}), note('Shoots your target in fights when it is ready. It goes with rolls, so it needs them switched on. Uses up cards.')), choose('Quick Draw element', 'Off', ALL_ELEMENTS, r.shot, n => { r.shot = n; }, n => n + ' Shot')));
 
-  const g = m.geo, mine = Object.keys(GEO).sort((a, b) => a.localeCompare(b)), spell = prefix => n => `${prefix}-${n} (${GEO[n].about[0].toLowerCase() + GEO[n].about.slice(1)})`;
+  const g = m.geo, mine = Object.keys(GEO).sort((a, b) => a.localeCompare(b)), spell = prefix => n => `${prefix}-${n}` + (GEO[n].about && ` (${GEO[n].about[0].toLowerCase() + GEO[n].about.slice(1)})`);
   $('geo-cards').replaceChildren(
     card('Geomancy', 'geo', 'Enable geomancy', 'Casts again when one wears off, and when you pick a different one. The luopan only comes out in fights.',
       options(row(el('label', {className: 'field'}, 'Around you ', choose('Indi spell', 'No Indi spell', mine, g.indi, n => { g.indi = n; }, spell('Indi')))),
