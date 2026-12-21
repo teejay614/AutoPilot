@@ -88,7 +88,7 @@ Each has its own page in `//ap ui` when one of your jobs can use it, and a comma
 
 Solo chains need 1000 TP again before the window shuts (about 10 seconds at first, shorter each step).
 If TP comes too slowly the chain ends early and it plans a new one.
-Chains of 3 or more steps wait for 2000 TP first. If TP stops rising for 10 seconds, they start with what you have.
+Chains of 3 or more steps wait for 2000 TP first, unless you gave the first step of your own chain its own TP. If TP stops rising for 10 seconds, they start with what you have.
 
 Each weapon type has its own chain. Aeonic weapons such as Chango are supported: with aftermath up, Upheaval can
 follow Light and make Radiance. With the game connected, the page goes by the weapon you are holding.
@@ -602,7 +602,8 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 
 ## The editor page
 
-- **Start here** has the three steps to get going, and one switch for each thing AutoPilot can do on your job.
+- **Start here** has the three steps to get going, and one switch for each thing AutoPilot can do on your job. **Hide this page** takes it out of the menu, and Settings brings it back.
+- **What's new** has the changes in each version. After an update they are also at the top of the page, until you press **Got it**.
 - **Find a setting** looks through every page. Type a word, then press Enter or pick one, and it takes you there.
 - **Auto sync** saves your edits about a second after you make them, and shows changes made with `//ap` commands.
   Turn it off to save only when you press Save profile.
@@ -610,8 +611,10 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 - **The menu** on the left groups the pages: Fighting, Magic, Support, World, Tools and Setup. In a narrow window it is a list at the top. Each page has a switch to turn it on or off
   without opening it, and a light: green when it's doing something now, a ring when it's on but waiting for you to turn Auto on.
   Fishing and the tools don't wait for Auto. Healing has several switches, so it has its light only.
-- **Weaponskills** page: the General TP is for all of them. Give any weaponskill its own TP below that. In a chain, only the
-  first step waits for its TP. Later steps go as soon as the window opens and you have 1000.
+- **Skillchain** page: type the TP for each weaponskill right beside it. A blank box uses the grey number in it. In your own chain
+  the later steps wait for their TP too, but go with 1000 or more when the window is about to shut, so the chain isn't lost.
+  A weaponskill has one TP, so if it is in the chain twice, both steps use it.
+- **Weaponskills** page: your favourites, and the ones never to use.
   With a gun or bow on (or as Corsair or Ranger), its weaponskills are listed with your main weapon's, so one favourites list
   puts them all in order, like Leaden Salute, then Last Stand, then Evisceration. Adding one to Favourites takes it off Never use.
 - **Abilities** page: every ability your main and support job can have, A to Z. Switch on the ones you want used.

@@ -135,9 +135,19 @@ local function weaponskill(s, p, ctx, time_left, opens_in)
         label = ('step %d: %s for %s'):format(ctx.custom and ctx.custom.pos or live.step + 1, nxt.name, chain.title(nxt.result, nxt.level))
         if s.tp < 1000 then return nil, ('Need 1000 TP for %s (%.0fs left)'):format(label, math.max(0, time_left)) end
         if opens_in > 0 then return nil, ('Window opens in %.1fs, %s'):format(opens_in, label) end
+        -- In your own chain a later step waits for its own TP too, but never so long that the chain is lost.
+        local own = ctx.custom and p.ws.tp_by and p.ws.tp_by[nxt.name]
+        if own then
+            ctx.need = own
+            if s.tp < math.min(own, s.tp_ceiling or own) and time_left > JA_TIME * 3 then
+                return nil, ('Building TP to %d for %s (%.0fs left)'):format(own, label, time_left)
+            end
+        end
     else
-        local need = p.ws.tp_by and p.ws.tp_by[nxt.name] or p.ws.tp -- its own TP, or the general one
-        if ctx.long_chain then need = math.max(need, p.chain.start_tp) end
+        local own = p.ws.tp_by and p.ws.tp_by[nxt.name]
+        local need = own or p.ws.tp -- its own TP, or the general one
+        -- In your own chain, the TP you gave the first step is what it opens at.
+        if ctx.long_chain and not (ctx.custom and own) then need = math.max(need, p.chain.start_tp) end
         ctx.need = need
         -- Don't wait for TP that never comes: some targets hold it at 1000.
         if s.tp_ceiling then need = math.min(need, s.tp_ceiling) end
