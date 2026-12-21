@@ -57,7 +57,7 @@ local settings = config.load({
     original = '', -- the displays and tools you use Windower's own version of, like battlemod,omen
     show = {foe = true, moves = true, party = true, plan = false, geo = true, countdown = true, -- these boxes, then the displays in lib/displays.lua
         gear = true, skillchains = false, scoreboard = false, distance = true, tparty = true, pettp = true, battlemod = false,
-        omen = false, autojoin = false, autora = false, rolltracker = false, instals = false, sellnpc = false, dupefind = false, findall = true, pouches = false, spellcheck = false, treasury = false, whereisdi = true, shopprices = true},
+        omen = false, autojoin = false, autora = false, rolltracker = false, instals = false, sellnpc = false, dupefind = false, findall = true, pouches = false, spellcheck = false, treasury = false, whereisdi = true, shopprices = true, limbus = true},
     foe_box = {pos = {x = 320, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     moves_box = {pos = {x = 500, y = 160}, text = {font = 'Consolas', size = 14}, bg = {alpha = 170}, padding = 6, flags = {draggable = true, bold = true}},
     plan_box = {pos = {x = 320, y = 480}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
@@ -1799,6 +1799,7 @@ local function tp_value(text) return math.max(1000, math.min(3000, math.floor(to
 
 -- One line each, A to Z. The lists are what //ap help <command> adds.
 local HELP = {
+    {'assault', 'which assaults you finished', {'assault  how many, and what is left', 'assault <area>  all ten of one, like assault lebros'}},
     {'back', 'back away when an enemy is too close', {'back <yalms>  back away when closer than this (0 = never)'}},
     {'buff', 'keep buffs up with magic', {'buff [on|off]  cast them for you', 'buff <high|normal|low> <name>  which step it belongs to, see //ap order', 'buff <high|normal|low> [on|off]  a whole step', 'buff accession <name> [on|off]  spread it to your party', 'buff <name> [on|off]  like buff haste on', 'buff fight <name> [on|off]  only while fighting', 'buff first <name>  cast it before the others',
         'buff list', 'buff mp <0-99>  stop below this MP%, to save it for cures', 'buff who <name> <me|everyone|a name>  who gets it (again to undo)'}},
@@ -1854,7 +1855,8 @@ local HELP = {
         'omen  your objectives in Omen. //omen hides or shows the box', 'autojoin  accept party invites. //aj lists who may invite you', 'autora  keep shooting: Ctrl+D starts, Alt+D stops, //ara haltontp',
         'rolltracker  Corsair rolls in chat, and a warning before you double up on a lucky one. //rt help', 'instals  talk in your linkshell right after you zone', 'sellnpc  sell items when you open a shop: //sellnpc <item>, //sellnpc auto list',
         'dupefind  items you keep in more than one place, and furniture you have twice: //dupe', 'findall  where you keep something: //find <item> for you, //findall <item> for all your characters', 'pouches  use all of one item: //pouches <item>', 'spellcheck  spells you are missing: //spellcheck whm', 'treasury  lot, pass or drop items by your lists, and stack your bag: //tr lot add <item>, //tr pass add <item>, //tr help', 'whereisdi  where Domain Invasion is on your server: //di, //di mireu, //di show',
-        'shopprices  what the things in an NPC\'s shop go for on the auction house, while you are in it. //shop hides it or shows the last one again, //shop again reads new prices, //shop bag for the box with your own items'}},
+        'shopprices  what the things in an NPC\'s shop go for on the auction house, while you are in it. //shop hides it or shows the last one again, //shop again reads new prices, //shop bag for the box with your own items',
+        'limbus  finds the ??? and roaming NMs in Temenos and Apollyon, and says which floor. //limbus lists them, //limbus copy copies that for Discord, //limbus box'}},
     {'trust', 'your trust party', {'trust [on|off]  call them when out of combat', 'trust add <name>', 'trust clear  empty the list', 'trust list',
         'trust remove <name>', 'trust save  use the trusts you have out now'}},
     {'weapon', 'change the GearSwap weapon mode', {'weapon <mode>'}},
@@ -1886,7 +1888,7 @@ for _, h in ipairs({
     for i, x in ipairs(HELP) do if x[1] > h[1] then at = i break end end
     table.insert(HELP, at, h)
 end
-local SAME = {bp = 'pact', pacts = 'pact', tool = 'tools', omen = 'tools', autojoin = 'tools', aj = 'tools', autora = 'tools', ara = 'tools', rolltracker = 'tools', rt = 'tools', instals = 'tools', sellnpc = 'tools', dupefind = 'tools', dupe = 'tools', df = 'tools', findall = 'tools', find = 'tools', pouches = 'tools', spellcheck = 'tools', treasury = 'tools', tr = 'tools', whereisdi = 'tools', di = 'tools', shop = 'tools', shopprices = 'tools', gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', bm = 'show', battlemod = 'show', dp = 'show', distance = 'show', distanceplus = 'show', tparty = 'show', pettp = 'show', ptp = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', waltzes = 'waltz', songs = 'song', sing = 'song', rolls = 'roll', geomancy = 'geo', runes = 'rune', defaults = 'default', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
+local SAME = {bp = 'pact', pacts = 'pact', tool = 'tools', omen = 'tools', autojoin = 'tools', aj = 'tools', autora = 'tools', ara = 'tools', rolltracker = 'tools', rt = 'tools', instals = 'tools', sellnpc = 'tools', dupefind = 'tools', dupe = 'tools', df = 'tools', findall = 'tools', find = 'tools', pouches = 'tools', spellcheck = 'tools', treasury = 'tools', tr = 'tools', whereisdi = 'tools', di = 'tools', shop = 'tools', shopprices = 'tools', limbus = 'tools', assaults = 'assault', gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', bm = 'show', battlemod = 'show', dp = 'show', distance = 'show', distanceplus = 'show', tparty = 'show', pettp = 'show', ptp = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', waltzes = 'waltz', songs = 'song', sing = 'song', rolls = 'roll', geomancy = 'geo', runes = 'rune', defaults = 'default', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
 local GREEN = 158
 
 local function help(word)
@@ -2194,6 +2196,7 @@ function handle(args)
         say('Editor: ' .. url)
         if windower.open_url then windower.open_url(url) end
         return
+    elseif cmd == 'assault' or cmd == 'assaults' then return require('lib/assault').command(a2, say)
     elseif cmd == 'fit' then return require('lib/gearfit').command(a2, say)
     elseif cmd == 'export' and a2 == 'gear' then
         local problem = require('lib/gearfit').export(say)
@@ -2823,6 +2826,15 @@ local web_routes = {
     ['GET /contest'] = function() -- the Fish Ranking contest, once Chenon told you
         return 200, 'json', json.encode(fishing.contest.state(res.bags))
     end,
+    ['GET /duties'] = function() -- your assaults, and what was found in Limbus
+        local d = displays.find('limbus')
+        local limbus = {on = d.on == true}
+        if d.on then
+            d.env.read_again()
+            limbus.here, limbus.finds = d.env.here(), json.list(d.env.known())
+        end
+        return 200, 'json', json.encode({assaults = require('lib/assault').state(), limbus = limbus})
+    end,
     ['GET /bait'] = function() -- what you have with you, for the Fishing page
         local items, names = windower.ffxi.get_items(), {}
         for _, n in ipairs(catches.bait) do names[catches.ids[n]] = n end
@@ -2953,6 +2965,7 @@ end
 windower.register_event('incoming chunk', function(id, data, _, injected)
     if id == 0x076 then status.packet(data)
     elseif id == 0x063 then magic.roles.timers(data, os.time())
+    elseif id == 0x056 and not injected then require('lib/assault').incoming(data, say)
     elseif id == 0x029 and not injected then action_message(data) end
     fisher.incoming(rod, id, data)
     local news = fishing.contest.incoming(id, data, res.items) -- what Chenon says about Fish Ranking

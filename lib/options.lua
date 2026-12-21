@@ -341,6 +341,15 @@ local OF = {
             store(d)
         end)),
     },
+    limbus = {
+        switch('show', 'A box while you are in Limbus', read('show'), write('show', function(d, e) e.draw() end), 'The floor you are on, and what was found'),
+        switch('tell', 'Say it in chat', read('tell'), write('tell')),
+        {id = 'copy', label = 'Copy the list for Discord', act = function(d) return d.env.copy() end},
+        number('most', 'Lines in the box', 1, 20, read('most'), write('most')),
+        number('hours', 'Hours to remember a find', 1, 168, read('hours'), write('hours')),
+        number('size', 'Size of the text', 6, 30, read('box.text.size'), write('box.text.size', function(d, e, v) e.box:size(v) end)),
+        percent('bg', 'Background, % solid', 0, read('box.bg.alpha'), write('box.bg.alpha', function(d, e, v) e.box:bg_alpha(v) end)),
+    },
     whereisdi = {
         switch('show', 'A box with where it is', function(d) return saved(d).show == true end, function(d, v)
             send(d, v and 'show' or 'hide')
