@@ -521,6 +521,8 @@ or `//ap help trust` for everything about trusts.
 | `//ap debuff on` or `off` | Weaken enemies for you |
 | `//ap debuff slow on` | Pick a debuff, or `off` to drop it |
 | `//ap debuff first dia` | Cast it before the others |
+| `//ap debuff high slow` | Put a debuff in the `high`, `normal` or `low` step. Each has its own place in `//ap order` |
+| `//ap debuff low off` | Turn off a whole step |
 | `//ap debuff hp 25` | Not on enemies below this HP% |
 | `//ap debuff mp 40` | Stop debuffs below this MP% |
 | `//ap debuff list` | Show your debuffs |
@@ -552,7 +554,7 @@ or `//ap help trust` for everything about trusts.
 
 | Priorities | |
 |---|---|
-| `//ap order curaga cures removal` | What goes first. Any you leave out follow in the order they had. The others are `topup`, `food`, `trusts`, `abilities`, `weaponskills`, `buffs_high`, `buffs`, `buffs_low` and `combat` |
+| `//ap order curaga cures removal` | What goes first. Any you leave out follow in the order they had. The others are `topup`, `food`, `trusts`, `abilities`, `weaponskills`, `debuffs_high`, `debuffs`, `debuffs_low`, `buffs_high`, `buffs`, `buffs_low` and `combat` |
 | `//ap hold doom weaponskills` | Hold weaponskills while you have Doom. The same again undoes it |
 | `//ap hold hp 30 abilities` | The same, while HP is below 30%. You can hold `weaponskills`, `abilities`, `healing`, `buffs`, `fights` or `moving` |
 | `//ap hold list` | Show what is held back |

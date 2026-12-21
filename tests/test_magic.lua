@@ -74,6 +74,26 @@ test('debuffs: one that is missing, then not again while it is on', function()
     same(wait_for('"Blind"', 10), nil, 'Blind again')
 end)
 
+test('debuffs: high before normal, whatever the list says, and a step can be off', function()
+    begin({'Blind', 'Bio'})
+    for _, x in ipairs({'normal blind', 'high bio', 'first blind', 'on'}) do ap('debuff ' .. x) end
+    same(wait_for('^/ma', 8), '/ma "Bio" <t>', 'first')
+    begin({'Blind', 'Bio'})
+    ap('debuff high off')
+    ap('debuff on')
+    same(wait_for('^/ma', 8), '/ma "Blind" <t>', 'with high off')
+    ap('debuff high on')
+end)
+
+test('debuffs: they start in the groups Silmaril has them in, and old orders get the steps', function()
+    local profiles = require('lib/profile')
+    local at = {}
+    for _, x in ipairs(profiles.magic({}).debuffs.list) do at[x.name] = x.level end
+    for name, level in pairs({Slow = 'high', Dia = 'high', Frazzle = 'normal', Poison = 'low', Burn = 'low'}) do same(at[name], level, name) end
+    local order = table.concat(profiles.priority({order = {'cures', 'debuffs', 'buffs', 'weaponskills'}}).order, ' ')
+    check(order:find('debuffs_high debuffs debuffs_low', 1, true), order)
+end)
+
 test('debuffs: not on an enemy that is immune', function()
     begin({'Blind'})
     ap('debuff blind on')

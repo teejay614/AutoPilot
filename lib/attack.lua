@@ -43,13 +43,17 @@ local function cast(name, f, key, more)
     return a
 end
 
--- fits: only spells that pass this test, for a burst.
-function attack.debuff(s, p, fits)
+-- fits: only spells that pass this test, for a burst. level: only these.
+function attack.debuff(s, p, fits, level)
     local d, f = p.magic.debuffs, reachable(s)
     if not d.on or not f or f.hpp < d.hpp then return end
     if magic.has(f, SLEEP) then return nil, f.name .. ' is asleep, not waking it' end
     local immune = s.immune and s.immune[f.name] or {}
-    for _, x in ipairs(d.list) do
+    local list = {}
+    for _, l in ipairs(magic.LEVELS) do
+        if d[l] ~= false and (not level or level == l) then for _, x in ipairs(d.list) do if (x.level or 'normal') == l then list[#list + 1] = x end end end
+    end
+    for _, x in ipairs(list) do
         local def = debuffs[x.name]
         local name, key = x.on and magic.best(s, def.spells), 'debuff:' .. f.id .. ':' .. x.name
         if name and not immune[x.name] and not magic.has(f, def.status) and magic.ready(s, key) and (not fits or fits(name)) then

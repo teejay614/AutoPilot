@@ -167,7 +167,7 @@ button.link { display: inline; min-height: 0; padding: 0; border: 0; border-radi
 .notice { color: var(--text); background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; max-width: none; }
 .fields { display: grid; gap: 10px; margin: 12px 0 4px; padding: 14px; background: var(--raised); border-radius: 8px; }
 .list li { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
-:is(#bursts, #debuffs) li { display: grid; grid-template-columns: auto 1fr auto; } .list .versions { grid-column: 1 / -1; margin: 0 0 6px 40px; }
+#bursts li { display: grid; grid-template-columns: auto 1fr auto; } .list .versions { grid-column: 1 / -1; margin: 0 0 6px 40px; }
 .list li > :nth-child(2) { margin-right: auto; }
 section.card { scroll-margin-top: 76px; transition: border-color .4s; } section.card.found { border-color: var(--accent); }
 #order li { padding: 8px 0; border-top: 1px solid var(--line); }
@@ -505,15 +505,20 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
     <div class="page" id="panel-debuffs" hidden>
       <p class="note notice magic-note" role="status" hidden></p>
       <p class="note notice" id="debuffs-none" hidden></p>
+      <section class="card" id="debuff-first">
+        <div class="head" style="margin-bottom:0"><h2>High, normal and low</h2><p class="note" style="margin-top:0">Each group has its own place on the Priorities page, so high can go before buffs and low after everything. In a group, the one nearest the top is cast first.</p></div>
+        <div id="debuff-levels" class="levels"></div>
+        <p class="reset"><button data-reset="debuffs">Default</button></p>
+      </section>
       <section class="card" id="debuffs-card">
         <div class="head"><h2>Debuffs</h2><label><input type="checkbox" class="switch" id="debuffs-on"> Enable debuffs</label>
-          <p class="note">Weakens the enemy you or your party are fighting, and casts again when it wears off. If it resists, it waits longer before each new try. If it is immune, that debuff is left out for that kind of enemy.</p></div>
+          <p class="note">Weakens the enemy you or your party are fighting, and casts again when it wears off. If it resists, it waits longer before each new try. If it is immune, that debuff is left out for that kind of enemy. <span class="hint">Point at a name to see what it does.</span></p></div>
         <ul class="options">
           <li><label class="field">Not on enemies below HP % <input type="number" id="debuffs-hpp" min="0" max="99"></label>
             <label class="field">Stop below MP % <input type="number" id="debuffs-mpp" min="0" max="99"></label></li>
         </ul>
         <p class="note notice" id="elemental-old" style="margin-top:14px" hidden>Burn, Frost, Choke, Rasp, Shock and Drown need the newest version. Type //lua reload AutoPilot in game.</p>
-        <ol id="debuffs" class="list" style="margin-top:14px"></ol>
+        <ul id="debuffs" class="abilities columns" style="margin-top:14px; gap:0 32px"></ul>
       </section>
       <section class="card" id="dispel-card"></section>
     </div>
@@ -820,17 +825,17 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
     <div class="page" id="panel-buffs" hidden>
       <p class="note notice magic-note" role="status" hidden></p>
       <p class="note notice" id="buffs-none" hidden></p>
+      <section class="card" id="buff-first">
+        <div class="head" style="margin-bottom:0"><h2>High, normal and low</h2><p class="note" style="margin-top:0">Each group has its own place on the Priorities page, so high can go before debuffs and low after everything. In a group, the one nearest the top is cast first.</p></div>
+        <div id="buff-levels" class="levels"></div>
+        <p class="reset"><button data-reset="buffs">Default</button></p>
+      </section>
       <section class="card" id="buffs-card">
         <div class="head"><h2>Buffs</h2><label><input type="checkbox" class="switch" id="buffs-on"> Enable buffs</label>
           <p class="note">Cast again when they wear off, always the strongest version you have. Press Edit to choose who gets one. <span class="hint">Point at a name to see what it does.</span></p></div>
         <label class="field" style="margin-bottom:14px">Stop below MP %, to save it for cures <input type="number" id="buffs-mpp" min="0" max="99"></label>
         <ul id="buffs" class="abilities columns" style="gap:0 32px"></ul>
         <div id="buffs-missing" class="missing" hidden><h3>You can't cast these right now</h3><ul id="buffs-missing-list" class="abilities columns" style="gap:0 32px"></ul></div>
-      </section>
-      <section class="card" id="buff-first">
-        <div class="head" style="margin-bottom:0"><h2>High, normal and low</h2><p class="note" style="margin-top:0">Each group has its own place on the Priorities page, so high can go before debuffs and low after everything. In a group, the one nearest the top is cast first.</p></div>
-        <div id="buff-levels" class="levels"></div>
-        <p class="reset"><button data-reset="buffs">Default</button></p>
       </section>
     </div>
 
@@ -992,7 +997,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <div class="head"><h2>What goes first</h2><p class="note">When several things could be done at once, the one nearest the top happens first. Only what your jobs can do is listed. Drag a row to move it, or use the arrows. Press a name to open its settings. Medicine for Doom always comes before everything.</p></div>
         <ol id="order" class="list"></ol>
         <p class="note" style="margin-top:12px">Anything above Combat can stop AutoPilot's running, like a cure on the way to an enemy. Anything below Combat waits until it gets there.</p>
-        <p class="reset"><button data-reset="order">Default order</button> <button data-reset="all">Default for healing, status effects, buffs, songs, rolls, geomancy and the order</button></p>
+        <p class="reset"><button data-reset="order">Default order</button> <button data-reset="all">Default for healing, status effects, buffs, debuffs, songs, rolls, geomancy and the order</button></p>
       </section>
       <section class="card">
         <div class="head"><h2>Hold back</h2><p class="note">Stop doing some things until a problem is gone. Medicine is never held back.</p></div>
@@ -1183,11 +1188,13 @@ function enemies(raw) {
   }
   return out;
 }
-const GROUPS = {curaga: 'Curaga', cures: 'Cures', cura: 'Cura', waltz: 'Waltzes', blue: 'Blue magic cures', removal_high: 'Status effects, high', removal: 'Status effects, normal', removal_low: 'Status effects, low', topup: 'Topping up', rolls: 'Rolls', songs: 'Songs', geo: 'Geomancy', runes: 'Runes', dispel: 'Dispel', raise: 'Raising', medicine: 'Medicine', food: 'Food', trusts: 'Calling trusts', abilities: 'Job abilities', burst: 'Magic bursts', weaponskills: 'Weaponskills', debuffs: 'Debuffs', buffs_high: 'Buffs, high', buffs: 'Buffs, normal', buffs_low: 'Buffs, low', combat: 'Combat'};
+const GROUPS = {curaga: 'Curaga', cures: 'Cures', cura: 'Cura', waltz: 'Waltzes', blue: 'Blue magic cures', removal_high: 'Status effects, high', removal: 'Status effects, normal', removal_low: 'Status effects, low', topup: 'Topping up', rolls: 'Rolls', songs: 'Songs', geo: 'Geomancy', runes: 'Runes', dispel: 'Dispel', raise: 'Raising', medicine: 'Medicine', food: 'Food', trusts: 'Calling trusts', abilities: 'Job abilities', burst: 'Magic bursts', weaponskills: 'Weaponskills', debuffs_high: 'Debuffs, high', debuffs: 'Debuffs, normal', debuffs_low: 'Debuffs, low', buffs_high: 'Buffs, high', buffs: 'Buffs, normal', buffs_low: 'Buffs, low', combat: 'Combat'};
 // What everything starts with. Same as lib/defaults.lua.
-const ORDER = ['food', 'medicine', 'cura', 'curaga', 'cures', 'waltz', 'blue', 'removal_high', 'removal', 'removal_low', 'topup', 'rolls', 'songs', 'geo', 'runes', 'abilities', 'dispel', 'debuffs', 'raise', 'burst', 'buffs_high', 'buffs', 'buffs_low', 'trusts', 'weaponskills', 'combat'];
+const ORDER = ['food', 'medicine', 'cura', 'curaga', 'cures', 'waltz', 'blue', 'removal_high', 'removal', 'removal_low', 'topup', 'rolls', 'songs', 'geo', 'runes', 'abilities', 'dispel', 'debuffs_high', 'debuffs', 'debuffs_low', 'raise', 'burst', 'buffs_high', 'buffs', 'buffs_low', 'trusts', 'weaponskills', 'combat'];
 const BUFF_ORDER = ['Haste', 'Refresh', 'Utsusemi', 'Reprisal', 'Protect', 'Shell'];
-const firstLevel = (name, kind) => ['Reraise', 'Doom', 'Curse', 'Petrification', 'Max HP Down'].includes(name) ? 'high' : kind === 'buffs' ? BUFF_ORDER.includes(name) ? 'normal' : 'low' : name === 'Lowered stats' ? 'low' : 'normal';
+const BUFF_LOW = ['Regen', 'Phalanx', 'Adloquium', 'Flurry', 'Animus Augeo', 'Animus Minuo', 'Blink', 'Klimaform', 'Aquaveil', 'Temper', 'Stoneskin', 'Auspice', 'Crusade'];
+const DEBUFF_ORDER = {high: ['Slow', 'Paralyze', 'Silence', 'Elegy', 'Nocturne', 'Addle', 'Dia', 'Bio'], normal: ['Distract', 'Frazzle', 'Gravity', 'Blind', 'Requiem'], low: ['Poison', 'Flash', 'Inundation', 'Shock', 'Rasp', 'Choke', 'Frost', 'Burn', 'Drown']};
+const firstLevel = (name, kind) => kind === 'debuffs' ? Object.keys(DEBUFF_ORDER).find(l => DEBUFF_ORDER[l].includes(name)) || 'normal' : ['Reraise', 'Doom', 'Curse', 'Petrification', 'Max HP Down'].includes(name) ? 'high' : kind === 'buffs' ? BUFF_ORDER.includes(name) ? 'normal' : 'low' : name === 'Lowered stats' ? 'low' : 'normal';
 const HEALS = {
   cura: {title: 'Cura', jobs: ['WHM'], enable: 'Enable Cura', note: 'Heals everyone in your party who is close to you. Afflatus Misery makes it stronger. When someone is in danger it leaves that to Curaga and Cure.', area: ['Cura', 'Cura II', 'Cura III'], group_hpp: 75, group_over: 10},
   waltz: {title: 'Waltzes', jobs: ['DNC'], enable: 'Enable Curing Waltz', note: 'Costs TP instead of MP, and works while you move. Picks the smallest that does the job. Not while Saber Dance is on.', several: 'Use Divine Waltz when several near you are hurt', hpp: 75, over: 30, group_hpp: 80, group_over: 30,
@@ -1204,6 +1211,8 @@ function priority(raw) {
   place('raise', () => order.indexOf('removal') + 1);
   place('burst', () => order.findIndex(g => g === 'weaponskills' || g === 'buffs'));
   place('debuffs', () => order.indexOf('weaponskills') + 1);
+  place('debuffs_high', () => order.indexOf('debuffs'));
+  place('debuffs_low', () => order.indexOf('debuffs') + 1);
   place('food', () => order.indexOf('medicine') + 1);
   place('topup', () => order.indexOf('removal') + 1);
   place('curaga', () => order.indexOf('cures'));
@@ -1278,7 +1287,7 @@ function magic(raw) {
     ...roles(m),
     helpers: {on: h.on === true, list: Object.keys(HELPERS).filter(n => Array.isArray(h.list) && h.list.includes(n)), martyr: num(h.martyr, 1, 99, 30), devotion: num(h.devotion, 1, 99, 30), devotion_to: people(h.devotion_to)},
     burst: {on: mb.on === true, count: num(mb.count, 1, 6, 2), mpp: num(mb.mpp, 0, 99, 20), debuffs: mb.debuffs === true, each: burstEach(mb.each), by: burstBy(mb.by), list: fill(mb.list, Object.keys(NUKES)).map(x => ({name: x.name, on: x.on === true, skip: NUKES[x.name].filter(n => Array.isArray(x.skip) && x.skip.includes(n))}))},
-    debuffs: {on: d.on === true, mpp: num(d.mpp, 0, 99, 40), hpp: num(d.hpp, 0, 99, 25), list: fill(d.list, Object.keys(DEBUFFS)).map(x => ({name: x.name, on: x.on === true}))},
+    debuffs: {on: d.on === true, high: d.high !== false, normal: d.normal !== false, low: d.low !== false, mpp: num(d.mpp, 0, 99, 40), hpp: num(d.hpp, 0, 99, 25), list: fill(d.list, Object.keys(DEBUFFS)).map(x => ({name: x.name, on: x.on === true, level: level(x, 'debuffs')}))},
     raise: {on: up.on === true, mpp: num(up.mpp, 0, 99, 30), fight: up.fight !== false, players: up.players !== false, alliance: up.alliance !== false, list: RAISES.filter(n => !up.list || typeof up.list !== 'object' || Array.isArray(up.list) && up.list.includes(n))},
   };
 }
@@ -1690,7 +1699,8 @@ const PLACES = {
     return !can(k.jobs) ? `Your jobs don't have ${k.single ? k.title.toLowerCase() : k.title}` : k.single ? `Below ${x.hpp}% HP${x.group ? `, and ${several}` : ''}` : several[0].toUpperCase() + several.slice(1) + (x.misery ? ', with Afflatus Misery' : ''); }}])),
   raise: {page: 'healing', at: 'raise-on', of: () => profile.magic.raise, about: () => RAISES.some(canLearn) ? few(profile.magic.raise.list.filter(canLearn)) : "Your jobs can't raise anyone"},
   burst: {page: 'bursts', at: 'burst-on', of: () => profile.magic.burst, about: () => { const own = profile.magic.burst.each.slice(0, profile.magic.burst.count); if (own.some(e => e.mode !== 'list')) return `Up to ${own.length} per skillchain, each with its own settings`; const on = profile.magic.burst.list.filter(x => x.on && NUKES[x.name].some(canLearn)); return on.length ? `${few(on.map(x => x.name))}, up to ${profile.magic.burst.count} per skillchain` : 'Nothing picked yet'; }},
-  debuffs: {page: 'debuffs', at: 'debuffs-on', of: () => profile.magic.debuffs, about: () => few(profile.magic.debuffs.list.filter(x => x.on && DEBUFFS[x.name].spells.some(canLearn)).map(x => x.name))},
+  ...Object.fromEntries(Object.keys(LEVELS).map(level => [level === 'normal' ? 'debuffs' : 'debuffs_' + level, {page: 'debuffs', at: 'debuffs-on', of: () => profile.magic.debuffs, key: level, whole: 'on',
+    about: () => few(profile.magic.debuffs.list.filter(x => x.on && levelOf(x) === level && DEBUFFS[x.name].spells.some(canLearn)).map(x => x.name))}])),
   medicine: {page: 'medicine', at: 'medicine-on', of: () => profile.medicine, about: () => few(profile.medicine.rules.filter(r => r.on && !r.food).map(r => r.item))},
   food: {page: 'food', at: 'food-on', of: () => profile.medicine, key: 'food', about: () => few(profile.medicine.rules.filter(r => r.on && r.food).map(r => r.item))},
   trusts: {page: 'trusts', at: 'trusts-on', of: () => profile.trusts, about: () => few(profile.trusts.list)},
@@ -3087,7 +3097,7 @@ function drawAttack() {
     $(id).replaceChildren(...shown.map((x, i) => {
       const box = el('input', {type: 'checkbox', className: 'switch', checked: x.on, onchange: e => { x.on = e.target.checked; changed(); }});
       box.setAttribute('aria-label', `${what} ${x.name}`);
-      const strongest = (all === b.list ? NUKES[x.name] : DEBUFFS[x.name].spells).find(canLearn);
+      const strongest = NUKES[x.name].find(canLearn);
       const li = el('li', {}, el('span', {className: 'num', textContent: i + 1}), about(el('label', {className: x.on ? '' : 'off'}, box, el('span', {}, el('span', {className: 'name', textContent: x.name}), el('span', {className: 'when', textContent: text(x.name)}))), strongest),
         el('span', {className: 'tools'}, button('↑', `Move ${x.name} up`, () => swap(i, -1), i === 0), button('↓', `Move ${x.name} down`, () => swap(i, 1), i === shown.length - 1)), ...more(x));
       return li;
@@ -3108,7 +3118,15 @@ function drawAttack() {
       return el('label', {}, box, n);
     }))];
   };
-  const bursts = draw('bursts', b.list, 'Burst with', nuke, burstText, versions), weakens = draw('debuffs', d.list, 'Cast', weaken, n => DEBUFFS[n].about, () => []);
+  const bursts = draw('bursts', b.list, 'Burst with', nuke, burstText, versions), weak = Object.keys(DEBUFFS).filter(weaken).sort((a, c) => a.localeCompare(c)), weakens = weak.length > 0;
+  $('debuffs').replaceChildren(...weak.map(n => {
+    const x = d.list.find(y => y.name === n), box = el('input', {type: 'checkbox', className: 'switch', checked: x.on, onchange: e => { x.on = e.target.checked; changed(); }});
+    box.setAttribute('aria-label', `Cast ${n}`);
+    return el('li', {}, el('div', {className: 'line' + (x.on ? '' : ' off')}, about(el('label', {}, box, el('span', {}, el('span', {className: 'name', textContent: n}), el('span', {className: 'when', textContent: DEBUFFS[n].about}))), DEBUFFS[n].spells.find(canLearn))));
+  }));
+  const cast = d.list.filter(x => x.on && weaken(x.name));
+  $('debuff-first').hidden = !cast.length;
+  drawLevels('debuff-levels', d, cast, 'debuffs', x => about(el('span', {className: 'name', textContent: x.name}), DEBUFFS[x.name].spells.find(canLearn)), level => emptyLevel(level, 'debuffs', Object.keys(DEBUFFS), weaken, d.list));
   $('burst-card').hidden = !bursts && !weakens; $('debuffs-card').hidden = !weakens;
   $('bursts-none').hidden = bursts || weakens; $('bursts-none').textContent = `${jobs()} has no spells to burst with.`;
   $('debuffs-none').hidden = weakens; $('debuffs-none').textContent = `${jobs()} has no debuffs to cast.`;
@@ -3155,8 +3173,13 @@ function drawEach(bursts, weakens) {
 }
 const setEach = (key, value) => { const b = profile.magic.burst; b.each[burstAt] = {...b.each[burstAt], [key]: value}; b.each = burstEach(b.each); changed(); };
 
+// What to say when a group is empty: what starts there, and why it isn't.
+const emptyLevel = (level, kind, names, usable, list) => {
+  const here = names.filter(n => firstLevel(n, kind) === level && !list.some(x => x.name === n && x.on)), mine = here.filter(usable);
+  return mine.length ? `Not switched on: ${few(mine)}` : here.length ? `Your jobs can't cast ${few(here)}` : 'Nothing here';
+};
 // High, normal and low: what is in each, with a way to move it to another. set: {high, normal, low, list}.
-function drawLevels(id, set, shown, what, label) {
+function drawLevels(id, set, shown, what, label, empty = () => 'Nothing here') {
   const all = set.list;
   $(id).replaceChildren(...Object.entries(LEVELS).map(([level, title]) => {
     const own = shown.filter(x => levelOf(x) === level), swap = (i, by) => { const x = all.indexOf(own[i]), y = all.indexOf(own[i + by]); [all[x], all[y]] = [all[y], all[x]]; changed(); };
@@ -3167,13 +3190,13 @@ function drawLevels(id, set, shown, what, label) {
       move.setAttribute('aria-label', `Group for ${x.name}`);
       return el('li', {}, el('span', {className: 'num', textContent: i + 1}), label(x), el('span', {className: 'tools'}, move,
         button('↑', `Move ${x.name} up`, () => swap(i, -1), i === 0), button('↓', `Move ${x.name} down`, () => swap(i, 1), i === own.length - 1)));
-    })) : el('p', {className: 'note', textContent: 'Nothing here'}));
+    })) : el('p', {className: 'note', textContent: empty(level)}));
   }));
   for (const level in LEVELS) if ($(`${id}-${level}`)) sortable(`${id}-${level}`, all, shown.filter(x => levelOf(x) === level));
 }
 
 // The Default buttons. What is switched on, and the people you picked, stay as they are. Same rules as profile.reset in lib/profile.lua.
-const RESETS = ['cures', 'cura', 'waltz', 'blue', 'removal', 'buffs', 'songs', 'rolls', 'geo', 'order'];
+const RESETS = ['cures', 'cura', 'waltz', 'blue', 'removal', 'buffs', 'debuffs', 'songs', 'rolls', 'geo', 'order'];
 function resetPart(p, what) {
   const m = p.magic, x = m[what];
   if (what === 'cures') m.cures = {on: x.on, group: x.group, top: x.top, first: x.first};
@@ -3182,7 +3205,8 @@ function resetPart(p, what) {
   else if (what === 'rolls') m.rolls = {on: x.on, fight: x.fight, list: x.list, who: x.who, shot: x.shot};
   else if (what === 'geo') m.geo = {on: x.on, fight: x.fight, indi: x.indi, geo: x.geo, geo_to: x.geo_to, entrust: x.entrust, entrust_to: x.entrust_to};
   else if (what === 'removal') m.removal = {on: x.on, list: REMOVALS.map(r => ({name: r.name, on: x.list.find(y => y.name === r.name)?.on}))};
-  else if (what === 'buffs') { const rank = n => (BUFF_ORDER.indexOf(n) + 1) || 99; m.buffs = {on: x.on, mpp: x.mpp, list: x.list.map(({level, ...b}) => b).sort((a, b) => rank(a.name) - rank(b.name))}; }
+  else if (what === 'buffs') { const all = [...BUFF_ORDER, ...BUFF_LOW], rank = n => (all.indexOf(n) + 1) || 99; m.buffs = {on: x.on, mpp: x.mpp, list: x.list.map(({level, ...b}) => b).sort((a, b) => rank(a.name) - rank(b.name))}; }
+  else if (what === 'debuffs') { const all = Object.values(DEBUFF_ORDER).flat(); m.debuffs = {on: x.on, mpp: x.mpp, hpp: x.hpp, list: x.list.map(({level, ...d}) => d).sort((a, b) => all.indexOf(a.name) - all.indexOf(b.name))}; }
   else if (what === 'order') delete p.priority.order;
   p.magic = magic(m); p.priority = priority(p.priority);
 }
@@ -3195,7 +3219,7 @@ function reset(what) {
   undo = {what, before, after: parts()};
   changed();
 }
-const RESET_TEXT = {order: 'Default order', all: 'Default for healing, status effects, buffs, songs, rolls, geomancy and the order'};
+const RESET_TEXT = {order: 'Default order', all: 'Default for healing, status effects, buffs, debuffs, songs, rolls, geomancy and the order'};
 const showReset = e => { const what = e.dataset.reset; e.textContent = undo?.what === what && undo.before !== undo.after && undo.after === parts() ? 'Undo default' : RESET_TEXT[what] || 'Default'; e.onclick = () => reset(what); };
 const resetButton = what => { const e = el('button', {}); e.dataset.reset = what; showReset(e); return e; };
 
@@ -3366,7 +3390,7 @@ function drawMagic() {
   $('buffs-missing').hidden = !missing.length; $('buffs-missing-list').replaceChildren(...missing.map(item));
   const used = b.filter(x => x.on && can(BUFFS[x.name].jobs));
   $('buff-first').hidden = !used.length;
-  drawLevels('buff-levels', m.buffs, used, 'group', x => named(x.name));
+  drawLevels('buff-levels', m.buffs, used, 'buffs', x => named(x.name), level => emptyLevel(level, 'buffs', Object.keys(BUFFS), n => can(BUFFS[n].jobs), b));
 
   const limits = n => {
     const key = {Martyr: 'martyr', Devotion: 'devotion'}[n];

@@ -45,7 +45,7 @@ local function optional(v, low, high) if type(v) == 'number' then return number(
 profile.GROUPS = defaults.ORDER
 profile.STOPS = {'weaponskills', 'abilities', 'healing', 'buffs', 'attack', 'fights', 'moving'}
 -- Orders from before these existed get them here: right after one of these, or before the first of those.
-local NEWER = {{'raise', after = 'removal'}, {'burst', before = {weaponskills = true, buffs = true}}, {'debuffs', after = 'weaponskills'}, {'food', after = 'medicine'},
+local NEWER = {{'raise', after = 'removal'}, {'burst', before = {weaponskills = true, buffs = true}}, {'debuffs', after = 'weaponskills'}, {'debuffs_high', before = {debuffs = true}}, {'debuffs_low', after = 'debuffs'}, {'food', after = 'medicine'},
     {'curaga', before = {cures = true}}, {'buffs_high', before = {buffs = true}}, {'buffs_low', after = 'buffs'}, {'topup', after = 'removal'},
     {'cura', before = {curaga = true}}, {'waltz', after = 'cures'}, {'blue', after = 'waltz'}, {'removal_high', before = {removal = true}}, {'removal_low', after = 'removal'},
     {'rolls', before = {abilities = true}}, {'songs', before = {abilities = true}}, {'geo', before = {abilities = true}}, {'runes', before = {abilities = true}}, {'dispel', after = 'abilities'}}
@@ -133,7 +133,7 @@ end
 
 -- Healing and buffs. Everything is off until you switch it on.
 -- Puts one part back to how it starts. What is switched on, and the people you picked, stay as they are.
-profile.RESETS = {'cures', 'cura', 'waltz', 'blue', 'removal', 'buffs', 'songs', 'rolls', 'geo', 'order'}
+profile.RESETS = {'cures', 'cura', 'waltz', 'blue', 'removal', 'buffs', 'debuffs', 'songs', 'rolls', 'geo', 'order'}
 function profile.reset(p, what)
     local m = p.magic
     local x = m[what]
@@ -148,12 +148,12 @@ function profile.reset(p, what)
         for _, r in ipairs(x.list) do on[r.name] = r.on end
         for _, r in ipairs(spells.removals) do list[#list + 1] = {name = r.name, on = on[r.name]} end
         m.removal = {on = x.on, list = list}
-    elseif what == 'buffs' then
+    elseif what == 'buffs' or what == 'debuffs' then
         local list = {}
-        for rank = 1, defaults.rank('') do
-            for _, b in ipairs(x.list) do if defaults.rank(b.name) == rank then list[#list + 1], b.level = b, nil end end
+        for rank = 1, defaults.rank('', what) do
+            for _, b in ipairs(x.list) do if defaults.rank(b.name, what) == rank then list[#list + 1], b.level = b, nil end end
         end
-        m.buffs = {on = x.on, mpp = x.mpp, list = list}
+        m[what] = {on = x.on, mpp = x.mpp, hpp = x.hpp, list = list}
     elseif what == 'order' then p.priority.order = nil end
     p.magic, p.priority = profile.magic(m), profile.priority(p.priority)
 end
@@ -211,7 +211,7 @@ function profile.magic(raw, dropped)
         out[name] = h
     end
     out.burst = {on = mb.on == true, count = number(mb.count, 1, 6, 2), mpp = number(mb.mpp, 0, 99, 20), debuffs = mb.debuffs == true, list = json.list({}), each = burst_each(mb.each), by = burst_by(mb.by)}
-    out.debuffs = {on = d.on == true, mpp = number(d.mpp, 0, 99, 40), hpp = number(d.hpp, 0, 99, 25), list = json.list({})}
+    out.debuffs = {on = d.on == true, high = d.high ~= false, normal = d.normal ~= false, low = d.low ~= false, mpp = number(d.mpp, 0, 99, 40), hpp = number(d.hpp, 0, 99, 25), list = json.list({})}
     -- Songs, rolls, geomancy and runes: see lib/roles.lua.
     local so, ro, g, ru, di = part(raw, 'songs'), part(raw, 'rolls'), part(raw, 'geo'), part(raw, 'runes'), part(raw, 'dispel')
     local function choose(list, all, most, twice) -- only names the game has
@@ -246,7 +246,7 @@ function profile.magic(raw, dropped)
         for _, x in each(raw_list) do if type(x) == 'table' and def[x.name] and not used[x.name] then add(x) end end
         for _, x in ipairs(all) do if not used[x.name] then add({name = x.name}) end end
     end
-    fill(out.debuffs.list, d.list, spells.debuffs)
+    fill(out.debuffs.list, d.list, spells.debuffs, function(entry, x) entry.level = level(x, 'debuffs') end)
     fill(out.burst.list, mb.list, spells.nukes, function(entry, x, def)
         entry.skip = json.list({})
         for _, n in ipairs(def.spells) do

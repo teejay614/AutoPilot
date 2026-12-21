@@ -11,7 +11,7 @@ local brain = {}
 local JA_TIME = 1.2        -- seconds one job ability costs
 local CLOSE_MARGIN = 1.6   -- a weaponskill takes over a second to land, so don't start one this close to the end
 
-local WHILE_BLOCKED = {medicine = true, food = true, cures = true, curaga = true, topup = true, cura = true, blue = true, removal = true, removal_high = true, removal_low = true, raise = true, buffs = true, buffs_high = true, buffs_low = true, burst = true, debuffs = true, songs = true, geo = true, dispel = true}
+local WHILE_BLOCKED = {medicine = true, food = true, cures = true, curaga = true, topup = true, cura = true, blue = true, removal = true, removal_high = true, removal_low = true, raise = true, buffs = true, buffs_high = true, buffs_low = true, burst = true, debuffs = true, debuffs_high = true, debuffs_low = true, songs = true, geo = true, dispel = true}
 
 local function find(list, name)
     for _, ws in ipairs(list) do if ws.name == name then return ws end end
@@ -277,14 +277,16 @@ function brain.decide(s, p)
         if ctx.held.attack then return end
         return cast(attack.burst(s, p))
     end
-    function groups.debuffs()
-        if ctx.held.attack or linking then return end
-        local c = p.magic.burst.on and attack.window(s)
-        if c and (c.bursts or 0) < p.magic.burst.count then
-            local burst, _, wait = attack.burst(s, p)
-            if burst or wait then return end -- a burst comes first, even from lower in the order
+    for group, level in pairs({debuffs_high = 'high', debuffs = 'normal', debuffs_low = 'low'}) do
+        groups[group] = function()
+            if ctx.held.attack or linking then return end
+            local c = p.magic.burst.on and attack.window(s)
+            if c and (c.bursts or 0) < p.magic.burst.count then
+                local burst, _, wait = attack.burst(s, p)
+                if burst or wait then return end -- a burst comes first, even from lower in the order
+            end
+            return cast(attack.debuff(s, p, nil, level))
         end
-        return cast(attack.debuff(s, p))
     end
     function groups.trusts()
         local trust, why_not = support.trust(s, p)

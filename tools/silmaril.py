@@ -20,7 +20,7 @@ FULL = dict(WAR='Warrior', MNK='Monk', WHM='White_Mage', BLM='Black_Mage', RDM='
 STEPS = {'Food Use': 'food', 'Medicine': 'medicine', 'Cure': 'cures', 'Curaga': 'curaga', 'Cura': 'cura', 'Curing Waltz': 'waltz', 'Blue Healing': 'blue', 'Job Abilities': 'abilities',
     'Debuff (High Priority)': 'removal_high', 'Debuff (Normal Priority)': 'removal', 'Debuff (Low Priority)': 'removal_low', 'Auto Raising': 'raise', 'Magic Burst #1': 'burst',
     'Enhancing (High Priority)': 'buffs_high', 'Enhancing (Normal Priority)': 'buffs', 'Enhancing (Low Priority)': 'buffs_low', 'Weaponskills': 'weaponskills', 'Skillchain (Follower 1)': 'weaponskills',
-    'Combat': 'combat', 'Fighting': 'combat', 'Trusts': 'trusts', 'Enfeebling (High Priority)': 'debuffs', 'Enfeebling (Normal Priority)': 'debuffs', 'Enfeebling (Low Priority)': 'debuffs',
+    'Combat': 'combat', 'Fighting': 'combat', 'Trusts': 'trusts', 'Enfeebling (High Priority)': 'debuffs_high', 'Enfeebling (Normal Priority)': 'debuffs', 'Enfeebling (Low Priority)': 'debuffs_low',
     'Songs': 'songs', 'Geomancy (Luopan)': 'geo', 'Geomancy (Indi)': 'geo', 'Geomancy (Entrust)': 'geo', 'Dispelling': 'dispel'}
 # These need a rule for when to use them.
 LEAVE = {'Dark Seal', 'Nether Void', 'Elemental Seal', 'Mana Wall', 'Cascade', 'Immanence', 'Manifestation'}
@@ -117,10 +117,11 @@ def convert(path, job, sub):
         added.append('Dispel')
     on = {e.tag.replace('_', ' ') for e in r.findall('Enfeebling/Default_List/Enemy_Enfeebling/*') if (e.text or '').strip() == 'true'}
     listed = [n for level in ('High', 'Normal', 'Low') if f'Enfeebling ({level} Priority)' in rank and yes(f'Enfeebling/{level}_Enable') for n in texts(f'Enfeebling/{level}_Priority') if n in on]
+    level_of = {n: level.lower() for level in ('Low', 'Normal', 'High') for n in texts(f'Enfeebling/{level}_Priority')}
     weaken = [n for n in listed if n in DATA['DEBUFFS']] + (['Flash'] if 'Flash' in run_spells else [])
     if listed: left.update(on - set(weaken))
     if weaken:
-        m['debuffs'] = {'on': True, 'mpp': 40, 'hpp': 25, 'list': [{'name': n, 'on': True} for n in dict.fromkeys(weaken)] + [{**x, 'on': False} for x in m.get('debuffs', {}).get('list', []) if x['name'] not in weaken]}
+        m['debuffs'] = {'on': True, 'mpp': 40, 'hpp': 25, 'list': [{'name': n, 'on': True, **({'level': level_of[n]} if n in level_of else {})} for n in dict.fromkeys(weaken)] + [{**x, 'on': False} for x in m.get('debuffs', {}).get('list', []) if x['name'] not in weaken]}
         added += weaken
 
     # weaponskills

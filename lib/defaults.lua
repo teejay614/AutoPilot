@@ -1,24 +1,41 @@
 -- What everything starts with, and what the Default buttons go back to. Mostly the way Silmaril sets it up. docs/index.html has the same lists.
 local defaults = {}
 
-defaults.ORDER = {'food', 'medicine', 'cura', 'curaga', 'cures', 'waltz', 'blue', 'removal_high', 'removal', 'removal_low', 'topup', 'rolls', 'songs', 'geo', 'runes', 'abilities', 'dispel', 'debuffs', 'raise', 'burst',
-    'buffs_high', 'buffs', 'buffs_low', 'trusts', 'weaponskills', 'combat'} -- removal and buffs: the normal ones
+defaults.ORDER = {'food', 'medicine', 'cura', 'curaga', 'cures', 'waltz', 'blue', 'removal_high', 'removal', 'removal_low', 'topup', 'rolls', 'songs', 'geo', 'runes', 'abilities', 'dispel', 'debuffs_high', 'debuffs', 'debuffs_low', 'raise', 'burst',
+    'buffs_high', 'buffs', 'buffs_low', 'trusts', 'weaponskills', 'combat'} -- removal, buffs and debuffs: the normal ones
 
 local function set(list) local t = {} for _, v in ipairs(list) do t[v] = true end return t end
 local HIGH = set({'Reraise', 'Doom', 'Curse', 'Petrification', 'Max HP Down'})
 local ORDERED = {'Haste', 'Refresh', 'Utsusemi', 'Reprisal', 'Protect', 'Shell'}
 local NORMAL_BUFFS = set(ORDERED)
+local LOW_BUFFS = {'Regen', 'Phalanx', 'Adloquium', 'Flurry', 'Animus Augeo', 'Animus Minuo', 'Blink', 'Klimaform', 'Aquaveil', 'Temper', 'Stoneskin', 'Auspice', 'Crusade'}
+-- Debuffs on enemies, in the order they are cast.
+local DEBUFFS = {
+    high = {'Slow', 'Paralyze', 'Silence', 'Elegy', 'Nocturne', 'Addle', 'Dia', 'Bio'},
+    normal = {'Distract', 'Frazzle', 'Gravity', 'Blind', 'Requiem'},
+    low = {'Poison', 'Flash', 'Inundation', 'Shock', 'Rasp', 'Choke', 'Frost', 'Burn', 'Drown'},
+}
+local DEBUFF_LEVEL, DEBUFF_RANK, debuffs = {}, {}, 0
+for _, l in ipairs({'high', 'normal', 'low'}) do
+    for _, n in ipairs(DEBUFFS[l]) do
+        debuffs = debuffs + 1
+        DEBUFF_LEVEL[n], DEBUFF_RANK[n] = l, debuffs
+    end
+end
 -- Which step something belongs to until you move it.
 function defaults.level(name, kind)
+    if kind == 'debuffs' then return DEBUFF_LEVEL[name] or 'normal' end
     if HIGH[name] then return 'high' end
     if kind == 'buffs' then return NORMAL_BUFFS[name] and 'normal' or 'low' end
     return name == 'Lowered stats' and 'low' or 'normal'
 end
 
--- Where a buff goes in its step: these first, the others keep their order.
-function defaults.rank(name)
+-- Where a buff or debuff goes in its step: these first, the others keep their order.
+function defaults.rank(name, kind)
+    if kind == 'debuffs' then return DEBUFF_RANK[name] or debuffs + 1 end
     for i, n in ipairs(ORDERED) do if n == name then return i end end
-    return #ORDERED + 1
+    for i, n in ipairs(LOW_BUFFS) do if n == name then return #ORDERED + i end end
+    return #ORDERED + #LOW_BUFFS + 1
 end
 
 -- Other ways to heal than Cure and Curaga. single: one person, area: everyone close to you. The numbers are the HP each restores, until it has seen yours.
