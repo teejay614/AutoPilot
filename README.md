@@ -310,7 +310,7 @@ The Zone page shows what BG Wiki knows about where you are: the fish and the ski
   `//gs c fish` puts your rod on, on any job, and takes it off again. It uses the best rod you carry, or the one you pick with `//gs c rod lu shang`.
 - The page shows how many you caught and why it stopped, for example a full inventory, no bait left or an enemy attacking you. If Auto is on, it carries on
   from there.
-- Your fishing skill-ups are counted from when you logged in or loaded AutoPilot, also when you fish by hand. The box in the game shows the total while it fishes,
+- Your fishing skill-ups are counted from when you logged in or loaded AutoPilot, also when you fish by hand. The box in the game shows the total while it fishes, and how much bait you have left,
   and the Fishing page and `//ap fish skill` list each one with the time and the last bite.
 - The [Fish market](#fish-market) page shows what fish sell for and how fast.
 - The [Vana'diel clock](#vanadiel-clock) page shows which fish the Fish Ranking contest in Selbina wants.

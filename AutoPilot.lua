@@ -1691,6 +1691,7 @@ local function draw()
     if rod.on and fish_picks then
         local f = fish_picks.fish
         data.fishing.about = ('%s%s. %d of 200 today'):format(table.concat(f, ', ', 1, math.min(3, #f)), #f > 3 and ' and ' .. #f - 3 .. ' more' or '', data.fishing.today)
+        data.fishing.bait = fisher.bait_left(rod)
     end
     box:text(view.overlay(data, settings.overlay))
     box:show()

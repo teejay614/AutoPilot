@@ -44,6 +44,20 @@ test('it puts your rod and bait on, then casts', function()
     check(ordered('input /fish'), 'it does not cast')
 end)
 
+test('the box in the game shows how much bait is left', function()
+    begin()
+    local function shown(text)
+        for _, b in pairs(boxes) do if b.text and b.text:find(text, 1, true) then return true end end
+    end
+    ap('fish on')
+    play(5)
+    check(shown('Insect Ball: 12 left'), 'it does not say 12')
+    game.items.inventory[2].count = 11
+    play(4)
+    check(shown('Insect Ball: 11 left'), 'it does not count down')
+    ap('fish off')
+end)
+
 test('it counts what you catch, and stops at your limit', function()
     begin(2)
     ap('fish on')
