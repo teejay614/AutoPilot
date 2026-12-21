@@ -363,6 +363,16 @@ The Vana'diel clock page shows the time and day in the game, the moon, and what 
 
 The clock's idea and much of its timetable come from [FFXI Time Information by Pyogenes](https://www.pyogenes.com/ffxi/timer/v2.html).
 
+### Missions and quests
+
+The Missions and quests page shows every storyline and area, with what you finished, what you are doing now and what is left. Search for a name, or show only what is left. Each name opens its page on BG Wiki.
+
+- The game sends this each time you change zones, so change zones once on each character. After that it is remembered, and it keeps itself up to date.
+- In game, `//ap missions` and `//ap quests` say how many you have done, and `//ap quests bastok` lists what is left in one area.
+- For the newer storylines the game only says which mission you are on, so everything before it counts as done.
+- Quests that nobody can finish any more are marked, and don't count for the total. Of quests where you can only do one or the other, one is listed.
+- San d'Oria, Bastok and Windurst each have their own missions. What you did for a nation you left still counts.
+
 ### Limbus and assaults
 
 **Limbus:** when a ??? or one of the roaming NMs is within 50 yalms of you in Temenos or Apollyon, AutoPilot says in chat what it is, on which floor and in what direction.
@@ -469,6 +479,8 @@ or `//ap help trust` for everything about trusts.
 | | Both show `TH 6` next to ON when the game says Treasure Hunter went up on your target. So does the page. The game doesn't say what it starts at |
 | `//ap show gear`, `skillchains`, `scoreboard`, `distance`, `tparty`, `pettp`, `battlemod`, `all` | Turn a [display](#displays) on or off. Add `on` or `off` to be exact. `all` leaves battlemod and the tools as they are |
 | `//ap tools` | Which [tools](#tools) are on |
+| `//ap missions`, `//ap quests` | How many [missions and quests](#missions-and-quests) you finished in each storyline or area |
+| `//ap missions promathia`, `//ap quests bastok` | What is left in that one |
 | `//ap assault` | How many [assaults](#limbus-and-assaults) you finished, and which are left |
 | `//ap assault lebros` | All ten of one area, with the rank each one needs |
 | `//ap show omen`, `autojoin`, `autora`, `rolltracker`, `instals`, `sellnpc`, `dupefind`, `findall`, `pouches`, `spellcheck`, `treasury`, `whereisdi`, `shopprices`, `limbus` | Turn a tool on or off |
@@ -842,6 +854,8 @@ with sha2.lua by Egor Skriptunoff (MIT) and the JSON reader from a gist by Tyler
 
 Where the floors of Limbus are and what the NMs there are called was learned from [Where Is NM](https://github.com/Mandracord/whereisnm-addon) by the Mandracord team, and the numbers of the assaults
 from [LandSandBoat](https://github.com/LandSandBoat/server) and [Chronicle](https://github.com/jintawk/ffxi-chronicle). The code is AutoPilot's own.
+
+The names of the missions and quests, and how to read each storyline, come from [Chronicle](https://github.com/jintawk/ffxi-chronicle) by jintawk, under a BSD licence, which is in `lib/journaldata.lua`.
 
 The gear changing is [GearSwap](https://github.com/Windower/Lua/tree/live/addons/GearSwap) by Byrth, under its own BSD licence, which is in each file of `gearswap/engine/`.
 The job files began from Mirdain's. Thank you for those.

@@ -1834,6 +1834,7 @@ local HELP = {
     {'food', 'food', {'food [on|off]  eat for you when no food is active', 'food <name> [on|off]  allow or block one', 'food add <name>', 'food list', 'food remove <name>'}},
     {'med', 'medicine', {'med [on|off]  use it for you', 'med <item> [on|off]  allow or block one', 'med add <item>', 'med list', 'med remove <item>'}},
     {'on / off', 'start or stop Auto', {'toggle  switch between them'}},
+    {'missions', 'which missions you finished', {'missions  how many in each storyline', 'missions <storyline>  what is left there, like missions promathia'}},
     {'order', 'what goes first', {'order <first> <second> ...  cura, curaga, cures, waltz, blue, removal_high, removal, removal_low, topup, songs, rolls, geo, runes, dispel, raise, medicine, food, trusts, abilities, burst, weaponskills, debuffs_high, debuffs, debuffs_low, buffs_high, buffs, buffs_low, combat'}},
     {'log', 'write how long debuffs really last to a file', {'log [on|off]'}},
     {'overlay', 'the in-game boxes', {'overlay countdown [on|off]  time left on your buffs and recasts', 'overlay foe [on|off]  debuffs on your target', 'overlay full', 'overlay geo [on|off]  your Indi, luopan and Entrust', 'overlay move  show all the boxes, to drag them. Again when you are done', 'overlay moves [on|off]  what enemies are about to do',
@@ -1841,6 +1842,7 @@ local HELP = {
     {'pull', 'bring each enemy to you before the fight', {'pull [on|off]', 'pull add <name>  an ability, a spell or ranged', 'pull first <name>', 'pull remove <name>', 'pull clear', 'pull list'}},
     {'raise', 'raise people', {'raise [on|off]', 'raise <spell> [on|off]  like raise arise off', 'raise fight [on|off]  also during fights', 'raise list', 'raise mp <0-99>  stop below this MP%', 'raise who <players|alliance> [on|off]'}},
     {'range', 'how far away it may attack from', {'range <1-30>  in yalms'}},
+    {'quests', 'which quests you finished', {'quests  how many in each area', 'quests <area>  what is left there, like quests bastok'}},
     {'react', 'answer enemy moves: stun them or turn away', {'react [on|off]', 'react stun <move>  like react stun mortal ray', 'react turn <move>  face away until it is over, then back', 'react either <move>  stun it, or turn away when you can\'t',
         'react remove <move>', 'react list', 'react ws [on|off]  also stun with a weaponskill'}},
     {'reload', 'read your profile file again'},
@@ -1888,7 +1890,7 @@ for _, h in ipairs({
     for i, x in ipairs(HELP) do if x[1] > h[1] then at = i break end end
     table.insert(HELP, at, h)
 end
-local SAME = {bp = 'pact', pacts = 'pact', tool = 'tools', omen = 'tools', autojoin = 'tools', aj = 'tools', autora = 'tools', ara = 'tools', rolltracker = 'tools', rt = 'tools', instals = 'tools', sellnpc = 'tools', dupefind = 'tools', dupe = 'tools', df = 'tools', findall = 'tools', find = 'tools', pouches = 'tools', spellcheck = 'tools', treasury = 'tools', tr = 'tools', whereisdi = 'tools', di = 'tools', shop = 'tools', shopprices = 'tools', limbus = 'tools', assaults = 'assault', gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', bm = 'show', battlemod = 'show', dp = 'show', distance = 'show', distanceplus = 'show', tparty = 'show', pettp = 'show', ptp = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', waltzes = 'waltz', songs = 'song', sing = 'song', rolls = 'roll', geomancy = 'geo', runes = 'rune', defaults = 'default', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
+local SAME = {bp = 'pact', pacts = 'pact', tool = 'tools', omen = 'tools', autojoin = 'tools', aj = 'tools', autora = 'tools', ara = 'tools', rolltracker = 'tools', rt = 'tools', instals = 'tools', sellnpc = 'tools', dupefind = 'tools', dupe = 'tools', df = 'tools', findall = 'tools', find = 'tools', pouches = 'tools', spellcheck = 'tools', treasury = 'tools', tr = 'tools', whereisdi = 'tools', di = 'tools', shop = 'tools', shopprices = 'tools', limbus = 'tools', assaults = 'assault', mission = 'missions', quest = 'quests', gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', bm = 'show', battlemod = 'show', dp = 'show', distance = 'show', distanceplus = 'show', tparty = 'show', pettp = 'show', ptp = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', waltzes = 'waltz', songs = 'song', sing = 'song', rolls = 'roll', geomancy = 'geo', runes = 'rune', defaults = 'default', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
 local GREEN = 158
 
 local function help(word)
@@ -2196,6 +2198,7 @@ function handle(args)
         say('Editor: ' .. url)
         if windower.open_url then windower.open_url(url) end
         return
+    elseif cmd == 'missions' or cmd == 'quests' or cmd == 'mission' or cmd == 'quest' then return require('lib/journal').command(cmd:gsub('s$', '') .. 's', table.concat(args, ' ', 2):lower(), say)
     elseif cmd == 'assault' or cmd == 'assaults' then return require('lib/assault').command(a2, say)
     elseif cmd == 'fit' then return require('lib/gearfit').command(a2, say)
     elseif cmd == 'export' and a2 == 'gear' then
@@ -2826,6 +2829,7 @@ local web_routes = {
     ['GET /contest'] = function() -- the Fish Ranking contest, once Chenon told you
         return 200, 'json', json.encode(fishing.contest.state(res.bags))
     end,
+    ['POST /journal'] = function(body) return 200, 'json', require('lib/journal').page(body) end, -- your missions and quests. body: the answer the page has already
     ['GET /duties'] = function() -- your assaults, and what was found in Limbus
         local d = displays.find('limbus')
         local limbus = {on = d.on == true}
@@ -2965,7 +2969,9 @@ end
 windower.register_event('incoming chunk', function(id, data, _, injected)
     if id == 0x076 then status.packet(data)
     elseif id == 0x063 then magic.roles.timers(data, os.time())
-    elseif id == 0x056 and not injected then require('lib/assault').incoming(data, say)
+    elseif id == 0x056 and not injected then -- your quest log
+        require('lib/assault').incoming(data, say)
+        require('lib/journal').incoming(data)
     elseif id == 0x029 and not injected then action_message(data) end
     fisher.incoming(rod, id, data)
     local news = fishing.contest.incoming(id, data, res.items) -- what Chenon says about Fish Ranking
