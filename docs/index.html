@@ -1725,7 +1725,7 @@ const FITS = {
   ...Object.fromEntries(Object.entries(HEALS).map(([kind, k]) => [kind, () => can(k.jobs)])),
   ...Object.fromEntries(Object.keys(LEVELS).map(level => [level === 'normal' ? 'removal' : 'removal_' + level, () => profile.magic.removal.list.some(x => levelOf(x) === level && can(REMOVALS.find(r => r.name === x.name).jobs))])),
   ...Object.fromEntries(Object.keys(LEVELS).map(level => [level === 'normal' ? 'buffs' : 'buffs_' + level, () => Object.values(BUFFS).some(b => can(b.jobs))])),
-  raise: () => RAISES.some(canLearn), burst: () => Object.values(NUKES).some(spells => spells.some(canLearn)), debuffs: () => Object.values(DEBUFFS).some(d => d.spells.some(canLearn)), dispel: () => can(DISPEL_JOBS),
+  raise: () => RAISES.some(canLearn), burst: () => Object.values(NUKES).some(spells => spells.some(canLearn)), ...Object.fromEntries(Object.keys(LEVELS).map(level => [level === 'normal' ? 'debuffs' : 'debuffs_' + level, () => profile.magic.debuffs.list.some(x => levelOf(x) === level && DEBUFFS[x.name].spells.some(canLearn))])), dispel: () => can(DISPEL_JOBS),
   songs: () => can(['BRD']), rolls: () => can(['COR']), geo: () => can(['GEO']), runes: () => can(['RUN']),
 };
 // The menu on the left. A dot means that page is switched on and has something to do.
