@@ -51,6 +51,7 @@ local settings = config.load({
     box = {pos = {x = 20, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     -- The smaller boxes: debuffs on your target, what enemies are about to do, debuffs on your party, what is on in its order, and your geomancy.
     auto_key = '', ui_key = '', -- keys that start and stop Auto, and open the editor: see lib/keys.lua
+    pact_assault = true, -- //ap pact also sends your avatar at the enemy: see lib/pact.lua
     follow_gap = 2, -- yalms from the player you follow to stop at
     debuff_log = true, -- write how long debuffs last to data/debuffs.tsv
     original = '', -- the displays and tools you use Windower's own version of, like battlemod,omen
@@ -1402,6 +1403,7 @@ windower.register_event('action', function(a)
     hunted(a)
     local player = windower.ffxi.get_player()
     if not player or not a.targets or not a.targets[1] then return end
+    require('lib/pact').seen(a, player.id)
     track.action(a, os.clock(), res, who)
     if (a.category == 7 or a.category == 8) and profile and profile.react.on and a.actor_id ~= player.id then last_tick = 0 end -- answer it right away
     local lasts = a.category == 4 and res.spells[a.param] and res.spells[a.param].duration
@@ -1699,6 +1701,13 @@ windower.register_event('prerender', function()
     if not profile then load_profile() end
     local angler = windower.ffxi.get_player()
     if angler then fisher.update(rod, now, angler.status) end
+    do -- a blood pact you asked for. Auto waits for it
+        local pact = require('lib/pact')
+        local text, still_now, problem = pact.step(now, not casting and now >= busy_until)
+        if text then busy_until, busy_text = now + 0.3, text end
+        if still_now then hold_until = now + 0.3 end
+        if problem then note(problem) say(problem) end
+    end
     local s = profile and snapshot(now)
     if not s then
         data = nil
@@ -1861,6 +1870,8 @@ local HELP = {
 for _, h in ipairs({
     {'follow', 'follow another player, also through zone lines', {'follow <name>  run after them, Auto on or off', 'follow t  the player you target', 'follow off', 'follow on  the last one again',
         'follow <1-20>  how many yalms away to stop', 'follow me  your characters in other game windows follow you. follow me off stops them'}},
+    {'pact', 'blood pacts: calls the avatar, sends it at your target and does the pact', {'pact <name>  like pact volt strike. The first letters are enough', 'pact <avatar>  only call it', 'pact list <avatar>  what it can do', 'pact assault [on|off]  also let it attack the target', 'pact stop',
+        'In a macro: /console ap pact volt strike'}},
     {'pull', 'bring enemies to you before attacking', {'pull [on|off]', 'pull add <ability, spell or ranged>  like pull add provoke', 'pull clear  empty the list',
         'pull first <name>  try it before the others', 'pull list', 'pull remove <name>'}},
 }) do
@@ -1868,7 +1879,7 @@ for _, h in ipairs({
     for i, x in ipairs(HELP) do if x[1] > h[1] then at = i break end end
     table.insert(HELP, at, h)
 end
-local SAME = {tool = 'tools', omen = 'tools', autojoin = 'tools', aj = 'tools', autora = 'tools', ara = 'tools', rolltracker = 'tools', rt = 'tools', instals = 'tools', sellnpc = 'tools', dupefind = 'tools', dupe = 'tools', df = 'tools', findall = 'tools', find = 'tools', pouches = 'tools', spellcheck = 'tools', treasury = 'tools', tr = 'tools', whereisdi = 'tools', di = 'tools', shop = 'tools', shopprices = 'tools', gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', bm = 'show', battlemod = 'show', dp = 'show', distance = 'show', distanceplus = 'show', tparty = 'show', pettp = 'show', ptp = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', waltzes = 'waltz', songs = 'song', sing = 'song', rolls = 'roll', geomancy = 'geo', runes = 'rune', defaults = 'default', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
+local SAME = {bp = 'pact', pacts = 'pact', tool = 'tools', omen = 'tools', autojoin = 'tools', aj = 'tools', autora = 'tools', ara = 'tools', rolltracker = 'tools', rt = 'tools', instals = 'tools', sellnpc = 'tools', dupefind = 'tools', dupe = 'tools', df = 'tools', findall = 'tools', find = 'tools', pouches = 'tools', spellcheck = 'tools', treasury = 'tools', tr = 'tools', whereisdi = 'tools', di = 'tools', shop = 'tools', shopprices = 'tools', gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', bm = 'show', battlemod = 'show', dp = 'show', distance = 'show', distanceplus = 'show', tparty = 'show', pettp = 'show', ptp = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', waltzes = 'waltz', songs = 'song', sing = 'song', rolls = 'roll', geomancy = 'geo', runes = 'rune', defaults = 'default', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
 local GREEN = 158
 
 local function help(word)
@@ -2046,6 +2057,10 @@ function handle(args)
         return
     elseif cmd == 'callout' then
         say(require('lib/callout').command(args, settings, res, switches.save))
+        return
+    elseif cmd == 'pact' or cmd == 'bp' then
+        local text = require('lib/pact').command(args, settings, function() switches.save() end, os.clock())
+        if text then say(text) end
         return
     elseif cmd == 'follow' then
         say(follow.command(args, settings, function() switches.save() end))
@@ -2926,6 +2941,7 @@ end)
 windower.register_event('job change', function()
     fisher.stop(rod, 'you changed job')
     set_on(false)
+    require('lib/pact').stop()
     profile, casting, powers, magic.seen, speed = nil, nil, {}, {}, {}
     magic.roles.clear()
     gear.linked, gear.before_low, gear.more = false, nil, nil
@@ -2934,6 +2950,7 @@ end)
 
 windower.register_event('zone change', function()
     fisher.stop(rod, 'you zoned')
+    require('lib/pact').stop()
     chains = {}
     busy_until, busy_text = os.clock() + 5, 'Zoning'
     backoff, fails, attempt, trust_fails, fighting, left, leaving = {}, {}, nil, 0, nil, nil, nil
@@ -2952,6 +2969,7 @@ windower.register_event('logout', function()
     fisher.stop(rod, 'you logged out')
     fishing.new_session() -- the next character has its own
     follow.stop()
+    require('lib/pact').stop()
     set_on(false)
     displays.stop_all()
     profile, data, chains, hunter = nil, nil, {}, {}

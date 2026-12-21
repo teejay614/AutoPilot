@@ -190,7 +190,7 @@ JOBS = {
         off=["Avatar's Favor", 'Elemental Siphon', 'Apogee', 'Mana Cede', 'Astral Flow', 'Astral Conduit'],
         subs=subs('SAM', 'WAR'),
         ws={'Staff': ['Garland of Bliss', 'Oshala', 'Retribution', 'Shattersoul', 'Full Swing'], 'Club': ['Judgment', 'True Strike']},
-        magic=magic(own=['Reraise', 'Haste', 'Protect', 'Shell', 'Stoneskin', 'Blink', 'Aquaveil']), medicine=medicine('Grape Daifuku', ECHO), left_out='avatars and blood pacts'),
+        magic=magic(own=['Reraise', 'Haste', 'Protect', 'Shell', 'Stoneskin', 'Blink', 'Aquaveil']), medicine=medicine('Grape Daifuku', ECHO), left_out='avatars and blood pacts by itself, only with //ap pact'),
     'BLU': dict(name='Blue Mage',
         off=['Chain Affinity', 'Burst Affinity', 'Efflux', 'Diffusion', 'Convergence', 'Unbridled Learning', 'Azure Lore', 'Unbridled Wisdom'],
         subs=subs('WAR', 'DRG', 'DNC'),
