@@ -142,7 +142,7 @@ function profile.reset(p, what)
     -- What you picked to sing, roll or cast stays too, only how it is done goes back.
     elseif what == 'songs' then m.songs = {on = x.on, fight = x.fight, list = x.list, dummies = x.dummies, solo = x.solo, count = x.count, base = x.base}
     elseif what == 'rolls' then m.rolls = {on = x.on, fight = x.fight, list = x.list, who = x.who, shot = x.shot}
-    elseif what == 'geo' then m.geo = {on = x.on, fight = x.fight, indi = x.indi, geo = x.geo, geo_to = x.geo_to, entrust = x.entrust, entrust_to = x.entrust_to}
+    elseif what == 'geo' then m.geo = {on = x.on, fight = x.fight, engaged = x.engaged, indi = x.indi, geo = x.geo, geo_to = x.geo_to, entrust = x.entrust, entrust_to = x.entrust_to}
     elseif what == 'removal' then
         local on, list = {}, {}
         for _, r in ipairs(x.list) do on[r.name] = r.on end
@@ -230,7 +230,7 @@ function profile.magic(raw, dropped)
         if who and #out.songs.solo < 10 and one(x.name, spells.songs) ~= '' then out.songs.solo[#out.songs.solo + 1] = {name = x.name, who = who} end
     end
     out.rolls = {on = ro.on == true, fight = ro.fight == true, list = choose(ro.list, spells.rolls, 2), upto = number(ro.upto, 1, 10, 5), snake = ro.snake ~= false, fold = ro.fold ~= false, crooked = ro.crooked ~= false, who = people(ro.who), shot = one(ro.shot, SHOTS)}
-    out.geo = {on = g.on == true, fight = g.fight == true, indi = one(g.indi, spells.geo), geo = one(g.geo, spells.geo), geo_to = who_text(g.geo_to) or '', entrust = one(g.entrust, spells.geo), entrust_to = who_text(g.entrust_to) or '', hpp = number(g.hpp, 0, 99, 10),
+    out.geo = {on = g.on == true, fight = g.fight == true, engaged = g.engaged == true, indi = one(g.indi, spells.geo), geo = one(g.geo, spells.geo), geo_to = who_text(g.geo_to) or '', entrust = one(g.entrust, spells.geo), entrust_to = who_text(g.entrust_to) or '', hpp = number(g.hpp, 0, 99, 10),
         circle = g.circle ~= false, circle_at = number(g.circle_at, 2, 20, 6), blaze = g.blaze ~= false, dematerialize = g.dematerialize ~= false, ecliptic = g.ecliptic ~= false,
         cycle = g.cycle ~= false, cycle_at = number(g.cycle_at, 1, 99, 40), arcana = g.arcana ~= false, arcana_at = number(g.arcana_at, 1, 99, 10)}
     out.runes = {on = ru.on == true, fight = ru.fight ~= false, list = choose(ru.list, spells.runes, 3, true)}

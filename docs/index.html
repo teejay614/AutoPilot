@@ -1256,7 +1256,7 @@ function roles(m) {
     songs: {on: so.on === true, fight: so.fight === true, list: choose(so.list, SONGS, 5), count: num(so.count, 1, 5, 2), base: num(so.base, 1, 4, 2), dummies: choose(so.dummies, SONGS, 3), renew: num(so.renew, 10, 300, 65),
       others: so.others !== false, nitro: so.nitro !== false, marcato: so.marcato !== false, clarion: so.clarion !== false, solo: (Array.isArray(so.solo) ? so.solo : []).map(obj).map(x => ({name: one(x.name, SONGS), who: whoText(x.who)})).filter(x => x.name && x.who).slice(0, 10)},
     rolls: {on: ro.on === true, fight: ro.fight === true, list: choose(ro.list, ROLLS, 2), upto: num(ro.upto, 1, 10, 5), snake: ro.snake !== false, fold: ro.fold !== false, crooked: ro.crooked !== false, who: names(ro.who), shot: ALL_ELEMENTS.includes(ro.shot) ? ro.shot : ''},
-    geo: {on: g.on === true, fight: g.fight === true, indi: one(g.indi, GEO), geo: one(g.geo, GEO), geo_to: whoText(g.geo_to) || '', entrust: one(g.entrust, GEO), entrust_to: whoText(g.entrust_to) || '', hpp: num(g.hpp, 0, 99, 10), circle: g.circle !== false, circle_at: num(g.circle_at, 2, 20, 6),
+    geo: {on: g.on === true, fight: g.fight === true, engaged: g.engaged === true, indi: one(g.indi, GEO), geo: one(g.geo, GEO), geo_to: whoText(g.geo_to) || '', entrust: one(g.entrust, GEO), entrust_to: whoText(g.entrust_to) || '', hpp: num(g.hpp, 0, 99, 10), circle: g.circle !== false, circle_at: num(g.circle_at, 2, 20, 6),
       blaze: g.blaze !== false, dematerialize: g.dematerialize !== false, ecliptic: g.ecliptic !== false, cycle: g.cycle !== false, cycle_at: num(g.cycle_at, 1, 99, 40), arcana: g.arcana !== false, arcana_at: num(g.arcana_at, 1, 99, 10)},
     runes: {on: ru.on === true, fight: ru.fight !== false, list: choose(ru.list, RUNES, 3, true)},
     dispel: {on: di.on === true, mpp: num(di.mpp, 0, 99, 20)},
@@ -3203,7 +3203,7 @@ function resetPart(p, what) {
   else if (HEALS[what]) m[what] = {on: x.on, group: x.group};
   else if (what === 'songs') m.songs = {on: x.on, fight: x.fight, list: x.list, dummies: x.dummies, solo: x.solo, count: x.count, base: x.base};
   else if (what === 'rolls') m.rolls = {on: x.on, fight: x.fight, list: x.list, who: x.who, shot: x.shot};
-  else if (what === 'geo') m.geo = {on: x.on, fight: x.fight, indi: x.indi, geo: x.geo, geo_to: x.geo_to, entrust: x.entrust, entrust_to: x.entrust_to};
+  else if (what === 'geo') m.geo = {on: x.on, fight: x.fight, engaged: x.engaged, indi: x.indi, geo: x.geo, geo_to: x.geo_to, entrust: x.entrust, entrust_to: x.entrust_to};
   else if (what === 'removal') m.removal = {on: x.on, list: REMOVALS.map(r => ({name: r.name, on: x.list.find(y => y.name === r.name)?.on}))};
   else if (what === 'buffs') { const all = [...BUFF_ORDER, ...BUFF_LOW], rank = n => (all.indexOf(n) + 1) || 99; m.buffs = {on: x.on, mpp: x.mpp, list: x.list.map(({level, ...b}) => b).sort((a, b) => rank(a.name) - rank(b.name))}; }
   else if (what === 'debuffs') { const all = Object.values(DEBUFF_ORDER).flat(); m.debuffs = {on: x.on, mpp: x.mpp, hpp: x.hpp, list: x.list.map(({level, ...d}) => d).sort((a, b) => all.indexOf(a.name) - all.indexOf(b.name))}; }
@@ -3282,7 +3282,7 @@ function drawRoles() {
       options(row(el('label', {className: 'field'}, 'Around you ', choose('Indi spell', 'No Indi spell', mine, g.indi, n => { g.indi = n; }, spell('Indi')))),
         row(line(el('label', {className: 'field'}, 'Luopan ', choose('Geo spell', 'No luopan', mine, g.geo, n => { g.geo = n; }, spell('Geo'))), ...(g.geo && !GEO[g.geo].enemy ? [el('label', {className: 'field'}, 'On ', name('Who the luopan goes to', g.geo_to, n => { g.geo_to = n; }, 'Me'))] : g.geo ? [field(g, 'hpp', 'Not on enemies below HP %', 0, 99)] : [])), ...(g.geo && GEO[g.geo].enemy ? [note('Goes on the enemy you or your party are fighting.')] : [])),
         row(line(el('label', {className: 'field'}, 'Entrust ', choose('Entrust spell', 'No Entrust', mine, g.entrust, n => { g.entrust = n; }, spell('Indi'))), ...(g.entrust ? [el('label', {className: 'field'}, 'On ', name('Who gets Entrust', g.entrust_to, n => { g.entrust_to = n; }))] : [])), ...(g.entrust && !g.entrust_to ? [note('Pick who gets it, or it is not used.')] : [])),
-        row(check(g, 'fight', 'Only in fights'))), el('p', {className: 'reset'}, resetButton('geo'))),
+        row(check(g, 'fight', 'Only in fights')), row(check(g, 'engaged', 'Only when you engage yourself'), note('Also holds Bolster. Off, a fight of anyone in your party is enough for the luopan and Entrust.'))), el('p', {className: 'reset'}, resetButton('geo'))),
     el('section', {className: 'card'}, el('div', {className: 'head'}, el('h2', {textContent: 'Looking after the luopan'})), options(
       row(check(g, 'circle', 'Full Circle when it is too far away'), ...(g.circle ? [el('div', {className: 'row indent'}, field(g, 'circle_at', 'More than this many yalms', 2, 20))] : []), note('Also when you pick a different luopan.')),
       row(check(g, 'blaze', 'Blaze of Glory before it')), row(check(g, 'dematerialize', 'Dematerialize right after')), row(check(g, 'ecliptic', 'Ecliptic Attrition while its HP is at least 75%')),

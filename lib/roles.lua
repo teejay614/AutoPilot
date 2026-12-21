@@ -309,7 +309,7 @@ local function geo_spot(s, g) return g.geo_to ~= '' and named(s, g.geo_to) or g.
 
 function roles.geomancy(s, p, held)
     local g = p.magic.geo
-    if not g.on or s.player.main_job ~= 'GEO' and s.player.sub_job ~= 'GEO' or g.fight and not s.fighting then return end
+    if not g.on or s.player.main_job ~= 'GEO' and s.player.sub_job ~= 'GEO' or g.fight and not s.fighting or g.engaged and not s.engaged then return end
     local self, foe, why = me(s), s.foe, magic.stopped(s)
     if not self then return end
     local waiting
@@ -448,6 +448,7 @@ function roles.waits(a, s, p)
     local name, below = a.name, roles.BELOW[a.name]
     local by = p and PART_OF[name]
     if by and p.magic[by[1]].on and p.magic[by[1]][by[2]] then return 'used with your ' .. ({songs = 'songs', rolls = 'rolls', geo = 'geomancy'})[by[1]] end
+    if name == 'Bolster' and p and p.magic.geo.on and p.magic.geo.engaged and not s.engaged then return 'when you engage' end
     local at = below and (a.below or below[2])
     if RUNES_FIRST[name] and roles.rune_count(s) == 0 then return 'needs a rune' end
     if name == 'Vallation' and s.buffs[535] or name == 'Valiance' and s.buffs[531] then return 'not needed' end
@@ -545,7 +546,7 @@ function roles.command(kind, args, m, on_off, pick)
             c[word == 'luopan' and 'geo' or word] = spell or ''
             if word == 'luopan' then c.geo_to = who or '' elseif word == 'entrust' and who then c.entrust_to = who end
             if word == 'entrust' and spell and c.entrust_to == '' then return 'Now say who gets it: //ap geo entrust ' .. spell .. ' > name' end
-        elseif word == 'circle' or word == 'blaze' or word == 'dematerialize' or word == 'ecliptic' or word == 'cycle' or word == 'arcana' then
+        elseif word == 'circle' or word == 'blaze' or word == 'dematerialize' or word == 'ecliptic' or word == 'cycle' or word == 'arcana' or word == 'engaged' then
             if n and c[word .. '_at'] then c[word], c[word .. '_at'] = true, n else switch(word) end
         else return wrong() end
     elseif kind == 'runes' then
@@ -574,7 +575,7 @@ function roles.about(m, kind)
         return {('Rolls %s: %s. Doubling up to %d. Quick Draw: %s'):format(on, list(c.list), c.upto, c.shot ~= '' and c.shot or 'off'), ('Waits for: %s. %s'):format(list(c.who, 'nobody'), flags({'snake', 'fold', 'crooked', 'fight'}))}
     elseif kind == 'geo' then
         return {('Geomancy %s: %s, %s, Entrust %s'):format(on, c.indi ~= '' and 'Indi-' .. c.indi or 'no Indi', c.geo ~= '' and 'Geo-' .. c.geo .. (c.geo_to ~= '' and ' on ' .. c.geo_to or '') or 'no Geo', c.entrust ~= '' and c.entrust_to ~= '' and 'Indi-' .. c.entrust .. ' on ' .. c.entrust_to or 'off'),
-            flags({'circle', 'blaze', 'dematerialize', 'ecliptic', 'cycle', 'arcana', 'fight'})}
+            flags({'circle', 'blaze', 'dematerialize', 'ecliptic', 'cycle', 'arcana', 'fight', 'engaged'})}
     elseif kind == 'runes' then return {('Runes %s: %s%s'):format(on, list(c.list), c.fight and ', only in fights' or '')} end
     return {('Dispel %s: above %d%% MP'):format(on, c.mpp)}
 end
