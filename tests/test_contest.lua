@@ -23,6 +23,17 @@ test('it says to ask Chenon first', function()
     same(state().contest, nil, 'a contest')
 end)
 
+test('it reminds you once each time you come to Selbina', function()
+    game.zone = 100
+    clear() play(11)
+    check(not said('Chenon'), 'you never asked, so it says nothing elsewhere')
+    game.zone = 248
+    play(6)
+    check(said('Talk to Chenon here'), 'no reminder in Selbina')
+    clear() play(11)
+    check(not said('Chenon'), 'it says it again')
+end)
+
 test('other people do not start a contest', function()
     talk(OTHER, {2, tuna, 1, 0})
     more({2, tuna, 1, 0, 0, 5, 3, 20})
@@ -43,6 +54,29 @@ test('it remembers the fish, what wins and the time left', function()
     same(state().contest.ends, c.ends, 'the end')
     talk(CHENON, {2, tuna, 1, 0})
     same(state().contest.ends, c.ends, 'the end, when you ask again')
+end)
+
+test('it reminds you when a new contest should have begun, unless you switch that off', function()
+    local c = require('lib/contest').known['4']
+    local ends, away = c.ends, 100
+    local function wait(zone) game.zone = zone clear() play(6) end
+    wait(away)
+    check(not said('Chenon'), 'the contest is still on')
+    c.ends = os.time() - 1211000
+    wait(away)
+    check(not said('Chenon'), 'the results are still up')
+    c.ends = os.time() - 1212000
+    ap('fish contest off')
+    wait(away)
+    check(not said('Chenon'), 'it is switched off')
+    ap('fish contest on')
+    wait(away)
+    check(said('A new Fish Ranking contest should be on'), 'no reminder')
+    wait(away)
+    check(not said('Chenon'), 'it says it again')
+    wait(248)
+    check(said('Talk to Chenon here'), 'no reminder in Selbina')
+    c.ends = ends
 end)
 
 test('it is in a file, for this server only', function()

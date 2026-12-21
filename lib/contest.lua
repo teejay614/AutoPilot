@@ -19,12 +19,16 @@ local function all()
     return contest.known
 end
 
-local function save(c)
-    all()[server()] = c
+local function write()
     local f = io.open(path(), 'wb')
     if not f then return end
     f:write(json.encode(all()))
     f:close()
+end
+
+local function save(c)
+    all()[server()] = c
+    write()
 end
 
 -- The eight numbers that come with what an NPC says.
@@ -52,6 +56,38 @@ function contest.line(c)
     if not c.ends then return text end
     if c.ends < os.time() then return text .. '. That part ended ' .. os.date('%b %d', c.ends) .. ', so ask Chenon again' end
     return ('%s. %s until %s'):format(text, c.status == ACCEPTING and 'Fish are taken' or 'Results are up', os.date('%b %d %H:%M', c.ends))
+end
+
+-- Whether a new fish must be up by now. It comes 14 days and 35 minutes after the last entry, or 65 minutes after the results.
+local function over(c)
+    if not c.ends then return os.time() > c.read + 14 * 86400 end
+    return os.time() > c.ends + (c.status == ACCEPTING and 1211700 or 3900)
+end
+
+function contest.quiet(on)
+    all().quiet = on
+    write()
+end
+
+-- Returns a line for chat when it is time to ask Chenon: each time you come to Selbina, and once anywhere else if you asked before.
+local looked, here, told = 0, false, {}
+function contest.remind(now)
+    if now - looked < 5 then return end
+    looked = now
+    local there = windower.ffxi.get_info().zone == contest.SELBINA
+    if not there then here = false end
+    local known = all()
+    local c = known[server()]
+    if known.quiet or c and not over(c) then return end
+    if there and not here then
+        here = true
+        return 'Talk to Chenon here (H-9) to see which fish the Fish Ranking contest takes now. //ap fish contest off stops these reminders'
+    end
+    local key = c and server() .. ':' .. c.read
+    if key and not there and not told[key] then
+        told[key] = true
+        return 'A new Fish Ranking contest should be on. Talk to Chenon in Selbina (H-9) to see the fish. //ap fish contest off stops these reminders'
+    end
 end
 
 -- Returns a line for chat when it learned something.

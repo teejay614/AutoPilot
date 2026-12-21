@@ -1729,6 +1729,8 @@ windower.register_event('prerender', function()
         web.welcomed = true
         say('Ready. Type //ap ui to open the editor and set everything up')
     end
+    local ask = fishing.contest.remind(now) -- a new Fish Ranking contest
+    if ask then tell(ask) end
     displays.sync(settings, tell)
     gearswap.sync(settings.gearswap, now, tell)
     check_attempt(s)
@@ -1815,7 +1817,7 @@ local HELP = {
     {'fight', 'start fights for you', {'fight any  attack the nearest enemy', 'fight assist <name>  attack what they fight',
         'fight list  attack only what is on your list (//ap enemy)', 'fight off', 'fight party  join your party\'s fights', 'fight target  attack your target', 'fight wait <0-10>  seconds before it attacks'}},
     {'fish', 'go fishing', {'fish [on|off]  start or stop', 'fish add <name>  a fish or other catch to keep', 'fish bait <name>  a bait to use (again to undo)', 'fish clear  empty both lists',
-        'fish contest  the Fish Ranking fish, once Chenon in Selbina told you', 'fish limit <0-200>  stop after this many (0 = keep going)', 'fish list', 'fish log  today in numbers. The page has all of it', 'fish remove <name>', 'fish skill  your skill-ups since you logged in', 'fish trace  write down what happens, to find a problem (again to stop)'}},
+        'fish contest  the Fish Ranking fish, once Chenon in Selbina told you', 'fish contest [on|off]  reminders to ask Chenon about a new contest', 'fish limit <0-200>  stop after this many (0 = keep going)', 'fish list', 'fish log  today in numbers. The page has all of it', 'fish remove <name>', 'fish skill  your skill-ups since you logged in', 'fish trace  write down what happens, to find a problem (again to stop)'}},
     {'gear', 'change the GearSwap gear mode', {'gear <mode>'}},
     {'gearswap', 'change your gear for you, without the GearSwap addon', {'gearswap [on|off]  off goes back to the separate addon, if you have it', 'gs  your gear modes and keys', 'gs warp  also holla, dem, mea and use <item>', 'gs reload  read your job file again', 'gs sets <word>  your sets. All commands: gearswap/data/AutoGear.lua', '//gs c warp  works too, and so does everything else with //gs'}},
     {'helper', 'abilities that help your magic', {'helper [on|off]  use them', 'helper <name> [on|off]  like helper divine seal on', 'helper devotion <1-99>  give MP below this MP%',
@@ -1924,7 +1926,12 @@ local function fish_command(a2, args)
         return fisher.stop(rod)
     end
     if a2 == 'trace' then return trace_fishing() end
-    if a2 == 'contest' then return say(fishing.contest.line()) end
+    if a2 == 'contest' then
+        local a3 = args[3] and args[3]:lower()
+        if a3 ~= 'on' and a3 ~= 'off' then return say(fishing.contest.line()) end
+        fishing.contest.quiet(a3 == 'off')
+        return say(a3 == 'on' and 'I will tell you when to ask Chenon about a new contest' or 'No more reminders about Fish Ranking')
+    end
     if a2 == 'skill' then
         local ups = fishing.ups
         for i = math.max(1, #ups - 9), #ups do say(('%s  +%.1f  %s'):format(ups[i].time, ups[i].amount / 10, ups[i].what)) end
