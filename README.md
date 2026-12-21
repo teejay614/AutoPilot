@@ -313,6 +313,7 @@ The Zone page shows what BG Wiki knows about where you are: the fish and the ski
 - Your fishing skill-ups are counted from when you logged in or loaded AutoPilot, also when you fish by hand. The box in the game shows the total while it fishes,
   and the Fishing page and `//ap fish skill` list each one with the time and the last bite.
 - The [Fish market](#fish-market) page shows what fish sell for and how fast.
+- The [Vana'diel clock](#vanadiel-clock) page shows which fish the Fish Ranking contest in Selbina wants.
 - The [Fishing log](#fishing-log) page keeps every cast and skill-up, with graphs. `//ap fish log` says today's numbers in chat.
 - The stamina bar stays full until the fish is in. It doesn't press the arrows: it waits about as long as the fight would take, then reels in.
 - Your picks are saved for each character, not in the profile. If you used the separate fisher addon, they start as what you had picked there. Changes count right away, also while you are fishing.
@@ -345,6 +346,21 @@ The Fish market page helps you pick what to fish for gil. Press Read prices, and
 - It also shows the skill each fish needs to stop giving skill-ups, and where to catch it, from BG Wiki. "Only up to my skill" hides the harder ones.
 - Keep puts a fish on your fishing list.
 - Prices are kept like those of [Shop prices](#shop-prices), which has to be switched on. Pressing Read prices again only reads what is older than a day.
+
+### Vana'diel clock
+
+The Vana'diel clock page shows the time and day in the game, the moon, and what depends on them. It works without the game too, from your computer's clock.
+
+- The next eight days: when each begins in your own time, and its moon. Also the next new moon and full moon.
+- Guild shops: open or closed, for how much longer, and the day each one is shut.
+- Ferries and airships: when the next one leaves, and whether you can board now.
+- The next conquest tally.
+- Fish Ranking: the fish that Chenon in Selbina (H-9) takes for the contest, whether size or weight counts, whether the greatest or the smallest wins, and how long it takes them.
+  Nobody publishes which fish is next and no order is known, so talk to Chenon once in each contest. AutoPilot remembers the answer for every character on that server.
+  It also shows the best fish you have for it in your bags, and where to catch one. Fish that were entered before can't be used again, so it leaves those out.
+  Chenon takes fish for two weeks, then the results are up for two weeks. What comes after the part you asked about is an estimate.
+
+The clock's idea and much of its timetable come from [FFXI Time Information by Pyogenes](https://www.pyogenes.com/ffxi/timer/v2.html).
 
 ## Displays
 
@@ -601,6 +617,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap fish remove moat carp` | Take a catch or bait off your lists |
 | `//ap fish limit 50` | Stop after this many catches, up to 200. `0` keeps going |
 | `//ap fish list`, `fish clear` | Show or empty your lists |
+| `//ap fish contest` | The Fish Ranking fish and what wins, once Chenon in Selbina told you |
 | `//ap fish log` | Today's catch in numbers. The Fishing log page has the rest |
 | `//ap fish skill` | Your fishing skill-ups since you logged in |
 | `//ap fish trace` | Write down what happens while you fish, to find a problem. Again to stop |
@@ -694,7 +711,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `examples/JOB_SUB.json`: profiles people share. `tools/examples.py` copies yours there and adds them to the page.
 - `examples/settings/`: settings of the built-in addons people play with, laid out like `data/`. Copy a file into `data/` to use it.
 - `data/`: your remembered choices, and your fishing picks. Delete a character's file to go back to the profile.
-- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/colure.lua` your geomancy for its box, `lib/react.lua` picks the answer to a move, `lib/pact.lua` does blood pacts, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishlog.lua` keeps the fishing log, `lib/fishmarket.lua` has the prices of fish, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
+- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/colure.lua` your geomancy for its box, `lib/react.lua` picks the answer to a move, `lib/pact.lua` does blood pacts, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishlog.lua` keeps the fishing log, `lib/fishmarket.lua` has the prices of fish, `lib/contest.lua` remembers the Fish Ranking contest, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page, `lib/options.lua` describes every choice of the displays and tools for it, `lib/treasure.lua` and `lib/finder.lua` are behind the Treasure and Find items pages, `lib/keys.lua` sets your keys, `lib/gearfit.lua` checks your gear against all your job files.
 - `displays/`: the displays and tools, by their own authors. `lib/displays.lua` runs each one apart from the rest. Their settings are in `data/`.
 - `gearswap/engine/`: GearSwap itself, unchanged. `lib/gearswap.lua` runs it apart from the rest. `gearswap/data/`: the job files and what they share.
