@@ -198,6 +198,25 @@ test('every job file loads', function()
     print = old
 end)
 
+test('your lockstyle set goes on when the job file loads, and again when only your support job changes', function()
+    ap('gearswap off')
+    play(1)
+    become('WAR', 'SAM')
+    ap('gearswap on')
+    play(12)
+    check(ordered('^input /lockstyleset 1$'), 'not when it loads')
+    clear()
+    local p = game.player
+    p.sub_job, p.sub_job_id = 'NIN', 13
+    local packet = string.char(0x61, 0x38, 0, 0) .. ('\0'):rep(8) .. string.char(p.main_job_id, 99, 13, 49) .. ('\0'):rep(96)
+    fire('incoming chunk', 0x061, packet, packet, false, false)
+    play(3)
+    check(not ordered('lockstyleset'), 'too early: the game refuses it')
+    play(4)
+    check(ordered('^input /lockstyleset 1$'), 'not after the support job')
+    if #errors > 0 then error(errors[1]) end
+end)
+
 test('off again: it is gone, and //gs is not ours', function()
     ap('gearswap off')
     play(1)
