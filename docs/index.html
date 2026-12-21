@@ -159,6 +159,10 @@ button.link { display: inline; min-height: 0; padding: 0; border: 0; border-radi
 .tag { font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 5px; padding: 1px 7px; margin-left: 8px; }
 .role { font-size: 13px; font-weight: 400; color: var(--dim); margin-left: 8px; }
 .who { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.party { max-width: 300px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); overflow: hidden; }
+.party label { display: flex; padding: 7px 12px; cursor: pointer; } .party label + label { border-top: 1px solid var(--line); } .party label:hover { background: var(--raised); } .party label:has(:checked) { background: var(--accent-soft); }
+.party label:has(:disabled) { cursor: default; } .party label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; } .party .dim { margin-left: auto; font-size: 13px; } .party .all { font-weight: 550; }
+.fields .party + input { margin-top: 10px; width: 100%; max-width: 300px; }
 :is(#removal, #bursts, #debuffs) li { padding: 6px 0; border-top: 1px solid var(--line); } :is(#removal, #bursts, #debuffs) .off { color: var(--dim); } :is(#removal, #bursts, #debuffs) .name { display: block; } :is(#removal, #bursts, #debuffs) .when { display: block; font-size: 13px; color: var(--dim); }
 .notice { color: var(--text); background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; max-width: none; }
 .fields { display: grid; gap: 10px; margin: 12px 0 4px; padding: 14px; background: var(--raised); border-radius: 8px; }
@@ -822,7 +826,6 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <label class="field" style="margin-bottom:14px">Stop below MP %, to save it for cures <input type="number" id="buffs-mpp" min="0" max="99"></label>
         <ul id="buffs" class="abilities columns" style="gap:0 32px"></ul>
         <div id="buffs-missing" class="missing" hidden><h3>You can't cast these right now</h3><ul id="buffs-missing-list" class="abilities columns" style="gap:0 32px"></ul></div>
-        <datalist id="members"></datalist>
       </section>
       <section class="card" id="buff-first">
         <div class="head" style="margin-bottom:0"><h2>High, normal and low</h2><p class="note" style="margin-top:0">Each group has its own place on the Priorities page, so high can go before debuffs and low after everything. In a group, the one nearest the top is cast first.</p></div>
@@ -3207,7 +3210,19 @@ function drawRoles() {
   const check = (x, key, text) => el('label', {}, el('input', {type: 'checkbox', className: 'switch', checked: x[key], onchange: e => { x[key] = e.target.checked; changed(); }}), ' ' + text);
   const field = (x, key, text, min, max) => el('label', {className: 'field'}, text + ' ', el('input', {type: 'number', min, max, value: x[key], onchange: e => { x[key] = num(e.target.valueAsNumber, min, max, x[key]); changed(); }}));
   const choose = (label, none, names, value, set, text = n => n) => { const e = el('select', {onchange: v => { set(v.target.value); changed(); }}, el('option', {value: '', textContent: none}), ...names.map(n => el('option', {value: n, textContent: text(n)}))); e.value = value; e.setAttribute('aria-label', label); return e; };
-  const name = (label, value, set, placeholder = 'Name') => { const e = el('input', {type: 'text', size: 18, maxLength: 20, value, placeholder, autocomplete: 'off', spellcheck: false, onchange: v => { const n = whoText(v.target.value); if (!n && v.target.value) return status('That is not a character name.', 'bad'); if (set(n || '') !== false) changed(); }}); e.setAttribute('aria-label', label); e.setAttribute('list', 'members'); return e; };
+  // Your party in a dropdown, with a box to type in for anyone else. Without the game there is only the box.
+  const name = (label, value, set, placeholder = 'Name') => {
+    const typed = value => { const e = el('input', {type: 'text', size: 18, maxLength: 20, value, placeholder, autocomplete: 'off', spellcheck: false, onchange: v => { const n = whoText(v.target.value); if (!n && v.target.value) return status('That is not a character name.', 'bad'); if (set(n || '') !== false) changed(); }}); e.setAttribute('aria-label', label); return e; };
+    const party = (game.members || []).map(n => n.name), at = party.findIndex(n => n.toLowerCase() === value.toLowerCase());
+    if (!party.length) return typed(value);
+    if (at >= 0) value = party[at]; else if (value) party.push(value);
+    const e = el('select', {onchange: () => {
+      if (e.value !== '?') { if (set(e.value) !== false) changed(); else e.value = value; return; }
+      const box = typed(''); e.value = value; box.onblur = () => { if (!box.value && box.isConnected) box.replaceWith(e); };
+      e.replaceWith(box); box.focus();
+    }}, el('option', {value: '', textContent: placeholder === 'Name' ? 'Pick who' : placeholder}), ...party.map(n => el('option', {value: n, textContent: n})), el('option', {value: '?', textContent: 'Someone else...'}));
+    e.value = value; e.setAttribute('aria-label', label); return e;
+  };
   const row = (...x) => el('li', {}, ...x), options = (...x) => el('ul', {className: 'options'}, ...x), line = (...x) => el('div', {className: 'row'}, ...x);
   const songText = n => `${n} (${SONGS[n].toLowerCase()})`, songs = Object.keys(SONGS).sort((a, b) => a.localeCompare(b));
   const listed = (id, list, label, what) => { const ol = el('ol', {id, className: 'list'}, ...list.map((n, i) => el('li', {}, el('span', {className: 'num', textContent: i + 1}), about(el('span', {}, el('span', {className: 'name', textContent: n}), '  ', el('span', {className: 'dim', textContent: what(n)})), n), tools(list, i, n)))); ol.setAttribute('aria-label', label); return ol; };
@@ -3242,7 +3257,7 @@ function drawRoles() {
     card('Geomancy', 'geo', 'Enable geomancy', 'Casts again when one wears off, and when you pick a different one. The luopan only comes out in fights.',
       options(row(el('label', {className: 'field'}, 'Around you ', choose('Indi spell', 'No Indi spell', mine, g.indi, n => { g.indi = n; }, spell('Indi')))),
         row(line(el('label', {className: 'field'}, 'Luopan ', choose('Geo spell', 'No luopan', mine, g.geo, n => { g.geo = n; }, spell('Geo'))), ...(g.geo && !GEO[g.geo].enemy ? [el('label', {className: 'field'}, 'On ', name('Who the luopan goes to', g.geo_to, n => { g.geo_to = n; }, 'Me'))] : g.geo ? [field(g, 'hpp', 'Not on enemies below HP %', 0, 99)] : [])), ...(g.geo && GEO[g.geo].enemy ? [note('Goes on the enemy you or your party are fighting.')] : [])),
-        row(line(el('label', {className: 'field'}, 'Entrust ', choose('Entrust spell', 'No Entrust', mine, g.entrust, n => { g.entrust = n; }, spell('Indi'))), ...(g.entrust ? [el('label', {className: 'field'}, 'On ', name('Who gets Entrust', g.entrust_to, n => { g.entrust_to = n; }))] : [])), ...(g.entrust && !g.entrust_to ? [note('Type who gets it, or it is not used.')] : [])),
+        row(line(el('label', {className: 'field'}, 'Entrust ', choose('Entrust spell', 'No Entrust', mine, g.entrust, n => { g.entrust = n; }, spell('Indi'))), ...(g.entrust ? [el('label', {className: 'field'}, 'On ', name('Who gets Entrust', g.entrust_to, n => { g.entrust_to = n; }))] : [])), ...(g.entrust && !g.entrust_to ? [note('Pick who gets it, or it is not used.')] : [])),
         row(check(g, 'fight', 'Only in fights'))), el('p', {className: 'reset'}, resetButton('geo'))),
     el('section', {className: 'card'}, el('div', {className: 'head'}, el('h2', {textContent: 'Looking after the luopan'})), options(
       row(check(g, 'circle', 'Full Circle when it is too far away'), ...(g.circle ? [el('div', {className: 'row indent'}, field(g, 'circle_at', 'More than this many yalms', 2, 20))] : []), note('Also when you pick a different luopan.')),
@@ -3272,7 +3287,7 @@ function drawMagic() {
     if (!n) { if (e.target.value) status('That is not a character name.', 'bad'); return; }
     if (c.first.length >= MAX_NAMES) return status('That list is full.', 'bad');
     if (!c.first.some(y => y.toLowerCase() === n.toLowerCase())) c.first.push(n); changed(); }});
-  firstName.setAttribute('aria-label', 'Add someone to cure first'); firstName.setAttribute('list', 'members');
+  firstName.setAttribute('aria-label', 'Add someone to cure first');
   $('cure-first').replaceChildren(...c.first.map(n => tick(true, n, () => c.first.splice(c.first.indexOf(n), 1), `Cure ${n} first`)),
     ...(game.members || []).filter(n => !c.first.some(y => y.toLowerCase() === n.name.toLowerCase())).map(n => tick(false, n.name, () => c.first.push(n.name), `Cure ${n.name} first`)), firstName);
   $('curaga-more').hidden = !c.group; $('cure-group').closest('li').hidden = !can(CURAGA_JOBS);
@@ -3325,15 +3340,19 @@ function drawMagic() {
     const fight = check(x.fight === true, 'Only while fighting', v => { if (v) x.fight = true; else delete x.fight; }, `${name} only while fighting`);
     let fields = [];
     if (open) {
-      const near = (game.members || []).filter(n => !(x.names || []).some(y => y.toLowerCase() === n.name.toLowerCase()));
+      // Like the party list in the game: you, then the others in their order, so nobody moves when you tick them. Names from other parties go last.
+      const members = game.members || [], same = (a, c) => a.toLowerCase() === c.toLowerCase(), away = (x.names || []).filter(n => !members.some(y => same(y.name, n)));
+      const person = (checked, who, about, set) => { const e = check(checked || (x.everyone && who !== 'Me'), who, set, `${name} on ${who === 'Me' ? 'me' : who}`); e.firstChild.disabled = x.everyone && who !== 'Me'; if (about) e.append(el('span', {className: 'dim', textContent: about})); return e; };
+      const pick = n => v => { if (!v) x.names = x.names.filter(y => !same(y, n)); else if (x.names.length < MAX_NAMES) x.names.push(n); else status('That list is full.', 'bad'); };
       const addName = e => { const n = whoText(e.target.value); if (!n) { if (e.target.value) status('That is not a character name.', 'bad'); return; }
         if (x.names.length >= MAX_NAMES) return status('That list is full.', 'bad');
         if (!x.names.some(y => y.toLowerCase() === n.toLowerCase())) x.names.push(n); changed(); };
       const box = def.to === 'one' && el('input', {type: 'text', size: 18, maxLength: 20, placeholder: 'Add a name', autocomplete: 'off', spellcheck: false, onchange: addName});
-      if (box) { box.setAttribute('aria-label', `Add someone for ${name}`); box.setAttribute('list', 'members'); }
-      fields = [el('div', {className: 'fields'}, ...(def.to === 'one' ? [el('fieldset', {}, el('legend', {textContent: 'Cast it on'}), el('div', {className: 'who'},
-        check(x.me, 'Me', v => x.me = v, `${name} on me`), check(x.everyone, 'Everyone in my party', v => x.everyone = v, `${name} on everyone`),
-        ...(x.everyone ? [] : [...x.names.map(n => check(true, n, () => x.names.splice(x.names.indexOf(n), 1), `${name} on ${n}`)), ...near.map(n => check(false, n.name, () => x.names.push(n.name), `${name} on ${n.name}`)), box])))] : []), fight,
+      if (box) box.setAttribute('aria-label', `Add someone for ${name}`);
+      fields = [el('div', {className: 'fields'}, ...(def.to === 'one' ? [el('fieldset', {}, el('legend', {textContent: 'Cast it on'}), el('div', {className: 'party'},
+        Object.assign(check(x.everyone, 'Everyone in my party', v => x.everyone = v, `${name} on everyone`), {className: 'all'}), person(x.me, 'Me', game.name || '', v => x.me = v),
+        ...members.map(n => person(x.names.some(y => same(y, n.name)), n.name, n.trust ? 'Trust' : '', pick(n.name))),
+        ...(x.everyone ? [] : away.map(n => person(true, n, members.length ? 'Not in your party' : '', pick(n))))), ...(x.everyone ? [] : [box]))] : []), fight,
         ...(def.accession && can(HELPERS.Accession.jobs) ? [check(x.accession === true, 'Spread it to my party with Accession', v => { if (v) x.accession = true; else delete x.accession; }, `${name} with Accession`)] : []))];
     }
     const edit = x.on ? [el('span', {className: 'tools'}, button(open ? 'Close' : 'Edit', `${open ? 'Close' : 'Edit'} ${name}`, () => { openBuff = open ? null : name; draw(); }))] : [];
@@ -3345,7 +3364,6 @@ function drawMagic() {
   $('buffs').replaceChildren(...names.filter(n => known.includes(n)).map(item));
   const missing = names.filter(n => !known.includes(n));
   $('buffs-missing').hidden = !missing.length; $('buffs-missing-list').replaceChildren(...missing.map(item));
-  $('members').replaceChildren(...(game.members || []).map(n => el('option', {value: n.name})));
   const used = b.filter(x => x.on && can(BUFFS[x.name].jobs));
   $('buff-first').hidden = !used.length;
   drawLevels('buff-levels', m.buffs, used, 'group', x => named(x.name));

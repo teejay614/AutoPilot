@@ -451,34 +451,6 @@ end
 
 function pet_change_custom(pet,gain)
 	equipSet = {}
-	-- Select initial macro set and set lockstyle
-	-- This section likely requires changes or removal if you aren't Pergatory Macro layout
-	if pet and gain then
-		log('Macro Change ['..pet.name..']')
-		if pet.name=='Fenrir' then
-			send_command('input /macro book '..MacroBook..';wait .1;input /macro set 2')
-		elseif pet.name=='Ifrit' then
-			send_command('input /macro book '..MacroBook..';wait .1;input /macro set 3')
-		elseif pet.name=='Titan' then
-			send_command('input /macro book '..MacroBook..';wait .1;input /macro set 4')
-		elseif pet.name=='Leviathan' then
-			send_command('input /macro book '..MacroBook..';wait .1;input /macro set 5')
-		elseif pet.name=='Garuda' then
-			send_command('input /macro book '..MacroBook..';wait .1;input /macro set 6')
-		elseif pet.name=='Shiva' then
-			send_command('input /macro book '..MacroBook..';wait .1;input /macro set 7')
-		elseif pet.name=='Ramuh' then
-			send_command('input /macro book '..MacroBook..';wait .1;input /macro set 8')
-		elseif pet.name=='Diabolos' then
-			send_command('input /macro book '..MacroBook..';wait .1;input /macro set 9')
-		elseif pet.name=='Cait Sith' then
-			send_command('input /macro book '..MacroBook..';wait .1;input /macro set 10')
-		end
-	else
-		log('Macro Change (No Avatar)')
-		send_command('input /macro book '..MacroBook..';wait .1;input /macro set 1')
-	end
-	-- End macro set
 	return equipSet
 end
 
