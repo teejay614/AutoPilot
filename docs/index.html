@@ -2931,6 +2931,7 @@ $('contest-keep').onclick = () => { fishing.choices.fish.push(contest.contest.na
 setInterval(drawClock, 1000);
 
 // ---- Limbus and assaults: what the addon found near you, and what the game's quest log says is done
+const ASSAULT_PAGES = {'Requiem': 'Requiem (Assault)', 'The Price Is Right': 'The Price is Right', 'Lamia No. 13': 'Lamia No.13'}; // where the wiki uses another name than the game
 let duties = null, dutiesAt = 0, dutiesDrawn = '';
 async function loadDuties() {
   if (!live || !game.job || !game.features?.includes('duties') || Date.now() - dutiesAt < 3000) return;
@@ -2946,12 +2947,12 @@ function drawDuties() {
   say('limbus-note', why || (!duties.limbus.on ? 'Limbus is off. Switch it on in Settings.' : [duties.limbus.here ? `You are at ${duties.limbus.here}.` : '', finds.length ? '' : 'Nothing found yet. It looks around by itself while you are in Limbus.'].filter(Boolean).join(' ')));
   $('limbus-copy').hidden = $('limbus-finds').hidden = !finds.length;
   fillTable('limbus-finds', ['What', 'Where', 'Last seen'], finds.map(f => [f.name, `${f.area} ${f.spot}`, [f.ago, 'dim']]));
-  say('assault-note', why || (a.known ? `${a.done} of ${a.total} done. Each area has one for every rank.` : 'Change zones once. Then the game tells which ones you finished.'));
+  say('assault-note', why || (a.known ? `${a.done} of ${a.total} done. Each area has one for every rank. Each name opens its page on BG Wiki.` : 'Change zones once. Then the game tells which ones you finished.'));
   const now = JSON.stringify(a?.areas || []);
   if (now === dutiesDrawn) return;
   dutiesDrawn = now;
   $('assault-areas').replaceChildren(...(a?.areas || []).map(area => el('div', {}, el('h3', {textContent: `${area.name}, ${area.list.filter(x => x.done).length} of 10`}),
-    el('ul', {}, ...area.list.map(x => el('li', {className: x.done ? 'done' : ''}, `${x.done ? '✓ Done' : '○ To do'}: ${x.name} `, el('small', {textContent: x.rank})))))));
+    el('ul', {}, ...area.list.map(x => el('li', {className: x.done ? 'done' : ''}, `${x.done ? '✓ Done' : '○ To do'}: `, wikiLink(ASSAULT_PAGES[x.name] || x.name, x.name), ' ', el('small', {textContent: x.rank})))))));
 }
 // ---- missions and quests: from the game's quest log. The addon sends the list again only when something changed
 let journal = null, journalAt = 0, journalDrawn = '';
