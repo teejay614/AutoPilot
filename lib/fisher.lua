@@ -137,6 +137,20 @@ function fisher.carried(items, names)
     return rows
 end
 
+-- Like "Crayfish Ball: 63 left", for each bait you picked, while it fishes. Looks in your bags every other second.
+function fisher.bait_left(f)
+    if f.counted and f.now >= f.counted.at and f.now - f.counted.at < 2 then return f.counted.text end
+    local items, names, out = windower.ffxi.get_items(), {}, {}
+    if not items then return '' end
+    for id in pairs(f.bait) do names[id] = f.names[id] or 'Bait' end
+    for _, b in ipairs(fisher.carried(items, names)) do
+        out[#out + 1] = ('%s: %d left'):format(b.name, b.have) .. (b.stored > 0 and (', %d in your %s'):format(b.stored, b.bag) or '')
+    end
+    if #out == 0 then for _, name in pairs(names) do out[#out + 1] = name .. ': 0 left' end table.sort(out) end
+    f.counted = {at = f.now, text = table.concat(out, '. ', 1, math.min(3, #out))}
+    return f.counted.text
+end
+
 local function wear_rod(f, items)
     for _, best in ipairs(BEST) do
         if wear(f, items, 2, function(id) return id == best end) then return true end

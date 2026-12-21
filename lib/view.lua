@@ -48,7 +48,7 @@ function view.overlay(d, size)
     end
     if size == 'small' then return table.concat(L, '\n') end
     local fishing = d.fishing and d.fishing.on
-    if fishing then L[#L + 1] = paint('good', ' >  Fishing') .. paint('info', '  ' .. (d.fishing.about or '')) .. '\n    ' .. paint('dim', d.fishing.skill or '') end
+    if fishing then L[#L + 1] = paint('good', ' >  Fishing') .. paint('info', '  ' .. (d.fishing.about or '')) .. '\n    ' .. paint('info', d.fishing.bait or '') .. '\n    ' .. paint('dim', d.fishing.skill or '') end
     for i, w in ipairs(d.working or {}) do -- {group, what it is up to, why it is held back}
         local name = ('%2d  %-13s'):format(i, GROUPS[w[1]])
         if fishing then L[#L + 1] = paint('dim', name .. '  waits') -- nothing else may act while you fish
