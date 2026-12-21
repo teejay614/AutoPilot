@@ -64,7 +64,7 @@ common practice. The best choice depends on your gear: change what you like.
 - Strong or risky abilities start off, such as Mighty Strikes, Souleater, Sentinel, and anything that uses up an item.
 - Sneak Attack is only used from behind the enemy, or while you are hidden. From anywhere else the weaponskill goes without it. Each ability has this choice under Edit.
 - Weaponskills that hit an area are never picked by themselves. Neither are ranged ones, which use ammo, except for Ranger and for Corsair with a dagger.
-- Some things a job does are still up to you: shooting, blue magic that doesn't heal, avatars and other pets, offensive ninjutsu and most flourishes.
+- Some things a job does are still up to you: shooting, blue magic that doesn't heal, avatars (but see [Blood pacts](#blood-pacts)) and other pets, offensive ninjutsu and most flourishes.
 
 ## Songs, rolls, geomancy and runes
 
@@ -76,6 +76,17 @@ Each has its own page in `//ap ui` when one of your jobs can use it, and a comma
 - **Geomancy** (`//ap geo`): your Indi spell, a luopan in fights, and Entrust. Full Circle when the luopan is too far away.
 - **Runes** (`//ap rune ignis ignis lux`): keeps them up. Abilities that need a rune wait for one.
 - **Dispel** (`//ap dispel`): when the game says the enemy got a buff.
+
+## Blood pacts
+
+`//ap pact volt strike` does all of it: calls Ramuh, sends it at your target with Assault, and does the pact. It knows which avatar each pact belongs to, and leaves out what is done already,
+so the same command works again and again. Another avatar is released first. In a game macro, write `/console ap pact volt strike`.
+
+- It works with Auto on or off. Auto waits until the pact is done.
+- The first letters are enough, like `//ap pact volt`. `//ap pact ramuh` only calls the avatar, and `//ap pact list ramuh` shows its Rage and Ward pacts.
+- Pacts on an enemy go on the one you had targeted when you typed it. The others go on you, or on the party member you target if the pact allows that.
+- `//ap pact assault off` leaves out Assault. `//ap pact stop` stops halfway.
+- Stand still while it calls the avatar. If the pact timer has more than 10 seconds left, it says so and does nothing.
 
 ## Skillchain modes
 
@@ -560,6 +571,9 @@ or `//ap help trust` for everything about trusts.
 | `//ap follow off`, `follow on` | Stop following, or follow the same player again |
 | `//ap follow 4` | How many yalms away to stop, from 1 to 20. It starts at 2 |
 | `//ap follow me`, `follow me off` | Your characters in other game windows follow you, or stop |
+| `//ap pact volt strike` | Call the avatar, Assault your target and do the pact. Also `//ap bp` |
+| `//ap pact ramuh`, `pact list ramuh` | Only call the avatar, or show its pacts |
+| `//ap pact assault off`, `pact stop` | Leave out Assault, or stop halfway |
 | `//ap enemy add`, `enemy never` | Put every enemy with your target's name on the list, to attack or leave alone |
 | `//ap enemy id` | Add only the exact one you target |
 | `//ap enemy add goblin shaman`, `enemy never 17227968` | The same, by typing a name or ID |
@@ -673,7 +687,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `examples/JOB_SUB.json`: profiles people share. `tools/examples.py` copies yours there and adds them to the page.
 - `examples/settings/`: settings of the built-in addons people play with, laid out like `data/`. Copy a file into `data/` to use it.
 - `data/`: your remembered choices, and your fishing picks. Delete a character's file to go back to the profile.
-- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/colure.lua` your geomancy for its box, `lib/react.lua` picks the answer to a move, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishlog.lua` keeps the fishing log, `lib/fishmarket.lua` has the prices of fish, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
+- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/colure.lua` your geomancy for its box, `lib/react.lua` picks the answer to a move, `lib/pact.lua` does blood pacts, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishlog.lua` keeps the fishing log, `lib/fishmarket.lua` has the prices of fish, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page, `lib/options.lua` describes every choice of the displays and tools for it, `lib/treasure.lua` and `lib/finder.lua` are behind the Treasure and Find items pages, `lib/keys.lua` sets your keys, `lib/gearfit.lua` checks your gear against all your job files.
 - `displays/`: the displays and tools, by their own authors. `lib/displays.lua` runs each one apart from the rest. Their settings are in `data/`.
 - `gearswap/engine/`: GearSwap itself, unchanged. `lib/gearswap.lua` runs it apart from the rest. `gearswap/data/`: the job files and what they share.
