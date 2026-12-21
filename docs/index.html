@@ -190,6 +190,14 @@ section.card { scroll-margin-top: 76px; transition: border-color .4s; } section.
 .share { display: flex; gap: 2px; height: 8px; min-width: 90px; } .share i { border-radius: 2px; background: var(--key); min-width: 2px; }
 #log-why li { display: grid; grid-template-columns: minmax(120px, 190px) 1fr; align-items: center; gap: 12px; padding: 5px 0; font-size: 14px; } #log-why li > div { display: flex; align-items: center; gap: 8px; } #log-why i { height: 14px; border-radius: 0 4px 4px 0; background: var(--c-lost); }
 #log-more, #market-more { margin-top: 12px; }
+#clock-now { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 40px; } #clock-now > div { display: flex; align-items: center; gap: 14px; } #clock-time { font-size: 44px; font-weight: 650; line-height: 1.1; font-variant-numeric: tabular-nums; }
+#clock-now b { display: block; font-size: 17px; font-weight: 650; } #clock-moon { width: 52px; height: 52px; flex: none; } #clock-moon circle { fill: var(--raised); stroke: var(--edge); } #clock-moon path { fill: #e9c65a; }
+#clock-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; margin-top: 18px; } #clock-days li { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
+#clock-days li:first-child { background: var(--accent-soft); border-color: var(--accent); } #clock-days span { display: block; } #clock-days b { display: block; font-size: 14px; color: var(--text); font-weight: 600; }
+.vday::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--day); margin-right: 7px; }
+[data-day="0"] { --day: #e5484d; } [data-day="1"] { --day: #b58a3c; } [data-day="2"] { --day: #3a78d8; } [data-day="3"] { --day: #4fb56a; } [data-day="4"] { --day: #7cc8ec; } [data-day="5"] { --day: #a98cf0; } [data-day="6"] { --day: #f3cf57; } [data-day="7"] { --day: #6b6f86; }
+#panel-clock .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; margin: 0; } #panel-clock .facts dt { color: var(--dim); } #panel-clock .facts dd { margin: 0; } #clock-more { margin-top: 18px !important; }
+#panel-clock .found-table :is(th, td) { text-align: left; font-variant-numeric: tabular-nums; } #panel-clock .wide { overflow-x: auto; } #panel-clock .found-table td:not(:last-child) { white-space: nowrap; } #clock-guilds td:last-child { min-width: 150px; } #panel-clock .good { color: var(--good); font-weight: 600; } #contest-keep { margin-top: 14px; }
 #market-all .row { align-items: center; margin-top: 12px; } #market-by { margin: 0; } #market-table .when { display: block; font-size: 13px; color: var(--dim); }
 #bait .count { color: var(--dim); font-size: 14px; text-align: right; } #bait .count.bad { color: var(--bad); }
 #bait-have { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } #bait-have button { font-size: 14px; } #bait-with { margin-top: 14px; }
@@ -654,6 +662,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           <h2>Fishing</h2>
           <button id="fish-log-go" data-go="fishlog">Fishing log</button>
           <button id="fish-market-go" data-go="fishmarket">Fish market</button>
+          <button data-go="clock">Fish Ranking</button>
           <button id="fish-go" hidden>Start fishing</button>
           <p class="note">Stand at the water, then start. It puts on your rod and bait, casts and reels in by itself. Everything else AutoPilot does waits until you stop, because doing anything else ends the fishing. The stamina bar stays full until the fish is in. That is normal.</p>
         </div>
@@ -734,6 +743,34 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           <button id="market-more">Show more</button>
           <p class="note">Gil a day is what all buyers on your server together spend on that fish, so you only get a part of it. Skill is where a fish stops giving skill-ups. The skill and the places come from <a href="https://www.bg-wiki.com/ffxi/Category:Fishing/Zone" target="_blank" rel="noopener noreferrer">BG Wiki</a>.</p>
         </div>
+      </section>
+    </div>
+
+    <div class="page" id="panel-clock" hidden>
+      <section class="card">
+        <div class="head"><h2>Vana'diel clock</h2></div>
+        <div id="clock-now">
+          <div><span id="clock-time"></span><span><b id="clock-day" class="vday"></b><span id="clock-date" class="dim"></span></span></div>
+          <div><svg id="clock-moon" viewBox="-21 -21 42 42" aria-hidden="true"><circle r="20"/><path/></svg><span><b id="clock-phase"></b><span id="clock-phase-next" class="dim"></span></span></div>
+        </div>
+        <ul id="clock-days"></ul>
+        <dl class="facts" id="clock-more"></dl>
+      </section>
+      <section class="card">
+        <div class="head"><h2>Fish Ranking</h2>
+          <p class="note">Chenon in Selbina (H-9) takes one kind of fish for two weeks, then shows the results for two weeks. The best 20 win a Pelican Ring.</p></div>
+        <p class="note" id="contest-note" role="status"></p>
+        <dl class="facts" id="contest-facts"></dl>
+        <button id="contest-keep" hidden></button>
+      </section>
+      <section class="card">
+        <div class="head"><h2>Guild shops</h2></div>
+        <div class="wide"><table class="found-table" id="clock-guilds"></table></div>
+      </section>
+      <section class="card">
+        <div class="head"><h2>Ferries and airships</h2></div>
+        <div class="wide"><table class="found-table" id="clock-boats"></table></div>
+        <p class="note" style="margin-top: 14px">After <a href="https://www.pyogenes.com/ffxi/timer/v2.html" target="_blank" rel="noopener noreferrer">FFXI Time Information by Pyogenes</a>. This page goes by your computer's clock.</p>
       </section>
     </div>
 
@@ -1737,7 +1774,7 @@ const MENU = {
   Fighting: {combat: 'Combat', ws: 'Weaponskills', chain: 'Skillchain', abilities: 'Abilities', react: 'Reactions', gear: 'Gear'},
   Magic: {healing: 'Healing', buffs: 'Buffs', bursts: 'Magic bursts', debuffs: 'Debuffs', songs: 'Songs', rolls: 'Rolls', geo: 'Geomancy', runes: 'Runes'},
   Support: {trusts: 'Trusts', medicine: 'Medicine', food: 'Food'},
-  World: {fishing: 'Fishing', fishlog: 'Fishing log', fishmarket: 'Fish market', zone: 'Zone'},
+  World: {fishing: 'Fishing', fishlog: 'Fishing log', fishmarket: 'Fish market', clock: "Vana'diel clock", zone: 'Zone'},
   Tools: {selling: 'Selling', treasure: 'Treasure', invites: 'Party invites', finder: 'Find items'},
   Setup: {priorities: 'Priorities', settings: 'Settings', news: "What's new"},
 };
@@ -1868,6 +1905,7 @@ function showPage(page, top) {
   if (page === 'fishing') loadBait();
   if (page === 'fishmarket') { drawMarket(); loadMarket(); loadFishPlaces(); }
   if (page === 'fishlog') { drawFishLog(); loadFishLog(); }
+  if (page === 'clock') { drawClock(); loadContest(); loadFishPlaces(); }
   const main = document.querySelector('main');
   if (top && main.getBoundingClientRect().top < 0) main.scrollIntoView(); // a new page starts at its top
 }
@@ -2749,6 +2787,121 @@ $('market-read').onclick = () => loadMarket(market?.left > 0 ? 'stop' : 'read');
 $('market-mine').onchange = () => { marketShown = MARKET_FIRST; drawMarket(); };
 $('market-more').onclick = () => { marketShown += 20; drawMarket(); };
 
+// ---- the Vana'diel clock: worked out from your computer's clock, after www.pyogenes.com/ffxi/timer/v2.html
+// A day in the game is 57 minutes 36 seconds. Days are counted from the game's year 0, so day % 8 is the weekday.
+const V_DAY = 3456e3, V_HOUR = V_DAY / 24, V_DAY0 = Date.UTC(2002, 5, 23, 15) - (898 * 360 + 30) * V_DAY, WEEK = 7 * 864e5;
+const V_DAYS = ['Firesday', 'Earthsday', 'Watersday', 'Windsday', 'Iceday', 'Lightningday', 'Lightsday', 'Darksday'];
+const MOONS = ['New Moon', 'Waxing Crescent', 'Waxing Crescent', 'First Quarter', 'Waxing Gibbous', 'Waxing Gibbous', 'Full Moon', 'Waning Gibbous', 'Waning Gibbous', 'Last Quarter', 'Waning Crescent', 'Waning Crescent'];
+// name, where, opens, closes, the weekday it is shut
+const GUILDS = [['Fishing', 'Port Windurst, Selbina', 3, 18, 5], ['Alchemy', 'Bastok Mines', 8, 23, 6], ['Bonecraft', 'Windurst Woods', 8, 23, 3], ['Clothcraft', 'Windurst Woods, Selbina', 6, 21, 0], ['Cooking', 'Windurst Waters', 5, 20, 7],
+  ['Goldsmithing', 'Bastok Markets, Mhaura', 8, 23, 4], ['Leathercraft', "Southern San d'Oria", 3, 18, 4], ['Smithing', "Metalworks, Northern San d'Oria, Mhaura", 8, 23, 2], ['Woodworking', "Northern San d'Oria", 6, 21, 0]];
+// route, the first departure of the day, hours between them, how many hours you can board before
+const BOATS = [['Selbina – Mhaura', 0, 8, 4 / 3], ['Mhaura – Whitegate', 4, 8, 4 / 3], ['Whitegate – Nashmau', 0, 8, 3], ["Jeuno to San d'Oria", 7 / 6, 6, 1], ['Jeuno to Bastok', 25 / 6, 6, 1], ['Jeuno to Windurst', 8 / 3, 6, 1], ['Jeuno to Kazham', 67 / 12, 6, 1],
+  ["San d'Oria to Jeuno", 25 / 6, 6, 1], ['Bastok to Jeuno', 7 / 6, 6, 1], ['Windurst to Jeuno', 23 / 4, 6, 1], ['Kazham to Jeuno', 8 / 3, 6, 1]];
+const vanaAt = (day, hour = 0) => V_DAY0 + day * V_DAY + hour * V_HOUR; // when that is on Earth
+// from is how many days the 84 day cycle has gone on since the new moon began. A phase is 7 days, but the last quarter has one more.
+function moonOf(day) {
+  const from = (day + 72) % 84, lit = (from - 4) / 42; // 0 is new, 1 is full, a little below 0 is just before new
+  return {from, phase: from === 70 ? 9 : Math.floor(from / 7), lit, percent: Math.round(100 * (lit < 0 ? -lit : lit > 1 ? 2 - lit : lit))};
+}
+function vana(now) {
+  const days = (now - V_DAY0) / V_DAY, day = Math.floor(days), minutes = Math.floor((days - day) * 1440);
+  return {day, weekday: day % 8, hour: Math.floor(minutes / 60), minute: minutes % 60, year: Math.floor(day / 360), month: Math.floor(day % 360 / 30) + 1, date: day % 30 + 1, moon: moonOf(day)};
+}
+const two = n => String(n).padStart(2, '0'), vHour = h => { const m = Math.round(h * 60) % 1440; return `${two(Math.floor(m / 60))}:${two(m % 60)}`; };
+function howLong(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60;
+  return d ? `${d}d ${h}h` : h ? `${h}h ${two(m)}m` : m ? `${m}m ${two(s % 60)}s` : `${s}s`;
+}
+const onEarth = ms => inWords(ms / 1000, {weekday: 'short', hour: 'numeric', minute: '2-digit'}), onDate = ms => inWords(ms / 1000, {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
+function guildNow([, , opens, closes, shut], now) {
+  const v = vana(now), open = v.weekday !== shut && now >= vanaAt(v.day, opens) && now < vanaAt(v.day, closes);
+  if (open) return {open, at: vanaAt(v.day, closes)};
+  for (let day = v.day; ; day++) if (day % 8 !== shut && vanaAt(day, opens) > now) return {open, at: vanaAt(day, opens)};
+}
+function boatNow([, first, every, board], now) {
+  const start = vanaAt(vana(now).day, first), n = Math.ceil((now - start) / (every * V_HOUR)), at = start + n * every * V_HOUR;
+  return {at, hour: ((first + n * every) % 24 + 24) % 24, boards: at - board * V_HOUR, aboard: now >= at - board * V_HOUR};
+}
+// The contest goes on after what Chenon said: results from half an hour after the last entry, a new fish 14 days and 35 minutes after it.
+const RESULTS_IN = 1800e3, NEXT_FISH = 1211700e3, RESULTS_FOR = 1206000e3;
+function contestNow(c, now) {
+  const ends = c.ends && c.ends * 1000;
+  if (!ends) return now - c.read * 1000 > 14 * 864e5 ? {part: 'old'} : {part: c.status === 2 ? 'open' : 'results'};
+  if (now < ends) return {part: c.status === 2 ? 'open' : 'results', until: ends, next: c.status === 2 ? ends + NEXT_FISH : ends + NEXT_FISH - RESULTS_IN - RESULTS_FOR};
+  if (c.status !== 2 || now >= ends + NEXT_FISH) return {part: 'old'};
+  return {part: 'results', until: ends + RESULTS_IN + RESULTS_FOR, next: ends + NEXT_FISH, guess: true};
+}
+const contestScore = (c, f) => c.by === 0 ? f.size : c.by === 1 ? f.weight : f.size + f.weight;
+const bestFish = (c, fish) => fish.filter(f => !f.used).sort((a, b) => (contestScore(c, b) - contestScore(c, a)) * (c.smallest ? -1 : 1))[0];
+
+// Writes only what changed, so text you selected stays selected. A cell is text, or [text, class, weekday].
+function fillRows(box, rows, make) {
+  if (box.children.length !== rows.length) box.replaceChildren(...rows.map(make));
+  rows.forEach((row, i) => [...box.children[i].children].forEach((cell, j) => {
+    const [text, className = '', day = ''] = [row[j]].flat();
+    if (cell.textContent !== text) cell.textContent = text;
+    if (cell.className !== className) cell.className = className;
+    if ((cell.dataset.day || '') !== String(day)) { if (day === '') delete cell.dataset.day; else cell.dataset.day = day; }
+  }));
+}
+function fillTable(id, heads, rows) {
+  if (!$(id).children.length) $(id).append(el('thead', {}, cells(heads.map(h => [h]), 'th')), el('tbody'));
+  fillRows($(id).tBodies[0], rows, row => el('tr', {}, ...row.map(() => el('td'))));
+}
+const fillFacts = (id, facts) => $(id).children.length === facts.length * 2 ? facts.forEach(([a, b], i) => { const [dt, dd] = [$(id).children[2 * i], $(id).children[2 * i + 1]]; if (dt.textContent !== a) dt.textContent = a; if (dd.textContent !== b) dd.textContent = b; })
+  : $(id).replaceChildren(...facts.flatMap(([a, b]) => [el('dt', {textContent: a}), el('dd', {textContent: b})]));
+function drawClock() {
+  if ($('panel-clock').hidden) return;
+  const now = Date.now(), v = vana(now), m = v.moon, put = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; };
+  put('clock-time', `${two(v.hour)}:${two(v.minute)}`);
+  put('clock-day', V_DAYS[v.weekday]); $('clock-day').dataset.day = v.weekday;
+  put('clock-date', `${v.year}-${two(v.month)}-${two(v.date)}, ${v.hour >= 6 && v.hour < 18 ? 'day' : 'night'}`);
+  put('clock-phase', `${MOONS[m.phase]}, ${m.percent}%`);
+  const nextDay = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].find(n => MOONS[moonOf(v.day + n).phase] !== MOONS[m.phase]);
+  put('clock-phase-next', `${MOONS[moonOf(v.day + nextDay).phase]} in ${howLong(vanaAt(v.day + nextDay) - now)}`);
+  // The bright part: half a circle on one side, and half an ellipse for the edge of the shadow. It grows from the right.
+  const bright = Math.min(1, m.percent / 100), waxing = m.lit >= 0 && m.lit < 1, side = waxing ? 1 : 0;
+  $('clock-moon').lastElementChild.setAttribute('d', `M0 -20A20 20 0 0 ${side} 0 20A${20 * Math.abs(1 - 2 * bright)} 20 0 0 ${bright > 0.5 ? side : 1 - side} 0 -20`);
+  fillRows($('clock-days'), V_DAYS.map((_, i) => { const day = v.day + i, x = moonOf(day); return [[V_DAYS[day % 8], 'vday', day % 8], i ? onEarth(vanaAt(day)) : `until ${onEarth(vanaAt(day + 1))}`, `Moon ${x.percent}%`]; }),
+    () => el('li', {}, el('b'), el('span'), el('span')));
+  const moonIn = from => vanaAt(v.day + (from - m.from + 84) % 84 + (m.from === from ? 84 : 0)), tally = Date.UTC(2002, 5, 23, 15) + Math.ceil((now - Date.UTC(2002, 5, 23, 15)) / WEEK) * WEEK;
+  fillFacts('clock-more', [['Next new moon', `${onDate(moonIn(0))}, in ${howLong(moonIn(0) - now)}`], ['Next full moon', `${onDate(moonIn(42))}, in ${howLong(moonIn(42) - now)}`], ['Conquest tally', `${onDate(tally)}, in ${howLong(tally - now)}`]]);
+  fillTable('clock-guilds', ['Guild', 'Now', '', 'Hours', 'Shut on', 'Where'], GUILDS.map(g => { const s = guildNow(g, now); return [g[0], s.open ? ['Open', 'good'] : ['Closed', 'dim'], `${s.open ? 'closes' : 'opens'} in ${howLong(s.at - now)}`, `${vHour(g[2])}–${vHour(g[3])}`, [V_DAYS[g[4]], 'vday', g[4]], [g[1], 'dim']]; }));
+  fillTable('clock-boats', ['Route', 'Leaves in', 'At', 'Boarding'], BOATS.map(b => { const s = boatNow(b, now); return [b[0], howLong(s.at - now), vHour(s.hour), s.aboard ? ['Now', 'good'] : [`in ${howLong(s.boards - now)}`, 'dim']]; }));
+  drawContest(now);
+}
+let contest = null, contestAt = 0;
+async function loadContest() {
+  if (!live || !game.job || !game.features?.includes('contest') || Date.now() - contestAt < 3000) return;
+  contestAt = Date.now();
+  try { const r = await fetch('contest'); if (r.ok) contest = await r.json(); } catch { }
+  drawClock();
+}
+function drawContest(now) {
+  const old = live && game.job && !game.features?.includes('contest'), c = live && game.job && !old ? contest?.contest : null, s = c && contestNow(c, now), known = s && s.part !== 'old';
+  const note = !live ? 'Type //ap ui in game, and talk to Chenon once. Then the fish shows up here.' : !game.job ? 'Log in to a character to see the contest.' : old ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.' : !contest ? 'Looking…'
+    : !c ? "Talk to Chenon once, and the fish shows up here. No order of the fish is known, so the clock can't work it out."
+    : !known ? `The last contest I know of was for ${c.name}, and it is over. Talk to Chenon to see the new fish.` : '';
+  if ($('contest-note').textContent !== note) $('contest-note').textContent = note;
+  $('contest-note').hidden = !note;
+  const facts = [], keep = $('contest-keep'), kept = fishing?.choices?.fish;
+  if (known) {
+    const open = s.part === 'open', best = bestFish(c, contest.fish), place = fishPlaces?.fish[c.name.toLowerCase()], more = contest.fish.length - contest.fish.filter(f => f.used).length;
+    facts.push(['Fish', c.name], ['What wins', `The ${c.smallest ? 'smallest' : 'greatest'} ${['size', 'weight', 'size and weight added up'][c.by]}`],
+      [open ? 'Takes fish' : 'Results', !s.until ? `Chenon said so on ${onDate(c.read * 1000)}` : `${s.guess ? 'About until' : 'Until'} ${onDate(s.until)}, ${howLong(s.until - now)} left`]);
+    if (s.next) facts.push(['Next contest', `About ${onDate(s.next)}`]);
+    if (open) facts.push(['Your best', best ? `Size ${best.size}, weight ${best.weight}, in your ${best.bag}${more > 1 ? `. The best of ${more}` : ''}` : contest.fish.length ? 'You only have ones that were entered before' : "You don't have one"]);
+    if (open && place) facts.push(['Where', `${place.zones.join(', ')}${place.cap ? `. Skill ${place.cap}` : ''}`]);
+  }
+  fillFacts('contest-facts', facts);
+  const can = known && s.part === 'open' && kept && fishing.fish.includes(c.name);
+  keep.hidden = !can;
+  if (can) { const has = kept.includes(c.name); keep.textContent = has ? `${c.name} is on your fishing list` : `Keep ${c.name} when fishing`; keep.disabled = has || kept.length >= fishing.max; }
+}
+$('contest-keep').onclick = () => { fishing.choices.fish.push(contest.contest.name); saveFishing(); drawClock(); };
+setInterval(drawClock, 1000);
+
 // ---- the zone you are in, read from its page on BG Wiki (CC BY-NC-SA 3.0)
 const WIKI = 'https://www.bg-wiki.com', AUCTION = 'https://www.ffxiah.com/item/', ZONE_DAYS = 7, ALL_FISH = 'Category:Fishing/Zone';
 const ZONE_PAGES = { // where the wiki uses another name than the game
@@ -3570,6 +3723,7 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
+    "Vana'diel clock page: the time, day and moon, guild shops, ferries and airships. It also shows the Fish Ranking fish, once you talked to Chenon in Selbina.",
     "Set the TP for each weaponskill right beside it, on the Skillchain page. In your own chain the later steps wait for theirs too.",
     "Your lockstyle set goes back on when you change only your support job.",
     "Start here can be hidden, with the button on that page. Settings has a switch to bring it back.",
@@ -3703,6 +3857,7 @@ async function poll() {
     if (!$('panel-fishing').hidden) await loadBait();
     if (!$('panel-fishlog').hidden) await loadFishLog();
     if (!$('panel-fishmarket').hidden) await loadMarket();
+    if (!$('panel-clock').hidden) await loadContest();
     if (zoneOpen() && (first || game.zone !== zoneName)) loadZone();
     if (first || fishRev !== game.fishing.rev && !typing()) { await loadFishing(); fishRev = fishing?.choices ? String(fishing.rev) : game.fishing.rev; }
     if (first && !unsaved && !opened) await loadFromGame();
@@ -3734,7 +3889,7 @@ function showGame(g, message) {
   $('auto').disabled = !g;
   $('auto').textContent = g && game.on ? 'Auto is ON' : 'Auto is OFF';
   $('auto').className = g && game.on ? 'on' : '';
-  if (!g) { game = {}; drawFishing(); drawFishNote(); drawFishLog(); market = null; drawMarket(); lists = null; drawLists(); drawTools([]); if (zoneOpen()) drawZone(); }
+  if (!g) { game = {}; drawFishing(); drawFishNote(); drawFishLog(); market = null; drawMarket(); contest = null; contestAt = 0; drawClock(); lists = null; drawLists(); drawTools([]); if (zoneOpen()) drawZone(); }
   $('shows-card').hidden = !game.shows?.length;
   $('tools-card').hidden = !game.shows?.some(([key]) => key === 'omen'); // an older addon doesn't have them
   for (const [key, on] of game.shows || []) if ($('show-' + key)) $('show-' + key).checked = on;

@@ -1,6 +1,6 @@
 -- Your fishing choices: what there is to catch, what you picked, and how much you caught today. lib/fisher.lua does the fishing.
 local json = require('lib/json')
-local fishing = {MAX = 60, ANY = 'Any Fish', log = require('lib/fishlog')}
+local fishing = {MAX = 60, ANY = 'Any Fish', log = require('lib/fishlog'), contest = require('lib/contest')}
 
 ------------------------------------------------------------------ what there is to catch
 

@@ -1815,7 +1815,7 @@ local HELP = {
     {'fight', 'start fights for you', {'fight any  attack the nearest enemy', 'fight assist <name>  attack what they fight',
         'fight list  attack only what is on your list (//ap enemy)', 'fight off', 'fight party  join your party\'s fights', 'fight target  attack your target', 'fight wait <0-10>  seconds before it attacks'}},
     {'fish', 'go fishing', {'fish [on|off]  start or stop', 'fish add <name>  a fish or other catch to keep', 'fish bait <name>  a bait to use (again to undo)', 'fish clear  empty both lists',
-        'fish limit <0-200>  stop after this many (0 = keep going)', 'fish list', 'fish log  today in numbers. The page has all of it', 'fish remove <name>', 'fish skill  your skill-ups since you logged in', 'fish trace  write down what happens, to find a problem (again to stop)'}},
+        'fish contest  the Fish Ranking fish, once Chenon in Selbina told you', 'fish limit <0-200>  stop after this many (0 = keep going)', 'fish list', 'fish log  today in numbers. The page has all of it', 'fish remove <name>', 'fish skill  your skill-ups since you logged in', 'fish trace  write down what happens, to find a problem (again to stop)'}},
     {'gear', 'change the GearSwap gear mode', {'gear <mode>'}},
     {'gearswap', 'change your gear for you, without the GearSwap addon', {'gearswap [on|off]  off goes back to the separate addon, if you have it', 'gs  your gear modes and keys', 'gs warp  also holla, dem, mea and use <item>', 'gs reload  read your job file again', 'gs sets <word>  your sets. All commands: gearswap/data/AutoGear.lua', '//gs c warp  works too, and so does everything else with //gs'}},
     {'helper', 'abilities that help your magic', {'helper [on|off]  use them', 'helper <name> [on|off]  like helper divine seal on', 'helper devotion <1-99>  give MP below this MP%',
@@ -1924,6 +1924,7 @@ local function fish_command(a2, args)
         return fisher.stop(rod)
     end
     if a2 == 'trace' then return trace_fishing() end
+    if a2 == 'contest' then return say(fishing.contest.line()) end
     if a2 == 'skill' then
         local ups = fishing.ups
         for i = math.max(1, #ups - 9), #ups do say(('%s  +%.1f  %s'):format(ups[i].time, ups[i].amount / 10, ups[i].what)) end
@@ -2812,6 +2813,9 @@ local web_routes = {
     ['POST /fishmarket'] = function(body) -- 'read', 'stop', or nothing to only look
         return 200, 'json', json.encode(require('lib/fishmarket').state(body, catches, res.items))
     end,
+    ['GET /contest'] = function() -- the Fish Ranking contest, once Chenon told you
+        return 200, 'json', json.encode(fishing.contest.state(res.bags))
+    end,
     ['GET /bait'] = function() -- what you have with you, for the Fishing page
         local items, names = windower.ffxi.get_items(), {}
         for _, n in ipairs(catches.bait) do names[catches.ids[n]] = n end
@@ -2944,6 +2948,8 @@ windower.register_event('incoming chunk', function(id, data, _, injected)
     elseif id == 0x063 then magic.roles.timers(data, os.time())
     elseif id == 0x029 and not injected then action_message(data) end
     fisher.incoming(rod, id, data)
+    local news = fishing.contest.incoming(id, data, res.items) -- what Chenon says about Fish Ranking
+    if news then say(news) end
 end)
 
 windower.register_event('incoming text', function(text) fisher.heard(rod, text) end) -- why a fish got away
