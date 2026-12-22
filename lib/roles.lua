@@ -14,6 +14,7 @@ local NIGHTINGALE, TROUBADOUR, MARCATO, SOUL_VOICE, CLARION, PIANISSIMO = 347, 3
 local DOUBLE_UP, BUST, SNAKE_EYE, CROOKED = 308, 309, 357, 601
 local COLURE, ENTRUST, BLAZE, DEMATERIALIZE, BOLSTER = 612, 584, 569, 518, 513
 local ROLL_REACH = 8
+local SOON = 6 -- seconds of recast that geomancy holds your buffs and debuffs for
 local USES = {'Nightingale', 'Troubadour', 'Marcato', 'Clarion Call', 'Pianissimo', 'Double-Up', 'Snake Eye', 'Fold', 'Crooked Cards', 'Full Circle', 'Entrust', 'Blaze of Glory', 'Dematerialize',
     'Life Cycle', 'Ecliptic Attrition', 'Radial Arcana', 'Bolster'}
 roles.SHOTS = {'Fire', 'Ice', 'Wind', 'Earth', 'Thunder', 'Water', 'Light', 'Dark'}
@@ -307,6 +308,7 @@ end
 -- Who a Geo spell for your party goes on: the one you picked, or you.
 local function geo_spot(s, g) return g.geo_to ~= '' and named(s, g.geo_to) or g.geo_to == '' and me(s) or nil end
 
+-- The third thing it returns is true when the next step is only moments away, so a buff or debuff doesn't slip in between.
 function roles.geomancy(s, p, held)
     local g = p.magic.geo
     if not g.on or s.player.main_job ~= 'GEO' and s.player.sub_job ~= 'GEO' or g.fight and not s.fighting or g.engaged and not s.engaged then return end
@@ -320,9 +322,14 @@ function roles.geomancy(s, p, held)
         return cast(name, target, who, key, text, more)
     end
 
+    local function soon(name, key) -- only its recast is in the way, and not for long
+        local sp = s.spells[name]
+        return sp and not why and ready(s, key) and sp.recast > 0 and sp.recast <= SOON and s.mp >= sp.cost
+    end
+
     -- Bolster goes first: it makes the Indi you have up stronger, but not a luopan that is already out.
     if s.fighting then
-        if coming(s, 'Bolster', BOLSTER) then return end
+        if coming(s, 'Bolster', BOLSTER) then return nil, nil, true end
         for _, a in ipairs(p.abilities) do
             if a.name == 'Bolster' and a.on and not s.buffs[BOLSTER] and can(s, 'Bolster') then return ja('Bolster', 'Using Bolster for your geomancy') end
         end
@@ -356,28 +363,32 @@ function roles.geomancy(s, p, held)
         end
     end
 
-    -- Yours first, then Entrust, then the luopan.
+    -- Yours first, then the luopan, then Entrust.
     local indi = g.indi ~= '' and 'Indi-' .. g.indi or nil
     local left = s.lasts[COLURE] and math.max(unpack(s.lasts[COLURE]))
     if indi and s.spells[indi] and not s.buffs[ENTRUST] and not held.buffs and (not s.buffs[COLURE] or roles.indi and roles.indi ~= indi or left and left < 15) then
         local a = try(indi, '<me>', 'you', 'geo:indi', 'geomancy', {indi = true})
         if a then return a end
-    end
-    local other = g.entrust ~= '' and 'Indi-' .. g.entrust or nil
-    if other and s.spells[other] and g.entrust_to ~= '' and not held.buffs then
-        local m = named(s, g.entrust_to)
-        if m and not m.me and m.hpp > 0 and m.far <= magic.REACH and ready(s, 'geo:entrust') and not why and magic.usable(s, other) then
-            if s.buffs[ENTRUST] then return try(other, m.target, m.name, 'geo:entrust', 'Entrust', {entrust = true}) end
-            if s.fighting and not s.moving and can(s, 'Entrust') then return ja('Entrust', ('Using Entrust for %s on %s'):format(other, m.name)) end
-        end
+        if soon(indi, 'geo:indi') then return nil, waiting, true end
     end
     if geo and not s.pet and s.fighting and spot and not (against and held.attack) and not (not against and held.buffs) then
         local far = against and foe.far or spot.far
         if far <= magic.REACH and (not against or foe.hpp >= g.hpp and ready(s, '#enemy')) then
             local a = try(geo, spot.target, against and foe.name or spot.me and 'you' or spot.name, 'geo:luopan', 'luopan', {luopan = true, on = spot.id, enemy = against or nil})
-            if a and g.blaze and coming(s, 'Blaze of Glory', BLAZE) then return end
+            if a and g.blaze and coming(s, 'Blaze of Glory', BLAZE) then return nil, nil, true end
             if a and g.blaze and not s.moving and not s.buffs[BLAZE] and can(s, 'Blaze of Glory') then return ja('Blaze of Glory', 'Using Blaze of Glory before ' .. geo) end
             if a then return a end
+            if soon(geo, 'geo:luopan') then return nil, waiting, true end
+        end
+    end
+    local other = g.entrust ~= '' and 'Indi-' .. g.entrust or nil
+    if other and s.spells[other] and g.entrust_to ~= '' and not held.buffs then
+        local m = named(s, g.entrust_to)
+        if m and not m.me and m.hpp > 0 and m.far <= magic.REACH and ready(s, 'geo:entrust') and not why then
+            if coming(s, 'Entrust', ENTRUST) or (s.buffs[ENTRUST] or s.fighting and can(s, 'Entrust')) and soon(other, 'geo:entrust') then return nil, waiting, true end
+            if not magic.usable(s, other) then return nil, waiting end
+            if s.buffs[ENTRUST] then return try(other, m.target, m.name, 'geo:entrust', 'Entrust', {entrust = true}) end
+            if s.fighting and not s.moving and can(s, 'Entrust') then return ja('Entrust', ('Using Entrust for %s on %s'):format(other, m.name)) end
         end
     end
     return nil, waiting
