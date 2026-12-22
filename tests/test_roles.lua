@@ -77,6 +77,16 @@ test("a Corsair leaves Bolter's Roll alone until they engage", function()
     check(check(wait_for('^/ja', 6), 'no roll once engaged'):find('"Chaos Roll"'), 'it starts with something else')
 end)
 
+test("roll now goes over Bolter's Roll without engaging", function()
+    corsair()
+    rolls('Chaos Roll', 4)
+    p.buffs = {330}
+    play(4)
+    clear()
+    ap('roll now')
+    check(check(wait_for('^/ja', 6), 'no roll'):find('"Chaos Roll"'), 'it starts with something else')
+end)
+
 test("a Corsair with Bolter's Roll on the list still does the other one", function()
     corsair()
     ap('roll bolter > samurai')
