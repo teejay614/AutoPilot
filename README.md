@@ -55,7 +55,7 @@ Nothing is deleted. To keep them, set `replace_addons` to `false` in `data/setti
 ## Starter profiles
 
 Every job starts with a filled in profile: which weaponskills to favour with each weapon, and which abilities of your main and support job to use.
-Mages, tanks and healers also get buffs, debuffs, cures and burst spells that suit them. Medicine and all magic start switched off.
+Mages, tanks and healers also get buffs, debuffs, cures and burst spells that suit them, and Dark Knights get buffs. Medicine and all magic start switched off.
 
 You get it by itself the first time you play a job. Once you change something, your own version is used instead. To go back, open `//ap ui`,
 press "Load the WAR starter" (it names your job) under Settings, then Save profile.
@@ -140,6 +140,8 @@ on the Healing and Buffs pages, and all of them start off.
   them alone if someone else is raising them. It can wait until the fight is over, and stops below 30% MP. Cures come first.
 - **Buffs**: pick the ones you want and they are cast again when they wear off, in the strongest version you have. Press Edit to choose
   who gets one (you, everyone, or only some people) and whether it is only for fights. Buffs stop below 30% MP, to save it for cures.
+  - Dark Knights can also pick the **Absorb** spells (the stats and accuracy) and **Drain II**, which uses Drain III too. These are cast on the
+    enemy you are fighting, and again once the buff they give you is gone, but not within a minute. A sleeping enemy is left alone.
 - **Abilities that help**: Afflatus Solace, Light Arts, Addendum: White and Sublimation are kept up. Divine Seal is used right before
   curing someone in danger, and Divine Caress right before removing a status effect.
   - **Accession** spreads one spell to your party, for double MP and one stratagem, while Light Arts or Addendum: White is up. It is used when

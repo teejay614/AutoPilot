@@ -654,7 +654,7 @@ end
 -- The enemy to cast on: your target if your side is fighting it, or else the one your party is fighting.
 local function read_foe(s, now)
     local want = profile.magic
-    if not (want.debuffs.on or want.burst.on or want.geo.on or want.dispel.on) then return end
+    if not (want.buffs.on or want.debuffs.on or want.burst.on or want.geo.on or want.dispel.on) then return end
     local party, ours = windower.ffxi.get_party() or {}, {}
     for id in pairs(s.party.ids) do ours[id] = true end
     for _, m in pairs(party) do if type(m) == 'table' and m.mob then ours[m.mob.id] = true end end
@@ -984,6 +984,11 @@ local function enemy_landed(a, c, now)
             immune[who][react.SPELL] = true
             note(who .. " can't be stunned, leaving it out")
         else note(RESISTED[message] and who .. ' resisted ' .. c.name or NOTHING[message] and c.name .. ' had no effect on ' .. who or 'Stunned ' .. who .. ', stopping ' .. mine.stops) end
+        return
+    end
+    if mine.buff then -- it takes something from the enemy for you, like Absorb-STR. Not again right away, even if no buff shows
+        if RESISTED[message] then rest(c.key, now, 5, 60)
+        else fails[c.key], backoff[c.key] = nil, now + 60 end
         return
     end
     if not mine.debuff then return end

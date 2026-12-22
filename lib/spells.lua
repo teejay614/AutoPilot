@@ -1,6 +1,14 @@
 -- Made by tools/make_site_data.py from tools/spells.py and the game's spell list.
 return {
     buffs = {
+        ["Absorb-ACC"] = {["spells"] = {"Absorb-ACC"}, ["to"] = "me", ["enemy"] = true, ["status"] = {90, 553}},
+        ["Absorb-AGI"] = {["spells"] = {"Absorb-AGI"}, ["to"] = "me", ["enemy"] = true, ["status"] = {83, 122}},
+        ["Absorb-CHR"] = {["spells"] = {"Absorb-CHR"}, ["to"] = "me", ["enemy"] = true, ["status"] = {86, 125}},
+        ["Absorb-DEX"] = {["spells"] = {"Absorb-DEX"}, ["to"] = "me", ["enemy"] = true, ["status"] = {81, 120}},
+        ["Absorb-INT"] = {["spells"] = {"Absorb-INT"}, ["to"] = "me", ["enemy"] = true, ["status"] = {84, 123}},
+        ["Absorb-MND"] = {["spells"] = {"Absorb-MND"}, ["to"] = "me", ["enemy"] = true, ["status"] = {85, 124}},
+        ["Absorb-STR"] = {["spells"] = {"Absorb-STR"}, ["to"] = "me", ["enemy"] = true, ["status"] = {80, 119}},
+        ["Absorb-VIT"] = {["spells"] = {"Absorb-VIT"}, ["to"] = "me", ["enemy"] = true, ["status"] = {82, 121}},
         ["Adloquium"] = {["spells"] = {"Adloquium"}, ["to"] = "one", ["status"] = {170}, ["accession"] = true},
         ["Aquaveil"] = {["spells"] = {"Aquaveil"}, ["to"] = "me", ["status"] = {39}, ["accession"] = true},
         ["Aurorastorm"] = {["spells"] = {"Aurorastorm II", "Aurorastorm"}, ["to"] = "one", ["group"] = "storm", ["status"] = {184, 595}, ["accession"] = true},
@@ -30,6 +38,7 @@ return {
         ["Boost-VIT"] = {["spells"] = {"Boost-VIT", "Gain-VIT"}, ["to"] = "me", ["group"] = "stat", ["status"] = {121}},
         ["Cocoon"] = {["spells"] = {"Cocoon"}, ["to"] = "me", ["status"] = {93}},
         ["Crusade"] = {["spells"] = {"Crusade"}, ["to"] = "me", ["status"] = {289}},
+        ["Drain II"] = {["spells"] = {"Drain III", "Drain II"}, ["to"] = "me", ["enemy"] = true, ["status"] = {88}, ["any"] = true},
         ["Dread Spikes"] = {["spells"] = {"Dread Spikes"}, ["to"] = "me", ["group"] = "spikes", ["status"] = {173}},
         ["Enaero"] = {["spells"] = {"Enaero II", "Enaero"}, ["to"] = "me", ["group"] = "enspell", ["status"] = {96, 279}, ["accession"] = true},
         ["Enblizzard"] = {["spells"] = {"Enblizzard II", "Enblizzard"}, ["to"] = "me", ["group"] = "enspell", ["status"] = {95, 278}, ["accession"] = true},

@@ -336,6 +336,8 @@ magic.LEVELS = {'high', 'normal', 'low'}
 function magic.buff(s, p, level) -- level: only these
     local b = p.magic.buffs
     if not b.on then return end
+    local foe = s.foe -- for the ones that take something from an enemy, like Absorb-STR
+    if foe and (foe.far > magic.REACH or foe.hpp <= 0 or not ready(s, '#enemy') or has(foe, magic.SLEEP)) then foe = nil end
     local taken = {} -- taken: who already gets one of a kind, like Haste before Flurry
     local list = {}
     for _, l in ipairs(magic.LEVELS) do
@@ -347,7 +349,7 @@ function magic.buff(s, p, level) -- level: only these
         if name and def.any and not usable(s, name) then -- a weaker one will do, like Utsusemi: Ichi
             for _, n in ipairs(def.spells) do if usable(s, n) then name = n break end end
         end
-        if name and (s.fighting or not x.fight) then
+        if name and (s.fighting or not x.fight) and (foe or not def.enemy) then
             local key = ':' .. x.name
             local need, close = {}, {}
             for _, m in ipairs(s.members) do
@@ -366,7 +368,10 @@ function magic.buff(s, p, level) -- level: only these
                 if why then return nil, "Can't cast " .. name .. ', ' .. why end
                 if s.mpp < b.mpp and s.spells[name].cost > 0 then return nil, 'Saving MP for cures' end
                 local more = {why = 'buff', buff = x.name, gives = def.status}
-                if area and #close > 1 then
+                if def.enemy then
+                    more.enemy = true
+                    if usable(s, name) then return cast(name, foe, 'buff:' .. need[1].id .. key, more) end
+                elseif area and #close > 1 then
                     if usable(s, area) then return cast(area, s.members[1], 'buff:' .. s.members[1].id .. key, more) end
                 elseif usable(s, name) then
                     if x.accession and spells.accession[name] and usable(s, name, 2) and can_spread(s, p) then

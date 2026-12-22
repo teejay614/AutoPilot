@@ -52,6 +52,25 @@ return {
     },
     chain = {mode = "auto", start_tp = 2000},
     low_hp = {on = false, hpp = 50, restore = 80, mode = "DT"},
+    magic = {
+        cures = {on = false, hpp = 75, danger = 40},
+        removal = {on = false},
+        raise = {on = false},
+        buffs = {
+            on = false,
+            mpp = 30,
+            list = {
+                {name = "Endark", on = true, fight = true},
+                {name = "Drain II", on = true},
+                {name = "Absorb-STR", on = true},
+                {name = "Absorb-ACC", on = true},
+                {name = "Dread Spikes", on = true, fight = true},
+            },
+        },
+        helpers = {on = false, list = {}},
+        debuffs = {on = false, mpp = 40, hpp = 25, list = {}},
+        burst = {on = false, count = 2, mpp = 20, list = {}},
+    },
     medicine = {
         on = false,
         rules = {
