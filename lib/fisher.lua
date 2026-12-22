@@ -49,9 +49,8 @@ local function at_it(status) return status >= 56 and status <= 62 end
 -- tell(what, value) hears 'caught' for every catch, yours by hand too, 'stopped' with why, 'ended' when a cast is over, for the log,
 -- and 'chat' with a line for the chat log and its colour: the same lines the fisher addon wrote.
 local INFO, WARN = 207, 200
--- bar is whether the stamina bar goes down while it reels in, and numbers is the last bite: what came, and what the game got instead.
 function fisher.new(tell)
-    return {tell = tell, on = false, bar = true, caught = 0, note = '', now = 0, names = {}}
+    return {tell = tell, on = false, caught = 0, note = '', now = 0, names = {}}
 end
 
 -- Writes down what happens, for finding out what went wrong. f.trace is an open file.
@@ -248,15 +247,6 @@ local function fight_time(p)
     return math.max(CATCH_MIN, wait)
 end
 
--- The bite as the game gets it, so that its stamina bar runs out in that many seconds. Only the picture: the server never sees this.
--- The third number is how fast the stamina comes back: each one under 128 takes away 60 a second. The sixth is what the fish gets
--- back for each arrow you miss, and the bot misses them all.
-local function draining(p, wait, packet)
-    local speed = math.min(128, math.ceil(p[1] / (60 * wait)))
-    local stamina = math.min(65535, math.floor(speed * 60 * wait + 0.5)) -- a little more than it has, to be empty right on time
-    return packet:sub(1, 4) .. string.pack('HHHHHH', stamina, p[2], 128 - speed, p[4], p[5], 0) .. packet:sub(17)
-end
-
 local function reel(f, stamina, gold)
     local me = windower.ffxi.get_player()
     windower.packets.inject_outgoing(0x110, string.pack('IIIHHI', 0xB10, me.id, stamina, me.index, 3, gold))
@@ -274,10 +264,8 @@ local function bite_by_hand(f, p)
     f.tell('chat', 'Hooked: ' .. (names[1] and f.fight.what or "can't tell with this rod or ring"), WARN)
 end
 
--- Returns the packet the game gets instead, if any.
-local function bite(f, p, packet)
-    f.numbers = table.concat(p, ',')
-    trace(f, 'bite ' .. f.numbers)
+local function bite(f, p)
+    trace(f, 'bite ' .. table.concat(p, ','))
     local modifiers, rod_id = rod(windower.ffxi.get_items())
     if not modifiers then return fisher.stop(f, 'your fishing rod came off') end
     local names, keep = {}, false
@@ -293,13 +281,6 @@ local function bite(f, p, packet)
         local wait = fight_time(p)
         f.tell('chat', ('Catching in %d seconds'):format(wait), INFO)
         later(f, wait, function() reel(f, 0, p[9]) end)
-        if f.bar then
-            f.fight.bar = true
-            local changed = draining(p, wait, packet)
-            f.numbers = f.numbers .. ' to ' .. table.concat({string.unpack(changed, 'HHHHHHHHI', 5)}, ',')
-            trace(f, 'bar ' .. f.numbers)
-            return changed
-        end
     else
         f.tell('chat', ('Letting it go in %d seconds'):format(RELEASE), INFO)
         later(f, RELEASE, function() reel(f, 200, 0) end)
@@ -407,11 +388,10 @@ end
 -- Whether everything else has to wait: it is fishing, or you are, by hand.
 function fisher.busy(f) return f.on or f.hand ~= nil and f.now - f.hand < HAND end
 
--- Returns the packet the game gets instead, if any.
 function fisher.incoming(f, id, packet)
     if id == 0x115 then
         local p = {string.unpack(packet, 'HHHHHHHHI', 5)}
-        if f.on then return bite(f, p, packet) end
+        if f.on then return bite(f, p) end
         bite_by_hand(f, p)
     elseif not f.on then return
     elseif id == 0x00B then fisher.stop(f, packet:byte(5) == 1 and 'you logged out' or 'you zoned')
@@ -425,8 +405,7 @@ function fisher.outgoing(f, id, packet, injected)
         local _, stamina, _, kind = string.unpack(packet, 'IIHHI', 5)
         trace(f, ('sent stamina %d, kind %d%s'):format(stamina, kind, injected and '' or ', by the game'))
         if f.fight and kind == 3 and stamina == 200 and not injected then f.fight.skip = true end -- you let it go yourself
-        if f.on and f.fight and f.fight.bar and kind == 3 and stamina == 0 and not injected then f.job = nil -- the bar was empty, and the game reeled it in
-        elseif kind == 3 and stamina == 300 then fisher.stop(f, 'the fish got away')
+        if kind == 3 and stamina == 300 then fisher.stop(f, 'the fish got away')
         elseif kind == 3 and not injected then fisher.stop(f, 'you took over the rod') end
     end
 end
