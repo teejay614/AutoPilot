@@ -319,7 +319,9 @@ The Zone page shows what BG Wiki knows about where you are: the fish and the ski
 - The [Fish market](#fish-market) page shows what fish sell for and how fast. There is a [Craft market](#craft-market) too.
 - The [Vana'diel clock](#vanadiel-clock) page shows which fish the Fish Ranking contest in Selbina wants.
 - The [Fishing log](#fishing-log) page keeps every cast and skill-up, with graphs. `//ap fish log` says today's numbers in chat.
-- It doesn't press the arrows: it waits about as long as the fight would take, then tells the game the stamina is gone. The stamina bar stays full until then. That is normal.
+- It doesn't press the arrows: it waits about as long as the fight would take, then tells the game the stamina is gone.
+- **The stamina bar going down is just for show.** AutoPilot isn't fighting the fish, and nobody else can see the bar. It doesn't make fishing any safer: faking the fight is against
+  Square Enix's rules, and your account could be suspended or banned for it. `//ap fish bar` keeps the bar full, until you type it again or reload AutoPilot.
 - Your picks are saved for each character, not in the profile. If you used the separate fisher addon, they start as what you had picked there. Changes count right away, also while you are fishing.
 - Like the fisher addon, it says in chat what it is doing: what is hooked, when it catches, lets go and casts, how many are left to your limit, and your fishing fatigue out of 200 a day.
   When you fish by hand it says what is hooked as soon as it bites, so you can decide whether to fight it.
@@ -694,6 +696,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap fish contest off` or `on` | Stop or start the reminders to ask Chenon about a new contest |
 | `//ap fish log` | Today's catch in numbers. The Fishing log page has the rest |
 | `//ap fish skill` | Your fishing skill-ups since you logged in |
+| `//ap fish bar` | Keep the stamina bar full while it reels in. Again to let it go down, which is just for show |
 | `//ap fish trace` | Write down what happens while you fish, to find a problem. Again to stop |
 
 | Gear | |
