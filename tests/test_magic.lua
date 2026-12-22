@@ -177,6 +177,7 @@ end)
 test('Absorb goes on the enemy, and not again while you have its buff', function()
     begin()
     become('DRK', 'SAM')
+    ap('on') -- changing jobs switches it off
     knows({'Absorb-STR'})
     ap('buff absorb-str on')
     ap('buff on')
@@ -196,6 +197,7 @@ end)
 test('Absorb: a resisted one is tried again, and one that shows no buff waits a minute', function()
     begin()
     become('DRK', 'SAM')
+    ap('on') -- changing jobs switches it off
     knows({'Absorb-ACC'})
     ap('buff absorb-acc on')
     ap('buff on')
@@ -216,6 +218,7 @@ end)
 test('Drain for extra HP: the weaker one when the stronger is not ready', function()
     begin()
     become('DRK', 'SAM')
+    ap('on') -- changing jobs switches it off
     knows({'Drain II', 'Drain III'})
     game.spell_recasts[id_of('spells', 'Drain III')] = 6000
     ap('buff drain on')

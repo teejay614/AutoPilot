@@ -654,7 +654,7 @@ end
 -- The enemy to cast on: your target if your side is fighting it, or else the one your party is fighting.
 local function read_foe(s, now)
     local want = profile.magic
-    if not (want.debuffs.on or want.burst.on or want.geo.on or want.dispel.on) then return end
+    if not (want.buffs.on or want.debuffs.on or want.burst.on or want.geo.on or want.dispel.on) then return end
     local party, ours = windower.ffxi.get_party() or {}, {}
     for id in pairs(s.party.ids) do ours[id] = true end
     for _, m in pairs(party) do if type(m) == 'table' and m.mob then ours[m.mob.id] = true end end
