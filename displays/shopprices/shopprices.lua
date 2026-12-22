@@ -16,6 +16,7 @@ local KEEP = 14 * 86400 -- an old price is still there this long, to show while 
 local REST = 300     -- seconds to leave the site alone when it doesn't answer
 local RECENT = 10    -- sales that count for a price
 local MOST = 32      -- lines in the box
+local HISTORY = 20   -- sales that are kept with a price, to show where it is going
 -- FFXIAH's own number for each server. The game has other ones, so they are matched by name.
 local SITES = {Bahamut = 1, Shiva = 2, Phoenix = 5, Carbuncle = 6, Fenrir = 7, Sylph = 8, Valefor = 9, Leviathan = 11, Odin = 12, Quetzalcoatl = 16, Siren = 17, Ragnarok = 20, Cerberus = 23, Bismarck = 25, Lakshmi = 27, Asura = 28}
 local FILE = autopilot.data .. 'shop_prices.tsv'
@@ -35,17 +36,19 @@ local shop            -- {rows, start, seen, gone, guild, last}: the shop you ar
 local open = false    -- you are in it now
 local pinned = false  -- shown with //shop, also when you are not in it
 local hidden = false  -- hidden with //shop, until the next shop
-local prices = {}     -- ['server id stack'] = {median, rate, time}
+local prices = {}     -- ['server id stack'] = {median, rate, time, sales}. sales are {when, price}, the oldest first
+local asks = {}       -- the least a shop asked for one lately, by id: {price, time}
 local bag, bag_was = {}, ''  -- the things you carry that an NPC takes: {id, name, count, stack, sells}
 local picked          -- the id of the one you last picked to sell
 local npc = {}        -- what an NPC pays for one, by id. The game only says it when you pick the item
 local said_here = {}  -- the ids this NPC gave its price for. The others are from an earlier one, who may pay a little more or less
 local failed = {}     -- the ids it could not read in this shop
 local slugs = {}      -- the name FFXIAH has for an item in its addresses, by id
-local extra = {gear = {}, fish = {}} -- what //ap export gear and the Fish market page want the price of
+local extra = {gear = {}, fish = {}, craft = {}} -- what //ap export gear, the Fish market page and the Craft market page want the price of
 local queue, job, held = {}, nil, {} -- what to read, what it is reading, and the connection
 local next_page, rest_till, failures = 0, 0, 0
 local dirty, checked = false, 0
+local new_sales = {}  -- lines for the price history that are not written yet, by server
 
 ------------------------------------------------------------------ prices we know
 
@@ -62,22 +65,54 @@ local function load_prices()
     local f = io.open(FILE, 'r')
     if not f then return end
     for l in f:lines() do
-        local k, median, rate, time, kind = l:match('^(%a+ %d+ [01])\t(%d+)\t([%d.]+)\t(%d+)\t?(%a*)')
-        local p = k and {median = tonumber(median), rate = tonumber(rate) or 0, time = tonumber(time), redo = kind ~= 'recent'} -- the first version kept FFXIAH's own median, so that is read again
+        local k, median, rate, time, sales = l:match('^(%a+ %d+ [01])\t(%d+)\t([%d.]+)\t(%d+)\t?(.*)')
+        local p = k and {median = tonumber(median), rate = tonumber(rate) or 0, time = tonumber(time), redo = sales:sub(1, 5) ~= 'sales', sales = {}} -- earlier versions kept no sales, so those are read again
+        for when, gil in sales:gmatch('(%d+):(%d+)') do p.sales[#p.sales + 1] = {tonumber(when), tonumber(gil)} end
         if p and not ancient(p) then prices[k] = p end
         local id, pays = l:match('^npc\t(%d+)\t(%d+)')
         if id then npc[tonumber(id)] = tonumber(pays) end
+        local sold, cost, seen = l:match('^shop\t(%d+)\t(%d+)\t(%d+)')
+        if sold then asks[tonumber(sold)] = {price = tonumber(cost), time = tonumber(seen)} end
     end
     f:close()
 end
 
+-- Every sale it sees is kept for good, in a file for each server and year: the item, 1 for a stack, when, and the price. No names.
+-- FFXIAH only has the last 25. After KEEP days without reading an item, a few of its sales can be in there twice.
+local function save_history()
+    for s, lines in pairs(new_sales) do
+        local f = io.open(('%sprice_history_%s_%s.tsv'):format(autopilot.data, s, os.date('%Y')), 'a')
+        if f then
+            f:write(table.concat(lines, '\n'), '\n')
+            f:close()
+            new_sales[s] = nil
+        end
+    end
+end
+local function remember_sales(where, sales, before) -- where is the key of the price
+    local s_name, id, stack = where:match('^(%a+) (%d+) ([01])$')
+    local last = before and before.sales and before.sales[#before.sales]
+    if not s_name then return end
+    local lines = new_sales[s_name] or {}
+    for _, s in ipairs(sales) do
+        if not last or s[1] > last[1] then lines[#lines + 1] = ('%s\t%s\t%d\t%d'):format(id, stack, s[1], s[2]) end
+    end
+    if #lines > 0 then new_sales[s_name] = lines end
+end
+
 local function save_prices()
+    save_history()
     if not dirty then return end
     local f = io.open(FILE, 'w')
     if not f then return end
     for k, p in pairs(prices) do
-        if not ancient(p) then f:write(('%s\t%d\t%.4f\t%d\t%s\n'):format(k, p.median, p.rate, p.time, p.redo and 'old' or 'recent')) end
+        if not ancient(p) then
+            local sales = {p.redo and 'old' or 'sales'}
+            for _, s in ipairs(p.sales or {}) do sales[#sales + 1] = ('%d:%d'):format(s[1], s[2]) end
+            f:write(('%s\t%d\t%.4f\t%d\t%s\n'):format(k, p.median, p.rate, p.time, table.concat(sales, ' ')))
+        end
     end
+    for id, a in pairs(asks) do f:write(('shop\t%d\t%d\t%d\n'):format(id, a.price, a.time)) end
     for id, pays in pairs(npc) do f:write(('npc\t%d\t%d\n'):format(id, pays)) end
     f:close()
     dirty = false
@@ -102,7 +137,17 @@ local function recent(page)
     return math.floor((list[math.ceil(#list / 2)] + list[math.floor(#list / 2) + 1]) / 2)
 end
 
--- Reads the price of one item. Returns {median, rate, time}, or nil, why not, and true if the site wants to be left alone.
+-- The last sales with their time, the oldest first.
+local function history(page)
+    local list = {}
+    for sale in (page:match('Item%.sales = (%b[])') or ''):gmatch('%b{}') do
+        local when, gil = sale:match('"saleon":"?(%d+)'), sale:match('"price":"?(%d+)')
+        if when and gil then table.insert(list, 1, {tonumber(when), tonumber(gil)}) end
+    end
+    return list
+end
+
+-- Reads the price of one item. Returns {median, rate, time, sales}, or nil, why not, and true if the site wants to be left alone.
 local function look_up(id, stack, site)
     local name = slugs[id] or res.items[id].en:lower():gsub("'", ''):gsub('[^%w]+', '-'):gsub('^%-', ''):gsub('%-$', '')
     for _ = 1, 2 do -- the site sends you on if it calls the item something else
@@ -112,7 +157,7 @@ local function look_up(id, stack, site)
         if status == '200' then
             if not page:find('Item.sales', 1, true) then return nil, 'a page without prices' end
             slugs[id] = name
-            return {median = recent(page), rate = tonumber(page:match("sales%-rate'>([%d.]+)<")) or 0, time = os.time()}
+            return {median = recent(page), rate = tonumber(page:match("sales%-rate'>([%d.]+)<")) or 0, time = os.time(), sales = history(page)}
         elseif status == '301' or status == '302' then
             name = page:match('\r\n[Ll]ocation: [^\r\n]-/item/' .. id .. '/([%w%-_%%.]+)')
             if not name then return {median = 0, rate = 0, time = os.time()} end -- it doesn't know this item
@@ -281,15 +326,16 @@ local function fill_queue()
     want(mine)
     want(extra.gear)
     want(extra.fish)
+    want(extra.craft)
 end
 
--- For lib/gearfit.lua ('gear') and lib/fishmarket.lua ('fish'), which can be there without a shop. Returns how many pages it has to read.
+-- For lib/gearfit.lua ('gear'), lib/fishmarket.lua ('fish') and lib/craftmarket.lua ('craft'), which can be there without a shop. Returns how many pages it has to read.
 function look_up_prices(ids, who)
     who = who or 'gear'
     if not server() then return 0 end
     extra[who] = {}
     for _, id in ipairs(ids) do
-        extra[who][#extra[who] + 1], failed[id] = {id = id, stack = who == 'fish' and res.items[id].stack or 1, full = true, sells = true}, nil
+        extra[who][#extra[who] + 1], failed[id] = {id = id, stack = who ~= 'gear' and res.items[id].stack or 1, full = true, sells = true}, nil
     end
     fill_queue()
     return prices_left(who)
@@ -308,6 +354,14 @@ function prices_left(who)
 end
 function price_info(id, stack) return price(id, stack) end
 function price_server() return server() end
+function each_price(f) -- calls f(id, stack, price) for every price it has on your server
+    local mine = server()
+    for k, p in pairs(prices) do
+        local s, id, stack = k:match('^(%a+) (%d+) ([01])$')
+        if s == mine and not ancient(p) then f(tonumber(id), stack == '1', p) end
+    end
+end
+function shop_asks(id) return asks[id] and asks[id].price end -- what a shop you were at asks for one, or nil
 function known_price(id)
     local p = price(id)
     return p and p.median > 0 and p.median or nil
@@ -316,6 +370,8 @@ end
 local function add(id, cost)
     local item = res.items[id]
     if not item or id == 0 then return end
+    local a = asks[id]
+    if cost > 0 and (not a or cost <= a.price or os.time() - a.time > KEEP) then asks[id], dirty = {price = cost, time = os.time()}, true end
     for _, row in ipairs(shop.rows) do if row.id == id then row.price = cost return end end
     shop.rows[#shop.rows + 1] = {id = id, name = item.en, price = cost, stack = item.stack or 1, sells = on_auction(item)}
 end
@@ -403,6 +459,10 @@ local function finished(done, p, leave_alone)
     next_page = os.clock() + GAP
     if p then
         failures, dirty = 0, true
+        if p.sales then
+            remember_sales(done.key, p.sales, prices[done.key])
+            while #p.sales > HISTORY do table.remove(p.sales, 1) end
+        end
         prices[done.key] = p
     else
         failed[done.id], failures = true, failures + 1

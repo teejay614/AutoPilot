@@ -220,7 +220,7 @@ windower = quiet({
             return bag and all[BAGS[bag] or bag] or all
         end,
         get_mjob_data = function() return {} end, get_sjob_data = function() return {} end,
-        get_key_items = function() return {} end,
+        get_key_items = function() return game.key_items or {} end,
         get_party = function()
             game.party.p0.mob = game.mobs[ME]
             return copy(game.party)

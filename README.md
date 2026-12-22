@@ -316,7 +316,7 @@ The Zone page shows what BG Wiki knows about where you are: the fish and the ski
   from there.
 - Your fishing skill-ups are counted from when you logged in or loaded AutoPilot, also when you fish by hand. The box in the game shows the total while it fishes, and how much bait you have left,
   and the Fishing page and `//ap fish skill` list each one with the time and the last bite.
-- The [Fish market](#fish-market) page shows what fish sell for and how fast.
+- The [Fish market](#fish-market) page shows what fish sell for and how fast. There is a [Craft market](#craft-market) too.
 - The [Vana'diel clock](#vanadiel-clock) page shows which fish the Fish Ranking contest in Selbina wants.
 - The [Fishing log](#fishing-log) page keeps every cast and skill-up, with graphs. `//ap fish log` says today's numbers in chat.
 - It doesn't press the arrows: it waits about as long as the fight would take, then reels in. The stamina bar should go down over that time, which is new and only changes what you see.
@@ -349,8 +349,28 @@ The Fish market page helps you pick what to fish for gil. Press Read prices, and
 - For each fish: the price of one and of a stack (the middle of the last 10 sales), how many sell in a day, and the two together as gil a day. That is what all buyers on the server spend, so you only get a part of it.
 - Sort by gil a day, price, or how many sell. The ten best are shown, and Show more has the rest.
 - It also shows the skill each fish needs to stop giving skill-ups, and where to catch it, from BG Wiki. "Only up to my skill" hides the harder ones.
+- Trend is a small graph of the last 20 sales, and how much the newer half of them is above or below the older half. Point at it for the lowest and highest price.
 - Keep puts a fish on your fishing list.
+- The name of your server is at the top. Prices are always for the server your character is on.
 - Prices are kept like those of [Shop prices](#shop-prices), which has to be switched on. Pressing Read prices again only reads what is older than a day.
+
+### Craft market
+
+The Craft market page has a market for each craft: Woodworking, Smithing, Goldsmithing, Clothcraft, Leathercraft, Bonecraft, Alchemy and Cooking. It starts with the craft you are best at, at your level. Pick a craft and a level range, then press Read prices.
+A range is about 100 recipes and takes about 5 to 20 minutes the first time, while you go on playing.
+
+- For each thing you can make: what the crystal and ingredients cost, what it sells for, its trend, the profit, the profit when it comes out high quality, how many sell in a day, and the gil a day all crafters on the server could make with it together.
+- Each ingredient counts at its cheapest: a single one, a share of a stack, or what an NPC or guild shop asked. AutoPilot remembers what every shop asks when you open it, so open your guild's shop now and then. A ? means that no price is known for an ingredient. Point at it to see which.
+- "Only what I can make" hides recipes above your skill, in every craft they need, and those that need a key item you don't have.
+- Auction house fees, failed synths and your chance of high quality are not counted.
+- A recipe is on the market of the craft that needs the highest level. If there are more ways to make something, you see the best one.
+
+### Market trends
+
+The Market trends page shows what just jumped or dipped in price on your server, what is going up or down, and what most gil is spent on. It counts everything AutoPilot has read in the last two weeks for the market pages and Shop prices, if it costs at least 1,000 gil and sells at least every other day.
+
+- FFXIAH only lists the last 25 sales of an item. AutoPilot keeps every sale it reads for good, in `data/price_history_<server>_<year>.tsv`: the item number, 1 for a stack or 0 for one, the time and the price. It has no names of players.
+  It only knows about things you had it read, so read a market now and then to keep its history complete.
 
 ### Vana'diel clock
 
@@ -768,7 +788,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `examples/JOB_SUB.json`: profiles people share. `tools/examples.py` copies yours there and adds them to the page.
 - `examples/settings/`: settings of the built-in addons people play with, laid out like `data/`. Copy a file into `data/` to use it.
 - `data/`: your remembered choices, and your fishing picks. Delete a character's file to go back to the profile.
-- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/colure.lua` your geomancy for its box, `lib/react.lua` picks the answer to a move, `lib/pact.lua` does blood pacts, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishlog.lua` keeps the fishing log, `lib/fishmarket.lua` has the prices of fish, `lib/contest.lua` remembers the Fish Ranking contest, `lib/besieged.lua` Besieged, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
+- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/colure.lua` your geomancy for its box, `lib/react.lua` picks the answer to a move, `lib/pact.lua` does blood pacts, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishlog.lua` keeps the fishing log, `lib/fishmarket.lua` has the prices of fish, `lib/craftmarket.lua` what crafts earn, `lib/recipes.lua` every recipe, `lib/trend.lua` where prices are going, `lib/contest.lua` remembers the Fish Ranking contest, `lib/besieged.lua` Besieged, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page, `lib/options.lua` describes every choice of the displays and tools for it, `lib/treasure.lua` and `lib/finder.lua` are behind the Treasure and Find items pages, `lib/keys.lua` sets your keys, `lib/gearfit.lua` checks your gear against all your job files.
 - `displays/`: the displays and tools, by their own authors. `lib/displays.lua` runs each one apart from the rest. Their settings are in `data/`.
 - `gearswap/engine/`: GearSwap itself, unchanged. `lib/gearswap.lua` runs it apart from the rest. `gearswap/data/`: the job files and what they share.
@@ -868,6 +888,8 @@ stays under the same licence, with its source.
 
 The fishing comes from [fisher](https://svanheulen.gitlab.io/fisher/fisher.zip) by Seth VanHeulen, under the same licence. `lib/fisher.lua` is a changed version of it
 and `lib/fishdata.lua` is its data.
+
+The recipes in `lib/recipes.lua` come from [LandSandBoat](https://github.com/LandSandBoat/server), under the GNU General Public License, version 3. `tools/recipes.py` makes that file.
 
 The Zone page and the move lookup show text from [BG Wiki](https://www.bg-wiki.com), which its writers share under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). None of it is part of AutoPilot: your browser gets it from there.
 
