@@ -633,6 +633,14 @@ local function out_of_ammo(spell, gear)
     local name = name_of(gear.ammo)
     if not (Ammo and Ammo[state.OffenseMode.value]) or not name or name == '' or name == 'empty' then return false end
     local need, have = 1, count(name)
+    local on = player.equipment.ammo
+    if have == 0 and on and on ~= name and count(on) > 0 then -- none of the one in the job file, but another one is on: shoot that
+        local item = res.items:with('en', on)
+        if item and item.ammo_type and (item.stack or 1) > 1 then
+            gear.ammo = on
+            return false
+        end
+    end
     if spell.action_type == 'Ranged Attack' then
         need = buffactive['Triple Shot'] and 3 or buffactive['Double Shot'] and 2 or buffactive['Barrage'] and 8 or 1
     end
