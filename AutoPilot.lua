@@ -612,15 +612,26 @@ local function can_cast(sp, player, known_spells, buffs)
     return main ~= nil or sub ~= nil
 end
 
+-- The spells of CASTS you can cast. That rarely changes, so it is only worked out again when your jobs, levels or Addendum do,
+-- and once a second for the rest: a spell you learn, job points, and the blue magic you set.
+function magic.can_cast_now(player, known_spells, buffs, now)
+    local key = table.concat({player.main_job_id, player.main_job_level, player.sub_job_id or 0, player.sub_job_level or 0,
+        buffs[401] and 1 or 0, buffs[402] and 1 or 0, buffs[377] and 1 or 0}, ' ')
+    local last = magic.castable_now
+    if last and last.key == key and now >= last.at and now - last.at < 1 then return last.list end
+    local list = {}
+    for name, sp in pairs(CASTS) do if can_cast(sp, player, known_spells, buffs) then list[name] = sp end end
+    magic.castable_now = {key = key, at = now, list = list}
+    return list
+end
+
 -- Every spell you could cast right now, with what it costs and how long until it is ready.
-local function read_spells(player, known_spells, recasts, buffs)
+local function read_spells(player, known_spells, recasts, buffs, now)
     local out = {}
     local light, dark = buffs[358] or buffs[401], buffs[359] or buffs[402] -- arts make their own magic cheaper, and the other kind dearer
     local white, black = light and 0.9 or dark and 1.2 or 1, dark and 0.9 or light and 1.2 or 1
-    for name, sp in pairs(CASTS) do
-        if can_cast(sp, player, known_spells, buffs) then
-            out[name] = {cost = math.ceil(sp.mp_cost * (sp.type == 'WhiteMagic' and white or sp.type == 'BlackMagic' and black or 1)), recast = (recasts[sp.recast_id] or 0) / 60, time = sp.cast_time, skill = sp.skill}
-        end
+    for name, sp in pairs(magic.can_cast_now(player, known_spells, buffs, now)) do
+        out[name] = {cost = math.ceil(sp.mp_cost * (sp.type == 'WhiteMagic' and white or sp.type == 'BlackMagic' and black or 1)), recast = (recasts[sp.recast_id] or 0) / 60, time = sp.cast_time, skill = sp.skill}
     end
     return out
 end
@@ -822,7 +833,7 @@ local function snapshot(now)
         s.assist = enemy and enemy.id
     end
     local spells_known, cast = windower.ffxi.get_spells() or {}, windower.ffxi.get_spell_recasts() or {}
-    s.spells, s.charges, s.powers = read_spells(player, spells_known, cast, s.buffs), read_charges(player, recasts), powers
+    s.spells, s.charges, s.powers = read_spells(player, spells_known, cast, s.buffs, now), read_charges(player, recasts), powers
     local pet = windower.ffxi.get_mob_by_target('pet')
     s.pet_hpp = pet and (pet.hpp or 0) > 0 and pet.hpp or nil
     magic.roles.look(s, player, recasts, ja_by_name, pet, os.time())
@@ -2915,6 +2926,13 @@ local web_routes = {
         local raw, err = json.decode(body)
         if type(raw) ~= 'table' then return 400, 'txt', err or 'Not a button' end
         local said, problem = require('lib/options').press(raw)
+        if type(said) == 'function' then -- it asks a website, so the page waits and the game doesn't
+            local till = os.clock() + 8
+            return function()
+                local text = said() or os.clock() > till and 'The site is slow to answer. Try again in a moment'
+                if text then return 200, 'txt', text end
+            end
+        end
         return said and 200 or 400, 'txt', said or problem
     end,
     ['POST /ask'] = function(body) -- the Find items page

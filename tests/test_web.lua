@@ -352,6 +352,12 @@ end)
 
 test('the buttons of the tools work', function()
     check(ask('POST', '/tool-press', '{"key": "whereisdi", "id": "now"}'):find(di_at, 1, true), 'it does not say where DI is')
+    local there = di_at
+    di_at = nil
+    local status, text = browse('POST', '/tool-press', '{"key": "whereisdi", "id": "now"}')
+    same(status, nil, 'the page waits while the site is quiet')
+    play(15)
+    di_at = there
     ask('POST', '/tool-press', '{"key": "scoreboard", "id": "reset"}')
     clear()
     ask('POST', '/tool-press', '{"key": "autora", "id": "start"}')

@@ -462,7 +462,7 @@ Change that under Settings on the page or with `//ap show <name>`. `//ap tools` 
   Names can have wildcards, like `//tr pass add *crystal`, or be a group: `crystals`, `seals`, `currency`, `geodes`, `avatarites`, `detritus`, `heroism`, `moldy`, `dynad`, `papers` or `pool` (what is in the pool now).
   Put `global` before the name to do it for your characters in the other game windows too.
 - Whereisdi is crowdsourced: when the Unity chat says where DI is, it tells whereisdi.com, so other players know too. It sends your server and a scrambled form of your name that nobody can turn back into it,
-  and the first time it signs that up with the site. `//di send` stops the sending and starts it again. Each ask briefly holds up the game, so `//di show` and `//di chat` only ask once a minute.
+  and the first time it signs that up with the site. `//di send` stops the sending and starts it again. The game doesn't wait for the site: the answer comes a moment later. `//di show` and `//di chat` ask once a minute.
   `//di chat` starts off. Only you see those lines.
 - **Ailments in party chat** (`//ap callout on`) says it in party chat when you are asleep, petrified, charmed, doomed, silenced and so on, so someone can help. You pick which ones. Only with other players in your party, and once in 30 seconds for each.
 - Some addons can't move in: XIPivot, ModernXI, XIris and Guildwork have parts of their own outside Lua. Keep loading those separately.
@@ -876,7 +876,7 @@ Scoreboard by Suji (Jerry Hebert), DistancePlus by Sammeh, TParty by Cliff, PetT
 
 So do the tools: Omen by Braden and Sechs, AutoJoin by Arcon, AutoRA by Banggugyangu, RollTracker by Balloon, instaLS by Byrth, dupefind by Lili, findAll by Zohno (Giuliano Riccio), Pouches by Omnys, SpellCheck by Zubis (Damien Dennehy) and Treasury by Ihina.
 SellNPC by Ivaar and Kaiconure is under the MIT licence, in `displays/sellnpc/LICENSE`. So is [Whereisdi](https://github.com/aphung/whereisdi) by Kosumi (Asura), in `displays/whereisdi/LICENSE`,
-with sha2.lua by Egor Skriptunoff (MIT) and the JSON reader from a gist by Tyler Neylon that Whereisdi ships. AutoPilot makes it ask only once a minute, and added `//di chat`.
+with sha2.lua by Egor Skriptunoff (MIT) and the JSON reader from a gist by Tyler Neylon that Whereisdi ships. AutoPilot makes it ask only once a minute and without holding up the game, and added `//di chat`.
 
 Where the floors of Limbus are and what the NMs there are called was learned from [Where Is NM](https://github.com/Mandracord/whereisnm-addon) by the Mandracord team, whose site Vana Portal also has the reports of other players. The numbers of the assaults are
 from [LandSandBoat](https://github.com/LandSandBoat/server) and [Chronicle](https://github.com/jintawk/ffxi-chronicle). The code is AutoPilot's own.

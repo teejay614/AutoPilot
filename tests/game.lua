@@ -261,6 +261,14 @@ end
 
 -- FFXIAH: every page it is asked for is kept in `asked`, and `ffxiah(path, cookie)` gives the answer, or nil for none. It comes in pieces.
 asked, ffxiah = {}, function() end
+-- whereisdi.com: every request is kept in `web`, and the site says DI is at `di_at`, or nothing at all when that is nil.
+web, di_at = {}, 'Reisenjima in progress'
+local function whereisdi(request)
+    local method, path = request:match('^(%u+) (%S+)')
+    web[#web + 1] = {url = 'https://api.whereisdi.com' .. path, method = method, body = request:match('\r\n\r\n(.*)$'), text = request}
+    if method == 'POST' then return 'HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n' end
+    return di_at and 'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n{"data":[{"date_created":"' .. os.date('!%Y-%m-%dT%H:%M:%S') .. '.000Z","location":{"en_us":"' .. di_at .. '","max_age":86400}}]}'
+end
 package.preload.ssl = function()
     return {wrap = function()
         local shaken, request, answer = false, '', nil
@@ -275,40 +283,23 @@ package.preload.ssl = function()
                 return #data
             end,
             receive = function(_, n)
-                if not answer then
+                if not answer and request:find('\r\nHost: api%.whereisdi%.com\r\n') then
+                    if answer == nil then answer = whereisdi(request) or false end
+                    if not answer then return nil, 'wantread', '' end
+                    n = 1000
+                elseif not answer then
                     local path, site = request:match('^GET (%S+)'), request:match('Cookie: sid=(%d+)')
                     if request:find('\r\nHost: vana%-portal%.com\r\n') then path = 'vana-portal' .. path end
                     asked[#asked + 1] = {path = path, site = tonumber(site), text = request}
                     answer = ffxiah(path) or false
                 end
                 if not answer then return nil, 'wantread', '' end
-                local part = answer:sub(1, math.min(n, 40))
+                local part = answer:sub(1, n == 1000 and n or math.min(n, 40))
                 answer = answer:sub(#part + 1)
                 if answer == '' then return nil, 'closed', part end
                 return nil, 'wantread', part
             end,
         })
-    end}
-end
-
--- The internet, which only Whereisdi uses: every request is kept in `web`, and the site says DI is at `di_at`.
-web, di_at = {}, 'Reisenjima in progress'
-ltn12 = ltn12 or {source = {string = function(text) return text end}, sink = {table = function(t) return t end}}
-package.preload['ssl.https'] = function()
-    return {request = function(r)
-        if type(r) == 'string' then -- a GET
-            web[#web + 1] = {url = r}
-            return '{"data":[{"date_created":"' .. os.date('!%Y-%m-%dT%H:%M:%S') .. '.000Z","location":{"en_us":"' .. di_at .. '","max_age":86400}}]}', 200
-        end
-        local body, source = {}, r.source
-        if type(source) == 'string' then body[1] = source end
-        while type(source) == 'function' do -- the real ltn12, if something loaded it
-            local part = source()
-            if not part then break end
-            body[#body + 1] = part
-        end
-        web[#web + 1] = {url = r.url, method = r.method, body = table.concat(body), headers = r.headers}
-        return 1, 204
     end}
 end
 

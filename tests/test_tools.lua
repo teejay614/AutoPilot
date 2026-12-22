@@ -470,6 +470,26 @@ test('Whereisdi: //di chat says it once each time it moves', function()
     check(not said('Domain Invasion:'), 'said while it is off')
 end)
 
+test('Whereisdi: a site that never answers does not hold up the game, and is given up', function()
+    local there = di_at
+    di_at = nil
+    clear()
+    local before = #web
+    command('di')
+    same(#web, before, 'requests made on the spot')
+    play(5)
+    same(#web, before + 1, 'requests while it waits')
+    check(not said('Unable'), 'it gives up too soon')
+    fire('time change', 25, 24)
+    play(12)
+    same(#web, before + 1, 'the minute check does not pile up')
+    check(said('Unable to contact'), 'it does not say so: ' .. table.concat(chat, ' | '))
+    di_at = there
+    command('di')
+    play(1)
+    check(said(there), 'it does not work again after that')
+end)
+
 test('Whereisdi: //di send stops the sending', function()
     command('di send')
     play(0.5)

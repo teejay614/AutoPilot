@@ -11,8 +11,9 @@ function https.hang_up(held)
 end
 
 -- Runs in a coroutine, and stops for a frame each time there is nothing to do yet. Returns the whole answer, or nil and why not.
--- `fields` are more lines to ask with, each ending in \r\n.
-function https.get(held, host, path, fields)
+-- `fields` are more lines to ask with, each ending in \r\n. To send something, give the method and the body too.
+function https.get(held, host, path, fields, method, body)
+    fields = fields or ''
     local socket, ssl = require('socket'), require('ssl')
     local till = os.clock() + https.PATIENCE
     local function wait()
@@ -47,7 +48,9 @@ function https.get(held, host, path, fields)
     end
 
     -- HTTP/1.0, so the answer comes in one piece and ends when the site hangs up.
-    local ask = ('GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: Mozilla/5.0 (compatible; Windower addon)\r\n%sConnection: close\r\n\r\n'):format(path, host, fields or '')
+    if not fields:lower():find('user-agent:', 1, true) then fields = 'User-Agent: Mozilla/5.0 (compatible; Windower addon)\r\n' .. fields end
+    if body then fields = fields .. 'Content-Length: ' .. #body .. '\r\n' end
+    local ask = ('%s %s HTTP/1.0\r\nHost: %s\r\n%sConnection: close\r\n\r\n%s'):format(method or 'GET', path, host, fields, body or '')
     local from = 1
     while from <= #ask do
         local last, problem, partly = line:send(ask, from)

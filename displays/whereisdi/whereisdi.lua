@@ -45,23 +45,26 @@ end)
 
 windower.register_event('time change', function(new, old)
     if settings.show == true or settings.chat == true then -- AutoPilot: or when it says it in chat
-        if new % 25 == 0 then -- AutoPilot: once a real minute, not every 12 seconds, as each ask holds up the game a moment
-            local api_loc, timestamp = api.get_di_location(windower.ffxi.get_info().server)
-
-            if api_loc ~= location then
-                --location_timestamp = os.time() 
-                location_timestamp = timestamp
-                location = api_loc
-                di_box.di_location = location
-            end
-            -- AutoPilot: a new place, or the same one a round later. There is no time with it when the site doesn't know
-            if settings.chat and timestamp > 0 and (api_loc ~= posted or timestamp - posted_at > 1800) then
-                posted, posted_at = api_loc, timestamp
-                log('Domain Invasion: ' .. api_loc)
-            end
+        if new % 25 == 0 and not api.busy() then -- AutoPilot: once a real minute, not every 12 seconds, to be kind to the site
+            api.get_di_location(windower.ffxi.get_info().server, function(api_loc, timestamp)
+                if api_loc ~= location then
+                    --location_timestamp = os.time() 
+                    location_timestamp = timestamp
+                    location = api_loc
+                    di_box.di_location = location
+                end
+                -- AutoPilot: a new place, or the same one a round later. There is no time with it when the site doesn't know
+                if settings.chat and timestamp > 0 and (api_loc ~= posted or timestamp - posted_at > 1800) then
+                    posted, posted_at = api_loc, timestamp
+                    log('Domain Invasion: ' .. api_loc)
+                end
+            end)
         end 
     end
 end)
+
+windower.register_event('prerender', api.step) -- AutoPilot: does what the site was asked, a bit each frame
+windower.register_event('unload', api.stop)
 
 windower.register_event('incoming chunk', function(id, original, modified, injected, blocked)
     if settings.show == true then
@@ -87,13 +90,14 @@ windower.register_event('addon command', function(command, ...)
         log(settings.chat and 'I will say it in chat when Domain Invasion moves.' or 'No more lines in chat when Domain Invasion moves.')
         config.save(settings)
     elseif command == 'mireu' then
-        log(api.get_mireu(windower.ffxi.get_info().server))
+        api.get_mireu(windower.ffxi.get_info().server, function(message) log(message) end)
     elseif command == 'show' then
         settings.show = true
-        local loc, timestamp = api.get_di_location(windower.ffxi.get_info().server)
-        location = loc
-        di_box.di_location = location
-        location_timestamp = timestamp
+        api.get_di_location(windower.ffxi.get_info().server, function(loc, timestamp)
+            location = loc
+            di_box.di_location = location
+            location_timestamp = timestamp
+        end)
         di_box:show()
     elseif command == 'hide' then
         settings.show = false
@@ -108,8 +112,10 @@ windower.register_event('addon command', function(command, ...)
         log("  show: show the location data in a box")
         log("  hide: hide the location data box")
     else
-        location = api.get_di_location(windower.ffxi.get_info().server)
-        log(location)
+        api.get_di_location(windower.ffxi.get_info().server, function(loc)
+            location = loc
+            log(location)
+        end)
     end
 end)
 

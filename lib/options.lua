@@ -197,6 +197,13 @@ local function roll(id, label) -- these are 1 and 0
     end)
 end
 local function server() return windower.ffxi.get_info().server end
+local function later(ask) -- a button that has to wait for a website: see options.press
+    return function(d)
+        local answer
+        ask(d, function(text) answer = text end)
+        return function() return answer end
+    end
+end
 
 local OF = {
     gear = {
@@ -362,8 +369,8 @@ local OF = {
         end),
         toggle('chat', 'Say it in chat when it moves', read('chat'), 'chat', 'Only you see it. It asks the site once a minute'),
         toggle('send', 'Tell the site what you see', read('send'), 'send', 'Your server and a scrambled name, to help other players'),
-        {id = 'now', label = 'Where is it now?', act = function(d) return (d.env.api.get_di_location(server())) end},
-        {id = 'mireu', label = 'When was Mireu beaten?', act = function(d) return (d.env.api.get_mireu(server())) end},
+        {id = 'now', label = 'Where is it now?', act = later(function(d, done) d.env.api.get_di_location(server(), done) end)},
+        {id = 'mireu', label = 'When was Mireu beaten?', act = later(function(d, done) d.env.api.get_mireu(server(), done) end)},
     },
 }
 
@@ -546,11 +553,13 @@ function options.change(change)
 end
 
 -- A button. Returns what to say, or nil and why it didn't work.
+-- What a button said. If it has to wait for a website: a function that gives the answer, or nil as long as there is none.
 function options.press(change)
     local d, o = find(change.key, change.id)
     if not d then return nil, o end
     if not o.act then return nil, 'That is not a button' end
-    return tostring(o.act(d))
+    local said = o.act(d)
+    return type(said) == 'function' and said or tostring(said)
 end
 
 -- dupefind's accounts, one text of names for each.
