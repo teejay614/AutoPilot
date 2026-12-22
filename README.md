@@ -369,6 +369,7 @@ A range is about 100 recipes and takes about 5 to 20 minutes the first time, whi
 
 The Market trends page shows what just jumped or dipped in price on your server, what is going up or down, and what most gil is spent on. It counts everything AutoPilot has read in the last two weeks for the market pages and Shop prices, if it costs at least 1,000 gil and sells at least every other day.
 
+- Click the trend of anything, here or on the Fish market or a craft's market, for its long-term graph: 30 days, a year or everything, for one or a stack. With many sales, each point is the middle price of a day. Point at the graph for a date and price.
 - FFXIAH only lists the last 25 sales of an item. AutoPilot keeps every sale it reads for good, in `data/price_history_<server>_<year>.tsv`: the item number, 1 for a stack or 0 for one, the time and the price. It has no names of players.
   It only knows about things you had it read, so read a market now and then to keep its history complete.
 
