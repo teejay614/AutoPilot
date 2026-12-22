@@ -25,15 +25,15 @@ Lockstyle_List = {1}
 -- Use "gs c food" to use the specified food item
 Food = "Tropical Crepe"
 
---Set default mode (TP,ACC,DT)
-state.OffenseMode:options('TP','ACC','DT','PDL','SB','CRIT','Enspell')
+--Set default mode (TP,ACC,DT). Naked wears nothing but your weapon, also while you cast
+state.OffenseMode:options('TP','ACC','DT','PDL','SB','CRIT','Enspell','Naked')
 state.OffenseMode:set('DT')
 
 --Command to Lock Style and Set the correct macros
 jobsetup (LockStylePallet,MacroBook,MacroSet)
 
 --Modes for TP
-state.WeaponMode:options('Seraph Blade', 'Sanguine Blade', 'Chant du Cygne','Savage Blade', 'Evisceration', 'Aeolian Edge', 'Black Halo', 'Ullr', 'Enspell', 'Unlocked')
+state.WeaponMode:options('Seraph Blade', 'Sanguine Blade', 'Chant du Cygne','Savage Blade', 'Evisceration', 'Aeolian Edge', 'Black Halo', 'Ullr', 'Enspell', 'Damage 1', 'Unlocked')
 state.WeaponMode:set('Sanguine Blade')
 
 -- Goal 2100 hp and 1300 MP
@@ -103,6 +103,12 @@ function get_sets()
 		sub = "Qutrub Knife",
 	}
 
+	-- Hits for almost nothing, to keep an enemy alive, as in the assault Azure Ailments
+	sets.Weapons['Damage 1'] = {
+		main = "Qutrub Knife",
+		sub = "Ethereal Dagger",
+	}
+
 	sets.Weapons['Unlocked'] = {
 		main = { name = "Crocea Mors", augments = { 'Path: C' } },
 		sub = { name = "Demers. Degen +1", augments = { 'Path: A' } },
@@ -112,6 +118,14 @@ function get_sets()
 	sets.Weapons.Shield = { sub = "Sacro Bulwark" }
 
 	sets.Weapons.Sleep = { sub = "Caliburnus" }
+
+	-- No armor at all, so weak enemies can land their ailments on you. Your weapon comes from the weapon mode
+	sets.Naked = {
+		range = empty, ammo = empty,
+		head = empty, body = empty, hands = empty, legs = empty, feet = empty,
+		neck = empty, waist = empty, back = empty,
+		left_ear = empty, right_ear = empty, left_ring = empty, right_ring = empty,
+	}
 
 	-- ============================================================================
 	-- IDLE AND DEFENSE
@@ -653,11 +667,19 @@ function pretarget_custom(spell,action)
 
 end
 
+-- In the gear mode Naked this goes over everything else. No shield either, because it would help you resist
+local function naked(equipSet)
+	if state.OffenseMode.value ~= 'Naked' then return equipSet end
+	local bare = set_combine(sets.Naked, sets.Weapons[state.WeaponMode.value] or {})
+	if not DualWield then bare.sub = empty end
+	return bare
+end
+
 -- Augment basic equipment sets
 function precast_custom(spell)
 	local equipSet = {}
 
-	return equipSet
+	return naked(equipSet)
 end
 
 -- Augment basic equipment sets
@@ -666,7 +688,7 @@ function midcast_custom(spell)
 	if buffactive['Saboteur'] and spell.skill == 'Enfeebling Magic' then
 		equipSet = sets.Saboteur
 	end
-	return equipSet
+	return naked(equipSet)
 end
 
 -- Augment basic equipment sets
@@ -686,7 +708,7 @@ end
 function choose_set_custom()
 	local equipSet = {}
 
-	return equipSet
+	return naked(equipSet)
 end
 
 --Function is called when the player changes states
