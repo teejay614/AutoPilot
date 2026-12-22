@@ -14,6 +14,7 @@ local NIGHTINGALE, TROUBADOUR, MARCATO, SOUL_VOICE, CLARION, PIANISSIMO = 347, 3
 local DOUBLE_UP, BUST, SNAKE_EYE, CROOKED = 308, 309, 357, 601
 local COLURE, ENTRUST, BLAZE, DEMATERIALIZE, BOLSTER = 612, 584, 569, 518, 513
 local ROLL_REACH = 8
+local BOLTERS = "Bolter's Roll"
 local SOON = 6 -- seconds of recast that geomancy holds your buffs and debuffs for
 local USES = {'Nightingale', 'Troubadour', 'Marcato', 'Clarion Call', 'Pianissimo', 'Double-Up', 'Snake Eye', 'Fold', 'Crooked Cards', 'Full Circle', 'Entrust', 'Blaze of Glory', 'Dematerialize',
     'Life Cycle', 'Ecliptic Attrition', 'Radial Arcana', 'Bolster'}
@@ -280,6 +281,12 @@ function roles.roll(s, p)
     local most, on = main and 2 or 1, s.count[BUST] or 0
     for i = 1, math.min(most, #c.list) do if s.buffs[spells.rolls[c.list[i]].status] then on = on + 1 end end
     if on >= most then return end
+    -- Bolter's Roll is for getting around, so nothing takes its place until you engage, or stand still in a fight.
+    if s.buffs[spells.rolls[BOLTERS].status] and not s.drawn and not (s.fighting and not s.moving) then
+        local listed = false
+        for i = 1, math.min(most, #c.list) do listed = listed or c.list[i] == BOLTERS end
+        if not listed then return nil, "Keeping Bolter's Roll until you engage" end
+    end
     for i = 1, math.min(most, #c.list) do
         local name = c.list[i]
         if not s.buffs[spells.rolls[name].status] and has_roll(s, name) and ready(s, name) then
