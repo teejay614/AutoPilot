@@ -280,6 +280,9 @@ local OF = {
     },
     autora = {
         toggle('halt', 'Stop at 1000 TP', read('HaltOnTp'), 'haltontp'),
+        toggle('autostart', 'Start by itself', read('AutoStart'), 'autostart', 'When you fight in range with a ranged weapon on. Alt+D stops it until the next fight'),
+        {id = 'range', label = 'Shoot from', kind = 'choice', note = 'It waits until you stand there', choices = {{'any', 'Anywhere in range'}, {'good', 'Square Shot distance'}, {'best', 'True Shot distance'}},
+            get = read('Range'), set = write('Range')},
         number('delay', 'Seconds between shots', 0, 10, read('Delay'), write('Delay'), 'Raise it if shots are skipped'),
         {id = 'start', label = 'Start shooting', act = function(d) send(d, 'start') return 'Shooting while you are engaged.' end},
         {id = 'stop', label = 'Stop', act = function(d) send(d, 'stop') return 'Stopped.' end},

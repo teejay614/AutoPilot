@@ -431,7 +431,7 @@ Change that under Settings on the page or with `//ap show <name>`. `//ap tools` 
 |---|---|---|
 | Omen: your objectives in Omen, with the time left | `//ap show omen` | `//omen` hides or shows the box |
 | AutoJoin: accepts party invites, from people on your list or from everyone except a list | `//ap show autojoin` | `//aj` shows your choices, `//aj w add Name`, `//aj mode blacklist` |
-| AutoRA: keeps shooting while you are engaged | `//ap show autora` | Ctrl+D starts, Alt+D stops, `//ara haltontp` |
+| AutoRA: keeps shooting while you are engaged, from the distance you pick | `//ap show autora` | Ctrl+D starts, Alt+D stops, `//ara range best`, `//ara autostart`, `//ara haltontp` |
 | RollTracker: Corsair rolls in chat right away, with the bonus and who got it | `//ap show rolltracker` | `//rt help` |
 | instaLS: talk in your linkshell right after you zone | `//ap show instals` | none |
 | SellNPC: sells the items you picked when you open a shop | `//ap show sellnpc` | `//sellnpc <item>`, `//sellnpc auto add <item>`, `//sellnpc auto on` |
@@ -447,6 +447,9 @@ Change that under Settings on the page or with `//ap show <name>`. `//ap tools` 
 - Sold items are gone. With `//sellnpc auto on`, everything on that list is sold each time you open a shop. `//sellnpc auto list` shows it.
 - RollTracker stops your first Double-Up on a lucky roll, and your first Fold without a bust. Do it again if you mean it.
 - AutoRA shoots by itself, apart from Auto. `//ap off` doesn't stop it, Alt+D does.
+  `//ara range good` only shoots from Square Shot distance and `//ara range best` from True Shot distance, for the bow, crossbow or gun you have on. `//ara range any` shoots from anywhere up to 25 yalms.
+  It waits while you walk or stand in the wrong place, says once whether you are too close or too far, and goes on when you are there. A shot that was interrupted is tried again.
+  With `//ara autostart` it starts by itself in each fight, and goes on after 1000 TP once you use the TP. Alt+D stops it until the next fight. It starts off.
 - Nearly all of this can be done in the [editor](#the-editor-page) while you play: the Selling, Treasure, Party invites and Find items pages, and Choices under each display and tool in Settings.
 - findAll knows a character from the first time you play it with findAll on. The lists are in `data/findall/`, and the ones you had in the separate addon are copied the first time.
   Its Choices can put a box in the game that counts the items you name, and your free room.
@@ -725,7 +728,7 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 - **Gear** page: the modes of your job file, such as gear, weapon and Treasure Hunter. Buttons keep on what you are wearing, put your fishing rod on, use a Warp Ring or teleport ring, or read the job file again.
   **Where your gear fits** below that has the answers of `//ap fit`, job by job, and saves your gear to a file.
 - **Find items** page: where something is on all your characters, what you have in more than one bag or on more than one character, using all of one item, and the spells you are missing. The answers are on the page instead of in chat.
-- **Choices** on the Settings page: under each display and tool that is on, its own settings, such as the size and color of the text, what Battlemod shortens and leaves out, which enemies the scoreboard counts, what dupefind ignores, what stops AutoRA,
+- **Choices** on the Settings page: under each display and tool that is on, its own settings, such as the size and color of the text, what Battlemod shortens and leaves out, which enemies the scoreboard counts, what dupefind ignores, where AutoRA shoots from and what stops it,
   and which ailments are said in party chat. Buttons do the rest, like starting the scoreboard again or asking where Domain Invasion is. They work right away and are saved for this character.
 - **Keys** on the Settings page: pick a key to start and stop Auto, and one to open this page. They start as none.
 - **Finding a problem** on the Settings page: write down how long debuffs last or what happens while you fish, for when something goes wrong.
