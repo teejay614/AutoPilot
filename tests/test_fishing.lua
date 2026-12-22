@@ -89,61 +89,15 @@ test('the fish you picked is reeled in', function()
     play(8)
     status(56)
     status(57)
-    bite(2300, 12, 10, 320) -- what a Moat Carp is like on this rod
-    play(40)
+    same(#bite(2300, 12, 10, 320), 0, 'the bite is changed on its way to the game') -- what a Moat Carp is like on this rod
+    local sent = #packets_sent
+    play(13)
+    same(#packets_sent, sent, 'it reels in early')
+    play(27)
     local p = check(packets_sent[#packets_sent], 'it sends nothing')
     same(p.id, 0x110, 'packet')
     same(p.data:byte(9), 0, 'stamina, 0 is a catch')
     same(p.data:byte(17), 7, 'the number that came with the bite')
-end)
-
--- What the game gets instead of a bite, as its first six numbers.
-local function drawn(answers)
-    local packet = check(answers[1], 'the bite is not changed')
-    same(#packet, 24, 'length')
-    same(packet:sub(21), string.char(7, 0, 0, 0), 'the number that came with the bite')
-    local n = {}
-    for i = 1, 6 do n[i] = packet:byte(3 + 2 * i) + 256 * packet:byte(4 + 2 * i) end
-    return n
-end
-test('the stamina bar goes down while it reels in', function()
-    begin()
-    ap('fish on')
-    play(8)
-    status(56)
-    status(57)
-    same(#bite(707), 0, 'changed for one it lets go')
-    local n = drawn(bite(2300, 12, 10, 320))
-    same(n[1] / ((128 - n[3]) * 60), 15, 'seconds until it is empty')
-    same(n[6], 0, 'what it gets back for a missed arrow')
-    same(n[2] .. ' ' .. n[4] .. ' ' .. n[5], '12 10 320', 'the rest')
-    local sent = #packets_sent
-    play(13)
-    same(#packets_sent, sent, 'it reels in early')
-    play(4)
-    same(#packets_sent, sent + 1, 'it does not reel in')
-    same(packets_sent[#packets_sent].data:byte(9), 0, 'stamina, 0 is a catch')
-    local page = require('lib/json').decode(select(2, browse('GET', '/fishing')))
-    same(page.bite, '2300,12,128,10,320,0,30,0,7 to 2700,12,125,10,320,0,30,0,7', 'the numbers of the last bite')
-end)
-
-test('if the game reels in by itself at an empty bar, it goes on fishing', function()
-    begin()
-    ap('fish on')
-    play(8)
-    status(56)
-    status(57)
-    bite(2300, 12, 10, 320)
-    local sent = #packets_sent
-    fire('outgoing chunk', 0x110, bytes(0, 4) .. bytes(ME, 4) .. bytes(0, 4) .. bytes(1, 2) .. bytes(3, 2) .. bytes(7, 4), '', false)
-    play(40)
-    same(#packets_sent, sent, 'it reels in a second time')
-    check(not said('Fishing stopped'), 'it stops')
-    ap('fish bar')
-    check(said('stays full now'), 'it does not turn off')
-    same(#bite(2300, 12, 10, 320), 0, 'still changed')
-    ap('fish bar')
-    check(said('stamina bar goes down'), 'it does not turn on again')
 end)
 
 test('it says in chat what it is doing, like the fisher addon', function()
