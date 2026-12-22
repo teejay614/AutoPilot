@@ -217,6 +217,40 @@ test('your lockstyle set goes on when the job file loads, and again when only yo
     if #errors > 0 then error(errors[1]) end
 end)
 
+test('Corsair: Damage 1 holds both weak daggers, in every job mode', function()
+    ap('gearswap off')
+    play(1)
+    for at, name in pairs({[31] = 'Qutrub Knife', [32] = 'Ethereal Dagger', [33] = "Gleti's Knife", [34] = 'Naegling'}) do carry(at, name) end
+    become('COR', 'NIN')
+    local real = windower.ffxi.get_abilities
+    windower.ffxi.get_abilities = function() local all = real() all.job_traits = {18} return all end -- Dual Wield
+    local function place(slot) -- where the last thing put in this hand came from
+        for i = #packets_sent, 1, -1 do
+            local p = packets_sent[i]
+            if p.id == 0x050 and p.data:byte(6) == slot then return p.data:byte(5) end
+            if p.id == 0x051 then
+                for at = 9, 9 + 4 * (p.data:byte(5) - 1), 4 do
+                    if p.data:byte(at + 1) == slot then return p.data:byte(at) end
+                end
+            end
+        end
+    end
+    ap('gearswap on')
+    play(6)
+    for _, mode in ipairs({'Standard', 'Melee', 'Subtle Blow'}) do
+        command('gs c weapon savage blade')
+        command('gs c jobmode ' .. mode)
+        play(2)
+        clear()
+        command('gs c weapon damage 1')
+        play(2)
+        same(place(0), 31, 'main hand in ' .. mode)
+        same(place(1), 32, 'off hand in ' .. mode)
+    end
+    windower.ffxi.get_abilities = real
+    if #errors > 0 then error(errors[1]) end
+end)
+
 test('off again: it is gone, and //gs is not ours', function()
     ap('gearswap off')
     play(1)
