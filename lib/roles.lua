@@ -14,6 +14,7 @@ local NIGHTINGALE, TROUBADOUR, MARCATO, SOUL_VOICE, CLARION, PIANISSIMO = 347, 3
 local DOUBLE_UP, BUST, SNAKE_EYE, CROOKED = 308, 309, 357, 601
 local COLURE, ENTRUST, BLAZE, DEMATERIALIZE, BOLSTER = 612, 584, 569, 518, 513
 local ROLL_REACH = 8
+local BOLTERS = "Bolter's Roll"
 local SOON = 6 -- seconds of recast that geomancy holds your buffs and debuffs for
 local USES = {'Nightingale', 'Troubadour', 'Marcato', 'Clarion Call', 'Pianissimo', 'Double-Up', 'Snake Eye', 'Fold', 'Crooked Cards', 'Full Circle', 'Entrust', 'Blaze of Glory', 'Dematerialize',
     'Life Cycle', 'Ecliptic Attrition', 'Radial Arcana', 'Bolster'}
@@ -94,6 +95,8 @@ function roles.look(s, player, recasts, abilities, pet, clock)
     if s.buffs[TROUBADOUR] then roles.nitro = roles.nitro or s.now else roles.nitro = nil end
     if s.buffs[BOLSTER] then roles.bolster = roles.bolster or s.now else roles.bolster = nil end
     if not s.pet then roles.luopan = nil end
+    roles.bolters = s.buffs[spells.rolls[BOLTERS].status] ~= nil and s.buffs[spells.rolls[BOLTERS].status] ~= false
+    if not roles.bolters then roles.over = nil end
     if not s.buffs[COLURE] then roles.indi = nil end
     -- Between two rolls the game takes a moment to show that you can double up.
     if roles.rolled and not s.buffs[DOUBLE_UP] and s.now - roles.rolled.at > 2 then roles.rolled = nil end
@@ -280,6 +283,12 @@ function roles.roll(s, p)
     local most, on = main and 2 or 1, s.count[BUST] or 0
     for i = 1, math.min(most, #c.list) do if s.buffs[spells.rolls[c.list[i]].status] then on = on + 1 end end
     if on >= most then return end
+    -- Bolter's Roll is for getting around, so nothing takes its place until you engage, or stand still in a fight.
+    if roles.bolters and not roles.over and not s.drawn and not (s.fighting and not s.moving) then
+        local listed = false
+        for i = 1, math.min(most, #c.list) do listed = listed or c.list[i] == BOLTERS end
+        if not listed then return nil, "Keeping Bolter's Roll until you engage, or type //ap roll now" end
+    end
     for i = 1, math.min(most, #c.list) do
         local name = c.list[i]
         if not s.buffs[spells.rolls[name].status] and has_roll(s, name) and ready(s, name) then
@@ -535,6 +544,12 @@ function roles.command(kind, args, m, on_off, pick)
         end
     elseif kind == 'rolls' then
         local function find(text) return pick(names(spells.rolls), text, same) end
+        if word == 'now' then
+            if not c.on then return nil, 'Rolls are off. Turn them on with //ap roll on' end
+            if not roles.bolters then return "Bolter's Roll isn't up, so nothing is holding your rolls" end
+            roles.over = true
+            return "Rolling now, over Bolter's Roll"
+        end
         if word == 'snake' or word == 'fold' or word == 'crooked' then switch(word)
         elseif word == 'upto' and n then c.upto = n
         elseif word == 'near' and args[3] then toggle(c.who, args[3])

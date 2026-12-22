@@ -66,6 +66,35 @@ test('a Corsair keeps a lucky roll, and goes on to the next', function()
     check(check(wait_for('^/ja', 6), 'nothing'):find('Samurai Roll'), 'it doubles up a lucky roll')
 end)
 
+test("a Corsair leaves Bolter's Roll alone until they engage", function()
+    corsair()
+    rolls('Chaos Roll', 4)
+    p.buffs = {330}
+    play(4)
+    clear()
+    same(wait_for('^/ja', 6), nil, "rolling over Bolter's Roll")
+    fight(mob)
+    check(check(wait_for('^/ja', 6), 'no roll once engaged'):find('"Chaos Roll"'), 'it starts with something else')
+end)
+
+test("roll now goes over Bolter's Roll without engaging", function()
+    corsair()
+    rolls('Chaos Roll', 4)
+    p.buffs = {330}
+    play(4)
+    clear()
+    ap('roll now')
+    check(check(wait_for('^/ja', 6), 'no roll'):find('"%a+ Roll"'), 'it does something else than roll')
+end)
+
+test("a Corsair with Bolter's Roll on the list still does the other one", function()
+    corsair()
+    ap('roll bolter > samurai')
+    p.buffs = {330}
+    clear()
+    check(check(wait_for('^/ja', 6), 'no roll'):find('"Samurai Roll"'), 'it does something else')
+end)
+
 test('a Geomancer puts up Indi, and a luopan in a fight', function()
     begin('GEO', 'RDM', 'geo')
     knows({'Indi-Fury', 'Geo-Frailty'})
