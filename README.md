@@ -378,6 +378,14 @@ The Missions and quests page shows every storyline and area, with what you finis
 - Quests that nobody can finish any more are marked, and don't count for the total. Of quests where you can only do one or the other, one is listed.
 - San d'Oria, Bastok and Windurst each have their own missions. What you did for a nation you left still counts.
 
+### Besieged
+
+The Besieged page shows the level of the Mamool Ja Savages, the Troll Mercenaries and the Undead Swarm on your server, what each is doing, its forces and Archaic Mirrors, and who has the Astral Candescence.
+
+- When a level goes up or down, or an army starts preparing, marches, attacks or goes home, you get a line in chat, wherever you are. Only you see it. `//ap besieged off` or the switch on the page stops that.
+- Under it is a log of those changes with the time you got them. It keeps the last 200 for each server in `data/besieged.json`. `//ap besieged log` says the last 10 in chat.
+- The game sends this when you change zones or open its region map, so it is as new as the last time you did. If you stay in one zone for long, open the region map to hear the latest.
+
 ### Limbus and assaults
 
 **Limbus:** when a ??? or one of the roaming NMs is within 50 yalms of you in Temenos or Apollyon, AutoPilot says in chat what it is, on which floor and in what direction.
@@ -432,7 +440,7 @@ Change that under Settings on the page or with `//ap show <name>`. `//ap tools` 
 | Pouches: uses every one of an item you have | `//ap show pouches` | `//pouches <item>`, and `/heal` stops it |
 | SpellCheck: the spells you are missing | `//ap show spellcheck` | `//spellcheck whm` |
 | Treasury: lots on, passes or drops items by your lists, and stacks your bag | `//ap show treasury` | `//tr lot add <item>`, `//tr pass add <item>`, `//tr lot list`, `//tr lotall`, `//tr passall`, `//tr help` |
-| Whereisdi: where Domain Invasion is on your server, from [whereisdi.com](https://whereisdi.com) | on by itself | `//di`, `//di mireu` (when Mireu was last beaten), `//di show` and `//di hide` for a box, `//di send` |
+| Whereisdi: where Domain Invasion is on your server, from [whereisdi.com](https://whereisdi.com) | on by itself | `//di`, `//di mireu` (when Mireu was last beaten), `//di show` and `//di hide` for a box, `//di chat` for a line in chat when it moves, `//di send` |
 | Shop prices: what the things in an NPC's shop go for on the auction house, from [FFXIAH](https://www.ffxiah.com) | on by itself | `//shop`, `//shop again`, `//shop stacks`, `//shop bag`, `//shop help` |
 | [Limbus](#limbus-and-assaults): where the ??? and the roaming NMs are in Temenos and Apollyon | on by itself | `//limbus`, `//limbus copy`, `//limbus box`, `//limbus tell` |
 
@@ -449,7 +457,8 @@ Change that under Settings on the page or with `//ap show <name>`. `//ap tools` 
   Names can have wildcards, like `//tr pass add *crystal`, or be a group: `crystals`, `seals`, `currency`, `geodes`, `avatarites`, `detritus`, `heroism`, `moldy`, `dynad`, `papers` or `pool` (what is in the pool now).
   Put `global` before the name to do it for your characters in the other game windows too.
 - Whereisdi is crowdsourced: when the Unity chat says where DI is, it tells whereisdi.com, so other players know too. It sends your server and a scrambled form of your name that nobody can turn back into it,
-  and the first time it signs that up with the site. `//di send` stops the sending and starts it again. Each ask briefly holds up the game, so `//di show` only asks once a minute.
+  and the first time it signs that up with the site. `//di send` stops the sending and starts it again. Each ask briefly holds up the game, so `//di show` and `//di chat` only ask once a minute.
+  `//di chat` starts off. Only you see those lines.
 - **Ailments in party chat** (`//ap callout on`) says it in party chat when you are asleep, petrified, charmed, doomed, silenced and so on, so someone can help. You pick which ones. Only with other players in your party, and once in 30 seconds for each.
 - Some addons can't move in: XIPivot, ModernXI, XIris and Guildwork have parts of their own outside Lua. Keep loading those separately.
 
@@ -488,6 +497,8 @@ or `//ap help trust` for everything about trusts.
 | `//ap tools` | Which [tools](#tools) are on |
 | `//ap missions`, `//ap quests` | How many [missions and quests](#missions-and-quests) you finished in each storyline or area |
 | `//ap missions promathia`, `//ap quests bastok` | What is left in that one |
+| `//ap besieged` | The [Besieged](#besieged) level of each beastman army and what it is doing |
+| `//ap besieged log`, `//ap besieged off` or `on` | The last 10 changes, or stop or start the lines in chat |
 | `//ap assault` | How many [assaults](#limbus-and-assaults) you finished, and which are left |
 | `//ap assault lebros` | All ten of one area, with the rank each one needs |
 | `//ap show omen`, `autojoin`, `autora`, `rolltracker`, `instals`, `sellnpc`, `dupefind`, `findall`, `pouches`, `spellcheck`, `treasury`, `whereisdi`, `shopprices`, `limbus` | Turn a tool on or off |
@@ -752,7 +763,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `examples/JOB_SUB.json`: profiles people share. `tools/examples.py` copies yours there and adds them to the page.
 - `examples/settings/`: settings of the built-in addons people play with, laid out like `data/`. Copy a file into `data/` to use it.
 - `data/`: your remembered choices, and your fishing picks. Delete a character's file to go back to the profile.
-- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/colure.lua` your geomancy for its box, `lib/react.lua` picks the answer to a move, `lib/pact.lua` does blood pacts, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishlog.lua` keeps the fishing log, `lib/fishmarket.lua` has the prices of fish, `lib/contest.lua` remembers the Fish Ranking contest, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
+- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/colure.lua` your geomancy for its box, `lib/react.lua` picks the answer to a move, `lib/pact.lua` does blood pacts, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishlog.lua` keeps the fishing log, `lib/fishmarket.lua` has the prices of fish, `lib/contest.lua` remembers the Fish Ranking contest, `lib/besieged.lua` Besieged, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page, `lib/options.lua` describes every choice of the displays and tools for it, `lib/treasure.lua` and `lib/finder.lua` are behind the Treasure and Find items pages, `lib/keys.lua` sets your keys, `lib/gearfit.lua` checks your gear against all your job files.
 - `displays/`: the displays and tools, by their own authors. `lib/displays.lua` runs each one apart from the rest. Their settings are in `data/`.
 - `gearswap/engine/`: GearSwap itself, unchanged. `lib/gearswap.lua` runs it apart from the rest. `gearswap/data/`: the job files and what they share.
@@ -860,7 +871,7 @@ Scoreboard by Suji (Jerry Hebert), DistancePlus by Sammeh, TParty by Cliff, PetT
 
 So do the tools: Omen by Braden and Sechs, AutoJoin by Arcon, AutoRA by Banggugyangu, RollTracker by Balloon, instaLS by Byrth, dupefind by Lili, findAll by Zohno (Giuliano Riccio), Pouches by Omnys, SpellCheck by Zubis (Damien Dennehy) and Treasury by Ihina.
 SellNPC by Ivaar and Kaiconure is under the MIT licence, in `displays/sellnpc/LICENSE`. So is [Whereisdi](https://github.com/aphung/whereisdi) by Kosumi (Asura), in `displays/whereisdi/LICENSE`,
-with sha2.lua by Egor Skriptunoff (MIT) and the JSON reader from a gist by Tyler Neylon that Whereisdi ships. AutoPilot only makes it ask once a minute for its box.
+with sha2.lua by Egor Skriptunoff (MIT) and the JSON reader from a gist by Tyler Neylon that Whereisdi ships. AutoPilot makes it ask only once a minute, and added `//di chat`.
 
 Where the floors of Limbus are and what the NMs there are called was learned from [Where Is NM](https://github.com/Mandracord/whereisnm-addon) by the Mandracord team, whose site Vana Portal also has the reports of other players. The numbers of the assaults are
 from [LandSandBoat](https://github.com/LandSandBoat/server) and [Chronicle](https://github.com/jintawk/ffxi-chronicle). The code is AutoPilot's own.

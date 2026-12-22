@@ -357,6 +357,7 @@ local OF = {
             saved(d).show = v
             store(d)
         end),
+        toggle('chat', 'Say it in chat when it moves', read('chat'), 'chat', 'Only you see it. It asks the site once a minute'),
         toggle('send', 'Tell the site what you see', read('send'), 'send', 'Your server and a scrambled name, to help other players'),
         {id = 'now', label = 'Where is it now?', act = function(d) return (d.env.api.get_di_location(server())) end},
         {id = 'mireu', label = 'When was Mireu beaten?', act = function(d) return (d.env.api.get_mireu(server())) end},

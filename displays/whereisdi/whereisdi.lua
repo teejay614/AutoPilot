@@ -23,6 +23,7 @@ local di_box = texts.new('${di_location} ${di_timer}', defaults.domain_invasion,
 
 local location
 local location_timestamp = os.time()
+local posted, posted_at -- AutoPilot: what it said in chat last
 
 windower.register_event('load','login',function ()
     if windower.ffxi.get_info().logged_in then
@@ -43,7 +44,7 @@ windower.register_event('chat message', function(message, player, mode, is_gm)
 end)
 
 windower.register_event('time change', function(new, old)
-    if settings.show == true then
+    if settings.show == true or settings.chat == true then -- AutoPilot: or when it says it in chat
         if new % 25 == 0 then -- AutoPilot: once a real minute, not every 12 seconds, as each ask holds up the game a moment
             local api_loc, timestamp = api.get_di_location(windower.ffxi.get_info().server)
 
@@ -52,6 +53,11 @@ windower.register_event('time change', function(new, old)
                 location_timestamp = timestamp
                 location = api_loc
                 di_box.di_location = location
+            end
+            -- AutoPilot: a new place, or the same one a round later. There is no time with it when the site doesn't know
+            if settings.chat and timestamp > 0 and (api_loc ~= posted or timestamp - posted_at > 1800) then
+                posted, posted_at = api_loc, timestamp
+                log('Domain Invasion: ' .. api_loc)
             end
         end 
     end
@@ -75,6 +81,11 @@ windower.register_event('addon command', function(command, ...)
             log("Disabled sending unity data.")
         end
         config.save(settings)
+    elseif command == 'chat' then -- AutoPilot
+        settings.chat = not settings.chat
+        posted = nil
+        log(settings.chat and 'I will say it in chat when Domain Invasion moves.' or 'No more lines in chat when Domain Invasion moves.')
+        config.save(settings)
     elseif command == 'mireu' then
         log(api.get_mireu(windower.ffxi.get_info().server))
     elseif command == 'show' then
@@ -89,9 +100,10 @@ windower.register_event('addon command', function(command, ...)
         di_box:hide()
     elseif command == 'help' then
         log("Whereisdi by Kosumi (Asura)")
-        log("Usage: //whereisdi or //di (send, mireu, show, hide)")
+        log("Usage: //whereisdi or //di (send, chat, mireu, show, hide)")
         log("  (none): //di by itself will show lastest known DI information")
         log("  send: toggle sending unity data to help other users")
+        log("  chat: toggle a line in chat when it moves")
         log("  mireu: get last known mireu pop time")
         log("  show: show the location data in a box")
         log("  hide: hide the location data box")

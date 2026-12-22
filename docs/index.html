@@ -201,7 +201,7 @@ section.card { scroll-margin-top: calc(var(--head, 60px) + 16px); transition: bo
 .vday::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--day); margin-right: 7px; }
 [data-day="0"] { --day: #e5484d; } [data-day="1"] { --day: #b58a3c; } [data-day="2"] { --day: #3a78d8; } [data-day="3"] { --day: #4fb56a; } [data-day="4"] { --day: #7cc8ec; } [data-day="5"] { --day: #a98cf0; } [data-day="6"] { --day: #f3cf57; } [data-day="7"] { --day: #6b6f86; }
 #panel-journal details { border-top: 1px solid var(--line); } #panel-journal summary { padding: 9px 0; cursor: pointer; } #panel-journal summary span { color: var(--dim); margin-left: 8px; font-variant-numeric: tabular-nums; } #panel-journal details ul { list-style: none; margin: 0 0 12px; padding: 0; columns: 260px; column-gap: 24px; } #panel-journal li { padding: 3px 0; break-inside: avoid; } #panel-journal li:is(.done, .gone) { color: var(--dim); } #journal-find { flex: 1 1 220px; min-width: 0; }
-#panel-duties .found-table :is(th, td) { text-align: left; } #panel-duties .wide { overflow-x: auto; } #limbus-others { margin-top: 20px; } #limbus-others h3 { margin: 0 0 6px; font-size: 14px; } #assault-areas { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-top: 14px; } #assault-areas h3 { margin: 0 0 6px; font-size: 14px; } #assault-areas ul { list-style: none; margin: 0; padding: 0; } #assault-areas li { padding: 3px 0; } #assault-areas li.done { color: var(--dim); } #assault-areas small { color: var(--dim); }
+#panel-besieged .bad { color: var(--bad); } :is(#panel-duties, #panel-besieged) .found-table :is(th, td) { text-align: left; } :is(#panel-duties, #panel-besieged) .wide { overflow-x: auto; } #limbus-others { margin-top: 20px; } #limbus-others h3 { margin: 0 0 6px; font-size: 14px; } #assault-areas { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-top: 14px; } #assault-areas h3 { margin: 0 0 6px; font-size: 14px; } #assault-areas ul { list-style: none; margin: 0; padding: 0; } #assault-areas li { padding: 3px 0; } #assault-areas li.done { color: var(--dim); } #assault-areas small { color: var(--dim); }
 #panel-clock .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; margin: 0; } #panel-clock .facts dt { color: var(--dim); } #panel-clock .facts dd { margin: 0; } #clock-more { margin-top: 18px !important; }
 #panel-clock .found-table :is(th, td) { text-align: left; font-variant-numeric: tabular-nums; } #panel-clock .wide { overflow-x: auto; } #panel-clock .found-table td:not(:last-child) { white-space: nowrap; } #clock-guilds td:last-child { min-width: 150px; } #panel-clock .good { color: var(--good); font-weight: 600; } #contest-keep { margin-top: 14px; }
 #market-all .row { align-items: center; margin-top: 12px; } #market-by { margin: 0; } #market-table .when { display: block; font-size: 13px; color: var(--dim); }
@@ -784,6 +784,18 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       </section>
       <section class="card" id="journal-missions-card" hidden><div class="head"><h2>Missions</h2></div><div id="journal-missions"></div></section>
       <section class="card" id="journal-quests-card" hidden><div class="head"><h2>Quests</h2></div><div id="journal-quests"></div></section>
+    </div>
+
+    <div class="page" id="panel-besieged" hidden>
+      <section class="card">
+        <div class="head"><h2>Besieged</h2><p class="note" id="besieged-note" role="status"></p></div>
+        <div class="wide"><table class="found-table" id="besieged-armies" hidden></table></div>
+        <p style="margin-top: 14px"><label><input type="checkbox" class="switch" id="besieged-chat" disabled> Say changes in chat</label> <span class="note">Only you see them</span></p>
+      </section>
+      <section class="card" id="besieged-log-card" hidden>
+        <div class="head"><h2>Log</h2><p class="note">Each new level, and each time an army did something else. The times are when the game told you.</p></div>
+        <div class="wide"><table class="found-table" id="besieged-log"></table></div>
+      </section>
     </div>
 
     <div class="page" id="panel-duties" hidden>
@@ -1831,7 +1843,7 @@ const MENU = {
   Fighting: {combat: 'Combat', ws: 'Weaponskills', chain: 'Skillchain', abilities: 'Abilities', react: 'Reactions', gear: 'Gear'},
   Magic: {healing: 'Healing', buffs: 'Buffs', bursts: 'Magic bursts', debuffs: 'Debuffs', songs: 'Songs', rolls: 'Rolls', geo: 'Geomancy', runes: 'Runes'},
   Support: {trusts: 'Trusts', medicine: 'Medicine', food: 'Food'},
-  World: {fishing: 'Fishing', fishlog: 'Fishing log', fishmarket: 'Fish market', clock: "Vana'diel clock", journal: 'Missions and quests', duties: 'Limbus and assaults', zone: 'Zone'},
+  World: {fishing: 'Fishing', fishlog: 'Fishing log', fishmarket: 'Fish market', clock: "Vana'diel clock", journal: 'Missions and quests', duties: 'Limbus and assaults', besieged: 'Besieged', zone: 'Zone'},
   Tools: {selling: 'Selling', treasure: 'Treasure', invites: 'Party invites', finder: 'Find items'},
   Setup: {priorities: 'Priorities', settings: 'Settings', news: "What's new"},
 };
@@ -1965,6 +1977,7 @@ function showPage(page, top) {
   if (page === 'clock') { drawClock(); loadContest(); loadFishPlaces(); }
   if (page === 'journal') { drawJournal(); loadJournal(); }
   if (page === 'duties') { drawDuties(); loadDuties(); }
+  if (page === 'besieged') { drawBesieged(); loadBesieged(); }
   const main = document.querySelector('main');
   if (top && main.getBoundingClientRect().top < 0) main.scrollIntoView(); // a new page starts at its top
 }
@@ -2495,7 +2508,7 @@ const ALSO = {
   healing: 'heal cure hp waltz curaga white mage whm', buffs: 'enhancing protect shell haste refresh regen phalanx', bursts: 'mb nuke elemental black mage blm magic damage', debuffs: 'enfeebling weaken dia slow paralyze',
   songs: 'brd bard sing march minuet', rolls: 'cor corsair double up quick draw', geo: 'geo geomancer indi luopan entrust bubble', runes: 'run rune fencer', trusts: 'npc party alter ego cipher summon',
   medicine: 'potion ether echo drops remedy item use', food: 'eat meal', fishing: 'fish rod', fishlog: 'history statistics stats', fishmarket: 'price auction ah gil money', clock: 'time moon day weather boat ship ferry airship guild',
-  journal: 'story progress storyline', duties: 'temenos apollyon nyzul salvage', zone: 'map area monsters nm drops wiki', selling: 'auto sell npc vendor shop gil junk', treasure: 'loot lot pass drop pool treasury', invites: 'join accept autojoin whitelist blacklist',
+  journal: 'story progress storyline', duties: 'temenos apollyon nyzul salvage', besieged: 'al zahbi whitegate mamool ja troll undead swarm astral candescence level', zone: 'map area monsters nm drops wiki', selling: 'auto sell npc vendor shop gil junk', treasure: 'loot lot pass drop pool treasury', invites: 'join accept autojoin whitelist blacklist',
   finder: 'findall bag inventory storage slip mog search where', priorities: 'order first importance', settings: 'options preferences configure setup', news: 'changes update version patch notes',
   // cards and settings
   auto: 'start stop on off toggle pause run begin', save: 'store', share: 'send friend discord', open: 'load import', download: 'export backup',
@@ -2537,7 +2550,7 @@ function searchRank(typed, things, most = 12) {
 // </search>
 const pageName = page => Object.values(MENU).map(pages => pages[page]).find(Boolean);
 const ownText = node => [...node.childNodes].map(n => n.nodeType === 3 ? n.textContent : n.matches?.('select, input, button, .when, .note, ul, .row, .unseen') ? '' : ownText(n)).join(' ').replace(/\s+/g, ' ').trim();
-const NEEDS_GAME = '#fit, #follow-card, #keys-card, #shows-card, #tools-card, #versions-card, #trouble-card, #near-box, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-journal, #panel-duties, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
+const NEEDS_GAME = '#fit, #follow-card, #keys-card, #shows-card, #tools-card, #versions-card, #trouble-card, #near-box, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-journal, #panel-duties, #panel-besieged, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
 // Why you can't see something right now, and the nearest place to go instead. Nothing when it is there to see.
 function whyHidden(at) {
   const panel = at.closest('.page'), page = panel?.id.slice(6), on = live && !!game.job;
@@ -3079,6 +3092,30 @@ function drawDuties() {
   $('assault-areas').replaceChildren(...(a?.areas || []).map(area => el('div', {}, el('h3', {textContent: `${area.name}, ${area.list.filter(x => x.done).length} of 10`}),
     el('ul', {}, ...area.list.map(x => el('li', {className: x.done ? 'done' : ''}, `${x.done ? '✓ Done' : '○ To do'}: `, wikiLink(ASSAULT_PAGES[x.name] || x.name, x.name), ' ', el('small', {textContent: x.rank})))))));
 }
+// ---- Besieged: what the game's region map says, and what changed since
+let besieged = null, besiegedAt = 0;
+async function loadBesieged() {
+  if (!live || !game.job || !game.features?.includes('besieged') || Date.now() - besiegedAt < 3000) return;
+  besiegedAt = Date.now();
+  try { const r = await fetch('besieged'); if (r.ok) besieged = await r.json(); } catch { }
+  drawBesieged();
+}
+function drawBesieged() {
+  if ($('panel-besieged').hidden) return;
+  const why = !live ? 'Type //ap ui in game to see this.' : !game.job ? 'Log in to a character to see this.' : !game.features?.includes('besieged') ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.' : !besieged ? 'Looking…' : '';
+  const known = !why && besieged.known, when = t => new Date(t * 1000).toLocaleString([], {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'});
+  const note = why || (known ? `${besieged.orb}. As of ${when(besieged.read)}: change zones or open the region map in game for the latest.` : 'Change zones once. Then the game tells how it is.');
+  if ($('besieged-note').textContent !== note) $('besieged-note').textContent = note;
+  $('besieged-chat').disabled = !!why; $('besieged-chat').checked = !why && !besieged.quiet;
+  $('besieged-armies').hidden = !known; $('besieged-log-card').hidden = !known || !besieged.log.length;
+  if (!known) return;
+  fillTable('besieged-armies', ['Army', 'Level', 'Doing', 'Forces', 'Mirrors'], besieged.armies.map(a => [a.name, String(a.level), [a.doing[0].toUpperCase() + a.doing.slice(1), a.loud ? 'bad' : ''], String(a.forces), String(a.mirrors)]));
+  fillTable('besieged-log', ['When', 'What'], besieged.log.map(x => [[when(x.time), 'dim'], x.text]));
+}
+$('besieged-chat').onchange = async e => {
+  try { const r = await fetch('besieged', {method: 'POST', body: e.target.checked ? 'on' : 'off'}); if (r.ok) besieged = await r.json(); } catch { }
+  drawBesieged();
+};
 // ---- missions and quests: from the game's quest log. The addon sends the list again only when something changed
 let journal = null, journalAt = 0, journalDrawn = '';
 const JOURNAL_STATES = {done: '✓ Done', now: '▸ Doing now', todo: '○ To do', gone: "– Can't be done any more"};
@@ -3935,6 +3972,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
+    "Besieged page: the level of each beastman army, what it is doing and a log of every change. You get a line in chat when a level changes or an army marches on Al Zahbi. In game: //ap besieged.",
+    "Whereisdi can say in chat when Domain Invasion moves: //di chat, or its switch in Settings.",
     "Search is at the top of every page now. It knows other words for things, like hotkey or dps, finds spells, abilities, food and trusts, and tells you what to do first when a setting isn't there yet. Press / to use it.",
     "Missions and quests page: what you finished, what you are doing and what is left, for every storyline and area. In game: //ap missions and //ap quests.",
     "Limbus and assaults page. AutoPilot tells you when a ??? or a roaming NM is near you in Temenos or Apollyon, with the floor, and can copy the list for Discord. The page also has what other players reported on your server, from Vana Portal. It also shows which assaults you finished and which are left.",
@@ -4075,6 +4114,7 @@ async function poll() {
     if (!$('panel-fishmarket').hidden) await loadMarket();
     if (!$('panel-clock').hidden) await loadContest();
     if (!$('panel-duties').hidden) await loadDuties();
+    if (!$('panel-besieged').hidden) await loadBesieged();
     if (!$('panel-journal').hidden) await loadJournal();
     if (zoneOpen() && (first || game.zone !== zoneName)) loadZone();
     if (first || fishRev !== game.fishing.rev && !typing()) { await loadFishing(); fishRev = fishing?.choices ? String(fishing.rev) : game.fishing.rev; }
@@ -4108,7 +4148,7 @@ function showGame(g, message) {
   $('auto').textContent = g && game.on ? 'Auto is ON' : 'Auto is OFF';
   $('auto').className = g && game.on ? 'on' : '';
   $('emblem').classList.toggle('on', !!(g && game.on));
-  if (!g) { game = {}; drawFishing(); drawFishNote(); drawFishLog(); market = null; drawMarket(); contest = null; contestAt = 0; drawClock(); duties = null; dutiesAt = 0; drawDuties(); journal = null; journalAt = 0; drawJournal(); lists = null; drawLists(); drawTools([]); if (zoneOpen()) drawZone(); }
+  if (!g) { game = {}; drawFishing(); drawFishNote(); drawFishLog(); market = null; drawMarket(); contest = null; contestAt = 0; drawClock(); duties = null; dutiesAt = 0; drawDuties(); besieged = null; besiegedAt = 0; drawBesieged(); journal = null; journalAt = 0; drawJournal(); lists = null; drawLists(); drawTools([]); if (zoneOpen()) drawZone(); }
   $('shows-card').hidden = !game.shows?.length;
   $('tools-card').hidden = !game.shows?.some(([key]) => key === 'omen'); // an older addon doesn't have them
   for (const [key, on] of game.shows || []) if ($('show-' + key)) $('show-' + key).checked = on;
