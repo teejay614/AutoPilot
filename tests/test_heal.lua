@@ -282,13 +282,13 @@ end)
 
 test('Addendum counts at once', function()
     become('SCH', 'BLM')
-    game.spells = {[id_of('spells', 'Raise')] = true}
+    game.spells = {[id_of('spells', 'Paralyna')] = true}
     play(1.5)
-    check(not magic.castable_now.list.Raise, 'Raise without Addendum: White')
+    check(not magic.castable_now.list.Paralyna, 'Paralyna without Addendum: White')
     game.player.buffs = {401}
     play(0.2)
-    check(magic.castable_now.list.Raise, 'Raise with Addendum: White')
+    check(magic.castable_now.list.Paralyna, 'Paralyna with Addendum: White')
     game.player.buffs = {}
     play(0.2)
-    check(not magic.castable_now.list.Raise, 'Raise when it is gone')
+    check(not magic.castable_now.list.Paralyna, 'Paralyna when it is gone')
 end)
