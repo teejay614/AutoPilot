@@ -146,6 +146,7 @@ end
 
 local autostart = function()
     settings.AutoStart = not settings.AutoStart
+    held = false
     config.save(settings)
     say(settings.AutoStart and 'AutoRA will start by itself when you fight in range' or 'AutoRA will only start when you tell it to')
 end
@@ -198,7 +199,7 @@ end
 
 windower.register_event('prerender', function()
     local now = os.clock()
-    if not (auto or settings.AutoStart) or now - looked_at < 0.2 then return end
+    if not (auto or held or settings.AutoStart) or now - looked_at < 0.2 then return end
     looked_at = now
     check()
 end)
