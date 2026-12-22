@@ -1,5 +1,6 @@
 local defaults = {
     send = true,
+    chat = false, -- AutoPilot: say it in chat when it moves
     domain_invasion = {
         pos = {
             x = windower.get_windower_settings().ui_x_res / 4,

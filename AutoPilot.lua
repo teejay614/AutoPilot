@@ -1807,6 +1807,7 @@ local function tp_value(text) return math.max(1000, math.min(3000, math.floor(to
 local HELP = {
     {'assault', 'which assaults you finished', {'assault  how many, and what is left', 'assault <area>  all ten of one, like assault lebros'}},
     {'back', 'back away when an enemy is too close', {'back <yalms>  back away when closer than this (0 = never)'}},
+    {'besieged', 'the level of each beastman army, and what it is doing', {'besieged  how it is now', 'besieged log  the last 10 changes', 'besieged [on|off]  say it in chat when something changes'}},
     {'buff', 'keep buffs up with magic', {'buff [on|off]  cast them for you', 'buff <high|normal|low> <name>  which step it belongs to, see //ap order', 'buff <high|normal|low> [on|off]  a whole step', 'buff accession <name> [on|off]  spread it to your party', 'buff <name> [on|off]  like buff haste on', 'buff fight <name> [on|off]  only while fighting', 'buff first <name>  cast it before the others',
         'buff list', 'buff mp <0-99>  stop below this MP%, to save it for cures', 'buff who <name> <me|everyone|a name>  who gets it (again to undo)'}},
     {'burst', 'magic burst on skillchains', {'burst [on|off]', 'burst <1-6>  how many spells in one skillchain', 'burst <name> [on|off]  like burst holy on, or burst holy ii off for one version', 'burst debuffs [on|off]  your debuffs go first',
@@ -1862,7 +1863,7 @@ local HELP = {
     {'tools', 'small addons that come with AutoPilot', {'tools  which ones are on', 'show <name> [on|off]  like show autojoin on',
         'omen  your objectives in Omen. //omen hides or shows the box', 'autojoin  accept party invites. //aj lists who may invite you', 'autora  keep shooting: Ctrl+D starts, Alt+D stops, //ara haltontp',
         'rolltracker  Corsair rolls in chat, and a warning before you double up on a lucky one. //rt help', 'instals  talk in your linkshell right after you zone', 'sellnpc  sell items when you open a shop: //sellnpc <item>, //sellnpc auto list',
-        'dupefind  items you keep in more than one place, and furniture you have twice: //dupe', 'findall  where you keep something: //find <item> for you, //findall <item> for all your characters', 'pouches  use all of one item: //pouches <item>', 'spellcheck  spells you are missing: //spellcheck whm', 'treasury  lot, pass or drop items by your lists, and stack your bag: //tr lot add <item>, //tr pass add <item>, //tr help', 'whereisdi  where Domain Invasion is on your server: //di, //di mireu, //di show',
+        'dupefind  items you keep in more than one place, and furniture you have twice: //dupe', 'findall  where you keep something: //find <item> for you, //findall <item> for all your characters', 'pouches  use all of one item: //pouches <item>', 'spellcheck  spells you are missing: //spellcheck whm', 'treasury  lot, pass or drop items by your lists, and stack your bag: //tr lot add <item>, //tr pass add <item>, //tr help', 'whereisdi  where Domain Invasion is on your server: //di, //di mireu, //di show, //di chat to say it when it moves',
         'shopprices  what the things in an NPC\'s shop go for on the auction house, while you are in it. //shop hides it or shows the last one again, //shop again reads new prices, //shop bag for the box with your own items',
         'limbus  finds the ??? and roaming NMs in Temenos and Apollyon, and says which floor. //limbus lists them, //limbus copy copies that for Discord, //limbus box'}},
     {'trust', 'your trust party', {'trust [on|off]  call them when out of combat', 'trust add <name>', 'trust clear  empty the list', 'trust list',
@@ -2210,6 +2211,7 @@ function handle(args)
         return
     elseif cmd == 'missions' or cmd == 'quests' or cmd == 'mission' or cmd == 'quest' then return require('lib/journal').command(cmd:gsub('s$', '') .. 's', table.concat(args, ' ', 2):lower(), say)
     elseif cmd == 'assault' or cmd == 'assaults' then return require('lib/assault').command(a2, say)
+    elseif cmd == 'besieged' then return require('lib/besieged').command(a2, say)
     elseif cmd == 'fit' then return require('lib/gearfit').command(a2, say)
     elseif cmd == 'export' and a2 == 'gear' then
         local problem = require('lib/gearfit').export(say)
@@ -2840,6 +2842,12 @@ local web_routes = {
         return 200, 'json', json.encode(fishing.contest.state(res.bags))
     end,
     ['POST /journal'] = function(body) return 200, 'json', require('lib/journal').page(body) end, -- your missions and quests. body: the answer the page has already
+    ['GET /besieged'] = function() return 200, 'json', json.encode(require('lib/besieged').state()) end,
+    ['POST /besieged'] = function(body) -- 'on' or 'off', for the lines in chat
+        if body ~= 'on' and body ~= 'off' then return 400, 'text', 'on or off' end
+        require('lib/besieged').quiet(body == 'off')
+        return 200, 'json', json.encode(require('lib/besieged').state())
+    end,
     ['GET /duties'] = function() -- your assaults, and what was found in Limbus
         local d = displays.find('limbus')
         local limbus = {on = d.on == true}
@@ -2982,6 +2990,7 @@ windower.register_event('incoming chunk', function(id, data, _, injected)
     elseif id == 0x056 and not injected then -- your quest log
         require('lib/assault').incoming(data, say)
         require('lib/journal').incoming(data)
+    elseif id == 0x05E and not injected then require('lib/besieged').incoming(data, say) -- the map of the regions
     elseif id == 0x029 and not injected then action_message(data) end
     local changed = fisher.incoming(rod, id, data)
     local news = fishing.contest.incoming(id, data, res.items) -- what Chenon says about Fish Ranking

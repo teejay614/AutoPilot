@@ -337,6 +337,28 @@ test('Whereisdi: //di asks the site, and a DI sighting in Unity chat is sent to 
     same(#web, before + 1, 'requests after ordinary Unity chat')
 end)
 
+test('Whereisdi: //di chat says it once each time it moves', function()
+    local function minute() fire('time change', 25, 24) play(0.5) end
+    clear()
+    minute()
+    check(not said('Domain Invasion:'), 'it is off at first')
+    command('di chat')
+    di_at = 'Reisenjima in progress'
+    minute()
+    check(said('Domain Invasion: Reisenjima'), 'not said: ' .. table.concat(chat, ' | '))
+    clear()
+    minute()
+    check(not said('Domain Invasion:'), 'said again')
+    di_at = "Escha - Ru'Aun in progress"
+    minute()
+    check(said("Domain Invasion: Escha %- Ru'Aun"), 'the new place is not said')
+    command('di chat')
+    clear()
+    di_at = 'Reisenjima in progress'
+    minute()
+    check(not said('Domain Invasion:'), 'said while it is off')
+end)
+
 test('Whereisdi: //di send stops the sending', function()
     command('di send')
     play(0.5)
