@@ -556,7 +556,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap cure danger 40` | Below this they go before anything else |
 | `//ap cure alliance 60` | Cure your alliance below this HP%. Your own party keeps `cure hp` |
 | `//ap cure top 92` | Keep your own party above this HP% with small cures that fit, after everything urgent. `cure top mp 50`: only with at least this much MP. `cure top off` |
-| `//ap waltz on` | Heal with Curing Waltz, the smallest that fits. `waltz hp 75`, `waltz danger 40`, `waltz over 30`, `waltz use curing waltz v off`. `waltz group on` adds Divine Waltz |
+| `//ap waltz on` | Heal with Curing Waltz, the smallest that fits. `waltz hp 75`, `waltz danger 40`, `waltz over 30`, `waltz use curing waltz v off`. `waltz group on` adds Divine Waltz. Someone a waltz can't reach is left out until they come closer, or for 20 seconds |
 | `//ap blue on` | Heal with the blue magic you have set. Same words as `waltz`. `blue group on` adds Healing Breeze and White Wind |
 | `//ap cura on` | Heal everyone near you with Cura. `cura 3`: how many must be hurt. `cura hp 75`. `cura misery off`: also without Afflatus Misery |
 | `//ap default all` | Healing, status effects, buffs and the order back to how they start. Or one of `cures`, `cura`, `waltz`, `blue`, `status`, `buffs`, `order` |

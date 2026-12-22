@@ -51,8 +51,27 @@ local function have_any(x, list)
     return false
 end
 
+-- People a waltz could not reach: too far, or behind a wall. They are left out until they come closer, or for a while.
+local HOLD, CLOSER = 20, 1 -- seconds, yalms
+local refused = {} -- [id] = {times, at, far, held}
+-- The game refused a waltz. told: it said they are too far or out of sight. Once can be bad luck, so without that it takes two.
+function heal.refuse(action, now, told)
+    if not action.id then return false end
+    local r = refused[action.id]
+    if not r or now - r.at > HOLD + 15 then r = {times = 0} refused[action.id] = r end
+    r.times, r.at, r.far = r.times + 1, now, action.far
+    r.held = told or r.times > 1
+    return r.held
+end
+function heal.reached(action) if action.id then refused[action.id] = nil end end
+local function held(s, m)
+    local r = refused[m.id]
+    return r and r.held and s.now - r.at < HOLD and m.far > r.far - CLOSER or false
+end
+
 local function act(K, name, m, who, key, more)
     local a = {kind = K.ja and 'waltz' or 'spell', name = name, target = m.target, who = who, key = key}
+    if K.ja and not m.me then a.id, a.far = m.id, m.far end
     for k, v in pairs(more) do a[k] = v end
     return a
 end
@@ -64,7 +83,15 @@ function heal.choose(s, p, kind)
     local x = seen_as(s, kind)
     if not have_any(x, K.single) and not have_any(x, K.area) then return end
     local limits = {hpp = c.hpp or cures.hpp, danger = c.danger or cures.danger, ally_hpp = math.min(cures.ally_hpp, c.hpp or cures.hpp), first = cures.first, first_hpp = cures.first_hpp}
-    local all, worst, in_danger = magic.hurt(s, {magic = {cures = limits, who = p.magic.who}})
+    local others, away = s, nil
+    if K.ja then
+        others = setmetatable({members = {}}, {__index = s})
+        for _, m in ipairs(s.members) do
+            if not held(s, m) then others.members[#others.members + 1] = m
+            elseif m.hpp > 0 and m.hpp < limits.hpp then away = m end
+        end
+    end
+    local all, worst, in_danger = magic.hurt(others, {magic = {cures = limits, who = p.magic.who}})
     local danger = worst and magic.how_bad(limits, worst) or false
 
     local me
@@ -124,6 +151,7 @@ function heal.choose(s, p, kind)
         end
         if name then return act(K, name, me, 'your party', AREA_KEY .. kind, {why = count .. ' hurt', cures = missing}) end
     end
+    if not worst and away then return nil, ("Waltzes can't reach %s (%.0f yalms), waiting for them to come closer"):format(away.name, away.far) end
     if not worst or not K.single or not have_any(x, K.single) then return end
     local who = worst.me and 'you' or worst.name
     local why = why_not(in_danger > 0)
