@@ -28,4 +28,6 @@ if not inline or not drawing or re.findall(r' d="([^"]+)"', inline.group()) != d
     sys.exit('The emblem in docs/index.html has to be the same drawing as docs/emblem.svg')
 if '<link rel="icon"' not in html:
     sys.exit('The page has no tab icon')
+if subprocess.run(['node', os.path.join(root, 'tests', 'search.js')]).returncode:
+    sys.exit(1)
 print('The page\'s script is fine')

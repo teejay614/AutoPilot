@@ -86,7 +86,7 @@ header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10p
 .context { margin-bottom: 14px; }
 
 /* menu */
-#sidebar { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 80px; max-height: calc(100vh - 96px); overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; }
+#sidebar { display: flex; flex-direction: column; gap: 14px; position: sticky; top: calc(var(--head, 60px) + 20px); max-height: calc(100vh - var(--head, 60px) - 36px); overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; }
 #sidebar > * { flex: none; margin: 0; }
 #menu { padding: 10px; display: flex; flex-direction: column; gap: 10px; }
 #menu > div { border: 1px solid var(--line); border-radius: 10px; background: var(--raised); padding: 8px 4px 4px; }
@@ -173,7 +173,7 @@ button.link { display: inline; min-height: 0; padding: 0; border: 0; border-radi
 .list li { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
 #bursts li { display: grid; grid-template-columns: auto 1fr auto; } .list .versions { grid-column: 1 / -1; margin: 0 0 6px 40px; }
 .list li > :nth-child(2) { margin-right: auto; }
-section.card { scroll-margin-top: 76px; transition: border-color .4s; } section.card.found { border-color: var(--accent); }
+section.card { scroll-margin-top: calc(var(--head, 60px) + 16px); transition: border-color .4s; } section.card.found { border-color: var(--accent); }
 #order li { padding: 8px 0; border-top: 1px solid var(--line); }
 #order .go { background: none; border: 0; padding: 4px 8px; min-height: 0; text-align: left; border-radius: 8px; flex: 1; font-weight: 400; min-width: 0; }
 #order .go:hover { background: var(--raised); } #order .name { display: block; font-weight: 550; } #order .name::after { content: "\00a0›"; color: var(--dim); } #order .go:hover .name { color: var(--accent); }
@@ -241,7 +241,7 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
 .choices .fields > label:not(.field) { display: flex; align-items: flex-start; gap: 10px; } .choices .when { display: block; font-size: 13px; color: var(--dim); } .choices .wide { grid-column: 1 / -1; } .choices .wide .effects { margin-top: 8px; }
 .choices details { margin-top: 12px; } .choices details .fields { margin-top: 12px; } .choices .lines { margin: 6px 0 0; padding: 0; list-style: none; max-width: 420px; } .choices .lines li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1px solid var(--line); }
 .choices input[type=color] { width: 56px; height: 34px; padding: 3px; } .choices .add-line { display: flex; gap: 8px; margin-top: 8px; max-width: 420px; } .choices .add-line input { flex: 1; min-width: 0; }
-#find { width: 100%; } #find input { width: 100%; } #find li .when { display: block; font-size: 13px; color: var(--dim); } label.lit, .lit > label { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+#find { flex: 0 1 320px; min-width: 200px; } #find ul { min-width: min(400px, calc(100vw - 28px)); max-height: min(480px, 70vh); z-index: 3; } #find li { display: block; } #find li .when { display: block; margin: 0; font-size: 13px; color: var(--dim); } #find li .why { color: var(--accent); } :is(label, button).lit, .lit > label { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
 .plain { margin: 0; padding-left: 18px; display: grid; gap: 8px; max-width: 75ch; list-style: disc; }
 #steps-start { display: grid; gap: 22px; margin: 0; padding: 0; list-style: none; } #steps-start > li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 2px 12px; } #steps-start > li > * { grid-column: 2; } #steps-start .step { grid-column: 1; grid-row: 1 / 4; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 650; background: var(--raised); }
 #steps-start .done .step { background: var(--good); color: var(--panel); } #steps-start h3 { margin: 3px 0 0; } #may { margin-top: 10px; } #may li { padding: 8px 0; } #may .note { flex: 1 1 200px; } #may button { margin-left: auto; border-color: var(--line); }
@@ -277,14 +277,14 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
 
 @media (max-width: 900px) {
   #layout { grid-template-columns: minmax(0, 1fr); }
-  #sidebar { display: contents; } #menu { display: none; } #now { order: 1; } #find ul { max-height: 260px; }
+  #sidebar { display: contents; } #menu { display: none; } #now { order: 1; }
   #menu-small { display: grid; justify-items: stretch; }
   #log { max-height: 120px; }
 }
 @media (max-width: 640px) {
   .wrap { padding-left: 14px; padding-right: 14px; } .card { padding: 16px; }
   header { position: static; }
-  #status { flex-basis: 100%; order: 9; }
+  #status { flex-basis: 100%; order: 9; } #find { flex: 1 1 100%; }
   .columns, .columns.three { grid-template-columns: 1fr; }
   .indent { margin-left: 0; }
   #steps li { grid-template-columns: 30px 1fr auto; gap: 6px 10px; } #steps li > :nth-child(3) { grid-column: 2; grid-row: 2; } #steps li > :nth-child(4) { grid-column: 2; grid-row: 3; }
@@ -319,6 +319,10 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
     </g>
   </svg>
   <h1>AutoPilot <span id="who"></span></h1>
+  <div id="find" class="finder">
+    <input type="search" id="find-text" placeholder="Search AutoPilot" aria-label="Search AutoPilot" aria-keyshortcuts="/ Control+K" title="Press / to search" role="combobox" aria-expanded="false" aria-controls="find-list" aria-autocomplete="list" autocomplete="off" spellcheck="false">
+    <ul id="find-list" class="list" role="listbox" aria-label="What it found" hidden></ul>
+  </div>
   <p id="status" role="status"></p>
   <label id="sync-label" hidden><input type="checkbox" class="switch" id="sync"> Auto sync</label>
   <input type="file" id="file" accept=".json" hidden>
@@ -342,10 +346,6 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       <div class="stat"><span>TP</span><div class="meter"><i id="tp-fill"></i></div><b id="tp"></b></div>
     </div>
   </section>
-  <div id="find" class="finder">
-    <input type="search" id="find-text" placeholder="Find a setting" aria-label="Find a setting" role="combobox" aria-expanded="false" aria-controls="find-list" aria-autocomplete="list" autocomplete="off" spellcheck="false">
-    <ul id="find-list" class="list" role="listbox" aria-label="Settings found" hidden></ul>
-  </div>
   <nav id="menu" class="card" aria-label="Settings pages"></nav>
   <label id="menu-small" class="field">Settings page <select id="menu-pick"></select></label>
   <section id="now" class="card" aria-label="What AutoPilot is doing" hidden>
@@ -381,7 +381,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           <li>Stop it any time: press the Auto button, type //ap off, or pick a key for it under <button type="button" class="link" data-at="keys-card">Keys</button>.</li>
           <li>Auto starts off each time you log in. It also turns off when you change jobs or zone, and does nothing in towns.</li>
           <li>In the menu, green means it is doing that now. A ring means it is on, and waits for Auto.</li>
-          <li>Looking for something? Type it in Find a setting, like camp or party invites.</li>
+          <li>Looking for something? Type it in the search box at the top, like camp, heal or auto sell. Press / to jump there.</li>
           <li>Point at the name of a spell or ability to read what it does.</li>
         </ul>
       </section>
@@ -2486,37 +2486,118 @@ function drawTools(all) {
   }
 }
 
-// ---- find a setting: looks through the names on every page
+// ---- search: looks through every page, also what is hidden right now, and takes you there
+// <search> tests/search.js runs this part by itself, so nothing in it may need the page.
+// Other words people use, by page or by the id of a card or setting. tests/search.js checks that each one exists.
+const ALSO = {
+  // pages
+  combat: 'fight attack engage move movement', ws: 'ws weapon skill', chain: 'sc skill chain tp', abilities: 'ja job ability cooldown berserk', react: 'stun dodge gaze turn away tp move', gear: 'equipment armor sets gearswap augments',
+  healing: 'heal cure hp waltz curaga white mage whm', buffs: 'enhancing protect shell haste refresh regen phalanx', bursts: 'mb nuke elemental black mage blm magic damage', debuffs: 'enfeebling weaken dia slow paralyze',
+  songs: 'brd bard sing march minuet', rolls: 'cor corsair double up quick draw', geo: 'geo geomancer indi luopan entrust bubble', runes: 'run rune fencer', trusts: 'npc party alter ego cipher summon',
+  medicine: 'potion ether echo drops remedy item use', food: 'eat meal', fishing: 'fish rod', fishlog: 'history statistics stats', fishmarket: 'price auction ah gil money', clock: 'time moon day weather boat ship ferry airship guild',
+  journal: 'story progress storyline', duties: 'temenos apollyon nyzul salvage', zone: 'map area monsters nm drops wiki', selling: 'auto sell npc vendor shop gil junk', treasure: 'loot lot pass drop pool treasury', invites: 'join accept autojoin whitelist blacklist',
+  finder: 'findall bag inventory storage slip mog search where', priorities: 'order first importance', settings: 'options preferences configure setup', news: 'changes update version patch notes',
+  // cards and settings
+  auto: 'start stop on off toggle pause run begin', save: 'store', share: 'send friend discord', open: 'load import', download: 'export backup',
+  'keys-card': 'hotkey keybind shortcut macro button bind', 'overlay-card': 'overlay hud window ui hide move box', 'overlay-place': 'move drag position', 'follow-card': 'multibox alt leader', 'pull-card': 'provoke voke ranged',
+  'camp-card': 'stay home spot return', engage: 'engage start fight assist target', assist: 'help follow tank', side: 'position behind back front', face: 'look turn', far: 'distance range yalms', 'removal-card': 'erase na cure ailment status silence paralysis poison',
+  'raise-card': 'dead revive reraise ko', 'helpers-card': 'divine seal devotion', 'dispel-card': 'finale remove enemy buff', 'show-gear': 'equipviewer', 'show-gearswap': 'gs gear swap', 'show-skillchains': 'sc timer', 'show-scoreboard': 'dps damage parse parser meter',
+  'show-battlemod': 'chat filter log spam', 'show-tparty': 'tp', 'show-pettp': 'avatar wyvern automaton luopan', 'show-omen': 'reisenjima', 'show-autora': 'ranged attack shoot bow gun', 'show-instals': 'linkshell ls', 'show-callout': 'sleep doom announce',
+  'show-whereisdi': 'domain invasion di', 'show-shopprices': 'auction ah gil price', 'show-pouches': 'use all item', 'show-countdown': 'recast cooldown duration', 'low-on': 'defense dt safe emergency danger', 'zone-off': 'stop zoning',
+  'spells-kind': 'missing scrolls learn', 'examples-card': 'template sample preset', 'trouble-card': 'debug bug report error log problem', 'versions-card': 'original addon separate',
+};
+const FILLER = new Set('a an and are at can change do does for from how i in is it make me my of on or set setting the to turn use want what when where which with'.split(' '));
+const plainWords = text => text.toLowerCase().replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
+function searchWords(text) {
+  const all = plainWords(text), telling = all.filter(w => !FILLER.has(w));
+  return (telling.length ? telling : all).map(w => w.length > 3 ? w.replace(/s$/, '') : w);
+}
+// The best things first. x: {text, where, more, also, late}. Only when nothing has all your words does it settle for some of them.
+function searchRank(typed, things, most = 12) {
+  const words = searchWords(typed);
+  if (!words.length) return [];
+  const rated = things.map(x => {
+    const fields = [[x.text, 0], [x.also || '', 1], [x.where || '', 4], [x.more || '', 6]].map(([t, cost]) => [plainWords(t), cost]);
+    let missed = 0, sum = x.late || 0;
+    for (const w of words) {
+      let best = Infinity;
+      for (const [has, cost] of fields) for (const h of has) {
+        if (h === w || h === w + 's') best = Math.min(best, cost);
+        else if (h.startsWith(w)) best = Math.min(best, cost + (w.length > 2 ? .3 : 1.5)); // sc is a skillchain before it is a scoreboard
+        else if (w.length > 3 && h.includes(w)) best = Math.min(best, cost + 2);
+      }
+      if (best === Infinity) missed++; else sum += best;
+    }
+    if (plainWords(x.text).join(' ') === plainWords(typed).join(' ')) sum -= 1;
+    return {x, missed, sum};
+  }).filter(r => r.missed < words.length);
+  const full = rated.filter(r => !r.missed);
+  return (full.length ? full : rated).sort((a, b) => a.missed - b.missed || a.sum - b.sum).slice(0, most).map(r => r.x);
+}
+// </search>
 const pageName = page => Object.values(MENU).map(pages => pages[page]).find(Boolean);
 const ownText = node => [...node.childNodes].map(n => n.nodeType === 3 ? n.textContent : n.matches?.('select, input, button, .when, .note, ul, .row, .unseen') ? '' : ownText(n)).join(' ').replace(/\s+/g, ' ').trim();
+const NEEDS_GAME = '#fit, #follow-card, #keys-card, #shows-card, #tools-card, #versions-card, #trouble-card, #near-box, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-journal, #panel-duties, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
+// Why you can't see something right now, and the nearest place to go instead. Nothing when it is there to see.
+function whyHidden(at) {
+  const panel = at.closest('.page'), page = panel?.id.slice(6), on = live && !!game.job;
+  if (ONLY_FOR[page] && !can(ONLY_FOR[page])) return {why: `Pick ${ONLY_FOR[page][0]} as your main or support job first`, to: $('job')};
+  let last = null;
+  for (let x = at; x && x !== panel; x = x.parentElement) if (x.hidden) last = x;
+  if (!last) return null;
+  const to = last.parentElement.closest('section.card, .page') || $('auto');
+  if (!on && at.closest(NEEDS_GAME)) return {why: 'Needs your game: type //ap ui in it, and use the page it opens', to: panel ? to : $('find-text')};
+  if (['pull-card', 'camp-card', 'range-label', 'wait-label'].includes(last.id) && ['off', 'target'].includes(profile.move.engage)) return {why: 'Choose which enemies to attack first', to: $('engage').closest('label')};
+  if (last.id === 'assist-label') return {why: 'Choose "What another player is fighting" first', to: $('engage').closest('label')};
+  if (last.id === 'far-row') return {why: 'Turn off "Get close enough to hit" first', to: $('close').closest('label')};
+  if (last.id === 'list-card' && !$('each-card').hidden) return {why: 'Set a burst to "From my own list below" first', to: $('each-card')};
+  if (['burst-card', 'each-card', 'list-card', 'debuffs-card', 'debuff-first', 'dispel-card', 'buffs-card', 'buff-first', 'raise-card', 'helpers-card'].includes(last.id)) return {why: `Your jobs, ${jobs()}, don't have this`, to: $('job')};
+  if (TOOLS[page] && !shown(TOOLS[page])) return {why: `Turn on ${pageName(page)} first`, to};
+  return {why: 'Hidden by another choice here', to};
+}
+// Names of spells, items and so on. They lead to the page where you pick them.
+const flatNames = x => Array.isArray(x) ? x : Object.keys(x);
+const NAMES = {buffs: flatNames(BUFFS), debuffs: flatNames(DEBUFFS), bursts: flatNames(NUKES), songs: flatNames(SONGS), rolls: flatNames(ROLLS), geo: flatNames(GEO), runes: flatNames(RUNES), healing: [...flatNames(RAISES), ...flatNames(HELPERS)],
+  abilities: flatNames(ABILITY_JOB), chain: Object.values(WEAPONSKILLS).flatMap(flatNames), medicine: flatNames(MEDICINES), food: flatNames(FOODS), trusts: flatNames(TRUSTS)};
+// Why your jobs can't use one of those names, if they can't.
+function notYours(page, name) {
+  const job = ABILITY_JOB[name], fits = {buffs: () => can(BUFFS[name].jobs), debuffs: () => DEBUFFS[name].spells.some(canLearn), bursts: () => NUKES[name].some(canLearn),
+    healing: () => HELPERS[name] ? can(HELPERS[name].jobs) : canLearn(name), abilities: () => [profile.job, profile.sub].includes(job)}[page];
+  return !fits || fits() ? '' : page === 'abilities' ? `Only for ${job}` : `Your jobs, ${jobs()}, can't use it`;
+}
 function findable() {
-  const all = [], hid = (x, panel) => { for (; x !== panel; x = x.parentElement) if (x.hidden) return true; return false; };
+  const all = [], had = new Set();
+  const add = x => { const h = whyHidden(x.at) || x.no && {why: x.no}; had.add(x.page + ' ' + x.text.toLowerCase()); all.push({...x, why: h?.why, late: (x.late || 0) + (h ? .4 : 0)}); };
+  for (const id of ['auto', 'open', 'download', 'share', 'save']) add({text: id === 'auto' ? 'Auto' : $(id).textContent, where: id === 'auto' ? 'The big button on the left' : 'At the top', at: $(id), also: ALSO[id], late: id === 'auto' ? -1.5 : 0});
   for (const panel of document.querySelectorAll('.page')) {
     const page = panel.id.slice(6);
-    if (page === 'start' || ONLY_FOR[page] && !can(ONLY_FOR[page])) continue;
-    all.push({page, text: pageName(page), where: 'Page', at: panel, more: ''});
+    if (page === 'start') continue;
+    add({page, text: pageName(page), where: 'Page', at: panel, also: ALSO[page], late: -.5});
     for (const card of panel.querySelectorAll('section.card')) {
-      if (hid(card, panel)) continue;
       const title = ownText(card.querySelector('h2') || card), seen = new Set();
-      if (title !== pageName(page)) all.push({page, text: title, where: pageName(page), at: card, more: card.querySelector('.note')?.textContent || ''});
+      if (title && title.length <= 90 && title !== pageName(page)) add({page, text: title, where: pageName(page), at: card, more: card.querySelector('.note')?.textContent, also: ALSO[card.id]});
       for (const x of card.querySelectorAll('label, .wide, .choices summary')) {
-        const text = ownText(x).replace(/ Add$/, ''), tool = x.closest('details.choices')?.closest('li')?.querySelector('label');
-        if (!text || hid(x, panel) || text.length > 90 || text === 'Choices' || seen.has(text + tool?.textContent)) continue;
+        const text = ownText(x).replace(/ Add$/, ''), tool = x.closest('details.choices')?.closest('li')?.querySelector('label'), hidden = x.closest('.missing, #other');
+        if (!text || text.length > 90 || text === 'Choices' || hidden?.hidden || seen.has(text + tool?.textContent)) continue;
         seen.add(text + tool?.textContent);
-        all.push({page, text, where: [pageName(page), tool ? tool.textContent.trim() : title].filter((t, i, l) => l.indexOf(t) === i).join(', '), at: x, more: x.closest('li')?.querySelector('.note')?.textContent || ''});
+        add({page, text, where: [pageName(page), tool ? tool.textContent.trim() : title].filter((t, i, l) => l.indexOf(t) === i).join(', '), at: x, more: x.closest('li')?.querySelector('.note')?.textContent, also: ALSO[x.querySelector('input, select')?.id]});
       }
     }
   }
+  for (const [page, names] of Object.entries(NAMES)) for (const text of new Set(names)) if (!had.has(page + ' ' + text.toLowerCase())) add({page, text, where: pageName(page), at: $('panel-' + page), late: .6, no: notYours(page, text)});
   return all;
 }
 function goTo(at) {
+  const hidden = whyHidden(at);
+  if (hidden) { at = hidden.to; status(hidden.why + '.'); }
   const page = at.closest('.page');
-  goPage(page.id.slice(6));
+  if (page) goPage(page.id.slice(6));
   for (let d = at.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
   if (at === page) return;
+  if (at.matches('select, input')) at = at.closest('label') || at;
   const card = at.closest('section.card');
-  (at === card ? card : at).scrollIntoView({block: at === card ? 'start' : 'center'});
-  (at.matches('label') ? at.querySelector('input, select') : at.matches('summary') ? at : null)?.focus({preventScroll: true});
+  if (!at.closest('header')) (at === card ? card : at).scrollIntoView({block: at === card ? 'start' : 'center'});
+  (at.matches('label') ? at.querySelector('input, select') : at.matches('summary, button') ? at : null)?.focus({preventScroll: true});
   const lit = at === card ? 'found' : 'lit';
   at.classList.add(lit);
   setTimeout(() => at.classList.remove(lit), 2500);
@@ -2528,17 +2609,15 @@ function markFound(i) {
   [...$('find-list').children].forEach((li, n) => li.setAttribute('aria-selected', n === i));
   if (i >= 0) { $('find-text').setAttribute('aria-activedescendant', 'found-' + i); $('find-list').children[i].scrollIntoView({block: 'nearest'}); }
 }
-function pickFound(i) { const x = found[i]; if (!x) return; $('find-text').value = ''; closeFind(); goTo(x.at); }
+function pickFound(i) { const x = found[i]; if (!x) return; $('find-text').value = ''; closeFind(); if (x.why) status(x.why + '.'); goTo(x.at); }
 function lookForSetting() {
-  const words = $('find-text').value.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return closeFind();
-  const has = text => words.every(w => text.toLowerCase().includes(w)), score = x => has(x.text) ? (x.text.toLowerCase().startsWith(words[0]) ? 0 : 1) : has(x.text + ' ' + x.where) ? 2 : has(x.text + ' ' + x.where + ' ' + x.more) ? 3 : 9;
-  found = findable().map(x => [score(x), x]).filter(([n]) => n < 9).sort((a, b) => a[0] - b[0]).slice(0, 12).map(([, x]) => x);
+  if (!searchWords($('find-text').value).length) return closeFind();
+  found = searchRank($('find-text').value, findable());
   $('find-list').replaceChildren(...(found.length ? found.map((x, i) => {
-    const li = el('li', {id: 'found-' + i, onmousedown: e => { e.preventDefault(); pickFound(i); }}, x.text, el('span', {className: 'when', textContent: x.where}));
+    const li = el('li', {id: 'found-' + i, onmousedown: e => { e.preventDefault(); pickFound(i); }}, x.text, el('span', {className: 'when', textContent: x.where}), ...(x.why ? [el('span', {className: 'when why', textContent: x.why})] : []));
     li.setAttribute('role', 'option');
     return li;
-  }) : [el('li', {className: 'none', textContent: 'Nothing with that name'})]));
+  }) : [el('li', {className: 'none', textContent: 'Nothing found. Try one short word, like heal or camp'})]));
   $('find-list').hidden = false;
   $('find-text').setAttribute('aria-expanded', 'true');
   markFound(found.length ? 0 : -1);
@@ -2551,6 +2630,12 @@ $('find-text').onkeydown = e => {
   else if (e.key === 'Enter') { e.preventDefault(); pickFound(foundAt); }
   else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && found.length && !$('find-list').hidden) { e.preventDefault(); markFound((foundAt + (e.key === 'ArrowDown' ? 1 : found.length - 1)) % found.length); }
 };
+// The top bar takes two rows in a narrow window, and the menu and the cards stay clear of it.
+new ResizeObserver(() => document.documentElement.style.setProperty('--head', (getComputedStyle(document.querySelector('header')).position === 'sticky' ? document.querySelector('header').offsetHeight : 0) + 'px')).observe(document.querySelector('header'));
+document.addEventListener('keydown', e => { // / or Ctrl+K, unless you are typing somewhere
+  const slash = e.key === '/' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.target.closest?.('input:not([type=checkbox]), select, textarea');
+  if (slash || e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('find-text').focus(); $('find-text').select(); }
+});
 
 // ---- fishing: saved in the game by character, apart from the profile
 let fishing = null, fishRev;
@@ -3850,6 +3935,7 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
+    "Search is at the top of every page now. It knows other words for things, like hotkey or dps, finds spells, abilities, food and trusts, and tells you what to do first when a setting isn't there yet. Press / to use it.",
     "Missions and quests page: what you finished, what you are doing and what is left, for every storyline and area. In game: //ap missions and //ap quests.",
     "Limbus and assaults page. AutoPilot tells you when a ??? or a roaming NM is near you in Temenos or Apollyon, with the floor, and can copy the list for Discord. The page also has what other players reported on your server, from Vana Portal. It also shows which assaults you finished and which are left.",
     "Vana'diel clock page: the time, day and moon, guild shops, ferries and airships. It also shows the Fish Ranking fish, once you talked to Chenon in Selbina, and reminds you in chat when there is a new one to ask about.",
