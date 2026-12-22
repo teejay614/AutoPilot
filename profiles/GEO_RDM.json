@@ -211,7 +211,7 @@
       "on": false
     },
     "dispel": {"mpp": 20, "on": false},
-    "geo": {"arcana": true, "arcana_at": 10, "blaze": true, "circle": true, "circle_at": 6, "cycle": true, "cycle_at": 40, "dematerialize": true, "ecliptic": true, "engaged": true, "entrust": "STR", "entrust_to": "Naut", "fight": false, "geo": "Frailty", "geo_to": "", "hpp": 10, "indi": "", "on": true},
+    "geo": {"arcana": true, "arcana_at": 10, "blaze": true, "circle": true, "circle_at": 6, "cycle": true, "cycle_at": 40, "dematerialize": true, "ecliptic": true, "engaged": true, "entrust": "STR", "entrust_to": "", "fight": false, "geo": "Frailty", "geo_to": "", "hpp": 10, "indi": "", "on": true},
     "helpers": {
       "devotion": 30,
       "devotion_to": [],
