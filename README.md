@@ -450,6 +450,8 @@ Change that under Settings on the page or with `//ap show <name>`. `//ap tools` 
   `//ara range good` only shoots from Square Shot distance and `//ara range best` from True Shot distance, for the bow, crossbow or gun you have on. `//ara range any` shoots from anywhere up to 25 yalms.
   It waits while you walk or stand in the wrong place, says once whether you are too close or too far, and goes on when you are there. A shot that was interrupted is tried again.
   With `//ara autostart` it starts by itself in each fight, and goes on after 1000 TP once you use the TP. Alt+D stops it until the next fight. It starts off.
+  On Corsair with a gun and an empty ammo slot, it puts on the highest level bullet you carry in your inventory and wardrobes. It leaves out bullets that don't stack, like Animikii and Hauksbok, because a shot would use them up.
+  If you have none of the bullet in your job file, the built-in GearSwap now shoots the ordinary one you have on.
 - Nearly all of this can be done in the [editor](#the-editor-page) while you play: the Selling, Treasure, Party invites and Find items pages, and Choices under each display and tool in Settings.
 - findAll knows a character from the first time you play it with findAll on. The lists are in `data/findall/`, and the ones you had in the separate addon are copied the first time.
   Its Choices can put a box in the game that counts the items you name, and your free room.

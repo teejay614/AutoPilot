@@ -133,6 +133,34 @@ test('AutoRA: starts by itself only when you want that', function()
     game.items.equipment.range, game.items.equipment.range_bag = 0, 0
 end)
 
+test('AutoRA: a Corsair without a bullet on gets the best one that may be shot', function()
+    become('COR', 'NIN')
+    play(3)
+    wear('range', 'Fomalhaut')
+    game.items.equipment.ammo, game.items.equipment.ammo_bag = 0, 0
+    carry(41, 'Bronze Bullet', 99) carry(42, 'Living Bullet', 99) carry(43, 'Bullet', 99)
+    carry(44, 'Hauksbok Bullet') -- one of a kind
+    carry(45, 'Eradicating Bullet', 99) -- only for Rangers
+    fight(add_mob({id = 5004, name = 'Dummy'}))
+    clear()
+    command('ara start')
+    play(3)
+    same(game.items.equipment.ammo, 42, 'the bullet')
+    check(said('Living Bullet'), 'it does not say what it puts on')
+    check(ordered('/shoot'), 'it does not shoot after that')
+    command('ara stop')
+    play(12)
+    game.items.equipment.ammo = 43
+    command('ara start')
+    play(3)
+    same(game.items.equipment.ammo, 43, 'a bullet you had on')
+    command('ara stop')
+    play(0.5)
+    stop_fighting()
+    for i = 41, 45 do game.items.inventory[i] = {id = 0, count = 0, status = 0, slot = i, bazaar = 0} end
+    for _, slot in ipairs({'range', 'ammo'}) do game.items.equipment[slot], game.items.equipment[slot .. '_bag'] = 0, 0 end
+end)
+
 test('RollTracker: says the roll in chat, and which numbers are lucky', function()
     roll('Chaos Roll', 2)
     check(said('Chaos.*4.*8') or said('Chaos.*Lucky.*4'), 'it does not say which numbers are lucky: ' .. table.concat(chat, ' | '))

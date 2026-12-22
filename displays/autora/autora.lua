@@ -3,7 +3,7 @@ _addon.version = '3.0.0'
 _addon.commands = {'autora', 'ara'}
 
 -- Runs inside AutoPilot, see lib/displays.lua. Changes: it looks at the distance, waits while you walk, tries again after a shot
--- that was interrupted, can start by itself in a fight, and remembers haltontp.
+-- that was interrupted, can start by itself in a fight, puts a bullet on when a Corsair has none on, and remembers haltontp.
 
 local config = require('config')
 local res = require('resources')
@@ -32,7 +32,7 @@ local LONGEST = 12 -- seconds a shot may take, in case its end is never seen
 local auto = false -- you started it
 local held = false -- you stopped it, so it doesn't start by itself again in this fight
 local ready_at = 0 -- when the next shot may go
-local looked_at, told_at = 0, -100
+local looked_at, told_at, loaded_at = 0, -100, -100
 local told, last_x, last_y
 
 windower.send_command('bind ^d ap autora start')
@@ -51,6 +51,41 @@ local weapon = function()
     if not worn or not worn.range or worn.range == 0 then return end
     local item = windower.ffxi.get_items(worn.range_bag, worn.range)
     return item and res.items[item.id]
+end
+
+-- A Corsair with a gun and an empty ammo slot: puts on the highest level bullet you carry. Returns true if it did.
+-- Bullets that don't stack, like Animikii and Hauksbok, are for wearing: a shot would use them up.
+local BAGS = {0, 8, 10, 11, 12, 13, 14, 15, 16} -- the inventory and the wardrobes
+local load_bullet = function()
+    local player, worn = windower.ffxi.get_player(), windower.ffxi.get_items('equipment')
+    if not player or player.main_job ~= 'COR' or not worn or worn.ammo ~= 0 or os.clock() - loaded_at < 10 then return false end
+    local gun = weapon()
+    if not gun or gun.range_type ~= 'Gun' then return false end
+
+    local best, best_slot, best_bag
+    local function better(item)
+        if not best then return true end
+        for _, what in ipairs({'level', 'item_level', 'damage'}) do
+            local a, b = item[what] or 0, best[what] or 0
+            if a ~= b then return a > b end
+        end
+        return false
+    end
+    for _, bag in ipairs(BAGS) do
+        local items = windower.ffxi.get_items(bag)
+        for slot, held_item in ipairs(items and items.enabled ~= false and items or {}) do
+            local item = held_item.id and held_item.id > 0 and held_item.status == 0 and res.items[held_item.id]
+            if item and item.ammo_type == 'Bullet' and (item.stack or 1) > 1 and item.jobs[player.main_job_id] and item.level <= player.main_job_level
+                and (item.superior_level or 0) <= (player.superior_level or 0) and better(item) then
+                best, best_slot, best_bag = item, slot, bag
+            end
+        end
+    end
+    if not best then return false end
+    loaded_at = os.clock()
+    windower.ffxi.set_equip(best_slot, 3, best_bag) -- 3 is the ammo slot
+    say('AutoRA: your ammo slot was empty. Putting on ' .. best.en)
+    return true
 end
 
 -- Can you shoot from here? If not, also says what to do about it.
@@ -84,6 +119,11 @@ local start = function()
     if target and me then
         local ok, why, text = in_spot(target, me)
         if not ok then return tell_wait(why, text) end
+    end
+    if load_bullet() then -- it takes a moment to be on
+        ready_at = os.clock() + RETRY
+        coroutine.schedule(function() if auto and autopilot.running() then shoot() end end, 1)
+        return
     end
     shoot()
 end
@@ -149,6 +189,10 @@ local check = function()
     local ok, why, text = in_spot(target, me)
     if not ok then return tell_wait(why, text) end
     told = nil
+    if load_bullet() then
+        ready_at = os.clock() + 1
+        return
+    end
     shoot()
 end
 
