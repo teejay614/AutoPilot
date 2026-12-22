@@ -3,6 +3,7 @@ def tiers(name, n): return [name + x for x in (' V', ' IV', ' III', ' II', '')[5
 
 # to: 'one' = cast on whoever you pick, 'me' = cast on yourself (spells ending in -ra also reach your party).
 # group: only one of these can be up at a time.
+# enemy: cast on the enemy you fight, and the buff goes to you. The game's spell list doesn't say which buff, so status does.
 BUFFS = {
     'Adloquium': {'spells': ['Adloquium'], 'to': 'one', 'about': 'Regain'},
     'Aquaveil': {'spells': ['Aquaveil'], 'to': 'me', 'about': 'Fewer interrupted spells'},
@@ -50,6 +51,11 @@ for name, what in (('fire', 'fire'), ('blizzard', 'ice'), ('aero', 'wind'), ('st
     BUFFS['En' + name] = {'spells': ['En' + name + ' II', 'En' + name], 'to': 'me', 'about': f'Your attacks add {what} damage', 'group': 'enspell'}
 for name, what in (('Aurora', 'light'), ('Fire', 'fire'), ('Hail', 'ice'), ('Rain', 'water'), ('Sand', 'earth'), ('Thunder', 'lightning'), ('Void', 'dark'), ('Wind', 'wind')):
     BUFFS[name + 'storm'] = {'spells': [name + 'storm II', name + 'storm'], 'to': 'one', 'about': f'Calls {what} weather', 'group': 'storm'}
+
+for i, stat in enumerate(('STR', 'DEX', 'VIT', 'AGI', 'INT', 'MND', 'CHR')): # the game has two buffs with the same name for each
+    BUFFS['Absorb-' + stat] = {'spells': ['Absorb-' + stat], 'to': 'me', 'enemy': True, 'status': [80 + i, 119 + i], 'about': f'Takes {stat} from your enemy and gives it to you'}
+BUFFS['Absorb-ACC'] = {'spells': ['Absorb-ACC'], 'to': 'me', 'enemy': True, 'status': [90, 553], 'about': 'Takes accuracy from your enemy and gives it to you'}
+BUFFS['Drain II'] = {'spells': ['Drain III', 'Drain II'], 'to': 'me', 'enemy': True, 'status': [88], 'any': True, 'about': 'Takes HP from your enemy, and can go over your maximum. Drain III too, if you have it'}
 
 # Status effects to remove, most urgent first. Only buff ids these spells can really take off: auras come straight back.
 REMOVALS = [

@@ -50,7 +50,7 @@ elements = {r['en']: ELEMENT[r['element']] for r in rows('spells') if r['en'] in
 assert not [n for n, v in raises.items() if not v], 'nobody learns these'
 def jobs_for(names): return [j for j in jobs.values() if any(j in levels[n] for n in names)]
 for name, b in BUFFS.items():
-    b['status'] = sorted({status[n] for n in b['spells'] if status[n]})
+    b['status'] = b.get('status') or sorted({status[n] for n in b['spells'] if status[n]})
     b['jobs'] = jobs_for(b['spells'])
 BUFFS['Boost-CHR']['status'] = [86, 125] # the game's spell list and buff list disagree
 BUFFS['Flurry']['status'] = [265, 581]
@@ -101,7 +101,7 @@ def js(name, value):
     return f'const {name} = ' + json.dumps(value, ensure_ascii=False) + ';\n'
 out = js('WEAPONSKILLS', ws) + js('ABILITIES', ja) + js('ABILITY_JOB', job_of) + js('MERITS', merits) \
     + js('TRUSTS', trusts) + js('TRUST_JOBS', TRUST_JOBS) + js('MEDICINES', MEDICINES) + js('OPTIONS', OPTIONS) + js('STATUSES', list(STATUS)) + js('FOODS', foods) \
-    + js('BUFFS', {n: {k: b[k] for k in ('to', 'group', 'jobs', 'about', 'accession') if k in b} for n, b in sorted(BUFFS.items())}) \
+    + js('BUFFS', {n: {k: b[k] for k in ('to', 'enemy', 'group', 'jobs', 'about', 'accession') if k in b} for n, b in sorted(BUFFS.items())}) \
     + js('REMOVALS', [{k: r[k] for k in ('name', 'spell', 'jobs', 'about') if k in r} for r in REMOVALS]) \
     + js('HELPERS', {n: {k: h[k] for k in ('jobs', 'main', 'about') if k in h} for n, h in sorted(HELPERS.items())}) + js('CURE_JOBS', cure_jobs) + js('CURAGA_JOBS', jobs_for(CURAGAS)) + js('RAISES', RAISES) + js('LEARN', raises) + js('ELEMENTS', elements) \
     + js('DEBUFFS', {n: {k: d[k] for k in ('spells', 'about')} for n, d in DEBUFFS.items()}) + js('NUKES', NUKES) \
@@ -120,7 +120,7 @@ def lua(v):
     + '    },\n    gives = ' + lua({buff: ids for buff, ids in GIVES.values()}) + ',\n    foods = ' + lua(foods) + ',\n}\n', encoding='utf8', newline='\n')
 def table(d): return '{\n' + ''.join(f'        [{lua(k)}] = {lua(v)},\n' for k, v in d.items()) + '    }'
 (root / 'lib' / 'spells.lua').write_text('-- Made by tools/make_site_data.py from tools/spells.py and the game\'s spell list.\nreturn {\n    buffs = '
-    + table({n: {k: b[k] for k in ('spells', 'area', 'to', 'group', 'status', 'accession', 'any') if k in b} for n, b in sorted(BUFFS.items())})
+    + table({n: {k: b[k] for k in ('spells', 'area', 'to', 'enemy', 'group', 'status', 'accession', 'any') if k in b} for n, b in sorted(BUFFS.items())})
     + ',\n    removals = {\n' + ''.join(f"        {lua({k: r[k] for k in ('name', 'spell', 'status')})},\n" for r in REMOVALS)
     + '    },\n    cures = ' + lua(CURES) + ',\n    curagas = ' + lua(CURAGAS)
     + ',\n    raises = ' + lua(RAISES) + ',\n    accession = ' + lua({n: True for n in sorted(ACCESSION)})

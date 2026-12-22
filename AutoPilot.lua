@@ -986,6 +986,11 @@ local function enemy_landed(a, c, now)
         else note(RESISTED[message] and who .. ' resisted ' .. c.name or NOTHING[message] and c.name .. ' had no effect on ' .. who or 'Stunned ' .. who .. ', stopping ' .. mine.stops) end
         return
     end
+    if mine.buff then -- it takes something from the enemy for you, like Absorb-STR. Not again right away, even if no buff shows
+        if RESISTED[message] then rest(c.key, now, 5, 60)
+        else fails[c.key], backoff[c.key] = nil, now + 60 end
+        return
+    end
     if not mine.debuff then return end
     local id = a.targets[1].id
     if IMMUNE[message] then

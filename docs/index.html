@@ -3660,7 +3660,7 @@ function drawMagic() {
         ...(x.everyone ? [] : away.map(n => person(true, n, members.length ? 'Not in your party' : '', pick(n))))), ...(x.everyone ? [] : [box]))] : []), fight,
         ...(def.accession && can(HELPERS.Accession.jobs) ? [check(x.accession === true, 'Spread it to my party with Accession', v => { if (v) x.accession = true; else delete x.accession; }, `${name} with Accession`)] : []))];
     }
-    const edit = x.on ? [el('span', {className: 'tools'}, button(open ? 'Close' : 'Edit', `${open ? 'Close' : 'Edit'} ${name}`, () => { openBuff = open ? null : name; draw(); }))] : [];
+    const edit = x.on && !def.enemy ? [el('span', {className: 'tools'}, button(open ? 'Close' : 'Edit', `${open ? 'Close' : 'Edit'} ${name}`, () => { openBuff = open ? null : name; draw(); }))] : [];
     return el('li', {}, el('div', {className: 'line' + (x.on ? '' : ' off')}, about(el('label', {}, onOff, el('span', {}, el('span', {className: 'name', textContent: name}), el('span', {className: 'when', textContent: text}))), name), ...edit), ...fields);
   };
   // What your jobs can learn. With the game connected, what you can't cast right now goes below.
