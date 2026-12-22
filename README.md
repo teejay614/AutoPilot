@@ -22,7 +22,7 @@ Good to know:
 - **Auto always starts off.** It also turns off when you zone, change jobs or log out, and does nothing in towns. "Turn Auto off when I zone" is under Settings.
 - **It only starts fights if you ask it to**, on the Combat page. Until then you pick the enemy.
 - **Your gear:** AutoPilot changes it too, and the job files it comes with name their author's gear. Put your own in `gearswap/data/` as [explained below](#changing-your-gear), or type `//ap gearswap off` to keep using the GearSwap addon you have.
-- **Looking for a setting?** Type it in "Find a setting" on the page. In the game, `//ap help` lists the commands.
+- **Looking for something?** Type it in the search box at the top of the page. In the game, `//ap help` lists the commands.
 - **Use it at your own risk.** Square Enix doesn't allow third party tools in the game.
 
 | If | Then |
@@ -682,7 +682,9 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 
 - **Start here** has the three steps to get going, and one switch for each thing AutoPilot can do on your job. **Hide this page** takes it out of the menu, and Settings brings it back.
 - **What's new** has the changes in each version. After an update they are also at the top of the page, until you press **Got it**.
-- **Find a setting** looks through every page. Type a word, then press Enter or pick one, and it takes you there.
+- **Search**, at the top, looks through every page. Type a word, then press Enter or pick one, and it takes you there. Press `/` or Ctrl+K to jump to the box.
+  It knows other words for things, like hotkey, dps or auto sell, and finds spells, abilities, weaponskills, food, medicine and trusts by name.
+  When something can't be used yet, it says what to do first and takes you there.
 - **Auto sync** saves your edits about a second after you make them, and shows changes made with `//ap` commands.
   Turn it off to save only when you press Save profile.
 - Opening a file, a shared link, a starter, an example or an empty profile never replaces yours until you press Save profile.
