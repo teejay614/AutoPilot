@@ -2852,6 +2852,13 @@ local web_routes = {
     ['POST /fishmarket'] = function(body) -- 'read', 'stop', or nothing to only look
         return 200, 'json', json.encode(require('lib/fishmarket').state(body, catches, res.items))
     end,
+    ['POST /craftmarket'] = function(body) -- a craft and a part of it, and 'read' or 'stop', or nothing to only look
+        return 200, 'json', json.encode(require('lib/craftmarket').state(body, windower.ffxi.get_player(), windower.ffxi.get_key_items(), res))
+    end,
+    ['GET /trends'] = function()
+        local maker = require('lib/craftmarket').maker
+        return 200, 'json', json.encode(require('lib/trend').state(res.items, function(id) return catches.by_id[id] and 'fishing' or maker(id) end))
+    end,
     ['GET /contest'] = function() -- the Fish Ranking contest, once Chenon told you
         return 200, 'json', json.encode(fishing.contest.state(res.bags))
     end,

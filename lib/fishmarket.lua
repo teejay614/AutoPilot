@@ -1,5 +1,6 @@
 -- What each fish goes for on the auction house and how fast it sells, for the Fish market page. Shop prices (displays/shopprices) reads FFXIAH for it.
 local json = require('lib/json')
+local trend = require('lib/trend')
 local market = {}
 
 local function shop()
@@ -24,14 +25,11 @@ function market.state(what, catches, items)
     if not tool.price_server() then return {problem = "FFXIAH doesn't have your server."} end
     local ids = for_sale(catches, items)
     if what == 'read' then tool.look_up_prices(ids, 'fish') elseif what == 'stop' then tool.look_up_prices({}, 'fish') end
-    local function known(id, stack)
-        local p = tool.price_info(id, stack)
-        return p and {price = p.median, rate = p.rate, time = p.time} or nil
-    end
     local list = json.list({})
     for _, id in ipairs(ids) do
         local size = items[id].stack or 1
-        list[#list + 1] = {id = id, name = catches.by_id[id], stack = size, one = known(id), full = size > 1 and known(id, true) or nil}
+        local one, full = trend.show(tool.price_info(id), size > 1 and tool.price_info(id, true) or nil, true)
+        list[#list + 1] = {id = id, name = catches.by_id[id], stack = size, one = one, full = full}
     end
     return {server = tool.price_server(), left = tool.prices_left('fish'), resting = tool.prices_resting(), fish = list}
 end
