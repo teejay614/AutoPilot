@@ -1091,7 +1091,7 @@ local function act(action, s)
         windower.chat.input('/ja "' .. action.name .. '" ' .. action.target)
         busy_until, busy_text = s.now + 1.2, ('Using %s on %s'):format(action.name, action.who)
         magic.heal.tried, magic.heal.boost = action, s.buffs[582] and 2 or 1
-        attempt = {name = action.name, key = action.key, at = s.now, worked = function(x)
+        attempt = {name = action.name, key = action.key, waltz = action, at = s.now, worked = function(x)
             local w = x.waltzes[action.name]
             if not w or w.recast <= 0 then return false end
             if action.removes then backoff[action.key] = x.now + 3 end -- give the game a moment to show they are awake
@@ -1171,8 +1171,11 @@ local function check_attempt(s)
     if worked then
         fails[n] = nil
         if attempt.key then fails[attempt.key] = nil end
+        if attempt.waltz then magic.heal.reached(attempt.waltz) end
         if trust_by_name[n] then trust_fails = 0 end
-    elseif attempt.key then rest(attempt.key, s.now, 2, 10) -- a waltz: too far or out of sight, so somebody else goes first
+    elseif attempt.waltz and magic.heal.refuse(attempt.waltz, s.now, attempt.told) then -- left out until they come closer
+        note(("%s can't reach %s, waiting for them to come closer"):format(n, attempt.waltz.who))
+    elseif attempt.key then rest(attempt.key, s.now, 2, 10) -- a waltz: somebody else goes first
     else
         fails[n] = (fails[n] or 0) + 1
         backoff[n] = s.now + math.min(60, 5 * fails[n])
@@ -2972,6 +2975,8 @@ local function action_message(data)
     local target, message, param = number(0x09, 4), number(0x19, 2) % 32768, number(0x0D, 4)
     local me = windower.ffxi.get_player()
     if casting and me and number(0x05, 4) == me.id then cast_held(message, os.clock()) end
+    -- Out of range, out of sight or too far away, about the one we just tried to waltz.
+    if attempt and attempt.waltz and me and number(0x05, 4) == me.id and target == attempt.waltz.id and (message == 4 or message == 5 or message == 78 or message == 154 or message == 217 or message == 328) then attempt.told = true end
     if me and target == me.id then
         local up = fishing.skill_up(message, param, number(0x11, 4), rod.fight and rod.fight.what)
         if up then

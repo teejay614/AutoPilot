@@ -219,3 +219,43 @@ test('a Dancer heals with waltzes', function()
     check(line:find('"Curing Waltz.*<p1>'), 'it typed ' .. line)
     v.tp = 0
 end)
+
+-- A Dancer with a hurt friend `far` yalms away. In these tests no waltz goes on recast, so the game refuses them all.
+local function far_friend(far)
+    health(buddy, 100)
+    health(pal, 100)
+    v.tp = 2000
+    play(40)
+    clear()
+    buddy.mob.x, buddy.mob.distance = far, far * far
+    health(buddy, 40)
+end
+local function waltzes_typed()
+    local n = 0
+    for _, line in ipairs(typed) do if line:find('Waltz') then n = n + 1 end end
+    return n
+end
+
+test('a waltz that does not reach someone is not spammed', function()
+    far_friend(18)
+    play(15)
+    same(waltzes_typed(), 2, 'waltzes')
+    clear()
+    buddy.mob.x, buddy.mob.distance = 10, 100
+    check(wait_for('Waltz.*<p1>', 3), 'no waltz after they came closer')
+end)
+
+test('when the game says they are too far, one waltz is enough, and others still get theirs', function()
+    far_friend(18)
+    check(wait_for('Waltz.*<p1>', 3), 'no waltz')
+    fire('incoming chunk', 0x029, string.char(0x29, 0, 0, 0) .. bytes(ME, 4) .. bytes(BUDDY, 4) .. bytes(0, 12) .. bytes(78, 2) .. bytes(0, 2), '', false, false)
+    clear()
+    play(8)
+    same(waltzes_typed(), 0, 'waltzes')
+    health(pal, 50)
+    check(wait_for('Waltz.*<p2>', 3), 'the other one gets no waltz')
+    buddy.mob.x, buddy.mob.distance = 5, 25
+    health(buddy, 100)
+    health(pal, 100)
+    v.tp = 0
+end)
