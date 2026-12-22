@@ -19,8 +19,8 @@
             </flags>
             <padding>4</padding>
             <pos>
-                <x>144</x>
-                <y>478</y>
+                <x>1530</x>
+                <y>512</y>
             </pos>
             <text>
                 <alpha>255</alpha>
@@ -41,6 +41,43 @@
         </box>
         <callout>false</callout>
         <callout_list>sleep,petrification,terror,charm,doom,silence,amnesia</callout_list>
+        <countdown_box>
+            <bg>
+                <alpha>150</alpha>
+                <blue>0</blue>
+                <green>0</green>
+                <red>0</red>
+                <visible>true</visible>
+            </bg>
+            <flags>
+                <bold>false</bold>
+                <bottom>false</bottom>
+                <draggable>true</draggable>
+                <italic>false</italic>
+                <right>false</right>
+            </flags>
+            <padding>4</padding>
+            <pos>
+                <x>620</x>
+                <y>300</y>
+            </pos>
+            <text>
+                <alpha>255</alpha>
+                <blue>255</blue>
+                <font>Consolas</font>
+                <fonts />
+                <green>255</green>
+                <red>255</red>
+                <size>10</size>
+                <stroke>
+                    <alpha>255</alpha>
+                    <blue>0</blue>
+                    <green>0</green>
+                    <red>0</red>
+                    <width>0</width>
+                </stroke>
+            </text>
+        </countdown_box>
         <debuff_log>true</debuff_log>
         <foe_box>
             <bg>
@@ -83,6 +120,43 @@
         <gear_shown>true</gear_shown>
         <gearswap>true</gearswap>
         <gearswap_first>true</gearswap_first>
+        <geo_box>
+            <bg>
+                <alpha>150</alpha>
+                <blue>0</blue>
+                <green>0</green>
+                <red>0</red>
+                <visible>true</visible>
+            </bg>
+            <flags>
+                <bold>false</bold>
+                <bottom>false</bottom>
+                <draggable>true</draggable>
+                <italic>false</italic>
+                <right>false</right>
+            </flags>
+            <padding>4</padding>
+            <pos>
+                <x>1615</x>
+                <y>649</y>
+            </pos>
+            <text>
+                <alpha>255</alpha>
+                <blue>255</blue>
+                <font>Consolas</font>
+                <fonts />
+                <green>255</green>
+                <red>255</red>
+                <size>10</size>
+                <stroke>
+                    <alpha>255</alpha>
+                    <blue>0</blue>
+                    <green>0</green>
+                    <red>0</red>
+                    <width>0</width>
+                </stroke>
+            </text>
+        </geo_box>
         <moves_box>
             <bg>
                 <alpha>170</alpha>
@@ -123,6 +197,7 @@
         <one_list>true</one_list>
         <original />
         <overlay>full</overlay>
+        <pact_assault>true</pact_assault>
         <party_box>
             <bg>
                 <alpha>150</alpha>
@@ -203,12 +278,15 @@
             <autojoin>true</autojoin>
             <autora>true</autora>
             <battlemod>true</battlemod>
+            <countdown>true</countdown>
             <distance>true</distance>
             <dupefind>true</dupefind>
             <findall>true</findall>
             <foe>true</foe>
             <gear>true</gear>
+            <geo>true</geo>
             <instals>true</instals>
+            <limbus>true</limbus>
             <moves>true</moves>
             <omen>true</omen>
             <party>true</party>

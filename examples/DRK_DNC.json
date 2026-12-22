@@ -241,6 +241,42 @@
       "players": true,
       "trusts": true,
       "alliance": false
+    },
+    "buffs": {
+      "on": true,
+      "high": true,
+      "normal": true,
+      "low": true,
+      "mpp": 30,
+      "list": [
+        {
+          "name": "Endark",
+          "on": true,
+          "fight": true,
+          "level": "low"
+        },
+        {
+          "name": "Drain II",
+          "on": true,
+          "level": "low"
+        },
+        {
+          "name": "Absorb-STR",
+          "on": true,
+          "level": "low"
+        },
+        {
+          "name": "Absorb-ACC",
+          "on": true,
+          "level": "low"
+        },
+        {
+          "name": "Dread Spikes",
+          "on": true,
+          "fight": true,
+          "level": "low"
+        }
+      ]
     }
   },
   "move": {

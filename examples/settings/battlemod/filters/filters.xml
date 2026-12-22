@@ -34,12 +34,25 @@
             <!-- true = SHOW all actions where I am the target. -->
             <uses>false</uses>
             <!-- Prevents your "Jim uses an item." messages from appearing -->
+            <me>
+                <!-- What they do to you: shown, except the start of a cast or move -->
+                <all>false</all>
+                <melee>false</melee>
+                <ranged>false</ranged>
+                <damage>false</damage>
+                <healing>false</healing>
+                <misses>false</misses>
+                <items>false</items>
+                <uses>false</uses>
+                <readies>true</readies>
+                <casting>true</casting>
+            </me>
         </alliance>
         <enemies>
             <!-- He's targeting a monster your party has claimed -->
             <alliance>
                 <!-- He's targeting an alliance member -->
-                <all>true</all>
+                <all>false</all>
                 <!-- Prevents all of your messages from appearing -->
                 <casting>false</casting>
                 <!-- Prevents your "Jim begins casting ____" messages from appearing -->
@@ -62,7 +75,7 @@
             </alliance>
             <enemies>
                 <!-- He's targeting a monster your party has claimed -->
-                <all>true</all>
+                <all>false</all>
                 <!-- Prevents all of your messages from appearing -->
                 <casting>false</casting>
                 <!-- Prevents your "Jim begins casting ____" messages from appearing -->
@@ -85,7 +98,7 @@
             </enemies>
             <me>
                 <!-- He's targeting you! -->
-                <all>true</all>
+                <all>false</all>
                 <!-- Prevents all of your messages from appearing -->
                 <casting>false</casting>
                 <!-- Prevents your "Jim begins casting ____" messages from appearing -->
@@ -108,7 +121,7 @@
             </me>
             <monsters>
                 <!-- He's targeting himself or another monster -->
-                <all>true</all>
+                <all>false</all>
                 <!-- Prevents all of your messages from appearing -->
                 <casting>false</casting>
                 <!-- Prevents your "Jim begins casting ____" messages from appearing -->
@@ -131,7 +144,7 @@
             </monsters>
             <my_fellow>
                 <!-- He's targeting your adventuring fellow -->
-                <all>true</all>
+                <all>false</all>
                 <!-- Prevents all of your messages from appearing -->
                 <casting>false</casting>
                 <!-- Prevents your "Jim begins casting ____" messages from appearing -->
@@ -154,7 +167,7 @@
             </my_fellow>
             <my_pet>
                 <!-- He's targeting your pet -->
-                <all>true</all>
+                <all>false</all>
                 <!-- Prevents all of your messages from appearing -->
                 <casting>false</casting>
                 <!-- Prevents your "Jim begins casting ____" messages from appearing -->
@@ -177,7 +190,7 @@
             </my_pet>
             <other_pets>
                 <!-- He's targeting someone else's pet -->
-                <all>true</all>
+                <all>false</all>
                 <!-- Prevents all of your messages from appearing -->
                 <casting>false</casting>
                 <!-- Prevents your "Jim begins casting ____" messages from appearing -->
@@ -200,7 +213,7 @@
             </other_pets>
             <others>
                 <!-- He's targeting some guy nearby -->
-                <all>true</all>
+                <all>false</all>
                 <!-- Prevents all of your messages from appearing -->
                 <casting>false</casting>
                 <!-- Prevents your "Jim begins casting ____" messages from appearing -->
@@ -223,7 +236,7 @@
             </others>
             <party>
                 <!-- He's targeting a party member -->
-                <all>true</all>
+                <all>false</all>
                 <!-- Prevents all of your messages from appearing -->
                 <casting>false</casting>
                 <!-- Prevents your "Jim begins casting ____" messages from appearing -->
@@ -320,7 +333,7 @@
             </enemies>
             <me>
                 <!-- He's targeting you! -->
-                <all>true</all>
+                <all>false</all>
                 <!-- Prevents all of your messages from appearing -->
                 <casting>false</casting>
                 <!-- Prevents your "Jim begins casting ____" messages from appearing -->
@@ -366,7 +379,7 @@
             </monsters>
             <my_fellow>
                 <!-- He's targeting your adventuring fellow -->
-                <all>true</all>
+                <all>false</all>
                 <!-- Prevents all of your messages from appearing -->
                 <casting>false</casting>
                 <!-- Prevents your "Jim begins casting ____" messages from appearing -->
@@ -389,7 +402,7 @@
             </my_fellow>
             <my_pet>
                 <!-- He's targeting your pet -->
-                <all>true</all>
+                <all>false</all>
                 <!-- Prevents all of your messages from appearing -->
                 <casting>false</casting>
                 <!-- Prevents your "Jim begins casting ____" messages from appearing -->
@@ -542,6 +555,19 @@
             <!-- Prevents your "Jim readies ____" messages from appearing -->
             <target>true</target>
             <!-- true = SHOW all actions where I am the target. -->
+            <me>
+                <!-- What they do to you: shown, except the start of a cast or move -->
+                <all>false</all>
+                <melee>false</melee>
+                <ranged>false</ranged>
+                <damage>false</damage>
+                <healing>false</healing>
+                <misses>false</misses>
+                <items>false</items>
+                <uses>false</uses>
+                <readies>true</readies>
+                <casting>true</casting>
+            </me>
         </other_pets>
         <others>
             <!-- He's targeting some guy nearby -->
@@ -567,10 +593,23 @@
             <!-- true = SHOW all actions where I am the target. -->
             <uses>false</uses>
             <!-- Prevents your "Jim uses an item." messages from appearing -->
+            <me>
+                <!-- What they do to you: shown, except the start of a cast or move -->
+                <all>false</all>
+                <melee>false</melee>
+                <ranged>false</ranged>
+                <damage>false</damage>
+                <healing>false</healing>
+                <misses>false</misses>
+                <items>false</items>
+                <uses>false</uses>
+                <readies>true</readies>
+                <casting>true</casting>
+            </me>
         </others>
         <party>
             <!-- He's targeting a party member -->
-            <all>false</all>
+            <all>true</all>
             <!-- Prevents all of your messages from appearing -->
             <casting>true</casting>
             <!-- Prevents your "Jim begins casting ____" messages from appearing -->
@@ -592,6 +631,19 @@
             <!-- true = SHOW all actions where I am the target. -->
             <uses>true</uses>
             <!-- Prevents your "Jim uses an item." messages from appearing -->
+            <me>
+                <!-- What they do to you: shown, except the start of a cast or move -->
+                <all>false</all>
+                <melee>false</melee>
+                <ranged>false</ranged>
+                <damage>false</damage>
+                <healing>false</healing>
+                <misses>false</misses>
+                <items>false</items>
+                <uses>false</uses>
+                <readies>true</readies>
+                <casting>true</casting>
+            </me>
         </party>
     </global>
 </settings>

@@ -13,10 +13,11 @@ folders = [a for a in sys.argv[1:] if a not in wanted]
 source = pathlib.Path(folders[0]) if folders else root / 'profiles'
 
 
+PEOPLE = {'names', 'assist', 'first', 'who', 'devotion_to', 'geo_to', 'entrust_to'}
 def without_players(v):
     if isinstance(v, list): return [without_players(x) for x in v]
     if not isinstance(v, dict): return v
-    return {k: [] if k == 'names' else '' if k == 'assist' else without_players(x) for k, x in v.items()}
+    return {k: [] if k in PEOPLE and isinstance(x, list) else '' if k in PEOPLE and isinstance(x, str) else without_players(x) for k, x in v.items()}
 
 
 found = {f.stem: f for f in sorted(source.glob('*.json'))}
