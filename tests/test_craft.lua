@@ -85,6 +85,17 @@ test('what a shop asks counts for an ingredient', function()
     same(market('goldsmithing 1').items[tostring(ore)].npc, 11, 'the shop')
 end)
 
+test('all of it is still there after loading again, and nothing is kept twice', function()
+    ap('show shopprices off')
+    play(1)
+    ap('show shopprices on')
+    play(1)
+    local m = market('goldsmithing 1')
+    same(m.items[tostring(ore)].npc, 11, 'the shop')
+    same(#m.items[tostring(ingot)].full.sales, 20, 'sales')
+    same(market('goldsmithing 1 read').left, 0, 'pages to read again')
+end)
+
 test('a key item you have is known', function()
     local function lumber() for _, r in ipairs(market('woodworking 1').recipes) do if r.key then return r end end end
     check(lumber() and not lumber().has_key, 'you have none')

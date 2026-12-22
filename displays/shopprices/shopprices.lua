@@ -67,7 +67,7 @@ local function load_prices()
     for l in f:lines() do
         local k, median, rate, time, sales = l:match('^(%a+ %d+ [01])\t(%d+)\t([%d.]+)\t(%d+)\t?(.*)')
         local p = k and {median = tonumber(median), rate = tonumber(rate) or 0, time = tonumber(time), redo = sales:sub(1, 5) ~= 'sales', sales = {}} -- earlier versions kept no sales, so those are read again
-        for when, gil in sales:gmatch('(%d+):(%d+)') do p.sales[#p.sales + 1] = {tonumber(when), tonumber(gil)} end
+        for when, gil in (sales or ''):gmatch('(%d+):(%d+)') do p.sales[#p.sales + 1] = {tonumber(when), tonumber(gil)} end
         if p and not ancient(p) then prices[k] = p end
         local id, pays = l:match('^npc\t(%d+)\t(%d+)')
         if id then npc[tonumber(id)] = tonumber(pays) end
