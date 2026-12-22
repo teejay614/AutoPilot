@@ -29,7 +29,7 @@ state.OffenseMode:options('TP', 'ACC', 'DT', 'PDL', 'CRIT', 'MEVA', 'SB')
 state.OffenseMode:set('TP')
 
 --Modes for specific to Corsair
-state.WeaponMode:options('Fomalhaut', 'Death Penalty', 'Savage Blade', 'Aeolian Edge', 'Evisceration')
+state.WeaponMode:options('Fomalhaut', 'Death Penalty', 'Savage Blade', 'Aeolian Edge', 'Evisceration', 'Damage 1')
 state.WeaponMode:set('Death Penalty')
 
 --Enable JobMode for UI.
@@ -98,6 +98,12 @@ function get_sets()
 		sub = "Tauret",
 		range = { name = "Anarchy +2", augments = { 'Delay:+60', 'TP Bonus +1000' } },
 		ammo = Ammo.Bullet.MAG_WS,
+	}
+
+	-- Hits often for almost nothing, to break weapons without killing, as in the assault Deserter
+	sets.Weapons['Damage 1'] = {
+		main = "Qutrub Knife",
+		sub = "Ethereal Dagger",
 	}
 
 	sets.Weapons.Melee = { sub = { name = "Gleti's Knife", augments = { 'Path: A' } } }
@@ -748,7 +754,9 @@ function check_buff_SP()
 end
 
 function Job_Mode_Check(equipSet)
-	if state.JobMode.value == 'Melee' then
+	if state.WeaponMode.value == 'Damage 1' then
+		-- keep both weak daggers on, whatever the job mode
+	elseif state.JobMode.value == 'Melee' then
 		equipSet = set_combine(equipSet, sets.Weapons.Melee)
 	elseif state.JobMode.value == 'Ranged' then
 		equipSet = set_combine(equipSet, sets.Weapons.Ranged)

@@ -787,7 +787,7 @@ You don't need the separate GearSwap addon. It starts switched on, and if you ha
 | Key | Command | |
 |---|---|---|
 | F12 | `//gs c gear` | Next gear mode, such as TP, ACC or DT. `//gs c gear DT` picks one, `//gs c gear list` shows them |
-| F9 | `//gs c weapon` | Next weapon mode |
+| F9 | `//gs c weapon` | Next weapon mode. On Corsair, `//gs c weapon Damage 1` holds two damage 1 daggers, to break weapons in the assault Deserter without killing |
 | F11 | `//gs c th` | Treasure Hunter: None, Tag or Full Time |
 | Ctrl+F12, Ctrl+F11 | `//gs c jobmode`, `jobmode2` | Extra modes, on jobs that have them |
 | Ctrl+F10 | `//gs c modes` | Every mode you have, what it can be, and its key |
