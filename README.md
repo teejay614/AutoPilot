@@ -75,7 +75,7 @@ Each has its own page in `//ap ui` when one of your jobs can use it, and a comma
 - **Songs** (`//ap song`): up to five in your order, sung again before they end. Nightingale, Troubadour, Marcato and Clarion Call go with them, and Pianissimo for songs on one person.
   A third or fourth song needs an instrument that adds songs. Pick "songs to make room", and let your GearSwap put that instrument on for them.
 - **Rolls** (`//ap roll chaos > samurai`): doubles up to the total you choose and stops on the lucky number or 11. Uses Snake Eye, Crooked Cards and Fold, and Quick Draw if you pick an element.
-- **Geomancy** (`//ap geo`): your Indi spell, a luopan in fights, and Entrust. Full Circle when the luopan is too far away. `//ap geo engaged on` keeps all of it, and Bolster, for when you engage yourself.
+- **Geomancy** (`//ap geo`): your Indi spell, then a luopan in fights, then Entrust. Buffs and debuffs below it in your order don't slip in between them. Full Circle when the luopan is too far away. `//ap geo engaged on` keeps all of it, and Bolster, for when you engage yourself.
 - **Runes** (`//ap rune ignis ignis lux`): keeps them up. Abilities that need a rune wait for one.
 - **Dispel** (`//ap dispel`): when the game says the enemy got a buff.
 

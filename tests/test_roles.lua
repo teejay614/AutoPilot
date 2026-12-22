@@ -94,6 +94,55 @@ test('geomancy can wait until you engage yourself', function()
     ap('geo engaged off')
 end)
 
+test('geomancy goes Indi, luopan, Entrust, and Blink waits for all of it', function()
+    begin('GEO', 'RDM', 'geo')
+    knows({'Indi-Fury', 'Indi-STR', 'Geo-Frailty', 'Blink'})
+    game.abilities = ids_of('job_abilities', {'Entrust', 'Blaze of Glory'})
+    local recast = require('resources').spells[id_of('spells', 'Indi-STR')].recast_id
+    local entrust = require('resources').job_abilities[id_of('job_abilities', 'Entrust')].recast_id
+    local blaze = require('resources').job_abilities[id_of('job_abilities', 'Blaze of Glory')].recast_id
+    ap('geo indi fury')
+    ap('geo luopan frailty')
+    ap('geo entrust str > Buddy')
+    ap('buff on')
+    ap('buff blink on')
+    p.buffs = {}
+    fight(mob)
+    clear()
+    same(wait_for('^/', 5), '/ma "Indi-Fury" <me>', 'first')
+    cast_done('Indi-Fury', ME, 0, 0)
+    p.buffs = {612}
+    clear()
+    check(check(wait_for('^/', 8), 'nothing after Indi'):find('Blaze of Glory'), 'Blaze of Glory is not second')
+    game.ability_recasts[blaze] = 600
+    clear()
+    play(1.5) -- its buff has not shown yet
+    same(did('Blink'), nil, 'Blink before the luopan')
+    p.buffs = {612, 569}
+    same(wait_for('^/', 6), '/ma "Geo-Frailty" <t>', 'then')
+    cast_done('Geo-Frailty', mob.id, 0, 0)
+    p.buffs, game.pet = {612}, 6000
+    add_mob({id = 6000, name = 'Luopan', hpp = 100, spawn_type = 2})
+    game.spell_recasts[recast] = 3 * 60
+    clear()
+    play(4)
+    same(did('Blink'), nil, 'Blink while Indi is nearly ready again')
+    game.spell_recasts[recast] = 0
+    check(check(wait_for('^/', 6), 'nothing after the luopan'):find('"Entrust"'), 'Entrust is not next')
+    game.ability_recasts[entrust] = 600
+    p.buffs = {612, 584}
+    clear()
+    check(check(wait_for('^/', 6), 'nothing after Entrust'):find('Indi%-STR'), 'Entrust is not used')
+    cast_done('Indi-STR', BUDDY, 0, 0)
+    p.buffs = {612}
+    clear()
+    check(wait_for('Blink', 10), 'Blink never comes')
+    ap('buff blink off')
+    ap('buff off')
+    ap('geo entrust off')
+    game.pet, p.buffs, game.abilities, game.ability_recasts, game.spell_recasts = nil, {}, {}, {}, {}
+end)
+
 local function bolster(back)
     begin('GEO', 'RDM', 'geo')
     knows({'Indi-Fury', 'Geo-Frailty'})

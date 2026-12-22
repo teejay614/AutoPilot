@@ -189,6 +189,7 @@ function brain.decide(s, p)
     local linking = p.ws.on and not ctx.held.weaponskills and s.engaged and ctx.path[1] and live and s.tp >= 1000
     local cure = support.medicine(s, p)
     local waiting, calling
+    local geo_next -- geomancy is about to do its next step, so buffs and debuffs below it wait
     local arriving = false -- combat comes before what is left, and it is still running to the enemy
     local later -- what it will do once it gets there
 
@@ -248,7 +249,7 @@ function brain.decide(s, p)
     end
     for group, level in pairs({buffs_high = 'high', buffs = 'normal', buffs_low = 'low'}) do
         groups[group] = function()
-            if ctx.held.buffs or linking then return end -- a long cast would make us miss the link
+            if ctx.held.buffs or linking or geo_next then return end -- a long cast would make us miss the link
             return cast(magic.buff(s, p, level))
         end
     end
@@ -270,7 +271,12 @@ function brain.decide(s, p)
         end
         if not ctx.held.attack then return role(roles.shoot(s, p)) end
     end
-    function groups.geo() if not linking then return role(roles.geomancy(s, p, ctx.held)) end end
+    function groups.geo()
+        if linking then return end
+        local action, text, soon = roles.geomancy(s, p, ctx.held)
+        geo_next = soon
+        return role(action, text)
+    end
     function groups.runes() if not ctx.held.abilities and not (linking and opens_in <= JA_TIME) then return role(roles.runes(s, p)) end end
     function groups.dispel() if not ctx.held.attack and not linking then return role(roles.dispel(s, p)) end end
     function groups.burst()
@@ -279,7 +285,7 @@ function brain.decide(s, p)
     end
     for group, level in pairs({debuffs_high = 'high', debuffs = 'normal', debuffs_low = 'low'}) do
         groups[group] = function()
-            if ctx.held.attack or linking then return end
+            if ctx.held.attack or linking or geo_next then return end
             local c = p.magic.burst.on and attack.window(s)
             if c and (c.bursts or 0) < p.magic.burst.count then
                 local burst, _, wait = attack.burst(s, p)
