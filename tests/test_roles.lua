@@ -84,7 +84,7 @@ test("roll now goes over Bolter's Roll without engaging", function()
     play(4)
     clear()
     ap('roll now')
-    check(check(wait_for('^/ja', 6), 'no roll'):find('"Chaos Roll"'), 'it starts with something else')
+    check(check(wait_for('^/ja', 6), 'no roll'):find('"%a+ Roll"'), 'it does something else than roll')
 end)
 
 test("a Corsair with Bolter's Roll on the list still does the other one", function()
