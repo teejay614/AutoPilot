@@ -361,6 +361,17 @@ function each_price(f) -- calls f(id, stack, price) for every price it has on yo
         if s == mine and not ancient(p) then f(tonumber(id), stack == '1', p) end
     end
 end
+function sales_of(id, f) -- calls f(stack, when, price) for every sale of it that was kept on your server
+    save_history()
+    for year = 2026, tonumber(os.date('%Y')) do
+        local file = server() and io.open(('%sprice_history_%s_%d.tsv'):format(autopilot.data, server(), year), 'r')
+        if file then
+            local text = '\n' .. file:read('*a')
+            file:close()
+            for stack, when, gil in text:gmatch('\n' .. id .. '\t([01])\t(%d+)\t(%d+)') do f(stack == '1', tonumber(when), tonumber(gil)) end
+        end
+    end
+end
 function shop_asks(id) return asks[id] and asks[id].price end -- what a shop you were at asks for one, or nil
 function known_price(id)
     local p = price(id)

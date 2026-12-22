@@ -2855,6 +2855,7 @@ local web_routes = {
         local maker = require('lib/craftmarket').maker
         return 200, 'json', json.encode(require('lib/trend').state(res.items, function(id) return catches.by_id[id] and 'fishing' or maker(id) end))
     end,
+    ['POST /pricehistory'] = function(body) return 200, 'json', json.encode(require('lib/trend').history(tonumber(body), res.items)) end, -- body: the number of an item
     ['GET /contest'] = function() -- the Fish Ranking contest, once Chenon told you
         return 200, 'json', json.encode(fishing.contest.state(res.bags))
     end,

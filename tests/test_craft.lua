@@ -77,6 +77,22 @@ test('every sale is kept once, without names', function()
     check(read_file(windower.addon_path .. 'data/shop_prices.tsv'):find('Bismarck ' .. ingot .. ' 1\t2500\t4%.0000\t%d+\tsales %d+:2000'), 'the sales are not saved with the price')
 end)
 
+test('the long graph has every sale once, and one price a day when there are many', function()
+    local function past(id) return json.decode(select(2, browse('POST', '/pricehistory', tostring(id)))) end
+    local h = past(ingot)
+    same(h.server, 'Bismarck', 'server') same(h.stack, 12, 'stack') same(#h.full, 20, 'stacks') same(#h.one, 20, 'single ones')
+    same(h.full[1][2], 2000, 'the oldest') same(h.full[20][2], 3000, 'the newest') same(h.full_daily, false, 'daily')
+    local f = io.open(windower.addon_path .. 'data/price_history_Bismarck_' .. os.date('%Y') .. '.tsv', 'a')
+    f:write(('%d\t1\t%d\t3000\n'):format(ingot, h.full[20][1])) -- the same sale again
+    for day = 10, 40 do for i = 1, 3 do f:write(('%d\t1\t%d\t%d\n'):format(ingot, (math.floor(os.time() / 86400) - day) * 86400 + i, i * 100)) end end
+    f:close()
+    h = past(ingot)
+    same(h.full_daily, true, 'daily now') same(h.full[1][2], 200, 'the middle of a day') same(h.full[1][3], 3, 'sales that day')
+    same(#h.one, 20, 'single ones are left alone')
+    same(#past(id_of('items', 'Kraken Club')).one, 0, 'something never read')
+    check(past('x').problem, 'no item')
+end)
+
 test('what a shop asks counts for an ingredient', function()
     local function number(n, size) local t = {} for i = 1, size do t[i] = string.char(n % 256) n = math.floor(n / 256) end return table.concat(t) end
     local data = ('\0'):rep(8) .. number(11, 4) .. number(ore, 2) .. ('\0'):rep(6)

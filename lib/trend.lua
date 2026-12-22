@@ -7,6 +7,7 @@ local FRESH = 3 * 86400          -- it only just happened if the last sale is no
 local LEAST, SLOW = 1000, 1 / 2  -- gil, and sales a day. Below that one odd sale looks like a jump
 local MOVED = 10                 -- percent
 local MOST = 8                   -- in each list
+local MANY = 60                  -- more sales than this are shown as one middle price a day
 
 local function middle(sales, from, to)
     local list = {}
@@ -47,6 +48,41 @@ function trend.show(one, full, draw)
     end
     local stacks = full and full.median > 0 and (not one or one.median == 0 or full.rate * full.median > one.rate * one.median)
     return show(one, not stacks), show(full, stacks)
+end
+
+-- Every sale of a thing that was kept, for its graph. Points are {when, price, how many sales}, the oldest first.
+function trend.history(id, items)
+    local d = require('lib/displays').find('shopprices')
+    local tool = d and d.on and d.env and d.env.sales_of and d.env
+    if not tool then return {problem = 'Switch on Shop prices under Settings first. It keeps the prices.'} end
+    if not tool.price_server() then return {problem = "FFXIAH doesn't have your server."} end
+    if not id or not items[id] then return {problem = 'The game does not know that item.'} end
+    local kept, had = {[true] = {}, [false] = {}}, {}
+    tool.sales_of(id, function(stack, when, gil)
+        local key = (stack and '1 ' or '0 ') .. when .. ' ' .. gil
+        if had[key] then return end -- it can be in the file twice
+        had[key] = true
+        table.insert(kept[stack], {when, gil, 1})
+    end)
+    local function points(sales)
+        table.sort(sales, function(a, b) return a[1] < b[1] end)
+        local days, last = {}, nil
+        for _, s in ipairs(sales) do
+            local day = math.floor(s[1] / 86400)
+            if day ~= last then days[#days + 1], last = {day = day}, day end
+            table.insert(days[#days], s)
+        end
+        if #sales <= MANY or #days < 7 then return json.list(sales), false end
+        local list = json.list({})
+        for i, day in ipairs(days) do
+            table.sort(day, function(a, b) return a[2] < b[2] end)
+            list[i] = {day.day * 86400 + 43200, math.floor((day[math.ceil(#day / 2)][2] + day[math.floor(#day / 2) + 1][2]) / 2), #day}
+        end
+        return list, true
+    end
+    local one, one_daily = points(kept[false])
+    local full, full_daily = points(kept[true])
+    return {server = tool.price_server(), id = id, name = items[id].en, stack = items[id].stack or 1, one = one, one_daily = one_daily, full = full, full_daily = full_daily}
 end
 
 -- The Market trends page. made_by(id) says whose market a thing is on, or nothing.
