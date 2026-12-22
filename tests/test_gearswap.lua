@@ -251,6 +251,50 @@ test('Corsair: Damage 1 holds both weak daggers, in every job mode', function()
     if #errors > 0 then error(errors[1]) end
 end)
 
+test('Red Mage: Naked takes your armor off and keeps the Damage 1 dagger, and DT dresses you again', function()
+    ap('gearswap off')
+    play(1)
+    for at, name in pairs({[31] = 'Qutrub Knife', [32] = 'Ethereal Dagger', [35] = 'Lethargy Sayon +3', [36] = 'Sacro Bulwark'}) do carry(at, name) end
+    become('RDM', 'BLM')
+    local function place(slot) -- where the last thing put in this slot came from: 0 is nothing
+        for i = #packets_sent, 1, -1 do
+            local p = packets_sent[i]
+            if p.id == 0x050 and p.data:byte(6) == slot then return p.data:byte(5) end
+            if p.id == 0x051 then
+                for at = 9, 9 + 4 * (p.data:byte(5) - 1), 4 do
+                    if p.data:byte(at + 1) == slot then return p.data:byte(at) end
+                end
+            end
+        end
+    end
+    local NAMES = {[0] = 'main', [1] = 'sub', [5] = 'body'}
+    local function server_says(slot, at)
+        game.items.equipment[NAMES[slot]], game.items.equipment[NAMES[slot] .. '_bag'] = at, 0
+        local packet = string.char(0x50, 4, 0, 0, at, slot, 0, 0)
+        fire('incoming chunk', 0x050, packet, packet, false, false)
+    end
+    ap('gearswap on')
+    play(6)
+    server_says(5, 35) server_says(1, 36)
+    clear()
+    command('gs c weapon damage 1')
+    command('gs c gear naked')
+    play(2)
+    same(place(0), 31, 'main hand')
+    same(place(1), 0, 'the shield')
+    same(place(5), 0, 'the body')
+    server_says(0, 31) server_says(1, 0) server_says(5, 0)
+    clear()
+    command('gs c update auto')
+    play(1)
+    same(place(5), nil, 'the body while you stay naked')
+    command('gs c gear dt')
+    play(2)
+    same(place(5), 35, 'the body in DT')
+    same(place(0), nil, 'the dagger in DT')
+    if #errors > 0 then error(errors[1]) end
+end)
+
 test('off again: it is gone, and //gs is not ours', function()
     ap('gearswap off')
     play(1)
