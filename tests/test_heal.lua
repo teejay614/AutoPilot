@@ -281,7 +281,7 @@ test('it remembers which spells you can cast, and still notices a new one', func
 end)
 
 test('Addendum counts at once', function()
-    become('SCH', 'RDM')
+    become('SCH', 'BLM')
     game.spells = {[id_of('spells', 'Raise')] = true}
     play(1.5)
     check(not magic.castable_now.list.Raise, 'Raise without Addendum: White')
