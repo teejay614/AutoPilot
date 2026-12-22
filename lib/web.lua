@@ -12,6 +12,7 @@ local server, clients, routes = nil, {}, nil
 web.port = nil
 
 -- routes['GET /state'] = function(body) return status, type, text end
+-- One that has to wait for something returns a function instead. It is asked each frame until it returns those three.
 function web.start(socket, first_port, handlers)
     routes = handlers
     for port = first_port, first_port + 9 do -- one port per game window
@@ -54,7 +55,9 @@ local function read(c)
     if #c.input > MAX_REQUEST or length > MAX_REQUEST then return finish(c, 413, 'txt', 'Too large') end
     if head_end and #c.input >= head_end + 3 + length then
         local ok, status, kind, text = pcall(respond, c.input)
-        if ok then finish(c, status, kind, text) else finish(c, 400, 'txt', 'Something went wrong: ' .. tostring(status)) end
+        if ok and type(status) == 'function' then c.later = status
+        elseif ok then finish(c, status, kind, text)
+        else finish(c, 400, 'txt', 'Something went wrong: ' .. tostring(status)) end
     elseif err == 'closed' then
         c.done = true
     end
@@ -79,7 +82,14 @@ function web.update(now)
     end
     for i = #clients, 1, -1 do
         local c = clients[i]
-        if not c.out then read(c) end
+        if c.later then
+            local ok, status, kind, text = pcall(c.later)
+            if not ok then status, kind, text = 400, 'txt', 'Something went wrong: ' .. tostring(status) end
+            if status then
+                c.later = nil
+                finish(c, status, kind, text)
+            end
+        elseif not c.out then read(c) end
         if c.out then write(c) end
         if c.done or now - c.started > 10 then
             c.socket:close()

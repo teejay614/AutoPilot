@@ -1,6 +1,5 @@
-require("socket")
 require("strings")
-local https = require("ssl.https")
+local https = require("lib/https") -- AutoPilot: its own, which doesn't hold up the game
 local json = require("parse")
 local sha = require("sha2")
 
@@ -9,19 +8,6 @@ local location_endpoint = "https://api.whereisdi.com/items/di_location"
 local user_endpoint = "https://api.whereisdi.com/users"
 local mireu_endpoint = "https://api.whereisdi.com/items/di_location?fields=date_created&sort=-date_created&limit=1&filter[location][_in]=00000031000001200000000000000003,00000031000001210000000100000003,00000031000001230000000200000003&filter[server][_eq]="
 local debug = false
-
-local function dump(o)
-    if type(o) == 'table' then
-       local s = '{ '
-       for k,v in pairs(o) do
-          if type(k) ~= 'number' then k = '"'..k..'"' end
-          s = s .. '['..k..'] = ' .. dump(v) .. ','
-       end
-       return s .. '} '
-    else
-       return tostring(o)
-    end
- end
 
 local M = { }
 
@@ -34,62 +20,66 @@ function M.login(player, server_id, server_name)
     post(user_endpoint, "", body)
 end
 
-function M.get_di_location(server)
-    local message = ''
-    local timestamp = 0
-    local endpoint = search_endpoint..server
-
-    local code, body = get(endpoint)
-
-    if code == 200 then
-        local result = json.parse(body)
-        result = result.data
-        if next(result) ~= nil then
-            -- Not Nil
-            result = result[1]
-            local age = request_age(result["date_created"])
-            local max_age = result["location"]["max_age"]
-
-            if age > max_age then
-                message = "Location unknown (no recent data received)"
-            else
-                message = result["location"]["en_us"]
-                timestamp = convert_to_timestamp(result["date_created"])
-            end
-        else -- Nil
-            message = "No location results available."
-        end
-    else -- not 200
-        message = "Unable to contact location server."
-    end
-
-    return message, timestamp;
+-- AutoPilot: what the site said, or nil if it didn't answer or it can't be read
+local function data_of(code, body)
+    if code ~= 200 then return end
+    local ok, result = pcall(json.parse, body)
+    return ok and type(result) == 'table' and type(result.data) == 'table' and result.data or nil
 end
 
-function M.get_mireu(server)
-    local message = ''
-    local endpoint = mireu_endpoint..server
-    
-    local code, body = get(endpoint)
+-- AutoPilot: the answers come later, as done(message, timestamp), so the game doesn't wait for the site
+function M.get_di_location(server, done)
+    get(search_endpoint..server, function(code, body)
+        local message = ''
+        local timestamp = 0
+        local result = data_of(code, body)
 
-    if code == 200 then
-        local result = json.parse(body)
-        result = result.data
-        if next(result) ~= nil then
-            -- Not Nil
-            result = result[1]
-            local age = request_age(result["date_created"])
+        if result then
+            if next(result) ~= nil then
+                -- Not Nil
+                result = result[1]
+                local age = request_age(result["date_created"])
+                local max_age = result["location"]["max_age"]
 
-            -- Convert to time stamp
-            message = "Mireu last defeated "..disp_time(age).." ago."
-        else -- Nil
-            message = "Unable to get last Mireu death time."
+                if age > max_age then
+                    message = "Location unknown (no recent data received)"
+                else
+                    message = result["location"]["en_us"]
+                    timestamp = convert_to_timestamp(result["date_created"])
+                end
+            else -- Nil
+                message = "No location results available."
+            end
+        else -- not 200
+            message = "Unable to contact location server."
         end
-    else -- not 200
-        message = "Unable to contact location server."
-    end
 
-    return message;
+        done(message, timestamp)
+    end)
+end
+
+function M.get_mireu(server, done)
+    get(mireu_endpoint..server, function(code, body)
+        local message = ''
+        local result = data_of(code, body)
+
+        if result then
+            if next(result) ~= nil then
+                -- Not Nil
+                result = result[1]
+                local age = request_age(result["date_created"])
+
+                -- Convert to time stamp
+                message = "Mireu last defeated "..disp_time(age).." ago."
+            else -- Nil
+                message = "Unable to get last Mireu death time."
+            end
+        else -- not 200
+            message = "Unable to contact location server."
+        end
+
+        done(message)
+    end)
 end
 
 function M.post_di_location(player, server, location)
@@ -103,43 +93,51 @@ function M.post_di_location(player, server, location)
 end
 
 -- API Functions
+-- AutoPilot: one request at a time, in order, and a bit of it each frame, so the game never waits for the site.
 
-function get(url)
-    local body, code, headers, status = https.request(url)
-    return code, body    
+local waiting, run, held = {}, nil, {} -- requests to do, the one it is doing, and its connection
+
+local function ask(method, endpoint, fields, body, done)
+    local host, path = endpoint:match('^https://([^/]+)(/.*)$')
+    fields = 'User-Agent: whereisdi/'.._addon.version..'\r\n'..fields
+    waiting[#waiting + 1] = {done = done, thread = coroutine.create(function() return https.get(held, host, path, fields, method, body) end)}
+end
+
+function M.busy() return run ~= nil or #waiting > 0 end
+
+function M.stop()
+    https.hang_up(held)
+    waiting, run = {}, nil
+end
+
+-- Every frame.
+function M.step()
+    run = run or table.remove(waiting, 1)
+    if not run then return end
+    local ok, page = coroutine.resume(run.thread)
+    if ok and coroutine.status(run.thread) ~= 'dead' then return end
+    local done = run.done
+    run = nil
+    https.hang_up(held)
+    local code, body = tostring(ok and page or ''):match('^HTTP/%d%.%d (%d+).-\r\n\r\n(.*)$')
+    if debug then log("Code: "..tostring(code)) end
+    if done then done(tonumber(code), body) end
+end
+
+function get(url, done)
+    ask('GET', url, 'Accept: application/json\r\n', nil, done)
 end
 
 function post(endpoint, token, body)
-    local response_body = {}
-
     if debug then
         log("Body: "..body)
     end
 
-    endpoint_header = {
-        ["user-agent"] = "whereisdi/".._addon.version,
-        ["content-type"] = "application/json",
-        ["content-length"] = tostring(body:len()),
-    };
-
+    local fields = 'Content-Type: application/json\r\n'
     if token ~= nil then
-        endpoint_header["authorization"] = "Bearer "..token
+        fields = fields..'Authorization: Bearer '..token..'\r\n'
     end
-
-    local res, code, response_headers = https.request{
-        url = endpoint;
-        method = "POST";
-        headers = endpoint_header;
-        source = ltn12.source.string(body);
-        sink = ltn12.sink.table(response_body);
-    }
-
-    if debug then
-        log("Code: "..code)
-        log("Response: "..dump(response_body))
-    end
-
-    return code, response_body
+    ask('POST', endpoint, fields, body)
 end
 
 function convert_to_timestamp(date)

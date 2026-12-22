@@ -259,3 +259,36 @@ test('when the game says they are too far, one waltz is enough, and others still
     health(pal, 100)
     v.tp = 0
 end)
+
+test('it remembers which spells you can cast, and still notices a new one', function()
+    begin()
+    local real, asked_for = game.spells, 0
+    local cure = id_of('spells', 'Cure')
+    game.spells = setmetatable({}, {__index = function(_, id)
+        if id == cure then asked_for = asked_for + 1 end
+        return real[id]
+    end})
+    play(5) -- about 45 looks around
+    check(asked_for > 0 and asked_for <= 10, 'it worked it out ' .. asked_for .. ' times')
+    local haste = id_of('spells', 'Haste')
+    real[haste] = nil
+    play(2)
+    check(not magic.castable_now.list.Haste, 'a spell you do not have')
+    real[haste] = true
+    play(1.5)
+    check(magic.castable_now.list.Haste, 'a spell you just learned')
+    game.spells = real
+end)
+
+test('Addendum counts at once', function()
+    become('SCH', 'RDM')
+    game.spells = {[id_of('spells', 'Raise')] = true}
+    play(1.5)
+    check(not magic.castable_now.list.Raise, 'Raise without Addendum: White')
+    game.player.buffs = {401}
+    play(0.2)
+    check(magic.castable_now.list.Raise, 'Raise with Addendum: White')
+    game.player.buffs = {}
+    play(0.2)
+    check(not magic.castable_now.list.Raise, 'Raise when it is gone')
+end)
