@@ -185,4 +185,5 @@ function pact.step(now, free)
     return text
 end
 
+pact.all = all -- every pact, for lib/skillup.lua
 return pact

@@ -1449,6 +1449,7 @@ windower.register_event('action', function(a)
     local player = windower.ffxi.get_player()
     if not player or not a.targets or not a.targets[1] then return end
     require('lib/pact').seen(a, player.id)
+    require('lib/skillup').seen(a, player.id)
     track.action(a, os.clock(), res, who)
     if (a.category == 7 or a.category == 8) and profile and profile.react.on and a.actor_id ~= player.id then last_tick = 0 end -- answer it right away
     local lasts = a.category == 4 and res.spells[a.param] and res.spells[a.param].duration
@@ -1758,6 +1759,12 @@ windower.register_event('prerender', function()
         if still_now then hold_until = now + 0.3 end
         if problem then note(problem) say(problem) end
     end
+    do -- Summoning Magic skill-ups you asked for. Auto waits for them too
+        local text, still_now, problem = require('lib/skillup').step(now, not casting and now >= busy_until)
+        if text then busy_until, busy_text = now + 0.3, text end
+        if still_now then hold_until = now + 0.3 end
+        if problem then note(problem) say(problem) end
+    end
     local s = profile and snapshot(now)
     if not s then
         data = nil
@@ -1932,12 +1939,13 @@ for _, h in ipairs({
         'In a macro: /console ap pact volt strike'}},
     {'pull', 'bring enemies to you before attacking', {'pull [on|off]', 'pull add <ability, spell or ranged>  like pull add provoke', 'pull clear  empty the list',
         'pull first <name>  try it before the others', 'pull list', 'pull remove <name>'}},
+    {'skillup', 'Summoning Magic skill-ups: calls each avatar and spirit in turn, does a ward, releases it, rests for MP', {'skillup  start, with a Ward pact on you whenever its timer is ready', 'skillup <level>  stop at that skill, like skillup 400', 'skillup nowards  only the calls', 'skillup stop', 'No enemy needed, but not in a town'}},
 }) do
     local at = #HELP + 1
     for i, x in ipairs(HELP) do if x[1] > h[1] then at = i break end end
     table.insert(HELP, at, h)
 end
-local SAME = {bp = 'pact', pacts = 'pact', tool = 'tools', omen = 'tools', autojoin = 'tools', aj = 'tools', autora = 'tools', ara = 'tools', rolltracker = 'tools', rt = 'tools', instals = 'tools', sellnpc = 'tools', dupefind = 'tools', dupe = 'tools', df = 'tools', findall = 'tools', find = 'tools', pouches = 'tools', spellcheck = 'tools', treasury = 'tools', tr = 'tools', whereisdi = 'tools', di = 'tools', shop = 'tools', shopprices = 'tools', limbus = 'tools', assaults = 'assault', mission = 'missions', quest = 'quests', gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', bm = 'show', battlemod = 'show', dp = 'show', distance = 'show', distanceplus = 'show', tparty = 'show', pettp = 'show', ptp = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', waltzes = 'waltz', songs = 'song', sing = 'song', rolls = 'roll', geomancy = 'geo', runes = 'rune', defaults = 'default', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
+local SAME = {bp = 'pact', skill = 'skillup', pacts = 'pact', tool = 'tools', omen = 'tools', autojoin = 'tools', aj = 'tools', autora = 'tools', ara = 'tools', rolltracker = 'tools', rt = 'tools', instals = 'tools', sellnpc = 'tools', dupefind = 'tools', dupe = 'tools', df = 'tools', findall = 'tools', find = 'tools', pouches = 'tools', spellcheck = 'tools', treasury = 'tools', tr = 'tools', whereisdi = 'tools', di = 'tools', shop = 'tools', shopprices = 'tools', limbus = 'tools', assaults = 'assault', mission = 'missions', quest = 'quests', gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', bm = 'show', battlemod = 'show', dp = 'show', distance = 'show', distanceplus = 'show', tparty = 'show', pettp = 'show', ptp = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', waltzes = 'waltz', songs = 'song', sing = 'song', rolls = 'roll', geomancy = 'geo', runes = 'rune', defaults = 'default', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
 local GREEN = 158
 
 local function help(word)
@@ -2128,6 +2136,11 @@ function handle(args)
         return
     elseif cmd == 'pact' or cmd == 'bp' then
         local text = require('lib/pact').command(args, settings, function() switches.save() end, os.clock())
+        if text then say(text) end
+        return
+    elseif cmd == 'skillup' or cmd == 'skill' then
+        local zone = res.zones[(windower.ffxi.get_info() or {}).zone or 0]
+        local text = require('lib/skillup').command(args, os.clock(), zone and TOWNS[zone.en])
         if text then say(text) end
         return
     elseif cmd == 'follow' then
