@@ -1,7 +1,8 @@
 -- Numbers used by BestInSlot.lua. You can tune anything here; nothing in this file runs by itself.
 -- Sources: item stats come from Windower's resources at run time. Caps, haste values, set bonuses, augment
 -- ranks and weapon skill modifiers are from BG Wiki (Attack_Speed, Dual_Wield, Hit_Rate, Fast_Cast, the armor
--- set pages and each weapon skill's own page), read December 2026. The WEIGHTS are judgement calls.
+-- set pages and each weapon skill's own page), read December 2026. The weights for hitting and
+-- weapon skills follow tools/weights.py, which works them out from the damage formulas. The other weights are judgement calls.
 
 local D = {}
 
@@ -34,7 +35,7 @@ D.alias = {
     ['spell interruption rate down'] = 'sird', ['spell interruption rate'] = '-sird',
     ['dual wield'] = 'dw', ['martial arts'] = 'ma', ['counter'] = 'counter', ['conserve mp'] = 'cmp',
     ['treasure hunter'] = 'th', ['movement speed'] = 'move', ['waltz potency'] = 'waltz', ['zanshin'] = 'zanshin',
-    ['enhancing magic skill'] = 'enhskill', ['enhancing magic duration'] = 'enhdur', ['enhancing magic effect duration'] = 'enhdur',
+    ['enhancing magic skill'] = 'enhskill', ['enhancing magic duration'] = 'enhdur', ['enhancing magic effect duration'] = 'enhdur', ['enh. mag. eff. dur.'] = 'enhdur',
     ['enfeebling magic skill'] = 'enfskill', ['enfeebling magic duration'] = 'enfdur', ['enfeebling magic effect'] = 'enfeff',
     ['healing magic skill'] = 'healskill', ['elemental magic skill'] = 'elemskill', ['dark magic skill'] = 'darkskill',
     ['divine magic skill'] = 'divskill', ['blue magic skill'] = 'blueskill', ['summoning magic skill'] = 'sumskill',
@@ -60,6 +61,7 @@ D.hidden = {
     ["eshmun's ring"] = {cursnarecv = 20},
     ['geomancy pants'] = {fc = 10},
     ['runeist bandeau'] = {fc = 10},
+    ['fotia gorget'] = {wsd = 10, acc = 10}, ['fotia belt'] = {wsd = 10, acc = 10}, -- its latent effect works with every weapon skill
 }
 
 -- Numbers nobody picks gear for. For the rest that has no name in D.alias, //ap fit tells you to look at the piece yourself.
@@ -131,7 +133,7 @@ D.ranks = {
 -- need = a filler piece must have this stat, or the slot is left to the set underneath.
 ------------------------------------------------------------------------------------------------------------
 local function mix(base, extra)
-    local out = {w = {}, cap = {}, ref = extra.ref or base.ref, caster = extra.caster or base.caster, need = extra.need or base.need, importance = extra.importance or base.importance, label = extra.label or base.label}
+    local out = {base = base.base or base, w = {}, cap = {}, ref = extra.ref or base.ref, caster = extra.caster or base.caster, need = extra.need or base.need, importance = extra.importance or base.importance, label = extra.label or base.label}
     for _, src in ipairs({base, extra}) do
         for k, v in pairs(src.w or {}) do out.w[k] = v end
         for k, v in pairs(src.cap or {}) do out.cap[k] = v end
@@ -141,23 +143,28 @@ end
 D.mix = mix
 
 local S = {}
--- 2 to 2.5 Store TP is worth about 1% Triple Attack (Community Thief Guide). Gear haste caps at 25%; the wiki says wear 26.
+-- From tools/weights.py: 2 Store TP is worth about 1% Triple Attack, as the Community Thief Guide says too, and 1% haste about 6 Store TP.
+-- Gear haste caps at 25%; the wiki says wear 26. You hit in this gear, but the weapon skill has its own, so attack does little here.
 S.tp = {label = 'TP', importance = 3,
-    w = {haste = 6, stp = 1, ta = 2.3, da = 1.5, qa = 3.2, acc = .25, att = .12, dex = .16, str = .14, crit = .5, pdl = .6, zanshin = .2, dt = .3, regain = 2, sb = .03},
+    w = {haste = 6, stp = 1, ta = 2.05, da = 1, qa = 3, acc = .4, att = .04, dex = .3, str = .1, crit = .35, critdmg = .15, pdl = .3, zanshin = .2, dt = .3, regain = 2, sb = .03},
     cap = {haste = 26, dt = 50}}
-S.tp_acc = mix(S.tp, {label = 'TP accuracy', importance = 2, w = {acc = 1, dex = .75, att = .03, stp = .6, da = .7, ta = 1, crit = .1}})
-S.tp_atk = mix(S.tp, {label = 'TP attack', importance = 2, w = {acc = .02, att = .22, str = .24, dex = .05, da = 1.7, ta = 2.6, pdl = 1.2, crit = .7}})
+S.tp_acc = mix(S.tp, {label = 'TP accuracy', importance = 2, w = {acc = 1.2, dex = .9, att = .02}})
+S.tp_atk = mix(S.tp, {label = 'TP attack', importance = 2, w = {acc = .02, dex = .05, att = .06, str = .12}})
+-- Attack is capped and you hit: more of it does nothing, a higher damage limit does. A critical hit goes 1 over the cap, which is worth less than it sounds.
+S.tp_capped = mix(S.tp, {label = 'TP attack capped', importance = 1, w = {acc = .02, dex = .05, att = 0, str = .08, pdl = .65, crit = .3}})
 S.tp_dt = mix(S.tp, {label = 'TP defensive', importance = 2, w = {dt = 3, pdt = 1.6, mdt = 1, meva = .06, hp = .02}, cap = {dt = 50, pdt = 30, mdt = 25}})
 S.tp_meva = mix(S.tp_dt, {label = 'TP magic evasion', importance = 1, w = {meva = .3, mdb = .8, dt = 2.4}})
-S.tp_crit = mix(S.tp, {label = 'TP critical', importance = 1, w = {crit = 2.4, critdmg = 2, dex = .3}})
+S.tp_crit = mix(S.tp, {label = 'TP critical', importance = 1, w = {crit = 2.4, critdmg = 2, dex = .4}})
 S.tp_sb = mix(S.tp, {label = 'TP Subtle Blow', importance = 1, w = {sb = 1.6, sb2 = 2.2}, cap = {sb = 50, sb2 = 25}})
 
-S.ws = {label = 'Weapon skill', importance = 3, w = {wsd = 3, att = .2, acc = .15, da = .6, ta = .9, qa = 1.2, pdl = 1.2, tpb = .02, str = .25}, cap = {}}
-S.ws_acc = {label = 'WS accuracy', importance = 1, w = {acc = 1, dex = .75, wsd = 1.5, att = .05, str = .1}, cap = {}}
-S.ws_crit = mix(S.ws, {label = 'Critical weapon skill', importance = 2, w = {crit = 1.6, critdmg = 2, wsd = 1, da = 1, ta = 1.6, dex = .3, str = .3, att = .25}})
-S.ws_pdl = mix(S.ws, {label = 'WS attack capped', importance = 1, w = {pdl = 3, att = .03}})
-S.ws_magic = {label = 'Magic weapon skill', importance = 2, w = {mab = 1, mdmg = .5, macc = .3, wsd = 3, int = .2, str = .1, dex = .1, tpb = .02}, cap = {}}
-S.ws_ranged = {label = 'Ranged weapon skill', importance = 3, w = {wsd = 3, ratt = .2, racc = .25, agi = .4, pdl = 1.2, tpb = .02, ta = .3}, cap = {}}
+-- 250 TP Bonus at 1250 TP: Savage Blade does 28% more, Cross Reaper 20%, Torcleaver 12%, and 1% weapon skill damage is about .8%.
+-- With more TP it adds less, so this counts it for about half of the middle one.
+S.ws = {label = 'Weapon skill', importance = 3, w = {wsd = 3, att = .17, acc = .2, da = .5, ta = 1, qa = 1.5, pdl = 1.2, tpb = .12, str = .25}, cap = {}}
+S.ws_acc = {label = 'WS accuracy', importance = 1, w = {acc = 1, dex = .75, wsd = 1.5, tpb = .05, att = .05, str = .1}, cap = {}}
+S.ws_crit = mix(S.ws, {label = 'Critical weapon skill', importance = 2, w = {crit = 2.2, critdmg = 1, wsd = 1, da = 1, ta = 2.1, qa = 3, acc = .5, dex = .3, str = .3, att = .15, tpb = .06}})
+S.ws_pdl = mix(S.ws, {label = 'WS attack capped', importance = 1, w = {pdl = 4, att = 0}})
+S.ws_magic = {label = 'Magic weapon skill', importance = 2, w = {mab = 1, mdmg = .7, macc = .3, wsd = 3, int = .2, str = .1, dex = .1, tpb = .12}, cap = {}}
+S.ws_ranged = {label = 'Ranged weapon skill', importance = 3, w = {wsd = 3, ratt = .2, racc = .25, agi = .4, pdl = 1.2, tpb = .12, ta = .3}, cap = {}}
 S.ws_meva = mix(S.ws, {label = 'WS magic evasion', importance = 1, w = {meva = .15, dt = 1, wsd = 2}})
 
 S.fc = {label = 'Fast Cast', importance = 2, caster = true, ref = 400, need = 'fc', w = {fc = 5, curecast = 1.5, hp = .01, dt = .4, haste = .1}, cap = {fc = 80}}
@@ -167,10 +174,19 @@ S.ra_acc = mix(S.ra, {label = 'Ranged accuracy', importance = 1, w = {racc = 1, 
 S.cure = {label = 'Cure', importance = 2, caster = true, ref = 250, w = {cure = 4, cure2 = 5, healskill = .2, mnd = .25, vit = .07, enmity = -.2, cmp = .2, fc = .2, haste = .2, dt = .3}, cap = {cure = 50, cure2 = 30}}
 S.enh = {label = 'Enhancing', importance = 1, caster = true, ref = 250, w = {enhdur = 4, enhskill = .8, fc = .3, cmp = .3, dt = .3, haste = .1}, cap = {}}
 S.enf = {label = 'Enfeebling', importance = 1, w = {macc = 1, enfskill = 1, enfdur = 1.5, enfeff = 3, mnd = .5, int = .3}, cap = {}}
+S.enf_macc = mix(S.enf, {label = 'Enfeebling accuracy', w = {enfeff = .5, enfdur = .8, mnd = .4, int = .4}})
+S.enf_pot = mix(S.enf, {label = 'Enfeebling potency', w = {enfeff = 5, mnd = .9, macc = .6, enfdur = 1}})
+S.enf_dur = mix(S.enf, {label = 'Enfeebling duration', w = {enfdur = 3, enfeff = 2, macc = .8}})
+S.enh_skill = mix(S.enh, {label = 'Enhancing skill', w = {enhskill = 3, enhdur = 2}})
+S.regen = mix(S.enh, {label = 'Regen', w = {regenpot = 3, enhskill = .1}})
 S.dark = {label = 'Dark magic', importance = 1, w = {macc = .8, darkskill = 1, drain = 2, int = .4}, cap = {}}
-S.nuke = {label = 'Nuke', importance = 2, w = {mab = 1, mdmg = .6, int = .6, macc = .5, elemskill = .4}, cap = {}}
+S.drain = mix(S.dark, {label = 'Drain and Aspir', w = {drain = 4, darkskill = 1.2, macc = .5}})
+S.dark_self = mix(S.dark, {label = 'Dark magic on yourself', w = {darkskill = 2, macc = 0, int = 0, drain = 0, hp = .05}})
+S.stun = mix(S.dark, {label = 'Stun', w = {macc = 1, darkskill = 1, drain = 0, fc = 1, haste = .5}})
+-- One Magic Attack Bonus is about .3% when you have 250, one Magic Damage about .09% of a tier V spell, one INT about .2%
+S.nuke = {label = 'Nuke', importance = 2, w = {mab = 1, mdmg = .3, int = .65, macc = .5, elemskill = .4}, cap = {}}
 S.quickdraw = {label = 'Quick Draw', importance = 1, w = {mab = 1, mdmg = .5, macc = .4, agi = .3}, cap = {}}
-S.burst = mix(S.nuke, {label = 'Magic burst', w = {mbd = 2, mbd2 = 2.4}, cap = {mbd = 40}})
+S.burst = mix(S.nuke, {label = 'Magic burst', w = {mbd = 2.4, mbd2 = 2.4}, cap = {mbd = 40}})
 S.macc = {label = 'Magic accuracy', importance = 1, w = {macc = 1, chr = .2, dt = .3, hp = .01}, cap = {}}
 S.song = {label = 'Songs', importance = 2, w = {songs = 30, songdur = 3, singskill = .4, strskill = .3, windskill = .3, chr = .5, macc = .4, dt = .2}, cap = {}}
 S.blue = {label = 'Blue magic skill', importance = 1, w = {blueskill = 1, macc = .1, dt = .2}, cap = {}}
@@ -187,6 +203,22 @@ S.move = {label = 'Movement', importance = .3, ref = 100, need = 'move', w = {mo
 S.cursna = {label = 'Cursna', importance = .3, ref = 100, need = 'cursna', w = {cursna = 1, healskill = .3}, cap = {}}
 S.cursnarecv = {label = 'Cursna received', importance = .3, ref = 100, need = 'cursnarecv', w = {cursnarecv = 1}, cap = {}}
 D.scenarios = S
+
+-- For //ap best: what every fighter, caster and shooter needs, also when the job file has no set for it. {path, which}
+D.always = {
+    fight = {{'OffenseMode.TP', 'tp'}, {'OffenseMode.ACC', 'tp_acc'}, {'OffenseMode.PDL', 'tp_capped'}, {'OffenseMode.DT', 'tp_dt'}, {'OffenseMode.CRIT', 'tp_crit'}},
+    all = {{'Idle', 'idle'}, {'Idle.MEVA', 'idle_meva'}, {'Precast.FastCast', 'fc'}},
+    cast = {{'Midcast.SIRD', 'sird'}, {'Midcast.Cure', 'cure'}, {'Midcast.Enhancing', 'enh'}, {'Midcast.Enfeebling', 'enf'}, {'Midcast.Nuke', 'nuke'}, {'Midcast.Burst', 'burst'}},
+    shoot = {{'Precast.RA', 'snap'}, {'Midcast.RA', 'ra'}, {'Midcast.RA.ACC', 'ra_acc'}},
+}
+-- What the job has without gear, so less gear reaches the cap (BG Wiki, Fast Cast).
+D.trait = {RDM = {fc = 30}}
+-- How a stat is written next to a piece
+D.short = {dt = 'DT-', pdt = 'PDT-', mdt = 'MDT-', curecast = 'Cure cast-', stp = 'STP+', da = 'DA+', ta = 'TA+', qa = 'QA+', acc = 'Acc+', racc = 'R.Acc+', macc = 'M.Acc+', att = 'Att+', ratt = 'R.Att+',
+    haste = 'Haste+', wsd = 'WSD+', pdl = 'PDL+', crit = 'Crit+', critdmg = 'Crit dmg+', fc = 'FC+', cure = 'Cure+', cure2 = 'Cure II+', mbd = 'MB+', mbd2 = 'MB II+', mdmg = 'M.Dmg+', snap = 'Snapshot+',
+    rapid = 'Rapid Shot+', sird = 'SIRD-', refresh = 'Refresh+', regen = 'Regen+', enmity = 'Enmity+', meva = 'M.Eva+', eva = 'Eva+', enhdur = 'Enh. duration+', enhskill = 'Enh. skill+', enfskill = 'Enf. skill+',
+    enfdur = 'Enf. duration+', enfeff = 'Enf. effect+', darkskill = 'Dark skill+', drain = 'Drain+', regenpot = 'Regen potency+', cmp = 'Conserve MP+', sb = 'SB+', sb2 = 'SB II+', tpb = 'TP Bonus+', th = 'TH+',
+    move = 'Speed+', songs = 'All songs+', songdur = 'Song duration+', waltz = 'Waltz+', healskill = 'Healing skill+', elemskill = 'Elemental skill+', def = 'DEF+'}
 
 ------------------------------------------------------------------------------------------------------------
 -- Weapon skills. [name] = {weapon skill id, kind, modifiers}. kind: hit (one or two big hits), multi (damage

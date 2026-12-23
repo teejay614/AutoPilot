@@ -411,6 +411,13 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <p class="note" id="fit-note" role="status" style="margin-top: 12px"></p>
         <div class="scroll" id="fit-found"></div>
       </section>
+      <section class="card" id="best">
+        <div class="head"><h2>Best sets from your gear</h2></div>
+        <p class="note">Makes the best set you can for each kind of action: Fast Cast, cures, nukes, hitting, each weapon skill and more. It starts from nothing, so your job file is not taken as right. It only tells you. Your job files stay as they are.</p>
+        <div class="row" style="align-items: center; margin-top: 12px"><label>Job <select id="best-job"></select></label><button id="best-go">Make the sets</button><label id="best-pick" hidden>Show <select id="best-row"></select></label></div>
+        <p class="note" id="best-note" role="status" style="margin-top: 12px"></p>
+        <div class="scroll" id="best-found"></div>
+      </section>
     </div>
     <div class="page" id="panel-chain" hidden>
       <section class="card">
@@ -2410,9 +2417,10 @@ async function lookFit() {
   clearTimeout(fitTimer);
   let a;
   try { const r = await fetch('fit'); if (!r.ok) throw Error(); a = await r.json(); } catch { $('fit-note').textContent = "The game doesn't answer."; $('fit-go').disabled = false; return; }
-  $('fit-go').disabled = !!a.busy;
-  if (a.busy) { $('fit-note').textContent = `Checking ${a.busy.job}, ${a.busy.at} of ${a.busy.of}…`; fitTimer = setTimeout(lookFit, 1000); return; }
-  if (a.problem) { $('fit-note').textContent = `That didn't work: ${a.problem}`; return; }
+  $('fit-go').disabled = $('best-go').disabled = !!a.busy;
+  if (a.best) { best = a.best; if (!a.busy) drawBest(); }
+  if (a.busy) { $(bestAsked ? 'best-note' : 'fit-note').textContent = `Checking ${a.busy.job}, ${a.busy.at} of ${a.busy.of}…`; fitTimer = setTimeout(lookFit, 1000); return; }
+  if (a.problem) { $(bestAsked ? 'best-note' : 'fit-note').textContent = `That didn't work: ${a.problem}`; return; }
   if (a.report) { fit = a.report; drawFit(); }
 }
 function drawFit() {
@@ -2432,7 +2440,28 @@ function drawFit() {
   $('fit-found').replaceChildren(...(job.swaps.length ? [tableOf(['Better by', 'Slot', 'Use', 'Instead of', 'In'], job.swaps.map(s => [`${s.gain}%`, s.slot.replace('_', ' '), s.use + (s.away ? ` (in your ${s.away})` : ''), s.now + (s.check ? `. Look first, it has: ${s.check}` : ''), s.sets.slice(0, 4).join(', ') + (s.sets.length > 4 ? ` and ${s.sets.length - 4} more` : '')]))] : []));
 }
 $('fit-job').onchange = drawFit;
-$('fit-go').onclick = async () => { $('fit-go').disabled = true; try { await post('fit', 'all'); } catch (e) { $('fit-note').textContent = e.message; $('fit-go').disabled = false; return; } lookFit(); };
+// ---- the best set for each kind of action
+let best = null, bestAsked = false;
+$('best-job').replaceChildren(...JOBS.map(j => el('option', {value: j, textContent: j})));
+function drawBest() {
+  const job = best.jobs[0], pick = $('best-row'), was = pick.value;
+  if (!job) return;
+  if (job.problem) { $('best-pick').hidden = true; $('best-found').replaceChildren(); $('best-note').textContent = `Not made for ${job.job}: ${job.problem}`; return; }
+  const top = r => Math.max(0, ...r.sets.map(s => s.gain || 0));
+  pick.replaceChildren(...job.rows.map((r, i) => el('option', {value: `${job.job} ${i}`, textContent: `${r.group}: ${r.label}${top(r) >= 2 ? ` (+${top(r)}%)` : ''}`})));
+  if ([...pick.options].some(o => o.value === was)) pick.value = was;
+  $('best-pick').hidden = false;
+  const r = job.rows[+pick.value.split(' ')[1]];
+  if (!r) return;
+  $('best-note').textContent = [`${job.job}, made ${best.made}. In all: ${r.total}.`, r.haste != null && (r.haste >= 25 ? 'Haste from gear is at its cap.' : `Only ${r.haste}% haste: you have no gear for the full 25%.`),
+    `For ${r.sets.slice(0, 6).map(s => s.name + (s.missing ? ' (not in your file yet)' : s.gain ? ` (${s.gain}% higher than yours)` : '')).join(', ')}${r.sets.length > 6 ? ` and ${r.sets.length - 6} more` : ''}.`,
+    r.look.length && `Look first: ${r.look.map(x => `${x.name} has ${x.why}`).join('; ')}.`, r.fetch.length && `Put away, but better: ${r.fetch.map(x => `${x.name} in your ${x.where} (+${x.gain}%)`).join(', ')}.`,
+    job.written && `All of it is in AutoPilot/exports/${job.written}, to copy into your job file.`].filter(Boolean).join(' ');
+  $('best-found').replaceChildren(tableOf(['Slot', 'Wear', 'What it brings', 'Instead of'], r.gear.map(g => [g.slot.replace('_', ' '), g.name, g.stats, g.now || ''])));
+}
+$('best-row').onchange = () => drawBest();
+$('best-go').onclick = async () => { $('best-go').disabled = bestAsked = true; try { await post('fit', 'best ' + $('best-job').value); } catch (e) { $('best-note').textContent = e.message; $('best-go').disabled = false; return; } lookFit(); };
+$('fit-go').onclick = async () => { bestAsked = false; $('fit-go').disabled = true; try { await post('fit', 'all'); } catch (e) { $('fit-note').textContent = e.message; $('fit-go').disabled = false; return; } lookFit(); };
 $('fit-save').onclick = async () => { try { await post('fit', 'export'); $('fit-note').textContent = `Saving exports/${game.name}_gear.json in the AutoPilot folder. With prices to read it takes about a minute. The game says when it is done.`; } catch (e) { $('fit-note').textContent = e.message; } };
 $('twice-look').onclick = async () => {
   const a = await ask({what: 'dupes', all: $('twice-all').checked, everyone: $('twice-everyone').checked}, 'twice-note');
@@ -2517,8 +2546,9 @@ function drawTools(all) {
   for (const key of ['follow', 'keys', 'versions', 'trouble']) $(key + '-card').hidden = !all.some(t => t.key === key);
   drawTools.others = all.find(t => t.key === 'versions')?.options || [];
   $('versions-none').hidden = drawTools.others.length > 0;
+  $('best').hidden = !live || !game.job || !game.features?.includes('best');
   $('fit').hidden = !live || !game.job || !game.features?.includes('fit');
-  if (!$('fit').hidden && drawFit.who !== game.name) { drawFit.who = game.name; lookFit(); }
+  if (!$('fit').hidden && drawFit.who !== game.name) { drawFit.who = game.name; if (JOBS.includes(game.job)) $('best-job').value = game.job; lookFit(); }
   const modes = all.find(t => t.key === 'modes');
   $('gear-note').textContent = !live || !game.job ? 'Connect to your game to change these. Type //ap ui in game.' : !modes ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.'
     : modes.options.length || modes.actions.length ? 'The modes of your job file. They change what AutoPilot puts on for each thing you do.' : 'Your job file has not told AutoPilot its modes. Turn on GearSwap under Settings, or wait a moment after changing jobs.';

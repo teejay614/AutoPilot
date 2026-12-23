@@ -162,7 +162,7 @@ local put_away = {}                            -- by slot: copies in bags you ca
 -- One item in a bag, with everything we can read about it. at is its place in that bag.
 local function read_copy(item, bag, at)
     local ok, decoded = pcall(extdata.decode, item)
-    decoded = ok and decoded or {}
+    decoded = item.known or ok and decoded or {} -- known: from an export, see tools/best_sets.py
     local copy = {id = item.id, name = res.items[item.id].en, bag = bag, at = at, augments = decoded.augments, rank = decoded.rank, path = decoded.path}
     copy.stats = total_stats(item.id, copy.augments, copy.rank, copy.path)
     copy.family = set_family(item.id)
@@ -263,10 +263,16 @@ local function score_set(worn, sc)
             end
         end
     end
+    -- "Damage taken" and "physical damage taken" share one cap of 50%, and so do "damage taken" and "magic damage taken"
+    local left = sc.w.dt and math.max(0, 50 - (total.dt or 0)) or nil
     local score = 0
     for stat, value in pairs(total) do
         local w = sc.w[stat]
-        if w then score = score + w * (sc.cap[stat] and math.min(value, sc.cap[stat]) or value) end
+        if w then
+            local most = sc.cap[stat]
+            if left and (stat == 'pdt' or stat == 'mdt') then most = math.min(most or left, left) elseif stat == 'dt' then most = math.min(most or 50, 50) end
+            score = score + w * (most and math.min(value, most) or value)
+        end
     end
     return score, total
 end
@@ -353,11 +359,11 @@ local function ws_scenario(name, mode)
         w[stat] = (info[3][stat] or 0) * .9
     end
     if kind ~= 'magic' and kind ~= 'ranged' then w.str = w.str + .12; w.dex = w.dex + .08 end
-    if kind == 'multi' then w.wsd, w.da, w.ta, w.att = .9, 1.2, 1.9, .25 end
+    if kind == 'multi' then w.wsd, w.da, w.ta, w.qa, w.att = .9, 1.2, 2.1, 3, .25 end
     if kind == 'hybrid' then w.mab, w.mdmg, w.macc = .6, .3, .3 end
     if info.notp then w.tpb = 0 end
     sc = D.mix(base, {w = w})
-    if mode == 'PDL' then sc.w.pdl, sc.w.att = 3, .03 elseif mode == 'ACC' then sc.w.acc, sc.w.dex = 1, sc.w.dex + .5 end
+    if mode == 'PDL' then sc.w.pdl, sc.w.att = 4, 0 elseif mode == 'ACC' then sc.w.acc, sc.w.dex = 1, sc.w.dex + .5 end
     ws_cache[key] = sc
     return sc
 end
@@ -365,7 +371,8 @@ end
 local function generic_ws()
     local stat = WS_STAT[player.main_job]
     if not stat then return SC.ws end
-    return D.mix(SC.ws, {w = {[stat] = .6}})
+    ws_cache[stat] = ws_cache[stat] or D.mix(SC.ws, {w = {[stat] = .6}})
+    return ws_cache[stat]
 end
 
 -- The weapon skills of archery and marksmanship, by name
@@ -406,7 +413,7 @@ local function classify(path)
     if top == 'subtle_blow' then return SC.tp_sb end
     if top == 'offensemode' or top == 'impetus' or top == 'foot_work' then
         if last == 'acc' then return SC.tp_acc elseif last == 'dt' or last == 'pdt' or last == 'aoe' then return SC.tp_dt
-        elseif last == 'meva' then return SC.tp_meva elseif last == 'pdl' then return SC.tp_atk
+        elseif last == 'meva' then return SC.tp_meva elseif last == 'pdl' then return SC.tp_capped
         elseif last == 'crit' then return SC.tp_crit elseif last == 'sb' then return SC.tp_sb end
         return SC.tp
     end
@@ -430,6 +437,12 @@ local function classify(path)
         if has('cure', 'cura', 'healing') then return SC.cure end
         if has('summon') then return SC.summon end
         for _, song in ipairs(SONGS) do if second == song then return SC.song end end
+        if has('drain', 'aspir') then return SC.drain end
+        if second == 'dark' and last == 'enhancing' then return SC.dark_self end
+        if second == 'stun' then return SC.stun end
+        if second == 'enfeebling' then return last == 'macc' and SC.enf_macc or last == 'potency' and SC.enf_pot or last == 'duration' and SC.enf_dur or SC.enf end
+        if second == 'regen' then return SC.regen end
+        if second == 'enhancing' and (last == 'skill' or last == 'elemental' or last == 'status') or has('temper', 'phalanx') then return SC.enh_skill end
         if has('bluemagic.acc', 'enfeeb', 'stun', 'dispelga', 'diaga', 'divine', 'cruel joke', 'feather tickle', 'entomb', 'reaving') then return SC.enf end
         if has('nuke', 'mab', 'impact', 'bluemagic', 'vagary') then return SC.nuke end
         if has('dark', 'drain', 'aspir') then return SC.dark end
@@ -1221,6 +1234,275 @@ function BIS.fit(pause)
     for id, where in pairs(storage_wish) do table.insert(fetch, {name = res.items[id].en, where = where}) end
     table.sort(fetch, function(a, b) return a.name < b.name end)
     return {least = D.fit_least, swaps = swaps, pieces = pieces, sets = scored, fetch = fetch}
+end
+
+------------------------------------------------------------------------------------------------------------
+-- The best set for each kind of action, from nothing. For //ap best, after BIS.build()
+------------------------------------------------------------------------------------------------------------
+
+-- Some gear is only for one spell, like: Enhances "Stoneskin" effect. How much of that a piece has for this spell, 0 to 1.
+local function made_for(copy, spell)
+    local entry = res.item_descriptions[copy.id]
+    local text = ((entry and entry.en or '') .. ' ' .. table.concat(copy.augments or {}, ' ')):gsub('[\r\n]+', ' '):lower()
+    local name = spell:lower():gsub('%p', '%%%0')
+    if text:find('enhances "' .. name .. '" effect') or text:find('augments "' .. name .. '"') then return 1 end
+    local n = text:match('"' .. name .. '" potency ?%+(%d+)') or text:match('"' .. name .. '" effect duration ?%+(%d+)') or spell == 'Absorb' and text:match('"absorb" ?%+(%d+)')
+        or (spell == 'Phalanx' or spell == 'Stoneskin' or spell == 'Aquaveil') and (text:match('"?' .. name .. '"? ?%+(%d+)') or text:match('"?' .. name .. '"? received ?%+(%d+)'))
+    return n and math.min(1, n / 3) or 0
+end
+
+-- What gear does for these is a number with a name in D.alias
+local NUMBERED = {Cure = true, Curaga = true, Cura = true, Regen = true, Cursna = true}
+-- Sets with a few pieces that go on over whichever set you are in, so there is no whole set to make for them
+local OVER = {Impetus = true, Foot_Work = true, Subtle_Blow = true, Saboteur = true, Embolden = true, Storms = true, Perpetuance = true, Enspell = true, Luopan = true,
+    Samba = true, Jig = true, Diffusion = true, Helix = true}
+local function is_spell(name)
+    if not cache.spells then
+        cache.spells = {Absorb = true, Refresh = true, Regen = true, Phalanx = true}
+        for _, spell in pairs(res.spells) do if type(spell) == 'table' and spell.en then cache.spells[spell.en] = true end end
+    end
+    return cache.spells[name]
+end
+
+local function cannot_combine(copy) -- a body that takes the head slot too, and the like
+    local entry = res.item_descriptions[copy.id]
+    return entry and entry.en:gsub('[\r\n]+', ' '):find('Cannot equip') ~= nil
+end
+
+-- What can be worn in each slot. Without pieces that another one beats in everything this set wants.
+local function choices_for(slots, sc)
+    local out = {}
+    for _, slot in ipairs(slots) do
+        local all, keep = {}, {}
+        for _, copy in ipairs(by_slot[SLOT_ID[slot]] or {}) do
+            local worth = copy.family ~= nil
+            for stat, w in pairs(sc.w) do if w > 0 and (copy.stats[stat] or 0) > 0 then worth = true end end
+            if sc.only and not copy.stats[sc.only] then worth = false end
+            if worth and usable_filler(copy, slot) and not (copy.stats.right_only and slot == 'left_ear') and not cannot_combine(copy) then table.insert(all, copy) end
+        end
+        for i, a in ipairs(all) do
+            local beaten = 0
+            for j, b in ipairs(all) do
+                if i ~= j and (not a.family or a.family == b.family) and (a.stats.right_only or not b.stats.right_only) then
+                    local worse, same = true, true
+                    for stat, w in pairs(sc.w) do
+                        local x, y = w * (a.stats[stat] or 0), w * (b.stats[stat] or 0)
+                        if x > y then worse = false break elseif x < y then same = false end
+                    end
+                    if worse and (not same or j < i) then beaten = beaten + 1 end
+                end
+            end
+            if beaten < (PAIRS[slot] and 2 or 1) then table.insert(keep, a) end
+        end
+        out[slot] = keep
+    end
+    return out
+end
+
+-- Tries every piece in every slot until nothing helps, from a few places to start, and then every two pieces together.
+local function best_set(slots, sc, pause)
+    local choices = choices_for(slots, sc)
+    local function climb(worn)
+        for _ = 1, 8 do
+            local changed = false
+            for _, slot in ipairs(slots) do
+                local best, best_score = worn[slot], score_set(worn, sc)
+                local before = best
+                for _, copy in ipairs(choices[slot]) do
+                    if copy ~= worn[PAIRS[slot]] then
+                        worn[slot] = copy
+                        local score = score_set(worn, sc)
+                        if score > best_score + 1e-6 then best, best_score = copy, score end
+                    end
+                end
+                worn[slot] = best
+                changed = changed or best ~= before
+            end
+            pause()
+            if not changed then break end
+        end
+        return worn, (score_set(worn, sc))
+    end
+    local best, best_score = climb({})
+    local groups = {}
+    for _, slot in ipairs(slots) do
+        for _, copy in ipairs(choices[slot]) do
+            if copy.family then
+                local group = groups[copy.family] or {}
+                groups[copy.family] = group
+                if copy ~= group[PAIRS[slot]] then group[slot] = group[slot] or copy end
+            end
+        end
+    end
+    for _, group in pairs(groups) do
+        local first, second = next(group)
+        if first and next(group, first) then
+            local worn, score = climb(group)
+            if score > best_score + 1e-6 then best, best_score = worn, score end
+        end
+    end
+    for i, one in ipairs(slots) do
+        for j = i + 1, #slots do
+            local two = slots[j]
+            local a, b = best[one], best[two]
+            for _, x in ipairs(choices[one]) do
+                for _, y in ipairs(choices[two]) do
+                    if x ~= y and (x ~= best[PAIRS[one]] or PAIRS[one] == two) and (y ~= best[PAIRS[two]] or PAIRS[two] == one) then
+                        best[one], best[two] = x, y
+                        local score = score_set(best, sc)
+                        if score > best_score + 1e-6 then a, b, best_score = x, y, score end
+                    end
+                end
+            end
+            best[one], best[two] = a, b
+        end
+        pause()
+    end
+    return best, best_score, choices
+end
+
+-- The stats of a piece or a set that matter here, the most important first.
+local function stats_text(stats, sc, most)
+    local list, out = {}, {}
+    for stat, w in pairs(sc.w) do
+        local value = stats[stat]
+        if value and math.abs(value) >= .5 and w > 0 then table.insert(list, {stat = stat, value = value, worth = math.abs(w * value)}) end
+    end
+    table.sort(list, function(a, b) if a.worth ~= b.worth then return a.worth > b.worth end return a.stat < b.stat end)
+    for i = 1, math.min(#list, most) do
+        local x = list[i]
+        local spell = x.stat:match('^for (.+)')
+        local label = D.short[x.stat] or x.stat:upper():gsub('^PET_', 'Pet ') .. '+'
+        local value = math.floor(x.value + .5)
+        if value < 0 then label = label:gsub('[%+%-]$', label:sub(-1) == '-' and '+' or '-') end
+        table.insert(out, spell and 'made for ' .. spell or label .. math.abs(value))
+    end
+    return table.concat(out, ' ')
+end
+
+-- pause() is called often, so this can be spread over many frames. Returns a list with, for each kind of action:
+-- label, sets (which sets of the job file it is for, and how many % higher it scores than each), gear, total, and fetch: better pieces that are put away.
+function BIS.best(pause)
+    local rows, by_kind = {}, {}
+    local special = {}
+    local ranged = uses_range()
+    local slots = ranged and ARMOR or {'ammo', unpack(ARMOR)}
+    local function kind_for(path, sc)
+        local spell = path[1] == 'Midcast' and path[2]
+        if spell == 'Dark' and path[3] == 'Absorb' then spell = 'Absorb' end
+        if spell and not NUMBERED[spell] and is_spell(spell) then
+            local any = false
+            for _, copies in pairs(by_slot) do
+                for _, copy in ipairs(copies) do
+                    local much = made_for(copy, spell)
+                    if much > 0 then copy.stats['for ' .. spell], any = much, true end
+                end
+            end
+            if any then
+                special[spell] = special[spell] or D.mix(sc, {label = sc.label .. ': ' .. spell, w = {['for ' .. spell] = 40}})
+                return special[spell]
+            end
+        end
+        local has = D.trait[player.main_job]
+        for stat, value in pairs(has or {}) do
+            if sc.cap[stat] and sc.w[stat] then
+                local key = tostring(sc) .. stat
+                special[key] = special[key] or D.mix(sc, {cap = {[stat] = sc.cap[stat] - value}})
+                return special[key]
+            end
+        end
+        return sc
+    end
+    local function add(path, sc, worn, missing)
+        sc = kind_for(path, sc)
+        local row = by_kind[sc]
+        if not row then
+            row = {sc = sc, label = sc.label, group = path[1], sets = {}}
+            by_kind[sc] = row
+            table.insert(rows, row)
+        end
+        table.insert(row.sets, {path = {unpack(path)}, worn = worn, missing = missing})
+        if path[1] == 'WS' and path[2] and D.ws[path[2]] then row.label = path[2] .. (path[3] and ' ' .. path[3] or '') end
+    end
+    local function visit(set, path, seen)
+        if seen[set] then return end
+        seen[set] = true
+        local sc = path[1] and classify(path)
+        -- sets with only sets in them, like sets.Precast, are not worn by themselves
+        -- sets for a job you are not on, like Blue Magic in a file for Red Mage with Blue Mage as support job, would only be noise
+        if OVER[path[1]] or path[1] == 'Precast' and not path[2] or path[2] == 'BlueMagic' and player.main_job ~= 'BLU' or path[1] == 'Geomancy' and player.main_job ~= 'GEO' then sc = nil end
+        if type(sc) == 'table' and next(gear_in(set)) then add(path, sc, (worn_in(path))) end
+        local children = {}
+        for key, value in pairs(set) do
+            if type(key) == 'string' and not is_gear(key, value) and type(value) == 'table' and key ~= 'naked' and key ~= 'Naked' then table.insert(children, key) end
+        end
+        table.sort(children)
+        for _, key in ipairs(children) do
+            path[#path + 1] = key
+            visit(set[key], path, seen)
+            path[#path] = nil
+        end
+    end
+    visit(sets, {}, {})
+    local function always(list)
+        for _, want in ipairs(list) do
+            local at, path = sets, {}
+            for name in want[1]:gmatch('[^.]+') do path[#path + 1], at = name, type(at) == 'table' and at[name] or nil end
+            if type(at) ~= 'table' or is_blank(at) then add(path, SC[want[2]], nil, true) end
+        end
+    end
+    always(D.always.all)
+    if sets.OffenseMode then always(D.always.fight) end
+    if CASTERS:contains(player.main_job) then always(D.always.cast) end
+    if player.main_job == 'RNG' or player.main_job == 'COR' then always(D.always.shoot) end
+    pause()
+
+    local out = {}
+    for _, row in ipairs(rows) do
+        local sc = row.sc
+        local overlay = sc.need == 'th' or sc.need == 'move' or sc.need == 'cursnarecv' -- goes on over another set, so only its own pieces
+        local solving = D.mix(sc, {})
+        solving.only = overlay and sc.need or nil
+        local worn, score, choices = best_set(slots, solving, pause)
+        local _, total = score_set(worn, sc)
+        if sc.w.haste and sc.cap.haste and (total.haste or 0) < 25 then -- haste first, then the rest
+            local other = best_set(slots, D.mix(solving, {w = {haste = 40}}), pause)
+            local other_score, other_total = score_set(other, sc)
+            if (other_total.haste or 0) >= 25 then worn, score, total = other, other_score, other_total end
+        end
+        if next(worn) then
+            local result = {label = row.label, group = row.group, sets = {}, gear = {}, fetch = {}, look = {}, total = stats_text(total, sc, 8), haste = sc.w.haste and sc.cap.haste and (total.haste or 0) or nil}
+            for _, s in ipairs(row.sets) do
+                local was = s.worn and score_set(s.worn, sc) or nil
+                local gain = was and not overlay and (score - was) / math.max(was, score, 1) * 100 or nil
+                table.insert(result.sets, {name = table.concat(s.path, '.'), path = s.path, gain = gain and math.max(0, gain) or nil, missing = s.missing})
+            end
+            local now = row.sets[1].worn or {}
+            for _, slot in ipairs(slots) do
+                local copy, before = worn[slot], now[slot]
+                if copy then
+                    local entry = as_entry(copy)
+                    local change = before and before ~= copy and before ~= worn[PAIRS[slot]]
+                    table.insert(result.gear, {slot = slot, name = copy.name, augments = type(entry) == 'table' and entry.augments or nil, stats = stats_text(copy.stats, sc, 6), now = change and before.name or nil})
+                    local why = change and effects(before.id).vague
+                    if why then table.insert(result.look, {slot = slot, name = before.name, why = why}) end
+                end
+                local best, best_gain
+                for _, other in ipairs(put_away[SLOT_ID[slot]] or {}) do
+                    if usable_filler(other, slot) and not (other.stats.right_only and slot == 'left_ear') and not cannot_combine(other) and (not solving.only or other.stats[solving.only]) then
+                        worn[slot] = other
+                        local gain = (score_set(worn, sc) - score) / math.max(score, 1) * 100
+                        if gain >= D.fit_least and gain > (best_gain or 0) then best, best_gain = other, gain end
+                    end
+                end
+                worn[slot] = copy
+                if best then table.insert(result.fetch, {slot = slot, name = best.name, where = best.away, gain = best_gain}) end
+            end
+            table.insert(out, result)
+        end
+        pause()
+    end
+    return out
 end
 
 local function start(tries)

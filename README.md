@@ -717,6 +717,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap gear DT`, `//ap weapon Chango` | Change your GearSwap modes (see [Changing your gear](#changing-your-gear)) |
 | `//ap gearswap on` or `off` | Change your gear for you, without the GearSwap addon |
 | `//ap gs` | Your gear modes and keys. `//ap gs warp`, `//ap gs use <item>`, `//ap gs sets cure` and `//ap gs reload` are the same as with `//gs c` and `//gs` |
+| `//ap best`, `//ap best war` | Make the best set you can for each kind of action, see [Best sets from your gear](#best-sets-from-your-gear) |
 | `//ap fit`, `//ap fit war` | Where your gear fits best, over all your job files or one job, see [Where your gear fits](#where-your-gear-fits) |
 | `//ap lowhp on` or `off` | Switch to safer gear when HP is low |
 
@@ -763,6 +764,7 @@ After updating the addon itself, use `//lua reload AutoPilot`.
   It asks before anything is thrown away.
 - These three pages change the same lists as `//sellnpc auto`, `//aj` and `//tr`, save right away, and belong to your character, not to the profile.
 - **Gear** page: the modes of your job file, such as gear, weapon and Treasure Hunter. Buttons keep on what you are wearing, put your fishing rod on, use a Warp Ring or teleport ring, or read the job file again.
+  **Best sets from your gear** makes a set for each kind of action, see [below](#best-sets-from-your-gear).
   **Where your gear fits** below that has the answers of `//ap fit`, job by job, and saves your gear to a file.
 - **Find items** page: where something is on all your characters, what you have in more than one bag or on more than one character, using all of one item, and the spells you are missing. The answers are on the page instead of in chat.
 - **Choices** on the Settings page: under each display and tool that is on, its own settings, such as the size and color of the text, what Battlemod shortens and leaves out, which enemies the scoreboard counts, what dupefind ignores, where AutoRA shoots from and what stops it,
@@ -847,6 +849,23 @@ Hold Shift with F9 to F12 to go back one. With the Ctrl+F11 and Ctrl+F12 modes, 
 
 `BestInSlot.lua` fills those sets from the gear you own, with BG Wiki's and the game's own numbers. It counts set bonuses, and while you fight it changes to more attack once
 your haste and accuracy are enough. Each time you change jobs it shows the gear you are missing for a while. Both files explain themselves at the top.
+
+### Best sets from your gear
+
+`//ap best war` makes the best set you can for each kind of action of a job, whatever job you are on: idle, Fast Cast before a spell, cures, enfeebling, nukes and bursts while casting, hitting, shooting and each weapon skill.
+`//ap best` does all your jobs, which takes some minutes. You can go on playing.
+
+It starts from nothing, so your job file is not taken as right. Each set is then compared to yours. The Gear page and `exports/NAME_JOB_best_sets.lua` show:
+
+- the piece for each slot with the stats that matter there, and what you wear now
+- the totals, and if gear haste is at its cap of 25%. Haste comes first in the sets you hit in, then Store TP, multi-attack and accuracy
+- sets for hitting with normal accuracy, for when you miss, and for when your attack is capped (`PDL`). The game doesn't tell when attack is capped, so you pick that one yourself
+- better pieces that are in a bag you can't equip from.
+
+It never changes a job file. Copy the sets you like. Weapons, shields, instruments, ability sets (`sets.JA`) and Dual Wield gear are left out. For set conditions like weather or the time of day, look at the piece yourself.
+
+The weights are in `BestInSlot-Data.lua`. Those for hitting and weapon skills come from `tools/weights.py`, which works out what one point of each stat adds, with BG Wiki's damage formulas. The others are judgement calls.
+Without the game, `python tools/best_sets.py exports/NAME_gear.json WAR` does the same with a file from `//ap export gear`.
 
 ### Where your gear fits
 
