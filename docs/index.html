@@ -413,9 +413,10 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       </section>
       <section class="card" id="best">
         <div class="head"><h2>Best sets from your gear</h2></div>
-        <p class="note">Makes the best set you can for each kind of action: Fast Cast, cures, nukes, hitting, each weapon skill and more. It starts from nothing, so your job file is not taken as right. It only tells you. Your job files stay as they are.</p>
-        <div class="row" style="align-items: center; margin-top: 12px"><label>Job <select id="best-job"></select></label><button id="best-go">Make the sets</button><label id="best-pick" hidden>Show <select id="best-row"></select></label></div>
+        <p class="note">Makes the best set you can for each kind of action: Fast Cast, cures, nukes, hitting, each weapon skill and more. It starts from nothing, so your job file is not taken as right. Your job file only changes when you press <b>Put them in my job file</b>. The old version is saved first, and <b>Undo</b> puts it back.</p>
+        <div class="row" style="align-items: center; margin-top: 12px"><label>Job <select id="best-job"></select></label><button id="best-go">Make the sets</button><button id="best-use">Put them in my job file</button><button id="best-undo">Undo</button><label id="best-pick" hidden>Show <select id="best-row"></select></label></div>
         <p class="note" id="best-note" role="status" style="margin-top: 12px"></p>
+        <p class="note" id="best-used" role="status"></p>
         <div class="scroll" id="best-found"></div>
       </section>
     </div>
@@ -2417,7 +2418,8 @@ async function lookFit() {
   clearTimeout(fitTimer);
   let a;
   try { const r = await fetch('fit'); if (!r.ok) throw Error(); a = await r.json(); } catch { $('fit-note').textContent = "The game doesn't answer."; $('fit-go').disabled = false; return; }
-  $('fit-go').disabled = $('best-go').disabled = !!a.busy;
+  $('fit-go').disabled = $('best-go').disabled = $('best-use').disabled = $('best-undo').disabled = !!a.busy;
+  $('best-used').textContent = a.used ? `${a.used.made}: ${a.used.text}.` : '';
   if (a.best) { best = a.best; if (!a.busy) drawBest(); }
   if (a.busy) { $(bestAsked ? 'best-note' : 'fit-note').textContent = `Checking ${a.busy.job}, ${a.busy.at} of ${a.busy.of}…`; fitTimer = setTimeout(lookFit, 1000); return; }
   if (a.problem) { $(bestAsked ? 'best-note' : 'fit-note').textContent = `That didn't work: ${a.problem}`; return; }
@@ -2461,6 +2463,11 @@ function drawBest() {
 }
 $('best-row').onchange = () => drawBest();
 $('best-go').onclick = async () => { $('best-go').disabled = bestAsked = true; try { await post('fit', 'best ' + $('best-job').value); } catch (e) { $('best-note').textContent = e.message; $('best-go').disabled = false; return; } lookFit(); };
+for (const [id, word] of [['best-use', 'use'], ['best-undo', 'undo']]) $(id).onclick = async () => {
+  $('best-used').textContent = ''; bestAsked = true;
+  try { await post('fit', `${word} ${$('best-job').value}`); } catch (e) { $('best-used').textContent = e.message; return; }
+  lookFit();
+};
 $('fit-go').onclick = async () => { bestAsked = false; $('fit-go').disabled = true; try { await post('fit', 'all'); } catch (e) { $('fit-note').textContent = e.message; $('fit-go').disabled = false; return; } lookFit(); };
 $('fit-save').onclick = async () => { try { await post('fit', 'export'); $('fit-note').textContent = `Saving exports/${game.name}_gear.json in the AutoPilot folder. With prices to read it takes about a minute. The game says when it is done.`; } catch (e) { $('fit-note').textContent = e.message; } };
 $('twice-look').onclick = async () => {
@@ -4264,6 +4271,7 @@ const NEWS = [
     "This list: what changed, shown once after each update."]},
   {version: '0.12', items: [
     "Fishing log and Fish market pages: every catch and skill-up, and what each fish sells for.",
+    "Best sets from your gear, on the Gear page: the best set you can make for each kind of action. One button puts them in your job file. It saves your old file first, and Undo puts it back. In game: //ap best use war.",
     "Where your gear fits, on the Gear page: better pieces you already have, and gear no set uses.",
     "Treasury is built in, and Shop prices shows auction house prices while you are at an NPC's shop.",
     "Pages for treasure, finding items, and the choices of every display and tool.",
