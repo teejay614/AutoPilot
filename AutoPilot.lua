@@ -790,7 +790,8 @@ local function snapshot(now)
     if player.status == 2 or player.status == 3 then away = 'knocked out'
     elseif fisher.busy(rod) then away = 'fishing' -- everything else waits
     elseif player.status ~= 0 and player.status ~= 1 then away = 'busy or resting'
-    elseif info.mog_house or (zone and TOWNS[zone.en]) then away = 'in town' end
+    elseif info.mog_house then away = 'in your Mog House'
+    elseif zone and TOWNS[zone.en] then s.town = true end -- buffs and food still go up before you head out, but no fighting
     if away then s.blocked, s.no_items, s.no_magic = away, true, 'you are ' .. away end
     if math.abs(me.x - still.x) + math.abs(me.y - still.y) > 0.05 then still.x, still.y, still.at = me.x, me.y, now end
     s.moving = now - still.at < 0.4
@@ -1206,7 +1207,7 @@ local function watch_tp(s)
     local STALL_TIME = 10
     local id = s.target and s.target.id
     if tp_seen.target ~= id then tp_seen = {tp = s.tp, at = s.now, target = id} end
-    if s.tp ~= tp_seen.tp or not s.on or not s.engaged or not s.in_range or s.blocked or s.busy then
+    if s.tp ~= tp_seen.tp or not s.on or not s.engaged or not s.in_range or s.blocked or s.town or s.busy then
         tp_seen.tp, tp_seen.at = s.tp, s.now
     end
     if tp_seen.ceiling and s.tp > tp_seen.ceiling then tp_seen.ceiling = nil end

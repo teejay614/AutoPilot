@@ -50,7 +50,7 @@ local function stun(s, p, m, held)
             if ok then return action('ja', name) end
         end
     end
-    if p.react.ws and s.engaged and s.tp >= 1000 and s.ws_range and not s.blocked and not held.weaponskills then
+    if p.react.ws and s.engaged and s.tp >= 1000 and s.ws_range and not s.blocked and not s.town and not held.weaponskills then
         for _, w in ipairs(s.all_ws) do if react.WEAPONSKILLS[w.name] then return action('ws', w.name) end end
     end
     return nil, moving

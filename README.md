@@ -19,7 +19,7 @@ That is all. To load it every time, add `lua load AutoPilot` to the end of `Wind
 
 Good to know:
 
-- **Auto always starts off.** It also turns off when you zone, change jobs or log out, and does nothing in towns. "Turn Auto off when I zone" is under Settings.
+- **Auto always starts off.** It also turns off when you zone, change jobs or log out, and in towns it only buffs, so you can buff up before you head out. "Turn Auto off when I zone" is under Settings.
 - **It only starts fights if you ask it to**, on the Combat page. Until then you pick the enemy.
 - **Your gear:** AutoPilot changes it too, and the job files it comes with name their author's gear. Put your own in `gearswap/data/` as [explained below](#changing-your-gear), or type `//ap gearswap off` to keep using the GearSwap addon you have.
 - **Looking for something?** Type it in the search box at the top of the page. In the game, `//ap help` lists the commands.
