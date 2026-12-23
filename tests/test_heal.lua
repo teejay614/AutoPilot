@@ -331,6 +331,6 @@ test('buffs go up in town too, so you can buff before you head out', function()
     begin()
     ap('buff haste on')
     ap('buff on')
-    check(wait_for('^/ma "Haste"', 30), 'Haste in town') -- on whoever the tests before left it on
+    check(wait_for('^/ma "', 30), 'a buff in town') -- Haste, or Protect if the tests before left that on
     game.zone = 291
 end)
