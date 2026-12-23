@@ -233,6 +233,21 @@ test('buffs: buff leave off casts it anyway, and a job that does nothing better 
     check(wait_for('"Protect V" <p1>', 20), 'Protect on Buddy the Warrior')
 end)
 
+test('buffs: Protectra waits until the party is close, then goes on all of them', function()
+    begin()
+    game.player.buffs = {}
+    local json = require('lib/json')
+    local mine = json.decode(select(2, browse('GET', '/profile')))
+    mine.magic.buffs.on, mine.magic.buffs.gather, mine.magic.buffs.leave = true, 3, false
+    mine.magic.buffs.list = json.list({{name = 'Protect', on = true, me = true, everyone = true}})
+    browse('POST', '/profile', json.encode(mine))
+    pal.mob.x, pal.mob.distance = 15, 225 -- in reach, but too far for Protectra
+    same(wait_for('^/ma', 10), nil, 'a buff while Pal is still on the way')
+    pal.mob.x, pal.mob.distance = 5, 25
+    local line = check(wait_for('^/ma', 10), 'nothing once Pal is close')
+    check(line:find('"Protectra V"'), 'it typed ' .. line)
+end)
+
 test('it learns how much your cures heal', function()
     local powers, seen = {}, {}
     for _ = 1, 5 do magic.learn(powers, seen, 'Cure IV', 800, 2000, 400) end

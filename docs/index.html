@@ -978,6 +978,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <div class="head"><h2>Buffs</h2><label><input type="checkbox" class="switch" id="buffs-on"> Enable buffs</label>
           <p class="note">Cast again when they wear off, always the strongest version you have. Press Edit to choose who gets one. <span class="hint">Point at a name to see what it does.</span></p></div>
         <label class="field" style="margin-bottom:14px">Stop below MP %, to save it for cures <input type="number" id="buffs-mpp" min="0" max="99"></label>
+        <label class="field" style="margin-bottom:14px" title="Protectra, Shellra, songs and rolls wait until this many of your party are close to you, or all of you if there are fewer. After 30 seconds they go ahead anyway.">Party-wide ones wait until this many are close <input type="number" id="buffs-gather" min="1" max="6"></label>
         <ul id="buffs" class="abilities columns" style="gap:0 32px"></ul>
         <div id="buffs-missing" class="missing" hidden><h3>You can't cast these right now</h3><ul id="buffs-missing-list" class="abilities columns" style="gap:0 32px"></ul></div>
       </section>
@@ -1422,7 +1423,7 @@ function magic(raw) {
         ...(k.single ? {hpp: low, over: num(x.over, 0, 200, k.over), group: x.group === true, danger: Math.min(low, num(x.danger, 1, 99, 40))} : {misery: x.misery !== false})}];
     })),
     removal: {on: r.on === true, high: r.high !== false, normal: r.normal !== false, low: r.low !== false, list: [...list(r.list), ...REMOVALS.map(x => ({name: x.name}))].filter(x => REMOVALS.some(y => y.name === x.name) && firstRemoval(x.name)).map(x => ({name: x.name, on: x.on !== false, level: level(x, 'removal')}))},
-    buffs: {on: b.on === true, high: b.high !== false, normal: b.normal !== false, low: b.low !== false, mpp: num(b.mpp, 0, 99, 30), list: list(b.list).filter(x => isText(x.name) && Object.hasOwn(BUFFS, x.name) && firstBuff(x.name)).map(x => {
+    buffs: {on: b.on === true, high: b.high !== false, normal: b.normal !== false, low: b.low !== false, mpp: num(b.mpp, 0, 99, 30), gather: num(b.gather, 1, 6, 3), list: list(b.list).filter(x => isText(x.name) && Object.hasOwn(BUFFS, x.name) && firstBuff(x.name)).map(x => {
       const o = {name: x.name, on: x.on === true};
       if (x.fight === true) o.fight = true;
       o.level = level(x, 'buffs');
@@ -3980,7 +3981,7 @@ function drawMagic() {
     return el('li', {}, el('div', {className: 'line' + (on ? '' : ' off')}, about(el('label', {}, box, el('span', {className: 'name', textContent: n})), n)));
   }));
 
-  $('buffs-on').checked = m.buffs.on; $('buffs-mpp').value = m.buffs.mpp;
+  $('buffs-on').checked = m.buffs.on; $('buffs-mpp').value = m.buffs.mpp; $('buffs-gather').value = m.buffs.gather;
   const item = name => {
     const def = BUFFS[name], listed = b.find(x => x.name === name), x = listed || magic({buffs: {list: [{name}]}}).buffs.list[0], open = x.on && openBuff === name;
     const onOff = el('input', {type: 'checkbox', className: 'switch', checked: x.on, onchange: e => {
@@ -4148,6 +4149,7 @@ for (const [id, key] of [['cure-hpp', 'hpp'], ['cure-danger', 'danger'], ['cure-
 $('cure-top').onchange = e => setCure('top', e.target.checked);
 $('cure-group').onchange = e => setCure('group', e.target.checked);
 bindNumber('buffs-mpp', 0, 99, v => profile.magic.buffs.mpp = v);
+bindNumber('buffs-gather', 1, 6, v => profile.magic.buffs.gather = v);
 for (const k of ['abilities', 'combat']) $(k + '-on').onchange = e => { profile.priority[k] = e.target.checked; changed(); };
 $('trusts-on').onchange = e => { profile.trusts.on = e.target.checked; changed(); };
 $('trust-add').oninput = $('trust-add').onclick = findTrusts;

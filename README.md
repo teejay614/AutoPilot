@@ -627,6 +627,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap buff accession regen on` | Spread it to your party with Accession |
 | `//ap buff first reraise` | Cast it before the others |
 | `//ap buff mp 30` | Stop buffs below this MP% |
+| `//ap buff gather 3` | Protectra, Shellra, songs and rolls wait until this many of your party are close to you (up to 30 seconds) |
 | `//ap buff list` | Show your buffs |
 | `//ap helper on` or `off` | Use the abilities that help your magic |
 | `//ap helper divine seal on` | Pick one, or `off` to drop it |
