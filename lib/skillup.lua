@@ -106,7 +106,11 @@ function skillup.step(now, free)
     if player.status ~= 0 and player.status ~= 1 and player.status ~= RESTING then return over('Skill-ups stopped: you are busy or knocked out') end
     local at = skill(player)
     if j.stop_at and at and at >= j.stop_at then return over(('Summoning Magic reached %d'):format(at)) end
-    if not free or now < j.wait_till then return text, j.casting end
+    if not j.begun then -- once Auto is done with what it was doing. After that Auto waits for this
+        if not free then return text end
+        j.begun = true
+    end
+    if now < j.wait_till then return text, j.casting end
     j.casting = nil
     local mp, max_mp = player.vitals.mp or 0, player.vitals.max_mp or 0
 
