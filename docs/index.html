@@ -158,6 +158,7 @@ button.link { display: inline; min-height: 0; padding: 0; border: 0; border-radi
 .abilities .name { display: block; font-weight: 550; line-height: 22px; }
 .abilities .when { display: block; font-size: 13px; color: var(--dim); }
 .abilities .off .name { color: var(--dim); }
+.kinds h3 { margin: 18px 0 4px; } .kinds section:first-child h3 { margin-top: 0; }
 .missing { margin-top: 24px; }
 .missing h3 { color: var(--dim); }
 .tag { font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 5px; padding: 1px 7px; margin-left: 8px; }
@@ -979,8 +980,8 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           <p class="note">Cast again when they wear off, always the strongest version you have. Press Edit to choose who gets one. <span class="hint">Point at a name to see what it does.</span></p></div>
         <label class="field" style="margin-bottom:14px">Stop below MP %, to save it for cures <input type="number" id="buffs-mpp" min="0" max="99"></label>
         <label class="field" style="margin-bottom:14px" title="Protectra, Shellra, songs and rolls wait until this many of your party are close to you, or all of you if there are fewer. After 30 seconds they go ahead anyway.">Party-wide ones wait until this many are close <input type="number" id="buffs-gather" min="1" max="6"></label>
-        <ul id="buffs" class="abilities columns" style="gap:0 32px"></ul>
-        <div id="buffs-missing" class="missing" hidden><h3>You can't cast these right now</h3><ul id="buffs-missing-list" class="abilities columns" style="gap:0 32px"></ul></div>
+        <div id="buffs" class="kinds"></div>
+        <div id="buffs-missing" class="missing" hidden><h3>You can't cast these right now</h3><div id="buffs-missing-list" class="kinds"></div></div>
       </section>
     </div>
 
@@ -1349,6 +1350,10 @@ const HEALS = {
   blue: {title: 'Blue magic cures', jobs: ['BLU'], enable: 'Enable blue magic cures', note: 'Only uses spells you have set. Pollen and Restoral only work on yourself.', several: 'Use these when several near you are hurt', hpp: 75, over: 30, group_hpp: 75, group_over: 10,
     single: ['Pollen', 'Wild Carrot', 'Magic Fruit', 'Plenilune Embrace', 'Restoral'], area: ['Healing Breeze', 'White Wind']},
 };
+// Headings on the Buffs page. A spell goes under the first that fits; what fits none goes under the last.
+const BUFF_KINDS = [['For your party', (n, b) => b.to === 'one' && b.group !== 'storm'], ['Bar spells, elements', (n, b) => b.group === 'element'], ['Bar spells, status effects', (n, b) => b.group === 'status'],
+  ['Boost spells', (n, b) => b.group === 'stat'], ['Storms', (n, b) => b.group === 'storm'], ['En-spells', (n, b) => b.group === 'enspell'], ['Spikes', (n, b) => b.group === 'spikes'],
+  ['Ninjutsu', (n, b) => b.jobs.join() === 'NIN'], ['Blue magic', (n, b) => b.jobs.join() === 'BLU'], ['Taken from the enemy', (n, b) => b.enemy === true], ['On yourself', () => true]];
 const STOPS = {weaponskills: 'Weaponskills', abilities: 'Job abilities', healing: 'Healing', buffs: 'Casting buffs', attack: 'Debuffs and bursts', fights: 'Starting fights', moving: 'Moving'};
 // Same rules as profile.priority in lib/profile.lua.
 function priority(raw) {
@@ -4018,12 +4023,15 @@ function drawMagic() {
     const edit = x.on && !def.enemy ? [el('span', {className: 'tools'}, button(open ? 'Close' : 'Edit', `${open ? 'Close' : 'Edit'} ${name}`, () => { openBuff = open ? null : name; draw(); }))] : [];
     return el('li', {}, el('div', {className: 'line' + (x.on ? '' : ' off')}, about(el('label', {}, onOff, el('span', {}, el('span', {className: 'name', textContent: buffName(name)}), el('span', {className: 'when', textContent: text}))), buffName(name)), ...edit), ...fields);
   };
+  // Spells of a kind sit together under a heading: bar spells, Boost spells, storms and so on.
+  const kinds = list => BUFF_KINDS.map(([title, test]) => { const mine = list.filter(n => test(n, BUFFS[n])); list = list.filter(n => !mine.includes(n)); return [title, mine]; })
+    .filter(([, mine]) => mine.length).map(([title, mine]) => el('section', {}, el('h3', {textContent: title}), el('ul', {className: 'abilities columns', style: 'gap:0 32px'}, ...mine.map(item))));
   // What your jobs can learn. With the game connected, what you can't cast right now goes below.
   const names = Object.keys(BUFFS).filter(n => can(BUFFS[n].jobs)).sort((a, c) => a.localeCompare(c)), known = game.castable && game.job === gameJob() ? game.castable : names;
   $('buffs-card').hidden = !names.length; $('buffs-none').hidden = names.length > 0; $('buffs-none').textContent = `${jobs()} has no buffs to cast.`;
-  $('buffs').replaceChildren(...names.filter(n => known.includes(n)).map(item));
+  $('buffs').replaceChildren(...kinds(names.filter(n => known.includes(n))));
   const missing = names.filter(n => !known.includes(n));
-  $('buffs-missing').hidden = !missing.length; $('buffs-missing-list').replaceChildren(...missing.map(item));
+  $('buffs-missing').hidden = !missing.length; $('buffs-missing-list').replaceChildren(...kinds(missing));
   const used = b.filter(x => x.on && can(BUFFS[x.name].jobs));
   $('buff-first').hidden = !used.length;
   drawLevels('buff-levels', m.buffs, used, 'buffs', x => named(buffName(x.name)), level => emptyLevel(level, 'buffs', Object.keys(BUFFS), n => can(BUFFS[n].jobs), b));
