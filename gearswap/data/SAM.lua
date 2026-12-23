@@ -84,34 +84,46 @@ function get_sets()
 	-- ============================================================================
 
 	-- Standard Idle set with -DT, Refresh and Regen gear
-	sets.Idle = {
+	sets.Idle = { --~ DT-56 M.Eva+748 DEF+790 MDB+35 Regen+9 Eva+595 HP+709 Refresh+1
+		goals = { body = "Adamantite Armor", left_ear = "Sanare Earring", right_ring = "Shadow Ring" },
 		ammo = "Staunch Tathlum +1",
-		head = { name = "Nyame Helm", augments = { 'Path: B' } },
-		body = "Adamantite Armor",
-		hands = { name = "Nyame Gauntlets", augments = { 'Path: B' } },
-		legs = { name = "Nyame Flanchard", augments = { 'Path: B' } },
-		feet = { name = "Nyame Sollerets", augments = { 'Path: B' } },
-		neck = { name = "Warder's Charm +1", augments = { 'Path: A' } },
-		waist = "Plat. Mog. Belt",
-		left_ear = "Sanare Earring",
-		right_ear = { name = "Odnowa Earring +1", augments = { 'Path: A' } },
-		left_ring = "Lehko's Ring",
-		right_ring = "Shadow Ring",
-		back = "Null Shawl",
+		head = "Null Masque", --~ DT-10 Refresh+1 M.Eva+100 Regen+3 MDB+8 DEF+138
+		body = "Nyame Mail", --~ DT-9 M.Eva+139 DEF+189 MDB+8 Eva+102 HP+136
+		hands = "Nyame Gauntlets", --~ DT-7 M.Eva+112 DEF+142 Eva+80 MDB+4 HP+91
+		legs = "Nyame Flanchard", --~ DT-8 M.Eva+150 DEF+169 MDB+7 HP+114 Eva+85
+		feet = "Nyame Sollerets", --~ DT-7 M.Eva+150 DEF+122 Eva+119 MDB+5 HP+68
+		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		waist = "Null Belt", --~ Regen+3 M.Eva+30 MDB+3 Eva+30
+		left_ear = "Alabaster Earring", --~ DT-5 HP+100 DEF+10
+		right_ear = "Eabani Earring", --~ HP+45 M.Eva+8 Eva+15
+		left_ring = "Murky Ring", --~ DT-10 DEF+10
+		right_ring = "Vengeful Ring", --~ M.Eva+9 HP+20 Eva+9
+		back = "Null Shawl", --~ M.Eva+50 Eva+50
 	}
 
 	-- 'TP','PDL','ACC','DT','PDT','MEVA'
-	sets.Idle.TP = set_combine(sets.Idle, {})
-	sets.Idle.ACC = set_combine(sets.Idle, {})
-	sets.Idle.DT = set_combine(sets.Idle, {})
-	sets.Idle.SB = set_combine(sets.Idle, {})
-	sets.Idle.PDL = set_combine(sets.Idle, {})
-	sets.Idle.PDT = set_combine(sets.Idle, {})
+	sets.Idle.TP = set_combine(sets.Idle, { goals = sets.Idle.goals })
+	sets.Idle.ACC = set_combine(sets.Idle, { goals = sets.Idle.goals })
+	sets.Idle.DT = set_combine(sets.Idle, { goals = sets.Idle.goals })
+	sets.Idle.SB = set_combine(sets.Idle, { goals = sets.Idle.goals })
+	sets.Idle.PDL = set_combine(sets.Idle, { goals = sets.Idle.goals })
+	sets.Idle.PDT = set_combine(sets.Idle, { goals = sets.Idle.goals })
 	sets.Idle.Resting = set_combine(sets.Idle, {})
 
-	sets.Idle.MEVA = set_combine(sets.Idle, {
-		neck = "Warder's Charm +1",
-		waist = "Carrier's Sash",
+	sets.Idle.MEVA = set_combine(sets.Idle, { --~ M.Eva+748 DT-56 MDB+35 DEF+790 Regen+9 Eva+595 HP+709 Refresh+1
+		goals = { body = "Adamantite Armor", waist = "Carrier's Sash", left_ear = "Sanare Earring", right_ring = "Shadow Ring" },
+		head = "Null Masque", --~ DT-10 M.Eva+100 Refresh+1 MDB+8 Regen+3 DEF+138
+		body = "Nyame Mail", --~ M.Eva+139 DT-9 MDB+8 DEF+189 Eva+102 HP+136
+		hands = "Nyame Gauntlets", --~ M.Eva+112 DT-7 MDB+4 DEF+142 Eva+80 HP+91
+		legs = "Nyame Flanchard", --~ M.Eva+150 DT-8 MDB+7 DEF+169 HP+114 Eva+85
+		feet = "Nyame Sollerets", --~ M.Eva+150 DT-7 MDB+5 DEF+122 Eva+119 HP+68
+		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		waist = "Null Belt", --~ M.Eva+30 Regen+3 MDB+3 Eva+30
+		left_ear = "Eabani Earring", --~ M.Eva+8 HP+45 Eva+15
+		right_ear = "Alabaster Earring", --~ DT-5 HP+100 DEF+10
+		left_ring = "Vengeful Ring", --~ M.Eva+9 HP+20 Eva+9
+		right_ring = "Murky Ring", --~ DT-10 DEF+10
+		back = "Null Shawl", --~ M.Eva+50 Eva+50
 	})
 
 	sets.Movement = {
@@ -146,37 +158,77 @@ function get_sets()
 		left_ring = "Chirich Ring +1",  -- 10
 	}
 
-	sets.OffenseMode = {
+	sets.OffenseMode = { --~ Acc+327 Haste+42 STP+32 DA+21 STR+187 TA+7 DT-51 Att+183
+		goals = { head = "Kasuga Kabuto +2", body = "Kasuga Domaru +3", legs = "Kasuga Haidate +2", neck = { name = "Sam. Nodowa +2", augments = { "Path: A" } }, waist = "Ioskeha Belt +1", left_ear = { name = "Schere Earring", augments = { "Path: A" } }, right_ring = "Chirich Ring +1" },
 		ammo = { name = "Coiste Bodhar", augments = { 'Path: A' } },
-		head = "Kasuga Kabuto +2",
-		body = "Kasuga Domaru +3",
-		hands = "Mpaca's Gloves",
-		legs = "Kasuga Haidate +2",
-		feet = "Mpaca's Boots",
-		neck = { name = "Sam. Nodowa +2", augments = { 'Path: A' } },
-		waist = "Ioskeha Belt +1",
-		left_ear = { name = "Schere Earring", augments = { 'Path: A' } },
-		right_ear = "Kasuga Earring +2",
-		left_ring = "Niqmaddu Ring",
-		right_ring = "Chirich Ring +1",
-		back = "Null Shawl",
+		head = "Flam. Zucchetto +2", --~ Acc+44 Haste+4 TA+5 STP+6 STR+36 DEX+32
+		body = "Nyame Mail", --~ Acc+40 Haste+3 DA+5 STR+42 DT-9 Att+53
+		hands = "Nyame Gauntlets", --~ Acc+40 Haste+3 DEX+42 DT-7 DA+2 STR+17
+		legs = "Nyame Flanchard", --~ Acc+40 Haste+5 STR+47 DT-8 DA+2 Att+39
+		feet = "Nyame Sollerets", --~ Acc+43 Haste+3 STR+23 DT-7 DA+1 Att+39
+		neck = "Null Loop", --~ Acc+50 DT-5
+		waist = "Sailfi Belt +1", --~ Haste+9 DA+5 TA+2 STR+15 Att+10
+		left_ear = "Alabaster Earring", --~ Haste+5 DT-5
+		right_ear = "Kasuga Earring +2", --~ Acc+16 STP+9 STR+7 DEX+7
+		left_ring = "Murky Ring", --~ Acc+4 DT-10
+		right_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
+		back = "Null Shawl", --~ Acc+50 DA+7 STP+7
 	}
 
 	--Base TP set to build off
-	sets.OffenseMode.TP = set_combine(sets.OffenseMode, {})
+	sets.OffenseMode.TP = set_combine(sets.OffenseMode, { goals = sets.OffenseMode.goals })
 
 	--This set is used when OffenseMode is DT and Enaged (Augments the TP base set)
-	sets.OffenseMode.DT = set_combine(sets.OffenseMode, {
-		head = "Kasuga Kabuto +2",
-		hands = "Mpaca's Gloves",
+	sets.OffenseMode.DT = set_combine(sets.OffenseMode, { --~ Acc+298 Haste+43 DT-51 M.Eva+701 STP+37 DA+26 STR+179 HP+509
+		goals = { head = "Kasuga Kabuto +2", body = "Kasuga Domaru +3", legs = "Kasuga Haidate +2", neck = { name = "Sam. Nodowa +2", augments = { "Path: A" } }, waist = "Ioskeha Belt +1", left_ear = { name = "Schere Earring", augments = { "Path: A" } }, right_ring = "Chirich Ring +1" },
+		head = "Null Masque", --~ Acc+50 Haste+10 DT-10 M.Eva+100 REGAIN+2 STR+28
+		body = "Nyame Mail", --~ Acc+40 DT-9 Haste+3 M.Eva+139 DA+5 STR+42
+		hands = "Nyame Gauntlets", --~ Acc+40 DT-7 Haste+3 M.Eva+112 DEX+42 HP+91
+		legs = "Nyame Flanchard", --~ Acc+40 Haste+5 DT-8 M.Eva+150 STR+47 HP+114
+		feet = "Nyame Sollerets", --~ Acc+43 DT-7 Haste+3 M.Eva+150 STR+23 DA+1
+		neck = "Vim Torque +1", --~ Acc+15 STP+10
+		waist = "Sailfi Belt +1", --~ Haste+9 DA+5 TA+2 STR+15 Att+10
+		left_ear = "Brutal Earring", --~ DA+5 STP+1
+		right_ear = "Kasuga Earring +2", --~ Acc+16 STP+9 STR+7 DEX+7
+		left_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
+		right_ring = "Murky Ring", --~ DT-10 Acc+4
+		back = "Null Shawl", --~ Acc+50 DA+7 STP+7 M.Eva+50
 	})
 
 	--This set is used when OffenseMode is ACC and Enaged (Augments the TP base set)
-	sets.OffenseMode.ACC = set_combine(sets.OffenseMode, {})
+	sets.OffenseMode.ACC = set_combine(sets.OffenseMode, { --~ Acc+381 Haste+34 STP+34 STR+158 DT-51 DA+11 DEX+149 REGAIN+2
+		goals = { head = "Kasuga Kabuto +2", body = "Kasuga Domaru +3", legs = "Kasuga Haidate +2", neck = { name = "Sam. Nodowa +2", augments = { "Path: A" } }, waist = "Ioskeha Belt +1", left_ear = { name = "Schere Earring", augments = { "Path: A" } }, right_ring = "Chirich Ring +1" },
+		head = "Null Masque", --~ Acc+50 Haste+10 REGAIN+2 DT-10 STR+28 DEX+28
+		body = "Wakido Domaru +2", --~ Acc+47 Haste+3 STP+8 STR+36 DEX+26 DT-4
+		hands = "Nyame Gauntlets", --~ Acc+40 Haste+3 DEX+42 DT-7 DA+2 STR+17
+		legs = "Nyame Flanchard", --~ Acc+40 Haste+5 STR+47 DT-8 DA+2 Att+39
+		feet = "Nyame Sollerets", --~ Acc+43 Haste+3 STR+23 DT-7 DA+1 DEX+26
+		neck = "Null Loop", --~ Acc+50 DT-5
+		waist = "Null Belt", --~ Acc+30
+		left_ear = "Domin. Earring +1", --~ Acc+11 DEX+10
+		right_ear = "Kasuga Earring +2", --~ Acc+16 STP+9 STR+7 DEX+7
+		left_ring = "Murky Ring", --~ Acc+4 DT-10
+		right_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
+		back = "Null Shawl", --~ Acc+50 DA+7 STP+7
+	})
 
 	--This set is used when OffenseMode is ACC and Enaged (Augments the TP base set)
 	-- 75 total cap - Max 50 in each category
-	sets.OffenseMode.SB = set_combine(sets.OffenseMode, sets.Subtle_Blow, {})
+	sets.OffenseMode.SB = set_combine(sets.OffenseMode, sets.Subtle_Blow, { --~ Acc+293 Haste+27 SB+21 DA+18 STP+19 STR+174 DT-51 SB II+5
+		goals = { head = "Ken. Jinpachi +1", body = "Dagon Breast.", hands = "Ken. Tekko +1", feet = "Ken. Sune-Ate +1", neck = { name = "Sam. Nodowa +2", augments = { "Path: A" } }, left_ear = { name = "Schere Earring", augments = { "Path: A" } }, right_ear = { name = "Schere Earring", augments = { "Path: A" } }, left_ring = "Chirich Ring +1", right_ring = "Chirich Ring +1" },
+		head = "Null Masque", --~ Acc+50 Haste+10 REGAIN+2 DT-10 STR+28 DEX+28
+		body = "Nyame Mail", --~ Acc+40 Haste+3 DA+5 STR+42 DT-9 Att+53
+		hands = "Nyame Gauntlets", --~ Acc+40 Haste+3 DEX+42 DT-7 DA+2 STR+17
+		legs = "Nyame Flanchard", --~ Acc+40 Haste+5 STR+47 DT-8 DA+2 Att+39
+		feet = "Nyame Sollerets", --~ Acc+43 Haste+3 STR+23 DT-7 DA+1 Att+39
+		neck = "Bathy Choker +1", --~ SB+11
+		waist = "Sarissapho. Belt", --~ Haste+3 SB+5 TA+2 DA+2
+		left_ear = "Digni. Earring", --~ Acc+10 SB+5 STP+3
+		right_ear = "Kasuga Earring +2", --~ Acc+16 STP+9 STR+7 DEX+7
+		left_ring = "Niqmaddu Ring", --~ SB II+5 QA+3 STR+10 DEX+10
+		right_ring = "Murky Ring", --~ Acc+4 DT-10
+		back = "Null Shawl", --~ Acc+50 DA+7 STP+7
+	})
 
 	sets.Seigan = {
 		head = "Kasuga Kabuto +2",
@@ -215,21 +267,21 @@ function get_sets()
 	-- Flurry II 30% Snapshot
 
 	-- Snapshot / Rapidshot
-	sets.Precast.RA = set_combine(sets.Precast, {
-		-- 5 Snapshot on Perun +1 Augment if used
+	sets.Precast.RA = set_combine(sets.Precast, { --~ Snapshot+3 Rapid Shot+5 DT-45
+		goals = { head = { name = "Acro Helm", augments = { "\"Rapid Shot\"+5", "\"Snapshot\"+5" } }, body = { name = "Acro Surcoat", augments = { "\"Rapid Shot\"+5", "\"Snapshot\"+5" } }, legs = { name = "Acro Breeches", augments = { "\"Rapid Shot\"+5", "\"Snapshot\"+5" } }, left_ear = "Tuisto Earring", back = { name = "Smertrios's Mantle", augments = { "HP+60", "Rng.Acc.+20 Rng.Atk.+20", "\"Snapshot\"+10", "Damage taken-5%" } } },
 		ammo = Ammo.RA,
-		head = { name = "Acro Helm", augments = { '"Rapid Shot"+5', '"Snapshot"+5' } },
-		body = { name = "Acro Surcoat", augments = { '"Rapid Shot"+5', '"Snapshot"+5' } },
 		hands = { name = "Acro Gauntlets", augments = { '"Rapid Shot"+5', '"Snapshot"+5' } },
-		legs = { name = "Acro Breeches", augments = { '"Rapid Shot"+5', '"Snapshot"+5' } },
 		feet = { name = "Acro Leggings", augments = { '"Rapid Shot"+5', '"Snapshot"+5' } },
-		neck = { name = "Unmoving Collar +1", augments = { 'Path: A' } },
-		waist = "Yemaya Belt",
-		left_ear = "Tuisto Earring",
-		right_ear = { name = "Odnowa Earring +1", augments = { 'Path: A' } },
-		left_ring = "Crepuscular Ring",
 		right_ring = { name = "Gelatinous Ring +1", augments = { 'Path: A' } },
-		back = { name = "Smertrios's Mantle", augments = { 'HP+60', 'Rng.Acc.+20 Rng.Atk.+20', '"Snapshot"+10', 'Damage taken-5%' } },
+		head = "Null Masque", --~ DT-10
+		body = "Ruwa Breastplate", --~ DT-9
+		legs = "Nyame Flanchard", --~ DT-8
+		neck = "Loricate Torque +1", --~ DT-6
+		waist = "Yemaya Belt", --~ Rapid Shot+5
+		left_ear = "Alabaster Earring", --~ DT-5
+		right_ear = "Odnowa Earring +1", --~ DT-3
+		left_ring = "Crepuscular Ring", --~ Snapshot+3
+		back = "Solemnity Cape", --~ DT-4
 	})
 
 	-- Only the bullet needs to be set for ACC sets (so that it will match the sets.Midcast.RA.ACC)
@@ -242,14 +294,21 @@ function get_sets()
 	sets.Precast.RA.Flurry_II = set_combine(sets.Precast.RA.Flurry, {})
 
 	-- Used for Magic Spells (Fast Cast)
-	sets.Precast.FastCast = set_combine(sets.Idle.DT, {
+	sets.Precast.FastCast = set_combine(sets.Idle.DT, { --~ FC+6 DT-53 HP+592 Haste+41
+		goals = { body = "Adamantite Armor", hands = { name = "Leyline Gloves", augments = { "Accuracy+15", "Mag. Acc.+15", "\"Mag.Atk.Bns.\"+15", "\"Fast Cast\"+3" } }, neck = "Voltsurge Torque", waist = "Tempus Fugit", left_ear = "Etiolation Earring", left_ring = "Prolix Ring", right_ring = "Shadow Ring" },
 		ammo = "Sapience Orb",
-		hands = { name = "Leyline Gloves", augments = { 'Accuracy+15', 'Mag. Acc.+15', '"Mag.Atk.Bns."+15', '"Fast Cast"+3' } },
-		neck = "Voltsurge Torque",
-		waist = "Tempus Fugit",
-		left_ear = "Etiolation Earring",
-		right_ear = "Loquac. Earring",
-		left_ring = "Prolix Ring",
+		head = "Null Masque", --~ DT-10 Haste+10 HP+100
+		body = "Nyame Mail", --~ DT-9 HP+136 Haste+3
+		hands = "Nyame Gauntlets", --~ DT-7 HP+91 Haste+3
+		legs = "Limbo Trousers", --~ FC+3 Haste+6 HP+47
+		feet = "Nyame Sollerets", --~ DT-7 HP+68 Haste+3
+		neck = "Null Loop", --~ DT-5 HP+50
+		waist = "Cornelia's Belt", --~ Haste+10
+		left_ear = "Loquac. Earring", --~ FC+2
+		right_ear = "Alabaster Earring", --~ DT-5 HP+100 Haste+5
+		left_ring = "Naji's Loop", --~ FC+1
+		right_ring = "Murky Ring", --~ DT-10
+		back = "Grounded Mantle", --~ Haste+1
 	})
 
 	sets.Precast.Enmity = set_combine(sets.Idle.DT, {
@@ -267,27 +326,43 @@ function get_sets()
 	-- ============================================================================
 
 	--Base set for midcast - if not defined will notify and use your idle set for surviability
-	sets.Midcast = set_combine(sets.Idle.DT, {})
+	sets.Midcast = set_combine(sets.Idle.DT, { goals = sets.Idle.DT.goals })
 
 	-- Ranged Attack Gear (Normal Midshot)
-	sets.Midcast.RA = set_combine(sets.Midcast, {
+	sets.Midcast.RA = set_combine(sets.Midcast, { --~ R.Acc+361 AGI+148 R.Att+233 STP+26 Crit+10 DT-53
+		goals = { head = { name = "Sakonji Kabuto +3", augments = { "Enhances \"Ikishoten\" effect" } }, body = "Kasuga Domaru +3", hands = "Volte Mittens", legs = "Wakido Haidate +3", feet = "Volte Spats", neck = { name = "Sam. Nodowa +2", augments = { "Path: A" } }, left_ear = "Telos Earring", back = { name = "Smertrios's Mantle", augments = { "AGI+20", "Rng.Acc.+20 Rng.Atk.+20", "Rng.Acc.+10", "\"Store TP\"+10", "Damage taken-5%" } } },
 		ammo = Ammo.RA,
-		head = { name = "Sakonji Kabuto +3", augments = { 'Enhances "Ikishoten" effect' } },
-		body = "Kasuga Domaru +3",
-		hands = "Volte Mittens",
-		legs = "Wakido Haidate +3",
-		feet = "Volte Spats",
-		neck = { name = "Sam. Nodowa +2", augments = { 'Path: A' } },
-		waist = "Yemaya Belt",
-		left_ear = "Telos Earring",
-		right_ear = "Crep. Earring",
-		left_ring = "Crepuscular Ring",
-		right_ring = "Ilabrat Ring",
-		back = { name = "Smertrios's Mantle", augments = { 'AGI+20', 'Rng.Acc.+20 Rng.Atk.+20', 'Rng.Acc.+10', '"Store TP"+10', 'Damage taken-5%' } },
+		head = "Nyame Helm", --~ R.Acc+47 AGI+23 R.Att+53 DT-7
+		body = "Nyame Mail", --~ R.Acc+40 AGI+33 R.Att+53 DT-9
+		hands = "Nyame Gauntlets", --~ R.Acc+40 R.Att+41 AGI+12 DT-7
+		legs = "Nyame Flanchard", --~ R.Acc+40 AGI+34 R.Att+39 DT-8
+		feet = "Nyame Sollerets", --~ R.Acc+43 AGI+46 R.Att+39 DT-7
+		neck = "Null Loop", --~ R.Acc+50 DT-5
+		waist = "Null Belt", --~ R.Acc+30
+		left_ear = "Enervating Earring", --~ R.Acc+7 STP+4 R.Att+7
+		right_ear = "Crep. Earring", --~ R.Acc+10 STP+5
+		left_ring = "Murky Ring", --~ R.Acc+4 DT-10
+		right_ring = "Lehko's Ring", --~ STP+10 Crit+10
+		back = "Null Shawl", --~ R.Acc+50 STP+7
 	})
 
 	-- Ranged Attack Gear (High Accuracy Midshot)
-	sets.Midcast.RA.ACC = set_combine(sets.Midcast.RA, { ammo = Ammo.ACC })
+	sets.Midcast.RA.ACC = set_combine(sets.Midcast.RA, { --~ R.Acc+371 AGI+148 R.Att+233 STP+22 DT-53
+		goals = { head = { name = "Sakonji Kabuto +3", augments = { "Enhances \"Ikishoten\" effect" } }, body = "Kasuga Domaru +3", hands = "Volte Mittens", legs = "Wakido Haidate +3", feet = "Volte Spats", neck = { name = "Sam. Nodowa +2", augments = { "Path: A" } }, left_ear = "Telos Earring", back = { name = "Smertrios's Mantle", augments = { "AGI+20", "Rng.Acc.+20 Rng.Atk.+20", "Rng.Acc.+10", "\"Store TP\"+10", "Damage taken-5%" } } },
+		ammo = Ammo.ACC,
+		head = "Nyame Helm", --~ R.Acc+47 AGI+23 R.Att+53 DT-7
+		body = "Nyame Mail", --~ R.Acc+40 AGI+33 R.Att+53 DT-9
+		hands = "Nyame Gauntlets", --~ R.Acc+40 AGI+12 R.Att+41 DT-7
+		legs = "Nyame Flanchard", --~ R.Acc+40 AGI+34 R.Att+39 DT-8
+		feet = "Nyame Sollerets", --~ R.Acc+43 AGI+46 R.Att+39 DT-7
+		neck = "Null Loop", --~ R.Acc+50 DT-5
+		waist = "Null Belt", --~ R.Acc+30
+		left_ear = "Crep. Earring", --~ R.Acc+10 STP+5
+		right_ear = "Enervating Earring", --~ R.Acc+7 STP+4 R.Att+7
+		left_ring = "Murky Ring", --~ R.Acc+4 DT-10
+		right_ring = "Crepuscular Ring", --~ R.Acc+10 STP+6
+		back = "Null Shawl", --~ R.Acc+50 STP+7
+	})
 
 	-- Ranged Attack Gear (Physical Damage Limit)
 	sets.Midcast.RA.PDL = set_combine(sets.Midcast.RA, {})
@@ -347,7 +422,21 @@ function get_sets()
 	}
 
 	--This set is used when OffenseMode is ACC and a WS is used (Augments the WS base set)
-	sets.WS.ACC = set_combine(sets.WS, {})
+	sets.WS.ACC = set_combine(sets.WS, { --~ Acc+402 DEX+146 WSD+25 STR+164 Att+171
+		goals = { hands = "Kasuga Kote +2", neck = { name = "Sam. Nodowa +2", augments = { "Path: A" } }, left_ring = "Epaminondas's Ring", back = { name = "Smertrios's Mantle", augments = { "STR+20", "Accuracy+20 Attack+20", "STR+10", "Weapon skill damage +10%", "Damage taken-5%" } } },
+		head = "Nyame Helm", --~ Acc+47 DEX+25 WSD+7 Att+53 STR+26
+		body = "Ruwa Breastplate", --~ Acc+45 DEX+26 WSD+10 STR+43 Att+35
+		hands = "Wakido Kote +2", --~ Acc+38 DEX+35 STR+19
+		legs = "Wakido Haidate +2", --~ Acc+39 WSD+5 STR+39 Att+30
+		feet = "Wakido Sune. +2", --~ Acc+46 DEX+23 STR+20 Att+28
+		neck = "Null Loop", --~ Acc+50
+		waist = "Null Belt", --~ Acc+30
+		left_ear = "Domin. Earring +1", --~ Acc+11 DEX+10
+		right_ear = "Kasuga Earring +2", --~ Acc+16 DEX+7 WSD+3 STR+7
+		left_ring = "Ilabrat Ring", --~ DEX+10 Att+25
+		right_ring = "Niqmaddu Ring", --~ DEX+10 STR+10
+		back = "Null Shawl", --~ Acc+50
+	})
 
 	sets.WS.SB = sets.Subtle_Blow
 
@@ -360,9 +449,21 @@ function get_sets()
 		-- back={ name="Smertrios's Mantle", augments={'STR+20','Mag. Acc+20 Mag. Dmg.+20','Mag. Acc.+10','"Mag.Atk.Bns."+10','Damage taken-5%',}},
 	})
 
-	sets.WS.CRIT = set_combine(sets.WS, {
+	sets.WS.CRIT = set_combine(sets.WS, { --~ Acc+320 Crit+35 STR+201 DEX+170 TA+19 Att+210 TP Bonus+450 DA+12
+		goals = { hands = "Kasuga Kote +2", neck = { name = "Sam. Nodowa +2", augments = { "Path: A" } }, right_ear = { name = "Schere Earring", augments = { "Path: A" } }, left_ring = "Epaminondas's Ring", back = { name = "Smertrios's Mantle", augments = { "STR+20", "Accuracy+20 Attack+20", "STR+10", "Weapon skill damage +10%", "Damage taken-5%" } } },
 		ammo = { name = "Coiste Bodhar", augments = { 'Path: A' } },
-		right_ear = { name = "Schere Earring", augments = { 'Path: A' } },
+		head = "Mpaca's Cap", --~ Acc+40 TP Bonus+200 STR+33 DEX+30 Crit+4 TA+3
+		body = "Mpaca's Doublet", --~ Acc+40 Crit+7 STR+39 DEX+37 TA+4 Att+40
+		hands = "Mpaca's Gloves", --~ Acc+40 DEX+44 Crit+5 TA+3 Att+40 STR+20
+		legs = "Mpaca's Hose", --~ Acc+40 STR+49 Crit+6 TA+4 Att+40
+		feet = "Mpaca's Boots", --~ Acc+40 DEX+32 STR+28 Crit+3 TA+3 Att+40
+		neck = "Null Loop", --~ Acc+50 DT-5
+		waist = "Sailfi Belt +1", --~ DA+5 STR+15 TA+2 Att+10
+		left_ear = "Moonshade Earring", --~ TP Bonus+250 Acc+4
+		right_ear = "Kasuga Earring +2", --~ Acc+16 WSD+3 DEX+7 STR+7
+		left_ring = "Lehko's Ring", --~ Crit+10 DEX+10
+		right_ring = "Niqmaddu Ring", --~ QA+3 DEX+10 STR+10
+		back = "Null Shawl", --~ Acc+50 DA+7
 	})
 
 	--WS Sets

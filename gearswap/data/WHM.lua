@@ -148,27 +148,88 @@ function get_sets()
 	-- TP (ENGAGED)
 	-- ============================================================================
 
-	sets.OffenseMode = {
-		ammo = "Hasty Pinion +1",
-		head = "Bunzi's Hat",
-		body = { name = "Nyame Mail", augments = { 'Path: B' } },
-		hands = { name = "Nyame Gauntlets", augments = { 'Path: B' } },
-		legs = { name = "Nyame Flanchard", augments = { 'Path: B' } },
-		feet = { name = "Nyame Sollerets", augments = { 'Path: B' } },
-		neck = "Unmoving Collar +1",
-		waist = "Grunfeld Rope",
-		left_ear = "Crep. Earring",
-		right_ear = "Telos Earring",
-		left_ring = "Lehko's Ring",
-		right_ring = { name = "Chirich Ring +1", bag = "wardrobe2" },
-		back = { name = "Alaunus's Cape", augments = { 'DEX+20', 'Accuracy+20 Attack+20', 'Accuracy+10', '"Dbl.Atk."+10', 'Damage taken-5%' } },
+	sets.OffenseMode = { --~ Acc+320 Haste+34 DA+32 STP+30 STR+156 DT-50 Att+173 DEX+120
+		goals = { ammo = "Hasty Pinion +1", waist = "Grunfeld Rope", right_ear = "Telos Earring", right_ring = "Chirich Ring +1" },
+		ammo = "Crepuscular Pebble", --~ DT-3 PDL+3 STR+3
+		head = "Null Masque", --~ Acc+50 Haste+10 REGAIN+2 DT-10 STR+28 DEX+28
+		body = "Nyame Mail", --~ Acc+40 Haste+3 DA+5 STR+42 DT-9 Att+53
+		hands = "Bunzi's Gloves", --~ Acc+41 Haste+3 DA+8 DT-8 Att+41 DEX+29
+		legs = "Nyame Flanchard", --~ Acc+40 Haste+5 STR+47 DT-8 DA+2 Att+39
+		feet = "Nyame Sollerets", --~ Acc+43 Haste+3 STR+23 DT-7 DA+1 Att+39
+		neck = "Null Loop", --~ Acc+50 DT-5
+		waist = "Yemaya Belt", --~ STP+4
+		left_ear = "Brutal Earring", --~ DA+5 STP+1
+		right_ear = "Cessance Earring", --~ Acc+6 DA+3 STP+3
+		left_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
+		right_ring = "Petrov Ring", --~ STP+5 DA+1 STR+3 DEX+3
+		back = "Null Shawl", --~ Acc+50 DA+7 STP+7
 	}
 
-	sets.OffenseMode.TP = set_combine(sets.OffenseMode, {})
-	sets.OffenseMode.DT = set_combine(sets.OffenseMode, {})
-	sets.OffenseMode.ACC = set_combine(sets.OffenseMode, {})
-	sets.OffenseMode.PDT = set_combine(sets.OffenseMode, {})
-	sets.OffenseMode.MEVA = set_combine(sets.OffenseMode, {})
+	sets.OffenseMode.TP = set_combine(sets.OffenseMode, { goals = sets.OffenseMode.goals })
+	sets.OffenseMode.DT = set_combine(sets.OffenseMode, { --~ Acc+317 Haste+30 DT-50 M.Eva+739 DA+34 STP+26 STR+151 HP+579
+		goals = { ammo = "Hasty Pinion +1", waist = "Grunfeld Rope", right_ear = "Telos Earring", right_ring = "Chirich Ring +1" },
+		ammo = "Crepuscular Pebble", --~ DT-3 PDL+3 STR+3
+		head = "Nyame Helm", --~ Acc+47 Haste+6 DT-7 M.Eva+123 DA+3 STR+26
+		body = "Nyame Mail", --~ Acc+40 DT-9 Haste+3 M.Eva+139 DA+5 STR+42
+		hands = "Bunzi's Gloves", --~ Acc+41 DT-8 Haste+3 DA+8 M.Eva+112 Att+41
+		legs = "Nyame Flanchard", --~ Acc+40 Haste+5 DT-8 M.Eva+150 STR+47 HP+114
+		feet = "Nyame Sollerets", --~ Acc+43 DT-7 Haste+3 M.Eva+150 STR+23 DA+1
+		neck = "Null Loop", --~ Acc+50 DT-5 HP+50
+		waist = "Plat. Mog. Belt", --~ DT-3 M.Eva+15 HP+10
+		left_ear = "Cessance Earring", --~ Acc+6 DA+3 STP+3
+		right_ear = "Brutal Earring", --~ DA+5 STP+1
+		left_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
+		right_ring = "Ilabrat Ring", --~ STP+5 HP+60 Att+25 DEX+10
+		back = "Null Shawl", --~ Acc+50 DA+7 STP+7 M.Eva+50
+	})
+	sets.OffenseMode.ACC = set_combine(sets.OffenseMode, { --~ Acc+420 Haste+34 STP+27 DT-51 STR+116 DA+7 DEX+144 REGAIN+2
+		goals = { ammo = "Hasty Pinion +1", waist = "Grunfeld Rope", right_ear = "Telos Earring", right_ring = "Chirich Ring +1" },
+		ammo = "Crepuscular Pebble", --~ DT-3 PDL+3 STR+3
+		head = "Null Masque", --~ Acc+50 Haste+10 REGAIN+2 DT-10 STR+28 DEX+28
+		body = "Ebers Bliaut +2", --~ Acc+54 Haste+3 STR+25 DEX+30
+		hands = "Ebers Mitts +2", --~ Acc+52 Haste+3 DT-10 DEX+35 STR+11
+		legs = "Ebers Pant. +3", --~ Acc+63 Haste+5 DT-13 STR+34
+		feet = "Ebers Duckbills +2", --~ Acc+50 Haste+3 DT-10 STR+15 DEX+21
+		neck = "Null Loop", --~ Acc+50 DT-5
+		waist = "Null Belt", --~ Acc+30
+		left_ear = "Domin. Earring +1", --~ Acc+11 DEX+10
+		right_ear = "Crep. Earring", --~ Acc+10 STP+5
+		left_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
+		right_ring = "Ilabrat Ring", --~ STP+5 Att+25 DEX+10
+		back = "Null Shawl", --~ Acc+50 DA+7 STP+7
+	})
+	sets.OffenseMode.PDT = set_combine(sets.OffenseMode, { --~ Acc+317 Haste+30 DT-50 M.Eva+739 DA+34 STP+26 STR+151 HP+579
+		goals = { ammo = "Hasty Pinion +1", waist = "Grunfeld Rope", right_ear = "Telos Earring", right_ring = "Chirich Ring +1" },
+		ammo = "Crepuscular Pebble", --~ DT-3 PDL+3 STR+3
+		head = "Nyame Helm", --~ Acc+47 Haste+6 DT-7 M.Eva+123 DA+3 STR+26
+		body = "Nyame Mail", --~ Acc+40 DT-9 Haste+3 M.Eva+139 DA+5 STR+42
+		hands = "Bunzi's Gloves", --~ Acc+41 DT-8 Haste+3 DA+8 M.Eva+112 Att+41
+		legs = "Nyame Flanchard", --~ Acc+40 Haste+5 DT-8 M.Eva+150 STR+47 HP+114
+		feet = "Nyame Sollerets", --~ Acc+43 DT-7 Haste+3 M.Eva+150 STR+23 DA+1
+		neck = "Null Loop", --~ Acc+50 DT-5 HP+50
+		waist = "Plat. Mog. Belt", --~ DT-3 M.Eva+15 HP+10
+		left_ear = "Cessance Earring", --~ Acc+6 DA+3 STP+3
+		right_ear = "Brutal Earring", --~ DA+5 STP+1
+		left_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
+		right_ring = "Ilabrat Ring", --~ STP+5 HP+60 Att+25 DEX+10
+		back = "Null Shawl", --~ Acc+50 DA+7 STP+7 M.Eva+50
+	})
+	sets.OffenseMode.MEVA = set_combine(sets.OffenseMode, { --~ Acc+370 M.Eva+761 Haste+30 DT-52 DA+32 MDB+38 STP+26 STR+138
+		goals = { ammo = "Hasty Pinion +1", waist = "Grunfeld Rope", right_ear = "Telos Earring", right_ring = "Chirich Ring +1" },
+		ammo = "Crepuscular Pebble", --~ DT-3 PDL+3 STR+3
+		head = "Nyame Helm", --~ Acc+47 M.Eva+123 Haste+6 DT-7 DA+3 MDB+5
+		body = "Nyame Mail", --~ Acc+40 M.Eva+139 DT-9 Haste+3 MDB+8 DA+5
+		hands = "Bunzi's Gloves", --~ Acc+41 M.Eva+112 DT-8 Haste+3 DA+8 MDB+7
+		legs = "Ebers Pant. +3", --~ Acc+63 M.Eva+157 DT-13 Haste+5 MDB+10 STR+34
+		feet = "Nyame Sollerets", --~ Acc+43 M.Eva+150 Haste+3 DT-7 MDB+5 STR+23
+		neck = "Null Loop", --~ Acc+50 DT-5 HP+50
+		waist = "Null Belt", --~ Acc+30 M.Eva+30 MDB+3
+		left_ear = "Cessance Earring", --~ Acc+6 DA+3 STP+3
+		right_ear = "Brutal Earring", --~ DA+5 STP+1
+		left_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
+		right_ring = "Ilabrat Ring", --~ STP+5 HP+60 Att+25 DEX+10
+		back = "Null Shawl", --~ Acc+50 M.Eva+50 DA+7 STP+7
+	})
 
 	-- Note that the Mote library will unlock these gear spots when used.
 	sets.TreasureHunter = {}
@@ -225,52 +286,82 @@ function get_sets()
 	sets.Midcast.SIRD = {}
 
 	-- Cure Set
-	sets.Midcast.Cure = {
+	sets.Midcast.Cure = { --~ Cure+45 MND+194 Cure II+4 DT-51 Healing skill+50 VIT+141 Haste+25 FC+10
 		main = { name = "Asclepius", augments = { 'Path: C' }, priority = 4 },
 		sub = "Ammurapi Shield",
-		ammo = "Staunch Tathlum +1",
-		head = "Ebers Cap +2",
-		body = "Ebers Bliaut +2",
-		hands = "Theophany Mitts +3",
-		legs = "Ebers Pant. +3",
-		feet = "Piety Duckbills +3",
-		neck = { name = "Clr. Torque +2", augments = { 'Path: A' } },
-		waist = { name = "Plat. Mog. Belt", priority = 2 },
-		left_ear = "Alabaster Earring",
-		right_ear = { name = "Ebers Earring +1", augments = { 'System: 1 ID: 1676 Val: 0', 'Accuracy+14', 'Mag. Acc.+14', 'Damage taken-5%' } },
-		left_ring = "Lebeche Ring",
-		right_ring = "Naji's Loop",
-		back = { name = "Alaunus's Cape", augments = { 'HP+60', 'Eva.+20 /Mag. Eva.+20', 'HP+20', '"Fast Cast"+10', 'Damage taken-5%' }, priority = 1 },
+		goals = { neck = { name = "Clr. Torque +2", augments = { "Path: A" } }, right_ear = { name = "Ebers Earring +1", augments = { "System: 1 ID: 1676 Val: 0", "Accuracy+14", "Mag. Acc.+14", "Damage taken-5%" } }, left_ring = "Lebeche Ring" },
+		ammo = "Crepuscular Pebble", --~ DT-3 VIT+3
+		head = { name = "Ebers Cap +2", priority = 1 }, --~ Cure+19 MND+29 FC+10 VIT+24 Haste+6
+		body = { name = "Ebers Bliaut +2", priority = 5 }, --~ MND+43 Healing skill+29 VIT+30 Haste+3
+		hands = "Theophany Mitts +3", --~ Cure II+4 MND+48 Healing skill+21 VIT+35 Haste+3
+		legs = { name = "Ebers Pant. +3", priority = 3 }, --~ MND+45 DT-13 VIT+26 Haste+5
+		feet = { name = "Piety Duckbills +3", priority = 2 }, --~ Cure+14 MND+29 VIT+20 Haste+3
+		neck = "Cleric's Torque", --~ Cure+5
+		waist = "Plat. Mog. Belt", --~ DT-3
+		left_ear = { name = "Alabaster Earring", priority = 4 }, --~ DT-5 Haste+5
+		right_ear = "Odnowa Earring +1", --~ DT-3 VIT+3 MDT-2
+		left_ring = "Murky Ring", --~ DT-10
+		right_ring = "Defending Ring", --~ DT-10
+		back = "Solemnity Cape", --~ Cure+7 DT-4 Conserve MP+5
 	}
 
 	-- For AoE cure
-	sets.Midcast.Curaga = set_combine(sets.Midcast.Cure, { body = "Theo. Bliaut +3" })
+	sets.Midcast.Curaga = set_combine(sets.Midcast.Cure, { --~ Cure+56 MND+204 Cure II+5 DT-50 VIT+141 Healing skill+31 Haste+25 FC+11
+		goals = { neck = { name = "Clr. Torque +2", augments = { "Path: A" } }, right_ear = { name = "Ebers Earring +1", augments = { "System: 1 ID: 1676 Val: 0", "Accuracy+14", "Mag. Acc.+14", "Damage taken-5%" } }, left_ring = "Lebeche Ring" },
+		ammo = "Crepuscular Pebble", --~ DT-3 VIT+3
+		head = { name = "Ebers Cap +2", priority = 1 }, --~ Cure+19 MND+29 FC+10 VIT+24 Haste+6
+		body = { name = "Bunzi's Robe", priority = 4 }, --~ Cure+15 MND+43 DT-10 VIT+23 Haste+3
+		hands = "Theophany Mitts +3", --~ Cure II+4 MND+48 Healing skill+21 VIT+35 Haste+3
+		legs = { name = "Ebers Pant. +3", priority = 3 }, --~ MND+45 DT-13 VIT+26 Haste+5
+		feet = { name = "Piety Duckbills +3", priority = 2 }, --~ Cure+14 MND+29 VIT+20 Haste+3
+		neck = "Elite Royal Collar", --~ DT-5 VIT+10
+		waist = "Luminary Sash", --~ MND+10 Conserve MP+4
+		left_ear = { name = "Alabaster Earring", priority = 5 }, --~ DT-5 Haste+5
+		right_ear = "Ebers Earring", --~ Healing skill+10
+		left_ring = "Naji's Loop", --~ Cure II+1 Cure+1 FC+1
+		right_ring = "Murky Ring", --~ DT-10
+		back = "Solemnity Cape", --~ Cure+7 DT-4 Conserve MP+5
+	})
 
 	-- For Cura
-	sets.Midcast.Cura = set_combine(sets.Midcast.Cure, {
+	sets.Midcast.Cura = set_combine(sets.Midcast.Cure, { --~ Cure+56 MND+204 Cure II+5 DT-50 VIT+141 Healing skill+31 Haste+25 FC+11
 		main = { name = "Asclepius", augments = { 'Path: C' }, priority = 4 },
-		body = "Theo. Bliaut +3",
+		goals = { neck = { name = "Clr. Torque +2", augments = { "Path: A" } }, right_ear = { name = "Ebers Earring +1", augments = { "System: 1 ID: 1676 Val: 0", "Accuracy+14", "Mag. Acc.+14", "Damage taken-5%" } }, left_ring = "Lebeche Ring" },
+		ammo = "Crepuscular Pebble", --~ DT-3 VIT+3
+		head = { name = "Ebers Cap +2", priority = 1 }, --~ Cure+19 MND+29 FC+10 VIT+24 Haste+6
+		body = { name = "Bunzi's Robe", priority = 4 }, --~ Cure+15 MND+43 DT-10 VIT+23 Haste+3
+		hands = "Theophany Mitts +3", --~ Cure II+4 MND+48 Healing skill+21 VIT+35 Haste+3
+		legs = { name = "Ebers Pant. +3", priority = 3 }, --~ MND+45 DT-13 VIT+26 Haste+5
+		feet = { name = "Piety Duckbills +3", priority = 2 }, --~ Cure+14 MND+29 VIT+20 Haste+3
+		neck = "Elite Royal Collar", --~ DT-5 VIT+10
+		waist = "Luminary Sash", --~ MND+10 Conserve MP+4
+		left_ear = { name = "Alabaster Earring", priority = 5 }, --~ DT-5 Haste+5
+		right_ear = "Ebers Earring", --~ Healing skill+10
+		left_ring = "Naji's Loop", --~ Cure II+1 Cure+1 FC+1
+		right_ring = "Murky Ring", --~ DT-10
+		back = "Solemnity Cape", --~ Cure+7 DT-4 Conserve MP+5
 	})
 
 	-- Enhancing Skill
 
 	-- Used for base duration
-	sets.Midcast.Enhancing = {
+	sets.Midcast.Enhancing = { --~ Enh. skill+75 Enh. duration+10 DT-54 Haste+25 Conserve MP+4
 		main = { name = "Asclepius", augments = { 'Path: C' }, priority = 5 },
 		sub = "Ammurapi Shield",
-		ammo = "Staunch Tathlum +1",
-		head = { name = "Telchine Cap", augments = { '"Regen"+2', 'Enh. Mag. eff. dur. +10' } },
-		body = { name = "Telchine Chas.", augments = { '"Regen"+2', 'Enh. Mag. eff. dur. +10' } },
-		hands = { name = "Telchine Gloves", augments = { '"Regen"+2', 'Enh. Mag. eff. dur. +10' } },
-		legs = { name = "Telchine Braconi", augments = { '"Regen"+2', 'Enh. Mag. eff. dur. +10' } },
-		feet = "Theo. Duckbills +3",
-		neck = "Unmoving Collar +1",
-		waist = "Embla Sash",
-		left_ear = "Alabaster Earring",
-		right_ear = "Odnowa Earring +1",
-		left_ring = "Murky Ring",
-		right_ring = "Defending Ring",
-		back = { name = "Alaunus's Cape", augments = { 'HP+60', 'Eva.+20 /Mag. Eva.+20', 'HP+20', '"Fast Cast"+10', 'Damage taken-5%' } },
+		goals = { body = { name = "Telchine Chas.", augments = { "\"Regen\"+2", "Enh. Mag. eff. dur. +10" } }, waist = "Embla Sash" },
+		ammo = "Crepuscular Pebble", --~ DT-3
+		head = "Befouled Crown", --~ Enh. skill+16 Haste+6
+		body = { name = "Bunzi's Robe", priority = 2 }, --~ DT-10 Haste+3
+		hands = { name = "Ebers Mitts +2", priority = 1 }, --~ DT-10 Haste+3
+		legs = { name = "Piety Pantaln. +3", priority = 4 }, --~ Enh. skill+26 Haste+5
+		feet = { name = "Theo. Duckbills +3", priority = 3 }, --~ Enh. duration+10 Enh. skill+21 Haste+3
+		neck = "Loricate Torque +1", --~ DT-6
+		waist = "Luminary Sash", --~ Conserve MP+4
+		left_ear = "Andoaa Earring", --~ Enh. skill+5
+		right_ear = { name = "Alabaster Earring", priority = 5 }, --~ DT-5 Haste+5
+		left_ring = "Murky Ring", --~ DT-10
+		right_ring = "Defending Ring", --~ DT-10
+		back = "Perimede Cape", --~ Enh. skill+7
 	}
 
 	sets.Midcast.Enhancing.Others = set_combine(sets.Midcast.Enhancing, {})
@@ -294,43 +385,146 @@ function get_sets()
 
 	-- This caps at 500 for Gain spells
 	--'Temper','Temper II','Enaero','Enstone','Enthunder','Enwater','Enfire','Enblizzard','Boost-STR','Boost-DEX','Boost-VIT','Boost-AGI','Boost-INT','Boost-MND','Boost-CHR'
-	sets.Midcast.Enhancing.Skill = set_combine(sets.Midcast.Enhancing, {})
+	sets.Midcast.Enhancing.Skill = set_combine(sets.Midcast.Enhancing, { --~ Enh. skill+84 DT-54 FC+14 Haste+24 Conserve MP+4 MDT-8
+		goals = { body = { name = "Telchine Chas.", augments = { "\"Regen\"+2", "Enh. Mag. eff. dur. +10" } }, waist = "Embla Sash" },
+		ammo = "Crepuscular Pebble", --~ DT-3
+		head = "Befouled Crown", --~ Enh. skill+16 Haste+6
+		body = { name = "Inyanga Jubbah +2", priority = 3 }, --~ FC+14 MDT-8 Haste+2
+		hands = { name = "Ebers Mitts +2", priority = 1 }, --~ DT-10 Haste+3
+		legs = { name = "Piety Pantaln. +3", priority = 4 }, --~ Enh. skill+26 Haste+5
+		feet = { name = "Ebers Duckbills +2", priority = 2 }, --~ Enh. skill+30 DT-10 Haste+3
+		neck = "Loricate Torque +1", --~ DT-6
+		waist = "Luminary Sash", --~ Conserve MP+4
+		left_ear = "Andoaa Earring", --~ Enh. skill+5
+		right_ear = { name = "Alabaster Earring", priority = 5 }, --~ DT-5 Haste+5
+		left_ring = "Murky Ring", --~ DT-10
+		right_ring = "Defending Ring", --~ DT-10
+		back = "Perimede Cape", --~ Enh. skill+7
+	})
 
 	-- High MACC for landing spells
-	sets.Midcast.Enfeebling = {
+	sets.Midcast.Enfeebling = { --~ M.Acc+388 MND+210 Enf. skill+55 INT+180 DT-50
 		main = { name = "Asclepius", augments = { 'Path: C' } },
 		sub = "Ammurapi Shield",
-		ammo = "Pemphredo Tathlum",
-		head = "Theophany Cap +3",
-		body = "Theo. Bliaut +3",
-		hands = "Theophany Mitts +3",
-		legs = { name = "Chironic Hose", augments = { 'Mag. Acc.+24 "Mag.Atk.Bns."+24', '"Conserve MP"+1', 'Mag. Acc.+15' } },
-		feet = "Theo. Duckbills +3",
-		neck = "Null Loop",
-		waist = "Obstin. Sash",
-		left_ear = "Alabaster Earring",
-		right_ear = { name = "Ebers Earring +1", augments = { 'System: 1 ID: 1676 Val: 0', 'Accuracy+14', 'Mag. Acc.+14', 'Damage taken-5%' } },
-		left_ring = "Stikini Ring +1",
-		right_ring = "Stikini Ring +1",
-		back = "Null Shawl",
+		goals = { ammo = "Pemphredo Tathlum", waist = "Obstin. Sash", right_ear = { name = "Ebers Earring +1", augments = { "System: 1 ID: 1676 Val: 0", "Accuracy+14", "Mag. Acc.+14", "Damage taken-5%" } }, left_ring = "Stikini Ring +1", right_ring = "Stikini Ring +1" },
+		ammo = "Hydrocera", --~ M.Acc+6 MND+3
+		head = "Null Masque", --~ M.Acc+50 MND+50 INT+28 DT-10
+		body = "Theo. Bliaut +3", --~ M.Acc+50 Enf. skill+21 MND+39 INT+39
+		hands = "Ebers Mitts +2", --~ M.Acc+52 MND+45 INT+29 DT-10
+		legs = "Chironic Hose", --~ M.Acc+20 MND+29 Enf. skill+13 INT+42
+		feet = "Theo. Duckbills +3", --~ M.Acc+46 Enf. skill+21 MND+34 INT+32
+		neck = "Null Loop", --~ M.Acc+50 DT-5
+		waist = "Null Belt", --~ M.Acc+30
+		left_ear = "Regal Earring", --~ MND+10 INT+10
+		right_ear = "Alabaster Earring", --~ DT-5
+		left_ring = "Defending Ring", --~ DT-10
+		right_ring = "Murky Ring", --~ M.Acc+4 DT-10
+		back = "Null Shawl", --~ M.Acc+50
 	}
 
 	-- Skill Based ('Dispel','Aspir','Aspir II','Aspir III','Drain','Drain II','Drain III','Frazzle','Frazzle II','Stun','Poison','Poison II','Poisonga')
-	sets.Midcast.Enfeebling.MACC = set_combine(sets.Midcast.Enfeebling, {})
-
-	-- Potency Basted ('Paralyze','Paralyze II','Slow','Slow II','Addle','Addle II','Distract','Distract II','Distract III','Frazzle III','Blind','Blind II')
-	sets.Midcast.Enfeebling.Potency = set_combine(sets.Midcast.Enfeebling, {})
-
-	-- Duration Based ('Sleep','Sleep II','Sleepga','Sleepga II','Diaga','Dia','Dia II','Dia III','Bio','Bio II','Bio III','Silence','Gravity','Gravity II','Inundation','Break','Breakaga', 'Bind', 'Bind II')
-	sets.Midcast.Enfeebling.Duration = set_combine(sets.Midcast.Enfeebling, {
-		hands = "Regal Cuffs",
-		left_ring = "Kishar Ring",
+	sets.Midcast.Enfeebling.MACC = set_combine(sets.Midcast.Enfeebling, { --~ M.Acc+388 MND+210 INT+180 Enf. skill+55 DT-50
+		goals = { ammo = "Pemphredo Tathlum", waist = "Obstin. Sash", right_ear = { name = "Ebers Earring +1", augments = { "System: 1 ID: 1676 Val: 0", "Accuracy+14", "Mag. Acc.+14", "Damage taken-5%" } }, left_ring = "Stikini Ring +1", right_ring = "Stikini Ring +1" },
+		ammo = "Hydrocera", --~ M.Acc+6 MND+3
+		head = "Null Masque", --~ M.Acc+50 MND+50 INT+28 DT-10
+		body = "Theo. Bliaut +3", --~ M.Acc+50 Enf. skill+21 INT+39 MND+39
+		hands = "Ebers Mitts +2", --~ M.Acc+52 MND+45 INT+29 DT-10
+		legs = "Chironic Hose", --~ M.Acc+20 INT+42 Enf. skill+13 MND+29
+		feet = "Theo. Duckbills +3", --~ M.Acc+46 Enf. skill+21 MND+34 INT+32
+		neck = "Null Loop", --~ M.Acc+50 DT-5
+		waist = "Null Belt", --~ M.Acc+30
+		left_ear = "Regal Earring", --~ INT+10 MND+10
+		right_ear = "Alabaster Earring", --~ DT-5
+		left_ring = "Defending Ring", --~ DT-10
+		right_ring = "Murky Ring", --~ M.Acc+4 DT-10
+		back = "Null Shawl", --~ M.Acc+50
 	})
 
-	sets.Midcast.Phalanx = set_combine(sets.Midcast.Enhancing.Skill, {})
-	sets.Midcast.Dark = set_combine(sets.Midcast.Enfeebling, {})
-	sets.Midcast.Dark.MACC = set_combine(sets.Midcast.Enfeebling.MACC, {})
-	sets.Midcast.Dark.Absorb = set_combine(sets.Midcast.Enfeebling, {})
+	-- Potency Basted ('Paralyze','Paralyze II','Slow','Slow II','Addle','Addle II','Distract','Distract II','Distract III','Frazzle III','Blind','Blind II')
+	sets.Midcast.Enfeebling.Potency = set_combine(sets.Midcast.Enfeebling, { --~ M.Acc+388 MND+210 Enf. skill+55 INT+180 DT-50
+		goals = { ammo = "Pemphredo Tathlum", waist = "Obstin. Sash", right_ear = { name = "Ebers Earring +1", augments = { "System: 1 ID: 1676 Val: 0", "Accuracy+14", "Mag. Acc.+14", "Damage taken-5%" } }, left_ring = "Stikini Ring +1", right_ring = "Stikini Ring +1" },
+		ammo = "Hydrocera", --~ M.Acc+6 MND+3
+		head = "Null Masque", --~ MND+50 M.Acc+50 INT+28 DT-10
+		body = "Theo. Bliaut +3", --~ MND+39 M.Acc+50 Enf. skill+21 INT+39
+		hands = "Ebers Mitts +2", --~ MND+45 M.Acc+52 INT+29 DT-10
+		legs = "Chironic Hose", --~ MND+29 Enf. skill+13 INT+42 M.Acc+20
+		feet = "Theo. Duckbills +3", --~ MND+34 M.Acc+46 Enf. skill+21 INT+32
+		neck = "Null Loop", --~ M.Acc+50 DT-5
+		waist = "Null Belt", --~ M.Acc+30
+		left_ear = "Alabaster Earring", --~ DT-5
+		right_ear = "Regal Earring", --~ MND+10 INT+10
+		left_ring = "Murky Ring", --~ M.Acc+4 DT-10
+		right_ring = "Defending Ring", --~ DT-10
+		back = "Null Shawl", --~ M.Acc+50
+	})
+
+	-- Duration Based ('Sleep','Sleep II','Sleepga','Sleepga II','Diaga','Dia','Dia II','Dia III','Bio','Bio II','Bio III','Silence','Gravity','Gravity II','Inundation','Break','Breakaga', 'Bind', 'Bind II')
+	sets.Midcast.Enfeebling.Duration = set_combine(sets.Midcast.Enfeebling, { --~ M.Acc+382 MND+205 INT+175 Enf. skill+34 Enf. duration+10 DT-50
+		goals = { ammo = "Pemphredo Tathlum", hands = "Regal Cuffs", waist = "Obstin. Sash", right_ear = { name = "Ebers Earring +1", augments = { "System: 1 ID: 1676 Val: 0", "Accuracy+14", "Mag. Acc.+14", "Damage taken-5%" } }, right_ring = "Stikini Ring +1" },
+		ammo = "Hydrocera", --~ M.Acc+6 MND+3
+		head = "Null Masque", --~ M.Acc+50 MND+50 INT+28 DT-10
+		body = "Theo. Bliaut +3", --~ M.Acc+50 Enf. skill+21 MND+39 INT+39
+		hands = "Ebers Mitts +2", --~ M.Acc+52 MND+45 INT+29 DT-10
+		legs = "Chironic Hose", --~ M.Acc+20 MND+29 Enf. skill+13 INT+42
+		feet = "Ebers Duckbills +2", --~ M.Acc+50 MND+29 INT+27 DT-10
+		neck = "Null Loop", --~ M.Acc+50 DT-5
+		waist = "Null Belt", --~ M.Acc+30
+		left_ear = "Regal Earring", --~ MND+10 INT+10
+		right_ear = "Alabaster Earring", --~ DT-5
+		left_ring = "Kishar Ring", --~ Enf. duration+10 M.Acc+5
+		right_ring = "Murky Ring", --~ M.Acc+4 DT-10
+		back = "Null Shawl", --~ M.Acc+50
+	})
+
+	sets.Midcast.Phalanx = set_combine(sets.Midcast.Enhancing.Skill, { goals = sets.Midcast.Enhancing.Skill.goals })
+	sets.Midcast.Dark = set_combine(sets.Midcast.Enfeebling, { --~ M.Acc+377 INT+179 Drain+10 Dark skill+10 DT-52
+		goals = { ammo = "Pemphredo Tathlum", waist = "Obstin. Sash", right_ear = { name = "Ebers Earring +1", augments = { "System: 1 ID: 1676 Val: 0", "Accuracy+14", "Mag. Acc.+14", "Damage taken-5%" } }, left_ring = "Stikini Ring +1", right_ring = "Stikini Ring +1" },
+		ammo = "Hydrocera", --~ M.Acc+6
+		head = "Null Masque", --~ M.Acc+50 INT+28 DT-10
+		body = "Egbesu Frock", --~ M.Acc+45 INT+45 DT-7
+		hands = "Ebers Mitts +2", --~ M.Acc+52 INT+29 DT-10
+		legs = "Chironic Hose", --~ INT+42 M.Acc+20
+		feet = "Ebers Duckbills +2", --~ M.Acc+50 INT+27 DT-10
+		neck = "Null Loop", --~ M.Acc+50 DT-5
+		waist = "Null Belt", --~ M.Acc+30
+		left_ear = "Malignance Earring", --~ M.Acc+10 INT+8
+		right_ear = "Crep. Earring", --~ M.Acc+10
+		left_ring = "Evanescence Ring", --~ Drain+10 Dark skill+10
+		right_ring = "Murky Ring", --~ M.Acc+4 DT-10
+		back = "Null Shawl", --~ M.Acc+50
+	})
+	sets.Midcast.Dark.MACC = set_combine(sets.Midcast.Enfeebling.MACC, { --~ M.Acc+377 INT+179 Drain+10 Dark skill+10 DT-52
+		goals = { ammo = "Pemphredo Tathlum", waist = "Obstin. Sash", right_ear = { name = "Ebers Earring +1", augments = { "System: 1 ID: 1676 Val: 0", "Accuracy+14", "Mag. Acc.+14", "Damage taken-5%" } }, left_ring = "Stikini Ring +1", right_ring = "Stikini Ring +1" },
+		ammo = "Hydrocera", --~ M.Acc+6
+		head = "Null Masque", --~ M.Acc+50 INT+28 DT-10
+		body = "Egbesu Frock", --~ M.Acc+45 INT+45 DT-7
+		hands = "Ebers Mitts +2", --~ M.Acc+52 INT+29 DT-10
+		legs = "Chironic Hose", --~ INT+42 M.Acc+20
+		feet = "Ebers Duckbills +2", --~ M.Acc+50 INT+27 DT-10
+		neck = "Null Loop", --~ M.Acc+50 DT-5
+		waist = "Null Belt", --~ M.Acc+30
+		left_ear = "Malignance Earring", --~ M.Acc+10 INT+8
+		right_ear = "Crep. Earring", --~ M.Acc+10
+		left_ring = "Evanescence Ring", --~ Drain+10 Dark skill+10
+		right_ring = "Murky Ring", --~ M.Acc+4 DT-10
+		back = "Null Shawl", --~ M.Acc+50
+	})
+	sets.Midcast.Dark.Absorb = set_combine(sets.Midcast.Enfeebling, { --~ M.Acc+364 INT+182 made for Absorb Drain+10 Dark skill+10 DT-50
+		goals = { ammo = "Pemphredo Tathlum", waist = "Obstin. Sash", right_ear = { name = "Ebers Earring +1", augments = { "System: 1 ID: 1676 Val: 0", "Accuracy+14", "Mag. Acc.+14", "Damage taken-5%" } }, left_ring = "Stikini Ring +1", right_ring = "Stikini Ring +1" },
+		ammo = "Hydrocera", --~ M.Acc+6
+		head = "Null Masque", --~ M.Acc+50 INT+28 DT-10
+		body = "Bunzi's Robe", --~ M.Acc+41 INT+48 DT-10
+		hands = "Ebers Mitts +2", --~ M.Acc+52 INT+29 DT-10
+		legs = "Chironic Hose", --~ INT+42 M.Acc+20
+		feet = "Ebers Duckbills +2", --~ M.Acc+50 INT+27 DT-10
+		neck = "Null Loop", --~ M.Acc+50 DT-5
+		waist = "Null Belt", --~ M.Acc+30
+		left_ear = "Malignance Earring", --~ M.Acc+10 INT+8
+		right_ear = "Alabaster Earring", --~ DT-5
+		left_ring = "Kishar Ring", --~ made for Absorb M.Acc+5
+		right_ring = "Evanescence Ring", --~ Drain+10 Dark skill+10
+		back = "Null Shawl", --~ M.Acc+50
+	})
 
 	sets.Midcast["Cursna"] = {
 		main = "Yagrush",
@@ -408,22 +602,23 @@ function get_sets()
 	})
 
 	-- Regen Set
-	sets.Midcast.Regen = {
+	sets.Midcast.Regen = { --~ Regen potency+66 Enh. duration+10 DT-52 Enh. skill+47 FC+14 Haste+23 MDT-5
 		main = "Bolelabunga",
 		sub = "Ammurapi Shield",
-		ammo = "Staunch Tathlum +1",
-		head = "Inyanga Tiara +2",
-		body = "Piety Bliaut +3",
-		hands = "Ebers Mitts +2",
-		legs = "Th. Pant. +3",
-		feet = "Bunzi's Sabots",
-		neck = "Unmoving Collar +1",
-		waist = "Embla Sash",
-		left_ear = "Alabaster Earring",
-		right_ear = "Etiolation Earring",
-		left_ring = "Murky Ring",
-		right_ring = "Defending Ring",
-		back = { name = "Alaunus's Cape", augments = { 'HP+60', 'Eva.+20 /Mag. Eva.+20', 'HP+20', '"Fast Cast"+10', 'Damage taken-5%' } },
+		goals = { waist = "Embla Sash", right_ear = "Etiolation Earring" },
+		ammo = "Crepuscular Pebble", --~ DT-3
+		head = "Inyanga Tiara +2", --~ Regen potency+14 MDT-5 Haste+4
+		body = "Piety Bliaut +3", --~ Regen potency+52 Haste+3
+		hands = "Ebers Mitts +2", --~ DT-10 Haste+3
+		legs = "Piety Pantaln. +3", --~ Enh. skill+26 Haste+5
+		feet = "Theo. Duckbills +3", --~ Enh. duration+10 Enh. skill+21 Haste+3
+		neck = "Loricate Torque +1", --~ DT-6
+		waist = "Plat. Mog. Belt", --~ DT-3
+		left_ear = "Alabaster Earring", --~ DT-5 Haste+5
+		right_ear = "Malignance Earring", --~ FC+4
+		left_ring = "Murky Ring", --~ DT-10
+		right_ring = "Defending Ring", --~ DT-10
+		back = "Alaunus's Cape", --~ FC+10 DT-5
 	}
 
 	-- Specific gear for spells
@@ -471,20 +666,21 @@ function get_sets()
 	--		sets.aftercast
 	-- ===================================================================================================================
 
-	sets.WS = {
-		ammo = "Oshasha's Treatise",
-		head = { name = "Nyame Helm", augments = { 'Path: B' } },
-		body = { name = "Nyame Mail", augments = { 'Path: B' } },
-		hands = { name = "Nyame Gauntlets", augments = { 'Path: B' } },
-		legs = { name = "Nyame Flanchard", augments = { 'Path: B' } },
-		feet = { name = "Nyame Sollerets", augments = { 'Path: B' } },
-		neck = "Fotia Gorget",
-		waist = "Fotia Belt",
-		left_ear = { name = "Moonshade Earring", augments = { 'Accuracy+4', 'TP Bonus +250' } },
-		right_ear = "Ishvara Earring",
-		left_ring = "Ilabrat Ring",
-		right_ring = "Epaminondas's Ring",
-		back = { name = "Alaunus's Cape", augments = { 'DEX+20', 'Accuracy+20 Attack+20', 'Accuracy+10', '"Dbl.Atk."+10', 'Damage taken-5%' } },
+	sets.WS = { --~ MND+177 WSD+28 Acc+349 Att+256 STR+155 TP Bonus+250 DA+19 DT-43
+		goals = { neck = "Fotia Gorget", waist = "Fotia Belt", right_ear = "Ishvara Earring", right_ring = "Epaminondas's Ring" },
+		ammo = "Oshasha's Treatise", --~ WSD+3 Acc+5 Att+5
+		head = "Nyame Helm", --~ WSD+7 MND+26 Acc+47 Att+53 STR+26 DA+3
+		body = "Nyame Mail", --~ WSD+9 MND+37 STR+42 Att+53 Acc+40 DA+5
+		hands = "Nyame Gauntlets", --~ MND+40 WSD+3 Acc+40 Att+41 STR+17 DA+2
+		legs = "Nyame Flanchard", --~ MND+32 STR+47 WSD+3 Acc+40 Att+39 DA+2
+		feet = "Nyame Sollerets", --~ MND+26 WSD+3 Acc+43 Att+39 STR+23 DT-7
+		neck = "Null Loop", --~ Acc+50 DT-5
+		waist = "Null Belt", --~ Acc+30
+		left_ear = "Moonshade Earring", --~ TP Bonus+250 Acc+4
+		right_ear = "Regal Earring", --~ MND+10
+		left_ring = "Ilabrat Ring", --~ Att+25
+		right_ring = "Metamor. Ring +1", --~ MND+6
+		back = "Null Shawl", --~ Acc+50 DA+7
 	}
 
 	--This set is used when OffenseMode is ACC and a WS is used (Augments the WS base set)

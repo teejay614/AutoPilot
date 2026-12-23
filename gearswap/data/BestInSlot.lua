@@ -148,7 +148,7 @@ local function set_family(id)
     local set_text = text:match('Set:%s*(.+)$')
     if not set_text then return nil end
     local first = res.items[id].enl:lower():match('^(%S+)')
-    if D.set_bonus[first] then return first end
+    if D.set_bonus[first] then return (not D.plus_one[first] or res.items[id].enl:find('+1', 1, true)) and first or nil end
     if first == 'boii' then return 'boii' end
     if set_text:find('Acc') and set_text:find('Ranged Acc') then return 'artifact' end
 end
@@ -163,7 +163,7 @@ local put_away = {}                            -- by slot: copies in bags you ca
 local function read_copy(item, bag, at)
     local ok, decoded = pcall(extdata.decode, item)
     decoded = item.known or ok and decoded or {} -- known: from an export, see tools/best_sets.py
-    local copy = {id = item.id, name = res.items[item.id].en, bag = bag, at = at, augments = decoded.augments, rank = decoded.rank, path = decoded.path}
+    local copy = {id = item.id, name = res.items[item.id].en, bag = bag, at = at, augments = decoded.augments, rank = decoded.rank, path = decoded.path, unsure = item.known and item.known.unsure}
     copy.stats = total_stats(item.id, copy.augments, copy.rank, copy.path)
     copy.family = set_family(item.id)
     return copy
@@ -248,17 +248,17 @@ local function score_set(worn, sc)
     local total, families_worn = {}, {}
     for _, copy in pairs(worn) do
         for stat in pairs(sc.w) do
-            if copy.stats[stat] then total[stat] = (total[stat] or 0) + copy.stats[stat] end
+            if copy.stats[stat] then total[stat] = D.highest[stat] and math.max(total[stat] or 0, copy.stats[stat]) or (total[stat] or 0) + copy.stats[stat] end
         end
         if copy.family then families_worn[copy.family] = (families_worn[copy.family] or 0) + 1 end
     end
     for family, n in pairs(families_worn) do
         if n >= 2 then
             if family == 'boii' then
-                total.da = (total.da or 0) + math.min(n, 5)
+                total.da = (total.da or 0) + math.min(n, 5) / 3
             else
                 for stat, step in pairs(family == 'artifact' and D.artifact_bonus or D.set_bonus[family]) do
-                    total[stat] = (total[stat] or 0) + step * math.min(n - 1, 4)
+                    total[stat] = (total[stat] or 0) + (type(step) == 'table' and step[math.min(n - 1, 4)] or type(step) == 'number' and step * math.min(n - 1, 4))
                 end
             end
         end
@@ -268,12 +268,15 @@ local function score_set(worn, sc)
     local score = 0
     for stat, value in pairs(total) do
         local w = sc.w[stat]
-        if w then
+        if w and stat == 'acc' and sc.hit then
+            -- below, together with DEX
+        elseif w then
             local most = sc.cap[stat]
             if left and (stat == 'pdt' or stat == 'mdt') then most = math.min(most or left, left) elseif stat == 'dt' then most = math.min(most or 50, 50) end
             score = score + w * (most and math.min(value, most) or value)
         end
     end
+    if sc.hit then score = score + sc.w.acc * math.min((total.acc or 0) + .75 * (total.dex or 0), sc.hit) end
     return score, total
 end
 
@@ -359,8 +362,9 @@ local function ws_scenario(name, mode)
         w[stat] = (info[3][stat] or 0) * .9
     end
     if kind ~= 'magic' and kind ~= 'ranged' then w.str = w.str + .12; w.dex = w.dex + .08 end
-    if kind == 'multi' then w.wsd, w.da, w.ta, w.qa, w.att = .9, 1.2, 2.1, 3, .25 end
+    if kind == 'multi' then w.wsd, w.da, w.ta, w.qa, w.att, w.acc = .7, 1.3, 2.5, 3.8, .25, .5 end -- every hit is as strong as the first, so more hits it is
     if kind == 'hybrid' then w.mab, w.mdmg, w.macc = .6, .3, .3 end
+    for stat, value in pairs(info.w or {}) do w[stat] = value end
     if info.notp then w.tpb = 0 end
     sc = D.mix(base, {w = w})
     if mode == 'PDL' then sc.w.pdl, sc.w.att = 4, 0 elseif mode == 'ACC' then sc.w.acc, sc.w.dex = 1, sc.w.dex + .5 end
@@ -413,7 +417,7 @@ local function classify(path)
     if top == 'subtle_blow' then return SC.tp_sb end
     if top == 'offensemode' or top == 'impetus' or top == 'foot_work' then
         if last == 'acc' then return SC.tp_acc elseif last == 'dt' or last == 'pdt' or last == 'aoe' then return SC.tp_dt
-        elseif last == 'meva' then return SC.tp_meva elseif last == 'pdl' then return SC.tp_capped
+        elseif last == 'meva' then return SC.tp_meva elseif last == 'pdl' then return SC.tp_capped elseif last == 'atk' then return SC.tp_atk
         elseif last == 'crit' then return SC.tp_crit elseif last == 'sb' then return SC.tp_sb end
         return SC.tp
     end
@@ -529,6 +533,13 @@ local function casting(path)
     return top ~= 'weapons' and top ~= 'ws' and top ~= 'offensemode' and top ~= 'ja'
 end
 
+-- How far a set is with what has to be capped: physical and magic damage taken, haste
+local function goals_of(total, sc)
+    local dt, upto = total.dt or 0, D.goal.dt
+    return sc.safe and math.min(upto, dt + (total.pdt or 0)) or 0, sc.safe and math.min(upto, dt + (total.mdt or 0)) or 0,
+        sc.cap.haste and math.min(D.goal.haste, total.haste or 0) or 0
+end
+
 local function fill_set(set, path)
     local sc = classify(path)
     local weapon_set = sc == 'weapon'
@@ -606,6 +617,33 @@ local function fill_set(set, path)
             if worn[slot] then set[slot] = as_entry(worn[slot]) end
         end
     end
+    -- goals: gear the set is waiting for, next to the best you had when it was made (tools/job_files.py). You wear it once you own it,
+    -- if the set gets better by it and doesn't lose damage taken or haste
+    for key, entry in pairs(type(set.goals) == 'table' and set.goals or {}) do
+        local slot = SLOTS[GS.slot_map[key]]
+        local name, augments = entry_parts(entry)
+        local id = name and by_name[name:lower()]
+        if slot and id and res.items[id].jobs[player.main_job_id] then
+            local have = owned_version(id)
+            if have and plus(have) >= plus(id) then
+                local copy = matching_copy(have, have == id and augments or nil, used)
+                if copy and sc then
+                    local before = worn[slot]
+                    local score, total = score_set(worn, sc)
+                    local pdt, mdt, haste = goals_of(total, sc)
+                    worn[slot] = copy
+                    local better, with = score_set(worn, sc)
+                    local a, b, c = goals_of(with, sc)
+                    if better > score and a >= pdt and b >= mdt and c >= haste then
+                        used[copy] = true
+                        local at = slot
+                        for _, other in ipairs(keys) do if SLOTS[GS.slot_map[other]] == slot then at = other end end
+                        set[at] = as_entry(copy, set[at] and select(3, entry_parts(set[at])))
+                    else worn[slot] = before end
+                end
+            else goals[slot] = goals[slot] or goal_copy(top_version(id), augments) end
+        end
+    end
     for slot, goal in pairs(goals) do
         local gain = 0
         if sc then
@@ -627,7 +665,7 @@ local function walk(set, path, seen)
     if #path > 0 then fill_set(set, path) end
     local children = {}
     for key, value in pairs(set) do
-        if not is_gear(key, value) and type(value) == 'table' and key ~= 'naked' then table.insert(children, key) end
+        if not is_gear(key, value) and type(value) == 'table' and key ~= 'naked' and key ~= 'goals' then table.insert(children, key) end
     end
     table.sort(children)
     for _, key in ipairs(children) do
@@ -835,7 +873,11 @@ local function build_tiers()
         write_back(set, solve(copies_of(base), ARMOR, sc), ARMOR)
         return set
     end
-    tiers.ATK = tier(SC.tp_atk)
+    if type(sets.OffenseMode.ATK) == 'table' and next(gear_in(sets.OffenseMode.ATK)) then
+        tiers.ATK = {}
+        for slot, entry in pairs(base) do tiers.ATK[slot] = entry end
+        for slot, entry in pairs(gear_in(sets.OffenseMode.ATK)) do tiers.ATK[slot] = entry end
+    else tiers.ATK = tier(SC.tp_atk) end
     if BIS.own_acc_set then
         tiers.ACC = {}
         for slot, entry in pairs(base) do tiers.ACC[slot] = entry end
@@ -1046,6 +1088,27 @@ end
 ------------------------------------------------------------------------------------------------------------
 function BIS.build()
     BIS.unknown, BIS.augment, BIS.in_use = {}, {}, {}
+    if report and not BIS.raw then -- the sets as the file has them, before anything is filled in
+        BIS.raw = {}
+        local function keep(set, path, seen)
+            if seen[set] then return end
+            local gear = {}
+            for key, value in pairs(set) do
+                if type(key) == 'string' and is_gear(key, value) then gear[SLOTS[GS.slot_map[key]]] = value end
+            end
+            BIS.raw[table.concat(path, '\0')] = gear
+            seen[set] = true
+            for key, value in pairs(set) do
+                if type(key) == 'string' and not is_gear(key, value) and type(value) == 'table' and key ~= 'goals' then
+                    path[#path + 1] = key
+                    keep(value, path, seen)
+                    path[#path] = nil
+                end
+            end
+            seen[set] = nil
+        end
+        keep(sets, {}, {})
+    end
     local count = read_gear()
     -- Right after logging in the bags can still be empty. Filling sets then would strip them.
     if count < 20 then
@@ -1219,7 +1282,7 @@ function BIS.fit(pause)
         end
         local children = {}
         for key, value in pairs(set) do
-            if not is_gear(key, value) and type(value) == 'table' and key ~= 'naked' then table.insert(children, key) end
+            if not is_gear(key, value) and type(value) == 'table' and key ~= 'naked' and key ~= 'goals' then table.insert(children, key) end
         end
         table.sort(children)
         for _, key in ipairs(children) do
@@ -1300,8 +1363,19 @@ local function choices_for(slots, sc)
 end
 
 -- Tries every piece in every slot until nothing helps, from a few places to start, and then every two pieces together.
-local function best_set(slots, sc, pause)
+-- push: how hard it goes for the caps. fixed: pieces that have to stay. from: a set to start with
+local function best_set(slots, sc, pause, push, fixed, from)
+    local plain_score = score_set
+    local function score_set(worn, sc)
+        local score, total = plain_score(worn, sc)
+        if push then
+            local pdt, mdt, haste = goals_of(total, sc)
+            score = score + push * (1.5 * (pdt + mdt) + 2 * haste)
+        end
+        return score, total
+    end
     local choices = choices_for(slots, sc)
+    for slot, copy in pairs(fixed or {}) do if choices[slot] then choices[slot] = {copy} end end
     local function climb(worn)
         for _ = 1, 8 do
             local changed = false
@@ -1324,6 +1398,12 @@ local function best_set(slots, sc, pause)
         return worn, (score_set(worn, sc))
     end
     local best, best_score = climb({})
+    if from then
+        local start = {}
+        for slot, copy in pairs(from) do start[slot] = copy end
+        local worn, score = climb(start)
+        if score > best_score + 1e-6 then best, best_score = worn, score end
+    end
     local groups = {}
     for _, slot in ipairs(slots) do
         for _, copy in ipairs(choices[slot]) do
@@ -1358,7 +1438,34 @@ local function best_set(slots, sc, pause)
         end
         pause()
     end
-    return best, best_score, choices
+    return best, (plain_score(best, sc))
+end
+
+-- The best set that has the caps. It pushes harder and harder, so it gives up as little as it can for them.
+local function capped_set(slots, sc, pause, fixed)
+    local free, free_score = best_set(slots, sc, pause, nil, fixed)
+    if not sc.safe and not sc.cap.haste then return free, free_score, free_score end
+    local best, best_reach, best_score, last = nil, -1, nil, free
+    local want = (sc.safe and 2 * D.goal.dt * 1.5 or 0) + (sc.cap.haste and 2 * D.goal.haste or 0)
+    for _, push in ipairs({0, 1, 3, 8, 25, 80}) do
+        local worn, score = last, nil
+        if push > 0 then worn = best_set(slots, sc, pause, push, fixed, last) end
+        local _, total = score_set(worn, sc)
+        score = (score_set(worn, sc))
+        local pdt, mdt, haste = goals_of(total, sc)
+        local reach = 1.5 * (pdt + mdt) + 2 * haste
+        if reach > best_reach + .01 or reach > best_reach - .01 and score > best_score then best, best_reach, best_score = worn, reach, score end
+        last = worn
+        if reach >= want - .01 then
+            -- capped. Going a bit harder can still find a better way there
+            local other = best_set(slots, sc, pause, push * 2 + 1, fixed, worn)
+            local other_score, other_total = score_set(other, sc)
+            local a, b, c = goals_of(other_total, sc)
+            if 1.5 * (a + b) + 2 * c >= want - .01 and other_score > best_score then best, best_score = other, other_score end
+            break
+        end
+    end
+    return best, best_score, free_score
 end
 
 -- The stats of a piece or a set that matter here, the most important first.
@@ -1403,22 +1510,36 @@ function BIS.best(pause)
                 return special[spell]
             end
         end
-        local has = D.trait[player.main_job]
-        for stat, value in pairs(has or {}) do
-            if sc.cap[stat] and sc.w[stat] then
-                local key = tostring(sc) .. stat
-                special[key] = special[key] or D.mix(sc, {cap = {[stat] = sc.cap[stat] - value}})
-                return special[key]
+        local less = {}
+        for stat, value in pairs(D.trait[player.main_job] or {}) do
+            if sc.cap[stat] and sc.w[stat] then less[stat] = sc.cap[stat] - value end
+        end
+        if not next(less) then return sc end
+        special[tostring(sc)] = special[tostring(sc)] or D.mix(sc, {cap = less})
+        return special[tostring(sc)]
+    end
+    -- Pieces of your own that do something for the spell which has no number, like Enhances "Afflatus Solace" effect. Those stay,
+    -- and so does a piece whose augments tools/best_sets.py doesn't know (unsure).
+    local function pinned(path)
+        local out, key = {}, {}
+        local raw = BIS.raw and BIS.raw[table.concat(path, '\0')]
+        if raw then
+            for slot, copy in pairs(copies_of(raw)) do
+                local why = SLOT_ID[slot] > 3 and effects(copy.id).vague
+                if path[1] == 'Midcast' and why and (why:find('^Enhances') or why:find('^Augments')) or copy.unsure then out[slot] = copy; table.insert(key, slot .. copy.bag .. copy.at) end
             end
         end
-        return sc
+        table.sort(key)
+        return next(out) and out, table.concat(key, ' ')
     end
     local function add(path, sc, worn, missing)
         sc = kind_for(path, sc)
-        local row = by_kind[sc]
+        local fixed, pins = pinned(path)
+        local key = tostring(sc) .. pins
+        local row = by_kind[key]
         if not row then
-            row = {sc = sc, label = sc.label, group = path[1], sets = {}}
-            by_kind[sc] = row
+            row = {sc = sc, label = sc.label, group = path[1], sets = {}, fixed = fixed}
+            by_kind[key] = row
             table.insert(rows, row)
         end
         table.insert(row.sets, {path = {unpack(path)}, worn = worn, missing = missing})
@@ -1434,7 +1555,7 @@ function BIS.best(pause)
         if type(sc) == 'table' and next(gear_in(set)) then add(path, sc, (worn_in(path))) end
         local children = {}
         for key, value in pairs(set) do
-            if type(key) == 'string' and not is_gear(key, value) and type(value) == 'table' and key ~= 'naked' and key ~= 'Naked' then table.insert(children, key) end
+            if type(key) == 'string' and not is_gear(key, value) and type(value) == 'table' and key ~= 'naked' and key ~= 'goals' and key ~= 'Naked' then table.insert(children, key) end
         end
         table.sort(children)
         for _, key in ipairs(children) do
@@ -1463,19 +1584,22 @@ function BIS.best(pause)
         local overlay = sc.need == 'th' or sc.need == 'move' or sc.need == 'cursnarecv' -- goes on over another set, so only its own pieces
         local solving = D.mix(sc, {})
         solving.only = overlay and sc.need or nil
-        local worn, score, choices = best_set(slots, solving, pause)
+        local worn, score, free_score = capped_set(slots, solving, pause, row.fixed)
         local _, total = score_set(worn, sc)
-        if sc.w.haste and sc.cap.haste and (total.haste or 0) < 25 then -- haste first, then the rest
-            local other = best_set(slots, D.mix(solving, {w = {haste = 40}}), pause)
-            local other_score, other_total = score_set(other, sc)
-            if (other_total.haste or 0) >= 25 then worn, score, total = other, other_score, other_total end
-        end
+        local pdt, mdt, haste = goals_of(total, sc)
         if next(worn) then
-            local result = {label = row.label, group = row.group, sets = {}, gear = {}, fetch = {}, look = {}, total = stats_text(total, sc, 8), haste = sc.w.haste and sc.cap.haste and (total.haste or 0) or nil}
+            local result = {pdt = sc.safe and pdt or nil, mdt = sc.safe and mdt or nil, hit = sc.hit and math.floor((total.acc or 0) + .75 * (total.dex or 0)) or nil, hit_goal = sc.hit,
+                cost = sc.safe and free_score > 0 and (free_score - score) / free_score * 100 or nil, label = row.label, group = row.group, sets = {}, gear = {}, fetch = {}, look = {}, total = stats_text(total, sc, 8), haste = sc.w.haste and sc.cap.haste and (total.haste or 0) or nil}
             for _, s in ipairs(row.sets) do
                 local was = s.worn and score_set(s.worn, sc) or nil
                 local gain = was and not overlay and (score - was) / math.max(was, score, 1) * 100 or nil
-                table.insert(result.sets, {name = table.concat(s.path, '.'), path = s.path, gain = gain and math.max(0, gain) or nil, missing = s.missing})
+                local was_pdt, was_mdt
+                if s.worn and sc.safe then
+                    local _, t = score_set(s.worn, sc)
+                    was_pdt, was_mdt = goals_of(t, sc)
+                end
+                local raw = BIS.raw and BIS.raw[table.concat(s.path, '\0')]
+                table.insert(result.sets, {was_pdt = was_pdt, was_mdt = was_mdt, raw = raw, name = table.concat(s.path, '.'), path = s.path, gain = gain and math.max(0, gain) or nil, missing = s.missing})
             end
             local now = row.sets[1].worn or {}
             for _, slot in ipairs(slots) do
@@ -1483,7 +1607,7 @@ function BIS.best(pause)
                 if copy then
                     local entry = as_entry(copy)
                     local change = before and before ~= copy and before ~= worn[PAIRS[slot]]
-                    table.insert(result.gear, {slot = slot, name = copy.name, augments = type(entry) == 'table' and entry.augments or nil, stats = stats_text(copy.stats, sc, 6), now = change and before.name or nil})
+                    table.insert(result.gear, {slot = slot, name = copy.name, augments = type(entry) == 'table' and entry.augments or nil, bag = type(entry) == 'table' and entry.bag or nil, hp = copy.stats.hp, stats = stats_text(copy.stats, sc, 6), now = change and before.name or nil})
                     local why = change and effects(before.id).vague
                     if why then table.insert(result.look, {slot = slot, name = before.name, why = why}) end
                 end
@@ -1492,7 +1616,9 @@ function BIS.best(pause)
                     if usable_filler(other, slot) and not (other.stats.right_only and slot == 'left_ear') and not cannot_combine(other) and (not solving.only or other.stats[solving.only]) then
                         worn[slot] = other
                         local gain = (score_set(worn, sc) - score) / math.max(score, 1) * 100
-                        if gain >= D.fit_least and gain > (best_gain or 0) then best, best_gain = other, gain end
+                        local _, with = score_set(worn, sc)
+                        local a, b, c = goals_of(with, sc)
+                        if gain >= D.fit_least and gain > (best_gain or 0) and a >= pdt and b >= mdt and c >= haste then best, best_gain = other, gain end
                     end
                 end
                 worn[slot] = copy

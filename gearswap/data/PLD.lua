@@ -125,50 +125,48 @@ function get_sets()
 	-- ============================================================================
 
 	-- Standard Idle set
-	sets.Idle = {
-		ammo = "Homiliary",
-		head = "Sakpata's Helm",  -- 7
-		body = { name = "Sakpata's Plate", augments = { 'Path: A' } },  -- 10
-		hands = { name = "Sakpata's Gauntlets", augments = { 'Path: A' } },  -- 8
-		legs = "Sakpata's Cuisses",  -- 9
-		feet = "Sakpata's Leggings",  -- 6
-		neck = { name = "Unmoving Collar +1", augments = { 'Path: A' }, priority = 1 },
-		waist = "Carrier's Sash",
-		left_ear = { name = "Odnowa Earring +1", augments = { 'Path: A' } },  -- 3
-		right_ear = "Sanare Earring",
-		left_ring = { name = "Moonlight Ring", bag = "wardrobe1", priority = 2 },
-		right_ring = { name = "Moonlight Ring", bag = "wardrobe2", priority = 3 },
-		back = { name = "Rudianos's Mantle", augments = { 'HP+60', 'Eva.+20 /Mag. Eva.+20', 'HP+20', 'Enmity+10', 'Mag. Evasion+15' }, priority = 4 },
+	sets.Idle = { --~ DT-56 M.Eva+748 MDB+43 DEF+797 Regen+9 HP+819 Eva+484 Refresh+1
+		goals = { ammo = "Homiliary", waist = "Carrier's Sash", right_ear = "Sanare Earring" },
+		ammo = "Crepuscular Pebble", --~ DT-3
+		head = { name = "Null Masque", priority = 3 }, --~ DT-10 Refresh+1 M.Eva+100 Regen+3 MDB+8 DEF+138
+		body = { name = "Sakpata's Plate", priority = 7 }, --~ DT-10 M.Eva+139 MDB+10 DEF+194 HP+136 Eva+74
+		hands = { name = "Sakpata's Gauntlets", priority = 2 }, --~ DT-8 M.Eva+112 DEF+146 MDB+6 HP+91 Eva+52
+		legs = { name = "Sakpata's Cuisses", priority = 6 }, --~ DT-9 M.Eva+150 MDB+9 DEF+174 HP+114 Eva+58
+		feet = { name = "Sakpata's Leggings", priority = 1 }, --~ DT-6 M.Eva+150 MDB+7 DEF+125 Eva+91 HP+68
+		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		waist = "Null Belt", --~ Regen+3 M.Eva+30 MDB+3 Eva+30
+		left_ear = { name = "Alabaster Earring", priority = 4 }, --~ DT-5 HP+100 DEF+10
+		right_ear = "Eabani Earring", --~ HP+45 M.Eva+8 Eva+15
+		left_ring = { name = "Moonlight Ring", priority = 5 }, --~ DT-5 HP+110
+		right_ring = "Vengeful Ring", --~ M.Eva+9 HP+20 Eva+9
+		back = "Null Shawl", --~ M.Eva+50 Eva+50
 	}
 
-	sets.Idle.TP = set_combine(sets.Idle, { sub = "Duban" })
+	sets.Idle.TP = set_combine(sets.Idle, { sub = "Duban", goals = sets.Idle.goals })
 
-	sets.Idle.DT = set_combine(sets.Idle, {
+	sets.Idle.DT = set_combine(sets.Idle, { sub = "Aegis", goals = sets.Idle.goals })
+
+	sets.Idle.PDT = set_combine(sets.Idle, { sub = "Ochain", goals = sets.Idle.goals })
+
+	sets.Idle.MEVA = set_combine(sets.Idle, { --~ M.Eva+758 DT-51 MDB+43 DEF+797 Regen+9 HP+709 Eva+484 Refresh+1
 		sub = "Aegis",
-		ammo = "Staunch Tathlum +1",
+		goals = { right_ear = "Sanare Earring" },
+		ammo = "Crepuscular Pebble", --~ DT-3
+		head = { name = "Null Masque", priority = 3 }, --~ DT-10 M.Eva+100 Refresh+1 MDB+8 Regen+3 DEF+138
+		body = { name = "Sakpata's Plate", priority = 6 }, --~ M.Eva+139 DT-10 MDB+10 DEF+194 HP+136 Eva+74
+		hands = { name = "Sakpata's Gauntlets", priority = 2 }, --~ M.Eva+112 DT-8 MDB+6 DEF+146 HP+91 Eva+52
+		legs = { name = "Sakpata's Cuisses", priority = 5 }, --~ M.Eva+150 DT-9 MDB+9 DEF+174 HP+114 Eva+58
+		feet = { name = "Sakpata's Leggings", priority = 1 }, --~ M.Eva+150 DT-6 MDB+7 DEF+125 Eva+91 HP+68
+		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		waist = "Null Belt", --~ M.Eva+30 Regen+3 MDB+3 Eva+30
+		left_ear = "Eabani Earring", --~ M.Eva+8 HP+45 Eva+15
+		right_ear = { name = "Alabaster Earring", priority = 4 }, --~ DT-5 HP+100 DEF+10
+		left_ring = "Vengeful Ring", --~ M.Eva+9 HP+20 Eva+9
+		right_ring = "Purity Ring", --~ MDT-4 M.Eva+10
+		back = "Null Shawl", --~ M.Eva+50 Eva+50
 	})
 
-	sets.Idle.PDT = set_combine(sets.Idle, {
-		sub = "Ochain",
-		waist = "Flume Belt +1",
-		right_ear = "Ethereal Earring",
-	})
-
-	sets.Idle.MEVA = set_combine(sets.Idle, {
-		sub = "Aegis",
-		ammo = "Staunch Tathlum +1",
-		neck = "Warder's Charm +1",
-		waist = "Plat. Mog. Belt",
-		right_ear = "Sanare Earring",
-	})
-
-	sets.MEVA = set_combine(sets.Idle.MEVA, {
-		sub = "Aegis",
-		ammo = "Staunch Tathlum +1",
-		neck = "Warder's Charm +1",
-		waist = "Plat. Mog. Belt",
-		right_ear = "Sanare Earring",
-	})
+	sets.MEVA = set_combine(sets.Idle.MEVA, { sub = "Aegis", goals = sets.Idle.MEVA.goals })
 
 	sets.Idle.AoE = set_combine(sets.Idle, { waist = "Flume Belt +1" })
 
@@ -190,51 +188,115 @@ function get_sets()
 	-- TP (ENGAGED)
 	-- ============================================================================
 
-	sets.OffenseMode = set_combine(sets.Idle, {
-		ammo = { name = "Coiste Bodhar", augments = { 'Path: A' } },
-		head = "Hjarrandi Helm",
-		body = "Dagon Breast.",
-		hands = { name = "Sakpata's Gauntlets", augments = { 'Path: A' } },
-		legs = "Sakpata's Cuisses",
-		feet = "Sakpata's Leggings",
-		neck = { name = "Vim Torque +1", augments = { 'Path: A' } },
-		waist = { name = "Sailfi Belt +1", augments = { 'Path: A' } },
-		left_ear = "Telos Earring",
-		right_ear = "Crep. Earring",
-		left_ring = { name = "Moonlight Ring", bag = "wardrobe1", priority = 2 },
-		right_ring = { name = "Moonlight Ring", bag = "wardrobe2", priority = 3 },
-		back = { name = "Rudianos's Mantle", augments = { 'DEX+20', 'Accuracy+20 Attack+20', 'Accuracy+10', '"Dbl.Atk."+10', 'Damage taken-5%' } },
+	sets.OffenseMode = set_combine(sets.Idle, { --~ Acc+321 Haste+29 DA+47 STP+47 STR+194 DT-50 Att+257 Crit+23
+		goals = { body = "Dagon Breast.", left_ear = "Telos Earring" },
+		ammo = "Coiste Bodhar", --~ DA+3 STP+3 Att+15 STR+4
+		head = { name = "Hjarrandi Helm", priority = 4 }, --~ Acc+41 DA+6 STP+7 STR+32 DT-10 Att+45
+		body = { name = "Hjarrandi Breast.", priority = 6 }, --~ Acc+47 STP+10 Crit+13 STR+38 DT-12 Att+53
+		hands = { name = "Sakpata's Gauntlets", priority = 3 }, --~ Acc+42 Haste+4 DA+6 STR+24 DT-8 PDL+6
+		legs = { name = "Sakpata's Cuisses", priority = 5 }, --~ Acc+42 Haste+4 DA+7 STR+49 DT-9 PDL+7
+		feet = { name = "Sakpata's Leggings", priority = 2 }, --~ Acc+43 Haste+2 DA+4 STR+29 Att+46 DT-6
+		neck = { name = "Null Loop", priority = 1 }, --~ Acc+50 DT-5
+		waist = "Sailfi Belt +1", --~ Haste+9 DA+5 TA+2 STR+15 Att+10
+		left_ear = "Brutal Earring", --~ DA+5 STP+1
+		right_ear = "Cessance Earring", --~ Acc+6 DA+3 STP+3
+		left_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
+		right_ring = "Petrov Ring", --~ STP+5 DA+1 STR+3 DEX+3
+		back = "Null Shawl", --~ Acc+50 DA+7 STP+7
 	})
 
 	--Base TP set to build off
-	sets.OffenseMode.TP = set_combine(sets.OffenseMode, {})
+	sets.OffenseMode.TP = set_combine(sets.OffenseMode, { goals = sets.OffenseMode.goals })
 
 	--This set is used when OffenseMode is ACC and Enaged (Augments the TP base set)
-	sets.OffenseMode.ACC = set_combine(sets.OffenseMode, {})
+	sets.OffenseMode.ACC = set_combine(sets.OffenseMode, { --~ Acc+388 Haste+31 STP+41 DA+21 DT-56 STR+162 Crit+23 DEX+133
+		goals = { body = "Dagon Breast.", left_ear = "Telos Earring" },
+		ammo = "Ginsen", --~ Acc+5 STP+3 Att+10
+		head = { name = "Null Masque", priority = 4 }, --~ Acc+50 Haste+10 REGAIN+2 DT-10 STR+28 DEX+28
+		body = { name = "Hjarrandi Breast.", priority = 7 }, --~ Acc+47 STP+10 Crit+13 STR+38 DT-12 DEX+24
+		hands = { name = "Sakpata's Gauntlets", priority = 3 }, --~ Acc+42 Haste+4 DA+6 STR+24 DT-8 PDL+6
+		legs = { name = "Sakpata's Cuisses", priority = 6 }, --~ Acc+42 Haste+4 DA+7 STR+49 DT-9 PDL+7
+		feet = { name = "Nyame Sollerets", priority = 2 }, --~ Acc+43 Haste+3 STR+23 DT-7 DA+1 DEX+26
+		neck = { name = "Null Loop", priority = 1 }, --~ Acc+50 DT-5
+		waist = "Null Belt", --~ Acc+30
+		left_ear = "Domin. Earring +1", --~ Acc+11 DEX+10
+		right_ear = "Crep. Earring", --~ Acc+10 STP+5
+		left_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
+		right_ring = { name = "Moonlight Ring", priority = 5 }, --~ Acc+8 STP+5 DT-5 Att+8
+		back = "Null Shawl", --~ Acc+50 DA+7 STP+7
+	})
 
 	--This set is used when OffenseMode is DT and Enaged (Augments the TP base set)
-	sets.OffenseMode.DT = set_combine(sets.OffenseMode, {
-		body = { name = "Sakpata's Plate", augments = { 'Path: A' } },
-		neck = { name = "Unmoving Collar +1", augments = { 'Path: A' } },
-		right_ear = { name = "Odnowa Earring +1", augments = { 'Path: A' } },
+	sets.OffenseMode.DT = set_combine(sets.OffenseMode, { --~ Acc+324 Haste+31 DT-53 DA+54 M.Eva+654 STP+37 STR+195 HP+683
+		goals = { left_ear = "Telos Earring" },
+		ammo = "Coiste Bodhar", --~ DA+3 STP+3 Att+15 STR+4
+		head = { name = "Hjarrandi Helm", priority = 5 }, --~ Acc+41 DT-10 DA+6 STP+7 STR+32 M.Eva+53
+		body = { name = "Sakpata's Plate", priority = 7 }, --~ Acc+42 DT-10 Haste+2 DA+8 M.Eva+139 STR+42
+		hands = { name = "Sakpata's Gauntlets", priority = 3 }, --~ Acc+42 DT-8 Haste+4 DA+6 M.Eva+112 STR+24
+		legs = { name = "Sakpata's Cuisses", priority = 6 }, --~ Acc+42 DT-9 Haste+4 M.Eva+150 DA+7 STR+49
+		feet = { name = "Sakpata's Leggings", priority = 2 }, --~ Acc+43 DT-6 Haste+2 M.Eva+150 DA+4 STR+29
+		neck = { name = "Null Loop", priority = 1 }, --~ Acc+50 DT-5 HP+50
+		waist = "Sailfi Belt +1", --~ Haste+9 DA+5 TA+2 STR+15 Att+10
+		left_ear = "Brutal Earring", --~ DA+5 STP+1
+		right_ear = "Cessance Earring", --~ Acc+6 DA+3 STP+3
+		left_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
+		right_ring = { name = "Moonlight Ring", priority = 4 }, --~ DT-5 Acc+8 STP+5 HP+110 Att+8
+		back = "Null Shawl", --~ Acc+50 DA+7 STP+7 M.Eva+50
 	})
 
 	--This set is used when OffenseMode is PDT and Enaged (Augments the TP base set)
-	sets.OffenseMode.PDT = set_combine(sets.Idle.PDT, {
-		waist = "Flume Belt +1",
-		left_ear = "Ethereal Earring",
+	sets.OffenseMode.PDT = set_combine(sets.Idle.PDT, { --~ Acc+324 Haste+31 DT-53 DA+54 M.Eva+654 STP+37 STR+195 HP+683
+		goals = { ammo = "Homiliary", waist = "Flume Belt +1", left_ear = "Ethereal Earring", right_ear = "Ethereal Earring" },
+		ammo = "Coiste Bodhar", --~ DA+3 STP+3 Att+15 STR+4
+		head = { name = "Hjarrandi Helm", priority = 5 }, --~ Acc+41 DT-10 DA+6 STP+7 STR+32 M.Eva+53
+		body = { name = "Sakpata's Plate", priority = 7 }, --~ Acc+42 DT-10 Haste+2 DA+8 M.Eva+139 STR+42
+		hands = { name = "Sakpata's Gauntlets", priority = 3 }, --~ Acc+42 DT-8 Haste+4 DA+6 M.Eva+112 STR+24
+		legs = { name = "Sakpata's Cuisses", priority = 6 }, --~ Acc+42 DT-9 Haste+4 M.Eva+150 DA+7 STR+49
+		feet = { name = "Sakpata's Leggings", priority = 2 }, --~ Acc+43 DT-6 Haste+2 M.Eva+150 DA+4 STR+29
+		neck = { name = "Null Loop", priority = 1 }, --~ Acc+50 DT-5 HP+50
+		waist = "Sailfi Belt +1", --~ Haste+9 DA+5 TA+2 STR+15 Att+10
+		left_ear = "Brutal Earring", --~ DA+5 STP+1
+		right_ear = "Cessance Earring", --~ Acc+6 DA+3 STP+3
+		left_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
+		right_ring = { name = "Moonlight Ring", priority = 4 }, --~ DT-5 Acc+8 STP+5 HP+110 Att+8
+		back = "Null Shawl", --~ Acc+50 DA+7 STP+7 M.Eva+50
 	})
 
 	--This set is used when OffenseMode is MEVA and Enaged (Augments the TP base set)
-	sets.OffenseMode.MEVA = set_combine(sets.Idle.MEVA, {
-		left_ear = "Telos Earring",
-		right_ear = "Chev. Earring +1",
-		left_ring = "Lehko's Ring",
-		back = "Null Shawl",
+	sets.OffenseMode.MEVA = set_combine(sets.Idle.MEVA, { --~ Acc+320 M.Eva+754 Haste+31 DT-50 DA+43 STP+39 MDB+42 STR+181
+		goals = { left_ear = "Telos Earring", right_ear = "Chev. Earring +1" },
+		ammo = "Coiste Bodhar", --~ DA+3 STP+3 Att+15 STR+4
+		head = { name = "Sakpata's Helm", priority = 2 }, --~ Acc+42 M.Eva+123 Haste+4 DT-7 DA+5 MDB+7
+		body = { name = "Sakpata's Plate", priority = 7 }, --~ Acc+42 M.Eva+139 DT-10 Haste+2 DA+8 MDB+10
+		hands = { name = "Sakpata's Gauntlets", priority = 3 }, --~ Acc+42 M.Eva+112 Haste+4 DT-8 DA+6 MDB+6
+		legs = { name = "Sakpata's Cuisses", priority = 6 }, --~ Acc+42 M.Eva+150 Haste+4 DT-9 DA+7 MDB+9
+		feet = { name = "Sakpata's Leggings", priority = 1 }, --~ Acc+43 M.Eva+150 DT-6 Haste+2 MDB+7 DA+4
+		neck = "Vim Torque +1", --~ Acc+15 STP+10
+		waist = "Null Belt", --~ Acc+30 M.Eva+30 MDB+3
+		left_ear = { name = "Alabaster Earring", priority = 4 }, --~ Haste+5 DT-5 HP+100
+		right_ear = "Cessance Earring", --~ Acc+6 DA+3 STP+3
+		left_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
+		right_ring = { name = "Moonlight Ring", priority = 5 }, --~ DT-5 Acc+8 STP+5 HP+110 Att+8
+		back = "Null Shawl", --~ Acc+50 M.Eva+50 DA+7 STP+7
 	})
 
 	--This set is used when OffenseMode is AoE and Enaged (Augments the TP base set)
-	sets.OffenseMode.AoE = set_combine(sets.Idle.AoE, {})
+	sets.OffenseMode.AoE = set_combine(sets.Idle.AoE, { --~ Acc+324 Haste+31 DT-53 DA+54 M.Eva+654 STP+37 STR+195 HP+683
+		goals = { ammo = "Homiliary", waist = "Flume Belt +1", right_ear = "Sanare Earring" },
+		ammo = "Coiste Bodhar", --~ DA+3 STP+3 Att+15 STR+4
+		head = { name = "Hjarrandi Helm", priority = 5 }, --~ Acc+41 DT-10 DA+6 STP+7 STR+32 M.Eva+53
+		body = { name = "Sakpata's Plate", priority = 7 }, --~ Acc+42 DT-10 Haste+2 DA+8 M.Eva+139 STR+42
+		hands = { name = "Sakpata's Gauntlets", priority = 3 }, --~ Acc+42 DT-8 Haste+4 DA+6 M.Eva+112 STR+24
+		legs = { name = "Sakpata's Cuisses", priority = 6 }, --~ Acc+42 DT-9 Haste+4 M.Eva+150 DA+7 STR+49
+		feet = { name = "Sakpata's Leggings", priority = 2 }, --~ Acc+43 DT-6 Haste+2 M.Eva+150 DA+4 STR+29
+		neck = { name = "Null Loop", priority = 1 }, --~ Acc+50 DT-5 HP+50
+		waist = "Sailfi Belt +1", --~ Haste+9 DA+5 TA+2 STR+15 Att+10
+		left_ear = "Brutal Earring", --~ DA+5 STP+1
+		right_ear = "Cessance Earring", --~ Acc+6 DA+3 STP+3
+		left_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
+		right_ring = { name = "Moonlight Ring", priority = 4 }, --~ DT-5 Acc+8 STP+5 HP+110 Att+8
+		back = "Null Shawl", --~ Acc+50 DA+7 STP+7 M.Eva+50
+	})
 
 	sets.TreasureHunter = {
 		ammo = "Per. Lucky Egg",
@@ -246,41 +308,41 @@ function get_sets()
 	-- PRECAST
 	-- ============================================================================
 
-	sets.Enmity = {
-		-- Goal is 200 total -Crusade is 30 and Burtang is 23
-		ammo = "Sapience Orb",  -- 2
-		head = { name = "Loess Barbuta +1", augments = { 'Path: A' } },  -- 24
-		body = { name = "Souv. Cuirass +1", augments = { 'HP+105', 'Enmity+9', 'Potency of "Cure" effect received +15%' }, priority = 1 },  -- 20
-		hands = { name = "Souv. Handsch. +1", augments = { 'HP+105', 'Enmity+9', 'Potency of "Cure" effect received +15%' }, priority = 2 },  -- 9
-		legs = { name = "Souv. Diechlings +1", augments = { 'HP+105', 'Enmity+9', 'Potency of "Cure" effect received +15%' }, priority = 3 },  -- 9
-		feet = { name = "Souveran Schuhs +1", augments = { 'HP+105', 'Enmity+9', 'Potency of "Cure" effect received +15%' }, priority = 4 },  -- 9
-		neck = "Moonlight Necklace",  -- 15
-		waist = "Creed Baudrier",  -- 5
-		left_ear = "Trux Earring",  -- 5
-		right_ear = "Cryptic Earring",  -- 5
-		left_ring = "Apeile Ring +1",  -- 9
-		right_ring = "Eihwaz Ring",  -- 5
-		back = { name = "Rudianos's Mantle", augments = { 'HP+60', 'Eva.+20 /Mag. Eva.+20', 'HP+20', 'Enmity+10', 'Mag. Evasion+15' } },  -- 10
+	sets.Enmity = { --~ Enmity+80 HP+1299 DT-49 MDT-5 PDT-5
+		goals = { ammo = "Sapience Orb", head = { name = "Loess Barbuta +1", augments = { "Path: A" } }, waist = "Creed Baudrier", left_ear = "Trux Earring", left_ring = "Apeile Ring +1" },
+		ammo = "Crepuscular Pebble", --~ DT-3
+		head = { name = "Souv. Schaller +1", priority = 7 }, --~ Enmity+9 HP+280
+		body = { name = "Souv. Cuirass +1", priority = 4 }, --~ Enmity+20 DT-10 HP+171
+		hands = { name = "Souv. Handsch. +1", priority = 6 }, --~ Enmity+9 HP+239 MDT-5
+		legs = { name = "Souv. Diechlings +1", priority = 3 }, --~ Enmity+9 HP+162 DT-4
+		feet = { name = "Souveran Schuhs +1", priority = 5 }, --~ Enmity+9 HP+227 PDT-5
+		neck = "Moonlight Necklace", --~ Enmity+15
+		waist = "Plat. Mog. Belt", --~ DT-3 HP+10
+		left_ear = { name = "Alabaster Earring", priority = 2 }, --~ DT-5 HP+100
+		right_ear = "Cryptic Earring", --~ Enmity+4 HP+40
+		left_ring = { name = "Eihwaz Ring", priority = 1 }, --~ Enmity+5 HP+70
+		right_ring = "Murky Ring", --~ DT-10
+		back = "Solemnity Cape", --~ DT-4
 	}  -- 127 in gear with Burtang (163 with Crusade)
 
 	sets.Precast = {}
 
 	-- Used for Magic Spells
-	sets.Precast.FastCast = {
-		-- 61 FC with 3029/890
-		ammo = "Sapience Orb",  -- 2
-		head = { name = "Carmine Mask +1", augments = { 'Accuracy+20', 'Mag. Acc.+12', '"Fast Cast"+4' } },  -- 14
-		body = "Rev. Surcoat +3",  -- 10
-		hands = { name = "Leyline Gloves", augments = { 'Accuracy+15', 'Mag. Acc.+15', '"Mag.Atk.Bns."+15', '"Fast Cast"+3' } },  -- 8
-		legs = { name = "Odyssean Cuisses", augments = { '"Fast Cast"+6', 'Accuracy+13', 'Attack+2' } },  -- 6
-		feet = { name = "Odyssean Greaves", augments = { 'Rng.Acc.+14', 'MND+8', '"Fast Cast"+6', 'Accuracy+19 Attack+19' } },  -- 11
-		neck = "Voltsurge Torque",  -- 4
-		waist = { name = "Plat. Mog. Belt", priority = 1 },
-		left_ear = { name = "Tuisto Earring", priority = 2 },
-		right_ear = "Etiolation Earring",  -- 1
-		left_ring = "Weather. Ring",  -- 5
-		right_ring = "Kishar Ring",  -- 4
-		back = { name = "Rudianos's Mantle", augments = { 'HP+60', 'HP+20', '"Fast Cast"+10' } },  -- 10
+	sets.Precast.FastCast = { --~ FC+15 DT-49 HP+1049 Haste+30
+		goals = { ammo = "Sapience Orb", head = { name = "Carmine Mask +1", augments = { "Accuracy+20", "Mag. Acc.+12", "\"Fast Cast\"+4" } }, body = "Rev. Surcoat +3", hands = { name = "Leyline Gloves", augments = { "Accuracy+15", "Mag. Acc.+15", "\"Mag.Atk.Bns.\"+15", "\"Fast Cast\"+3" } }, legs = { name = "Odyssean Cuisses", augments = { "\"Fast Cast\"+6", "Accuracy+13", "Attack+2" } }, feet = { name = "Odyssean Greaves", augments = { "Rng.Acc.+14", "MND+8", "\"Fast Cast\"+6", "Accuracy+19 Attack+19" } }, neck = "Voltsurge Torque", left_ear = "Tuisto Earring", right_ear = "Etiolation Earring", left_ring = "Weather. Ring" },
+		ammo = "Crepuscular Pebble", --~ DT-3
+		head = { name = "Sakpata's Helm", priority = 2 }, --~ FC+8 DT-7 HP+91 Haste+4
+		body = { name = "Hjarrandi Breast.", priority = 6 }, --~ DT-12 HP+228
+		hands = { name = "Souv. Handsch. +1", priority = 7 }, --~ HP+239 Haste+4
+		legs = { name = "Sakpata's Cuisses", priority = 4 }, --~ DT-9 HP+114 Haste+4
+		feet = { name = "Souveran Schuhs +1", priority = 5 }, --~ HP+227 Haste+3
+		neck = { name = "Null Loop", priority = 1 }, --~ DT-5 HP+50
+		waist = "Cornelia's Belt", --~ Haste+10
+		left_ear = "Loquac. Earring", --~ FC+2
+		right_ear = { name = "Alabaster Earring", priority = 3 }, --~ DT-5 HP+100 Haste+5
+		left_ring = "Kishar Ring", --~ FC+4
+		right_ring = "Naji's Loop", --~ FC+1
+		back = "Solemnity Cape", --~ DT-4
 	}
 
 	-- Augments the base Fast Cast set when a cure spell is used
@@ -293,7 +355,7 @@ function get_sets()
 	-- ============================================================================
 
 	--Base set for midcast - if not defined will notify and use your idle set for surviability
-	sets.Midcast = set_combine(sets.Idle, {})
+	sets.Midcast = set_combine(sets.Idle, { goals = sets.Idle.goals })
 
 	--This set is used in conjuction with set_combine
 	sets.Midcast.SIRD = {
@@ -306,40 +368,56 @@ function get_sets()
 	}  -- 96 +10 merits = 106
 
 	-- Cure Set (special SIRD set)
-	sets.Midcast.Cure = {
-		ammo = "Staunch Tathlum +1",  -- 11 SIRD / 3 DT
-		head = { name = "Sakpata's Helm", augments = { 'Path: A' } },  -- 7 DT / 5 Cure
-		body = { name = "Sakpata's Plate", augments = { 'Path: A' } },
-		hands = { name = "Sakpata's Gauntlets", augments = { 'Path: A' } },  -- 8 DT
-		legs = { name = "Founder's Hose", augments = { 'MND+8', 'Mag. Acc.+14', 'Attack+13', 'Breath dmg. taken -3%' } },  -- 30 SIRD
-		feet = { name = "Odyssean Greaves", augments = { '"Cure" potency +6%', 'MND+9', '"Mag.Atk.Bns."+11' } },  -- 20 SIRD / 13 Cure
-		neck = "Moonlight Necklace",  -- 15 SIRD
-		waist = { name = "Plat. Mog. Belt", priority = 2 },  -- 3 DT
-		left_ear = { name = "Nourish. Earring +1", augments = { 'Path: A' } },  -- 5 SIRD / 6 Cure
-		right_ear = "Chev. Earring +1",  -- 3 DT / 11 Cure
-		left_ring = { name = "Moonlight Ring", bag = "wardrobe1", priority = 1 },  -- 5 DT
-		right_ring = "Defending Ring",  -- 10 DT
-		back = { name = "Rudianos's Mantle", augments = { 'HP+60', 'Eva.+20 /Mag. Eva.+20', 'HP+20', '"Cure" potency +10%', 'Spell interruption rate down-10%' } },  -- 10 SIRD / 10 Cure
+	sets.Midcast.Cure = { --~ Cure+29 MND+177 DT-51 VIT+180 Haste+39 Cure II+1 Conserve MP+11 FC+1
+		goals = { legs = { name = "Founder's Hose", augments = { "MND+8", "Mag. Acc.+14", "Attack+13", "Breath dmg. taken -3%" } }, feet = { name = "Odyssean Greaves", augments = { "\"Cure\" potency +6%", "MND+9", "\"Mag.Atk.Bns.\"+11" } }, left_ear = { name = "Nourish. Earring +1", augments = { "Path: A" } }, right_ear = "Chev. Earring +1" },
+		ammo = "Hydrocera", --~ MND+3
+		head = { name = "Null Masque", priority = 3 }, --~ MND+50 VIT+50 DT-10 Haste+10
+		body = { name = "Souv. Cuirass +1", priority = 6 }, --~ Cure+11 MND+16 DT-10 VIT+32 Haste+3
+		hands = { name = "Nyame Gauntlets", priority = 2 }, --~ MND+40 VIT+44 DT-7 Haste+3
+		legs = { name = "Nyame Flanchard", priority = 5 }, --~ MND+32 DT-8 VIT+30 Haste+5
+		feet = { name = "Nyame Sollerets", priority = 1 }, --~ MND+26 DT-7 VIT+24 Haste+3
+		neck = "Deviant Necklace", --~ Conserve MP+2
+		waist = "Luminary Sash", --~ MND+10 Conserve MP+4
+		left_ear = { name = "Alabaster Earring", priority = 4 }, --~ DT-5 Haste+5
+		right_ear = "Chev. Earring", --~ Cure+10
+		left_ring = "Naji's Loop", --~ Cure II+1 Cure+1 FC+1
+		right_ring = "Lehko's Ring", --~ Haste+10
+		back = "Solemnity Cape", --~ Cure+7 DT-4 Conserve MP+5
 	}  -- 91 + 10 Merits = 101 SIRD / 49 DT / 56 Cure
 
 	-- Enhancing Skill
-	sets.Midcast.Enhancing = {
-		ammo = "Staunch Tathlum +1",
-		head = { name = "Souv. Schaller +1", augments = { 'HP+105', 'Enmity+9', 'Potency of "Cure" effect received +15%' } },
-		body = { name = "Sakpata's Plate", augments = { 'Path: A' } },
-		hands = { name = "Sakpata's Gauntlets", augments = { 'Path: A' } },
-		legs = { name = "Founder's Hose", augments = { 'MND+8', 'Mag. Acc.+14', 'Attack+13', 'Breath dmg. taken -3%' } },
-		feet = "Sakpata's Leggings",
-		neck = "Moonlight Necklace",
-		waist = "Audumbla Sash",
-		left_ear = { name = "Odnowa Earring +1", augments = { 'Path: A' } },
-		right_ear = "Chev. Earring +1",
-		left_ring = { name = "Moonlight Ring", bag = "wardrobe1", priority = 2 },
-		right_ring = { name = "Moonlight Ring", bag = "wardrobe2", priority = 3 },
-		back = { name = "Rudianos's Mantle", augments = { 'HP+60', 'Eva.+20 /Mag. Eva.+20', 'HP+20', '"Cure" potency +10%', 'Spell interruption rate down-10%' } },
+	sets.Midcast.Enhancing = { --~ DT-52 Enh. skill+5 Conserve MP+13 FC+12 Haste+30
+		goals = { legs = { name = "Founder's Hose", augments = { "MND+8", "Mag. Acc.+14", "Attack+13", "Breath dmg. taken -3%" } }, right_ear = "Chev. Earring +1" },
+		ammo = "Crepuscular Pebble", --~ DT-3
+		head = { name = "Sakpata's Helm", priority = 2 }, --~ FC+8 DT-7 Haste+4
+		body = { name = "Ruwa Breastplate", priority = 4 }, --~ DT-9 Haste+4
+		hands = { name = "Sakpata's Gauntlets", priority = 3 }, --~ DT-8 Haste+4
+		legs = { name = "Nyame Flanchard", priority = 5 }, --~ DT-8 Haste+5
+		feet = { name = "Nyame Sollerets", priority = 1 }, --~ DT-7 Haste+3
+		neck = "Loricate Torque +1", --~ DT-6
+		waist = "Luminary Sash", --~ Conserve MP+4
+		left_ear = "Andoaa Earring", --~ Enh. skill+5
+		right_ear = "Calamitous Earring", --~ Conserve MP+4
+		left_ring = "Kishar Ring", --~ FC+4
+		right_ring = "Lehko's Ring", --~ Haste+10
+		back = "Solemnity Cape", --~ Conserve MP+5 DT-4
 	}
 
-	sets.Midcast.Divine = set_combine(sets.Idle, sets.Enmity, sets.Midcast.SIRD, {})
+	sets.Midcast.Divine = set_combine(sets.Idle, sets.Enmity, sets.Midcast.SIRD, { --~ M.Acc+361 MND+188 INT+167 Enf. duration+10 DT-51
+		goals = { legs = { name = "Founder's Hose", augments = { "MND+8", "Mag. Acc.+14", "Attack+13", "Breath dmg. taken -3%" } }, left_ear = "Trux Earring", left_ring = "Apeile Ring +1" },
+		ammo = "Hydrocera", --~ M.Acc+6 MND+3
+		head = { name = "Null Masque", priority = 4 }, --~ M.Acc+50 MND+50 INT+28 DT-10
+		body = { name = "Nyame Mail", priority = 7 }, --~ M.Acc+40 MND+37 INT+42 DT-9
+		hands = { name = "Nyame Gauntlets", priority = 3 }, --~ M.Acc+40 MND+40 INT+28 DT-7
+		legs = { name = "Nyame Flanchard", priority = 6 }, --~ M.Acc+40 MND+32 INT+44 DT-8
+		feet = { name = "Nyame Sollerets", priority = 2 }, --~ M.Acc+40 MND+26 INT+25 DT-7
+		neck = { name = "Null Loop", priority = 1 }, --~ M.Acc+50 DT-5
+		waist = "Null Belt", --~ M.Acc+30
+		left_ear = { name = "Alabaster Earring", priority = 5 }, --~ DT-5
+		right_ear = "Digni. Earring", --~ M.Acc+10
+		left_ring = "Kishar Ring", --~ Enf. duration+10 M.Acc+5
+		back = "Null Shawl", --~ M.Acc+50
+	})
 
 	-- High MACC for landing spells
 	sets.Midcast.Enfeebling = {}
@@ -347,10 +425,21 @@ function get_sets()
 	-- Specific gear for spells
 	sets.Midcast["Stoneskin"] = { waist = "Siegel Sash" }
 
-	sets.Midcast["Phalanx"] = set_combine(sets.Idle, sets.Midcast.SIRD, {
-		hands = "Regal Gauntlets",
-		legs = "Sakpata's Cuisses",
-		feet = { name = "Souveran Schuhs +1", augments = { 'HP+105', 'Enmity+9', 'Potency of "Cure" effect received +15%' }, priority = 4 },  -- 9
+	sets.Midcast["Phalanx"] = set_combine(sets.Idle, sets.Midcast.SIRD, { --~ made for Phalanx Enh. skill+5 DT-45 Conserve MP+13 FC+12 Haste+28 MDT-5 PDT-5
+		goals = { hands = "Regal Gauntlets", right_ear = "Sanare Earring" },
+		ammo = "Crepuscular Pebble", --~ DT-3
+		head = { name = "Sakpata's Helm", priority = 1 }, --~ FC+8 DT-7 Haste+4
+		body = { name = "Souv. Cuirass +1", priority = 3 }, --~ DT-10 Haste+3
+		hands = { name = "Souv. Handsch. +1", priority = 5 }, --~ made for Phalanx MDT-5 Haste+4
+		legs = { name = "Sakpata's Cuisses", priority = 2 }, --~ made for Phalanx DT-9 Haste+4
+		feet = { name = "Souveran Schuhs +1", priority = 4 }, --~ made for Phalanx PDT-5 Haste+3
+		neck = "Loricate Torque +1", --~ DT-6
+		waist = "Luminary Sash", --~ Conserve MP+4
+		left_ear = "Andoaa Earring", --~ Enh. skill+5
+		right_ear = "Calamitous Earring", --~ Conserve MP+4
+		left_ring = "Kishar Ring", --~ FC+4
+		right_ring = "Lehko's Ring", --~ Haste+10
+		back = "Solemnity Cape", --~ Conserve MP+5 DT-4
 	})
 
 	sets.Midcast["Reprisal"] = {
@@ -370,7 +459,22 @@ function get_sets()
 		back = { name = "Rudianos's Mantle", augments = { 'HP+60', 'Eva.+20 /Mag. Eva.+20', 'HP+20', '"Cure" potency +10%', 'Spell interruption rate down-10%' } },
 	}
 
-	sets.Midcast["Flash"] = set_combine(sets.Idle, sets.Enmity, sets.Midcast.SIRD, {})
+	sets.Midcast["Flash"] = set_combine(sets.Idle, sets.Enmity, sets.Midcast.SIRD, { --~ Enmity+80 HP+1299 DT-49 MDT-5 PDT-5
+		goals = { legs = { name = "Founder's Hose", augments = { "MND+8", "Mag. Acc.+14", "Attack+13", "Breath dmg. taken -3%" } }, left_ear = "Trux Earring", left_ring = "Apeile Ring +1" },
+		ammo = "Crepuscular Pebble", --~ DT-3
+		head = { name = "Souv. Schaller +1", priority = 7 }, --~ Enmity+9 HP+280
+		body = { name = "Souv. Cuirass +1", priority = 4 }, --~ Enmity+20 DT-10 HP+171
+		hands = { name = "Souv. Handsch. +1", priority = 6 }, --~ Enmity+9 HP+239 MDT-5
+		legs = { name = "Souv. Diechlings +1", priority = 3 }, --~ Enmity+9 HP+162 DT-4
+		feet = { name = "Souveran Schuhs +1", priority = 5 }, --~ Enmity+9 HP+227 PDT-5
+		neck = "Moonlight Necklace", --~ Enmity+15
+		waist = "Plat. Mog. Belt", --~ DT-3 HP+10
+		left_ear = "Cryptic Earring", --~ Enmity+4 HP+40
+		right_ear = { name = "Alabaster Earring", priority = 2 }, --~ DT-5 HP+100
+		left_ring = "Murky Ring", --~ DT-10
+		right_ring = { name = "Eihwaz Ring", priority = 1 }, --~ Enmity+5 HP+70
+		back = "Solemnity Cape", --~ DT-4
+	})
 
 	-- ============================================================================
 	-- JOB ABILITIES
@@ -395,7 +499,7 @@ function get_sets()
 	})
 
 	sets.JA["Cover"] = set_combine(sets.Enmity, {})  -- Need AF head
-	sets.JA["Provoke"] = set_combine(sets.Enmity, {})
+	sets.JA["Provoke"] = set_combine(sets.Enmity, { goals = sets.Enmity.goals })
 
 	sets.JA["Rampart"] = set_combine(sets.Enmity, {
 		head = { name = "Cab. Coronet +3", augments = { 'Enhances "Iron Will" effect' } },
@@ -431,20 +535,21 @@ function get_sets()
 	-- ============================================================================
 
 	--Default WS set base
-	sets.WS = {
-		ammo = "Oshasha's Treatise",
-		head = { name = "Nyame Helm", augments = { 'Path: B' } },
-		body = { name = "Nyame Mail", augments = { 'Path: B' } },
-		hands = { name = "Nyame Gauntlets", augments = { 'Path: B' } },
-		legs = { name = "Nyame Flanchard", augments = { 'Path: B' } },
-		feet = { name = "Nyame Sollerets", augments = { 'Path: B' } },
-		neck = "Fotia Gorget",
-		waist = { name = "Sailfi Belt +1", augments = { 'Path: A' } },
-		left_ear = "Ishvara Earring",
-		right_ear = { name = "Moonshade Earring", augments = { 'Accuracy+4', 'TP Bonus +250' } },
-		left_ring = "Epaminondas's Ring",
-		right_ring = "Cornelia's Ring",
-		back = { name = "Rudianos's Mantle", augments = { 'STR+20', 'Accuracy+20 Attack+20', 'STR+10', 'Weapon skill damage +10%', 'Damage taken-5%' } },
+	sets.WS = { --~ WSD+31 Acc+330 STR+197 Att+264 TP Bonus+250 DA+33 PDL+13 DT-47
+		goals = { neck = "Fotia Gorget", left_ear = "Ishvara Earring", left_ring = "Epaminondas's Ring", right_ring = "Cornelia's Ring" },
+		ammo = "Oshasha's Treatise", --~ WSD+3 Acc+5 Att+5
+		head = "Nyame Helm", --~ WSD+7 Acc+47 Att+53 STR+26 DA+3 DT-7
+		body = "Nyame Mail", --~ WSD+9 STR+42 Att+53 Acc+40 DA+5 DT-9
+		hands = "Sakpata's Gauntlets", --~ Acc+42 Att+44 PDL+6 STR+24 DA+6 DT-8
+		legs = "Sakpata's Cuisses", --~ STR+49 Acc+42 PDL+7 Att+44 DA+7 DT-9
+		feet = "Sulev. Leggings +2", --~ WSD+7 Acc+42 Att+46 STR+29 DT-4
+		neck = "Null Loop", --~ Acc+50 DT-5
+		waist = "Sailfi Belt +1", --~ STR+15 DA+5 TA+2 Att+10
+		left_ear = "Moonshade Earring", --~ TP Bonus+250 Acc+4
+		right_ear = "Thrud Earring", --~ WSD+3 STR+10
+		left_ring = "Beithir Ring", --~ WSD+2 STR+3
+		right_ring = "Moonlight Ring", --~ Acc+8 Att+8 DT-5
+		back = "Null Shawl", --~ Acc+50 DA+7
 	}
 
 	--This set is used when OffenseMode is ACC and a WS is used (Augments the WS base set)

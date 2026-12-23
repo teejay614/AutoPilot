@@ -124,7 +124,7 @@ test('your fishing rod and lure stay on until you fight, on any job', function()
     ap('gearswap off')
     play(1)
     become('WAR', 'SAM')
-    carry(70, "Lu Shang's F. Rod") carry(71, 'Minnow') carry(72, 'Halcyon Rod') carry(73, 'Staunch Tathlum +1') carry(74, 'Lu Sh. F. Rod +1')
+    carry(70, "Lu Shang's F. Rod") carry(71, 'Minnow') carry(72, 'Halcyon Rod') carry(73, 'Crepuscular Pebble') carry(74, 'Lu Sh. F. Rod +1')
     ap('gearswap on')
     play(6)
 
@@ -254,7 +254,7 @@ end)
 test('Red Mage: Naked takes your armor off and keeps the Damage 1 dagger, and DT dresses you again', function()
     ap('gearswap off')
     play(1)
-    for at, name in pairs({[31] = 'Qutrub Knife', [32] = 'Ethereal Dagger', [35] = 'Lethargy Sayon +3', [36] = 'Sacro Bulwark'}) do carry(at, name) end
+    for at, name in pairs({[31] = 'Qutrub Knife', [32] = 'Ethereal Dagger', [35] = 'Atrophy Tabard +3', [36] = 'Sacro Bulwark'}) do carry(at, name) end
     become('RDM', 'BLM')
     local function place(slot) -- where the last thing put in this slot came from: 0 is nothing
         for i = #packets_sent, 1, -1 do
@@ -292,6 +292,28 @@ test('Red Mage: Naked takes your armor off and keeps the Damage 1 dagger, and DT
     play(2)
     same(place(5), 35, 'the body in DT')
     same(place(0), nil, 'the dagger in DT')
+    if #errors > 0 then error(errors[1]) end
+end)
+
+test('goals: gear a set is waiting for goes on once you own it', function()
+    ap('gearswap off')
+    play(1)
+    game.items.inventory[35] = nil -- the body the set has now
+    for at = 1, 25 do game.items.wardrobe3[at] = {id = id_of('items', 'Bronze Cap'), count = 1, status = 0, slot = at, bazaar = 0} end -- with less than 20 pieces it fills in nothing
+    game.items.wardrobe3[30] = {id = id_of('items', 'Lethargy Sayon +3'), count = 1, status = 0, slot = 30, bazaar = 0}
+    become('RDM', 'BLM')
+    clear()
+    ap('gearswap on')
+    play(6)
+    command('gs c gear dt')
+    play(2)
+    local body
+    for _, p in ipairs(packets_sent) do
+        if p.id == 0x050 and p.data:byte(6) == 5 then body = p.data:byte(5) end
+        if p.id == 0x051 then for at = 9, 9 + 4 * (p.data:byte(5) - 1), 4 do if p.data:byte(at + 1) == 5 then body = p.data:byte(at) end end end
+    end
+    same(body, 30, 'the body you were waiting for')
+    game.items.wardrobe3 = {}
     if #errors > 0 then error(errors[1]) end
 end)
 

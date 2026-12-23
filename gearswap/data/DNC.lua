@@ -64,36 +64,38 @@ function get_sets()
 	-- Standard Idle set with -DT, Refresh, Regen and movement gear
 	sets.Idle = {}
 
-	sets.Idle.DT = {
-		ammo = "Staunch Tathlum +1",
-		head = "Malignance Chapeau",
-		body = "Malignance Tabard",
-		hands = "Malignance Gloves",
-		legs = "Malignance Tights",
-		feet = "Malignance Boots",
-		neck = { name = "Loricate Torque +1", augments = { 'Path: A' } },
-		waist = "Flume Belt +1",
-		left_ear = { name = "Odnowa Earring +1", augments = { 'Path: A' } },
-		right_ear = "Infused Earring",
-		left_ring = "Chirich Ring +1",
-		right_ring = "Chirich Ring +1",
-		back = "Sacro Mantle",
+	sets.Idle.DT = { --~ DT-51 M.Eva+748 DEF+780 MDB+35 Regen+9 HP+829 Eva+595 Refresh+1
+		goals = { waist = "Flume Belt +1", right_ear = "Infused Earring", left_ring = "Chirich Ring +1", right_ring = "Chirich Ring +1", back = "Sacro Mantle" },
+		ammo = "Falcon Eye", --~ HP+10
+		head = "Null Masque", --~ DT-10 Refresh+1 M.Eva+100 Regen+3 MDB+8 DEF+138
+		body = "Nyame Mail", --~ DT-9 M.Eva+139 DEF+189 MDB+8 Eva+102 HP+136
+		hands = "Nyame Gauntlets", --~ DT-7 M.Eva+112 DEF+142 Eva+80 MDB+4 HP+91
+		legs = "Nyame Flanchard", --~ DT-8 M.Eva+150 DEF+169 MDB+7 HP+114 Eva+85
+		feet = "Nyame Sollerets", --~ DT-7 M.Eva+150 DEF+122 Eva+119 MDB+5 HP+68
+		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		waist = "Null Belt", --~ Regen+3 M.Eva+30 MDB+3 Eva+30
+		left_ear = "Alabaster Earring", --~ DT-5 HP+100 DEF+10
+		right_ear = "Eabani Earring", --~ HP+45 M.Eva+8 Eva+15
+		left_ring = "Moonlight Ring", --~ DT-5 HP+110
+		right_ring = "Vengeful Ring", --~ M.Eva+9 HP+20 Eva+9
+		back = "Null Shawl", --~ M.Eva+50 Eva+50
 	}
 
-	sets.Idle.TP = {
-		ammo = "Staunch Tathlum +1",
-		head = "Gleti's Mask",
-		body = "Gleti's Cuirass",
-		hands = "Gleti's Gauntlets",
-		legs = "Gleti's Breeches",
-		feet = "Gleti's Boots",
-		neck = { name = "Loricate Torque +1", augments = { 'Path: A' } },
-		waist = "Flume Belt +1",
-		left_ear = { name = "Odnowa Earring +1", augments = { 'Path: A' } },
-		right_ear = "Infused Earring",
-		left_ring = "Chirich Ring +1",
-		right_ring = "Chirich Ring +1",
-		back = "Sacro Mantle",
+	sets.Idle.TP = { --~ DT-51 M.Eva+748 DEF+780 MDB+35 Regen+9 HP+829 Eva+595 Refresh+1
+		goals = { waist = "Flume Belt +1", right_ear = "Infused Earring", left_ring = "Chirich Ring +1", right_ring = "Chirich Ring +1", back = "Sacro Mantle" },
+		ammo = "Falcon Eye", --~ HP+10
+		head = "Null Masque", --~ DT-10 Refresh+1 M.Eva+100 Regen+3 MDB+8 DEF+138
+		body = "Nyame Mail", --~ DT-9 M.Eva+139 DEF+189 MDB+8 Eva+102 HP+136
+		hands = "Nyame Gauntlets", --~ DT-7 M.Eva+112 DEF+142 Eva+80 MDB+4 HP+91
+		legs = "Nyame Flanchard", --~ DT-8 M.Eva+150 DEF+169 MDB+7 HP+114 Eva+85
+		feet = "Nyame Sollerets", --~ DT-7 M.Eva+150 DEF+122 Eva+119 MDB+5 HP+68
+		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		waist = "Null Belt", --~ Regen+3 M.Eva+30 MDB+3 Eva+30
+		left_ear = "Alabaster Earring", --~ DT-5 HP+100 DEF+10
+		right_ear = "Eabani Earring", --~ HP+45 M.Eva+8 Eva+15
+		left_ring = "Moonlight Ring", --~ DT-5 HP+110
+		right_ring = "Vengeful Ring", --~ M.Eva+9 HP+20 Eva+9
+		back = "Null Shawl", --~ M.Eva+50 Eva+50
 	}
 
 	sets.Idle.SB = sets.Idle.DT
@@ -114,20 +116,21 @@ function get_sets()
 		back = "Moonlight Cape",
 	}
 
-	sets.Idle.CRIT = {
-		ammo = "Staunch Tathlum +1",
-		head = "Gleti's Mask",
-		body = "Gleti's Cuirass",
-		hands = "Gleti's Gauntlets",
-		legs = "Gleti's Breeches",
-		feet = "Gleti's Boots",
-		neck = { name = "Loricate Torque +1", augments = { 'Path: A' } },
-		waist = "Flume Belt +1",
-		left_ear = { name = "Odnowa Earring +1", augments = { 'Path: A' } },
-		right_ear = "Infused Earring",
-		left_ring = "Chirich Ring +1",
-		right_ring = "Chirich Ring +1",
-		back = "Sacro Mantle",
+	sets.Idle.CRIT = { --~ DT-51 M.Eva+748 DEF+780 MDB+35 Regen+9 HP+829 Eva+595 Refresh+1
+		goals = { waist = "Flume Belt +1", right_ear = "Infused Earring", left_ring = "Chirich Ring +1", right_ring = "Chirich Ring +1", back = "Sacro Mantle" },
+		ammo = "Falcon Eye", --~ HP+10
+		head = "Null Masque", --~ DT-10 Refresh+1 M.Eva+100 Regen+3 MDB+8 DEF+138
+		body = "Nyame Mail", --~ DT-9 M.Eva+139 DEF+189 MDB+8 Eva+102 HP+136
+		hands = "Nyame Gauntlets", --~ DT-7 M.Eva+112 DEF+142 Eva+80 MDB+4 HP+91
+		legs = "Nyame Flanchard", --~ DT-8 M.Eva+150 DEF+169 MDB+7 HP+114 Eva+85
+		feet = "Nyame Sollerets", --~ DT-7 M.Eva+150 DEF+122 Eva+119 MDB+5 HP+68
+		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		waist = "Null Belt", --~ Regen+3 M.Eva+30 MDB+3 Eva+30
+		left_ear = "Alabaster Earring", --~ DT-5 HP+100 DEF+10
+		right_ear = "Eabani Earring", --~ HP+45 M.Eva+8 Eva+15
+		left_ring = "Moonlight Ring", --~ DT-5 HP+110
+		right_ring = "Vengeful Ring", --~ M.Eva+9 HP+20 Eva+9
+		back = "Null Shawl", --~ M.Eva+50 Eva+50
 	}
 
 	sets.Movement = { right_ring = "Shneddick Ring" }
@@ -147,56 +150,59 @@ function get_sets()
 	--This set is used when OffenseMode is DT and Enaged (Augments the TP base set)
 	sets.OffenseMode = {}
 
-	sets.OffenseMode.DT = {
-		ammo = "Yamarang",
-		head = "Malignance Chapeau",
-		body = "Malignance Tabard",
-		hands = "Malignance Gloves",
-		legs = "Malignance Tights",
-		feet = "Malignance Boots",
-		neck = "Anu Torque",
-		waist = "Reiki Yotai",
-		left_ear = "Sherida Earring",
-		right_ear = "Telos Earring",
-		left_ring = "Moonlight Ring",
-		right_ring = "Moonlight Ring",
-		back = "Sacro Mantle",
+	sets.OffenseMode.DT = { --~ Acc+358 Haste+54 DT-50 STP+72 M.Eva+701 DA+20 STR+130 HP+564
+		goals = { ammo = "Yamarang", waist = "Reiki Yotai", right_ear = "Telos Earring", back = "Sacro Mantle" },
+		ammo = "Coiste Bodhar", --~ DA+3 STP+3 Att+15 STR+4
+		head = "Null Masque", --~ Acc+50 Haste+10 DT-10 M.Eva+100 REGAIN+2 STR+28
+		body = "Malignance Tabard", --~ Acc+50 DT-9 Haste+4 STP+11 M.Eva+139 DEX+49
+		hands = "Malignance Gloves", --~ Acc+50 Haste+4 DT-5 STP+12 M.Eva+112 DEX+56
+		legs = "Malignance Tights", --~ Acc+50 Haste+9 DT-7 STP+10 M.Eva+150 STR+28
+		feet = "Malignance Boots", --~ Acc+50 Haste+3 DT-4 M.Eva+150 STP+9 DEX+40
+		neck = "Null Loop", --~ Acc+50 DT-5 HP+50
+		waist = "Sailfi Belt +1", --~ Haste+9 DA+5 TA+2 STR+15 Att+10
+		left_ear = "Alabaster Earring", --~ Haste+5 DT-5 HP+100
+		right_ear = "Sherida Earring", --~ DA+5 STP+5 STR+5 DEX+5
+		left_ring = "Moonlight Ring", --~ DT-5 Acc+8 STP+5 HP+110 Att+8
+		right_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
+		back = "Null Shawl", --~ Acc+50 DA+7 STP+7 M.Eva+50
 	}
 
 	--Base TP set to build off
-	sets.OffenseMode.TP = {
-		ammo = { name = "Coiste Bodhar", augments = { 'Path: A' } },
-		head = { name = "Adhemar Bonnet +1", augments = { 'DEX+12', 'AGI+12', 'Accuracy+20' } },
-		body = { name = "Adhemar Jacket +1", augments = { 'DEX+12', 'AGI+12', 'Accuracy+20' } },
-		hands = { name = "Adhemar Wrist. +1", augments = { 'DEX+12', 'AGI+12', 'Accuracy+20' } },
-		legs = { name = "Samnuha Tights", augments = { 'STR+8', 'DEX+9', '"Dbl.Atk."+3', '"Triple Atk."+2' } },
-		feet = "Malignance Boots",
-		neck = "Anu Torque",
-		waist = { name = "Sailfi Belt +1", augments = { 'Path: A' } },
-		left_ear = "Sherida Earring",
-		right_ear = "Telos Earring",
-		left_ring = "Gere Ring",
-		right_ring = "Epona's Ring",
-		back = "Sacro Mantle",
+	sets.OffenseMode.TP = { --~ Acc+304 Haste+44 STP+64 DA+20 TA+7 DT-50 STR+140 DEX+178
+		goals = { head = { name = "Adhemar Bonnet +1", augments = { "DEX+12", "AGI+12", "Accuracy+20" } }, body = { name = "Adhemar Jacket +1", augments = { "DEX+12", "AGI+12", "Accuracy+20" } }, hands = { name = "Adhemar Wrist. +1", augments = { "DEX+12", "AGI+12", "Accuracy+20" } }, legs = { name = "Samnuha Tights", augments = { "STR+8", "DEX+9", "\"Dbl.Atk.\"+3", "\"Triple Atk.\"+2" } }, right_ear = "Telos Earring", right_ring = "Epona's Ring", back = "Sacro Mantle" },
+		ammo = "Coiste Bodhar", --~ DA+3 STP+3 Att+15 STR+4
+		head = "Null Masque", --~ Acc+50 Haste+10 REGAIN+2 DT-10 STR+28 DEX+28
+		body = "Malignance Tabard", --~ Acc+50 Haste+4 STP+11 DT-9 DEX+49 STR+19
+		hands = "Malignance Gloves", --~ Acc+50 Haste+4 STP+12 DEX+56 STR+25 DT-5
+		legs = "Malignance Tights", --~ Acc+50 Haste+9 STP+10 STR+28 DT-7 PDL+5
+		feet = "Malignance Boots", --~ Acc+50 Haste+3 STP+9 DEX+40 DT-4 STR+6
+		neck = "Anu Torque", --~ STP+7 Att+20
+		waist = "Sailfi Belt +1", --~ Haste+9 DA+5 TA+2 STR+15 Att+10
+		left_ear = "Alabaster Earring", --~ Haste+5 DT-5
+		right_ear = "Sherida Earring", --~ DA+5 STP+5 STR+5 DEX+5
+		left_ring = "Gere Ring", --~ TA+5 STR+10 Att+16
+		right_ring = "Murky Ring", --~ Acc+4 DT-10
+		back = "Null Shawl", --~ Acc+50 DA+7 STP+7
 	}
 
 	-- Subtle Blow Cap at 50 and II at 25 for a Total of 75.
 	-- DNC Subtle Blow = 20/50 w/ Traits. Need +30 in Gear for SBI Cap.
 	-- Subtle Blow I: 50/50 | Subtle Blow II:05/25 | DT:50/50 | ACC: High
-	sets.OffenseMode.SB = {
-		ammo = "Yamarang",
-		head = "Malignance Chapeau",
-		body = "Malignance Tabard",
-		hands = "Malignance Gloves",
-		legs = "Malignance Tights",
-		feet = "Malignance Boots",
-		neck = "Anu Torque",
-		waist = "Reiki Yotai",
-		left_ear = "Sherida Earring",  -- SBII+5
-		right_ear = "Telos Earring",
-		left_ring = "Chirich Ring +1",  -- SB+10
-		right_ring = "Chirich Ring +1",  -- SB+10
-		back = "Sacro Mantle",  -- Ambu Cape has SB+10
+	sets.OffenseMode.SB = { --~ Acc+304 Haste+48 STP+67 SB+16 DA+17 DT-50 STR+115 SB II+5
+		goals = { ammo = "Yamarang", waist = "Reiki Yotai", right_ear = "Telos Earring", left_ring = "Chirich Ring +1", right_ring = "Chirich Ring +1", back = "Sacro Mantle" },
+		ammo = "Coiste Bodhar", --~ DA+3 STP+3 Att+15 STR+4
+		head = "Null Masque", --~ Acc+50 Haste+10 REGAIN+2 DT-10 STR+28 DEX+28
+		body = "Malignance Tabard", --~ Acc+50 Haste+4 STP+11 DT-9 DEX+49 STR+19
+		hands = "Malignance Gloves", --~ Acc+50 Haste+4 STP+12 DEX+56 STR+25 DT-5
+		legs = "Malignance Tights", --~ Acc+50 Haste+9 STP+10 STR+28 DT-7 PDL+5
+		feet = "Malignance Boots", --~ Acc+50 Haste+3 STP+9 DEX+40 DT-4 STR+6
+		neck = "Bathy Choker +1", --~ SB+11
+		waist = "Sarissapho. Belt", --~ Haste+3 SB+5 TA+2 DA+2
+		left_ear = "Sherida Earring", --~ SB II+5 DA+5 STP+5 STR+5 DEX+5
+		right_ear = "Alabaster Earring", --~ Haste+5 DT-5
+		left_ring = "Murky Ring", --~ Acc+4 DT-10
+		right_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
+		back = "Null Shawl", --~ Acc+50 DA+7 STP+7
 	}
 
 	sets.OffenseMode.Farm = {
@@ -215,20 +221,20 @@ function get_sets()
 		back = "Moonlight Cape",
 	}
 
-	sets.OffenseMode.CRIT = {
-		ammo = "Coiste Bodhar",
-		head = "Gleti's Mask",
-		body = "Gleti's Cuirass",
-		hands = "Gleti's Gauntlets",
-		legs = "Gleti's Breeches",
-		feet = "Gleti's Boots",
-		neck = "Null Loop",
-		waist = "Null Belt",
-		left_ear = "Sherida Earring",
-		right_ear = "Maculele Earring",
-		left_ring = "Moonlight Ring",
-		right_ring = "Lehko's Ring",
-		back = "Null Shawl",
+	sets.OffenseMode.CRIT = { --~ Acc+295 Haste+46 Crit+21 STP+48 DA+20 DEX+188 STR+160 DT-48
+		ammo = "Coiste Bodhar", --~ DA+3 STP+3 Att+15 STR+4
+		head = "Null Masque", --~ Acc+50 Haste+10 REGAIN+2 DT-10 DEX+28 STR+28
+		body = "Malignance Tabard", --~ Acc+50 Haste+4 STP+11 DEX+49 DT-9 STR+19
+		hands = "Malignance Gloves", --~ Acc+50 Haste+4 STP+12 DEX+56 STR+25 DT-5
+		legs = "Mummu Kecks +2", --~ Acc+45 Haste+6 Crit+7 STR+33 DT-5 DEX+11
+		feet = "Gleti's Boots", --~ Acc+41 Haste+3 Crit+4 REGAIN+2 DEX+29 STR+28
+		neck = "Loricate Torque +1", --~ DT-6
+		waist = "Sailfi Belt +1", --~ Haste+9 DA+5 TA+2 STR+15 Att+10
+		left_ear = "Odnowa Earring +1", --~ Acc+5 DT-3 STR+3 MDT-2
+		right_ear = "Sherida Earring", --~ DA+5 STP+5 DEX+5 STR+5
+		left_ring = "Lehko's Ring", --~ Haste+10 Crit+10 STP+10 DEX+10
+		right_ring = "Murky Ring", --~ Acc+4 DT-10
+		back = "Null Shawl", --~ Acc+50 DA+7 STP+7
 	}
 
 	--This set is used when OffenseMode is ACC and Enaged (Augments the TP base set)
@@ -310,20 +316,21 @@ function get_sets()
 	-------------------------------------------------------------------------------
 	-- Waltz Potency gear caps at 50%, while Waltz received potency caps at 30%. --
 	-------------------------------------------------------------------------------
-	sets.Waltz = {
-		ammo = "Yamarang",
-		head = { name = "Horos Tiara +1", augments = { 'Enhances "Trance" effect' } },
-		body = "Maxixi Casaque",
-		hands = { name = "Horos Bangles +1", augments = { 'Enhances "Fan Dance" effect' } },
-		legs = "Dashing Subligar",
-		feet = "Maxixi Toe Shoes",
-		neck = { name = "Unmoving Collar +1", augments = { 'Path: A' } },
-		waist = "Chaac Belt",
-		left_ear = "Enchntr. Earring +1",
-		right_ear = "Cryptic Earring",
-		left_ring = "Metamorph Ring",
-		right_ring = "Carb. Ring +1",
-		back = "Moonlight Cape",
+	sets.Waltz = { --~ CHR+160 VIT+202 Waltz+10 DT-52 HP+674 PDT-9 MDT-2
+		goals = { ammo = "Yamarang", head = { name = "Horos Tiara +1", augments = { "Enhances \"Trance\" effect" } }, body = "Maxixi Casaque", hands = { name = "Horos Bangles +1", augments = { "Enhances \"Fan Dance\" effect" } }, legs = "Dashing Subligar", feet = "Maxixi Toe Shoes", left_ear = "Enchntr. Earring +1", left_ring = "Metamorph Ring", right_ring = "Carb. Ring +1", back = "Moonlight Cape" },
+		ammo = "Crepuscular Pebble", --~ DT-3 VIT+3
+		head = "Null Masque", --~ CHR+28 VIT+50 DT-10 HP+100
+		body = "Gleti's Cuirass", --~ Waltz+10 CHR+26 VIT+39 HP+91 PDT-9
+		hands = "Nyame Gauntlets", --~ CHR+24 VIT+44 DT-7 HP+91
+		legs = "Nyame Flanchard", --~ CHR+24 VIT+30 DT-8 HP+114
+		feet = "Nyame Sollerets", --~ CHR+38 VIT+24 DT-7 HP+68
+		neck = "Unmoving Collar +1", --~ CHR+9 VIT+9
+		waist = "Chaac Belt", --~ CHR+5
+		left_ear = "Alabaster Earring", --~ DT-5 HP+100
+		right_ear = "Odnowa Earring +1", --~ DT-3 VIT+3 MDT-2
+		left_ring = "Moonlight Ring", --~ DT-5 HP+110
+		right_ring = "Metamor. Ring +1", --~ CHR+6
+		back = "Solemnity Cape", --~ DT-4
 	}
 
 	sets.Waltz["Curing Waltz"] = sets.Waltz
@@ -386,20 +393,21 @@ function get_sets()
 	-- ============================================================================
 
 	--Default WS set base
-	sets.WS = {
-		ammo = { name = "Coiste Bodhar", augments = { 'Path: A' } },
-		head = { name = "Nyame Helm", augments = { 'Path: B' } },
-		body = { name = "Nyame Mail", augments = { 'Path: B' } },
-		hands = { name = "Nyame Gauntlets", augments = { 'Path: B' } },
-		legs = { name = "Nyame Flanchard", augments = { 'Path: B' } },
-		feet = { name = "Nyame Sollerets", augments = { 'Path: B' } },
-		neck = "Anu Torque",
-		waist = { name = "Sailfi Belt +1", augments = { 'Path: A' } },
-		left_ear = "Sherida Earring",
-		right_ear = { name = "Moonshade Earring", augments = { 'Attack+4', 'TP Bonus +250' } },
-		left_ring = "Gere Ring",
-		right_ring = "Epona's Ring",
-		back = "Sacro Mantle",
+	sets.WS = { --~ WSD+30 DEX+141 Acc+331 STR+180 Att+264 TP Bonus+250 DA+20 PDL+7
+		goals = { right_ring = "Epona's Ring", back = "Sacro Mantle" },
+		ammo = "Oshasha's Treatise", --~ WSD+3 Acc+5 Att+5
+		head = "Nyame Helm", --~ WSD+7 DEX+25 Acc+47 Att+53 STR+26 DA+3
+		body = "Olorun Harness", --~ WSD+10 DEX+38 STR+42 Acc+45 Att+35 DT-7
+		hands = "Nyame Gauntlets", --~ DEX+42 WSD+3 Acc+40 Att+41 STR+17 DA+2
+		legs = "Nyame Flanchard", --~ STR+47 WSD+3 Acc+40 Att+39 DA+2 DT-8
+		feet = "Nyame Sollerets", --~ DEX+26 WSD+3 Acc+43 Att+39 STR+23 DT-7
+		neck = "Null Loop", --~ Acc+50 DT-5
+		waist = "Sailfi Belt +1", --~ STR+15 DA+5 TA+2 Att+10
+		left_ear = "Moonshade Earring", --~ TP Bonus+250 Acc+4
+		right_ear = "Maculele Earring", --~ PDL+7 Acc+7
+		left_ring = "Gere Ring", --~ TA+5 Att+16 STR+10
+		right_ring = "Ilabrat Ring", --~ DEX+10 Att+25
+		back = "Null Shawl", --~ Acc+50 DA+7
 	}
 
 	--This set is used when OffenseMode is ACC and a WS is used (Augments the WS base set)
