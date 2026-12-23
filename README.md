@@ -858,14 +858,22 @@ your haste and accuracy are enough. Each time you change jobs it shows the gear 
 It starts from nothing, so your job file is not taken as right. Each set is then compared to yours. The Gear page and `exports/NAME_JOB_best_sets.lua` show:
 
 - the piece for each slot with the stats that matter there, and what you wear now
-- the totals, and if gear haste is at its cap of 25%. Haste comes first in the sets you hit in, then Store TP, multi-attack and accuracy
+- the totals, and how close the set is to the caps. These come before anything else:
+  - **damage taken**: 50% physical and 50% magic from gear, in every set but weapon skills, Fast Cast and Snapshot, which are only on for a moment
+  - **haste**: 25% from gear, in the sets you hit in
+  - **accuracy**: enough for a 95% hit rate on enemies around level 132, or 138 in the accuracy set. More than that is worth nothing
+  - attack can't be capped with gear alone. It takes songs, rolls and Dia too
 - sets for hitting with normal accuracy, for when you miss, and for when your attack is capped (`PDL`). The game doesn't tell when attack is capped, so you pick that one yourself
 - better pieces that are in a bag you can't equip from.
 
-It never changes a job file. Copy the sets you like. Weapons, shields, instruments, ability sets (`sets.JA`) and Dual Wield gear are left out. For set conditions like weather or the time of day, look at the piece yourself.
+`//ap best` never changes a job file. Copy the sets you like. Weapons, shields, instruments, ability sets (`sets.JA`) and Dual Wield gear are left out. For set conditions like weather or the time of day, look at the piece yourself.
 
 The weights are in `BestInSlot-Data.lua`. Those for hitting and weapon skills come from `tools/weights.py`, which works out what one point of each stat adds, with BG Wiki's damage formulas. The others are judgement calls.
 Without the game, `python tools/best_sets.py exports/NAME_gear.json WAR` does the same with a file from `//ap export gear`.
+`python tools/job_files.py exports/NAME_gear.json WAR` writes them into the job file, for the sets that get at least 2% better or closer to the damage taken cap.
+Weapons stay, and so do sets with a purpose a score doesn't know, like Refresh, songs and pets.
+
+**Goals**: gear a set named that you don't own yet moves to `goals = { body = "..." }` in that set. It stays on your wishlist (`//gs c wishlist`), and you wear it once you own it, if the set gets better by it without losing damage taken or haste.
 
 ### Where your gear fits
 

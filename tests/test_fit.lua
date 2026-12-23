@@ -65,6 +65,12 @@ test('the best sets of a job: whole sets, with haste at its cap, in a file GearS
     local function wears(label, name) for _, g in ipairs(by_label[label].gear) do if g.name == name then return true end end end
     check(wears('Upheaval', 'Knobkierrie') and wears('Upheaval', 'Thrud Earring'), 'the weapon skill set')
     check(not wears('TP', 'Bronze Cap'), 'a Bronze Cap')
+    for _, label in ipairs({'Idle', 'TP', 'TP accuracy'}) do
+        local r = by_label[label]
+        check(r.pdt and r.mdt and r.pdt > 0 and r.pdt <= 50 and r.mdt <= 50, 'damage taken of ' .. label)
+    end
+    same(by_label.Upheaval.pdt, nil, 'damage taken as a goal in a weapon skill set')
+    check(by_label.TP.hit and by_label.TP.hit_goal and by_label['TP accuracy'].hit_goal > by_label.TP.hit_goal, 'the accuracy goal')
     local text = read_file(exports .. 'Tester_WAR_best_sets.lua')
     check(loadstring(text), 'Lua cannot read the file')
     check(text:find('sets.OffenseMode', 1, true) and text:find('%-%-~ '), 'the file')

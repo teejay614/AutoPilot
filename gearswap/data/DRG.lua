@@ -68,20 +68,21 @@ function get_sets()
 	-- ============================================================================
 
 	-- Standard Idle set
-	sets.Idle = {
-		ammo = "Staunch Tathlum +1",
-		head = { name = "Nyame Helm", augments = { 'Path: B' } },
-		body = { name = "Nyame Mail", augments = { 'Path: B' } },
-		hands = { name = "Nyame Gauntlets", augments = { 'Path: B' } },
-		legs = { name = "Nyame Flanchard", augments = { 'Path: B' } },
-		feet = { name = "Nyame Sollerets", augments = { 'Path: B' } },
-		neck = { name = "Loricate Torque +1", augments = { 'Path: A' } },
-		waist = "Carrier's Sash",
-		left_ear = { name = "Odnowa Earring +1", augments = { 'Path: A' } },
-		right_ear = "Eabani Earring",
+	sets.Idle = { --~ DT-54 M.Eva+739 DEF+780 MDB+35 Regen+9 HP+799 Eva+586 Refresh+1
+		goals = { waist = "Carrier's Sash" },
 		left_ring = { name = "Gelatinous Ring +1", augments = { 'Path: A' } },
-		right_ring = "Defending Ring",
-		back = { name = "Brigantia's Mantle", augments = { 'DEX+20', 'Accuracy+20 Attack+20', 'Accuracy+10', '"Dbl.Atk."+10', 'Damage taken-5%' } },
+		ammo = "Crepuscular Pebble", --~ DT-3
+		head = "Null Masque", --~ DT-10 Refresh+1 M.Eva+100 Regen+3 MDB+8 DEF+138
+		body = "Nyame Mail", --~ DT-9 M.Eva+139 DEF+189 MDB+8 Eva+102 HP+136
+		hands = "Nyame Gauntlets", --~ DT-7 M.Eva+112 DEF+142 Eva+80 MDB+4 HP+91
+		legs = "Nyame Flanchard", --~ DT-8 M.Eva+150 DEF+169 MDB+7 HP+114 Eva+85
+		feet = "Nyame Sollerets", --~ DT-7 M.Eva+150 DEF+122 Eva+119 MDB+5 HP+68
+		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		waist = "Null Belt", --~ Regen+3 M.Eva+30 MDB+3 Eva+30
+		left_ear = "Alabaster Earring", --~ DT-5 HP+100 DEF+10
+		right_ear = "Eabani Earring", --~ HP+45 M.Eva+8 Eva+15
+		right_ring = "Moonlight Ring", --~ DT-5 HP+110
+		back = "Null Shawl", --~ M.Eva+50 Eva+50
 	}
 
 	sets.Idle.Pet = set_combine(sets.Idle, {
@@ -89,16 +90,28 @@ function get_sets()
 		neck = { name = "Dgn. Collar +2", augments = { 'Path: A' } },
 	})
 
-	sets.Idle.TP = set_combine(sets.Idle, {})
-	sets.Idle.ACC = set_combine(sets.Idle, {})
-	sets.Idle.DT = set_combine(sets.Idle, {})
-	sets.Idle.PDL = set_combine(sets.Idle, {})
-	sets.Idle.CRIT = set_combine(sets.Idle, {})
-	sets.Idle.SB = set_combine(sets.Idle, {})
+	sets.Idle.TP = set_combine(sets.Idle, { goals = sets.Idle.goals })
+	sets.Idle.ACC = set_combine(sets.Idle, { goals = sets.Idle.goals })
+	sets.Idle.DT = set_combine(sets.Idle, { goals = sets.Idle.goals })
+	sets.Idle.PDL = set_combine(sets.Idle, { goals = sets.Idle.goals })
+	sets.Idle.CRIT = set_combine(sets.Idle, { goals = sets.Idle.goals })
+	sets.Idle.SB = set_combine(sets.Idle, { goals = sets.Idle.goals })
 
-	sets.Idle.MEVA = set_combine(sets.Idle, {
-		neck = "Warder's Charm +1",
-		waist = "Carrier's Sash",
+	sets.Idle.MEVA = set_combine(sets.Idle, { --~ M.Eva+749 DT-49 MDB+35 DEF+780 Regen+9 Eva+586 HP+699 Refresh+1
+		goals = { waist = "Carrier's Sash" },
+		ammo = "Crepuscular Pebble", --~ DT-3
+		head = "Null Masque", --~ DT-10 M.Eva+100 Refresh+1 MDB+8 Regen+3 DEF+138
+		body = "Nyame Mail", --~ M.Eva+139 DT-9 MDB+8 DEF+189 Eva+102 HP+136
+		hands = "Nyame Gauntlets", --~ M.Eva+112 DT-7 MDB+4 DEF+142 Eva+80 HP+91
+		legs = "Nyame Flanchard", --~ M.Eva+150 DT-8 MDB+7 DEF+169 HP+114 Eva+85
+		feet = "Nyame Sollerets", --~ M.Eva+150 DT-7 MDB+5 DEF+122 Eva+119 HP+68
+		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		waist = "Null Belt", --~ M.Eva+30 Regen+3 MDB+3 Eva+30
+		left_ear = "Eabani Earring", --~ M.Eva+8 HP+45 Eva+15
+		right_ear = "Alabaster Earring", --~ DT-5 HP+100 DEF+10
+		left_ring = "Gelatinous Ring +1", --~ PDT-7 MDT+1 HP+10
+		right_ring = "Purity Ring", --~ MDT-4 M.Eva+10
+		back = "Null Shawl", --~ M.Eva+50 Eva+50
 	})
 
 	sets.Idle.Resting = set_combine(sets.Idle, {})
@@ -117,74 +130,125 @@ function get_sets()
 	-- TP (ENGAGED)
 	-- ============================================================================
 
-	sets.OffenseMode = {
-		ammo = { name = "Coiste Bodhar", augments = { 'Path: A' } },
-		head = "Flam. Zucchetto +2",
-		body = "Hjarrandi Breast.",
-		hands = "Flam. Manopolas +2",
-		legs = { name = "Nyame Flanchard", augments = { 'Path: B' } },
-		feet = "Flam. Gambieras +2",
-		neck = { name = "Vim Torque +1", augments = { 'Path: A' } },
-		waist = { name = "Sailfi Belt +1", augments = { 'Path: A' } },
-		left_ear = "Sherida Earring",
-		right_ear = "Pel. Earring +1",
-		left_ring = "Lehko's Ring",
-		right_ring = "Niqmaddu Ring",
-		back = "Null Shawl",
+	sets.OffenseMode = { --~ Acc+316 Haste+30 STP+43 DA+34 STR+183 DT-51 Crit+30 Att+244
+		goals = { hands = "Flam. Manopolas +2", feet = "Flam. Gambieras +2" },
+		ammo = "Coiste Bodhar", --~ DA+3 STP+3 Att+15 STR+4
+		head = "Hjarrandi Helm", --~ Acc+41 DA+6 STP+7 STR+32 DT-10 Att+45
+		body = "Hjarrandi Breast.", --~ Acc+47 STP+10 Crit+13 STR+38 DT-12 Att+53
+		hands = "Nyame Gauntlets", --~ Acc+40 Haste+3 DEX+42 DT-7 DA+2 STR+17
+		legs = "Gleti's Breeches", --~ Acc+41 Haste+5 REGAIN+3 STR+49 Crit+7 PDL+8
+		feet = "Nyame Sollerets", --~ Acc+43 Haste+3 STR+23 DT-7 DA+1 Att+39
+		neck = "Null Loop", --~ Acc+50 DT-5
+		waist = "Sailfi Belt +1", --~ Haste+9 DA+5 TA+2 STR+15 Att+10
+		left_ear = "Brutal Earring", --~ DA+5 STP+1
+		right_ear = "Sherida Earring", --~ DA+5 STP+5 STR+5 DEX+5
+		left_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
+		right_ring = "Murky Ring", --~ Acc+4 DT-10
+		back = "Null Shawl", --~ Acc+50 DA+7 STP+7
 	}
 
 	--Base TP set to build off
-	sets.OffenseMode.TP = set_combine(sets.OffenseMode, {})
+	sets.OffenseMode.TP = set_combine(sets.OffenseMode, { goals = sets.OffenseMode.goals })
 
-	sets.OffenseMode.DT = set_combine(sets.OffenseMode, {
-		head = "Hjarrandi Helm",
-		hands = "Pel. Vambraces +3",
-		legs = { name = "Gleti's Breeches", augments = { 'Path: A' } },
-		feet = "Pelt. Schyn. +3",
-		neck = { name = "Dgn. Collar +2", augments = { 'Path: A' } },
+	sets.OffenseMode.DT = set_combine(sets.OffenseMode, { --~ Acc+320 Haste+35 DT-51 STP+47 DA+29 M.Eva+546 STR+183 HP+840
+		goals = { hands = "Pel. Vambraces +3", feet = "Pelt. Schyn. +3", neck = { name = "Dgn. Collar +2", augments = { "Path: A" } } },
+		ammo = "Coiste Bodhar", --~ DA+3 STP+3 Att+15 STR+4
+		head = "Hjarrandi Helm", --~ Acc+41 DT-10 DA+6 STP+7 STR+32 M.Eva+53
+		body = "Hjarrandi Breast.", --~ Acc+47 DT-12 STP+10 HP+228 Crit+13 M.Eva+69
+		hands = "Nyame Gauntlets", --~ Acc+40 DT-7 Haste+3 M.Eva+112 DEX+42 HP+91
+		legs = "Gleti's Breeches", --~ Acc+41 Haste+5 PDT-8 M.Eva+112 REGAIN+3 STR+49
+		feet = "Nyame Sollerets", --~ Acc+43 DT-7 Haste+3 M.Eva+150 STR+23 DA+1
+		neck = "Null Loop", --~ Acc+50 DT-5 HP+50
+		waist = "Sailfi Belt +1", --~ Haste+9 DA+5 TA+2 STR+15 Att+10
+		left_ear = "Sherida Earring", --~ DA+5 STP+5 STR+5 DEX+5
+		right_ear = "Alabaster Earring", --~ Haste+5 DT-5 HP+100
+		left_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
+		right_ring = "Moonlight Ring", --~ DT-5 Acc+8 STP+5 HP+110 Att+8
+		back = "Null Shawl", --~ Acc+50 DA+7 STP+7 M.Eva+50
 	})
 
-	sets.OffenseMode.PDL = set_combine(sets.OffenseMode, {
-		head = { name = "Gleti's Mask", augments = { 'Path: A' } },
-		body = { name = "Gleti's Cuirass", augments = { 'Path: A' } },
-		hands = { name = "Gleti's Gauntlets", augments = { 'Path: A' } },
-		legs = { name = "Gleti's Breeches", augments = { 'Path: A' } },
-		feet = { name = "Gleti's Boots", augments = { 'Path: A' } },
+	sets.OffenseMode.PDL = set_combine(sets.OffenseMode, { --~ Acc+316 Haste+30 STP+43 DA+34 DT-51 STR+183 Crit+30 DEX+128
+		ammo = "Coiste Bodhar", --~ DA+3 STP+3 STR+4
+		head = "Hjarrandi Helm", --~ Acc+41 DA+6 STP+7 DT-10 STR+32 DEX+21
+		body = "Hjarrandi Breast.", --~ Acc+47 STP+10 Crit+13 DT-12 STR+38 DEX+24
+		hands = "Nyame Gauntlets", --~ Acc+40 Haste+3 DEX+42 DT-7 DA+2 STR+17
+		legs = "Gleti's Breeches", --~ Acc+41 Haste+5 REGAIN+3 PDL+8 STR+49 Crit+7
+		feet = "Nyame Sollerets", --~ Acc+43 Haste+3 DT-7 STR+23 DA+1 DEX+26
+		neck = "Null Loop", --~ Acc+50 DT-5
+		waist = "Sailfi Belt +1", --~ Haste+9 DA+5 TA+2 STR+15
+		left_ear = "Brutal Earring", --~ DA+5 STP+1
+		right_ear = "Sherida Earring", --~ DA+5 STP+5 STR+5 DEX+5
+		left_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
+		right_ring = "Murky Ring", --~ Acc+4 DT-10
+		back = "Null Shawl", --~ Acc+50 DA+7 STP+7
 	})
 
-	sets.OffenseMode.CRIT = set_combine(sets.OffenseMode, {
-		head = { name = "Gleti's Mask", augments = { 'Path: A' } },
-		body = { name = "Gleti's Cuirass", augments = { 'Path: A' } },
-		hands = { name = "Gleti's Gauntlets", augments = { 'Path: A' } },
-		legs = { name = "Gleti's Breeches", augments = { 'Path: A' } },
-		feet = { name = "Gleti's Boots", augments = { 'Path: A' } },
+	sets.OffenseMode.CRIT = set_combine(sets.OffenseMode, { --~ Acc+319 Haste+35 Crit+40 STP+34 DA+18 STR+188 DT-48 REGAIN+7
+		ammo = "Crepuscular Pebble", --~ DT-3 PDL+3 STR+3
+		head = "Hjarrandi Helm", --~ Acc+41 DA+6 STP+7 STR+32 DT-10 DEX+21
+		body = "Hjarrandi Breast.", --~ Acc+47 Crit+13 STP+10 STR+38 DT-12 DEX+24
+		hands = "Gleti's Gauntlets", --~ Acc+41 Haste+3 Crit+6 DEX+42 REGAIN+2 PDL+7
+		legs = "Gleti's Breeches", --~ Acc+41 Haste+5 Crit+7 REGAIN+3 STR+49 PDL+8
+		feet = "Gleti's Boots", --~ Acc+41 Haste+3 Crit+4 REGAIN+2 DEX+29 STR+28
+		neck = "Null Loop", --~ Acc+50 DT-5
+		waist = "Sailfi Belt +1", --~ Haste+9 DA+5 TA+2 STR+15 Att+10
+		left_ear = "Odnowa Earring +1", --~ Acc+5 DT-3 STR+3 MDT-2
+		right_ear = "Alabaster Earring", --~ Haste+5 DT-5
+		left_ring = "Lehko's Ring", --~ Haste+10 Crit+10 STP+10 DEX+10
+		right_ring = "Murky Ring", --~ Acc+4 DT-10
+		back = "Null Shawl", --~ Acc+50 DA+7 STP+7
 	})
 
 	-- With 29 Auspice 70 Subtle Blow
-	sets.OffenseMode.SB = set_combine(sets.OffenseMode, {
-		body = "Dagon Breast.",  -- SB II 10
-		legs = { name = "Gleti's Breeches", augments = { 'Path: A' } },  -- SB 15
-		left_ear = "Sherida Earring",  -- SB II 5
-		right_ear = "Pel. Earring +1",  -- SB 6
-		left_ring = "Niqmaddu Ring",  -- SB 5
+	sets.OffenseMode.SB = set_combine(sets.OffenseMode, { --~ Acc+323 Haste+30 STP+39 DA+27 SB II+10 STR+190 DT-52 QA+3
+		goals = { body = "Dagon Breast.", hands = "Flam. Manopolas +2", feet = "Flam. Gambieras +2" },
+		ammo = "Crepuscular Pebble", --~ DT-3 PDL+3 STR+3
+		head = "Hjarrandi Helm", --~ Acc+41 DA+6 STP+7 STR+32 DT-10 Att+45
+		body = "Hjarrandi Breast.", --~ Acc+47 STP+10 Crit+13 STR+38 DT-12 Att+53
+		hands = "Nyame Gauntlets", --~ Acc+40 Haste+3 DEX+42 DT-7 DA+2 STR+17
+		legs = "Nyame Flanchard", --~ Acc+40 Haste+5 STR+47 DT-8 DA+2 Att+39
+		feet = "Nyame Sollerets", --~ Acc+43 Haste+3 STR+23 DT-7 DA+1 Att+39
+		neck = "Null Loop", --~ Acc+50 DT-5
+		waist = "Sailfi Belt +1", --~ Haste+9 DA+5 TA+2 STR+15 Att+10
+		left_ear = "Sherida Earring", --~ SB II+5 DA+5 STP+5 STR+5 DEX+5
+		right_ear = "Pel. Earring +1", --~ Acc+12 SB+6 PDL+8 Crit+4
+		left_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
+		right_ring = "Niqmaddu Ring", --~ SB II+5 QA+3 STR+10 DEX+10
+		back = "Null Shawl", --~ Acc+50 DA+7 STP+7
 	})
 
-	sets.OffenseMode.ACC = set_combine(sets.OffenseMode, {})
+	sets.OffenseMode.ACC = set_combine(sets.OffenseMode, { --~ Acc+391 Haste+31 STP+32 DT-54 STR+153 DA+11 Crit+27 DEX+140
+		goals = { hands = "Flam. Manopolas +2", feet = "Flam. Gambieras +2" },
+		ammo = "Hesperiidae", --~ Acc+10
+		head = "Null Masque", --~ Acc+50 Haste+10 REGAIN+2 DT-10 STR+28 DEX+28
+		body = "Hjarrandi Breast.", --~ Acc+47 STP+10 Crit+13 STR+38 DT-12 DEX+24
+		hands = "Nyame Gauntlets", --~ Acc+40 Haste+3 DEX+42 DT-7 DA+2 STR+17
+		legs = "Nyame Flanchard", --~ Acc+40 Haste+5 STR+47 DT-8 DA+2 Att+39
+		feet = "Nyame Sollerets", --~ Acc+43 Haste+3 STR+23 DT-7 DA+1 DEX+26
+		neck = "Null Loop", --~ Acc+50 DT-5
+		waist = "Null Belt", --~ Acc+30
+		left_ear = "Domin. Earring +1", --~ Acc+11 DEX+10
+		right_ear = "Pel. Earring +1", --~ Acc+12 PDL+8 Crit+4 SB+6
+		left_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
+		right_ring = "Moonlight Ring", --~ Acc+8 STP+5 DT-5 Att+8
+		back = "Null Shawl", --~ Acc+50 DA+7 STP+7
+	})
 
-	sets.OffenseMode.MEVA = set_combine(sets.OffenseMode, {
-		ammo = { name = "Coiste Bodhar", augments = { 'Path: A' } },
-		head = "Peltast's Mezail +3",
-		body = { name = "Gleti's Cuirass", augments = { 'Path: A' } },
-		hands = "Pel. Vambraces +3",
-		legs = "Pelt. Cuissots +3",
-		feet = "Pelt. Schyn. +3",
-		neck = { name = "Dgn. Collar +2", augments = { 'Path: A' } },
-		waist = { name = "Sailfi Belt +1", augments = { 'Path: A' } },
-		left_ear = "Sherida Earring",
-		right_ear = "Pel. Earring +1",
-		left_ring = "Niqmaddu Ring",
-		right_ring = "Moonlight Ring",
-		back = { name = "Brigantia's Mantle", augments = { 'DEX+20', 'Accuracy+20 Attack+20', 'Accuracy+10', '"Dbl.Atk."+10', 'Damage taken-5%' } },
+	sets.OffenseMode.MEVA = set_combine(sets.OffenseMode, { --~ Acc+318 Haste+44 M.Eva+724 DT-53 DA+32 STP+30 MDB+29 STR+179
+		goals = { head = "Peltast's Mezail +3", hands = "Pel. Vambraces +3", legs = "Pelt. Cuissots +3", feet = "Pelt. Schyn. +3", neck = { name = "Dgn. Collar +2", augments = { "Path: A" } } },
+		ammo = "Coiste Bodhar", --~ DA+3 STP+3 Att+15 STR+4
+		head = "Nyame Helm", --~ Acc+47 M.Eva+123 Haste+6 DT-7 DA+3 MDB+5
+		body = "Nyame Mail", --~ Acc+40 M.Eva+139 DT-9 Haste+3 MDB+8 DA+5
+		hands = "Nyame Gauntlets", --~ Acc+40 M.Eva+112 Haste+3 DT-7 MDB+4 DEX+42
+		legs = "Nyame Flanchard", --~ Acc+40 M.Eva+150 Haste+5 DT-8 MDB+7 STR+47
+		feet = "Nyame Sollerets", --~ Acc+43 M.Eva+150 Haste+3 DT-7 MDB+5 STR+23
+		neck = "Null Loop", --~ Acc+50 DT-5 HP+50
+		waist = "Sailfi Belt +1", --~ Haste+9 DA+5 TA+2 STR+15 Att+10
+		left_ear = "Alabaster Earring", --~ Haste+5 DT-5 HP+100
+		right_ear = "Sherida Earring", --~ DA+5 STP+5 STR+5 DEX+5
+		left_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
+		right_ring = "Moonlight Ring", --~ DT-5 Acc+8 STP+5 HP+110 Att+8
+		back = "Null Shawl", --~ Acc+50 M.Eva+50 DA+7 STP+7
 	})
 
 	sets.DualWield = {}
@@ -199,18 +263,21 @@ function get_sets()
 	sets.Precast = {}
 
 	-- Used for Magic Spells (Fast Cast)
-	sets.Precast.FastCast = {
-		ammo = "Sapience Orb",  --2
-		head = { name = "Carmine Mask +1", augments = { 'Accuracy+20', 'Mag. Acc.+12', '"Fast Cast"+4' } },  --14
-		body = { name = "Taeon Tabard", augments = { '"Fast Cast"+5', 'HP+44' } },  --9
-		hands = { name = "Leyline Gloves", augments = { 'Accuracy+15', 'Mag. Acc.+15', '"Mag.Atk.Bns."+15', '"Fast Cast"+3' } },  --8
-		legs = { name = "Carmine Cuisses +1", augments = { 'HP+80', 'STR+12', 'INT+12' } },
-		feet = { name = "Carmine Greaves +1", augments = { 'HP+80', 'MP+80', 'Phys. dmg. taken -4' } },  --8
-		neck = "Voltsurge Torque",  --4
-		left_ear = "Etiolation Earring",  --1
-		right_ear = "Tuisto Earring",
-		left_ring = "Weather. Ring",  --5
-		right_ring = { name = "Gelatinous Ring +1", augments = { 'Path: A' } },
+	sets.Precast.FastCast = { --~ FC+10 DT-44 HP+535 Haste+31
+		goals = { ammo = "Sapience Orb", head = { name = "Carmine Mask +1", augments = { "Accuracy+20", "Mag. Acc.+12", "\"Fast Cast\"+4" } }, hands = { name = "Leyline Gloves", augments = { "Accuracy+15", "Mag. Acc.+15", "\"Mag.Atk.Bns.\"+15", "\"Fast Cast\"+3" } }, legs = { name = "Carmine Cuisses +1", augments = { "HP+80", "STR+12", "INT+12" } }, feet = { name = "Carmine Greaves +1", augments = { "HP+80", "MP+80", "Phys. dmg. taken -4" } }, neck = "Voltsurge Torque", left_ear = "Etiolation Earring", right_ear = "Tuisto Earring", left_ring = "Weather. Ring" },
+		ammo = "Crepuscular Pebble", --~ DT-3
+		head = "Null Masque", --~ DT-10 Haste+10 HP+100
+		body = "Taeon Tabard", --~ FC+4 HP+59 Haste+4
+		hands = "Nyame Gauntlets", --~ DT-7 HP+91 Haste+3
+		legs = "Limbo Trousers", --~ FC+3 Haste+6 HP+47
+		feet = "Nyame Sollerets", --~ DT-7 HP+68 Haste+3
+		neck = "Null Loop", --~ DT-5 HP+50
+		waist = "Plat. Mog. Belt", --~ DT-3 HP+10
+		left_ear = "Loquac. Earring", --~ FC+2
+		right_ear = "Alabaster Earring", --~ DT-5 HP+100 Haste+5
+		left_ring = "Naji's Loop", --~ FC+1
+		right_ring = "Gelatinous Ring +1", --~ HP+10
+		back = "Solemnity Cape", --~ DT-4
 	}
 
 	sets.Enmity = {}
@@ -220,9 +287,37 @@ function get_sets()
 	-- ============================================================================
 
 	--Base set for midcast - if not defined will notify and use your idle set for surviability
-	sets.Midcast = set_combine(sets.Idle, {})
-	sets.Midcast.Enhancing = set_combine(sets.Idle, {})
-	sets.Midcast.Enfeebling = set_combine(sets.Idle, {})
+	sets.Midcast = set_combine(sets.Idle, { goals = sets.Idle.goals })
+	sets.Midcast.Enhancing = set_combine(sets.Idle, { --~ DT-51 Haste+41 Enh. skill+5 Conserve MP+11
+		goals = { waist = "Carrier's Sash" },
+		ammo = "Crepuscular Pebble", --~ DT-3
+		head = "Null Masque", --~ DT-10 Haste+10
+		body = "Hjarrandi Breast.", --~ DT-12
+		hands = "Nyame Gauntlets", --~ DT-7 Haste+3
+		legs = "Nyame Flanchard", --~ DT-8 Haste+5
+		feet = "Nyame Sollerets", --~ DT-7 Haste+3
+		neck = "Deviant Necklace", --~ Conserve MP+2
+		waist = "Cornelia's Belt", --~ Haste+10
+		left_ear = "Andoaa Earring", --~ Enh. skill+5
+		right_ear = "Calamitous Earring", --~ Conserve MP+4
+		right_ring = "Lehko's Ring", --~ Haste+10
+		back = "Solemnity Cape", --~ Conserve MP+5 DT-4
+	})
+	sets.Midcast.Enfeebling = set_combine(sets.Idle, { --~ M.Acc+372 MND+188 INT+167 DT-56
+		goals = { waist = "Carrier's Sash" },
+		ammo = "Hydrocera", --~ M.Acc+6 MND+3
+		head = "Null Masque", --~ M.Acc+50 MND+50 INT+28 DT-10
+		body = "Nyame Mail", --~ M.Acc+40 MND+37 INT+42 DT-9
+		hands = "Nyame Gauntlets", --~ M.Acc+40 MND+40 INT+28 DT-7
+		legs = "Nyame Flanchard", --~ M.Acc+40 MND+32 INT+44 DT-8
+		feet = "Nyame Sollerets", --~ M.Acc+40 MND+26 INT+25 DT-7
+		neck = "Null Loop", --~ M.Acc+50 DT-5
+		waist = "Null Belt", --~ M.Acc+30
+		left_ear = "Crep. Earring", --~ M.Acc+10
+		right_ear = "Pel. Earring +1", --~ M.Acc+12
+		right_ring = "Murky Ring", --~ M.Acc+4 DT-10
+		back = "Null Shawl", --~ M.Acc+50
+	})
 
 	-- Wyvern Ability Gear Sets Below
 	sets.Pet_Midcast = {}
@@ -329,28 +424,55 @@ function get_sets()
 	-- ============================================================================
 
 	--WS Sets
-	sets.WS = {
-		ammo = "Knobkierrie",
-		head = "Peltast's Mezail +3",
-		body = { name = "Nyame Mail", augments = { 'Path: B' } },
-		hands = { name = "Nyame Gauntlets", augments = { 'Path: B' } },
-		legs = { name = "Nyame Flanchard", augments = { 'Path: B' } },
-		feet = { name = "Nyame Sollerets", augments = { 'Path: B' } },
-		neck = { name = "Dgn. Collar +2", augments = { 'Path: A' } },
-		waist = { name = "Sailfi Belt +1", augments = { 'Path: A' } },
-		left_ear = { name = "Moonshade Earring", augments = { 'Accuracy+4', 'TP Bonus +250' } },
-		right_ear = "Pel. Earring +1",
-		left_ring = "Sroda Ring",
-		right_ring = "Niqmaddu Ring",
-		back = { name = "Brigantia's Mantle", augments = { 'STR+20', 'Accuracy+20 Attack+20', 'STR+10', 'Weapon skill damage +10%', 'Damage taken-5%' } },
+	sets.WS = { --~ WSD+38 Acc+325 STR+189 Att+266 TP Bonus+250 DA+23 PDL+8 QA+3
+		goals = { head = "Peltast's Mezail +3", neck = { name = "Dgn. Collar +2", augments = { "Path: A" } }, left_ring = "Sroda Ring" },
+		ammo = "Knobkierrie", --~ WSD+6 Att+23
+		head = "Nyame Helm", --~ WSD+7 Acc+47 Att+53 STR+26 DA+3 DT-7
+		body = "Nyame Mail", --~ WSD+9 STR+42 Att+53 Acc+40 DA+5 DT-9
+		hands = "Nyame Gauntlets", --~ WSD+3 Acc+40 Att+41 STR+17 DA+2 DT-7
+		legs = "Nyame Flanchard", --~ STR+47 WSD+3 Acc+40 Att+39 DA+2 DT-8
+		feet = "Sulev. Leggings +2", --~ WSD+7 Acc+42 Att+46 STR+29 DT-4
+		neck = "Null Loop", --~ Acc+50 DT-5
+		waist = "Sailfi Belt +1", --~ STR+15 DA+5 TA+2 Att+10
+		left_ear = "Moonshade Earring", --~ TP Bonus+250 Acc+4
+		right_ear = "Pel. Earring +1", --~ PDL+8 Acc+12
+		left_ring = "Niqmaddu Ring", --~ QA+3 STR+10
+		right_ring = "Beithir Ring", --~ WSD+2 STR+3
+		back = "Null Shawl", --~ Acc+50 DA+7
 	}
 
-	sets.WS.ACC = set_combine(sets.WS, {})
+	sets.WS.ACC = set_combine(sets.WS, { --~ Acc+367 DEX+132 WSD+37 STR+172 TP Bonus+250 Att+245
+		goals = { head = "Peltast's Mezail +3", neck = { name = "Dgn. Collar +2", augments = { "Path: A" } }, left_ring = "Sroda Ring" },
+		ammo = "Knobkierrie", --~ WSD+6 Att+23
+		head = "Nyame Helm", --~ Acc+47 DEX+25 WSD+7 Att+53 STR+26
+		body = "Ruwa Breastplate", --~ Acc+45 DEX+26 WSD+10 STR+43 Att+35
+		hands = "Nyame Gauntlets", --~ Acc+40 DEX+42 WSD+3 Att+41 STR+17
+		legs = "Nyame Flanchard", --~ Acc+40 WSD+3 STR+47 Att+39
+		feet = "Sulev. Leggings +2", --~ Acc+42 DEX+19 WSD+7 STR+29 Att+46
+		neck = "Null Loop", --~ Acc+50
+		waist = "Null Belt", --~ Acc+30
+		left_ear = "Domin. Earring +1", --~ Acc+11 DEX+10
+		right_ear = "Moonshade Earring", --~ TP Bonus+250 Acc+4
+		left_ring = "Niqmaddu Ring", --~ DEX+10 STR+10
+		right_ring = "Moonlight Ring", --~ Acc+8 Att+8
+		back = "Null Shawl", --~ Acc+50
+	})
 
-	sets.WS.PDL = set_combine(sets.WS, {
-		body = { name = "Gleti's Cuirass", augments = { 'Path: A' } },
-		hands = { name = "Gleti's Gauntlets", augments = { 'Path: A' } },
-		legs = { name = "Gleti's Breeches", augments = { 'Path: A' } },
+	sets.WS.PDL = set_combine(sets.WS, { --~ PDL+38 Acc+320 STR+198 WSD+15 TP Bonus+250 DA+12 QA+3 TA+2
+		goals = { head = "Peltast's Mezail +3", neck = { name = "Dgn. Collar +2", augments = { "Path: A" } }, left_ring = "Sroda Ring" },
+		ammo = "Knobkierrie", --~ WSD+6
+		head = "Gleti's Mask", --~ PDL+6 STR+33 Acc+41
+		body = "Gleti's Cuirass", --~ PDL+9 STR+39 Acc+41
+		hands = "Gleti's Gauntlets", --~ PDL+7 Acc+41 STR+20
+		legs = "Gleti's Breeches", --~ PDL+8 STR+49 Acc+41
+		feet = "Sulev. Leggings +2", --~ WSD+7 Acc+42 STR+29 DT-4
+		neck = "Null Loop", --~ Acc+50 DT-5
+		waist = "Sailfi Belt +1", --~ STR+15 DA+5 TA+2
+		left_ear = "Moonshade Earring", --~ TP Bonus+250 Acc+4
+		right_ear = "Pel. Earring +1", --~ PDL+8 Acc+12
+		left_ring = "Niqmaddu Ring", --~ QA+3 STR+10
+		right_ring = "Beithir Ring", --~ WSD+2 STR+3
+		back = "Null Shawl", --~ Acc+50 DA+7
 	})
 
 	sets.WS.WSD = set_combine(sets.WS, {
@@ -358,32 +480,39 @@ function get_sets()
 		right_ear = "Thrud Earring",
 	})
 
-	sets.WS.CRIT = {
-		ammo = { name = "Coiste Bodhar", augments = { 'Path: A' } },
-		head = { name = "Gleti's Mask", augments = { 'Path: A' } },
-		body = { name = "Gleti's Cuirass", augments = { 'Path: A' } },
-		hands = { name = "Gleti's Gauntlets", augments = { 'Path: A' } },
-		legs = { name = "Gleti's Breeches", augments = { 'Path: A' } },
-		feet = { name = "Gleti's Boots", augments = { 'Path: A' } },
-		neck = { name = "Dgn. Collar +2", augments = { 'Path: A' } },
-		waist = "Fotia Belt",
-		left_ear = { name = "Moonshade Earring", augments = { 'Accuracy+4', 'TP Bonus +250' } },
-		right_ear = "Pel. Earring +1",
-		left_ring = "Lehko's Ring",
-		right_ring = "Niqmaddu Ring",
-		back = { name = "Brigantia's Mantle", augments = { 'STR+20', 'Accuracy+20 Attack+20', 'STR+10', 'Weapon skill damage +10%', 'Damage taken-5%' } },
+	sets.WS.CRIT = { --~ Acc+325 Crit+49 STR+193 DEX+143 PDL+34 Att+250 TP Bonus+250 DA+12
+		goals = { neck = { name = "Dgn. Collar +2", augments = { "Path: A" } }, waist = "Fotia Belt" },
+		ammo = "Knobkierrie", --~ WSD+6 Att+23
+		head = "Gleti's Mask", --~ Acc+41 Crit+5 STR+33 DEX+28 PDL+6 Att+41
+		body = "Hjarrandi Breast.", --~ Crit+13 Acc+47 STR+38 Att+53 DEX+24 DT-12
+		hands = "Gleti's Gauntlets", --~ Acc+41 Crit+6 DEX+42 PDL+7 Att+41 STR+20
+		legs = "Gleti's Breeches", --~ Acc+41 Crit+7 STR+49 PDL+8 Att+41
+		feet = "Gleti's Boots", --~ Acc+41 Crit+4 DEX+29 STR+28 Att+41 PDL+5
+		neck = "Null Loop", --~ Acc+50 DT-5
+		waist = "Sailfi Belt +1", --~ DA+5 STR+15 TA+2 Att+10
+		left_ear = "Moonshade Earring", --~ TP Bonus+250 Acc+4
+		right_ear = "Pel. Earring +1", --~ PDL+8 Crit+4 Acc+12
+		left_ring = "Lehko's Ring", --~ Crit+10 DEX+10
+		right_ring = "Niqmaddu Ring", --~ QA+3 DEX+10 STR+10
+		back = "Null Shawl", --~ Acc+50 DA+7
 	}
 
 	-- Impulse Drive
-	sets.WS['Impulse Drive'] = set_combine(sets.WS.CRIT, {
-		ammo = "Knobkierrie",
-		head = "Peltast's Mezail +3",
-		hands = { name = "Ptero. Fin. G. +3", augments = { 'Enhances "Angon" effect' } },
-		legs = { name = "Nyame Flanchard", augments = { 'Path: B' } },
-		feet = { name = "Nyame Sollerets", augments = { 'Path: B' } },
-		waist = { name = "Sailfi Belt +1", augments = { 'Path: A' } },
-		right_ear = "Thrud Earring",
-		left_ring = "Sroda Ring",
+	sets.WS['Impulse Drive'] = set_combine(sets.WS.CRIT, { --~ STR+215 WSD+35 Acc+269 Att+279 TP Bonus+250 PDL+15 DEX+125 DA+15
+		goals = { head = "Peltast's Mezail +3", hands = { name = "Ptero. Fin. G. +3", augments = { "Enhances \"Angon\" effect" } }, neck = { name = "Dgn. Collar +2", augments = { "Path: A" } }, left_ring = "Sroda Ring" },
+		ammo = "Knobkierrie", --~ WSD+6 Att+23
+		head = "Nyame Helm", --~ STR+26 WSD+7 Acc+47 Att+53 DEX+25 DA+3
+		body = "Ruwa Breastplate", --~ STR+43 WSD+10 Acc+45 Att+35 DEX+26 DT-9
+		hands = "Gleti's Gauntlets", --~ STR+20 PDL+7 Acc+41 Att+41 DEX+42
+		legs = "Gleti's Breeches", --~ STR+49 PDL+8 Acc+41 Att+41
+		feet = "Sulev. Leggings +2", --~ STR+29 WSD+7 Acc+42 Att+46 DEX+19 DT-4
+		neck = "Rep. Plat. Medal", --~ STR+10 Att+30
+		waist = "Sailfi Belt +1", --~ STR+15 DA+5 TA+2 Att+10
+		left_ear = "Moonshade Earring", --~ TP Bonus+250 Acc+4
+		right_ear = "Thrud Earring", --~ STR+10 WSD+3
+		left_ring = "Niqmaddu Ring", --~ STR+10 QA+3 DEX+10
+		right_ring = "Beithir Ring", --~ WSD+2 STR+3 DEX+3
+		back = "Null Shawl", --~ Acc+50 DA+7
 	})
 
 	sets.WS['Impulse Drive']['PDL'] = set_combine(sets.WS.CRIT, {
@@ -395,7 +524,22 @@ function get_sets()
 	})
 
 	-- Savage Blade
-	sets.WS['Savage Blade'] = set_combine(sets.WS.WSD, {})
+	sets.WS['Savage Blade'] = set_combine(sets.WS.WSD, { --~ WSD+41 STR+209 TP Bonus+250 MND+153 Acc+263 Att+296 DA+23 DEX+123
+		goals = { head = "Peltast's Mezail +3", hands = { name = "Ptero. Fin. G. +3", augments = { "Enhances \"Angon\" effect" } }, neck = { name = "Dgn. Collar +2", augments = { "Path: A" } }, left_ring = "Sroda Ring" },
+		ammo = "Knobkierrie", --~ WSD+6 Att+23
+		head = "Nyame Helm", --~ WSD+7 STR+26 MND+26 Acc+47 Att+53 DEX+25
+		body = "Nyame Mail", --~ WSD+9 STR+42 MND+37 Att+53 Acc+40 DA+5
+		hands = "Nyame Gauntlets", --~ MND+40 WSD+3 STR+17 Acc+40 Att+41 DEX+42
+		legs = "Nyame Flanchard", --~ STR+47 MND+32 WSD+3 Acc+40 Att+39 DA+2
+		feet = "Sulev. Leggings +2", --~ WSD+7 STR+29 Acc+42 MND+18 Att+46 DEX+19
+		neck = "Rep. Plat. Medal", --~ STR+10 Att+30
+		waist = "Sailfi Belt +1", --~ STR+15 DA+5 TA+2 Att+10
+		left_ear = "Moonshade Earring", --~ TP Bonus+250 Acc+4
+		right_ear = "Thrud Earring", --~ WSD+3 STR+10
+		left_ring = "Niqmaddu Ring", --~ STR+10 QA+3 DEX+10
+		right_ring = "Beithir Ring", --~ WSD+2 STR+3 DEX+3
+		back = "Null Shawl", --~ Acc+50 DA+7
+	})
 
 	sets.WS['Savage Blade']['PDL'] = set_combine(sets.WS.WSD, {
 		body = "Pelt. Plackart +3",
@@ -418,15 +562,21 @@ function get_sets()
 	})
 
 	-- Drakesbane
-	sets.WS['Drakesbane'] = set_combine(sets.WS, {
-		ammo = { name = "Coiste Bodhar", augments = { 'Path: A' } },
-		head = { name = "Gleti's Mask", augments = { 'Path: A' } },
-		body = "Hjarrandi Breast.",
-		hands = { name = "Gleti's Gauntlets", augments = { 'Path: A' } },
-		legs = "Pelt. Cuissots +3",
-		feet = { name = "Gleti's Boots", augments = { 'Path: A' } },
-		neck = { name = "Dgn. Collar +2", augments = { 'Path: A' } },
-		left_ring = "Lehko's Ring",
+	sets.WS['Drakesbane'] = set_combine(sets.WS, { --~ Acc+325 STR+193 Crit+49 PDL+34 Att+250 TP Bonus+250 DA+12 DEX+143
+		goals = { legs = "Pelt. Cuissots +3", neck = { name = "Dgn. Collar +2", augments = { "Path: A" } } },
+		ammo = "Knobkierrie", --~ WSD+6 Att+23
+		head = "Gleti's Mask", --~ Acc+41 STR+33 Crit+5 PDL+6 Att+41 DEX+28
+		body = "Hjarrandi Breast.", --~ Crit+13 Acc+47 STR+38 Att+53 DEX+24 DT-12
+		hands = "Gleti's Gauntlets", --~ Acc+41 Crit+6 STR+20 PDL+7 Att+41 DEX+42
+		legs = "Gleti's Breeches", --~ STR+49 Acc+41 Crit+7 PDL+8 Att+41
+		feet = "Gleti's Boots", --~ Acc+41 STR+28 Crit+4 Att+41 PDL+5 DEX+29
+		neck = "Null Loop", --~ Acc+50 DT-5
+		waist = "Sailfi Belt +1", --~ STR+15 DA+5 TA+2 Att+10
+		left_ear = "Moonshade Earring", --~ TP Bonus+250 Acc+4
+		right_ear = "Pel. Earring +1", --~ PDL+8 Crit+4 Acc+12
+		left_ring = "Lehko's Ring", --~ Crit+10 DEX+10
+		right_ring = "Niqmaddu Ring", --~ QA+3 STR+10 DEX+10
+		back = "Null Shawl", --~ Acc+50 DA+7
 	})
 
 	sets.WS['Drakesbane']['PDL'] = set_combine(sets.WS, {
@@ -441,7 +591,22 @@ function get_sets()
 	})
 
 	-- Camlann's Torment
-	sets.WS["Camlann's Torment"] = set_combine(sets.WS, { waist = "Fotia Belt" })
+	sets.WS["Camlann's Torment"] = set_combine(sets.WS, { --~ STR+212 WSD+39 VIT+200 Acc+276 Att+279 PDL+16 DEX+125 DA+17
+		goals = { head = "Peltast's Mezail +3", neck = { name = "Dgn. Collar +2", augments = { "Path: A" } }, waist = "Fotia Belt", left_ring = "Sroda Ring" },
+		ammo = "Knobkierrie", --~ WSD+6 Att+23
+		head = "Nyame Helm", --~ WSD+7 STR+26 VIT+24 Acc+47 Att+53 DEX+25
+		body = "Ruwa Breastplate", --~ WSD+10 STR+43 VIT+43 Acc+45 Att+35 DEX+26
+		hands = "Nyame Gauntlets", --~ VIT+44 STR+17 WSD+3 Acc+40 Att+41 DEX+42
+		legs = "Gleti's Breeches", --~ STR+49 VIT+37 PDL+8 Acc+41 Att+41
+		feet = "Sulev. Leggings +2", --~ WSD+7 STR+29 VIT+29 Acc+42 Att+46 DEX+19
+		neck = "Rep. Plat. Medal", --~ STR+10 Att+30
+		waist = "Sailfi Belt +1", --~ STR+15 DA+5 TA+2 Att+10
+		left_ear = "Thrud Earring", --~ WSD+3 STR+10 VIT+10
+		right_ear = "Pel. Earring +1", --~ PDL+8 Acc+12
+		left_ring = "Niqmaddu Ring", --~ STR+10 VIT+10 QA+3 DEX+10
+		right_ring = "Beithir Ring", --~ WSD+2 STR+3 VIT+3 DEX+3
+		back = "Null Shawl", --~ Acc+50 DA+7
+	})
 
 	sets.WS["Camlann's Torment"]['PDL'] = set_combine(sets.WS, {
 		body = { name = "Gleti's Cuirass", augments = { 'Path: A' } },
@@ -450,12 +615,21 @@ function get_sets()
 	})
 
 	-- Stardiver
-	sets.WS['Stardiver'] = set_combine(sets.WS, {
-		hands = "Pel. Vambraces +3",
-		neck = "Fotia Gorget",
-		waist = "Fotia Belt",
-		right_ear = "Sherida Earring",
-		left_ring = "Lehko's Ring",
+	sets.WS['Stardiver'] = set_combine(sets.WS, { --~ STR+213 Acc+329 Att+206 TP Bonus+250 PDL+23 DA+20 TA+7 QA+3
+		goals = { head = "Peltast's Mezail +3", hands = "Pel. Vambraces +3", neck = "Fotia Gorget", waist = "Fotia Belt" },
+		ammo = "Coiste Bodhar", --~ DA+3 Att+15 STR+4
+		head = "Flam. Zucchetto +2", --~ STR+36 Acc+44 TA+5 DEX+32
+		body = "Nyame Mail", --~ STR+42 Acc+40 Att+53 DA+5 WSD+9 DEX+24
+		hands = "Gleti's Gauntlets", --~ Acc+41 STR+20 Att+41 PDL+7 DEX+42
+		legs = "Gleti's Breeches", --~ STR+49 Acc+41 Att+41 PDL+8
+		feet = "Sulev. Leggings +2", --~ STR+29 Acc+42 Att+46 WSD+7 DEX+19 DT-4
+		neck = "Null Loop", --~ Acc+50 DT-5
+		waist = "Sailfi Belt +1", --~ STR+15 DA+5 TA+2 Att+10
+		left_ear = "Moonshade Earring", --~ TP Bonus+250 Acc+4
+		right_ear = "Pel. Earring +1", --~ PDL+8 Acc+12
+		left_ring = "Niqmaddu Ring", --~ QA+3 STR+10 DEX+10
+		right_ring = "Flamma Ring", --~ Acc+6
+		back = "Null Shawl", --~ Acc+50 DA+7
 	})
 
 	sets.WS['Stardiver']['PDL'] = set_combine(sets.WS.CRIT, {

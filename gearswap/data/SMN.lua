@@ -74,29 +74,30 @@ function get_sets()
 	-- ============================================================================
 
 	-- Standard Idle set with -DT,Refresh,Regen
-	sets.Idle = {
+	sets.Idle = { --~ DT-54 M.Eva+750 MDB+40 Refresh+2 DEF+783 Regen+9 Eva+580 HP+564
 		sub = "Elan Strap +1",
-		ammo = "Sancus Sachet +1",
-		head = "Beckoner's Horn +1",
-		body = "Bunzi's Robe",
-		hands = { name = "Bunzi's Gloves", augments = { 'Path: A' } },
-		legs = "Bunzi's Pants",
-		feet = "Bunzi's Sabots",
-		neck = { name = "Smn. Collar +2", augments = { 'Path: A' } },
-		waist = "Regal Belt",
-		left_ear = "C. Palug Earring",
-		right_ear = "Beck. Earring +1",
-		left_ring = "Defending Ring",
-		right_ring = "C. Palug Ring",
-		back = { name = "Campestres's Cape", augments = { 'Pet: Acc.+20 Pet: R.Acc.+20 Pet: Atk.+20 Pet: R.Atk.+20', 'Eva.+20 /Mag. Eva.+20', 'Pet: "Regen"+10' } },
+		goals = { ammo = "Sancus Sachet +1", head = "Beckoner's Horn +1", neck = { name = "Smn. Collar +2", augments = { "Path: A" } }, left_ear = "C. Palug Earring", right_ear = "Beck. Earring +1", right_ring = "C. Palug Ring", back = { name = "Campestres's Cape", augments = { "Pet: Acc.+20 Pet: R.Acc.+20 Pet: Atk.+20 Pet: R.Atk.+20", "Eva.+20 /Mag. Eva.+20", "Pet: \"Regen\"+10" } } },
+		ammo = "Crepuscular Pebble", --~ DT-3
+		head = "Null Masque", --~ DT-10 Refresh+1 M.Eva+100 Regen+3 MDB+8 DEF+138
+		body = "Nyame Mail", --~ DT-9 M.Eva+139 DEF+189 MDB+8 Eva+102 HP+136
+		hands = "Nyame Gauntlets", --~ DT-7 M.Eva+112 DEF+142 Eva+80 MDB+4 HP+91
+		legs = "Nyame Flanchard", --~ DT-8 M.Eva+150 DEF+169 MDB+7 HP+114 Eva+85
+		feet = "Nyame Sollerets", --~ DT-7 M.Eva+150 DEF+122 Eva+119 MDB+5 HP+68
+		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		waist = "Null Belt", --~ Regen+3 M.Eva+30 MDB+3 Eva+30
+		left_ear = "Lugalbanda Earring", --~ MDB+5 M.Eva+10 DEF+3
+		right_ear = "Beck. Earring", --~ Refresh+1
+		left_ring = "Murky Ring", --~ DT-10 DEF+10
+		right_ring = "Vengeful Ring", --~ M.Eva+9 HP+20 Eva+9
+		back = "Null Shawl", --~ M.Eva+50 Eva+50
 	}
 
-	sets.Idle.TP = set_combine(sets.Idle, {})
-	sets.Idle.ACC = set_combine(sets.Idle, {})
-	sets.Idle.DT = set_combine(sets.Idle, {})
-	sets.Idle.SB = set_combine(sets.Idle, {})
-	sets.Idle.PDL = set_combine(sets.Idle, {})
-	sets.Idle.PDT = set_combine(sets.Idle, {})
+	sets.Idle.TP = set_combine(sets.Idle, { goals = sets.Idle.goals })
+	sets.Idle.ACC = set_combine(sets.Idle, { goals = sets.Idle.goals })
+	sets.Idle.DT = set_combine(sets.Idle, { goals = sets.Idle.goals })
+	sets.Idle.SB = set_combine(sets.Idle, { goals = sets.Idle.goals })
+	sets.Idle.PDL = set_combine(sets.Idle, { goals = sets.Idle.goals })
+	sets.Idle.PDT = set_combine(sets.Idle, { goals = sets.Idle.goals })
 	sets.Idle.Resting = set_combine(sets.Idle, {})
 
 	-- Perpetuation and Refresh Set
@@ -134,23 +135,24 @@ function get_sets()
 	sets.Precast = {}
 
 	-- Used for Magic Spells
-	sets.Precast.FastCast = {
-		ammo = "Sancus Sachet +1",
-		head = { name = "Merlinic Hood", augments = { '"Mag.Atk.Bns."+22', '"Fast Cast"+7', 'STR+6' } },
-		body = "Inyanga Jubbah +2",
-		hands = { name = "Merlinic Dastanas", augments = { '"Mag.Atk.Bns."+26', '"Fast Cast"+7' } },
-		legs = { name = "Merlinic Shalwar", augments = { 'Mag. Acc.+23', '"Fast Cast"+7', 'VIT+3', '"Mag.Atk.Bns."+13' } },
-		feet = { name = "Merlinic Crackows", augments = { 'Mag. Acc.+12', '"Fast Cast"+7', 'INT+9', '"Mag.Atk.Bns."+8' } },
-		neck = "Voltsurge Torque",
-		waist = "Embla Sash",
-		left_ear = "Malignance Earring",
-		right_ear = "Etiolation Earring",
-		left_ring = "Kishar Ring",
-		right_ring = { name = "Gelatinous Ring +1", augments = { 'Path: A' } },
-		back = { name = "Campestres's Cape", augments = { 'Pet: M.Acc.+20 Pet: M.Dmg.+20', 'Pet: Magic Damage+10', '"Fast Cast"+10' } },
+	sets.Precast.FastCast = { --~ FC+34 DT-44 HP+556 Haste+19
+		goals = { ammo = "Sancus Sachet +1", head = { name = "Merlinic Hood", augments = { "\"Mag.Atk.Bns.\"+22", "\"Fast Cast\"+7", "STR+6" } }, hands = { name = "Merlinic Dastanas", augments = { "\"Mag.Atk.Bns.\"+26", "\"Fast Cast\"+7" } }, legs = { name = "Merlinic Shalwar", augments = { "Mag. Acc.+23", "\"Fast Cast\"+7", "VIT+3", "\"Mag.Atk.Bns.\"+13" } }, feet = { name = "Merlinic Crackows", augments = { "Mag. Acc.+12", "\"Fast Cast\"+7", "INT+9", "\"Mag.Atk.Bns.\"+8" } }, neck = "Voltsurge Torque", waist = "Embla Sash", right_ear = "Etiolation Earring", back = { name = "Campestres's Cape", augments = { "Pet: M.Acc.+20 Pet: M.Dmg.+20", "Pet: Magic Damage+10", "\"Fast Cast\"+10" } } },
+		ammo = "Crepuscular Pebble", --~ DT-3
+		head = "Bunzi's Hat", --~ FC+10 DT-7 Haste+6 HP+50
+		body = "Inyanga Jubbah +2", --~ FC+14 HP+85 Haste+2
+		hands = "Nyame Gauntlets", --~ DT-7 HP+91 Haste+3
+		legs = "Nyame Flanchard", --~ DT-8 HP+114 Haste+5
+		feet = "Nyame Sollerets", --~ DT-7 HP+68 Haste+3
+		neck = "Null Loop", --~ DT-5 HP+50
+		waist = "Regal Belt", --~ DT-3 HP+88
+		left_ear = "Malignance Earring", --~ FC+4
+		right_ear = "Loquac. Earring", --~ FC+2
+		left_ring = "Kishar Ring", --~ FC+4
+		right_ring = "Gelatinous Ring +1", --~ HP+10
+		back = "Solemnity Cape", --~ DT-4
 	}
 
-	sets.Precast.Cure = set_combine(sets.Precast.FastCast, {})
+	sets.Precast.Cure = set_combine(sets.Precast.FastCast, { goals = sets.Precast.FastCast.goals })
 
 	-- ============================================================================
 	-- MIDCAST
@@ -161,7 +163,7 @@ function get_sets()
 	-- ===================================================================================================================
 
 	--Base set for midcast - if not defined will notify and use your idle set for surviability
-	sets.Midcast = set_combine(sets.Idle, {})
+	sets.Midcast = set_combine(sets.Idle, { goals = sets.Idle.goals })
 
 	--This set is used as base as is overwrote by specific gear changes (Spell Interruption Rate Down)
 	sets.Midcast.SIRD = {}
@@ -189,38 +191,40 @@ function get_sets()
 	}
 
 	-- High MACC for landing spells
-	sets.Midcast.Enfeebling = {
+	sets.Midcast.Enfeebling = { --~ M.Acc+382 MND+224 INT+198 Enf. duration+10 DT-55
 		main = { name = "Grioavolr", augments = { 'Enfb.mag. skill +13', 'Mag. Acc.+24', '"Mag.Atk.Bns."+27' } },
-		ammo = "Sancus Sachet +1",
-		head = { name = "Amalric Coif +1", augments = { 'MP+80', 'Mag. Acc.+20', '"Mag.Atk.Bns."+20' } },
-		body = "Inyanga Jubbah +2",
-		hands = { name = "Amalric Gages +1", augments = { 'INT+12', 'Mag. Acc.+20', '"Mag.Atk.Bns."+20' } },
-		legs = "Inyanga Shalwar +2",
-		feet = { name = "Medium's Sabots", augments = { 'MP+45', 'MND+9', '"Conserve MP"+5', '"Cure" potency +4%' } },
-		neck = "Sanctity Necklace",
-		waist = "Luminary Sash",
-		left_ear = "Digni. Earring",
-		right_ear = "Hermetic Earring",
-		left_ring = { name = "Stikini Ring +1", bag = "wardrobe2" },
-		right_ring = { name = "Stikini Ring +1", bag = "wardrobe1" },
-		back = { name = "Campestres's Cape", augments = { 'Pet: M.Acc.+20 Pet: M.Dmg.+20', 'Mag. Acc+20 /Mag. Dmg.+20', 'Pet: Magic Damage+10', '"Fast Cast"+10' } },
+		goals = { ammo = "Sancus Sachet +1", head = { name = "Amalric Coif +1", augments = { "MP+80", "Mag. Acc.+20", "\"Mag.Atk.Bns.\"+20" } }, hands = { name = "Amalric Gages +1", augments = { "INT+12", "Mag. Acc.+20", "\"Mag.Atk.Bns.\"+20" } }, feet = { name = "Medium's Sabots", augments = { "MP+45", "MND+9", "\"Conserve MP\"+5", "\"Cure\" potency +4%" } }, left_ring = "Stikini Ring +1", right_ring = "Stikini Ring +1", back = { name = "Campestres's Cape", augments = { "Pet: M.Acc.+20 Pet: M.Dmg.+20", "Mag. Acc+20 /Mag. Dmg.+20", "Pet: Magic Damage+10", "\"Fast Cast\"+10" } } },
+		ammo = "Hydrocera", --~ M.Acc+6 MND+3
+		head = "Null Masque", --~ M.Acc+50 MND+50 INT+28 DT-10
+		body = "Egbesu Frock", --~ M.Acc+45 MND+45 INT+45 DT-7
+		hands = "Bunzi's Gloves", --~ M.Acc+41 MND+47 INT+34 DT-8
+		legs = "Bunzi's Pants", --~ M.Acc+41 MND+38 INT+51 DT-9
+		feet = "Bunzi's Sabots", --~ M.Acc+41 MND+33 INT+32 DT-6
+		neck = "Null Loop", --~ M.Acc+50 DT-5
+		waist = "Null Belt", --~ M.Acc+30
+		left_ear = "Malignance Earring", --~ M.Acc+10 MND+8 INT+8
+		right_ear = "Crep. Earring", --~ M.Acc+10
+		left_ring = "Kishar Ring", --~ Enf. duration+10 M.Acc+5
+		right_ring = "Murky Ring", --~ M.Acc+4 DT-10
+		back = "Null Shawl", --~ M.Acc+50
 	}
 
-	sets.Midcast.Nuke = {
+	sets.Midcast.Nuke = { --~ M.Acc+373 MAB+158 INT+207 M.Dmg+155 DT-55
 		main = { name = "Grioavolr", augments = { 'Enfb.mag. skill +13', 'Mag. Acc.+24', '"Mag.Atk.Bns."+27' } },
-		ammo = "Sancus Sachet +1",
-		head = { name = "Amalric Coif +1", augments = { 'MP+80', 'Mag. Acc.+20', '"Mag.Atk.Bns."+20' } },
-		body = "Inyanga Jubbah +2",
-		hands = { name = "Amalric Gages +1", augments = { 'INT+12', 'Mag. Acc.+20', '"Mag.Atk.Bns."+20' } },
-		legs = "Inyanga Shalwar +2",
-		feet = { name = "Medium's Sabots", augments = { 'MP+45', 'MND+9', '"Conserve MP"+5', '"Cure" potency +4%' } },
-		neck = "Sanctity Necklace",
-		waist = "Luminary Sash",
-		left_ear = "Digni. Earring",
-		right_ear = "Hermetic Earring",
-		left_ring = { name = "Stikini Ring +1", bag = "wardrobe2" },
-		right_ring = { name = "Stikini Ring +1", bag = "wardrobe1" },
-		back = { name = "Campestres's Cape", augments = { 'Pet: M.Acc.+20 Pet: M.Dmg.+20', 'Mag. Acc+20 /Mag. Dmg.+20', 'Pet: Magic Damage+10', '"Fast Cast"+10' } },
+		goals = { ammo = "Sancus Sachet +1", head = { name = "Amalric Coif +1", augments = { "MP+80", "Mag. Acc.+20", "\"Mag.Atk.Bns.\"+20" } }, hands = { name = "Amalric Gages +1", augments = { "INT+12", "Mag. Acc.+20", "\"Mag.Atk.Bns.\"+20" } }, feet = { name = "Medium's Sabots", augments = { "MP+45", "MND+9", "\"Conserve MP\"+5", "\"Cure\" potency +4%" } }, left_ring = "Stikini Ring +1", right_ring = "Stikini Ring +1", back = { name = "Campestres's Cape", augments = { "Pet: M.Acc.+20 Pet: M.Dmg.+20", "Mag. Acc+20 /Mag. Dmg.+20", "Pet: Magic Damage+10", "\"Fast Cast\"+10" } } },
+		ammo = "Hydrocera", --~ M.Acc+6
+		head = "Bunzi's Hat", --~ M.Acc+41 MAB+30 INT+34 M.Dmg+31 DT-7
+		body = "Bunzi's Robe", --~ M.Acc+41 INT+48 MAB+30 M.Dmg+31 DT-10
+		hands = "Bunzi's Gloves", --~ M.Acc+41 MAB+30 INT+34 M.Dmg+31 DT-8
+		legs = "Bunzi's Pants", --~ M.Acc+41 INT+51 MAB+30 M.Dmg+31 DT-9
+		feet = "Bunzi's Sabots", --~ M.Acc+41 MAB+30 INT+32 M.Dmg+31 DT-6
+		neck = "Null Loop", --~ M.Acc+50 DT-5
+		waist = "Null Belt", --~ M.Acc+30
+		left_ear = "Malignance Earring", --~ M.Acc+10 MAB+8 INT+8
+		right_ear = "Crep. Earring", --~ M.Acc+10
+		left_ring = "Murky Ring", --~ M.Acc+4 DT-10
+		right_ring = "Crepuscular Ring", --~ M.Acc+10
+		back = "Null Shawl", --~ M.Acc+50
 	}
 
 	-- BP Timer Gear
@@ -242,23 +246,34 @@ function get_sets()
 		back = "Solemnity Cape",
 	}
 
-	sets.Midcast.Summon = set_combine(sets.Idle, { body = "Baayami Robe +1" })
+	sets.Midcast.Summon = set_combine(sets.Idle, { --~ DT-53 SUMSKILL+5
+		goals = { body = "Baayami Robe +1" },
+		ammo = "Crepuscular Pebble", --~ DT-3
+		head = "Null Masque", --~ DT-10
+		body = "Bunzi's Robe", --~ DT-10
+		hands = "Bunzi's Gloves", --~ DT-8
+		legs = "Bunzi's Pants", --~ DT-9
+		feet = "Nyame Sollerets", --~ DT-7
+		neck = "Loricate Torque +1", --~ DT-6
+		left_ear = "Andoaa Earring", --~ SUMSKILL+5
+	})
 
-	sets.Midcast.MAB = {
+	sets.Midcast.MAB = { --~ M.Acc+373 MAB+158 INT+207 M.Dmg+155 DT-55
 		sub = "Elan Strap +1",
-		ammo = "Sancus Sachet +1",
-		head = { name = "Amalric Coif +1", augments = { 'MP+80', 'Mag. Acc.+20', '"Mag.Atk.Bns."+20' } },
-		body = "Inyanga Jubbah +2",
-		hands = { name = "Amalric Gages +1", augments = { 'INT+12', 'Mag. Acc.+20', '"Mag.Atk.Bns."+20' } },
-		legs = { name = "Amalric Slops +1", augments = { 'MP+80', 'Mag. Acc.+20', '"Mag.Atk.Bns."+20' } },
-		feet = { name = "Amalric Nails +1", augments = { 'MP+80', 'Mag. Acc.+20', '"Mag.Atk.Bns."+20' } },
-		neck = "Sanctity Necklace",
-		waist = "Eschan Stone",
-		left_ear = { name = "Moonshade Earring", augments = { 'Accuracy+4', 'TP Bonus +250' } },
-		right_ear = "Friomisi Earring",
-		left_ring = { name = "Stikini Ring +1", bag = "wardrobe2" },
-		right_ring = { name = "Stikini Ring +1", bag = "wardrobe1" },
-		back = { name = "Campestres's Cape", augments = { 'Pet: M.Acc.+20 Pet: M.Dmg.+20', 'Mag. Acc+20 /Mag. Dmg.+20', 'Pet: Magic Damage+10', '"Fast Cast"+10' } },
+		goals = { ammo = "Sancus Sachet +1", head = { name = "Amalric Coif +1", augments = { "MP+80", "Mag. Acc.+20", "\"Mag.Atk.Bns.\"+20" } }, hands = { name = "Amalric Gages +1", augments = { "INT+12", "Mag. Acc.+20", "\"Mag.Atk.Bns.\"+20" } }, legs = { name = "Amalric Slops +1", augments = { "MP+80", "Mag. Acc.+20", "\"Mag.Atk.Bns.\"+20" } }, feet = { name = "Amalric Nails +1", augments = { "MP+80", "Mag. Acc.+20", "\"Mag.Atk.Bns.\"+20" } }, right_ear = "Friomisi Earring", left_ring = "Stikini Ring +1", right_ring = "Stikini Ring +1", back = { name = "Campestres's Cape", augments = { "Pet: M.Acc.+20 Pet: M.Dmg.+20", "Mag. Acc+20 /Mag. Dmg.+20", "Pet: Magic Damage+10", "\"Fast Cast\"+10" } } },
+		ammo = "Hydrocera", --~ M.Acc+6
+		head = "Bunzi's Hat", --~ M.Acc+41 MAB+30 INT+34 M.Dmg+31 DT-7
+		body = "Bunzi's Robe", --~ M.Acc+41 INT+48 MAB+30 M.Dmg+31 DT-10
+		hands = "Bunzi's Gloves", --~ M.Acc+41 MAB+30 INT+34 M.Dmg+31 DT-8
+		legs = "Bunzi's Pants", --~ M.Acc+41 INT+51 MAB+30 M.Dmg+31 DT-9
+		feet = "Bunzi's Sabots", --~ M.Acc+41 MAB+30 INT+32 M.Dmg+31 DT-6
+		neck = "Null Loop", --~ M.Acc+50 DT-5
+		waist = "Null Belt", --~ M.Acc+30
+		left_ear = "Malignance Earring", --~ M.Acc+10 MAB+8 INT+8
+		right_ear = "Crep. Earring", --~ M.Acc+10
+		left_ring = "Murky Ring", --~ M.Acc+4 DT-10
+		right_ring = "Crepuscular Ring", --~ M.Acc+10
+		back = "Null Shawl", --~ M.Acc+50
 	}
 
 	-- Specific gear for spells

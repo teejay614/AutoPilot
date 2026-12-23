@@ -7,7 +7,7 @@
 The export is what //ap export gear writes in the game. One from the xigear addon works too.
 It does what //ap best does, with the job files in gearswap/data, and writes exports/NAME_JOB_best_sets.lua. Nothing else is changed.
 """
-import json, os, shutil, sys, tempfile
+import json, os, re, shutil, sys, tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, 'tests'))
@@ -22,7 +22,7 @@ local at = {}
 for _, x in ipairs(GEAR) do
     at[x.bag] = (at[x.bag] or 0) + 1
     game.items[x.bag] = game.items[x.bag] or {}
-    game.items[x.bag][at[x.bag]] = {id = x.id, count = 1, status = 0, slot = at[x.bag], bazaar = 0, known = {augments = x.augments, rank = x.rank, path = x.path}}
+    game.items[x.bag][at[x.bag]] = {id = x.id, count = 1, status = 0, slot = at[x.bag], bazaar = 0, known = {augments = x.augments, rank = x.rank, path = x.path, unsure = x.unsure}}
 end
 local fit, done = require('lib/gearfit'), nil
 local problem = fit.start(JOB, function() done = true end, function(why) done = why end, true)
@@ -37,32 +37,50 @@ def bag_of(name):
     return name.lower().replace(' ', '')
 
 
+JOBS = 'WAR MNK WHM BLM RDM THF PLD DRK BST BRD RNG SAM NIN DRG SMN BLU COR PUP DNC SCH GEO RUN'.split()
+
+
+def read_gear(path):
+    with open(path, encoding='utf-8') as f:
+        data = json.load(f)
+    data['gear'] = data.get('gear') or data.get('items')
+    for x in data['gear']:
+        x['bag'] = bag_of(x['bag'])
+        x['path'] = x.get('path') or next((a[6:7] for a in x.get('augments') or [] if a.startswith('Path: ')), None)
+    return data
+
+
+def item_names():
+    """{id: its names in lower case}, from Windower's own list"""
+    with open(os.path.join(REPO, '..', '..', 'res', 'items.lua'), encoding='utf-8') as f:
+        return {int(a): (b.lower().replace('\\', ''), c.lower().replace('\\', '')) for a, b, c in re.findall(r'\[(\d+)\] = \{id=\d+,en="((?:[^"\\]|\\.)*)"[^\n]*?enl="((?:[^"\\]|\\.)*)"', f.read())}
+
+
+def make(root, data, job):
+    """What //ap best finds for one job, or for all with None. root: made by run.make_windower"""
+    lua = run.start(root, False)
+    g = lua.globals()
+    g.NAME, g.JOB = data['character'], job
+    g.JOB_LEVELS = lua.table_from(data.get('job_levels') or {})
+    keep = ('id', 'bag', 'augments', 'rank', 'path', 'unsure')
+    g.GEAR = lua.table_from([lua.table_from({k: lua.table_from(v) if isinstance(v, list) else v for k, v in x.items() if k in keep and v is not None}) for x in data['gear']])
+    g.report = lambda name, problem: problem and sys.exit(problem)
+    g.run_tests("test('best sets', function()\n" + FIRST + "\nend)", 'best_sets')
+    return json.loads(g.RESULT)
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     sys.stdout.reconfigure(errors='replace')
-    with open(sys.argv[1], encoding='utf-8') as f:
-        data = json.load(f)
-    gear = data.get('gear') or data.get('items')
-    for x in gear:
-        x['bag'] = bag_of(x['bag'])
-        path = next((a[6:7] for a in x.get('augments') or [] if a.startswith('Path: ')), None)
-        x['path'] = x.get('path') or path
+    data = read_gear(sys.argv[1])
     jobs = [j.upper() for j in sys.argv[2:]] or [None]
     os.makedirs(os.path.join(REPO, 'exports'), exist_ok=True)
     root = os.path.realpath(tempfile.mkdtemp(prefix='autopilot_best_'))
     try:
         run.make_windower(root)
         for job in jobs:
-            lua = run.start(root, False)
-            g = lua.globals()
-            g.NAME, g.JOB = data['character'], job
-            g.JOB_LEVELS = lua.table_from(data.get('job_levels') or {})
-            keep = ('id', 'bag', 'augments', 'rank', 'path')
-            g.GEAR = lua.table_from([lua.table_from({k: lua.table_from(v) if isinstance(v, list) else v for k, v in x.items() if k in keep and v is not None}) for x in gear])
-            g.report = lambda name, problem: problem and sys.exit(problem)
-            g.run_tests("test('best sets', function()\n" + FIRST + "\nend)", 'best_sets')
-            for j in json.loads(g.RESULT)['jobs']:
+            for j in make(root, data, job)['jobs']:
                 print('%s: %d sets%s' % (j['job'], len(j['rows']), '. ' + j['problem'] if j.get('problem') else ''))
                 if j.get('written'):
                     shutil.copy(os.path.join(root, 'addons', 'AutoPilot', 'exports', j['written']), os.path.join(REPO, 'exports'))

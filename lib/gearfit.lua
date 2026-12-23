@@ -215,6 +215,7 @@ local function find_best(jobs, pause)
             for k, r in ipairs(rows or {}) do
                 r.sets, r.gear, r.fetch, r.look = json.list(r.sets), json.list(r.gear), json.list(r.fetch), json.list(r.look)
                 for _, s in ipairs(r.sets) do s.gain, s.path = s.gain and round(s.gain), json.list(s.path) end
+                r.cost = r.cost and round(r.cost)
                 for _, x in ipairs(r.fetch) do x.gain = round(x.gain) end
                 for _, g in ipairs(r.gear) do g.augments = g.augments and json.list(g.augments) end
                 row.rows[k] = r
@@ -320,6 +321,8 @@ local function as_lua(report, j)
     for _, r in ipairs(j.rows) do
         L[#L + 1] = ''
         L[#L + 1] = '-- ' .. r.label .. '. In all: ' .. r.total
+        if r.pdt then L[#L + 1] = ('-- Damage taken: -%d%% physical, -%d%% magic%s'):format(r.pdt, r.mdt, math.min(r.pdt, r.mdt) < 50 and '. You have no gear for the full 50%' or '') end
+        if r.hit then L[#L + 1] = ('-- Accuracy + 3/4 DEX: %d of the %d for a 95%% hit rate'):format(r.hit, r.hit_goal) end
         if r.haste and r.haste < 25 then L[#L + 1] = ('-- Only %d%% haste: you have no gear for the full 25%%'):format(r.haste) end
         for i, s in ipairs(r.sets) do
             if i > 1 or s.missing or s.gain then
