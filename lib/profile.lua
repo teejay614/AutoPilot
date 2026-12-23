@@ -191,7 +191,7 @@ function profile.magic(raw, dropped)
             top = c.top == true, top_hpp = number(c.top_hpp, 1, 99, 92), top_mpp = number(c.top_mpp, 0, 99, 50)},
         who = {me = w.me ~= false, players = w.players ~= false, trusts = w.trusts ~= false, alliance = w.alliance ~= false},
         removal = {on = r.on == true, high = r.high ~= false, normal = r.normal ~= false, low = r.low ~= false, list = json.list({})},
-        buffs = {on = b.on == true, high = b.high ~= false, normal = b.normal ~= false, low = b.low ~= false, mpp = number(b.mpp, 0, 99, 30), list = json.list({})},
+        buffs = {on = b.on == true, high = b.high ~= false, normal = b.normal ~= false, low = b.low ~= false, mpp = number(b.mpp, 0, 99, 30), leave = b.leave ~= false, list = json.list({})},
         helpers = {on = h.on == true, list = json.list({}), martyr = number(h.martyr, 1, 99, 30), devotion = number(h.devotion, 1, 99, 30), devotion_to = people(h.devotion_to)},
         raise = {on = up.on == true, mpp = number(up.mpp, 0, 99, 30), fight = up.fight ~= false, players = up.players ~= false, alliance = up.alliance ~= false, list = json.list({})},
     }

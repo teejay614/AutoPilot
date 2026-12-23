@@ -1,5 +1,5 @@
 -- Healing and buffs: who needs what, and which spell to cast. It only decides. AutoPilot.lua reads the game and casts.
--- s.members = you, your party and your alliance (ally = true): {target = '<p1>', id, name, me, trust, hpp, missing, status = {[buff id] = true}, x, y, far}
+-- s.members = you, your party and your alliance (ally = true): {target = '<p1>', id, name, job, me, trust, hpp, missing, status = {[buff id] = true}, x, y, far}
 -- s.spells[name] = {cost, recast, time} for every spell you can cast with these jobs. s.mp, s.no_magic, s.fighting, s.powers.
 local spells = require('lib/spells')
 local magic = {}
@@ -332,6 +332,22 @@ local function wants(b, def, m)
     return false
 end
 
+-- Someone in your party whose job does this buff better (spells.better), close enough to give it to m. You go ahead
+-- when you have that job yourself, when they are gone, or when m has gone LEAVE_FOR seconds without it, as they may not cast it at all.
+magic.LEAVE_FOR = 45
+local left = {} -- [member id .. buff] = when we started leaving it to them
+local function leave_to(s, jobs, m, key)
+    local who
+    for _, o in ipairs(jobs and s.members or {}) do
+        if o.me and jobs[o.job] then who = nil break end
+        if not who and not o.me and not o.ally and o.hpp > 0 and jobs[o.job] and (o.id == m.id or apart(o, m) <= magic.REACH) then who = o end
+    end
+    local k = m.id .. key
+    if not who then left[k] = nil return end
+    left[k] = left[k] or s.now
+    if s.now - left[k] < magic.LEAVE_FOR then return who end
+end
+
 magic.LEVELS = {'high', 'normal', 'low'}
 function magic.buff(s, p, level) -- level: only these
     local b = p.magic.buffs
@@ -357,6 +373,8 @@ function magic.buff(s, p, level) -- level: only these
                 if m.hpp > 0 and not m.ally and wants(x, def, m) and not (kind and taken[kind]) then
                     if kind then taken[kind] = true end
                     local useless = x.name == 'Refresh' and (m.status[SUB_ON] or m.status[SUB_FULL])
+                    if has(m, def.status) then left[m.id .. key] = nil -- on again, whoever gave it, so the wait starts over next time
+                    elseif b.leave ~= false and leave_to(s, spells.better[x.name], m, key) then useless = true end
                     if m.far <= magic.REACH and not useless and not has(m, def.status) and ready(s, 'buff:' .. m.id .. key) then
                         need[#need + 1] = m
                         if m.far <= magic.AREA then close[#close + 1] = m end

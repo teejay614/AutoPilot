@@ -200,6 +200,39 @@ test('buffs: puts them up, and not again while they last', function()
     same(wait_for('"Haste" <me>', 10), nil, 'Haste again')
 end)
 
+-- What the game says about one party member, packet 0x0DD: here only their main job (7 = PLD, 5 = RDM).
+local function party_job(id, job)
+    fire('incoming chunk', 0x0DD, string.char(0xDD, 0, 0, 0) .. bytes(id, 4) .. ('\0'):rep(0x22 - 8) .. string.char(job) .. ('\0'):rep(5) .. 'Buddy\0', '', false)
+end
+
+test('buffs: Haste is left to a Red Mage in the party, until they never cast it', function()
+    begin()
+    party_job(BUDDY, 5)
+    ap('buff haste on')
+    ap('buff who haste Buddy')
+    ap('buff who haste me') -- not on you, only on Buddy
+    ap('buff on')
+    same(wait_for('"Haste" <p1>', 30), nil, 'Haste on Buddy while a Red Mage is there')
+    same(wait_for('"Haste" <p1>', 30), '/ma "Haste" <p1>', 'Haste once the Red Mage left it too long')
+end)
+
+test('buffs: buff leave off casts it anyway, and a job that does nothing better changes nothing', function()
+    begin()
+    party_job(BUDDY, 5)
+    ap('buff haste on') -- still only on Buddy, from the test before: buff who switches a name on and off
+    ap('buff leave off')
+    ap('buff on')
+    same(wait_for('"Haste" <p1>', 20), '/ma "Haste" <p1>', 'with leave off')
+    begin()
+    party_job(BUDDY, 1) -- a Warrior
+    ap('buff leave on')
+    ap('buff protect on')
+    ap('buff who protect Buddy')
+    ap('buff who protect me')
+    ap('buff on')
+    check(wait_for('"Protect V" <p1>', 20), 'Protect on Buddy the Warrior')
+end)
+
 test('it learns how much your cures heal', function()
     local powers, seen = {}, {}
     for _ = 1, 5 do magic.learn(powers, seen, 'Cure IV', 800, 2000, 400) end
