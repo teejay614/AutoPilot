@@ -1729,7 +1729,7 @@ function drawChain() {
   const shown = full ? [] : order.length ? choices : usable.map(n => ({n}));
   if (game.have && order.some(n => weapon === game.skill && !game.have.includes(n))) $('next-title').textContent = "This character can't use every step, so the game will use Auto instead.";
   $('next').replaceChildren(...shown.map(({n, made}) => about(el('button', {onclick: () => add(n)}, el('span', {className: 'about', textContent: n}),
-    made ? chip(made[0], result(made)) : el('small', {textContent: WEAPONSKILLS[weapon][n].join(', ')})), n)));
+    made ? chip(made[0], result(made)) : el('small', {textContent: WEAPONSKILLS[weapon][n].join(', ') || 'Makes no skillchain'})), n)));
   fill($('any'), 'Add any weaponskill', names);
   $('any').disabled = full;
   $('any').onchange = e => e.target.value && add(e.target.value);
@@ -3715,6 +3715,9 @@ function drawMedicine() {
 const canLearn = n => profile.job in LEARN[n] || LEARN[n][profile.sub] <= 59; // the highest a support job goes
 const canHelp = h => h.main ? h.jobs.includes(profile.job) : can(h.jobs);
 const can = jobs => jobs.includes(profile.job) || jobs.includes(profile.sub);
+// The spell your jobs really cast for a buff: Barwater on RDM, which can't learn Barwatera.
+const buffName = n => { const names = BUFFS[n].names || {}, others = Object.values(names).flat();
+  return can(BUFFS[n].jobs.filter(j => !others.includes(j))) ? n : Object.keys(names).find(x => can(names[x])) || n; };
 const jobs = () => profile.job + (profile.sub === 'NONE' ? '' : '/' + profile.sub);
 let openBuff = null;
 // Which skillchains each element bursts on. The addon has the same list in lib/attack.lua.
@@ -4013,7 +4016,7 @@ function drawMagic() {
         ...(def.accession && can(HELPERS.Accession.jobs) ? [check(x.accession === true, 'Spread it to my party with Accession', v => { if (v) x.accession = true; else delete x.accession; }, `${name} with Accession`)] : []))];
     }
     const edit = x.on && !def.enemy ? [el('span', {className: 'tools'}, button(open ? 'Close' : 'Edit', `${open ? 'Close' : 'Edit'} ${name}`, () => { openBuff = open ? null : name; draw(); }))] : [];
-    return el('li', {}, el('div', {className: 'line' + (x.on ? '' : ' off')}, about(el('label', {}, onOff, el('span', {}, el('span', {className: 'name', textContent: name}), el('span', {className: 'when', textContent: text}))), name), ...edit), ...fields);
+    return el('li', {}, el('div', {className: 'line' + (x.on ? '' : ' off')}, about(el('label', {}, onOff, el('span', {}, el('span', {className: 'name', textContent: buffName(name)}), el('span', {className: 'when', textContent: text}))), buffName(name)), ...edit), ...fields);
   };
   // What your jobs can learn. With the game connected, what you can't cast right now goes below.
   const names = Object.keys(BUFFS).filter(n => can(BUFFS[n].jobs)).sort((a, c) => a.localeCompare(c)), known = game.castable && game.job === gameJob() ? game.castable : names;
@@ -4023,7 +4026,7 @@ function drawMagic() {
   $('buffs-missing').hidden = !missing.length; $('buffs-missing-list').replaceChildren(...missing.map(item));
   const used = b.filter(x => x.on && can(BUFFS[x.name].jobs));
   $('buff-first').hidden = !used.length;
-  drawLevels('buff-levels', m.buffs, used, 'buffs', x => named(x.name), level => emptyLevel(level, 'buffs', Object.keys(BUFFS), n => can(BUFFS[n].jobs), b));
+  drawLevels('buff-levels', m.buffs, used, 'buffs', x => named(buffName(x.name)), level => emptyLevel(level, 'buffs', Object.keys(BUFFS), n => can(BUFFS[n].jobs), b));
 
   const limits = n => {
     const key = {Martyr: 'martyr', Devotion: 'devotion'}[n];

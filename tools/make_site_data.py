@@ -21,7 +21,7 @@ ws = {}
 for r in rows('weapon_skills'):
     props = [r[k] for k in ('skillchain_a', 'skillchain_b', 'skillchain_c') if r.get(k)]
     kind = skills.get(r.get('skill'))
-    if kind and kind != '(N/A)' and props:
+    if kind and kind != '(N/A)': # Sanguine Blade and others make no skillchain, but you can still pick them
         ws.setdefault(kind, {})[r['en']] = props
 ja = {}
 for r in rows('job_abilities'):
@@ -52,6 +52,9 @@ def jobs_for(names): return [j for j in jobs.values() if any(j in levels[n] for 
 for name, b in BUFFS.items():
     b['status'] = b.get('status') or sorted({status[n] for n in b['spells'] if status[n]})
     b['jobs'] = jobs_for(b['spells'])
+    # Jobs that only learn a weaker spell than the one the buff is named after, like Barwater on RDM: the page names that one for them.
+    if name in levels and set(b['jobs']) - set(levels[name]):
+        b['names'] = {n: own for n in b['spells'] if (own := [j for j in jobs_for([n]) if j not in levels[name]])}
 BUFFS['Boost-CHR']['status'] = [86, 125] # the game's spell list and buff list disagree
 BUFFS['Flurry']['status'] = [265, 581]
 BUFFS['Utsusemi']['status'] = [66, 444, 445, 446] # one for each number of shadows
@@ -86,6 +89,7 @@ foods = sorted(foods | {n for n in usable if n.removesuffix(' +1') in foods or n
 said = descriptions.read()
 info = {n: said['abilities'].get(n) for n in [*job_of, *(n for group in ws.values() for n in group)]}
 info |= {n: said['spells'].get(n) or said['spells'].get(b['spells'][-1]) for n, b in BUFFS.items()}
+info |= {n: said['spells'].get(n) for b in BUFFS.values() for n in b.get('names', {})}
 info |= {r['spell']: said['spells'].get(r['spell']) for r in REMOVALS} | {n: said['spells'].get(n) for n in raises} | {n: said['abilities'].get(n) for n in HELPERS}
 info |= {n: said['spells'].get(n) for n in songs} | {n: said['abilities'].get(n) for n in [*rolls, *runes]} | {x + n: said['spells'].get(x + n) for n in geo for x in ('Indi-', 'Geo-')}
 def item_text(r):
@@ -101,7 +105,7 @@ def js(name, value):
     return f'const {name} = ' + json.dumps(value, ensure_ascii=False) + ';\n'
 out = js('WEAPONSKILLS', ws) + js('ABILITIES', ja) + js('ABILITY_JOB', job_of) + js('MERITS', merits) \
     + js('TRUSTS', trusts) + js('TRUST_JOBS', TRUST_JOBS) + js('MEDICINES', MEDICINES) + js('OPTIONS', OPTIONS) + js('STATUSES', list(STATUS)) + js('FOODS', foods) \
-    + js('BUFFS', {n: {k: b[k] for k in ('to', 'enemy', 'group', 'jobs', 'about', 'accession') if k in b} for n, b in sorted(BUFFS.items())}) \
+    + js('BUFFS', {n: {k: b[k] for k in ('to', 'enemy', 'group', 'jobs', 'names', 'about', 'accession') if k in b} for n, b in sorted(BUFFS.items())}) \
     + js('REMOVALS', [{k: r[k] for k in ('name', 'spell', 'jobs', 'about') if k in r} for r in REMOVALS]) \
     + js('HELPERS', {n: {k: h[k] for k in ('jobs', 'main', 'about') if k in h} for n, h in sorted(HELPERS.items())}) + js('CURE_JOBS', cure_jobs) + js('CURAGA_JOBS', jobs_for(CURAGAS)) + js('RAISES', RAISES) + js('LEARN', raises) + js('ELEMENTS', elements) \
     + js('DEBUFFS', {n: {k: d[k] for k in ('spells', 'about')} for n, d in DEBUFFS.items()}) + js('NUKES', NUKES) \
