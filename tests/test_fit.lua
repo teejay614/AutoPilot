@@ -44,6 +44,42 @@ test('one job, while another is on: it finds the better piece, and says where it
     check(read_file(exports .. 'Tester_WAR_gear_fit.txt'):find('=== WAR'), 'no file')
 end)
 
+test('the best sets of a job: whole sets, with haste at its cap, in a file GearSwap can read', function()
+    ap('best war')
+    wait_till_done()
+    local best = fit.state().best
+    same(fit.state().problem, nil, 'problem')
+    same(#best.jobs, 1, 'jobs')
+    same(best.jobs[1].problem, nil, 'problem of WAR')
+    local by_label = {}
+    for _, r in ipairs(best.jobs[1].rows) do
+        by_label[r.label] = by_label[r.label] or r
+        local seen = {}
+        for _, g in ipairs(r.gear) do
+            check(not seen[g.name], g.name .. ' twice in ' .. r.label)
+            seen[g.name] = true
+        end
+        for _, s in ipairs(r.sets) do check((s.gain or 0) >= 0, 'worse than what you have: ' .. s.name) end
+    end
+    for _, want in ipairs({'TP', 'TP accuracy', 'TP attack capped', 'TP defensive', 'Idle', "Upheaval"}) do check(by_label[want], 'no set for ' .. want) end
+    local function wears(label, name) for _, g in ipairs(by_label[label].gear) do if g.name == name then return true end end end
+    check(wears('Upheaval', 'Knobkierrie') and wears('Upheaval', 'Thrud Earring'), 'the weapon skill set')
+    check(not wears('TP', 'Bronze Cap'), 'a Bronze Cap')
+    local text = read_file(exports .. 'Tester_WAR_best_sets.lua')
+    check(loadstring(text), 'Lua cannot read the file')
+    check(text:find('sets.OffenseMode', 1, true) and text:find('%-%-~ '), 'the file')
+    same(browse('POST', '/fit', 'best war'), 200, 'from the page')
+    wait_till_done()
+    ap('best xyz')
+    check(said('There is no job file for XYZ'), 'a job that is not there')
+end)
+
+test('a shared cap: physical damage taken is worth nothing once damage taken is at 50%', function()
+    ap('best pld')
+    wait_till_done()
+    for _, r in ipairs(fit.state().best.jobs[1].rows) do check(r.total and #r.gear > 0, 'an empty set: ' .. r.label) end
+end)
+
 test('nothing is worn, typed or sent meanwhile', function()
     ap('gearswap off')
     play(5)

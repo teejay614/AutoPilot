@@ -1,4 +1,4 @@
--- //ap fit: where each piece of gear you own fits best, over the job files of all your jobs. //ap export gear: all of it in a file.
+-- //ap best: the best set you can make for each kind of action. //ap fit: where each piece of gear you own fits best, over the job files of all your jobs. //ap export gear: all of it in a file.
 -- The scoring is gearswap/data/BestInSlot.lua. It runs here with each job file in turn, in a world where nothing is worn, shown or sent,
 -- so it doesn't matter which job you are on, or if GearSwap is on. A little of it each frame, so the game goes on.
 local json = require('lib/json')
@@ -154,6 +154,7 @@ end
 
 local run           -- the one that is busy: {job, at, of, go}
 local last          -- the last report
+local last_best     -- the same of //ap best
 local last_problem
 
 -- What no set has, and that beats nothing either. Not what is on a storage slip: that takes no room.
@@ -181,6 +182,49 @@ local function spare_gear(found, named, effects, least)
     return out
 end
 
+-- Runs a function of BestInSlot.lua that calls pause() often. Returns what it returns, or nil and the problem.
+local function in_steps(fn, pause)
+    local co, ok, result = coroutine.create(fn), nil, nil
+    repeat
+        ok, result = coroutine.resume(co, coroutine.yield)
+        pause()
+    until not ok or coroutine.status(co) == 'dead'
+    if ok then return result end
+    return nil, tostring(result)
+end
+
+-- For //ap best. Runs in a coroutine, like check() below.
+local function find_best(jobs, pause)
+    local cache, out = {}, json.list({})
+    for i, j in ipairs(jobs) do
+        run.job, run.at = j.name, i
+        pause()
+        local row = {job = j.name, file = j.file .. '.lua', rows = json.list({})}
+        out[#out + 1] = row
+        local env, problem = open_job(j.id, j.file, cache)
+        pause()
+        if env then
+            local ok, built = pcall(env.BIS.build)
+            if not ok then problem = 'could not fill the sets: ' .. tostring(built)
+            elseif not built then problem = 'you have too little gear for this job' end
+        end
+        pause()
+        if not problem then
+            local rows, why = in_steps(env.BIS.best, pause)
+            if not rows then problem = 'could not make the sets: ' .. why end
+            for k, r in ipairs(rows or {}) do
+                r.sets, r.gear, r.fetch, r.look = json.list(r.sets), json.list(r.gear), json.list(r.fetch), json.list(r.look)
+                for _, s in ipairs(r.sets) do s.gain, s.path = s.gain and round(s.gain), json.list(s.path) end
+                for _, x in ipairs(r.fetch) do x.gain = round(x.gain) end
+                for _, g in ipairs(r.gear) do g.augments = g.augments and json.list(g.augments) end
+                row.rows[k] = r
+            end
+        end
+        row.problem = problem
+    end
+    return {character = windower.ffxi.get_player().name, made = os.date('%Y-%m-%d %H:%M'), jobs = out}
+end
+
 -- Runs in a coroutine. pause() gives the game its turn. It must not be called inside a pcall: Lua can't stop there.
 local function check(jobs, pause)
     local cache, found, named, out, effects, least = {}, {}, {}, json.list({}), nil, nil
@@ -201,19 +245,15 @@ local function check(jobs, pause)
         pause()
         if not problem then
             effects = env.BIS.effects
-            local fit, ok, result = coroutine.create(env.BIS.fit), nil, nil
-            repeat
-                ok, result = coroutine.resume(fit, coroutine.yield)
-                pause()
-            until not ok or coroutine.status(fit) == 'dead'
-            if ok then
+            local result, why = in_steps(env.BIS.fit, pause)
+            if result then
                 row.sets, found[j.name], least = result.sets, result.pieces, result.least
                 for k, s in ipairs(result.swaps) do
                     row.swaps[k] = {slot = s.slot, use = s.use, now = s.now, gain = round(s.gain), sets = json.list(s.sets), away = s.away, check = s.check}
                 end
                 for k, x in ipairs(result.fetch) do row.fetch[k] = x end
                 if result.sets == 0 then problem = 'its sets have other names than the ones here, so they could not be scored' end
-            else problem = 'could not score the sets: ' .. tostring(result) end
+            else problem = 'could not score the sets: ' .. why end
         end
         row.problem = problem
     end
@@ -260,6 +300,49 @@ local function as_text(report)
     return table.concat(L, '\r\n') .. '\r\n'
 end
 
+local function quoted(text) -- as the job files have it
+    text = text:gsub('\\', '\\\\')
+    if text:find('"', 1, true) then return "'" .. text:gsub("'", "\\'") .. "'" end
+    return '"' .. text .. '"'
+end
+local function set_name(path)
+    local out = 'sets'
+    for _, name in ipairs(path) do out = out .. (name:find('^[%a_][%w_]*$') and '.' .. name or '[' .. quoted(name) .. ']') end
+    return out
+end
+
+-- The best sets of one job, to read and to copy into its job file.
+local function as_lua(report, j)
+    local L = {('-- The best sets %s can make for %s, by AutoPilot (//ap best), %s.'):format(report.character, j.job, report.made),
+        '-- Nothing loads this file. Copy the sets you like into ' .. j.file .. '. Weapons, shields and instruments are not in it: they are not scored.',
+        '-- The scores are estimates from the stats on the gear, with the weights in BestInSlot-Data.lua.'}
+    if j.problem then L[#L + 1] = '-- Not made: ' .. j.problem end
+    for _, r in ipairs(j.rows) do
+        L[#L + 1] = ''
+        L[#L + 1] = '-- ' .. r.label .. '. In all: ' .. r.total
+        if r.haste and r.haste < 25 then L[#L + 1] = ('-- Only %d%% haste: you have no gear for the full 25%%'):format(r.haste) end
+        for i, s in ipairs(r.sets) do
+            if i > 1 or s.missing or s.gain then
+                L[#L + 1] = '-- ' .. set_name(s.path) .. (s.missing and ' is not in your file yet' or s.gain and (s.gain < 0.05 and ': yours is as good' or (': scores %.1f%% higher than yours'):format(s.gain)) or '')
+            end
+        end
+        L[#L + 1] = set_name(r.sets[1].path) .. ' = {'
+        for _, g in ipairs(r.gear) do
+            local item = quoted(g.name)
+            if g.augments then
+                local list = {}
+                for i, a in ipairs(g.augments) do list[i] = quoted(a) end
+                item = ('{ name = %s, augments = { %s } }'):format(item, table.concat(list, ', '))
+            end
+            L[#L + 1] = ('    %s = %s,%s'):format(g.slot, item, (g.stats ~= '' or g.now) and ' --~ ' .. g.stats .. (g.now and ' (now ' .. g.now .. ')' or '') or '')
+        end
+        L[#L + 1] = '}'
+        for _, x in ipairs(r.look) do L[#L + 1] = ('-- Look first: %s has %s'):format(x.name, x.why) end
+        for _, x in ipairs(r.fetch) do L[#L + 1] = ('-- %s in your %s would add %.1f%%'):format(x.name, x.where, x.gain) end
+    end
+    return table.concat(L, '\r\n') .. '\r\n'
+end
+
 local function write(name, text)
     windower.create_dir(windower.addon_path .. 'exports')
     local f = io.open(windower.addon_path .. 'exports/' .. name, 'wb')
@@ -269,8 +352,9 @@ local function write(name, text)
     return true
 end
 
--- Starts it. only is a job like WAR, or nil for all. done(report) or failed(problem) is called later. Returns why it can't start.
-function gearfit.start(only, done, failed)
+-- Starts it. only is a job like WAR, or nil for all. done(report) or failed(problem) is called later. best: make sets, not the fit report.
+-- Returns why it can't start.
+function gearfit.start(only, done, failed, best)
     local me = windower.ffxi.get_player()
     if not me then return 'Log in first' end
     if run then return 'It is still checking your gear' end
@@ -286,7 +370,7 @@ function gearfit.start(only, done, failed)
     if #jobs == 0 then return only and 'There is no job file for ' .. only:upper() or 'There are no job files' end
     run, last_problem = {at = 1, of = #jobs, job = jobs[1].name}, nil
     local mine = run
-    local work = coroutine.create(check)
+    local work = coroutine.create(best and find_best or check)
     local function step()
         if run ~= mine then return end
         local till = os.clock() + BUDGET
@@ -297,6 +381,14 @@ function gearfit.start(only, done, failed)
                 return failed and failed(last_problem)
             elseif coroutine.status(work) == 'dead' then
                 run = nil
+                if best then
+                    last_best = result
+                    for _, j in ipairs(result.jobs) do
+                        local name = result.character .. '_' .. j.job .. '_best_sets.lua'
+                        if #j.rows > 0 and write(name, as_lua(result, j)) then j.written = name end
+                    end
+                    return done and done(result)
+                end
                 last = result
                 result.file = result.character .. (only and '_' .. only:upper() or '') .. '_gear_fit.txt'
                 if not write(result.file, as_text(result)) then result.file = nil end
@@ -311,7 +403,7 @@ end
 function gearfit.stop() run = nil end
 
 -- For the page.
-function gearfit.state() return {busy = run and {job = run.job, at = run.at, of = run.of} or nil, problem = last_problem, report = last} end
+function gearfit.state() return {busy = run and {job = run.job, at = run.at, of = run.of} or nil, problem = last_problem, report = last, best = last_best} end
 
 ------------------------------------------------------------------ the export
 
@@ -347,7 +439,7 @@ local function export_table()
     end
     local levels = {}
     for job, level in pairs(me.jobs or {}) do levels[job] = level end
-    return {character = me.name, server = res.servers[info.server] and res.servers[info.server].en or nil, made = os.date('%Y-%m-%d %H:%M'), job_levels = levels, gear = items}
+    return {character = me.name, server = res.servers[info.server] and res.servers[info.server].en or nil, made = os.date('%Y-%m-%d %H:%M'), job_levels = levels, superior_level = me.superior_level, race = (windower.ffxi.get_mob_by_target('me') or {}).race, gear = items}
 end
 
 local exporting = false
@@ -382,6 +474,22 @@ function gearfit.export(say)
         finish()
     end
     coroutine.schedule(wait, 1)
+end
+
+-- //ap best and //ap best war
+function gearfit.best(job, say)
+    local problem = gearfit.start(job, function(report)
+        local made, better = 0, 0
+        for _, j in ipairs(report.jobs) do
+            for _, r in ipairs(j.rows) do
+                made = made + 1
+                for _, s in ipairs(r.sets) do if (s.gain or 0) >= 2 then better = better + 1 end end
+            end
+        end
+        say(('Made %d best sets. %d sets in your job files can be better. See the Gear page in //ap ui, or AutoPilot/exports/%s_%s_best_sets.lua')
+            :format(made, better, report.character, job and job:upper() or 'JOB'))
+    end, function(why) say('Could not make your best sets: ' .. why) end, true)
+    say(problem or job and 'Making the best sets for ' .. job:upper() or 'Making the best sets for all your jobs. This takes some minutes, and you can go on playing')
 end
 
 -- //ap fit and //ap fit war

@@ -1882,6 +1882,7 @@ local HELP = {
     {'ja', 'turn a job ability on or off', {'ja <name> [on|off]', 'ja [on|off]  all of them, your choices are kept'}},
     {'lowhp', 'safer gear when hurt', {'lowhp [on|off]'}},
     {'debuff', 'weaken enemies with magic', {'debuff [on|off]', 'debuff <name> [on|off]  like debuff slow on', 'debuff first <name>  cast it before the others', 'debuff hp <0-99>  not on enemies below this HP%', 'debuff list', 'debuff mp <0-99>  stop below this MP%'}},
+    {'best', 'the best set you can make for each kind of action', {'best  every job', 'best <job>  like best war'}},
     {'fit', 'where your gear fits best, over all your job files', {'fit  every job, also what is in no set', 'fit <job>  like fit war'}},
     {'follow', 'run after another player', {'follow <name>  or follow t for your target', 'follow off', 'follow on  the same one again', 'follow <1-20>  yalms away to stop', 'follow me [off]  your characters in other game windows follow you'}},
     {'food', 'food', {'food [on|off]  eat for you when no food is active', 'food <name> [on|off]  allow or block one', 'food add <name>', 'food list', 'food remove <name>'}},
@@ -2265,6 +2266,7 @@ function handle(args)
     elseif cmd == 'missions' or cmd == 'quests' or cmd == 'mission' or cmd == 'quest' then return require('lib/journal').command(cmd:gsub('s$', '') .. 's', table.concat(args, ' ', 2):lower(), say)
     elseif cmd == 'assault' or cmd == 'assaults' then return require('lib/assault').command(a2, say)
     elseif cmd == 'besieged' then return require('lib/besieged').command(a2, say)
+    elseif cmd == 'best' then return require('lib/gearfit').best(a2, say)
     elseif cmd == 'fit' then return require('lib/gearfit').command(a2, say)
     elseif cmd == 'export' and a2 == 'gear' then
         local problem = require('lib/gearfit').export(say)
@@ -3006,7 +3008,9 @@ local web_routes = {
     ['GET /fit'] = function() return 200, 'json', json.encode(require('lib/gearfit').state()) end, -- the Gear page
     ['POST /fit'] = function(body)
         local problem
-        if body == 'export' then problem = require('lib/gearfit').export(say) else problem = require('lib/gearfit').start(body ~= 'all' and body or nil) end
+        if body == 'export' then problem = require('lib/gearfit').export(say)
+        elseif body:find('^best ') then problem = require('lib/gearfit').start(body:match('^best (%a%a%a)$'), nil, nil, true)
+        else problem = require('lib/gearfit').start(body ~= 'all' and body or nil) end
         return problem and 400 or 200, 'txt', problem or 'OK'
     end,
     ['POST /show'] = function(body) -- like "gear on"
