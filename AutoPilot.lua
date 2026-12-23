@@ -1822,7 +1822,7 @@ local HELP = {
     {'assault', 'which assaults you finished', {'assault  how many, and what is left', 'assault <area>  all ten of one, like assault lebros'}},
     {'back', 'back away when an enemy is too close', {'back <yalms>  back away when closer than this (0 = never)'}},
     {'besieged', 'the level of each beastman army, and what it is doing', {'besieged  how it is now', 'besieged log  the last 10 changes', 'besieged [on|off]  say it in chat when something changes'}},
-    {'buff', 'keep buffs up with magic', {'buff [on|off]  cast them for you', 'buff <high|normal|low> <name>  which step it belongs to, see //ap order', 'buff <high|normal|low> [on|off]  a whole step', 'buff accession <name> [on|off]  spread it to your party', 'buff <name> [on|off]  like buff haste on', 'buff leave [on|off]  leave Protect to a PLD, Haste to a RDM, Regen to a SCH', 'buff fight <name> [on|off]  only while fighting', 'buff first <name>  cast it before the others',
+    {'buff', 'keep buffs up with magic', {'buff [on|off]  cast them for you', 'buff <high|normal|low> <name>  which step it belongs to, see //ap order', 'buff <high|normal|low> [on|off]  a whole step', 'buff accession <name> [on|off]  spread it to your party', 'buff <name> [on|off]  like buff haste on', 'buff leave [on|off]  leave Protect to a PLD, Haste to a RDM, Regen to a SCH', 'buff fight <name> [on|off]  only while fighting', 'buff gather <1-6>  Protectra, songs and rolls wait until this many of your party are close', 'buff first <name>  cast it before the others',
         'buff list', 'buff mp <0-99>  stop below this MP%, to save it for cures', 'buff who <name> <me|everyone|a name>  who gets it (again to undo)'}},
     {'burst', 'magic burst on skillchains', {'burst [on|off]', 'burst <1-6>  how many spells in one skillchain', 'burst <name> [on|off]  like burst holy on, or burst holy ii off for one version', 'burst debuffs [on|off]  your debuffs go first',
         'burst first <name>  try it before the others', 'burst list', 'burst mp <0-99>  stop below this MP%'}},
@@ -2422,6 +2422,9 @@ function handle(args)
             return b.list[#b.list]
         end
         if a2 == 'mp' and tonumber(args[3]) then b.mpp = tonumber(args[3])
+        elseif a2 == 'gather' and tonumber(args[3]) then
+            b.gather = math.max(1, math.min(6, math.floor(tonumber(args[3]))))
+            say(('Protectra, Shellra, songs and rolls wait until %d of your party are close to you, for up to %d seconds'):format(b.gather, magic.GATHER_WAIT))
         elseif a2 == 'leave' then
             b.leave = on_off(args[3] and args[3]:lower(), b.leave ~= false)
             say('Leaving buffs to a job that does them better ' .. (b.leave and 'ON' or 'OFF') .. ': Protect to a PLD, Haste and Refresh to a RDM, Regen to a SCH, for up to ' .. magic.LEAVE_FOR .. ' seconds')

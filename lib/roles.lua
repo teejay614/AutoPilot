@@ -225,6 +225,8 @@ function roles.sing(s, p)
     end
     if not due[1] then return end
     if why then return nil, "Can't sing, " .. why end
+    local together, wait = magic.gathered(s, p, 'songs', NEAR)
+    if not together then return nil, wait .. ' to sing' end
     if c.nitro and (coming(s, NITRO[1], NIGHTINGALE) or coming(s, NITRO[2], TROUBADOUR)) or c.clarion and coming(s, 'Clarion Call', CLARION) or c.marcato and coming(s, 'Marcato', MARCATO) and not s.buffs[SOUL_VOICE] then return end
     if c.nitro and #due > 1 and not s.moving then
         if c.clarion and #c.list > #want and not s.buffs[CLARION] and can(s, 'Clarion Call') then return ja('Clarion Call') end
@@ -297,6 +299,8 @@ function roles.roll(s, p)
                 if m and (m.hpp == 0 or magic.apart(m, me(s)) > ROLL_REACH) then return nil, ('Rolling once %s is close to you'):format(n) end
             end
             if (s.recast[name] or 0) > 0 then return end
+            local together, wait = magic.gathered(s, p, 'rolls', ROLL_REACH)
+            if not together then return nil, wait .. ' to roll' end
             if c.crooked and i == 1 and coming(s, 'Crooked Cards', CROOKED) then return end
             if c.crooked and i == 1 and not s.buffs[CROOKED] and can(s, 'Crooked Cards') then return ja('Crooked Cards', 'Using Crooked Cards before ' .. name) end
             return ja(name)

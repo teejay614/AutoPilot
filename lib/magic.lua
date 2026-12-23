@@ -348,6 +348,27 @@ local function leave_to(s, jobs, m, key)
     if s.now - left[k] < magic.LEAVE_FOR then return who end
 end
 
+-- Party-wide ones (Protectra, songs, rolls) wait until `gather` of your party are within `around` yalms of you,
+-- or all of them when fewer are here, so the stragglers get it too. After GATHER_WAIT seconds it goes ahead anyway.
+magic.GATHER_WAIT = 30
+local gathering = {} -- [what] = {since, last}: when it started waiting, and when it last asked
+function magic.gathered(s, p, what, around)
+    local want, here, near = p.magic.buffs.gather or 3, 0, 0
+    for _, m in ipairs(s.members) do
+        if not m.ally and m.hpp > 0 then
+            here = here + 1
+            if m.far <= around then near = near + 1 end
+        end
+    end
+    want = math.min(want, here)
+    local g = gathering[what]
+    if near >= want then gathering[what] = nil return true end
+    if not g or s.now - g.last > 5 then g = {since = s.now} gathering[what] = g end
+    g.last = s.now
+    if s.now - g.since >= magic.GATHER_WAIT then return true end
+    return false, ('Waiting for %d of your party to come close, %d are'):format(want, near)
+end
+
 magic.LEVELS = {'high', 'normal', 'low'}
 function magic.buff(s, p, level) -- level: only these
     local b = p.magic.buffs
@@ -355,6 +376,7 @@ function magic.buff(s, p, level) -- level: only these
     local foe = s.foe -- for the ones that take something from an enemy, like Absorb-STR
     if foe and (foe.far > magic.REACH or foe.hpp <= 0 or not ready(s, '#enemy') or has(foe, magic.SLEEP)) then foe = nil end
     local taken = {} -- taken: who already gets one of a kind, like Haste before Flurry
+    local waiting -- a party-wide one waiting for the party to gather. The others still go.
     local list = {}
     for _, l in ipairs(magic.LEVELS) do
         if b[l] ~= false then for _, x in ipairs(b.list) do if (x.level or 'normal') == l then list[#list + 1] = x end end end
@@ -381,7 +403,10 @@ function magic.buff(s, p, level) -- level: only these
                     end
                 end
             end
-            if need[1] and (not level or level == (x.level or 'normal')) then
+            local now_too, together, wait = need[1] and (not level or level == (x.level or 'normal')), true, nil
+            if now_too and area and not def.enemy then together, wait = magic.gathered(s, p, 'buff' .. key, magic.AREA) end
+            if now_too and not together then waiting = waiting or wait .. ' for ' .. area
+            elseif now_too then
                 local why = stopped(s)
                 if why then return nil, "Can't cast " .. name .. ', ' .. why end
                 if s.mpp < b.mpp and s.spells[name].cost > 0 then return nil, 'Saving MP for cures' end
@@ -402,6 +427,7 @@ function magic.buff(s, p, level) -- level: only these
             end
         end
     end
+    return nil, waiting
 end
 
 ------------------------------------------------------------------ job abilities that help
