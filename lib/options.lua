@@ -446,6 +446,7 @@ local OWN = {
     end},
     {key = 'trouble', name = 'Finding a problem', of = function() return {
         switch('debuff_log', 'Write down how long debuffs last', function() return ctx.settings.debuff_log == true end, set('debuff_log'), 'In data/debuffs.tsv'),
+        switch('heal_log', 'Write down my healing', function() return ctx.settings.heal_log == true end, set('heal_log'), 'Cures, -nas, raises and party deaths, in data/heals.tsv'),
         switch('trace', 'Write down what happens while I fish', function() return ctx.tracing() end, run('fish', 'trace'), 'In data/fishing_trace.txt'),
         {id = 'export', label = 'Save this profile to the exports folder', act = function() ctx.run('export') return 'Saved in AutoPilot/exports.' end},
     } end},

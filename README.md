@@ -539,6 +539,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap overlay countdown [on\|off]` | Timers: the time left on everything that is on you, and when your abilities and spells are ready again. Spells with a recast under 15 seconds are left out |
 | `//ap overlay party [on\|off]` | Box with the debuffs on your party and trusts |
 | `//ap log on` or `off` | Write when each debuff lands and wears off to `data/debuffs.tsv` on your PC, to check the countdowns |
+| `//ap heallog on` or `off` | Write each cure, -na and raise you cast (who, their HP before, how much it healed, overheal, AutoPilot or by hand) and each party death to `data/heals.tsv` |
 | `//ap overlay plan [on\|off]` | What is switched on in a box of its own, instead of in the main box |
 | `//ap overlay move` | Show examples in the boxes so you can drag them. Again when you are done |
 
