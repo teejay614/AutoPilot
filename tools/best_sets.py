@@ -5,9 +5,10 @@
     python tools/best_sets.py exports/NAME_gear.json DRK RDM    only these
 
 The export is what //ap export gear writes in the game. One from the xigear addon works too.
-It does what //ap best does, with the job files in gearswap/data, and writes exports/NAME_JOB_best_sets.lua. Nothing else is changed.
+It does what //ap best does, with the job files in gearswap/data, and writes exports/NAME_JOB_best_sets.lua, and
+exports/NAME_upgrades.txt with the pieces to get next for all jobs together. Nothing else is changed.
 """
-import json, os, re, shutil, sys, tempfile
+import concurrent.futures, json, os, re, shutil, sys, tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, 'tests'))
@@ -25,6 +26,7 @@ for _, x in ipairs(GEAR) do
     game.items[x.bag][at[x.bag]] = {id = x.id, count = 1, status = 0, slot = at[x.bag], bazaar = 0, known = {augments = x.augments, rank = x.rank, path = x.path, unsure = x.unsure}}
 end
 local fit, done = require('lib/gearfit'), nil
+fit.next, fit.ideal = NEXT, IDEAL
 local problem = fit.start(JOB, function() done = true end, function(why) done = why end, true)
 assert(not problem, problem)
 while not done do play(1) end
@@ -56,11 +58,11 @@ def item_names():
         return {int(a): (b.lower().replace('\\', ''), c.lower().replace('\\', '')) for a, b, c in re.findall(r'\[(\d+)\] = \{id=\d+,en="((?:[^"\\]|\\.)*)"[^\n]*?enl="((?:[^"\\]|\\.)*)"', f.read())}
 
 
-def make(root, data, job):
+def make(root, data, job, runners_up=None, ideal=None):
     """What //ap best finds for one job, or for all with None. root: made by run.make_windower"""
     lua = run.start(root, False)
     g = lua.globals()
-    g.NAME, g.JOB = data['character'], job
+    g.NAME, g.JOB, g.NEXT, g.IDEAL = data['character'], job, runners_up, ideal
     g.JOB_LEVELS = lua.table_from(data.get('job_levels') or {})
     keep = ('id', 'bag', 'augments', 'rank', 'path', 'unsure')
     g.GEAR = lua.table_from([lua.table_from({k: lua.table_from(v) if isinstance(v, list) else v for k, v in x.items() if k in keep and v is not None}) for x in data['gear']])
@@ -69,23 +71,62 @@ def make(root, data, job):
     return json.loads(g.RESULT)
 
 
+def one_job(args):
+    """The best sets of one job, and the file about them"""
+    data, job = args
+    root = os.path.realpath(tempfile.mkdtemp(prefix='autopilot_best_'))
+    try:
+        run.make_windower(root)
+        report = make(root, data, job, ideal=True)
+        j = report['jobs'][0]
+        text = None
+        if j.get('written'):
+            with open(os.path.join(root, 'addons', 'AutoPilot', 'exports', j['written']), 'rb') as f:
+                text = f.read()
+        return report, text
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def what_to_get(report):
+    """The text about the pieces to get next, for all jobs in the report"""
+    root = os.path.realpath(tempfile.mkdtemp(prefix='autopilot_best_'))
+    try:
+        run.make_windower(root)
+        g = run.start(root, False).globals()
+        g.FOUND = json.dumps(report)
+        g.report = lambda name, problem: problem and sys.exit(problem)
+        g.run_tests("test('what to get', function() start_addon() TEXT = require('lib/gearfit').what_to_get(require('lib/json').decode(FOUND)) end)", 'best_sets')
+        return g.TEXT
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     sys.stdout.reconfigure(errors='replace')
     data = read_gear(sys.argv[1])
-    jobs = [j.upper() for j in sys.argv[2:]] or [None]
-    os.makedirs(os.path.join(REPO, 'exports'), exist_ok=True)
-    root = os.path.realpath(tempfile.mkdtemp(prefix='autopilot_best_'))
-    try:
-        run.make_windower(root)
-        for job in jobs:
-            for j in make(root, data, job)['jobs']:
-                print('%s: %d sets%s' % (j['job'], len(j['rows']), '. ' + j['problem'] if j.get('problem') else ''))
-                if j.get('written'):
-                    shutil.copy(os.path.join(root, 'addons', 'AutoPilot', 'exports', j['written']), os.path.join(REPO, 'exports'))
-    finally:
-        shutil.rmtree(root, ignore_errors=True)
+    levels = data.get('job_levels')
+    jobs = [j.upper() for j in sys.argv[2:]] or [j for j in JOBS if not levels or levels.get(j)]
+    folder = os.path.join(REPO, 'exports')
+    os.makedirs(folder, exist_ok=True)
+    whole = None
+    with concurrent.futures.ProcessPoolExecutor(max(1, min(6, (os.cpu_count() or 2) // 2))) as pool:
+        for report, text in pool.map(one_job, [(data, job) for job in jobs]):
+            j = report['jobs'][0]
+            print('%s: %d sets%s' % (j['job'], len(j['rows']), '. ' + j['problem'] if j.get('problem') else ''), flush=True)
+            if text:
+                with open(os.path.join(folder, j['written']), 'wb') as f:
+                    f.write(text)
+            if whole:
+                whole['jobs'].append(j)
+            else:
+                whole = report
+    name = whole['character'] + ('_' + jobs[0] if len(jobs) == 1 else '') + '_upgrades.txt'
+    with open(os.path.join(folder, name), 'w', encoding='utf-8', newline='') as f:
+        f.write(what_to_get(whole))
+    print('What to get next: exports/' + name)
 
 
 if __name__ == '__main__':

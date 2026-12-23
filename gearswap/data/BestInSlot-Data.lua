@@ -48,7 +48,15 @@ D.alias = {
     ['en spell damage'] = false, ['enemy critical hit rate'] = false, ['magic critical hit rate'] = false,
     ['absorb effect duration'] = false, ['breath damage taken'] = false, ['light elemental damage'] = false,
     ['double attack damage'] = false, ['triple attack damage'] = false, ['potency of regen effects received'] = false,
-    ['duration of refresh effects received'] = false, ['water elemental magic accuracy'] = false,
+    ['duration of refresh effects received'] = false,
+    ['r. accuracy'] = 'racc', ['m. accuracy'] = 'macc', ['m. acc.'] = 'macc',
+    -- only for one ability, one element, or on some days
+    ['step accuracy'] = false, ['kick attacks attack'] = false, ['kicks attack'] = false, ['magic critical hit damage'] = false, ['counter attack'] = false, ['perfect counter attack'] = false,
+    ['counter critical hit rate'] = false, ['violent flourish accuracy'] = false, ['sneak attack'] = false, ['trick attack'] = false, ['magic attack'] = 'mab', ['efflux tp bonus'] = false,
+    ['all jumps tp bonus'] = false, ['sic tp bonus'] = false, ['ready tp bonus'] = false, ['spirit jump attack'] = false, ['soul jump attack'] = false, ['barrage accuracy'] = false,
+    ['magic burst accuracy'] = false, ['augments concentric pulse drain and aspir potency'] = false, ['of physical damage taken to mp damage taken'] = false, ['absorbs magic damage taken'] = false,
+    ['elemental weapon skill damage'] = false, ['earth elemental magic atk. bonus'] = false, ['light elemental magic atk. bonus'] = false, ['dark elemental magic atk. bonus'] = false,
+    ['earth elemental magic accuracy'] = false, ['water elemental magic accuracy'] = false,
     ['water elemental magic atk. bonus'] = false, ['refresh potency'] = false, ['phalanx received'] = false,
 }
 
@@ -71,6 +79,8 @@ for name, stats in pairs(include('BestInSlot-Hidden')) do D.hidden[name] = D.hid
 D.dull = {'resist', 'killer', 'skill', 'dmg', 'delay', 'parrying', 'guarding', 'evasion'}
 -- A piece must make a set score this many percent higher before //ap fit names it. The weights are not more exact than that.
 D.fit_least = 2
+-- With more pieces than this to choose from for one slot, only the best of each kind are tried
+D.most_choices = 24
 
 ------------------------------------------------------------------------------------------------------------
 -- Set bonuses. Keyed by the first word of the item's full name.
@@ -135,6 +145,28 @@ D.ranks = {
     ["warder's charm +1"] = {max = 15, exact = function(r) return {scb = r, mbd = over(r, 5)} end},
     ['murky ring'] = {max = 30, exact = function(r) return {acc = math.min(r, 15), racc = math.min(r, 15), macc = math.min(r, 15),
         eva = math.min(over(r, 15), 10), meva = math.min(over(r, 15), 10), crit = over(r, 25)} end},
+}
+
+-- More of them, and where gear comes from: BestInSlot-Gear.lua, made by tools/gear_db.py. The list above goes first.
+D.gear = include('BestInSlot-Gear')
+for name, info in pairs(D.gear.ranks) do D.ranks[name] = D.ranks[name] or info end
+
+-- Rewards you can only have one of (BG Wiki, The Voracious Beast and Haverton Ring +1). You can change your mind later
+D.one_of = {}
+for reward, names in pairs({
+    ['The Voracious Resurgence'] = {"Medada's Ring", "Gurebu's Ring", "Cornelia's Ring", "Ragelise's Ring", "Lehko's Ring", "Fickblix's Ring", "Ephramad's Ring"},
+    ['Seekers of Adoulin'] = {'Woltaris Ring', 'Weather. Ring', 'Jann. Ring', 'Renaye Ring', 'Gorney Ring', 'Haverton Ring', 'Karieyh Ring', 'Vocane Ring', 'Thur. Ring', 'Shneddick Ring', 'Orvail Ring',
+        'Woltaris Ring +1', 'Weather. Ring +1', 'Jann. Ring +1', 'Renaye Ring +1', 'Gorney Ring +1', 'Haverton Ring +1', 'Karieyh Ring +1', 'Vocane Ring +1', 'Thur. Ring +1', 'Shneddick Ring +1', 'Orvail Ring +1'},
+}) do for _, name in ipairs(names) do D.one_of[name] = reward end end
+
+-- Ambuscade capes: the one of each job, and what is worth putting on it (BG Wiki, JSE Capes). For the pieces to aim for.
+D.cape_first = 26246 -- Warrior's. The other jobs follow in order
+D.cape = {
+    -- thread and dye together, and the dust that goes with it
+    base = {{'STR', 'melee'}, {'DEX', 'melee'}, {'VIT', 'melee'}, {'AGI', 'melee'}, {'AGI', 'ranged'}, {'INT', 'magic'}, {'MND', 'melee'}, {'MND', 'magic'}, {'CHR', 'melee'}, {'CHR', 'magic'}},
+    dust = {melee = 'Accuracy+20 Attack+20', ranged = 'Rng.Acc.+20 Rng.Atk.+20', magic = 'Mag. Acc+20 Mag. Dmg.+20'},
+    sap = {'Weapon skill damage +10%', 'Crit.hit rate+10', '"Store TP"+10', '"Dbl.Atk."+10', 'Haste+10', '"Dual Wield"+10', 'Enmity+10', '"Snapshot"+10', '"Mag.Atk.Bns."+10', '"Fast Cast"+10', '"Cure" potency +10%', '"Waltz" potency +10%'},
+    resin = {'Phys. dmg. taken-10%', 'Damage taken-5%'},
 }
 
 ------------------------------------------------------------------------------------------------------------

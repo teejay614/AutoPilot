@@ -2457,7 +2457,8 @@ function drawBest() {
   if (!r) return;
   $('best-note').textContent = [`${job.job}, made ${best.made}. In all: ${r.total}.`, r.haste != null && (r.haste >= 25 ? 'Haste from gear is at its cap.' : `Only ${r.haste}% haste: you have no gear for the full 25%.`),
     `For ${r.sets.slice(0, 6).map(s => s.name + (s.missing ? ' (not in your file yet)' : s.gain ? ` (${s.gain}% higher than yours)` : '')).join(', ')}${r.sets.length > 6 ? ` and ${r.sets.length - 6} more` : ''}.`,
-    r.look.length && `Look first: ${r.look.map(x => `${x.name} has ${x.why}`).join('; ')}.`, r.fetch.length && `Put away, but better: ${r.fetch.map(x => `${x.name} in your ${x.where} (+${x.gain}%)`).join(', ')}.`,
+    r.look.length && `Look first: ${r.look.map(x => `${x.name} has ${x.why}`).join('; ')}.`, r.ideal && `This is at ${r.ideal.percent}% of the best there is: ${r.ideal.gear.map(g => g.name + (g.have ? '' : '*')).join(', ')} (* = to get or upgrade).`,
+    r.get?.length && `To get: ${r.get.slice(0, 5).map(x => `${x.name}${x.from ? ` from ${x.from}` : ''} (+${x.gain}%)`).join(', ')}.`, r.fetch.length && `Put away, but better: ${r.fetch.map(x => `${x.name} in your ${x.where} (+${x.gain}%)`).join(', ')}.`,
     job.written && `All of it is in AutoPilot/exports/${job.written}, to copy into your job file.`].filter(Boolean).join(' ');
   $('best-found').replaceChildren(tableOf(['Slot', 'Wear', 'What it brings', 'Instead of'], r.gear.map(g => [g.slot.replace('_', ' '), g.name, g.stats, g.now || ''])));
 }

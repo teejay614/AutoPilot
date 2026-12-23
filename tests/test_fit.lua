@@ -6,7 +6,7 @@ local exports = windower.addon_path .. 'exports/'
 
 local function put(bag, at, name) game.items[bag][at] = {id = id_of('items', name), count = 1, status = 0, slot = at, bazaar = 0} end
 local function wait_till_done(seconds)
-    local till = game.clock + (seconds or 120)
+    local till = game.clock + (seconds or 400)
     while fit.state().busy and game.clock < till do play(0.5) end
     same(fit.state().busy, nil, 'still busy')
 end
@@ -78,6 +78,44 @@ test('the best sets of a job: whole sets, with haste at its cap, in a file GearS
     wait_till_done()
     ap('best xyz')
     check(said('There is no job file for XYZ'), 'a job that is not there')
+end)
+
+test('what to get next: pieces you do not have, from the list that comes with AutoPilot, never put in your set', function()
+    ap('best war')
+    wait_till_done()
+    local best = fit.state().best
+    local compared, get = 0, 0
+    for _, r in ipairs(best.jobs[1].rows) do
+        if r.ideal then
+            compared = compared + 1
+            check(r.ideal.percent > 0 and r.ideal.percent <= 100, r.label .. ' is at ' .. r.ideal.percent .. '%')
+        end
+        for _, x in ipairs(r.get or {}) do
+            get = get + 1
+            check(x.gain >= 2, x.name .. ' adds next to nothing')
+        end
+        for _, g in ipairs(r.gear) do check(g.bag ~= 'goal', g.name .. ' is not yours') end
+    end
+    check(compared > 5 and get > 5, compared .. ' sets compared, ' .. get .. ' pieces to get')
+    check(#best.upgrades > 0, 'no list')
+    for i = 2, #best.upgrades do check(best.upgrades[i - 1].total >= best.upgrades[i].total, 'not in order') end
+    local text = read_file(exports .. 'Tester_WAR_upgrades.txt')
+    check(text:find('WAR: your sets are at', 1, true) and text:find(best.upgrades[1].name, 1, true), text:sub(1, 600))
+end)
+
+test('a reward you can have only one of: the others are a swap, and never two in a set', function()
+    put('wardrobe2', 3, "Lehko's Ring")
+    ap('best war')
+    wait_till_done()
+    local swaps = 0
+    for _, p in ipairs(fit.state().best.upgrades) do
+        if p.name == "Cornelia's Ring" or p.name == "Ephramad's Ring" then swaps = swaps + 1 same(p.swap, "Lehko's Ring", p.name) end
+    end
+    check(swaps > 0, 'no swap')
+    for _, r in ipairs(fit.state().best.jobs[1].rows) do
+        for _, g in ipairs(r.ideal and r.ideal.gear or {}) do check(g.name ~= "Cornelia's Ring" and g.name ~= "Ephramad's Ring", g.name .. ' in the best there is for you, in ' .. r.label) end
+    end
+    game.items.wardrobe2[3] = nil
 end)
 
 test('a shared cap: physical damage taken is worth nothing once damage taken is at 50%', function()
@@ -156,6 +194,19 @@ local function backups_of(job)
     return out
 end
 local function put_file(path, text) local f = assert(io.open(path, 'wb')) f:write(text) f:close() end
+
+test('stats that only count sometimes are not mistaken for the plain ones', function()
+    put('wardrobe2', 3, 'Raetic Bangles +1')
+    put('wardrobe2', 4, 'Gavialis Helm')
+    ap('export gear')
+    play(90)
+    local stats = {}
+    for _, x in ipairs(json.decode(read_file(exports .. 'Tester_gear.json')).gear) do stats[x.name] = x.stats end
+    same(stats['Raetic Bangles +1'].acc, 55, 'accuracy, without that for ranged attacks and magic')
+    same(stats['Raetic Bangles +1'].racc, 55, 'ranged accuracy')
+    same(stats['Gavialis Helm'].wsd, nil, 'weapon skill damage that depends on the day')
+    game.items.wardrobe2[3], game.items.wardrobe2[4] = nil, nil
+end)
 
 test('best use puts the sets in the job file, and keeps the old file first', function()
     local old, other = read_file(jobs .. 'WAR.lua'), read_file(jobs .. 'WHM.lua')
