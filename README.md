@@ -873,7 +873,7 @@ It starts from nothing, so your job file is not taken as right. Each set is then
 
 #### What to get next
 
-`//ap best` also compares your sets with the best gear in the game, and writes `exports/NAME_upgrades.txt`: the pieces to get, those that help the most sets by the most first. It says where a piece comes from, which jobs and sets it is for, what it would replace, and its price if the shop prices tool knows it. Pieces you have, but not at their top rank or with the right augments, are in a list of their own.
+`//ap best` also compares your sets with the best gear in the game, and writes `exports/NAME_upgrades.txt`: the pieces to get, those that help the most sets by the most first. It says where a piece comes from, which jobs and sets it is for, what it would replace, and its price if the shop prices tool knows it. Pieces you have, but not at their top rank or with the right augments, are in a list of their own. So are rewards you can only have one of, like the rings of The Voracious Resurgence, when you took another one.
 For one job, as with `//ap best war`, it also says how close each set is to the best there is. For all jobs that would take too long in the game, so use `python tools/best_sets.py exports/NAME_gear.json` for it.
 
 None of this needs the internet. The stats are Windower's own, and `gearswap/data/BestInSlot-Gear.lua` has what those leave out: the numbers of the top augments, where a piece comes from, and which pieces are in the best sets of each job.

@@ -218,8 +218,10 @@ local function find_best(jobs, pause)
                 for _, s in ipairs(r.sets) do s.gain, s.path = s.gain and round(s.gain), json.list(s.path) end
                 r.cost = r.cost and round(r.cost)
                 r.next = r.next and json.list(r.next)
-                r.get = r.get and json.list(r.get)
-                for _, x in ipairs(r.get or {}) do x.gain, x.augments = round(x.gain), x.augments and json.list(x.augments) end
+                r.get, r.swap = r.get and json.list(r.get), r.swap and json.list(r.swap)
+                for _, list in ipairs({r.get or {}, r.swap or {}}) do
+                    for _, x in ipairs(list) do x.gain, x.augments = round(x.gain), x.augments and json.list(x.augments) end
+                end
                 if r.ideal then
                     r.ideal.percent, r.ideal.gear = round(r.ideal.percent, 0), json.list(r.ideal.gear)
                     for _, x in ipairs(r.ideal.gear) do x.augments = x.augments and json.list(x.augments) end
@@ -369,17 +371,17 @@ local function upgrades(report)
         local alike = {} -- a job with many weapon skill sets doesn't need gear for them more than one with a few
         for _, r in ipairs(j.rows) do alike[r.group] = (alike[r.group] or 0) + 1 end
         for _, r in ipairs(j.rows) do
-            for _, x in ipairs(r.get or {}) do
+            for _, list in ipairs({r.get or {}, r.swap or {}}) do for _, x in ipairs(list) do
                 local p = by_piece[x.id]
                 if not p then
                     local item = res.items[x.id]
-                    p = {id = x.id, name = x.name, from = x.from, own = x.own, slot = x.slot, total = 0, sets = 0, best = 0, jobs = json.list({}), price = sells(item) and price_of(x.id) or nil, sells = sells(item) or nil}
+                    p = {id = x.id, name = x.name, from = x.from, own = x.own, swap = x.swap, slot = x.slot, total = 0, sets = 0, best = 0, jobs = json.list({}), price = sells(item) and price_of(x.id) or nil, sells = sells(item) or nil}
                     by_piece[x.id], out[#out + 1] = p, p
                 end
                 p.total, p.sets = p.total + math.min(x.gain, 5) * r.importance / math.sqrt(alike[r.group]), p.sets + 1
                 if p.jobs[#p.jobs] ~= j.job then p.jobs[#p.jobs + 1] = j.job end
                 if x.gain > p.best then p.best, p.where, p.stats, p.now, p.augments = x.gain, j.job .. ' ' .. r.label, x.stats, x.now, x.augments end
-            end
+            end end
         end
     end
     table.sort(out, function(a, b) if a.total ~= b.total then return a.total > b.total end return a.name < b.name end)
@@ -400,14 +402,15 @@ local function upgrades_text(report)
         end
         if n > 0 then L[#L + 1] = (j == report.jobs[1] and '\r\n' or '') .. ('%s: your sets are at %d%% of the best there is. Furthest behind: %s, %d%%'):format(j.job, sum / n + .5, low.label, low.ideal.percent) end
     end
-    for _, own in ipairs({false, true}) do
+    for _, part in ipairs({'own', 'get', 'swap'}) do
         L[#L + 1] = ''
-        L[#L + 1] = own and '=== You have it, but not at its top rank or with these augments ===' or '=== To get ==='
+        L[#L + 1] = part == 'own' and '=== You have it, but not at its top rank or with these augments ===' or part == 'get' and '=== To get ==='
+            or '=== You can only have one of these, and took another. Changing loses what that one does in your other sets ==='
         local n = 0
         for _, p in ipairs(report.upgrades) do
-            if (p.own or false) == own and n < 60 then
+            if (p.swap and 'swap' or p.own and 'own' or 'get') == part and n < 60 then
                 n = n + 1
-                L[#L + 1] = ('%d. %s%s%s'):format(n, p.name, p.from and ' (' .. p.from .. ')' or '', p.price and (', sells for about %d'):format(p.price) or p.sells and ', can be bought' or '')
+                L[#L + 1] = ('%d. %s%s%s%s'):format(n, p.name, p.swap and ' instead of ' .. p.swap or '', p.from and ' (' .. p.from .. ')' or '', p.price and (', sells for about %d'):format(p.price) or p.sells and ', can be bought' or '')
                 L[#L + 1] = ('       %d %s on %s. Most in %s: +%.1f%%%s. %s'):format(p.sets, p.sets == 1 and 'set' or 'sets', table.concat(p.jobs, ' '), p.where, p.best, p.now and ' over ' .. p.now or '', p.stats)
                 if p.augments then L[#L + 1] = '       with ' .. table.concat(p.augments, ', ') end
             end

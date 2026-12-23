@@ -103,6 +103,21 @@ test('what to get next: pieces you do not have, from the list that comes with Au
     check(text:find('WAR: your sets are at', 1, true) and text:find(best.upgrades[1].name, 1, true), text:sub(1, 600))
 end)
 
+test('a reward you can have only one of: the others are a swap, and never two in a set', function()
+    put('wardrobe2', 3, "Lehko's Ring")
+    ap('best war')
+    wait_till_done()
+    local swaps = 0
+    for _, p in ipairs(fit.state().best.upgrades) do
+        if p.name == "Cornelia's Ring" or p.name == "Ephramad's Ring" then swaps = swaps + 1 same(p.swap, "Lehko's Ring", p.name) end
+    end
+    check(swaps > 0, 'no swap')
+    for _, r in ipairs(fit.state().best.jobs[1].rows) do
+        for _, g in ipairs(r.ideal and r.ideal.gear or {}) do check(g.name ~= "Cornelia's Ring" and g.name ~= "Ephramad's Ring", g.name .. ' in the best there is for you, in ' .. r.label) end
+    end
+    game.items.wardrobe2[3] = nil
+end)
+
 test('a shared cap: physical damage taken is worth nothing once damage taken is at 50%', function()
     ap('best pld')
     wait_till_done()

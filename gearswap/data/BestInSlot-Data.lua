@@ -151,6 +151,14 @@ D.ranks = {
 D.gear = include('BestInSlot-Gear')
 for name, info in pairs(D.gear.ranks) do D.ranks[name] = D.ranks[name] or info end
 
+-- Rewards you can only have one of (BG Wiki, The Voracious Beast and Haverton Ring +1). You can change your mind later
+D.one_of = {}
+for reward, names in pairs({
+    ['The Voracious Resurgence'] = {"Medada's Ring", "Gurebu's Ring", "Cornelia's Ring", "Ragelise's Ring", "Lehko's Ring", "Fickblix's Ring", "Ephramad's Ring"},
+    ['Seekers of Adoulin'] = {'Woltaris Ring', 'Weather. Ring', 'Jann. Ring', 'Renaye Ring', 'Gorney Ring', 'Haverton Ring', 'Karieyh Ring', 'Vocane Ring', 'Thur. Ring', 'Shneddick Ring', 'Orvail Ring',
+        'Woltaris Ring +1', 'Weather. Ring +1', 'Jann. Ring +1', 'Renaye Ring +1', 'Gorney Ring +1', 'Haverton Ring +1', 'Karieyh Ring +1', 'Vocane Ring +1', 'Thur. Ring +1', 'Shneddick Ring +1', 'Orvail Ring +1'},
+}) do for _, name in ipairs(names) do D.one_of[name] = reward end end
+
 -- Ambuscade capes: the one of each job, and what is worth putting on it (BG Wiki, JSE Capes). For the pieces to aim for.
 D.cape_first = 26246 -- Warrior's. The other jobs follow in order
 D.cape = {

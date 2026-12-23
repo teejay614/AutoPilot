@@ -231,8 +231,16 @@ local function made_up(id, augments, rank, path)
     return copy
 end
 local function goal_pieces(job_only)
-    local out = {}
+    local out, swaps, chosen = {}, {}, {}
+    for id in pairs(owned) do
+        local reward = D.one_of[res.items[id].en]
+        if reward then chosen[reward] = res.items[id].en end
+    end
     local function add(copy)
+        -- you took another ring for this reward: this one is a swap. A better version of the same ring is not
+        local have = job_only and chosen[D.one_of[copy.name] or '']
+        local out = out
+        if have and have:gsub(' %+1$', '') ~= copy.name:gsub(' %+1$', '') then out, copy.swap = swaps, have end
         for slot in pairs(SLOTS) do
             if res.items[copy.id].slots[slot] then out[slot] = out[slot] or {}; table.insert(out[slot], copy) end
         end
@@ -253,7 +261,7 @@ local function goal_pieces(job_only)
             for _, text in ipairs(D.gear.augments[res.items[id].en:lower()] or {''}) do add(made_up(id, {text ~= '' and text or nil}, info and info.max or 0, info and info.path)) end
         end
     end
-    return out
+    return out, swaps
 end
 
 -- Your best owned version of the same piece (+4 before +3 ...), or nil
@@ -1438,6 +1446,8 @@ local function best_set(slots, sc, pause, push, fixed, from)
     local plain_score = score_set
     local function score_set(worn, sc)
         local score, total = plain_score(worn, sc)
+        local a, b = worn.left_ring, worn.right_ring
+        if a and b and D.one_of[a.name] and D.one_of[a.name] == D.one_of[b.name] then score = score - 1e6 end
         if push then
             local pdt, mdt, haste = goals_of(total, sc)
             score = score + push * (1.5 * (pdt + mdt) + 2 * haste)
@@ -1666,7 +1676,8 @@ function BIS.best(pause)
     if player.main_job == 'RNG' or player.main_job == 'COR' then always(D.always.shoot) end
     pause()
 
-    local goals = not report.next and goal_pieces(true) or nil
+    local goals, swaps
+    if not report.next then goals, swaps = goal_pieces(true) end
     if goals and not next(goals) then goals = nil end
     -- Only the augments that do something for the set: any stat will do on a cape for Fast Cast
     local function needed_augments(copy, sc)
@@ -1680,26 +1691,31 @@ function BIS.best(pause)
     end
     -- What to get for a set, the best first, and how close it is to the best there is
     local function aim(result, worn, slots, sc, solving, worth)
-        local have, get = worth(worn), {}
+        local have, get = worth(worn), nil
         local function in_reach(copy, slot) return usable_filler(copy, slot) and not (copy.stats.right_only and slot == 'left_ear') and not cannot_combine(copy) end
-        for _, slot in ipairs(slots) do
-            local mine, best, most = worn[slot], nil, D.fit_least
-            for _, copy in ipairs(goals[SLOT_ID[slot]] or {}) do
-                if in_reach(copy, slot) and not (worn[PAIRS[slot]] and worn[PAIRS[slot]].id == copy.id) then
-                    worn[slot] = copy
-                    local gain = (worth(worn) - have) / math.max(have, 1) * 100
-                    if gain > most then best, most = copy, gain end
+        local function look_in(list)
+            get = {}
+            for _, slot in ipairs(slots) do
+                local mine, best, most = worn[slot], nil, D.fit_least
+                local other = worn[PAIRS[slot]]
+                for _, copy in ipairs(list[SLOT_ID[slot]] or {}) do
+                    if in_reach(copy, slot) and not (other and (other.id == copy.id or D.one_of[copy.name] and D.one_of[other.name] == D.one_of[copy.name])) then
+                        worn[slot] = copy
+                        local gain = (worth(worn) - have) / math.max(have, 1) * 100
+                        if gain > most then best, most = copy, gain end
+                    end
                 end
+                worn[slot] = mine
+                pause()
+                if best then table.insert(get, {slot = slot, id = best.id, name = best.name, augments = needed_augments(best, sc), gain = most, now = mine and mine.name or nil,
+                    own = owned[best.id] ~= nil or nil, swap = best.swap, from = D.one_of[best.name] or D.gear.from[best.id], stats = stats_text(best.stats, sc, 5)}) end
             end
-            worn[slot] = mine
-            pause()
-            if best then table.insert(get, {slot = slot, id = best.id, name = best.name, augments = needed_augments(best, sc), gain = most, now = mine and mine.name or nil,
-                own = owned[best.id] ~= nil or nil, from = D.gear.from[best.id], stats = stats_text(best.stats, sc, 5)}) end
+            table.sort(get, function(a, b) if a.gain ~= b.gain then return a.gain > b.gain end return a.slot < b.slot end)
+            local out, listed = {}, {} -- a ring that fits on either hand is one ring to get
+            for _, x in ipairs(get) do if not listed[x.id] then listed[x.id] = true; table.insert(out, x) end end
+            return out
         end
-        table.sort(get, function(a, b) if a.gain ~= b.gain then return a.gain > b.gain end return a.slot < b.slot end)
-        result.get = {}
-        local listed = {} -- a ring that fits on either hand is one ring to get
-        for _, x in ipairs(get) do if not listed[x.id] then listed[x.id] = true; table.insert(result.get, x) end end
+        result.get, result.swap = look_in(goals), look_in(swaps)
         pause()
         if not report.ideal then return end
         local mine = by_slot
