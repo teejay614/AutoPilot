@@ -72,7 +72,7 @@ local function world(job, cache)
     local read_only = setmetatable({}, {__index = function(_, name) return name:find('^get_') and windower.ffxi[name] or noop end})
     local gone = {open = function() return nil, 'not now' end, lines = function() return noop end}
     env = setmetatable({
-        BIS_REPORT = {cache = cache, next = gearfit.next, ideal = gearfit.ideal or run and run.ideal}, player = player, buffactive = {}, pet = {isvalid = false}, sets = {}, state = {}, empty = {name = 'empty'},
+        BIS_REPORT = {cache = cache, next = gearfit.next, ideal = gearfit.ideal or gearfit.one_job}, player = player, buffactive = {}, pet = {isvalid = false}, sets = {}, state = {}, empty = {name = 'empty'},
         world = {}, alliance = {}, party = {}, fellow = {}, _settings = {}, language = 'english', lua_base_path = FOLDER,
         gearswap = {res = res, extdata = extdata, slot_map = SLOT_MAP, default_slot_map = SLOTS, equippable_item_bags = {res.bags:equippable(true):extract()},
             check_wearable = wearable, require = require},
@@ -449,7 +449,8 @@ function gearfit.start(only, done, failed, best)
     end
     if #jobs == 0 then return only and 'There is no job file for ' .. only:upper() or 'There are no job files' end
     -- against the best there is only for one job: in the game that takes a minute or two for each
-    run, last_problem = {at = 1, of = #jobs, job = jobs[1].name, ideal = best == true and only ~= nil}, nil
+    run, last_problem = {at = 1, of = #jobs, job = jobs[1].name}, nil
+    gearfit.one_job = best == true and only ~= nil
     local mine = run
     local work = coroutine.create(best and find_best or check)
     local function step()

@@ -103,19 +103,6 @@ test('what to get next: pieces you do not have, from the list that comes with Au
     check(text:find('WAR: your sets are at', 1, true) and text:find(best.upgrades[1].name, 1, true), text:sub(1, 600))
 end)
 
-test('stats that only count sometimes are not mistaken for the plain ones', function()
-    put('wardrobe2', 3, 'Raetic Bangles +1')
-    put('wardrobe2', 4, 'Gavialis Helm')
-    ap('export gear')
-    play(300)
-    local stats = {}
-    for _, x in ipairs(json.decode(read_file(exports .. 'Tester_gear.json')).gear) do stats[x.name] = x.stats end
-    same(stats['Raetic Bangles +1'].acc, 55, 'accuracy, without that for ranged attacks and magic')
-    same(stats['Raetic Bangles +1'].racc, 55, 'ranged accuracy')
-    same(stats['Gavialis Helm'].wsd, nil, 'weapon skill damage that depends on the day')
-    game.items.wardrobe2[3], game.items.wardrobe2[4] = nil, nil
-end)
-
 test('a shared cap: physical damage taken is worth nothing once damage taken is at 50%', function()
     ap('best pld')
     wait_till_done()
@@ -192,6 +179,19 @@ local function backups_of(job)
     return out
 end
 local function put_file(path, text) local f = assert(io.open(path, 'wb')) f:write(text) f:close() end
+
+test('stats that only count sometimes are not mistaken for the plain ones', function()
+    put('wardrobe2', 3, 'Raetic Bangles +1')
+    put('wardrobe2', 4, 'Gavialis Helm')
+    ap('export gear')
+    play(90)
+    local stats = {}
+    for _, x in ipairs(json.decode(read_file(exports .. 'Tester_gear.json')).gear) do stats[x.name] = x.stats end
+    same(stats['Raetic Bangles +1'].acc, 55, 'accuracy, without that for ranged attacks and magic')
+    same(stats['Raetic Bangles +1'].racc, 55, 'ranged accuracy')
+    same(stats['Gavialis Helm'].wsd, nil, 'weapon skill damage that depends on the day')
+    game.items.wardrobe2[3], game.items.wardrobe2[4] = nil, nil
+end)
 
 test('best use puts the sets in the job file, and keeps the old file first', function()
     local old, other = read_file(jobs .. 'WAR.lua'), read_file(jobs .. 'WHM.lua')

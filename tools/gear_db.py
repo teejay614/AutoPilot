@@ -27,6 +27,13 @@ def items():
     return {int(a): (b.replace('\\', ''), c.replace('\\', '')) for a, b, c in re.findall(r'\[(\d+)\] = \{id=\d+,en="((?:[^"\\]|\\.)*)"[^\n]*?enl="((?:[^"\\]|\\.)*)"', text)}
 
 
+def page_title(short, full):
+    """What BG Wiki calls the page: the full name, with capitals"""
+    if short.lower() == full.lower():
+        return short
+    return ' '.join(w if w in ('of', 'the', 'no', 'del') else w[:1].upper() + w[1:] for w in full.split())
+
+
 def page_file(pages, name):
     return pages / (urllib.parse.quote(name.replace(' ', '_'), safe='') + '.html')
 
@@ -187,7 +194,7 @@ def fetch(pages, ideal):
     names = items()
     jobs, uses = wanted(ideal, names)
     ids = sorted({i for v in jobs.values() for i in v}, key=lambda i: (-uses.get(i, 0), i))
-    todo = SETS + [NECKS] + [names[i][1][0].upper() + names[i][1][1:] for i in ids if not kind_of(names[i][1], i)]
+    todo = SETS + [NECKS] + [page_title(*names[i]) for i in ids if not kind_of(names[i][1], i)]
     pages.mkdir(exist_ok=True)
     todo = [t for t in todo if not page_file(pages, t).exists()]
     print(len(todo), 'pages,', round(len(todo) * WAIT / 60), 'minutes', flush=True)
@@ -217,10 +224,10 @@ def build(pages, ideal):
     for i, (short, full) in sorted(names.items()):
         if full.split()[0].lower() in SKIRMISH:
             augments[short.lower()] = SKIRMISH[full.split()[0].lower()]
-        if i not in worth_having and full.lower() not in necks and full.lower() not in paths and not page_file(pages, full[0].upper() + full[1:]).exists():
+        if i not in worth_having and full.lower() not in necks and full.lower() not in paths and not page_file(pages, page_title(short, full)).exists():
             continue
         key = short.lower()
-        text = read_page(pages, full[0].upper() + full[1:])
+        text = read_page(pages, page_title(short, full))
         if full.lower() in necks:
             ranks[key], origin[i] = (necks[full.lower()][0], None, necks[full.lower()][1]), 'Dynamis Divergence'
         elif text and top_rank(text):
