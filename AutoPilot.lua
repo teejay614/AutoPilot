@@ -694,7 +694,7 @@ local function read_members(player, me, buffs, now)
             if hp == 0 then hp = hpp * 20 end -- the game didn't say, so take 2000 as their full HP
             local most = i == 0 and player.vitals.max_hp or hpp > 0 and hp * 100 / hpp or 0
             if hpp == 0 then status.forget(mob.id) else backoff['raise:' .. mob.id], fails['raise:' .. mob.id] = nil, nil end -- back on their feet
-            out[#out + 1] = {target = i == 0 and '<me>' or '<' .. place .. '>', id = mob.id, name = m.name, me = i == 0, trust = i > 0 and mob.is_npc == true,
+            out[#out + 1] = {target = i == 0 and '<me>' or '<' .. place .. '>', id = mob.id, name = m.name, me = i == 0, job = i == 0 and player.main_job or status.job(mob.id, m.name), trust = i > 0 and mob.is_npc == true,
                 ally = place:sub(1, 1) == 'a', -- in your alliance, but not in your own party
                 dead = hpp == 0 and (mob.hpp or 0) == 0, mpp = m.mpp or 0,
                 hpp = hpp, missing = math.max(0, most - hp), status = i == 0 and buffs or status.of(mob.id, now),
@@ -1822,7 +1822,7 @@ local HELP = {
     {'assault', 'which assaults you finished', {'assault  how many, and what is left', 'assault <area>  all ten of one, like assault lebros'}},
     {'back', 'back away when an enemy is too close', {'back <yalms>  back away when closer than this (0 = never)'}},
     {'besieged', 'the level of each beastman army, and what it is doing', {'besieged  how it is now', 'besieged log  the last 10 changes', 'besieged [on|off]  say it in chat when something changes'}},
-    {'buff', 'keep buffs up with magic', {'buff [on|off]  cast them for you', 'buff <high|normal|low> <name>  which step it belongs to, see //ap order', 'buff <high|normal|low> [on|off]  a whole step', 'buff accession <name> [on|off]  spread it to your party', 'buff <name> [on|off]  like buff haste on', 'buff fight <name> [on|off]  only while fighting', 'buff first <name>  cast it before the others',
+    {'buff', 'keep buffs up with magic', {'buff [on|off]  cast them for you', 'buff <high|normal|low> <name>  which step it belongs to, see //ap order', 'buff <high|normal|low> [on|off]  a whole step', 'buff accession <name> [on|off]  spread it to your party', 'buff <name> [on|off]  like buff haste on', 'buff leave [on|off]  leave Protect to a PLD, Haste to a RDM, Regen to a SCH', 'buff fight <name> [on|off]  only while fighting', 'buff first <name>  cast it before the others',
         'buff list', 'buff mp <0-99>  stop below this MP%, to save it for cures', 'buff who <name> <me|everyone|a name>  who gets it (again to undo)'}},
     {'burst', 'magic burst on skillchains', {'burst [on|off]', 'burst <1-6>  how many spells in one skillchain', 'burst <name> [on|off]  like burst holy on, or burst holy ii off for one version', 'burst debuffs [on|off]  your debuffs go first',
         'burst first <name>  try it before the others', 'burst list', 'burst mp <0-99>  stop below this MP%'}},
@@ -2422,6 +2422,9 @@ function handle(args)
             return b.list[#b.list]
         end
         if a2 == 'mp' and tonumber(args[3]) then b.mpp = tonumber(args[3])
+        elseif a2 == 'leave' then
+            b.leave = on_off(args[3] and args[3]:lower(), b.leave ~= false)
+            say('Leaving buffs to a job that does them better ' .. (b.leave and 'ON' or 'OFF') .. ': Protect to a PLD, Haste and Refresh to a RDM, Regen to a SCH, for up to ' .. magic.LEAVE_FOR .. ' seconds')
         elseif a2 == 'high' or a2 == 'normal' or a2 == 'low' then
             local word = args[3] and args[3]:lower()
             if not word or word == 'on' or word == 'off' then b[a2] = on_off(word, b[a2])
@@ -2987,6 +2990,8 @@ windower.register_event('load', function()
     web.start(require('socket'), settings.web_port, web_routes)
     local last = windower.packets.last_incoming(0x076) -- what your party has on right now
     if last then status.packet(last) end
+    local member = windower.packets.last_incoming(0x0DD) -- the job of whoever the game told about last
+    if member then status.member(member, res.jobs) end
     if windower.ffxi.get_player() then load_profile() end
     windower.send_command('wait 1;gs c autopilot') -- ask GearSwap for its current modes
 end)
@@ -3017,6 +3022,7 @@ end
 
 windower.register_event('incoming chunk', function(id, data, _, injected)
     if id == 0x076 then status.packet(data)
+    elseif id == 0x0DD then status.member(data, res.jobs)
     elseif id == 0x063 then magic.roles.timers(data, os.time())
     elseif id == 0x056 and not injected then -- your quest log
         require('lib/assault').incoming(data, say)

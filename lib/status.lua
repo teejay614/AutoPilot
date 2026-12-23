@@ -62,6 +62,16 @@ function status.packet(data)
     end
 end
 
+-- Jobs in your party, for leaving a buff to a job that does it better (lib/magic.lua).
+-- Players: from packet 0x0DD, the game's update about one party member. Trusts aren't in it, so the ones we know go by name.
+local jobs = {}
+local TRUSTS = {Trion = 'PLD', Curilla = 'PLD', Rahal = 'PLD', Valaineral = 'PLD', ArkEV = 'PLD', ['Ark Angel EV'] = 'PLD', ['Koru-Moru'] = 'RDM'}
+function status.member(data, names) -- names: res.jobs
+    local id, job = number(data, 5, 4), data:byte(0x23)
+    if id ~= 0 and job and names[job] then jobs[id] = names[job].ens end
+end
+function status.job(id, name) return jobs[id] or TRUSTS[name] end
+
 -- One line of a battle message. lasts: how long that spell's effect lasts, if we know.
 function status.message(id, message, buff, now, lasts)
     if GAINS[message] then status.heard(id, buff, now + (lasts or FORGET))
