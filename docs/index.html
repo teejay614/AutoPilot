@@ -63,6 +63,7 @@ input.switch { appearance: none; width: 38px; height: 22px; border-radius: 11px;
 input.switch::before { content: ""; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; border-radius: 50%; background: var(--panel); transition: transform .15s; }
 input.switch:checked { background: var(--accent); }
 input.switch:checked::before { transform: translateX(16px); }
+input.switch:disabled { cursor: not-allowed; opacity: .4; }
 .field { display: grid; gap: 4px; justify-items: start; font-size: 13px; color: var(--dim); }
 .field select, .field input { font-size: 15px; color: var(--text); }
 .row { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; }
@@ -1765,8 +1766,11 @@ function drawAbilities() {
     const edit = button(open ? 'Close' : 'Edit', `${open ? 'Close' : 'Edit'} ${a.name}`, () => { openAbility = open ? null : a.name; draw(); });
     const other = groupOf(a.name) === 'other', missing = isMissing(a), merit = MERITS.includes(a.name);
     const bar = el('span', {className: 'tools'}, ...(a.on ? [edit] : []), ...(other ? [button('✕', `Remove ${a.name}`, () => { list.splice(list.indexOf(a), 1); changed(); })] : []));
-    const onOff = el('input', {type: 'checkbox', className: 'switch', checked: a.on, onchange: e => { a.on = e.target.checked; if (!listed) list.push(a); changed(); }});
+    // Your support job can't use it right now (too low, or a main-job-only merit), so it can't be turned on. One that's on can still go off.
+    const locked = missing && groupOf(a.name) === 'sub' && !a.on;
+    const onOff = el('input', {type: 'checkbox', className: 'switch', checked: a.on, disabled: locked, onchange: e => { a.on = e.target.checked; if (!listed) list.push(a); changed(); }});
     onOff.setAttribute('aria-label', `Use ${a.name}`);
+    if (locked) onOff.title = `Your support job can't use ${a.name} right now`;
     return el('li', {}, el('div', {className: 'line' + (a.on ? '' : ' off')},
       about(el('label', {}, onOff, el('span', {}, el('span', {className: 'name'}, a.name, ...(merit ? [el('span', {className: 'tag', textContent: 'Merit'})] : [])),
         ...(missing && merit && groupOf(a.name) === 'main' ? [el('span', {className: 'when', textContent: 'Costs merit points'})] : missing && a.on ? [el('span', {className: 'when', textContent: 'On. Used once you have it.'})] : a.on ? [el('span', {className: 'when', textContent: when(a)})] : []))), a.name), bar),
