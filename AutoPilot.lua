@@ -23,7 +23,6 @@ local profiles = require('lib/profile')
 local json = require('lib/json')
 local web = require('lib/web')
 local track = require('lib/track')
-local heallog = require('lib/heallog')
 local react = require('lib/react')
 local displays = require('lib/displays')
 local gearswap = require('lib/gearswap')
@@ -1354,7 +1353,7 @@ end
 ------------------------------------------------------------------ skillchain tracking
 
 -- Your party's HP right now, by character id, for the heal log: {name, hp, hpp, most}.
-local function party_hp(player)
+function track.party_hp(player)
     local party, out = windower.ffxi.get_party() or {}, {}
     for _, m in pairs(party) do
         if type(m) == 'table' and m.mob and m.mob.id and m.name and m.name ~= '' then
@@ -1368,9 +1367,10 @@ local function party_hp(player)
     out[player.id] = out[player.id] or {name = player.name, hp = v.hp or 0, hpp = v.hpp or 0, most = v.max_hp}
     return out
 end
-local function heal_logged(a, player, auto)
+function track.healed(a, player, auto)
+    local heallog = require('lib/heallog')
     if not settings.heal_log or a.actor_id ~= player.id or not heallog.counts(a, res) then return end
-    heallog.action(a, res, party_hp(player), auto, player.main_job .. '/' .. (player.sub_job or ''), player.vitals.mpp)
+    heallog.action(a, res, track.party_hp(player), auto, player.main_job .. '/' .. (player.sub_job or ''), player.vitals.mpp)
 end
 
 -- Writes how long each debuff really lasted, to check the countdown against. One line per event, and it starts over at 2 MB.
@@ -1471,7 +1471,7 @@ windower.register_event('action', function(a)
         end
     end
     local tried = magic.heal.tried
-    heal_logged(a, player, a.category == 4 and casting and a.param == casting.id or a.category ~= 4 and tried and res.job_abilities[a.param] and res.job_abilities[a.param].en == tried.name)
+    track.healed(a, player, a.category == 4 and casting and a.param == casting.id or a.category ~= 4 and tried and res.job_abilities[a.param] and res.job_abilities[a.param].en == tried.name)
     if a.actor_id == player.id then
         local now = os.clock()
         if a.category == 8 and a.param == 24931 then -- started casting, by us or by you: stand still until it is done
@@ -3049,7 +3049,7 @@ local function action_message(data)
     end
     status.message(target, message, param, os.clock())
     track.message(target, message, param, os.clock(), res, who)
-    if settings.heal_log and me then heallog.message(target, message, party_hp(me), me.main_job .. '/' .. (me.sub_job or ''), me.vitals.mpp) end
+    if settings.heal_log and me then require('lib/heallog').message(target, message, track.party_hp(me), me.main_job .. '/' .. (me.sub_job or ''), me.vitals.mpp) end
     if message == 6 or message == 20 or message == 97 then status.forget(target) hunter[target] = nil end -- it died, and its number is used again
 end
 
