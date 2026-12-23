@@ -1939,7 +1939,7 @@ for _, h in ipairs({
         'In a macro: /console ap pact volt strike'}},
     {'pull', 'bring enemies to you before attacking', {'pull [on|off]', 'pull add <ability, spell or ranged>  like pull add provoke', 'pull clear  empty the list',
         'pull first <name>  try it before the others', 'pull list', 'pull remove <name>'}},
-    {'skillup', 'Summoning Magic skill-ups: calls each avatar and spirit in turn, releases it, rests for MP', {'skillup  start', 'skillup <level>  stop at that skill, like skillup 400', 'skillup stop', 'No enemy needed, but not in a town'}},
+    {'skillup', 'Summoning Magic skill-ups: calls each avatar and spirit in turn, does a ward, releases it, rests for MP', {'skillup  start, with a Ward pact on you whenever its timer is ready', 'skillup <level>  stop at that skill, like skillup 400', 'skillup nowards  only the calls', 'skillup stop', 'No enemy needed, but not in a town'}},
 }) do
     local at = #HELP + 1
     for i, x in ipairs(HELP) do if x[1] > h[1] then at = i break end end

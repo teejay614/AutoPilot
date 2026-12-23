@@ -4,7 +4,7 @@
 local res = require('resources')
 local skillup = {}
 
-local RELEASE = 172     -- its recast
+local RELEASE, WARD = 172, 174 -- their recasts
 local RESTING = 33
 local TRIES = 3         -- calls of one summon that never come out before it is left out
 local LEFT_OUT = {Alexander = true, Odin = true, Atomos = true} -- these need Astral Flow or take all your MP
@@ -15,7 +15,20 @@ for _, sp in pairs(res.spells) do
 end
 table.sort(summons, function(a, b) if (a.mp_cost or 0) ~= (b.mp_cost or 0) then return (a.mp_cost or 0) < (b.mp_cost or 0) end return a.id < b.id end)
 
-local job -- {stop_at, first, next = 1, casts, wait_till, failed = {name = tries}, waiting = name}
+-- Wards that go on you, cheapest first. Pacts are a chance at a skill-up too
+local ASTRAL = {["Altana's Favor"] = true, ['Searing Light'] = true, ['Howling Moon'] = true, ['Ruinous Omen'] = true, ['Clarsach Call'] = true}
+local function plain(text) return (text:lower():gsub('[^%w]', '')) end
+local wards = {} -- by avatar
+for _, one in ipairs(require('lib/pact').all) do
+    if not one.rage and not one.enemy and not ASTRAL[one.name] then
+        local key = plain(one.avatar)
+        wards[key] = wards[key] or {}
+        table.insert(wards[key], one)
+    end
+end
+for _, list in pairs(wards) do table.sort(list, function(a, b) if a.mp ~= b.mp then return a.mp < b.mp end return a.id < b.id end) end
+
+local job -- {stop_at, wards, first, next = 1, casts, pacts, wait_till, failed = {name = tries}, waiting = name, warding = pact, no_ward = {name = misses}}
 function skillup.busy() return job ~= nil end
 
 local function skill(player) return player and player.skills and player.skills.summoning_magic end
@@ -24,8 +37,9 @@ local function report()
     if not job then return end
     local player = windower.ffxi.get_player()
     local now = skill(player)
-    if now and job.first then return ('%d calls. Summoning Magic %d -> %d'):format(job.casts, job.first, now) end
-    return ('%d calls'):format(job.casts)
+    local done = ('%d calls'):format(job.casts) .. (job.pacts > 0 and (', %d wards'):format(job.pacts) or '')
+    if now and job.first then return ('%s. Summoning Magic %d -> %d'):format(done, job.first, now) end
+    return done
 end
 
 local function over(text)
@@ -42,9 +56,14 @@ function skillup.command(args, now, town)
         local _, _, text = over('Skill-ups stopped')
         return text
     end
-    local stop_at = tonumber(first)
-    if first ~= '' and first ~= 'on' and first ~= 'summon' and first ~= 'summoning' and not stop_at then
-        return 'Like //ap skillup, or //ap skillup 400 to stop at 400. //ap skillup stop ends it'
+    local stop_at, use_wards = nil, true
+    for i = 2, #args do
+        local word = args[i]:lower()
+        if tonumber(word) then stop_at = tonumber(word)
+        elseif word == 'nowards' or word == 'noward' then use_wards = false
+        elseif word ~= 'on' and word ~= 'summon' and word ~= 'summoning' and word ~= 'wards' and word ~= 'ward' then
+            return 'Like //ap skillup, or //ap skillup 400 to stop at 400. //ap skillup nowards leaves out Ward pacts. //ap skillup stop ends it'
+        end
     end
     local player = windower.ffxi.get_player()
     if not player then return 'Log in first' end
@@ -55,12 +74,15 @@ function skillup.command(args, now, town)
     if not any then return "You don't know any avatars or spirits yet" end
     local at = skill(player)
     if stop_at and at and at >= stop_at then return ('Summoning Magic is %d already'):format(at) end
-    job = {stop_at = stop_at, first = at, next = 1, casts = 0, wait_till = 0, failed = {}}
-    return ('Skilling up Summoning Magic%s. //ap skillup stop ends it'):format(stop_at and ' to ' .. stop_at or '')
+    job = {stop_at = stop_at, wards = use_wards, first = at, next = 1, casts = 0, pacts = 0, wait_till = 0, failed = {}, no_ward = {}}
+    return ('Skilling up Summoning Magic%s%s. //ap skillup stop ends it'):format(stop_at and ' to ' .. stop_at or '', use_wards and ', with Ward pacts' or '')
 end
 
--- The game's word that a summon went off.
+-- The game's word that a summon or a ward went off.
 function skillup.seen(a, me)
+    if job and job.warding and a.actor_id == me and a.category == 6 and a.param == job.warding.id then
+        job.pacts, job.warding = job.pacts + 1, nil
+    end
     if job and job.waiting and a.actor_id == me and a.category == 4 then
         local sp = res.spells[a.param]
         if sp and sp.en == job.waiting then
@@ -100,8 +122,23 @@ function skillup.step(now, free)
         j.waiting = nil
     end
     local pet = windower.ffxi.get_mob_by_target('pet')
+    local recasts = windower.ffxi.get_ability_recasts() or {}
+    if j.warding then -- the last ward: its timer starts when it goes off
+        if (recasts[WARD] or 0) > 0 then j.pacts = j.pacts + 1
+        else j.no_ward[j.warding.name] = (j.no_ward[j.warding.name] or 0) + 1 end -- too soon, or too low a level for it
+        j.warding = nil
+    end
+    if pet and (pet.hpp or 0) > 0 and j.wards and (recasts[WARD] or 0) == 0 then -- a ward on you first, if it has one
+        for _, one in ipairs(wards[plain(pet.name)] or {}) do
+            if (j.no_ward[one.name] or 0) < TRIES and one.mp <= mp then
+                j.warding, j.wait_till = one, now + 3
+                input('/pet', one.name, '<me>')
+                return text
+            end
+        end
+    end
     if pet and (pet.hpp or 0) > 0 then -- send it away. Keeping it out costs MP
-        if ((windower.ffxi.get_ability_recasts() or {})[RELEASE] or 0) == 0 then
+        if (recasts[RELEASE] or 0) == 0 then
             input('/pet', 'Release', '<me>')
             j.wait_till = now + 1.5
         end
