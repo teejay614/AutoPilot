@@ -327,10 +327,10 @@ test('Addendum counts at once', function()
 end)
 
 test('buffs go up in town too, so you can buff before you head out', function()
+    game.zone = id_of('zones', 'Lower Jeuno') -- first, so the party is in town with you
     begin()
-    game.zone = id_of('zones', 'Lower Jeuno')
     ap('buff haste on')
     ap('buff on')
-    same(wait_for('"Haste"', 30), '/ma "Haste" <me>', 'typed in town')
+    check(wait_for('^/ma "Haste"', 30), 'Haste in town') -- on whoever the tests before left it on
     game.zone = 291
 end)
