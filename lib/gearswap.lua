@@ -215,6 +215,36 @@ function gearswap.command(name, ...)
     return true
 end
 
+-- Your own job files for the separate GearSwap addon, like Tester_WAR.lua, WAR.lua or Tester/WAR.lua. The built-in one never reads them,
+-- because it looks in AutoPilot's gearswap/data first. Returns their names, like {'Tester_WAR.lua'}.
+local JOBS = {WAR = true, MNK = true, WHM = true, BLM = true, RDM = true, THF = true, PLD = true, DRK = true, BST = true, BRD = true, RNG = true,
+    SAM = true, NIN = true, DRG = true, SMN = true, BLU = true, COR = true, PUP = true, DNC = true, SCH = true, GEO = true, RUN = true}
+local THEIRS = {windower.addon_path .. '../GearSwap/data/', (os.getenv('APPDATA') or '') .. '/Windower/GearSwap/'}
+
+function gearswap.own_files(name)
+    local found, mine = {}, name:lower()
+    local function look(dir, prefix, any)
+        if not windower.dir_exists(dir) then return end
+        for _, file in ipairs(windower.get_dir(dir) or {}) do
+            local base = file:lower():match('^(.+)%.lua$')
+            if base and (any or JOBS[base:upper()] or base == mine or base:sub(1, #mine + 1):match('^' .. mine:gsub('%W', '%%%0') .. '[_%-]$')) then
+                found[#found + 1] = prefix .. file
+            end
+        end
+    end
+    for _, dir in ipairs(THEIRS) do
+        look(dir, '', false)
+        look(dir .. name .. '/', name .. '/', true)
+    end
+    table.sort(found)
+    return found
+end
+
+-- The separate addon again, if Windower doesn't load it by itself. startup is replaced.startup().
+function gearswap.give_back(startup)
+    if not startup.gearswap then old_one_back() end
+end
+
 function gearswap.state() return on and 'on' or problem or waiting and 'starting' or 'off' end
 function gearswap.retry() problem = nil end
 gearswap.folder = folder
