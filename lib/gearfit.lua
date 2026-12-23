@@ -72,7 +72,7 @@ local function world(job, cache)
     local read_only = setmetatable({}, {__index = function(_, name) return name:find('^get_') and windower.ffxi[name] or noop end})
     local gone = {open = function() return nil, 'not now' end, lines = function() return noop end}
     env = setmetatable({
-        BIS_REPORT = {cache = cache}, player = player, buffactive = {}, pet = {isvalid = false}, sets = {}, state = {}, empty = {name = 'empty'},
+        BIS_REPORT = {cache = cache, next = gearfit.next, ideal = gearfit.ideal or run and run.ideal}, player = player, buffactive = {}, pet = {isvalid = false}, sets = {}, state = {}, empty = {name = 'empty'},
         world = {}, alliance = {}, party = {}, fellow = {}, _settings = {}, language = 'english', lua_base_path = FOLDER,
         gearswap = {res = res, extdata = extdata, slot_map = SLOT_MAP, default_slot_map = SLOTS, equippable_item_bags = {res.bags:equippable(true):extract()},
             check_wearable = wearable, require = require},
@@ -217,6 +217,13 @@ local function find_best(jobs, pause)
                 r.sets, r.gear, r.fetch, r.look = json.list(r.sets), json.list(r.gear), json.list(r.fetch), json.list(r.look)
                 for _, s in ipairs(r.sets) do s.gain, s.path = s.gain and round(s.gain), json.list(s.path) end
                 r.cost = r.cost and round(r.cost)
+                r.next = r.next and json.list(r.next)
+                r.get = r.get and json.list(r.get)
+                for _, x in ipairs(r.get or {}) do x.gain, x.augments = round(x.gain), x.augments and json.list(x.augments) end
+                if r.ideal then
+                    r.ideal.percent, r.ideal.gear = round(r.ideal.percent, 0), json.list(r.ideal.gear)
+                    for _, x in ipairs(r.ideal.gear) do x.augments = x.augments and json.list(x.augments) end
+                end
                 for _, x in ipairs(r.fetch) do x.gain = round(x.gain) end
                 for _, g in ipairs(r.gear) do g.augments = g.augments and json.list(g.augments) end
                 row.rows[k] = r
@@ -341,10 +348,79 @@ local function as_lua(report, j)
             L[#L + 1] = ('    %s = %s,%s'):format(g.slot, item, (g.stats ~= '' or g.now) and ' --~ ' .. g.stats .. (g.now and ' (now ' .. g.now .. ')' or '') or '')
         end
         L[#L + 1] = '}'
+        if r.ideal then
+            local parts = {}
+            for i, g in ipairs(r.ideal.gear) do parts[i] = g.name .. (g.have and '' or '*') end
+            L[#L + 1] = ('-- This is at %d%% of the best there is (* = to get or upgrade): %s'):format(r.ideal.percent, table.concat(parts, ', '))
+        end
+        for i, x in ipairs(r.get or {}) do
+            if i <= 3 then L[#L + 1] = ('-- To get: %s%s would add %.1f%%'):format(x.name, x.from and ' (' .. x.from .. ')' or '', x.gain) end
+        end
         for _, x in ipairs(r.look) do L[#L + 1] = ('-- Look first: %s has %s'):format(x.name, x.why) end
         for _, x in ipairs(r.fetch) do L[#L + 1] = ('-- %s in your %s would add %.1f%%'):format(x.name, x.where, x.gain) end
     end
     return table.concat(L, '\r\n') .. '\r\n'
+end
+
+-- What to get, from the best sets of all jobs in the report: the pieces that help the most sets by the most.
+local function upgrades(report)
+    local by_piece, out = {}, json.list({})
+    for _, j in ipairs(report.jobs) do
+        local alike = {} -- a job with many weapon skill sets doesn't need gear for them more than one with a few
+        for _, r in ipairs(j.rows) do alike[r.group] = (alike[r.group] or 0) + 1 end
+        for _, r in ipairs(j.rows) do
+            for _, x in ipairs(r.get or {}) do
+                local p = by_piece[x.id]
+                if not p then
+                    local item = res.items[x.id]
+                    p = {id = x.id, name = x.name, from = x.from, own = x.own, slot = x.slot, total = 0, sets = 0, best = 0, jobs = json.list({}), price = sells(item) and price_of(x.id) or nil, sells = sells(item) or nil}
+                    by_piece[x.id], out[#out + 1] = p, p
+                end
+                p.total, p.sets = p.total + math.min(x.gain, 5) * r.importance / math.sqrt(alike[r.group]), p.sets + 1
+                if p.jobs[#p.jobs] ~= j.job then p.jobs[#p.jobs + 1] = j.job end
+                if x.gain > p.best then p.best, p.where, p.stats, p.now, p.augments = x.gain, j.job .. ' ' .. r.label, x.stats, x.now, x.augments end
+            end
+        end
+    end
+    table.sort(out, function(a, b) if a.total ~= b.total then return a.total > b.total end return a.name < b.name end)
+    return out
+end
+local function upgrades_text(report)
+    local L = {'What to get next: ' .. report.character .. ', ' .. report.made, '',
+        'Compared with the best gear in the game, from the list in gearswap/data/BestInSlot-Gear.lua. The pieces that help the most jobs by the most come first, and sets for hitting and weapon skills count for more.',
+        'The numbers are how much higher a set scores with that one piece in it, at its top augments. They are an estimate from the stats on the gear, not a damage test.',
+        'Weapons, shields and instruments are not scored.'}
+    for _, j in ipairs(report.jobs) do
+        local sum, n, low = 0, 0, nil
+        for _, r in ipairs(j.rows) do
+            if r.ideal then
+                sum, n = sum + r.ideal.percent, n + 1
+                if not low or r.ideal.percent < low.ideal.percent then low = r end
+            end
+        end
+        if n > 0 then L[#L + 1] = (j == report.jobs[1] and '\r\n' or '') .. ('%s: your sets are at %d%% of the best there is. Furthest behind: %s, %d%%'):format(j.job, sum / n + .5, low.label, low.ideal.percent) end
+    end
+    for _, own in ipairs({false, true}) do
+        L[#L + 1] = ''
+        L[#L + 1] = own and '=== You have it, but not at its top rank or with these augments ===' or '=== To get ==='
+        local n = 0
+        for _, p in ipairs(report.upgrades) do
+            if (p.own or false) == own and n < 60 then
+                n = n + 1
+                L[#L + 1] = ('%d. %s%s%s'):format(n, p.name, p.from and ' (' .. p.from .. ')' or '', p.price and (', sells for about %d'):format(p.price) or p.sells and ', can be bought' or '')
+                L[#L + 1] = ('       %d %s on %s. Most in %s: +%.1f%%%s. %s'):format(p.sets, p.sets == 1 and 'set' or 'sets', table.concat(p.jobs, ' '), p.where, p.best, p.now and ' over ' .. p.now or '', p.stats)
+                if p.augments then L[#L + 1] = '       with ' .. table.concat(p.augments, ', ') end
+            end
+        end
+        if n == 0 then L[#L + 1] = 'Nothing.' end
+    end
+    return table.concat(L, '\r\n') .. '\r\n'
+end
+
+-- Also for tools/best_sets.py, which makes the jobs side by side
+function gearfit.what_to_get(report)
+    report.upgrades = upgrades(report)
+    return upgrades_text(report)
 end
 
 local function write(name, text)
@@ -356,7 +432,7 @@ local function write(name, text)
     return true
 end
 
--- Starts it. only is a job like WAR, or nil for all. done(report) or failed(problem) is called later. best: make sets, not the fit report.
+-- Starts it. only is a job like WAR, or nil for all. done(report) or failed(problem) is called later. best: make sets, not the fit report, and 'use' when they go straight into the job files.
 -- Returns why it can't start.
 function gearfit.start(only, done, failed, best)
     local me = windower.ffxi.get_player()
@@ -372,7 +448,8 @@ function gearfit.start(only, done, failed, best)
         end
     end
     if #jobs == 0 then return only and 'There is no job file for ' .. only:upper() or 'There are no job files' end
-    run, last_problem = {at = 1, of = #jobs, job = jobs[1].name}, nil
+    -- against the best there is only for one job: in the game that takes a minute or two for each
+    run, last_problem = {at = 1, of = #jobs, job = jobs[1].name, ideal = best == true and only ~= nil}, nil
     local mine = run
     local work = coroutine.create(best and find_best or check)
     local function step()
@@ -387,6 +464,8 @@ function gearfit.start(only, done, failed, best)
                 run = nil
                 if best then
                     last_best = result
+                    local file, text = result.character .. (only and '_' .. only:upper() or '') .. '_upgrades.txt', gearfit.what_to_get(result)
+                    if #result.upgrades > 0 and write(file, text) then result.upgrades_file = file end
                     for _, j in ipairs(result.jobs) do
                         local name = result.character .. '_' .. j.job .. '_best_sets.lua'
                         if #j.rows > 0 and write(name, as_lua(result, j)) then j.written = name end
@@ -449,7 +528,7 @@ function gearfit.use(job, say)
             end
             if again and round < ROUNDS and not go() then return end
             finish()
-        end, function(why) problems[#problems + 1] = why finish() end, true)
+        end, function(why) problems[#problems + 1] = why finish() end, 'use')
     end
     last_used = nil
     return go()
@@ -563,8 +642,8 @@ function gearfit.best(job, say, which)
                 for _, s in ipairs(r.sets) do if (s.gain or 0) >= 2 then better = better + 1 end end
             end
         end
-        say(('Made %d best sets. %d sets in your job files can be better. See the Gear page in //ap ui, or AutoPilot/exports/%s_%s_best_sets.lua')
-            :format(made, better, report.character, job and job:upper() or 'JOB'))
+        say(('Made %d best sets. %d sets in your job files can be better. See the Gear page in //ap ui, or AutoPilot/exports/%s_%s_best_sets.lua%s')
+            :format(made, better, report.character, job and job:upper() or 'JOB', report.upgrades_file and '. What to get next is in ' .. report.upgrades_file or ''))
     end, function(why) say('Could not make your best sets: ' .. why) end, true)
     say(problem or job and 'Making the best sets for ' .. job:upper() or 'Making the best sets for all your jobs. This takes some minutes, and you can go on playing')
 end

@@ -717,7 +717,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap gear DT`, `//ap weapon Chango` | Change your GearSwap modes (see [Changing your gear](#changing-your-gear)) |
 | `//ap gearswap on` or `off` | Change your gear for you, without the GearSwap addon |
 | `//ap gs` | Your gear modes and keys. `//ap gs warp`, `//ap gs use <item>`, `//ap gs sets cure` and `//ap gs reload` are the same as with `//gs c` and `//gs` |
-| `//ap best`, `//ap best war` | Make the best set you can for each kind of action, see [Best sets from your gear](#best-sets-from-your-gear) |
+| `//ap best`, `//ap best war` | Make the best set you can for each kind of action, and list what to get next, see [Best sets from your gear](#best-sets-from-your-gear) |
 | `//ap best use war`, `//ap best use all` | Put those sets in your job file. It saves the old file first |
 | `//ap best undo war` | Put the old job file back |
 | `//ap fit`, `//ap fit war` | Where your gear fits best, over all your job files or one job, see [Where your gear fits](#where-your-gear-fits) |
@@ -866,9 +866,21 @@ It starts from nothing, so your job file is not taken as right. Each set is then
   - **accuracy**: enough for a 95% hit rate on enemies around level 132, or 138 in the accuracy set. More than that is worth nothing
   - attack can't be capped with gear alone. It takes songs, rolls and Dia too
 - sets for hitting with normal accuracy, for when you miss, and for when your attack is capped (`PDL`). The game doesn't tell when attack is capped, so you pick that one yourself
-- better pieces that are in a bag you can't equip from.
+- better pieces that are in a bag you can't equip from
+- how close the set is to the best there is, and the pieces that would help it most, with where they come from.
 
 `//ap best` never changes a job file by itself. Copy the sets you like, or let AutoPilot put them in (below). Weapons, shields, instruments, ability sets (`sets.JA`) and Dual Wield gear are left out. For set conditions like weather or the time of day, look at the piece yourself.
+
+#### What to get next
+
+`//ap best` also compares your sets with the best gear in the game, and writes `exports/NAME_upgrades.txt`: the pieces to get, those that help the most sets by the most first. It says where a piece comes from, which jobs and sets it is for, what it would replace, and its price if the shop prices tool knows it. Pieces you have, but not at their top rank or with the right augments, are in a list of their own.
+For one job, as with `//ap best war`, it also says how close each set is to the best there is. For all jobs that would take too long in the game, so use `python tools/best_sets.py exports/NAME_gear.json` for it.
+
+None of this needs the internet. The stats are Windower's own, and `gearswap/data/BestInSlot-Gear.lua` has what those leave out: the numbers of the top augments, where a piece comes from, and which pieces are in the best sets of each job.
+
+- "The best there is" goes by the same weights as your own sets, so it is an estimate too, not a damage test. Weapons, shields and instruments are not in it.
+- Ambuscade capes count with their best augments. Gear with random augments, like Herculean, Merlinic, Odyssean and Dark Matter augments, counts without any, so your own can be better than it says.
+- After an update of the game: `python tools/bis.py ideal.json`, then `python tools/gear_db.py fetch PAGES ideal.json` and `python tools/gear_db.py build PAGES ideal.json`. That reads BG Wiki, one page every 30 seconds as they ask, and only the pages it doesn't have yet.
 
 #### Putting them in your job file
 
