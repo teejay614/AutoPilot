@@ -232,10 +232,10 @@ local function made_up(id, augments, rank, path)
 end
 local function goal_pieces(job_only)
     local out, swaps, chosen = {}, {}, {}
-    for id in pairs(owned) do
+    for _, mine in ipairs({elsewhere, owned}) do for id in pairs(mine) do
         local reward = D.one_of[res.items[id].en]
         if reward then chosen[reward] = res.items[id].en end
-    end
+    end end
     local function add(copy)
         -- you took another ring for this reward: this one is a swap. A better version of the same ring is not
         local have = job_only and chosen[D.one_of[copy.name] or '']
@@ -1708,7 +1708,7 @@ function BIS.best(pause)
                 worn[slot] = mine
                 pause()
                 if best then table.insert(get, {slot = slot, id = best.id, name = best.name, augments = needed_augments(best, sc), gain = most, now = mine and mine.name or nil,
-                    own = owned[best.id] ~= nil or nil, swap = best.swap, from = D.one_of[best.name] or D.gear.from[best.id], stats = stats_text(best.stats, sc, 5)}) end
+                    own = (owned[best.id] or elsewhere[best.id]) ~= nil or nil, away = not owned[best.id] and elsewhere[best.id] or nil, swap = best.swap, from = D.one_of[best.name] or D.gear.from[best.id], stats = stats_text(best.stats, sc, 5)}) end
             end
             table.sort(get, function(a, b) if a.gain ~= b.gain then return a.gain > b.gain end return a.slot < b.slot end)
             local out, listed = {}, {} -- a ring that fits on either hand is one ring to get
@@ -1731,7 +1731,7 @@ function BIS.best(pause)
         result.ideal = {gear = {}, percent = math.min(100, have / math.max(worth(top), 1) * 100)}
         for _, slot in ipairs(slots) do
             local copy = top[slot]
-            if copy then table.insert(result.ideal.gear, {slot = slot, id = copy.id, name = copy.name, have = not copy.goal or nil, own = owned[copy.id] ~= nil or nil, from = D.gear.from[copy.id],
+            if copy then table.insert(result.ideal.gear, {slot = slot, id = copy.id, name = copy.name, have = not copy.goal or nil, own = (owned[copy.id] or elsewhere[copy.id]) ~= nil or nil, from = D.gear.from[copy.id],
                 augments = copy.goal and needed_augments(copy, sc) or nil, stats = stats_text(copy.stats, sc, 5)}) end
         end
     end

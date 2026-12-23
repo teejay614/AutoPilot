@@ -726,7 +726,7 @@ or `//ap help trust` for everything about trusts.
 | Profiles | |
 |---|---|
 | `//ap export` | Write `exports/JOB_SUB.json` to share |
-| `//ap export gear` | Write `exports/NAME_gear.json`: all your gear with its stats, see [Where your gear fits](#where-your-gear-fits) |
+| `//ap export all` | Write `exports/NAME_gear.json`: all your gear with its stats, see [Where your gear fits](#where-your-gear-fits) |
 | `//ap import` | Load `profiles/JOB_SUB.json` |
 | `//ap reload` | Read the profile again after editing a file |
 
@@ -894,7 +894,7 @@ None of this needs the internet. The stats are Windower's own, and `gearswap/dat
 - It knows the set names of the job files that come with AutoPilot, like `sets.OffenseMode.TP` and `sets.WS`. In your own file, sets with other names stay as they are.
 
 The weights are in `BestInSlot-Data.lua`. Those for hitting and weapon skills come from `tools/weights.py`, which works out what one point of each stat adds, with BG Wiki's damage formulas. The others are judgement calls.
-Without the game, `python tools/best_sets.py exports/NAME_gear.json WAR` does the same with a file from `//ap export gear`.
+Without the game, `python tools/best_sets.py exports/NAME_gear.json WAR` does the same with a file from `//ap export all`.
 `python tools/job_files.py exports/NAME_gear.json WAR` writes them into the job file, for the sets that get at least 2% better or closer to the damage taken cap.
 Weapons stay, and so do sets with a purpose a score doesn't know, like Refresh, songs and pets.
 
@@ -913,8 +913,8 @@ It only tells you, and never changes a job file. The scores are estimates from t
 "Look first" means the piece it would replace does something the numbers leave out. Weapons, shields, grips and instruments are not scored.
 It understands job files with sets named like the ones here, such as `sets.OffenseMode`, `sets.WS` and `sets.Midcast`.
 
-`//ap export gear` writes every piece you own to `exports/NAME_gear.json`, like xigear does, with its bag, augments, rank, stats, jobs and the game's text, links to BG Wiki and FFXIAH,
-and what it sells for if the shop prices tool is on. With prices to read it takes about a minute.
+`//ap export all` (or `export gear`) writes every piece you own, from every bag, wardrobe and storage slip, to `exports/NAME_gear.json`, like xigear does, with its bag, augments, rank, stats, jobs and the game's text, links to BG Wiki and FFXIAH,
+and what it sells for if the shop prices tool is on. The file is there at once. If there are prices to read, they are added about a minute later.
 The file has your character's name in it, and nothing is sent anywhere.
 
 To use the separate GearSwap with AutoPilot instead, copy `gearswap/AutoPilot-Link.lua` to `GearSwap/data/` and add `include('AutoPilot-Link')` as the last line of your job file.
