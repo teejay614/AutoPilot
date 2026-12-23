@@ -349,3 +349,36 @@ test('buffs go up in town too, so you can buff before you head out', function()
     check(wait_for('^/ma "', 30), 'a buff in town') -- Haste, or Protect if the tests before left that on
     game.zone = 291
 end)
+
+-- A Red Mage keeps Refresh up on themself. Sublimation (187 storing, 188 full) and Refresh (43) don't go together.
+local function red_mage(buffs, mpp)
+    local me = {me = true, id = ME, name = 'Me', target = '<me>', hpp = 100, far = 0, x = 0, y = 0, status = buffs}
+    local s = {now = 100, backoff = {}, buffs = buffs, members = {me}, mp = 300, mpp = mpp, hpp = 100, fighting = true,
+        have = {Sublimation = true}, recast = {}, charges = 0, stored = 0,
+        spells = {['Refresh III'] = {cost = 60, recast = 0, time = 3}}}
+    local p = {magic = {helpers = {on = true, list = {'Sublimation'}},
+        buffs = {on = true, mpp = 30, list = {{name = 'Refresh', on = true, me = true, names = {}}}}}}
+    return s, p
+end
+
+test('Refresh: a Red Mage refreshes themself instead of starting Sublimation', function()
+    local s, p = red_mage({}, 60)
+    same(magic.upkeep(s, p), nil, 'Sublimation started')
+    same((magic.buff(s, p)).name, 'Refresh III', 'cast')
+    p.magic.buffs.list[1].on = false
+    same((magic.upkeep(s, p)).name, 'Sublimation', 'without Refresh it still stores MP')
+end)
+
+test('Refresh: low MP is no reason to wait with Refresh on yourself', function()
+    local s, p = red_mage({}, 10)
+    local a, why = magic.buff(s, p)
+    check(a and a.name == 'Refresh III', 'it said ' .. tostring(why))
+end)
+
+test('Refresh: a full Sublimation is used up so Refresh can go back on', function()
+    local s, p = red_mage({[188] = true}, 80)
+    same(magic.buff(s, p), nil, 'Refresh over a full Sublimation')
+    local a, text = magic.upkeep(s, p)
+    same(a and a.name, 'Sublimation', 'used')
+    same(text, 'Using Sublimation for MP', 'said')
+end)
