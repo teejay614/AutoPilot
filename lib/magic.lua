@@ -409,7 +409,9 @@ function magic.buff(s, p, level) -- level: only these
             elseif now_too then
                 local why = stopped(s)
                 if why then return nil, "Can't cast " .. name .. ', ' .. why end
-                if s.mpp < b.mpp and s.spells[name].cost > 0 then return nil, 'Saving MP for cures' end
+                -- Refresh on yourself gives the MP back, so low MP is a reason to cast it, not to wait
+                local own_refresh = x.name == 'Refresh' and need[1].me
+                if s.mpp < b.mpp and s.spells[name].cost > 0 and not own_refresh then return nil, 'Saving MP for cures' end
                 local more = {why = 'buff', buff = x.name, gives = def.status}
                 if def.enemy then
                     more.enemy = true
@@ -434,6 +436,17 @@ end
 
 local function use(name, text) return {kind = 'ja', name = name, buff = spells.helpers[name], helper = true}, text or 'Using ' .. name end
 
+-- Whether you keep Refresh up on yourself. Refresh and Sublimation don't go together, and Refresh gives more,
+-- so Sublimation is not started then, and a full one is used up so Refresh can go back on.
+local function refreshes_self(s, p)
+    local b = p.magic.buffs
+    if not b.on or s.no_magic or not best(s, spells.buffs.Refresh.spells) then return false end
+    for _, x in ipairs(b.list) do
+        if x.name == 'Refresh' and x.on and x.me and b[x.level or 'normal'] ~= false then return true end
+    end
+    return false
+end
+
 local STORE_TIME = 120 -- seconds Sublimation has to have been storing before it is worth using early
 -- Ones to keep up, like Afflatus Solace.
 function magic.upkeep(s, p)
@@ -444,8 +457,9 @@ function magic.upkeep(s, p)
     if not white and not dark and helps(s, p, 'Light Arts') then return use('Light Arts') end
     if b[LIGHT] and helps(s, p, 'Addendum: White') then return use('Addendum: White') end
     if helps(s, p, 'Sublimation') then
-        if b[SUB_FULL] and s.mpp < 50 or b[SUB_ON] and s.mpp < 20 and (s.stored or 0) >= STORE_TIME then return use('Sublimation', 'Using Sublimation for MP') end
-        if not b[SUB_ON] and not b[SUB_FULL] and not b[REFRESHING] and s.hpp > 60 then return use('Sublimation', 'Storing MP with Sublimation') end
+        local refresh = refreshes_self(s, p)
+        if b[SUB_FULL] and (s.mpp < 50 or refresh and s.mpp < 100) or b[SUB_ON] and s.mpp < 20 and (s.stored or 0) >= STORE_TIME then return use('Sublimation', 'Using Sublimation for MP') end
+        if not b[SUB_ON] and not b[SUB_FULL] and not b[REFRESHING] and not refresh and s.hpp > 60 then return use('Sublimation', 'Storing MP with Sublimation') end
     end
     if s.hpp > 70 and helps(s, p, 'Devotion') then
         local h, best_for = p.magic.helpers, nil
