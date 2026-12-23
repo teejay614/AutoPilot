@@ -326,7 +326,7 @@ function get_sets()
 	sets.WS.Kicks = {
 		ammo = "Crepuscular Pebble",
 		head = "Mpaca's Cap",
-		body = "Ken. Samue +1",
+		body = "Olorun Harness",  -- WSD+10%, was Ken. Samue +1
 		hands = { name = "Ryuo Tekko +1", augments = { 'STR+12', 'DEX+12', 'Accuracy+20' } },
 		legs = { name = "Hesy. Hose +4", augments = { 'Enhances "Hundred Fists" effect' } },
 		feet = "Anch. Gaiters +4",
@@ -339,26 +339,30 @@ function get_sets()
 		back = { name = "Segomo's Mantle", augments = { 'STR+20', 'Accuracy+20 Attack+20', 'STR+10', 'Crit.hit rate+10', 'Damage taken-5%' } },
 	}
 
-	--WS Sets
-	sets.WS["Combo"] = set_combine(sets.WS, {})
-	sets.WS["Shoulder Tackle"] = set_combine(sets.WS, {})
-	sets.WS["One Inch Punch"] = set_combine(sets.WS, {})
-	sets.WS["Backhand Blow"] = set_combine(sets.WS, {})
+	-- Weapon skills that like Weapon skill damage: the Olorun Harness (WSD+10%) beats Mpaca's Doublet here.
+	-- Victory Smite and Shijin Spiral keep Mpaca's crit rate and Triple Attack.
+	sets.WS.WSD = set_combine(sets.WS, { body = "Olorun Harness" })
 
-	sets.WS["Raging Fists"] = set_combine(sets.WS, {
+	--WS Sets
+	sets.WS["Combo"] = set_combine(sets.WS.WSD, {})
+	sets.WS["Shoulder Tackle"] = set_combine(sets.WS.WSD, {})
+	sets.WS["One Inch Punch"] = set_combine(sets.WS.WSD, {})
+	sets.WS["Backhand Blow"] = set_combine(sets.WS.WSD, {})
+
+	sets.WS["Raging Fists"] = set_combine(sets.WS.WSD, {
 		feet = "Ken. Sune-Ate +1",
 		neck = "Mnk. Nodowa +2",
 	})
 
-	sets.WS["Spinning Attack"] = set_combine(sets.WS, {})
+	sets.WS["Spinning Attack"] = set_combine(sets.WS.WSD, {})
 
-	sets.WS["Howling Fist"] = set_combine(sets.WS, {
+	sets.WS["Howling Fist"] = set_combine(sets.WS.WSD, {
 		feet = "Ken. Sune-Ate +1",
 		neck = "Mnk. Nodowa +2",
 	})
 
 	sets.WS["Dragon Kick"] = sets.WS.Kicks
-	sets.WS["Asuran Fists"] = set_combine(sets.WS, {})
+	sets.WS["Asuran Fists"] = set_combine(sets.WS.WSD, {})
 	sets.WS["Tornado Kick"] = sets.WS.Kicks
 	sets.WS["Victory Smite"] = set_combine(sets.WS, {})
 

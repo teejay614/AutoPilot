@@ -400,7 +400,9 @@ function get_sets()
 	sets.WS["Blade: Ku"] = {}
 	sets.WS["Blade: Kamu"] = {}
 	sets.WS["Blade: Yu"] = sets.WS.MAB
-	sets.WS["Blade: Hi"] = sets.WS.CRIT
+	sets.WS["Blade: Hi"] = set_combine(sets.WS.CRIT, {
+		legs = "Olorun Brais",  -- Crit+10% STR+52, was Samnuha Tights
+	})
 	sets.WS["Blade: Shun"] = {}
 
 	sets.WS["Asuran Fists"] = {
