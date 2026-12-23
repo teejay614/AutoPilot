@@ -90,6 +90,15 @@ so the same command works again and again. Another avatar is released first. In 
 - `//ap pact assault off` leaves out Assault. `//ap pact stop` stops halfway.
 - Stand still while it calls the avatar. If the pact timer has more than 10 seconds left, it says so and does nothing.
 
+## Summoning Magic skill-ups
+
+`//ap skillup` calls every avatar and spirit you know, one after another, and releases each one as soon as it is out. Every call is a chance at a skill-up. When MP runs too low for the cheapest one, it rests and gets up again once MP is full.
+
+- No enemy is needed. Avatars can't be called in towns, so go to a quiet field first: resting near enemies that aggro is risky.
+- `//ap skillup 400` stops when Summoning Magic reaches 400. `//ap skillup stop` stops it, and either way it tells you how many calls it made and how far the skill went.
+- It works with Auto on or off. Auto waits while it runs. Stand still while it casts.
+- A summon that doesn't come out three times is left out. If none comes out, it stops.
+
 ## Skillchain modes
 
 | Mode | What it does |
@@ -672,6 +681,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap follow 4` | How many yalms away to stop, from 1 to 20. It starts at 2 |
 | `//ap follow me`, `follow me off` | Your characters in other game windows follow you, or stop |
 | `//ap pact volt strike` | Call the avatar, Assault your target and do the pact. Also `//ap bp` |
+| `//ap skillup` | Summoning Magic skill-ups: call each summon in turn, release it, rest for MP. `//ap skillup 400` stops at 400 |
 | `//ap pact ramuh`, `pact list ramuh` | Only call the avatar, or show its pacts |
 | `//ap pact assault off`, `pact stop` | Leave out Assault, or stop halfway |
 | `//ap enemy add`, `enemy never` | Put every enemy with your target's name on the list, to attack or leave alone |
