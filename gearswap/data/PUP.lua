@@ -230,17 +230,21 @@ function get_sets()
 
 	sets.WS.PDL = set_combine(sets.WS, {})
 
+	-- Weapon skills that like Weapon skill damage: the Olorun Harness (WSD+10%) beats Mpaca's Doublet here.
+	-- Victory Smite and Shijin Spiral keep Mpaca's crit rate and Triple Attack.
+	sets.WS.WSD = set_combine(sets.WS, { body = "Olorun Harness" })
+
 	--WS Sets
-	sets.WS["Combo"] = set_combine(sets.WS, {})
-	sets.WS["Shoulder Tackle"] = set_combine(sets.WS, {})
-	sets.WS["One Inch Punch"] = set_combine(sets.WS, {})
-	sets.WS["Backhand Blow"] = set_combine(sets.WS, {})
-	sets.WS["Raging Fists"] = set_combine(sets.WS, {})
-	sets.WS["Spinning Attack"] = set_combine(sets.WS, {})
-	sets.WS["Howling Fist"] = set_combine(sets.WS, {})
-	sets.WS["Dragon Kick"] = set_combine(sets.WS, {})
-	sets.WS["Asuran Fists"] = set_combine(sets.WS, {})
-	sets.WS["Tornado Kick"] = set_combine(sets.WS, {})
+	sets.WS["Combo"] = set_combine(sets.WS.WSD, {})
+	sets.WS["Shoulder Tackle"] = set_combine(sets.WS.WSD, {})
+	sets.WS["One Inch Punch"] = set_combine(sets.WS.WSD, {})
+	sets.WS["Backhand Blow"] = set_combine(sets.WS.WSD, {})
+	sets.WS["Raging Fists"] = set_combine(sets.WS.WSD, {})
+	sets.WS["Spinning Attack"] = set_combine(sets.WS.WSD, {})
+	sets.WS["Howling Fist"] = set_combine(sets.WS.WSD, {})
+	sets.WS["Dragon Kick"] = set_combine(sets.WS.WSD, {})
+	sets.WS["Asuran Fists"] = set_combine(sets.WS.WSD, {})
+	sets.WS["Tornado Kick"] = set_combine(sets.WS.WSD, {})
 	sets.WS["Victory Smite"] = set_combine(sets.WS, {})
 	sets.WS["Shijin Spiral"] = set_combine(sets.WS, {})
 end

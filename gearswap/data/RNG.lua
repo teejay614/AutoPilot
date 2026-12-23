@@ -633,7 +633,7 @@ function get_sets()
 
 	sets.WS["Coronach"] = set_combine(sets.WS.RA, {
 		head = "Orion Beret +3",
-		body = { name = "Ikenga's Vest", augments = { 'Path: A' } },
+		body = "Nzame Jerkin",  -- WSD+10% AGI+43, was Ikenga's Vest
 		hands = { name = "Nyame Gauntlets", augments = { 'Path: B' } },
 		legs = { name = "Arc. Braccae +3", augments = { 'Enhances "Eagle Eye Shot" effect' } },
 		feet = "Amini Bottillons +3",
@@ -648,7 +648,7 @@ function get_sets()
 
 	sets.WS["Slug Shot"] = set_combine(sets.WS.RA, {
 		head = "Orion Beret +3",
-		body = { name = "Ikenga's Vest", augments = { 'Path: A' } },
+		body = "Nzame Jerkin",  -- WSD+10% AGI+43, was Ikenga's Vest
 		hands = { name = "Nyame Gauntlets", augments = { 'Path: B' } },
 		legs = { name = "Arc. Braccae +3", augments = { 'Enhances "Eagle Eye Shot" effect' } },
 		feet = "Amini Bottillons +3",

@@ -565,7 +565,7 @@ function get_sets()
 	-- Ranged Base Set (Augments the sets.WS)
 	sets.WS.RA = {
 		head = { name = "Lanun Tricorne +4", augments = { 'Enhances "Winning Streak" effect' } },
-		body = "Ikenga's Vest",
+		body = "Nzame Jerkin",  -- WSD+10% AGI+43, was Ikenga's Vest
 		hands = "Chasseur's Gants +3",
 		legs = "Ikenga's Trousers",
 		feet = "Ikenga's Clogs",
