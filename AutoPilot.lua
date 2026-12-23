@@ -23,6 +23,7 @@ local profiles = require('lib/profile')
 local json = require('lib/json')
 local web = require('lib/web')
 local track = require('lib/track')
+local heallog = require('lib/heallog')
 local react = require('lib/react')
 local displays = require('lib/displays')
 local gearswap = require('lib/gearswap')
@@ -54,6 +55,7 @@ local settings = config.load({
     pact_assault = true, -- //ap pact also sends your avatar at the enemy: see lib/pact.lua
     follow_gap = 2, -- yalms from the player you follow to stop at
     debuff_log = true, -- write how long debuffs last to data/debuffs.tsv
+    heal_log = true, -- write down your cures, -nas and raises, and party deaths, to data/heals.tsv: see lib/heallog.lua
     original = '', -- the displays and tools you use Windower's own version of, like battlemod,omen
     show = {foe = true, moves = true, party = true, plan = false, geo = true, countdown = true, -- these boxes, then the displays in lib/displays.lua
         gear = true, skillchains = false, scoreboard = false, distance = true, tparty = true, pettp = true, battlemod = false,
@@ -1351,6 +1353,26 @@ end
 
 ------------------------------------------------------------------ skillchain tracking
 
+-- Your party's HP right now, by character id, for the heal log: {name, hp, hpp, most}.
+local function party_hp(player)
+    local party, out = windower.ffxi.get_party() or {}, {}
+    for _, m in pairs(party) do
+        if type(m) == 'table' and m.mob and m.mob.id and m.name and m.name ~= '' then
+            local hp, hpp = m.hp or 0, m.hpp or 0
+            local most = hpp > 0 and hp * 100 / hpp or nil
+            if m.mob.id == player.id then hp, hpp, most = player.vitals.hp or hp, player.vitals.hpp or hpp, player.vitals.max_hp end
+            out[m.mob.id] = {name = m.name, hp = hp, hpp = hpp, most = most}
+        end
+    end
+    local v = player.vitals
+    out[player.id] = out[player.id] or {name = player.name, hp = v.hp or 0, hpp = v.hpp or 0, most = v.max_hp}
+    return out
+end
+local function heal_logged(a, player, auto)
+    if not settings.heal_log or a.actor_id ~= player.id or not heallog.counts(a, res) then return end
+    heallog.action(a, res, party_hp(player), auto, player.main_job .. '/' .. (player.sub_job or ''), player.vitals.mpp)
+end
+
 -- Writes how long each debuff really lasted, to check the countdown against. One line per event, and it starts over at 2 MB.
 local LOG_HEAD = 'time\tevent\tenemy\tenemy id\tdebuff\tspell\tcast by\tyours\texpected seconds\tlasted seconds\tjob\n'
 function track.log(event, id, _, d, lasted)
@@ -1448,6 +1470,8 @@ windower.register_event('action', function(a)
             end
         end
     end
+    local tried = magic.heal.tried
+    heal_logged(a, player, a.category == 4 and casting and a.param == casting.id or a.category ~= 4 and tried and res.job_abilities[a.param] and res.job_abilities[a.param].en == tried.name)
     if a.actor_id == player.id then
         local now = os.clock()
         if a.category == 8 and a.param == 24931 then -- started casting, by us or by you: stand still until it is done
@@ -1858,6 +1882,7 @@ local HELP = {
     {'missions', 'which missions you finished', {'missions  how many in each storyline', 'missions <storyline>  what is left there, like missions promathia'}},
     {'order', 'what goes first', {'order <first> <second> ...  cura, curaga, cures, waltz, blue, removal_high, removal, removal_low, topup, songs, rolls, geo, runes, dispel, raise, medicine, food, trusts, abilities, burst, weaponskills, debuffs_high, debuffs, debuffs_low, buffs_high, buffs, buffs_low, combat'}},
     {'log', 'write how long debuffs really last to a file', {'log [on|off]'}},
+    {'heallog', 'write down your cures, -nas, raises and party deaths to a file', {'heallog [on|off]'}},
     {'overlay', 'the in-game boxes', {'overlay countdown [on|off]  time left on your buffs and recasts', 'overlay foe [on|off]  debuffs on your target', 'overlay full', 'overlay geo [on|off]  your Indi, luopan and Entrust', 'overlay move  show all the boxes, to drag them. Again when you are done', 'overlay moves [on|off]  what enemies are about to do',
         'overlay off', 'overlay party [on|off]  debuffs on your party', 'overlay plan [on|off]  what is on, in its order', 'overlay small', 'overlay timers  adds your job abilities'}},
     {'pull', 'bring each enemy to you before the fight', {'pull [on|off]', 'pull add <name>  an ability, a spell or ranged', 'pull first <name>', 'pull remove <name>', 'pull clear', 'pull list'}},
@@ -2755,6 +2780,10 @@ function handle(args)
         local names, how = {}, {stun = 'stun ', turn = 'turn away from ', either = 'stun or turn away from '}
         for _, x in ipairs(profile.react.rules) do names[#names + 1] = how[x.act] .. x.move .. (x.enemy and ' by ' .. x.enemy or '') .. (x.on and '' or ' (off)') end
         say('Reactions ' .. (profile.react.on and 'ON' or 'OFF') .. (profile.react.ws and ', weaponskills too' or '') .. ': ' .. (#names > 0 and table.concat(names, ', ') or 'no moves picked yet'))
+    elseif cmd == 'heallog' then
+        settings.heal_log = on_off(a2, settings.heal_log)
+        switches.save()
+        return say('Heal log ' .. (settings.heal_log and 'ON, in data/heals.tsv' or 'OFF'))
     elseif cmd == 'log' then
         settings.debuff_log = on_off(a2, settings.debuff_log)
         switches.save()
@@ -3020,6 +3049,7 @@ local function action_message(data)
     end
     status.message(target, message, param, os.clock())
     track.message(target, message, param, os.clock(), res, who)
+    if settings.heal_log and me then heallog.message(target, message, party_hp(me), me.main_job .. '/' .. (me.sub_job or ''), me.vitals.mpp) end
     if message == 6 or message == 20 or message == 97 then status.forget(target) hunter[target] = nil end -- it died, and its number is used again
 end
 
