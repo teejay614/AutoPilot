@@ -146,3 +146,88 @@ test('the export has the stats, and the price of what you can sell', function()
     same(by_name['Boii Calligae +3'].bag, 'Safe', 'bag')
     check(by_name['Nyame Mail'].stats.def > 100 and #by_name['Nyame Mail'].jobs > 10, 'Nyame Mail')
 end)
+
+local writer = require('lib/setwriter')
+local jobs = windower.addon_path .. 'gearswap/data/'
+local backups = windower.addon_path .. 'backup/gearswap/'
+local function backups_of(job)
+    local out = {}
+    for _, f in ipairs(windower.dir_exists(backups) and windower.get_dir(backups) or {}) do if f:sub(1, #job + 1) == job .. ' ' then out[#out + 1] = f end end
+    return out
+end
+local function put_file(path, text) local f = assert(io.open(path, 'wb')) f:write(text) f:close() end
+
+test('best use puts the sets in the job file, and keeps the old file first', function()
+    local old, other = read_file(jobs .. 'WAR.lua'), read_file(jobs .. 'WHM.lua')
+    ap('best use war')
+    wait_till_done(600)
+    check(said('Changed %d+ sets in 1 job file%.'), 'it does not say what it changed')
+    local new = read_file(jobs .. 'WAR.lua')
+    check(new ~= old, 'the file is the same')
+    check(loadstring(new), 'the new file does not load')
+    same(read_file(jobs .. 'WHM.lua'), other, 'the file of another job')
+    same(#backups_of('WAR'), 1, 'one copy, however many rounds it takes')
+    same(read_file(backups .. backups_of('WAR')[1]), old, 'the copy is the old file')
+    ap('best war')
+    wait_till_done()
+    same(fit.state().best.jobs[1].problem, nil, 'the new file can be read')
+
+    ap('best undo war')
+    same(read_file(jobs .. 'WAR.lua'), old, 'undone')
+    same(#backups_of('WAR'), 2, 'the file from before the undo is kept too')
+    ap('best undo war')
+    check(said('there is no older version'), 'nothing older')
+    same(read_file(jobs .. 'WAR.lua'), old, 'and nothing changes')
+end)
+
+test('best use and undo from the page, and a job that is not there', function()
+    local old = read_file(jobs .. 'WAR.lua')
+    same(fit.use('war', function() end), nil, 'use')
+    check(fit.undo('war', function() end):find('still checking'), 'undo while it is busy')
+    wait_till_done(600)
+    same(browse('POST', '/fit', 'undo war'), 200, 'undo')
+    same(browse('POST', '/fit', 'use war'), 200, 'use from the page')
+    wait_till_done(600)
+    check(read_file(jobs .. 'WAR.lua') ~= old, 'the page changed nothing')
+    check(json.decode(select(2, browse('GET', '/fit'))).used.text:find('Changed %d+ sets'), 'the page is not told')
+    same(browse('POST', '/fit', 'undo war'), 200, 'undo')
+    same(read_file(jobs .. 'WAR.lua'), old, 'undone')
+    same(browse('POST', '/fit', 'use xyz'), 400, 'no such job')
+    same(browse('POST', '/fit', 'use nothing'), 400, 'not every job by accident')
+    same(browse('POST', '/fit', 'undo xyz'), 400, 'no such job to undo')
+    ap('best use')
+    check(said('Say which job'), 'it wants a job')
+    same(read_file(jobs .. 'WAR.lua'), old, 'still the same')
+end)
+
+test('no copy, no change: a file is left alone when it cannot be saved first, or would not load', function()
+    local path = jobs .. 'Trial.lua'
+    local gear = {}
+    for _, slot in ipairs({'head', 'body', 'hands', 'legs', 'feet', 'neck', 'waist', 'back'}) do gear[#gear + 1] = {slot = slot, name = 'New ' .. slot, stats = 'STR+1'} end
+    local raw = {main = 'Chango'}
+    for _, g in ipairs(gear) do raw[g.slot] = 'Old ' .. g.slot end
+    local rows = {{label = 'WS', total = 'STR+8', gear = gear, sets = {{name = 'WS', path = {'WS'}, raw = raw, gain = 5}}}}
+    local text = '-- sets.WS = {}\r\nfunction get_sets()\r\n\tsets.WS = { main = "Chango", head = "Old, } head", --[[ } ]] body = "Old body" }\r\n\tother = 1\r\nend\r\n'
+    put_file(path, text)
+    local open = io.open
+    io.open = function(p, mode) if mode == 'wb' and p:find('backup') then return nil end return open(p, mode) end
+    local names, why = writer.use(path, rows, {})
+    io.open = open
+    check(not names and why:find('could not save your old file'), 'it goes on without a copy')
+    same(read_file(path), text, 'the file')
+
+    put_file(path, text .. 'this is no Lua\r\n')
+    names, why = writer.use(path, rows, {})
+    check(not names and why:find('would not work'), 'it writes a file that does not load')
+    same(#backups_of('Trial'), 0, 'copies')
+
+    put_file(path, text)
+    names = assert(writer.use(path, rows, {}))
+    same(#names, 1, 'sets')
+    local new = read_file(path)
+    check(new:find('main = "Chango"', 1, true) and new:find('head = "New head"', 1, true) and new:find('other = 1', 1, true), 'the wrong text: ' .. new)
+    check(new:find('goals = { head = "Old head"', 1, true), 'gear you do not have yet is no longer a goal')
+    check(not new:gsub('\r\n', ''):find('\n'), 'line ends are mixed')
+    same(read_file(backups .. backups_of('Trial')[1]), text, 'the copy')
+    os.remove(path)
+end)

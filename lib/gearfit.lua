@@ -4,6 +4,7 @@
 local json = require('lib/json')
 local extdata = require('extdata')
 local res = require('resources')
+local setwriter = require('lib/setwriter')
 local gearfit = {}
 
 local FOLDER = windower.addon_path .. 'gearswap/'
@@ -405,8 +406,72 @@ end
 
 function gearfit.stop() run = nil end
 
+local last_used -- what the last change to your job files did, for the page
+local ROUNDS = 3 -- a set can be made of another one that changed, so it looks again
+
+local function job_named(job)
+    for id = 1, 22 do if res.jobs[id].ens == tostring(job):upper() then return id end end
+end
+
+-- Puts the best sets in the job file, after it saved the file as it was. job is like WAR, or nil for all. Returns why it can't start.
+function gearfit.use(job, say)
+    local before, changed = {}, {}
+    local problems, total, round = json.list({}), 0, 0
+    local function tell(text) last_used = {text = text, made = os.date('%H:%M')} say(text) end
+    local function finish()
+        local files = 0
+        for _ in pairs(before) do files = files + 1 end
+        if total == 0 and #problems == 0 then return tell('Nothing to change: your sets are already as good, or have a purpose a score does not know') end
+        local text = total == 0 and 'Nothing was changed' or ('Changed %d sets in %d job file%s. Your old version%s in AutoPilot/backup/gearswap. //ap gs reload uses the new sets, //ap best undo %s puts the old ones back')
+            :format(total, files, files == 1 and '' or 's', files == 1 and ' is' or 's are', job and job:lower() or '<job>')
+        tell(text .. (#problems > 0 and '. ' .. table.concat(problems, '. ') or ''))
+    end
+    local function go()
+        round = round + 1
+        return gearfit.start(job, function(report)
+            local owned, again = {}, false
+            for _, g in ipairs(all_gear()) do
+                local r = res.items[g.item.id]
+                if g.bag ~= 'slip' then owned[r.en:lower()], owned[r.enl:lower()] = true, true end
+            end
+            for _, j in ipairs(report.jobs) do
+                local path = path_of(j.file)
+                if j.problem then if round == 1 then problems[#problems + 1] = j.job .. ': ' .. j.problem end
+                elseif path then
+                    local names, copy = setwriter.use(path, j.rows, owned, before[j.job])
+                    if not names then problems[#problems + 1] = j.job .. ': ' .. copy
+                    elseif #names > 0 then
+                        before[j.job], again = copy, true
+                        changed[j.job] = changed[j.job] or {}
+                        for _, name in ipairs(names) do if not changed[j.job][name] then changed[j.job][name], total = true, total + 1 end end
+                    end
+                end
+            end
+            if again and round < ROUNDS and not go() then return end
+            finish()
+        end, function(why) problems[#problems + 1] = why finish() end, true)
+    end
+    last_used = nil
+    return go()
+end
+
+-- Puts the version from before back. Returns why it can't.
+function gearfit.undo(job, say)
+    local id = job_named(job)
+    if not windower.ffxi.get_player() then return 'Log in first' end
+    if not id then return 'Say which job, like //ap best undo war' end
+    if run then return 'It is still checking your gear' end
+    local file = file_of(id)
+    if not file then return 'There is no job file for ' .. job:upper() end
+    local copy, why = setwriter.undo(path_of(file))
+    if not copy then return job:upper() .. ': ' .. why end
+    local text = ('%s is back to how it was: %s. The one you had now is saved too. //ap gs reload uses it'):format(file .. '.lua', copy)
+    last_used = {text = text, made = os.date('%H:%M')}
+    say(text)
+end
+
 -- For the page.
-function gearfit.state() return {busy = run and {job = run.job, at = run.at, of = run.of} or nil, problem = last_problem, report = last, best = last_best} end
+function gearfit.state() return {busy = run and {job = run.job, at = run.at, of = run.of} or nil, problem = last_problem, report = last, best = last_best, used = last_used} end
 
 ------------------------------------------------------------------ the export
 
@@ -479,8 +544,17 @@ function gearfit.export(say)
     coroutine.schedule(wait, 1)
 end
 
--- //ap best and //ap best war
-function gearfit.best(job, say)
+-- //ap best, //ap best war, //ap best use war and //ap best undo war
+function gearfit.best(job, say, which)
+    if job == 'use' then
+        if not which then return say('Say which job, like //ap best use war, or //ap best use all. It saves your old file first') end
+        local whole = which:lower() == 'all'
+        local problem = gearfit.use(not whole and which or nil, say)
+        return say(problem or 'Making the best sets for ' .. (whole and 'all your jobs' or which:upper()) .. ' and putting them in the job file. It saves your old one first')
+    elseif job == 'undo' then
+        local problem = gearfit.undo(which or '', say)
+        return problem and say(problem)
+    end
     local problem = gearfit.start(job, function(report)
         local made, better = 0, 0
         for _, j in ipairs(report.jobs) do

@@ -718,6 +718,8 @@ or `//ap help trust` for everything about trusts.
 | `//ap gearswap on` or `off` | Change your gear for you, without the GearSwap addon |
 | `//ap gs` | Your gear modes and keys. `//ap gs warp`, `//ap gs use <item>`, `//ap gs sets cure` and `//ap gs reload` are the same as with `//gs c` and `//gs` |
 | `//ap best`, `//ap best war` | Make the best set you can for each kind of action, see [Best sets from your gear](#best-sets-from-your-gear) |
+| `//ap best use war`, `//ap best use all` | Put those sets in your job file. It saves the old file first |
+| `//ap best undo war` | Put the old job file back |
 | `//ap fit`, `//ap fit war` | Where your gear fits best, over all your job files or one job, see [Where your gear fits](#where-your-gear-fits) |
 | `//ap lowhp on` or `off` | Switch to safer gear when HP is low |
 
@@ -866,7 +868,18 @@ It starts from nothing, so your job file is not taken as right. Each set is then
 - sets for hitting with normal accuracy, for when you miss, and for when your attack is capped (`PDL`). The game doesn't tell when attack is capped, so you pick that one yourself
 - better pieces that are in a bag you can't equip from.
 
-`//ap best` never changes a job file. Copy the sets you like. Weapons, shields, instruments, ability sets (`sets.JA`) and Dual Wield gear are left out. For set conditions like weather or the time of day, look at the piece yourself.
+`//ap best` never changes a job file by itself. Copy the sets you like, or let AutoPilot put them in (below). Weapons, shields, instruments, ability sets (`sets.JA`) and Dual Wield gear are left out. For set conditions like weather or the time of day, look at the piece yourself.
+
+#### Putting them in your job file
+
+`//ap best use war` makes the sets and writes them into the job file, and `//ap best use all` does that for every job. The Gear page has a button for it.
+
+- **Your old file is always saved first**, in `AutoPilot/backup/gearswap`, with the date and time in its name. If it can't be saved, or if the new file would not load, nothing is changed. AutoPilot never deletes these copies.
+- `//ap best undo war`, or **Undo** on the Gear page, puts the old file back. Do it again to go back one more. The file you had until then is saved too.
+- `//ap gs reload` uses the file that is there now, if you are on that job.
+- Only sets that get at least 2% better or closer to the damage taken cap are changed. Weapons and everything else in the file stay, and so do sets with a purpose a score doesn't know, like Refresh, songs and pets.
+- Gear your file names that you don't have yet moves to the set's `goals`, so it stays on your wishlist.
+- It knows the set names of the job files that come with AutoPilot, like `sets.OffenseMode.TP` and `sets.WS`. In your own file, sets with other names stay as they are.
 
 The weights are in `BestInSlot-Data.lua`. Those for hitting and weapon skills come from `tools/weights.py`, which works out what one point of each stat adds, with BG Wiki's damage formulas. The others are judgement calls.
 Without the game, `python tools/best_sets.py exports/NAME_gear.json WAR` does the same with a file from `//ap export gear`.
