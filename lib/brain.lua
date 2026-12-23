@@ -312,13 +312,14 @@ function brain.decide(s, p)
         if a then return {kind = 'ja', name = a.name, enemy = a.enemy}, 'Using ' .. a.name end
     end
     function groups.weaponskills()
-        if not s.engaged then return end
+        if not s.engaged or s.town then return end
         local action, text = weaponskill(s, p, ctx, time_left, opens_in)
         if not action then waiting = text end
         return action, text
     end
 
     function groups.combat()
+        if s.town then return end -- no fighting in town
         arriving = support.on_the_way(s, p, s.path or {}, ctx.held)
         if calling or ctx.held.fights then return end -- a trust that goes first needs you out of combat
         local fight, why_not, soon = support.engage(s, p)
@@ -341,6 +342,7 @@ function brain.decide(s, p)
     end
     waiting = later or waiting
     if s.blocked then return out(nil, waiting or 'Waiting: ' .. s.blocked) end
+    if s.town then return out(nil, waiting or 'In town: buffs only, no fighting') end
     return out(nil, waiting or 'Waiting for you to attack something')
 end
 

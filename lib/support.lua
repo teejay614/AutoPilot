@@ -23,7 +23,7 @@ end
 
 -- The next trust to call, or nil and why not.
 function support.trust(s, p)
-    if not p.trusts.on or s.drawn or not s.party then return end
+    if not p.trusts.on or s.drawn or s.town or not s.party then return end
     local nxt
     for _, name in ipairs(p.trusts.list) do
         if support.trust_state(name, s) == 'ready' then nxt = name break end
@@ -47,6 +47,7 @@ function support.trust_note(s, p)
     if missing == 0 then return 'Everyone is out.' end
     if not s.on then return 'Waiting: Auto is off. Turn it on to call them.' end
     if s.blocked then return 'Waiting: you are ' .. s.blocked .. '.' end
+    if s.town then return "Waiting: the game doesn't allow calling trusts in town." end
     if s.drawn then return "Waiting: you are fighting. The game doesn't allow calling trusts in combat." end
     if s.party.alliance then return "Waiting: trusts can't be called in an alliance." end
     if not s.party.leader then

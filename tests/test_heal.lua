@@ -325,3 +325,12 @@ test('Addendum counts at once', function()
     play(0.2)
     check(not magic.castable_now.list.Paralyna, 'Paralyna when it is gone')
 end)
+
+test('buffs go up in town too, so you can buff before you head out', function()
+    begin()
+    game.zone = id_of('zones', 'Lower Jeuno')
+    ap('buff haste on')
+    ap('buff on')
+    same(wait_for('"Haste"', 30), '/ma "Haste" <me>', 'typed in town')
+    game.zone = 291
+end)

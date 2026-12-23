@@ -5,7 +5,7 @@
 --   on        starting on/off state (the page and //ap ja change it, and that is remembered)
 --   buff      buff id it gives, so it is not used while already up
 --   tp        only use at or above this TP        max_tp  only use below this TP
---   when      'always' = also outside combat (never in town). Leave out = only while engaged
+--   when      'always' = also outside combat, in town too. Leave out = only while engaged
 --   timing    'before_ws' = right before a weaponskill
 --   chain_only = only when another chain step follows and you have 2000+ TP
 --   fuel      = in 3+ step chain modes, hold it until the chain has started
