@@ -412,6 +412,8 @@ test('Find items: what could go on a storage slip or to an NPC, and furniture ap
     carry(4, "Beastmen's Seal", 12)
     carry(5, "Rem's Tale Ch.3", 2)
     carry(6, 'Potion', 3)
+    carry(7, 'Pluton', 40)
+    carry(8, 'Phase Displacer', 2)
     game.items.safe[3] = {id = id_of('items', 'Oak Bed'), count = 1, status = 0, slot = 3}
     game.items.safe[4] = {id = id_of('items', 'Oak Bed'), count = 1, status = 0, slot = 4}
     local a = json.decode(ask('POST', '/ask', '{"what": "storage"}'))
@@ -422,6 +424,12 @@ test('Find items: what could go on a storage slip or to an NPC, and furniture ap
     same(npc["Beastmen's Seal"].count, 12, 'how many seals')
     same(npc["Rem's Tale Ch.3"] and npc["Rem's Tale Ch.3"].npc, 'Monisette', 'a chapter')
     same(npc.Potion, nil, 'nobody holds potions')
+    local none = {}
+    for _, x in ipairs(a.nobody) do none[x.name] = x end
+    same(none.Pluton and none.Pluton.count, 40, 'plutons, which nobody stores')
+    same(none.Pluton.mine, false, 'plutons can go to another character')
+    same(none['Phase Displacer'] and none['Phase Displacer'].mine, true, 'an exclusive one')
+    same(none.Potion, nil, 'what is not on that list')
     local function slip_of(id) return on[res.items[id].en] end
     same(slip_of(loose) and slip_of(loose).have, true, 'on a slip you have')
     same(slip_of(loose).stored, false, 'not on it yet')
