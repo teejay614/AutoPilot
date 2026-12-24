@@ -70,7 +70,7 @@ local settings = config.load({
 -- Which boxes, displays and tools are on is the same for all your characters, so it has a file of its own.
 -- So is the built-in GearSwap. Windower keeps settings.xml per character and puts that character's back at each login.
 local switches = {new = not windower.file_exists(windower.addon_path .. 'data/switches.xml')} -- then it starts with what you have now
-switches.file = config.load('data/switches.xml', {show = table.copy(settings.show), gearswap = settings.gearswap, callout = settings.callout, callout_list = settings.callout_list, original = settings.original})
+switches.file = config.load('data/switches.xml', {show = table.copy(settings.show), gearswap = settings.gearswap, gearswap_chosen = false, callout = settings.callout, callout_list = settings.callout_list, original = settings.original})
 function switches.use()
     for key, on in pairs(switches.file.show) do settings.show[key] = on end
     settings.gearswap, settings.original = switches.file.gearswap, switches.file.original or ''
@@ -142,6 +142,23 @@ local function note(text)
     log[#log + 1] = {id = log_id, time = os.date('%H:%M:%S'), text = text}
     if #log > 12 then table.remove(log, 1) end
 end
+
+-- If you have your own GearSwap job files, the built-in GearSwap (which can't read them) stays off and your GearSwap addon keeps them.
+-- Once for each character you log in with, and never after you chose with //ap gearswap on or off.
+gearswap.own = {looked = {}} -- on the gearswap table: the main chunk has no room for more locals
+setmetatable(gearswap.own, {__call = function(self, tell)
+    local p = windower.ffxi.get_player()
+    if not p or self.looked[p.name] then return end
+    self.looked[p.name] = true
+    local files = gearswap.own_files(p.name)
+    if not files[1] then return end
+    self.found = true
+    if switches.file.gearswap_chosen or not settings.gearswap then return end
+    settings.gearswap = false
+    switches.save()
+    gearswap.give_back(replaced.startup())
+    tell('Found your own GearSwap files for ' .. p.name .. ': ' .. table.concat(files, ', ') .. '. Your GearSwap addon keeps changing your gear with them. //ap gearswap on to use the one built into AutoPilot instead')
+end})
 
 local function set(list)
     local t = {}
@@ -1725,9 +1742,9 @@ local function draw()
     end
     if data and not settings.gearswap_first then
         settings.gearswap_first = true
-        if switches.new then settings.gearswap = true end
+        if switches.new and not gearswap.own.found then settings.gearswap = true end
         switches.save()
-        note('GearSwap is built in and on now, with the job files in AutoPilot/gearswap/data. //ap gearswap off goes back to the separate addon')
+        if settings.gearswap then note('GearSwap is built in and on now, with the job files in AutoPilot/gearswap/data. //ap gearswap off goes back to the separate addon') end
     end
     if settings.overlay == 'off' or not data then
         box:hide()
@@ -1776,6 +1793,7 @@ windower.register_event('prerender', function()
     end
     friends = s.party.ids
     local function tell(text) note(text) say(text) end
+    gearswap.own(tell)
     local old = replaced.sync(settings, now, function() switches.save() end)
     if old then note('Turned off ' .. table.concat(old, ', ') .. ". AutoPilot does that now. Untick them in Windower's launcher, or take them out of its scripts") end
     if not web.welcomed then -- the only line in chat when it starts
@@ -2080,6 +2098,7 @@ local function gearswap_command(choice)
     if choice and choice ~= 'on' and choice ~= 'off' then return say('Use //ap gearswap on or off') end
     local state = gearswap.state()
     settings.gearswap = on_off(choice, settings.gearswap and (state == 'on' or state == 'starting'))
+    switches.file.gearswap_chosen = true -- then your own GearSwap files don't change it any more
     switches.save()
     gearswap.retry()
     say('Built-in GearSwap ' .. (settings.gearswap and 'ON' or 'OFF'))
