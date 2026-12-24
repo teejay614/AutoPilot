@@ -1132,12 +1132,30 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         </div>
       </section>
       <section class="card" id="twice">
-        <div class="head"><h2>In more than one bag</h2><p class="note">What you could put together to free up room, and furniture you have more than one of, even in the same bag. Rare items are left out. Choose what else to leave out under dupefind's choices in Settings.</p></div>
+        <div class="head"><h2>In more than one bag</h2><p class="note">What you could put together to free up room. Rare items and furniture are left out: furniture has its own list below. Choose what else to leave out under dupefind's choices in Settings.</p></div>
         <p class="note" id="twice-problem"></p><button id="twice-start" hidden>Turn on dupefind</button>
         <div id="twice-setup" hidden>
           <div class="row" style="align-items: center"><button id="twice-look">Look</button><label><input type="checkbox" id="twice-all"> Gear and other things that don't stack too</label><label id="twice-everyone-label"><input type="checkbox" id="twice-everyone"> All my characters</label></div>
           <p class="note" id="twice-note" role="status" style="margin-top: 12px"></p>
           <div class="scroll" id="twice-found"></div>
+        </div>
+      </section>
+      <section class="card" id="decor">
+        <div class="head"><h2>Furniture you have more than one of</h2><p class="note">Also twice in the same bag. Keep this apart from the list above, since many people keep more than one on purpose.</p></div>
+        <p class="note" id="decor-problem"></p><button id="decor-start" hidden>Turn on dupefind</button>
+        <div id="decor-setup" hidden>
+          <div class="row" style="align-items: center"><button id="decor-look">Look</button><label><input type="checkbox" id="decor-everyone"> All my characters</label></div>
+          <p class="note" id="decor-note" role="status" style="margin-top: 12px"></p>
+          <div class="scroll" id="decor-found"></div>
+        </div>
+      </section>
+      <section class="card" id="keep">
+        <div class="head"><h2>Could be stored</h2><p class="note">What in your bags could go on a Porter Moogle's storage slip, or to an NPC who holds it for you, like Shami's seals and crests or Monisette's Rem's Tale chapters. It reads what findAll saw on each character the last time you played it.</p></div>
+        <p class="note" id="keep-problem"></p><button id="keep-start" hidden>Turn on findAll</button>
+        <div id="keep-setup" hidden>
+          <div class="row" style="align-items: center"><button id="keep-look">Look</button><label><input type="checkbox" id="keep-everyone"> All my characters</label><label class="field">Show <select id="keep-kind"><option value="npcs">NPCs who hold items</option><option value="slips">Storage slips</option><option value="noslip">Storage slips I don't have yet</option></select></label></div>
+          <p class="note" id="keep-note" role="status" style="margin-top: 12px"></p>
+          <div class="scroll" id="keep-found"></div>
         </div>
       </section>
       <section class="card" id="spells">
@@ -2337,7 +2355,7 @@ for (const form of document.querySelectorAll('[data-join]')) form.onsubmit = e =
   if (!/^[a-z]{3,15}$/i.test(name)) return status('A character name has 3 to 15 letters.', 'bad');
   box.value = ''; joinMove(name[0].toUpperCase() + name.slice(1).toLowerCase(), form.dataset.join);
 };
-for (const [key, tool] of [['sell', 'sellnpc'], ['join', 'autojoin'], ['loot', 'treasury'], ['seek', 'findall'], ['use', 'pouches'], ['twice', 'dupefind'], ['spells', 'spellcheck']]) $(key + '-start').onclick = () => (drawTools.others?.some(o => o.id === tool && o.value === 'original') ? post('tool', JSON.stringify({key: 'versions', id: tool, value: 'ours'})) : Promise.resolve()).then(() => post('show', tool + ' on')).then(poll, e => status(e.message, 'bad'));
+for (const [key, tool] of [['sell', 'sellnpc'], ['join', 'autojoin'], ['loot', 'treasury'], ['seek', 'findall'], ['use', 'pouches'], ['twice', 'dupefind'], ['decor', 'dupefind'], ['keep', 'findall'], ['spells', 'spellcheck']]) $(key + '-start').onclick = () => (drawTools.others?.some(o => o.id === tool && o.value === 'original') ? post('tool', JSON.stringify({key: 'versions', id: tool, value: 'ours'})) : Promise.resolve()).then(() => post('show', tool + ' on')).then(poll, e => status(e.message, 'bad'));
 
 // ---- Treasury's lists and the pool
 const LOOT = {lot: 'Lot', pass: 'Pass', drop: 'Drop'};
@@ -2410,7 +2428,7 @@ $('loot-find').oninput = () => {
 let usableSeen = '';
 function drawFinder() {
   const why = !live || !game.job ? (live ? 'Log in to a character first.' : 'Type //ap ui in game to use this.') : !game.features?.includes('tools') ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.' : '';
-  for (const [id, key, name] of [['seek', 'findall', 'findAll'], ['use', 'pouches', 'Pouches'], ['twice', 'dupefind', 'dupefind'], ['spells', 'spellcheck', 'SpellCheck']]) {
+  for (const [id, key, name] of [['seek', 'findall', 'findAll'], ['use', 'pouches', 'Pouches'], ['twice', 'dupefind', 'dupefind'], ['decor', 'dupefind', 'dupefind'], ['keep', 'findall', 'findAll'], ['spells', 'spellcheck', 'SpellCheck']]) {
     const on = !why && shown(key);
     $(id + '-setup').hidden = !on;
     $(id + '-start').hidden = !!why || on; $(id + '-start').style.marginTop = '12px';
@@ -2498,6 +2516,40 @@ $('twice-look').onclick = async () => {
   $('twice-found').replaceChildren(...(a?.rows.length ? [tableOf(['Item', 'Where'], a.rows.map(x => [x.name, x.places.map(p => `${bagName(p.bag)} ${p.count}`).join(', ')]))] : []));
   if (a) $('twice-note').textContent = a.rows.length ? `${a.rows.length} ${a.rows.length === 1 ? 'item' : 'items'} found.${a.more ? ` ${a.more} more aren't shown.` : ''}` : 'Nothing found.';
 };
+$('decor-look').onclick = async () => {
+  const a = await ask({what: 'furniture', everyone: $('decor-everyone').checked}, 'decor-note');
+  $('decor-found').replaceChildren(...(a?.rows.length ? [tableOf(['Furniture', 'Where'], a.rows.map(x => [x.name, x.places.map(p => `${bagName(p.bag)} ${p.count}`).join(', ')]))] : []));
+  if (a) $('decor-note').textContent = a.rows.length ? `${a.rows.length} found.${a.more ? ` ${a.more} more aren't shown.` : ''}` : 'You have no furniture twice.';
+};
+let kept = null;
+function drawKept() {
+  if (!kept) return;
+  const kind = $('keep-kind').value, many = $('keep-everyone').checked, where = x => x.where.map(bagName).join(', ');
+  const who = (x, rest) => many ? [x.who, ...rest] : rest;
+  let rows, note;
+  if (kind === 'npcs') {
+    rows = kept.npcs;
+    $('keep-found').replaceChildren(...(rows.length ? [tableOf(many ? ['Character', 'Item', 'How many', 'Where', 'Give it to', 'At', 'Holds'] : ['Item', 'How many', 'Where', 'Give it to', 'At', 'Holds'],
+      rows.map(x => who(x, [x.name, x.count, where(x), x.npc, x.at, [x.most, x.note].filter(Boolean).join('. ')])))] : []));
+    note = rows.length ? `${rows.length} ${rows.length === 1 ? 'item' : 'items'} an NPC could hold for you.${kept.npcs_more ? ` ${kept.npcs_more} more aren't shown.` : ''}` : 'Nothing in your bags that an NPC holds.';
+  } else {
+    rows = kept.slips.filter(x => kind === 'slips' ? x.have : !x.have);
+    const free = rows.filter(x => !x.stored).length;
+    $('keep-found').replaceChildren(...(rows.length ? [tableOf(many ? ['Character', 'Item', 'Where', 'Slip', 'Note'] : ['Item', 'Where', 'Slip', 'Note'],
+      rows.map(x => who(x, [x.name + (x.count > 1 ? ` (${x.count})` : ''), where(x), x.slip.replace('Storage Slip', 'Slip'), x.stored ? 'One is on the slip already, so this is a spare' : ''])))] : []));
+    note = !rows.length ? (kind === 'slips' ? 'Nothing in your bags goes on a slip you have.' : 'Everything that fits a slip fits one you have.')
+      : kind === 'slips' ? `${free} could go on a slip you have, at a Porter Moogle.${rows.length > free ? ` ${rows.length - free} more are spares of what is stored.` : ''} Check augmented gear before you store it.`
+      : `${rows.length} would fit a slip you don't have. A Porter Moogle sells slips.`;
+    if (kept.slips_more) note += ` ${kept.slips_more} more aren't shown.`;
+  }
+  $('keep-note').textContent = note;
+}
+$('keep-look').onclick = async () => {
+  $('keep-note').textContent = 'Looking…';
+  kept = await ask({what: 'storage', everyone: $('keep-everyone').checked}, 'keep-note');
+  drawKept();
+};
+$('keep-kind').onchange = drawKept;
 $('spells-look').onclick = async () => {
   const a = await ask({what: 'spells', text: $('spells-kind').value}, 'spells-note');
   $('spells-found').replaceChildren(...(a?.rows || []).map(textContent => el('li', {textContent})));
@@ -2620,7 +2672,7 @@ const ALSO = {
   songs: 'brd bard sing march minuet', rolls: 'cor corsair double up quick draw', geo: 'geo geomancer indi luopan entrust bubble', runes: 'run rune fencer', trusts: 'npc party alter ego cipher summon',
   medicine: 'potion ether echo drops remedy item use', food: 'eat meal', fishing: 'fish rod', fishlog: 'history statistics stats', fishmarket: 'price auction ah gil money', craftmarket: 'price auction ah gil money profit recipe synth synthesis crafting woodworking smithing goldsmithing clothcraft leathercraft bonecraft alchemy cooking', trends: 'stock market price auction ah gil rising falling jump dip up down', clock: 'time moon day weather boat ship ferry airship guild',
   journal: 'story progress storyline', duties: 'temenos apollyon nyzul salvage', besieged: 'al zahbi whitegate mamool ja troll undead swarm astral candescence level', zone: 'map area monsters nm drops wiki', selling: 'auto sell npc vendor shop gil junk', treasure: 'loot lot pass drop pool treasury', invites: 'join accept autojoin whitelist blacklist',
-  finder: 'findall bag inventory storage slip mog search where', priorities: 'order first importance', settings: 'options preferences configure setup', logbook: 'log debug debugging trace packets events commands error problem export level', news: 'changes update version patch notes',
+  finder: 'findall bag inventory storage slip mog search where porter furniture dupe npc seals crests shami monisette rem chapter crystals', priorities: 'order first importance', settings: 'options preferences configure setup', logbook: 'log debug debugging trace packets events commands error problem export level', news: 'changes update version patch notes',
   // cards and settings
   auto: 'start stop on off toggle pause run begin', save: 'store', share: 'send friend discord', open: 'load import', download: 'export backup',
   'keys-card': 'hotkey keybind shortcut macro button bind', 'overlay-card': 'overlay hud window ui hide move box', 'overlay-place': 'move drag position', 'follow-card': 'multibox alt leader', 'pull-card': 'provoke voke ranged',
@@ -4325,6 +4377,7 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
+    "Find items page: Could be stored lists what in your bags could go on a storage slip, on slips you have or not yet, or to an NPC who holds it, like Shami's seals and crests, Monisette's Rem's Tale chapters, Oseem's stones, Divainy-Gamainy's augment stones and the Ephemeral Moogle's crystals. Furniture you have twice is its own list now, out of In more than one bag.",
     "Craft market page: a market for each craft, with what every recipe costs, what it sells for and what is left. It knows your skill and what guild shops ask.",
     "Market trends page: what just jumped or dipped on your server's auction house, and what is going up or down. The market pages show your server's name, and the last sales of everything as a small graph. Every sale AutoPilot reads is kept on your PC from now on.",
     "Long-term price history: click the trend of anything on a market page for a graph of every sale AutoPilot kept.",

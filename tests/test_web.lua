@@ -402,6 +402,43 @@ test('Find items: use all of something, and stop', function()
     same(browse('POST', '/use', json.encode({item = id_of('items', 'Bat Wing')})), 400, 'something you cannot use')
 end)
 
+test('Find items: what could go on a storage slip or to an NPC, and furniture apart', function()
+    for i = 1, 9 do game.items.inventory[i] = {id = 0, count = 0, status = 0, slot = i, bazaar = 0} end
+    local slips, res = require('slips'), require('resources')
+    local slip, other = slips.storages[4], slips.storages[5]
+    local stored, loose, away = slips.items[slip][1], slips.items[slip][2], slips.items[other][1]
+    game.items.sack[71] = {id = slip, count = 1, status = 0, slot = 71, bazaar = 0, extdata = string.char(1) .. ('\0'):rep(23)} -- the first one is on it
+    for i, id in ipairs({stored, loose, away}) do game.items.inventory[i] = {id = id, count = 1, status = 0, slot = i, bazaar = 0} end
+    carry(4, "Beastmen's Seal", 12)
+    carry(5, "Rem's Tale Ch.3", 2)
+    carry(6, 'Potion', 3)
+    game.items.safe[3] = {id = id_of('items', 'Oak Bed'), count = 1, status = 0, slot = 3}
+    game.items.safe[4] = {id = id_of('items', 'Oak Bed'), count = 1, status = 0, slot = 4}
+    local a = json.decode(ask('POST', '/ask', '{"what": "storage"}'))
+    local npc, on = {}, {}
+    for _, x in ipairs(a.npcs) do npc[x.name] = x end
+    for _, x in ipairs(a.slips) do on[x.name] = x end
+    same(npc["Beastmen's Seal"] and npc["Beastmen's Seal"].npc, 'Shami', 'seals')
+    same(npc["Beastmen's Seal"].count, 12, 'how many seals')
+    same(npc["Rem's Tale Ch.3"] and npc["Rem's Tale Ch.3"].npc, 'Monisette', 'a chapter')
+    same(npc.Potion, nil, 'nobody holds potions')
+    local function slip_of(id) return on[res.items[id].en] end
+    same(slip_of(loose) and slip_of(loose).have, true, 'on a slip you have')
+    same(slip_of(loose).stored, false, 'not on it yet')
+    same(slip_of(stored) and slip_of(stored).stored, true, 'a spare of what is on the slip')
+    same(slip_of(away) and slip_of(away).have, false, 'a slip you do not have')
+    same(slip_of(away).slip, res.slips:with('item_id', other).en, 'which slip')
+    same(a.npcs[1].who, 'Tester', 'only you, unless you ask for all')
+    local dupes = json.decode(ask('POST', '/ask', '{"what": "dupes", "all": true}'))
+    for _, x in ipairs(dupes.rows) do check(x.name ~= 'Oak Bed', 'furniture among what is in two bags') end
+    local beds = json.decode(ask('POST', '/ask', '{"what": "furniture"}'))
+    same(#beds.rows, 1, 'furniture you have twice')
+    same(beds.rows[1].name, 'Oak Bed', 'furniture you have twice')
+    for i = 1, 9 do game.items.inventory[i] = {id = 0, count = 0, status = 0, slot = i, bazaar = 0} end
+    game.items.sack[71] = nil
+    for i = 3, 4 do game.items.safe[i] = {id = 0, count = 0, status = 0, slot = i} end
+end)
+
 test('both pages know when their tool is off', function()
     ap('show treasury off')
     ap('show findall off')

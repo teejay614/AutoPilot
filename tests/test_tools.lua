@@ -256,11 +256,14 @@ test('dupefind: finds furniture, also twice in the same bag', function()
     play(1)
     check(said('Oak Bed'), 'it did not find it')
     same(said('Bronze Bed'), nil, 'one bed')
-    local a = require('lib/finder').ask({what = 'dupes'}, require('resources'))
-    local found = {}
-    for _, x in ipairs(a.rows) do found[x.name] = x.places[1].count end
-    same(found['Oak Bed'], 2, 'on the page')
-    same(found['Bronze Bed'], nil, 'one bed on the page')
+    local function page(what)
+        local found = {}
+        for _, x in ipairs(require('lib/finder').ask({what = what}, require('resources')).rows) do found[x.name] = x.places[1].count end
+        return found
+    end
+    same(page('dupes')['Oak Bed'], nil, 'furniture among the rest on the page')
+    same(page('furniture')['Oak Bed'], 2, 'on the page')
+    same(page('furniture')['Bronze Bed'], nil, 'one bed on the page')
     for i = 3, 5 do game.items.safe[i] = {id = 0, count = 0, status = 0, slot = i} end
 end)
 
