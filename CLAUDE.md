@@ -13,7 +13,8 @@ A Windower 4 addon for FFXI that plays a job by itself, and folds in the display
 ## Tests
 
 - GitHub runs them on every pull request into `main` (`.github/workflows/tests.yml`). **A pull request by the owner merges by itself when they pass**, so opening one is shipping it.
-- Don't run the whole suite locally: it takes minutes. Push a branch and read the CI result. A syntax check of one file is fine.
+- Don't run the whole suite locally: it takes minutes. Push a branch and read the CI result.
+  One test file is fine, like `python tests/run.py magic`, to find out why it failed. From a worktree, set `WINDOWER_LIBS` and `WINDOWER_RES` to Windower's `addons/libs` and `res`.
 - `tests/game.lua` is the pretend game. `tests/test_NAME.lua` runs with `python tests/run.py NAME`. Add or change a test with each change in behaviour.
 - `tests/page.py` checks the script of the editor page, `tests/upstream.py` the weekly look at the addons.
 
