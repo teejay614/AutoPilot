@@ -40,6 +40,7 @@ Keep to this when adding to it. It is what makes the addon testable without the 
   so if it is used, check that the dialect test handles it.
 - **`AutoPilot.lua` is close to Lua's limit of 200 locals in one function** (the main chunk counts as one). Don't add top-level `local`s there.
   Put new code in a module in `lib/` and require it, or keep new state on a module's table, as `gearswap` and the heal log do.
+  It is right at the limit: even a `for` loop at the top level is too many, as its counters are locals too. Check with a compile after each change there.
 - New work goes in `lib/`, not in `AutoPilot.lua`. Each module returns a table.
 - Settings come from `config.load` at the top of `AutoPilot.lua`, with a comment for each one. A setting that runs once on upgrade is a `took_...` or `..._first` switch.
 - Define a module's functions in the module. `AutoPilot.lua` still adds a few to other tables (`magic.can_cast_now`, `track.party_hp`, `pulling.choices`).
@@ -51,7 +52,7 @@ Keep to this when adding to it. It is what makes the addon testable without the 
 
 - **A new command**: add a function to `commands` (or `early`, if it works before a profile is loaded) just above `handle()` in `AutoPilot.lua`.
   Each gets `(args, a2, cmd)`, and one that changes the profile ends with `save()`. If the work belongs to a module, give the module a `command(...)` function
-  and keep the one in `AutoPilot.lua` to a line or two, as `assault`, `besieged`, `pact` and `follow` do.
+  and keep the one in `AutoPilot.lua` to a line or two, as `assault`, `besieged`, `pact` and `follow` do. Commands that change your magic are in `lib/magiccommands.lua`.
 - **A new decision** (when to cast, use or wait): in `brain` or the module it asks, with a test in `tests/test_fight.lua`, `test_magic.lua` or `test_heal.lua` that builds the situation in the pretend game.
 - **A new display or tool**: in `displays/`, run by `lib/displays.lua`, with its choices in `lib/options.lua` so the editor page can show them.
 - **New game data** (spells, items, abilities): change the script in `tools/` that makes the file, and run it. Don't edit what it makes.
@@ -62,7 +63,7 @@ Keep to this when adding to it. It is what makes the addon testable without the 
 
 These are known and are not mistakes to copy:
 
-- Move the longer commands (`buff`, `burst`, `cure`, `ws`) out of `AutoPilot.lua`, into the modules they change.
+- Move the other long commands (`ws`, `trust`, `med`, the movement ones) out of `AutoPilot.lua`, as the magic ones went to `lib/magiccommands.lua`.
 - Move what is left of the work in `AutoPilot.lua` (`snapshot`, `act`, `hunted`, `draw`) into `lib/`, to make room under the 200-locals limit.
 - Make the `took_...` switches one settings version number, with steps that run in order on upgrade.
 - Make the tests stop on a write to a new global (a `__newindex` on `_G` in `tests/game.lua`), once the globals there are gone (`rod`, and any others it finds).
