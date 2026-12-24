@@ -213,6 +213,7 @@ test('export all: every piece from every bag and storage slip, and nothing that 
     local bags = {'inventory', 'safe', 'storage', 'locker', 'satchel', 'sack', 'case', 'safe2', 'wardrobe', 'wardrobe2', 'wardrobe3', 'wardrobe4', 'wardrobe5', 'wardrobe6', 'wardrobe7', 'wardrobe8'}
     for _, bag in ipairs(bags) do put(bag, 70, 'Bronze Cap') end
     put('inventory', 71, 'Fire Crystal')
+    put('inventory', 72, 'Insect Ball')
     local slips = require('slips')
     local slip = slips.storages[4]
     game.items.sack[71] = {id = slip, count = 1, status = 0, slot = 71, bazaar = 0, extdata = string.char(5) .. ('\0'):rep(23)}
@@ -222,13 +223,30 @@ test('export all: every piece from every bag and storage slip, and nothing that 
     for _, x in ipairs(json.decode(read_file(exports .. 'Tester_gear.json')).gear) do
         if x.name == 'Bronze Cap' then found[x.bag:lower():gsub(' ', '')] = true end
         if x.bag:find('^Storage Slip') then on_slip[x.id] = true end
-        check(x.name ~= 'Fire Crystal', 'a crystal')
+        check(x.name ~= 'Fire Crystal' and x.name ~= 'Insect Ball', 'a crystal or bait')
     end
     for _, bag in ipairs(bags) do check(found[bag], 'nothing from ' .. bag) end
     check(on_slip[slips.items[slip][1]] and on_slip[slips.items[slip][3]] and not on_slip[slips.items[slip][2]], 'what is on the slip')
     check(said('2 on storage slips'), 'it does not say how many')
     for _, bag in ipairs(bags) do game.items[bag][70] = nil end
-    game.items.inventory[71], game.items.sack[71] = nil, nil
+    game.items.inventory[71], game.items.inventory[72], game.items.sack[71] = nil, nil, nil
+end)
+
+test('gear that is put away and would help is listed, but not slower movement gear', function()
+    put('wardrobe2', 60, 'Shneddick Ring')
+    put('safe2', 60, "Hermes' Sandals")
+    put('safe2', 61, "Pummeler's Mask +3")
+    local report
+    check(not fit.start('WAR', function(r) report = r end, error, true))
+    wait_till_done()
+    check(report and report.take_out, 'no list')
+    local found = {}
+    for _, p in ipairs(report.take_out) do found[p.name] = p.where end
+    for _, r in ipairs(report.jobs[1].rows) do if r.label == 'Movement' then same(#r.fetch, 0, 'movement speed is added up') end end
+    for _, r in ipairs(report.jobs[1].rows) do for _, x in ipairs(r.fetch) do same(found[x.name], x.where, x.name) end end
+    check(#report.take_out > 0, 'nothing')
+    check(fit.what_to_get(report):find('=== Put away, and worth moving', 1, true), 'not in the file')
+    game.items.wardrobe2[60], game.items.safe2[60], game.items.safe2[61] = nil, nil, nil
 end)
 
 test('best use puts the sets in the job file, and keeps the old file first', function()

@@ -7,6 +7,7 @@ _addon.version = '0.13'
 _addon.commands = {'autopilot', 'ap'}
 
 local config = require('config')
+require('lib/logbook') -- first, so it sees everything the others say and send
 local texts = require('texts')
 local res = require('resources')
 local packets = require('packets')
@@ -1890,6 +1891,7 @@ local HELP = {
     {'on / off', 'start or stop Auto', {'toggle  switch between them'}},
     {'missions', 'which missions you finished', {'missions  how many in each storyline', 'missions <storyline>  what is left there, like missions promathia'}},
     {'order', 'what goes first', {'order <first> <second> ...  cura, curaga, cures, waltz, blue, removal_high, removal, removal_low, topup, songs, rolls, geo, runes, dispel, raise, medicine, food, trusts, abilities, burst, weaponskills, debuffs_high, debuffs, debuffs_low, buffs_high, buffs, buffs_low, combat'}},
+    {'logs', 'what happened, to look at on the Logs page', {'logs <1-4>  how much it writes down: 1 AutoPilot, 2 commands, 3 game events, 4 packets', 'logs save  write it to exports/NAME_log.txt'}},
     {'log', 'write how long debuffs really last to a file', {'log [on|off]'}},
     {'heallog', 'write down your cures, -nas, raises and party deaths to a file', {'heallog [on|off]'}},
     {'overlay', 'the in-game boxes', {'overlay countdown [on|off]  time left on your buffs and recasts', 'overlay foe [on|off]  debuffs on your target', 'overlay full', 'overlay geo [on|off]  your Indi, luopan and Entrust', 'overlay move  show all the boxes, to drag them. Again when you are done', 'overlay moves [on|off]  what enemies are about to do',
@@ -2266,6 +2268,7 @@ function handle(args)
     elseif cmd == 'missions' or cmd == 'quests' or cmd == 'mission' or cmd == 'quest' then return require('lib/journal').command(cmd:gsub('s$', '') .. 's', table.concat(args, ' ', 2):lower(), say)
     elseif cmd == 'assault' or cmd == 'assaults' then return require('lib/assault').command(a2, say)
     elseif cmd == 'besieged' then return require('lib/besieged').command(a2, say)
+    elseif cmd == 'logs' then return require('lib/logbook').command(a2, say)
     elseif cmd == 'best' then return require('lib/gearfit').best(a2, say, args[3])
     elseif cmd == 'fit' then return require('lib/gearfit').command(a2, say)
     elseif cmd == 'export' and (a2 == 'gear' or a2 == 'all') then
@@ -3004,6 +3007,10 @@ local web_routes = {
         local raw, err = json.decode(body)
         local problem = type(raw) ~= 'table' and (err or 'Not a change') or require('lib/finder').use(raw, res)
         return problem and 400 or 200, 'txt', problem or 'OK'
+    end,
+    ['POST /logbook'] = function(body) -- the Logs page
+        local answer, problem = require('lib/logbook').page(body)
+        return answer and 200 or 400, answer and 'json' or 'txt', answer and json.encode(answer) or problem
     end,
     ['GET /fit'] = function() return 200, 'json', json.encode(require('lib/gearfit').state()) end, -- the Gear page
     ['POST /fit'] = function(body)

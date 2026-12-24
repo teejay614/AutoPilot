@@ -203,6 +203,7 @@ section.card { scroll-margin-top: calc(var(--head, 60px) + 16px); transition: bo
 .vday::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--day); margin-right: 7px; }
 [data-day="0"] { --day: #e5484d; } [data-day="1"] { --day: #b58a3c; } [data-day="2"] { --day: #3a78d8; } [data-day="3"] { --day: #4fb56a; } [data-day="4"] { --day: #7cc8ec; } [data-day="5"] { --day: #a98cf0; } [data-day="6"] { --day: #f3cf57; } [data-day="7"] { --day: #6b6f86; }
 #panel-journal details { border-top: 1px solid var(--line); } #panel-journal summary { padding: 9px 0; cursor: pointer; } #panel-journal summary span { color: var(--dim); margin-left: 8px; font-variant-numeric: tabular-nums; } #panel-journal details ul { list-style: none; margin: 0 0 12px; padding: 0; columns: 260px; column-gap: 24px; } #panel-journal li { padding: 3px 0; break-inside: avoid; } #panel-journal li:is(.done, .gone) { color: var(--dim); } #journal-find { flex: 1 1 220px; min-width: 0; }
+#panel-logbook .wide { overflow: auto; max-height: 65vh; } #panel-logbook td { text-align: left; vertical-align: top; } #panel-logbook td:not(:last-child) { white-space: nowrap; } #panel-logbook td:last-child { overflow-wrap: anywhere; }
 #panel-besieged .bad { color: var(--bad); } :is(#panel-duties, #panel-besieged) .found-table :is(th, td) { text-align: left; } :is(#panel-duties, #panel-besieged) .wide { overflow-x: auto; } #limbus-others { margin-top: 20px; } #limbus-others h3 { margin: 0 0 6px; font-size: 14px; } #assault-areas { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-top: 14px; } #assault-areas h3 { margin: 0 0 6px; font-size: 14px; } #assault-areas ul { list-style: none; margin: 0; padding: 0; } #assault-areas li { padding: 3px 0; } #assault-areas li.done { color: var(--dim); } #assault-areas small { color: var(--dim); }
 #panel-clock .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; margin: 0; } #panel-clock .facts dt { color: var(--dim); } #panel-clock .facts dd { margin: 0; } #clock-more { margin-top: 18px !important; }
 #panel-clock .found-table :is(th, td) { text-align: left; font-variant-numeric: tabular-nums; } #panel-clock .wide { overflow-x: auto; } #panel-clock .found-table td:not(:last-child) { white-space: nowrap; } #clock-guilds td:last-child { min-width: 150px; } #panel-clock .good { color: var(--good); font-weight: 600; } #contest-keep { margin-top: 14px; }
@@ -407,7 +408,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       <section class="card" id="fit">
         <div class="head"><h2>Where your gear fits</h2></div>
         <p class="note">Scores everything you own in the sets of all your job files, whatever job you are on. It finds better pieces you already have, gear to move to a wardrobe, and gear no set uses. It only tells you. Your job files stay as they are.</p>
-        <div class="row" style="align-items: center; margin-top: 12px"><button id="fit-go">Check my gear</button><button id="fit-save">Save my gear to a file</button><label id="fit-pick" hidden>Show <select id="fit-job"></select></label></div>
+        <div class="row" style="align-items: center; margin-top: 12px"><button id="fit-go">Check my gear</button><button id="fit-save">Export all my gear</button><label id="fit-pick" hidden>Show <select id="fit-job"></select></label></div>
         <p class="note" id="fit-note" role="status" style="margin-top: 12px"></p>
         <div class="scroll" id="fit-found"></div>
       </section>
@@ -416,6 +417,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <p class="note">Makes the best set you can for each kind of action: Fast Cast, cures, nukes, hitting, each weapon skill and more. It starts from nothing, so your job file is not taken as right. Your job file only changes when you press <b>Put them in my job file</b>. The old version is saved first, and <b>Undo</b> puts it back.</p>
         <div class="row" style="align-items: center; margin-top: 12px"><label>Job <select id="best-job"></select></label><button id="best-go">Make the sets</button><button id="best-use">Put them in my job file</button><button id="best-undo">Undo</button><label id="best-pick" hidden>Show <select id="best-row"></select></label></div>
         <p class="note" id="best-note" role="status" style="margin-top: 12px"></p>
+        <p class="note" id="best-out"></p>
         <p class="note" id="best-used" role="status"></p>
         <div class="scroll" id="best-found"></div>
       </section>
@@ -844,6 +846,25 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       <section class="card" id="besieged-log-card" hidden>
         <div class="head"><h2>Log</h2><p class="note">Each new level, and each time an army did something else. The times are when the game told you.</p></div>
         <div class="wide"><table class="found-table" id="besieged-log"></table></div>
+      </section>
+    </div>
+
+    <div class="page" id="panel-logbook" hidden>
+      <section class="card">
+        <div class="head"><h2>Logs</h2><p class="note">What happened, newest at the top. The higher the level, the closer to the game itself. Each level has the ones before it too. It goes back to level 1 when AutoPilot starts again.</p></div>
+        <div class="row" style="align-items: end">
+          <label class="field">Write down <select id="logbook-level">
+            <option value="1">1: What AutoPilot says</option>
+            <option value="2">2: and commands it sends</option>
+            <option value="3">3: and game events</option>
+            <option value="4">4: and packets, the most</option></select></label>
+          <label class="field">Show <select id="logbook-show"><option value="0">Everything</option><option value="1">Only AutoPilot</option><option value="2">Only commands</option><option value="3">Only game events</option><option value="4">Only packets</option></select></label>
+          <label class="field">Only lines with <input id="logbook-find" type="search"></label>
+        </div>
+        <div class="row" style="align-items: center; margin-top: 12px"><button id="logbook-save">Export the log</button><button id="logbook-clear">Clear</button><label><input type="checkbox" class="switch" id="logbook-hold"> Hold still</label></div>
+        <p class="note" id="logbook-note" role="status" style="margin-top: 12px"></p>
+        <div class="wide"><table class="found-table" id="logbook-lines"></table></div>
+        <p class="note" style="margin-top: 12px">Levels 3 and 4 show the names of players near you, so look before you share a file. What people say in chat and tells is left out, but level 2 has what AutoPilot itself sends.</p>
       </section>
     </div>
 
@@ -1902,7 +1923,7 @@ const MENU = {
   Support: {trusts: 'Trusts', medicine: 'Medicine', food: 'Food'},
   World: {fishing: 'Fishing', fishlog: 'Fishing log', fishmarket: 'Fish market', craftmarket: 'Craft market', trends: 'Market trends', clock: "Vana'diel clock", journal: 'Missions and quests', duties: 'Limbus and assaults', besieged: 'Besieged', zone: 'Zone'},
   Tools: {selling: 'Selling', treasure: 'Treasure', invites: 'Party invites', finder: 'Find items'},
-  Setup: {priorities: 'Priorities', settings: 'Settings', news: "What's new"},
+  Setup: {priorities: 'Priorities', settings: 'Settings', logbook: 'Logs', news: "What's new"},
 };
 const shown = key => !!game.shows?.some(([k, on]) => k === key && on);
 const ACTIVE = {
@@ -2037,6 +2058,7 @@ function showPage(page, top) {
   if (page === 'journal') { drawJournal(); loadJournal(); }
   if (page === 'duties') { drawDuties(); loadDuties(); }
   if (page === 'besieged') { drawBesieged(); loadBesieged(); }
+  if (page === 'logbook') { drawLogbook(); loadLogbook(); }
   const main = document.querySelector('main');
   if (top && main.getBoundingClientRect().top < 0) main.scrollIntoView(); // a new page starts at its top
 }
@@ -2455,6 +2477,8 @@ function drawBest() {
   $('best-pick').hidden = false;
   const r = job.rows[+pick.value.split(' ')[1]];
   if (!r) return;
+  const out = best.take_out || [];
+  $('best-out').textContent = out.length ? `Put away, and worth moving to a wardrobe for ${job.job}: ${out.slice(0, 12).map(x => `${x.name} (${x.where}, ${x.sets} ${x.sets === 1 ? 'set' : 'sets'}, up to +${x.best}%)`).join(', ')}${out.length > 12 ? ` and ${out.length - 12} more` : ''}.` : '';
   $('best-note').textContent = [`${job.job}, made ${best.made}. In all: ${r.total}.`, r.haste != null && (r.haste >= 25 ? 'Haste from gear is at its cap.' : `Only ${r.haste}% haste: you have no gear for the full 25%.`),
     `For ${r.sets.slice(0, 6).map(s => s.name + (s.missing ? ' (not in your file yet)' : s.gain ? ` (${s.gain}% higher than yours)` : '')).join(', ')}${r.sets.length > 6 ? ` and ${r.sets.length - 6} more` : ''}.`,
     r.look.length && `Look first: ${r.look.map(x => `${x.name} has ${x.why}`).join('; ')}.`, r.ideal && `This is at ${r.ideal.percent}% of the best there is: ${r.ideal.gear.map(g => g.name + (g.have ? '' : '*')).join(', ')} (* = to get or upgrade).`,
@@ -2470,7 +2494,7 @@ for (const [id, word] of [['best-use', 'use'], ['best-undo', 'undo']]) $(id).onc
   lookFit();
 };
 $('fit-go').onclick = async () => { bestAsked = false; $('fit-go').disabled = true; try { await post('fit', 'all'); } catch (e) { $('fit-note').textContent = e.message; $('fit-go').disabled = false; return; } lookFit(); };
-$('fit-save').onclick = async () => { try { await post('fit', 'export'); $('fit-note').textContent = `Saving exports/${game.name}_gear.json in the AutoPilot folder. With prices to read it takes about a minute. The game says when it is done.`; } catch (e) { $('fit-note').textContent = e.message; } };
+$('fit-save').onclick = async () => { try { await post('fit', 'export'); const a = await (await fetch('fit')).json(); $('fit-note').textContent = a.exported ? a.exported + '.' : `Saving exports/${game.name}_gear.json in the AutoPilot folder. The game says when it is done.`; } catch (e) { $('fit-note').textContent = e.message; } };
 $('twice-look').onclick = async () => {
   const a = await ask({what: 'dupes', all: $('twice-all').checked, everyone: $('twice-everyone').checked}, 'twice-note');
   $('twice-found').replaceChildren(...(a?.rows.length ? [tableOf(['Item', 'Where'], a.rows.map(x => [x.name, x.places.map(p => `${bagName(p.bag)} ${p.count}`).join(', ')]))] : []));
@@ -2598,7 +2622,7 @@ const ALSO = {
   songs: 'brd bard sing march minuet', rolls: 'cor corsair double up quick draw', geo: 'geo geomancer indi luopan entrust bubble', runes: 'run rune fencer', trusts: 'npc party alter ego cipher summon',
   medicine: 'potion ether echo drops remedy item use', food: 'eat meal', fishing: 'fish rod', fishlog: 'history statistics stats', fishmarket: 'price auction ah gil money', craftmarket: 'price auction ah gil money profit recipe synth synthesis crafting woodworking smithing goldsmithing clothcraft leathercraft bonecraft alchemy cooking', trends: 'stock market price auction ah gil rising falling jump dip up down', clock: 'time moon day weather boat ship ferry airship guild',
   journal: 'story progress storyline', duties: 'temenos apollyon nyzul salvage', besieged: 'al zahbi whitegate mamool ja troll undead swarm astral candescence level', zone: 'map area monsters nm drops wiki', selling: 'auto sell npc vendor shop gil junk', treasure: 'loot lot pass drop pool treasury', invites: 'join accept autojoin whitelist blacklist',
-  finder: 'findall bag inventory storage slip mog search where', priorities: 'order first importance', settings: 'options preferences configure setup', news: 'changes update version patch notes',
+  finder: 'findall bag inventory storage slip mog search where', priorities: 'order first importance', settings: 'options preferences configure setup', logbook: 'log debug debugging trace packets events commands error problem export level', news: 'changes update version patch notes',
   // cards and settings
   auto: 'start stop on off toggle pause run begin', save: 'store', share: 'send friend discord', open: 'load import', download: 'export backup',
   'keys-card': 'hotkey keybind shortcut macro button bind', 'overlay-card': 'overlay hud window ui hide move box', 'overlay-place': 'move drag position', 'follow-card': 'multibox alt leader', 'pull-card': 'provoke voke ranged',
@@ -2639,7 +2663,7 @@ function searchRank(typed, things, most = 12) {
 // </search>
 const pageName = page => Object.values(MENU).map(pages => pages[page]).find(Boolean);
 const ownText = node => [...node.childNodes].map(n => n.nodeType === 3 ? n.textContent : n.matches?.('select, input, button, .when, .note, ul, .row, .unseen') ? '' : ownText(n)).join(' ').replace(/\s+/g, ' ').trim();
-const NEEDS_GAME = '#fit, #follow-card, #keys-card, #shows-card, #tools-card, #versions-card, #trouble-card, #near-box, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-craftmarket, #panel-trends, #panel-journal, #panel-duties, #panel-besieged, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
+const NEEDS_GAME = '#fit, #follow-card, #keys-card, #shows-card, #tools-card, #versions-card, #trouble-card, #near-box, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-craftmarket, #panel-trends, #panel-journal, #panel-duties, #panel-besieged, #panel-logbook, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
 // Why you can't see something right now, and the nearest place to go instead. Nothing when it is there to see.
 function whyHidden(at) {
   const panel = at.closest('.page'), page = panel?.id.slice(6), on = live && !!game.job;
@@ -3389,6 +3413,38 @@ function drawBesieged() {
   fillTable('besieged-armies', ['Army', 'Level', 'Doing', 'Forces', 'Mirrors'], besieged.armies.map(a => [a.name, String(a.level), [a.doing[0].toUpperCase() + a.doing.slice(1), a.loud ? 'bad' : ''], String(a.forces), String(a.mirrors)]));
   fillTable('besieged-log', ['When', 'What'], besieged.log.map(x => [[when(x.time), 'dim'], x.text]));
 }
+// ---- the Logs page. The addon keeps the lines, see lib/logbook.lua
+const LOGBOOK_MOST = 4000, LOGBOOK_SHOWN = 300;
+let logbook = {started: 0, last: 0, lines: []}, logbookBusy = false;
+async function loadLogbook(extra) {
+  if (!live || !game.features?.includes('logbook') || logbookBusy && !extra) return;
+  logbookBusy = true;
+  try {
+    const a = JSON.parse(await post('logbook', JSON.stringify({after: logbook.last, started: logbook.started, ...extra})));
+    if (a.started !== logbook.started || extra?.clear) logbook = {started: a.started, last: 0, lines: []};
+    logbook.lines.push(...a.lines.filter(l => l.id > logbook.last)); // two answers may have the same lines
+    logbook.lines = logbook.lines.slice(-LOGBOOK_MOST); logbook.last = Math.max(logbook.last, a.last);
+    if (document.activeElement !== $('logbook-level')) $('logbook-level').value = a.level;
+    if (a.note) logbook.note = a.note + '.';
+  } catch (e) { logbook.note = e.message; }
+  logbookBusy = false;
+  drawLogbook();
+}
+function drawLogbook(force) {
+  if ($('panel-logbook').hidden) return;
+  const why = !live ? 'Type //ap ui in game to see this.' : !game.features?.includes('logbook') ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.' : '';
+  for (const id of ['level', 'save', 'clear']) $('logbook-' + id).disabled = !!why;
+  if (!why && $('logbook-hold').checked && !force) return;
+  const show = +$('logbook-show').value, find = $('logbook-find').value.trim().toLowerCase();
+  const rows = why ? [] : logbook.lines.filter(l => (!show || l.level === show) && (!find || `${l.kind} ${l.text}`.toLowerCase().includes(find)));
+  $('logbook-note').textContent = why || [logbook.note, rows.length > LOGBOOK_SHOWN ? `The newest ${LOGBOOK_SHOWN} of ${rows.length} lines.` : rows.length ? `${rows.length} ${rows.length === 1 ? 'line' : 'lines'}.` : 'No lines yet.'].filter(Boolean).join(' ');
+  $('logbook-lines').replaceChildren(...rows.slice(-LOGBOOK_SHOWN).reverse().map(l => el('tr', {}, el('td', {className: 'dim', textContent: l.time}), el('td', {textContent: l.level}), el('td', {className: 'dim', textContent: l.kind}), el('td', {textContent: l.text}))));
+}
+$('logbook-level').onchange = e => { e.target.blur(); loadLogbook({level: +e.target.value}); };
+$('logbook-show').onchange = $('logbook-find').oninput = () => drawLogbook(true);
+$('logbook-hold').onchange = () => drawLogbook(true);
+$('logbook-save').onclick = () => loadLogbook({save: true});
+$('logbook-clear').onclick = () => { logbook.note = ''; loadLogbook({clear: true}); };
 $('besieged-chat').onchange = async e => {
   try { const r = await fetch('besieged', {method: 'POST', body: e.target.checked ? 'on' : 'off'}); if (r.ok) besieged = await r.json(); } catch { }
   drawBesieged();
@@ -4269,6 +4325,8 @@ const NEWS = [
     "Your lockstyle set goes back on when you change only your support job.",
     "Start here can be hidden, with the button on that page. Settings has a switch to bring it back.",
     "AutoPilot has an emblem: a winged crystal, that glows while Auto is on.",
+    "Logs page: what AutoPilot says and does, on four levels up to the game's own packets, with a search and a button to export it. In game: //ap logs.",
+    "Export all your gear with //ap export all, or the button on the Gear page. Best sets now lists what is on your storage slips and worth taking out.",
     "This list: what changed, shown once after each update."]},
   {version: '0.12', items: [
     "Fishing log and Fish market pages: every catch and skill-up, and what each fish sells for.",
@@ -4405,6 +4463,7 @@ async function poll() {
     if (!$('panel-clock').hidden) await loadContest();
     if (!$('panel-duties').hidden) await loadDuties();
     if (!$('panel-besieged').hidden) await loadBesieged();
+    if (!$('panel-logbook').hidden) await loadLogbook();
     if (!$('panel-journal').hidden) await loadJournal();
     if (zoneOpen() && (first || game.zone !== zoneName)) loadZone();
     if (first || fishRev !== game.fishing.rev && !typing()) { await loadFishing(); fishRev = fishing?.choices ? String(fishing.rev) : game.fishing.rev; }
@@ -4438,7 +4497,7 @@ function showGame(g, message) {
   $('auto').textContent = g && game.on ? 'Auto is ON' : 'Auto is OFF';
   $('auto').className = g && game.on ? 'on' : '';
   $('emblem').classList.toggle('on', !!(g && game.on));
-  if (!g) { game = {}; drawFishing(); drawFishNote(); drawFishLog(); market = null; drawMarket(); craft = null; craftAt = 0; drawCraft(); trends = null; trendsAt = 0; drawTrends(); contest = null; contestAt = 0; drawClock(); duties = null; dutiesAt = 0; drawDuties(); besieged = null; besiegedAt = 0; drawBesieged(); journal = null; journalAt = 0; drawJournal(); lists = null; drawLists(); drawTools([]); if (zoneOpen()) drawZone(); }
+  if (!g) { game = {}; drawFishing(); drawFishNote(); drawFishLog(); market = null; drawMarket(); craft = null; craftAt = 0; drawCraft(); trends = null; trendsAt = 0; drawTrends(); contest = null; contestAt = 0; drawClock(); duties = null; dutiesAt = 0; drawDuties(); besieged = null; besiegedAt = 0; drawBesieged(); drawLogbook(); journal = null; journalAt = 0; drawJournal(); lists = null; drawLists(); drawTools([]); if (zoneOpen()) drawZone(); }
   $('shows-card').hidden = !game.shows?.length;
   $('tools-card').hidden = !game.shows?.some(([key]) => key === 'omen'); // an older addon doesn't have them
   for (const [key, on] of game.shows || []) if ($('show-' + key)) $('show-' + key).checked = on;

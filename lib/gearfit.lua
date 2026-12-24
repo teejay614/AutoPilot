@@ -125,7 +125,7 @@ local function all_gear()
         if key and key ~= 'temporary' and key ~= 'recycle' then
             for at, item in pairs(type(all[key]) == 'table' and all[key] or {}) do
                 local r = type(item) == 'table' and item.id and item.id > 0 and res.items[item.id]
-                if r and r.slots and r.jobs then out[#out + 1] = {item = item, bag = key, at = at, where = bag.en} end
+                if r and r.slots and r.jobs and r.ammo_type ~= 'Bait' then out[#out + 1] = {item = item, bag = key, at = at, where = bag.en} end
             end
         end
     end
@@ -387,6 +387,29 @@ local function upgrades(report)
     table.sort(out, function(a, b) if a.total ~= b.total then return a.total > b.total end return a.name < b.name end)
     return out
 end
+-- What is on a storage slip or in a bag you can't wear from, and beats what is in the sets
+local function to_take_out(report)
+    local by_piece, out = {}, json.list({})
+    for _, j in ipairs(report.jobs) do
+        local alike = {}
+        for _, r in ipairs(j.rows) do alike[r.group] = (alike[r.group] or 0) + 1 end
+        for _, r in ipairs(j.rows) do
+            for _, x in ipairs(r.fetch) do
+                local p = by_piece[x.id]
+                if not p then
+                    p = {id = x.id, name = x.name, where = x.where, total = 0, sets = 0, best = 0, jobs = json.list({})}
+                    by_piece[x.id], out[#out + 1] = p, p
+                end
+                p.total, p.sets = p.total + math.min(x.gain, 5) * r.importance / math.sqrt(alike[r.group]), p.sets + 1
+                if p.jobs[#p.jobs] ~= j.job then p.jobs[#p.jobs + 1] = j.job end
+                if x.gain > p.best then p.best, p.set, p.stats, p.now = x.gain, j.job .. ' ' .. r.label, x.stats, x.now end
+            end
+        end
+    end
+    table.sort(out, function(a, b) if a.total ~= b.total then return a.total > b.total end return a.name < b.name end)
+    return out
+end
+
 local function upgrades_text(report)
     local L = {'What to get next: ' .. report.character .. ', ' .. report.made, '',
         'Compared with the best gear in the game, from the list in gearswap/data/BestInSlot-Gear.lua. The pieces that help the most jobs by the most come first, and sets for hitting and weapon skills count for more.',
@@ -402,6 +425,13 @@ local function upgrades_text(report)
         end
         if n > 0 then L[#L + 1] = (j == report.jobs[1] and '\r\n' or '') .. ('%s: your sets are at %d%% of the best there is. Furthest behind: %s, %d%%'):format(j.job, sum / n + .5, low.label, low.ideal.percent) end
     end
+    L[#L + 1] = ''
+    L[#L + 1] = '=== Put away, and worth moving to a wardrobe ==='
+    for n, p in ipairs(report.take_out) do
+        L[#L + 1] = ('%d. %s, in your %s'):format(n, p.name, p.where)
+        L[#L + 1] = ('       %d %s on %s. Most in %s: +%.1f%%%s. %s'):format(p.sets, p.sets == 1 and 'set' or 'sets', table.concat(p.jobs, ' '), p.set, p.best, p.now and ' over ' .. p.now or '', p.stats)
+    end
+    if #report.take_out == 0 then L[#L + 1] = 'Nothing. What you wear already is as good or better.' end
     for _, part in ipairs({'own', 'get', 'swap'}) do
         L[#L + 1] = ''
         L[#L + 1] = part == 'own' and '=== You have it, but it is put away, or not at its top rank or with these augments ===' or part == 'get' and '=== To get ==='
@@ -422,7 +452,7 @@ end
 
 -- Also for tools/best_sets.py, which makes the jobs side by side
 function gearfit.what_to_get(report)
-    report.upgrades = upgrades(report)
+    report.upgrades, report.take_out = upgrades(report), to_take_out(report)
     return upgrades_text(report)
 end
 
@@ -554,7 +584,7 @@ function gearfit.undo(job, say)
 end
 
 -- For the page.
-function gearfit.state() return {busy = run and {job = run.job, at = run.at, of = run.of} or nil, problem = last_problem, report = last, best = last_best, used = last_used} end
+function gearfit.state() return {busy = run and {job = run.job, at = run.at, of = run.of} or nil, problem = last_problem, report = last, best = last_best, used = last_used, exported = exported} end
 
 ------------------------------------------------------------------ the export
 
@@ -594,8 +624,10 @@ local function export_table()
 end
 
 local exporting = false
+local exported -- what it said last, for the page
 -- Writes exports/NAME_gear.json, and again when it looked up what your gear sells for. say(text) tells how it goes. Returns why it can't start.
-function gearfit.export(say)
+function gearfit.export(tell)
+    local function say(text) exported = text tell(text) end
     if not windower.ffxi.get_player() then return 'Log in first' end
     if exporting then return 'It is still reading prices' end
     local gear = all_gear()

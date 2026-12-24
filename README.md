@@ -727,6 +727,7 @@ or `//ap help trust` for everything about trusts.
 |---|---|
 | `//ap export` | Write `exports/JOB_SUB.json` to share |
 | `//ap export all` | Write `exports/NAME_gear.json`: all your gear with its stats, see [Where your gear fits](#where-your-gear-fits) |
+| `//ap logs`, `//ap logs 3`, `//ap logs save` | The [log](#logs): its level, change it (1 to 4), or write it to `exports/NAME_log.txt` |
 | `//ap import` | Load `profiles/JOB_SUB.json` |
 | `//ap reload` | Read the profile again after editing a file |
 
@@ -792,6 +793,18 @@ and any name the game doesn't know is skipped.
   With no name, `python tools/examples.py` copies all your profiles, and your settings of the built-in addons to `examples/settings/`.
   Then open a pull request. If that name is taken, call the file something like `WAR_SAM_tank.json` and run `python tools/starters.py`.
 - Undo: delete that `.json` file and type `//ap reload` to go back to the built-in `.lua` profile
+
+## Logs
+
+The Logs page shows what happened, newest first, with a search and a button to export it to `exports/NAME_log.txt`. You choose how much is written down. The higher, the closer to the game itself:
+
+1. What AutoPilot, its displays and its GearSwap say in chat. It starts here.
+2. Also the commands they send to the game, and the `//ap` commands you type.
+3. Also game events: zones, jobs, targets, status effects and every action near you.
+4. Also packets, with their name, size and first 48 bytes. Those about where everyone stands are only counted.
+
+Each level has the ones before it too. It keeps the last 4000 lines in memory, so a crash or `//lua reload` loses them, and then it is at level 1 again. Lua errors are in Windower's console, not here.
+Chat, tells, bazaar messages and what the game sends when you log in are never written down, only their size. Levels 3 and 4 do have the names of players near you.
 
 ## Hosting the page
 
@@ -913,7 +926,7 @@ It only tells you, and never changes a job file. The scores are estimates from t
 "Look first" means the piece it would replace does something the numbers leave out. Weapons, shields, grips and instruments are not scored.
 It understands job files with sets named like the ones here, such as `sets.OffenseMode`, `sets.WS` and `sets.Midcast`.
 
-`//ap export all` (or `export gear`) writes every piece you own, from every bag, wardrobe and storage slip, to `exports/NAME_gear.json`, like xigear does, with its bag, augments, rank, stats, jobs and the game's text, links to BG Wiki and FFXIAH,
+`//ap export all` (or `export gear`) writes every piece you own, from every bag, wardrobe and storage slip but no fishing bait, to `exports/NAME_gear.json`, like xigear does, with its bag, augments, rank, stats, jobs and the game's text, links to BG Wiki and FFXIAH,
 and what it sells for if the shop prices tool is on. The file is there at once. If there are prices to read, they are added about a minute later.
 The file has your character's name in it, and nothing is sent anywhere.
 
