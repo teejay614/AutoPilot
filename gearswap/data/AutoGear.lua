@@ -17,6 +17,7 @@ Commands:
   //gs c wear <set>                put on a set and keep it on, like //gs c wear Midcast.Cure
   //gs c hold                      keep on what you are wearing now
   //gs c auto                      back to automatic
+  //gs c kite [on|off]             kiting: idle DT gear and running speed, also in a fight. sets.Kiting goes on top
   //gs c use <item>                put on an enchanted item and use it. Also: warp, warp club, holla, dem, mea, cp
   //gs c fish                      put your fishing rod on, on any job, or take it off again
   //gs c rod [name|best]           which rod that is. best = the best one you carry
@@ -44,7 +45,7 @@ end
 
 make(sets, [[
     Weapons.Sleep Weapons.Shield Weapons.Songs.Midcast
-    Idle.Pet Idle.Sublimation Idle.Resting Idle.TP Idle.ACC Idle.DT
+    Idle.Pet Idle.Sublimation Idle.Resting Idle.TP Idle.ACC Idle.DT Kiting
     OffenseMode.AM OffenseMode.AM1 OffenseMode.AM2 OffenseMode.AM3 DualWield TreasureHunter Enmity
     Precast.FastCast Precast.Blue_Magic Precast.Enhancing Precast.Cure Precast.Utsusemi Precast.Songs
     Precast.RA.Flurry Precast.RA.Flurry_II
@@ -250,6 +251,7 @@ end
 local busy_until = 0                          -- when the current action should be over at the latest
 local moving, last_x, last_y, last_z = false
 local held                                    -- a set that stays on until you say so
+local kiting = false                          -- running from a monster: stay fast and hard to kill, also in a fight
 local chain = {}                              -- the last skillchain: {target, at, elements}
 local tagged = {}                             -- enemies that have your Treasure Hunter, by number
 local stale                                   -- gear has to be chosen again
@@ -461,8 +463,23 @@ local function idle_gear(l)
     end
 end
 
+-- The least damage taken, and fast. With the ring your feet and legs can stay in DT gear, as only the fastest piece counts.
+local function kiting_gear(l)
+    l:add('Idle')
+    l:add('Idle', 'DT')
+    l:weapons()
+    local ring = Idle_Ring or 'Shneddick Ring'
+    if count(ring) > 0 then l:wear({[Idle_Ring_Slot] = ring}) else l:add('Movement') end
+    l:add('Kiting')
+end
+
 function choose_set()
     if buffactive['Sleep'] then return end
+    if kiting then
+        local l = layers()
+        kiting_gear(l)
+        return l.gear
+    end
     if state.WeaponMode.value == 'Fishing' and find('Idle', 'Fishing') then
         return settings.rod == 'best' and sets.Idle.Fishing or set_combine(sets.Idle.Fishing, {range = settings.rod})
     end
@@ -1076,6 +1093,7 @@ local function draw_box()
         lines[#lines + 1] = paint('150,150,150', ('%-9s'):format(m[4])) .. ('%-10s'):format(m[3]) .. paint(now and '120,230,140' or '255,200,90', tostring(m[2].value))
         if now then for _, line in ipairs(choices(m[2])) do lines[#lines + 1] = line end end
     end
+    if kiting then lines[#lines + 1] = paint('240,110,110', 'KITING') end
     if held then lines[#lines + 1] = paint('240,110,110', 'HOLDING ' .. held) end
     if settings.stats and BIS and BIS.stat_lines then
         for _, line in ipairs(BIS.stat_lines()) do lines[#lines + 1] = line end
@@ -1203,7 +1221,7 @@ local function wear_set(word)
 end
 
 local function release()
-    held = nil
+    held, kiting = nil, false
     say('Automatic again')
     display_box_update()
     wear_now()
@@ -1218,6 +1236,15 @@ end
 
 local COMMANDS = {['update auto'] = function() wear_now() end, autopilot = function() report(true) end,
     modes = show_modes, sets = list_sets, auto = release, hold = hold}
+
+function COMMANDS.kite(word)
+    if word ~= '' and word ~= 'on' and word ~= 'off' then return say('Kiting is on or off: //gs c kite on') end
+    kiting = word == 'on' or word == '' and not kiting
+    held = nil -- or the gear you were holding stays on
+    say(kiting and 'Kiting: DT gear and running speed until you type //gs c kite again' or 'Kiting off')
+    display_box_update()
+    wear_now()
+end
 
 function COMMANDS.wear(name) if name == '' then hold() else wear_set(name) end end
 function COMMANDS.use(name) if name == '' then say('Use what? Like //gs c use warp ring') else use_item(name) end end

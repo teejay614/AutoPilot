@@ -88,6 +88,59 @@ test('the Shneddick Ring is on while you do not fight, on every job, and your ow
     check(not look(), 'it stays on in a fight')
     status(0, 1)
     check(look(), 'it does not come back after the fight')
+    status(1, 0)
+    check(not look(), 'it stays on in the second fight')
+    clear()
+    command('gs c kite')
+    play(1)
+    check(look(), 'kiting in a fight does not put it on')
+    status(0, 1)
+    status(1, 0)
+    check(look(), 'kiting stops at the next fight')
+    command('gs c kite off')
+    play(1)
+    check(not look(), 'your fighting ring does not come back after kiting')
+    command('gs c kite on')
+    play(1)
+    check(look(), 'kiting does not go on again')
+    command('gs c auto')
+    play(1)
+    check(not look(), 'automatic does not stop kiting')
+    status(0, 1)
+end)
+
+test('kiting wears your DT gear, also in another gear mode', function()
+    local function body() -- where the last body piece came from
+        for i = #packets_sent, 1, -1 do
+            local p = packets_sent[i]
+            if p.id == 0x050 and p.data:byte(6) == 5 then return p.data:byte(5) end
+            if p.id == 0x051 then
+                for at = 9, #p.data - 3, 4 do if p.data:byte(at) > 0 and p.data:byte(at + 1) == 5 then return p.data:byte(at) end end
+            end
+        end
+    end
+    ap('gearswap off')
+    play(1)
+    carry(60, "Sakpata's Plate") carry(61, 'Hjarrandi Breast.')
+    become('WAR', 'SAM')
+    ap('gearswap on')
+    play(8)
+    command('gs c gear TP')
+    game.player.status, game.mobs[ME].status = 1, 1
+    fire('status change', 1, 0)
+    play(1)
+    same(body(), 61, 'the body you fight in')
+    clear()
+    command('gs c kite')
+    play(1)
+    same(body(), 60, 'the body you kite in')
+    command('gs c kite')
+    play(1)
+    same(body(), 61, 'the body after kiting')
+    game.player.status, game.mobs[ME].status = 0, 0
+    fire('status change', 0, 1)
+    ap('gearswap off')
+    play(1)
 end)
 
 test('a Warp Ring you put on comes off by itself after a minute, and right after you warp', function()
