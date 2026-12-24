@@ -329,10 +329,17 @@ test('the gear box shows your DT and haste, and the accuracy the game tells, wit
     local function box_with(word)
         for _, b in pairs(boxes) do if b.text and b.text:find(word, 1, true) then return b.text:gsub('\\c[sr]%b()', ''):gsub('\\cr', '') end end
     end
-    local text = box_with('DT') or ''
+    local text = box_with('phys ') or ''
     check(text:find('phys 17/50', 1, true) and text:find('mag 17/50', 1, true), 'DT in the box: ' .. text)
     check(text:find('gear 6/25', 1, true), 'gear haste in the box: ' .. text)
-    check(wait_for('^/checkparam <me>$', 10), 'it did not ask the game for your accuracy')
+    local function asked()
+        for _, x in ipairs(packets_sent) do
+            if x.id == 0x0DD and x.data:byte(13) == 2 and x.data:sub(5, 8) == bytes(ME, 4) then return true end
+        end
+    end
+    play(8)
+    check(asked(), 'it did not ask the game for your accuracy')
+    same(#typed, 0, 'things typed')
     local function answer(message, acc, att)
         local packet = string.char(0x29, 14, 0, 0) .. bytes(ME, 4) .. bytes(ME, 4) .. bytes(acc, 4) .. bytes(att, 4) .. bytes(0, 4) .. bytes(message, 2) .. bytes(0, 2)
         return fire('incoming chunk', 0x029, packet, packet, false, false)
@@ -340,11 +347,11 @@ test('the gear box shows your DT and haste, and the accuracy the game tells, wit
     local hidden = answer(712, 1234, 1456)
     check(hidden[1] == true, 'the answer it asked for still shows in your chat')
     play(2)
-    text = box_with('DT') or ''
+    text = box_with('phys ') or ''
     check(text:find('1234 / 1456', 1, true), 'accuracy and attack in the box: ' .. text)
     command('gs c stats')
     play(2)
-    check(not box_with('DT'), 'the lines stay after //gs c stats')
+    check(not box_with('phys '), 'the lines stay after //gs c stats')
     command('gs c stats')
     if #errors > 0 then error(errors[1]) end
 end)

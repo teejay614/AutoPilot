@@ -3,7 +3,7 @@ BestInSlot-Stats: a few lines in the gear box, under your modes, about what you 
   DT      damage taken from your gear, physical and magic. Green at the 50% cap
   Haste   from gear, magic and abilities, each green at its cap. With Dual Wield: worn and needed
   Acc     accuracy and attack as the game counts them, with your food and buffs.
-          Read with /checkparam once your gear and buffs stay the same for a few seconds. Grey while it waits
+          Asked from the game, as /checkparam does, once your gear and buffs stay the same for a few seconds. Grey while it waits
   Hit     how often you hit the monster you fight. 95% is the most there is, 99% with a one-handed weapon
   M.Acc   magic accuracy from gear, and how many of your spells on the monster landed
 //gs c stats   show or hide these lines
@@ -58,6 +58,18 @@ local function buffs_key()
 end
 
 ------------------------------------------------------------------ /checkparam
+
+-- Asks the game the way /checkparam <me> does, but as a packet: typing it could get in the way of what AutoPilot types.
+local function little(n, size)
+    local out = ''
+    for _ = 1, size do out, n = out .. string.char(n % 256), math.floor(n / 256) end
+    return out
+end
+local function ask_checkparam()
+    local me = windower.ffxi.get_player()
+    if not me or not me.id or not me.index then return end
+    windower.packets.inject_outgoing(0x0DD, string.char(0xDD, 4, 0, 0) .. little(me.id, 4) .. little(me.index, 2) .. little(0, 2) .. string.char(2, 0, 0, 0))
+end
 
 local now_key, steady_since, asked_at, last_ask = nil, 0, -99, -99
 STATS.param, STATS.checked = {}, nil
@@ -154,7 +166,7 @@ function BIS.stats_tick(now)
     if key ~= now_key then now_key, steady_since = key, now end
     if STATS.checked ~= now_key and now - steady_since >= 3 and now - last_ask >= 10 and ready_to_ask() then
         last_ask, asked_at = now, os.clock()
-        windower.chat.input('/checkparam <me>')
+        ask_checkparam()
     end
     local lines = {dt_line(total), haste_line(total), acc_line(total), hit_line(total), macc_line(total)}
     local out = {}
