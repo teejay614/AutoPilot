@@ -1,4 +1,4 @@
--- The "Find items" page: where you keep things, what you have twice, using all of something, and the spells you miss.
+-- The "Find items" page: where you keep things, what you have twice, what could be stored, using all of something, and the spells you miss.
 -- It asks the tools findAll, dupefind, Pouches and SpellCheck, and gives the page what they would have said in chat.
 local json = require('lib/json')
 local finder = {}
@@ -95,8 +95,10 @@ local function everyone_dupes(res, e, all)
     return places
 end
 
--- The same thing in more than one of your bags, and furniture you have two of anywhere. all: also what doesn't stack, like gear. everyone: on all your characters.
-local function dupes(res, all, everyone)
+-- The same thing in more than one of your bags. all: also what doesn't stack, like gear. everyone: on all your characters.
+-- furniture: only furniture you have more than one of anywhere, even in the same bag. Furniture is never in the other list:
+-- people often keep several on purpose, and it hid the rest.
+local function dupes(res, all, everyone, furniture)
     local e, problem = env('dupefind')
     if not e then return nil, problem end
     local bags, places = windower.ffxi.get_items(), {}
@@ -106,7 +108,7 @@ local function dupes(res, all, everyone)
     end
     for bag in pairs(everyone and {} or e.bags) do
         for _, x in ipairs(bags and bags[bag] or {}) do
-            if type(x) == 'table' and x.id and x.id > 0 and res.items[x.id] and not e.ignore_ids:contains(x.id) and not e.IsRare(x.id) and (all or e.IsStackable(x.id) or e.IsFurniture(x.id)) then
+            if type(x) == 'table' and x.id and x.id > 0 and res.items[x.id] and not e.ignore_ids:contains(x.id) and not e.IsRare(x.id) and (all or furniture or e.IsStackable(x.id)) and e.IsFurniture(x.id) == furniture then
                 places[x.id] = places[x.id] or {}
                 places[x.id][bag] = (places[x.id][bag] or 0) + x.count
             end
@@ -119,7 +121,8 @@ local function dupes(res, all, everyone)
             list[#list + 1] = {bag = bag, count = count}
             have = have + count
         end
-        if #list > 1 or have > 1 and e.IsFurniture(id) then
+        if e.IsFurniture(id) ~= furniture then -- left out above for this character, not yet for the others
+        elseif furniture and have > 1 or not furniture and #list > 1 then
             table.sort(list, by('bag'))
             rows[#rows + 1] = {name = res.items[id].name, places = list}
         end
@@ -128,6 +131,31 @@ local function dupes(res, all, everyone)
     local some = {}
     for i = 1, math.min(#rows, MOST) do some[i] = rows[i] end
     return {rows = json.list(some), more = #rows - #some}
+end
+
+-- What could go on a storage slip, or to an NPC who holds it, from what findAll saw. everyone: all your characters, not only you.
+local function stored(res, everyone)
+    local f, problem = env('findall')
+    if not f then return nil, problem end
+    local me = windower.ffxi.get_player()
+    local all = f.saved_storages()
+    local now = me and f.zone_search and f.get_local_storage()
+    if now then all[me.name] = now end
+    if not everyone then all = me and {[me.name] = all[me.name]} or {} end
+    local found = require('lib/storage').scan(all, res, me and me.name)
+    local function some(rows)
+        local out = {}
+        for i = 1, math.min(#rows, MOST) do
+            rows[i].first, rows[i].to = nil, nil
+            rows[i].where = json.list(rows[i].where)
+            out[i] = rows[i]
+        end
+        return json.list(out), #rows - #out
+    end
+    local a = {}
+    a.slips, a.slips_more = some(found.slips)
+    a.npcs, a.npcs_more = some(found.npcs)
+    return a
 end
 
 local function can_use(item) return item and item.category == 'Usable' and type(item.cast_time) == 'number' and item.targets and item.targets.Self end
@@ -166,10 +194,12 @@ local function spells(res, kind)
     return {rows = json.list(rows), all = all}
 end
 
--- ask: {what = 'find', 'dupes', 'usable' or 'spells', text, all}. Returns the answer, or nil and why not.
+-- ask: {what = 'find', 'dupes', 'furniture', 'storage', 'usable' or 'spells', text, all, everyone}. Returns the answer, or nil and why not.
 function finder.ask(ask, res)
     if ask.what == 'find' then return find(res, ask.text)
-    elseif ask.what == 'dupes' then return dupes(res, ask.all == true, ask.everyone == true)
+    elseif ask.what == 'dupes' then return dupes(res, ask.all == true, ask.everyone == true, false)
+    elseif ask.what == 'furniture' then return dupes(res, true, ask.everyone == true, true)
+    elseif ask.what == 'storage' then return stored(res, ask.everyone == true)
     elseif ask.what == 'usable' then return usable(res)
     elseif ask.what == 'spells' then return spells(res, ask.text) end
     return nil, 'No such question'
