@@ -23,7 +23,7 @@ local at = {}
 for _, x in ipairs(GEAR) do
     at[x.bag] = (at[x.bag] or 0) + 1
     game.items[x.bag] = game.items[x.bag] or {}
-    game.items[x.bag][at[x.bag]] = {id = x.id, count = 1, status = 0, slot = at[x.bag], bazaar = 0, known = {augments = x.augments, rank = x.rank, path = x.path, unsure = x.unsure}}
+    game.items[x.bag][at[x.bag]] = {id = x.id, count = 1, status = 0, slot = at[x.bag], bazaar = 0, known = {augments = x.augments, rank = x.rank, path = x.path, unsure = x.unsure, where = x.where}}
 end
 local fit, done = require('lib/gearfit'), nil
 fit.next, fit.ideal = NEXT, IDEAL
@@ -47,9 +47,10 @@ def read_gear(path):
         data = json.load(f)
     data['gear'] = data.get('gear') or data.get('items')
     for x in data['gear']:
+        x['where'] = x['bag']
         x['bag'] = bag_of(x['bag'])
         if x['bag'].startswith('storageslip'):
-            x['bag'] = 'storage'  # put away is all that counts
+            x['bag'] = 'storage'  # it counts as put away, and says which slip
         x['path'] = x.get('path') or next((a[6:7] for a in x.get('augments') or [] if a.startswith('Path: ')), None)
     return data
 
@@ -66,7 +67,7 @@ def make(root, data, job, runners_up=None, ideal=None):
     g = lua.globals()
     g.NAME, g.JOB, g.NEXT, g.IDEAL = data['character'], job, runners_up, ideal
     g.JOB_LEVELS = lua.table_from(data.get('job_levels') or {})
-    keep = ('id', 'bag', 'augments', 'rank', 'path', 'unsure')
+    keep = ('id', 'bag', 'augments', 'rank', 'path', 'unsure', 'where')
     g.GEAR = lua.table_from([lua.table_from({k: lua.table_from(v) if isinstance(v, list) else v for k, v in x.items() if k in keep and v is not None}) for x in data['gear']])
     g.report = lambda name, problem: problem and sys.exit(problem)
     g.run_tests("test('best sets', function()\n" + FIRST + "\nend)", 'best_sets')

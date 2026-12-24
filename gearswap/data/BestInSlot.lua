@@ -185,7 +185,7 @@ local function read_gear()
                     elsewhere[item.id] = elsewhere[item.id] or bag.en
                     if report and GS.check_wearable(item.id) then
                         local copy = read_copy(item, key, at)
-                        copy.away = bag.en
+                        copy.away = item.known and item.known.where or bag.en
                         for slot in pairs(SLOTS) do
                             if r.slots[slot] then put_away[slot] = put_away[slot] or {}; table.insert(put_away[slot], copy) end
                         end
@@ -1786,7 +1786,7 @@ function BIS.best(pause)
                     end
                 end
                 worn[slot] = copy
-                if best then table.insert(result.fetch, {slot = slot, name = best.name, where = best.away, gain = best_gain}) end
+                if best then table.insert(result.fetch, {slot = slot, id = best.id, name = best.name, where = best.away, gain = best_gain, now = copy and copy.name or nil, stats = stats_text(best.stats, sc, 5)}) end
             end
             result.next = report.next and runners_up(worn, slots, sc, worth, report.next) or nil
             if goals and not overlay then aim(result, worn, slots, sc, solving, worth) end

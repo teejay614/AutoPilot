@@ -271,7 +271,7 @@ D.always = {
 -- With job points and merits. Subtle Blow, Snapshot and Fast Cast: BG Wiki.
 D.trait = {RDM = {fc = 38}, RNG = {snap = 10}, COR = {snap = 10}, MNK = {sb = 35}, DNC = {sb = 32}, NIN = {sb = 27}}
 -- Only the highest piece counts for these, they don't add up
-D.highest = {geo = true}
+D.highest = {geo = true, move = true}
 -- How a stat is written next to a piece
 D.short = {dt = 'DT-', pdt = 'PDT-', mdt = 'MDT-', curecast = 'Cure cast-', stp = 'STP+', da = 'DA+', ta = 'TA+', qa = 'QA+', acc = 'Acc+', racc = 'R.Acc+', macc = 'M.Acc+', att = 'Att+', ratt = 'R.Att+',
     haste = 'Haste+', wsd = 'WSD+', pdl = 'PDL+', crit = 'Crit+', critdmg = 'Crit dmg+', fc = 'FC+', cure = 'Cure+', cure2 = 'Cure II+', mbd = 'MB+', mbd2 = 'MB II+', mdmg = 'M.Dmg+', snap = 'Snapshot+',
