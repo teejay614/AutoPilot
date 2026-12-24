@@ -1,1 +1,2 @@
 profiles/*.json export-ignore
+CLAUDE.md export-ignore
