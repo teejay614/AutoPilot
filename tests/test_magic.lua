@@ -22,8 +22,8 @@ end
 local function uses(move) act(mob.id, 7, 24931, ME, {message = 43, param = id_of('monster_abilities', move)}) end
 local function on_screen(text) for _, b in pairs(boxes) do if b.shown ~= false and b.text and b.text:find(text) then return true end end return false end
 -- A line of the battle log that isn't part of an action, packet 0x029.
-local function battle_message(actor, target, message)
-    fire('incoming chunk', 0x029, bytes(0x29, 4) .. bytes(actor, 4) .. bytes(target, 4) .. bytes(0, 4) .. bytes(0, 4) .. bytes(1, 2) .. bytes(1, 2) .. bytes(message, 2) .. bytes(0, 2), '', false)
+local function battle_message(actor, target, message, param)
+    fire('incoming chunk', 0x029, bytes(0x29, 4) .. bytes(actor, 4) .. bytes(target, 4) .. bytes(param or 0, 4) .. bytes(0, 4) .. bytes(1, 2) .. bytes(1, 2) .. bytes(message, 2) .. bytes(0, 2), '', false)
 end
 
 test('a magic burst: the right element, and only after a skillchain', function()
@@ -225,4 +225,43 @@ test('Drain for extra HP: the weaker one when the stronger is not ready', functi
     ap('buff on')
     fight(mob)
     same(wait_for('Drain', 10), '/ma "Drain II" <t>', 'typed')
+end)
+
+test('a hit wakes a sleeping enemy: it leaves the box, and debuffs go on again', function()
+    begin({'Blind'})
+    mob.name = 'Sleepy Crab' -- the Test Crab is immune to Blind, since a test above
+    ap('debuff blind on')
+    local track = require('lib/track')
+    end_cast(BUDDY, 'Horde Lullaby', mob.id, 236, 2)
+    ap('debuff on')
+    play(0.5)
+    same(#track.foe(mob.id, game.clock), 1, 'debuffs while it sleeps')
+    same(wait_for('"Blind"', 4), nil, 'Blind on a sleeping enemy')
+    act(BUDDY, 1, 0, mob.id, {message = 1, param = 150}) -- Buddy hits it
+    play(0.5)
+    same(#track.foe(mob.id, game.clock), 0, 'debuffs once it is awake')
+    same(wait_for('"Blind"', 8), '/ma "Blind" <t>', 'Blind once it is awake')
+end)
+
+test('the debuff log: a debuff that lands, one a hit ends, one that wears off, and resists', function()
+    local path = windower.addon_path .. 'data/debuffs.tsv'
+    begin()
+    os.remove(path)
+    ap('log on')
+    end_cast(BUDDY, 'Horde Lullaby', mob.id, 236, 2)
+    act(BUDDY, 1, 0, mob.id, {message = 1, param = 150})
+    end_cast(ME, 'Blind', mob.id, 236, 5)
+    play(1)
+    battle_message(mob.id, mob.id, 206, 5) -- "The Test Crab's Blindness effect wears off"
+    end_cast(BUDDY, 'Slow', mob.id, 85) -- "Test Crab resists the spell"
+    end_cast(ME, 'Paralyze', mob.id, 656) -- "completely resists"
+    end_cast(ME, 'Haste', ME, 230, 33) -- not on an enemy, so not in it
+    play(0.5)
+    local text = read_file(path) or ''
+    check(text:find('\tresisted\tTest Crab\t%d+\tSlow\tSlow\tBuddy\t0\t\t\t'), 'no line for the resisted Slow: ' .. text)
+    check(text:find('\tcompletely resisted\tTest Crab\t%d+\tParalyze\tParalyze\t[^\t]+\t1\t'), 'no line for the complete resist')
+    check(not text:find('Haste'), 'Haste is in it')
+    check(text:find('\tlanded\tTest Crab\t'), 'no line for one that landed')
+    check(text:find('\twoken\tTest Crab\t'), 'no line for waking it up')
+    check(text:find('\twore off\tTest Crab\t%d+\tBlind\tBlind\t'), 'no line for Blind wearing off')
 end)
