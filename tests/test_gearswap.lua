@@ -337,7 +337,7 @@ test('the gear box shows your DT and haste, and the accuracy the game tells, wit
             if x.id == 0x0DD and x.data:byte(13) == 2 and x.data:sub(5, 8) == bytes(ME, 4) then return true end
         end
     end
-    play(8)
+    for _ = 1, 40 do if asked() then break end play(0.25) end -- the game answers right away, so this does too
     check(asked(), 'it did not ask the game for your accuracy')
     same(#typed, 0, 'things typed')
     local function answer(message, acc, att)
