@@ -97,8 +97,9 @@ function get_sets()
 	}
 
 	sets.Weapons['Great Axe'] = {
-		main = "Lycurgos",
+		main = "Kaja Chopper",
 		sub = "Utu Grip",
+		goals = { main = "Lycurgos" },
 	}
 
 	sets.Weapons['Club'] = { main = { name = "Loxotic Mace +1", augments = { 'Path: A' } } }

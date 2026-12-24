@@ -17,9 +17,8 @@ Random_Lockstyle = false
 Food = "Tropical Crepe"
 
 --Modes for specific to bard
-state.WeaponMode:options('Mordant Rime', 'Aeolian Edge', 'Shining Strike', 'Shining Blade', 'Savage Blade',
-	'Evisceration', 'Rudra\'s Storm', 'Staff')
-state.WeaponMode:set('Mordant Rime')
+state.WeaponMode:options('Aeolian Edge', 'Shining Strike', 'Shining Blade', 'Savage Blade', 'Evisceration', 'Rudra\'s Storm', 'Staff')
+state.WeaponMode:set('Savage Blade')
 
 --Default to DT Mode
 state.OffenseMode:set('TP')
@@ -61,14 +60,16 @@ function get_sets()
 	--Set the weapon options.  This is set below in job customization section
 	sets.Weapons = {}
 
+	-- Wishlist: not in your gear yet (Carnwenhan, Crepuscular Knife), so 'Mordant Rime' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
 	sets.Weapons['Mordant Rime'] = {
 		main = { name = "Carnwenhan", augments = { 'Path: A' } },
 		sub = "Crepuscular Knife",
 	}
 
 	sets.Weapons['Aeolian Edge'] = {
-		main = { name = "Carnwenhan", augments = { 'Path: A' } },
+		main = "Tauret",
 		sub = "Gleti's Knife",
+		goals = { main = { name = "Carnwenhan", augments = { 'Path: A' } } },
 	}
 
 	sets.Weapons['Shining Strike'] = {

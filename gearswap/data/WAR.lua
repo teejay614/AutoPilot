@@ -31,8 +31,7 @@ state.OffenseMode:options('TP', 'PDL', 'ACC', 'DT', 'PDT', 'MEVA', 'CRIT', 'SB')
 state.OffenseMode:set('DT')
 
 --Weapons options
-state.WeaponMode:options('Chango', 'Shining One', 'Savage Blade', 'Decimation', 'Axe', 'Club', 'Aeolian Edge', 'Ukonvasara',
-	'Labraunda', 'Unlocked')
+state.WeaponMode:options('Chango', 'Shining One', 'Savage Blade', 'Decimation', 'Axe', 'Club', 'Aeolian Edge', 'Ukonvasara', 'Unlocked')
 state.WeaponMode:set('Chango')
 
 -- Initialize Player
@@ -51,6 +50,7 @@ function get_sets()
 		sub = "Utu Grip",
 	}
 
+	-- Wishlist: not in your gear yet (Labraunda), so 'Labraunda' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
 	sets.Weapons['Labraunda'] = {
 		main = { name = "Labraunda", augments = { 'Path: C' } },
 		sub = "Utu Grip",

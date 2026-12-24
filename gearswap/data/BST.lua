@@ -34,7 +34,7 @@ Lockstyle_List = {1}
 state.OffenseMode:set('DT')
 
 --Modes for specific to Ninja
-state.WeaponMode:options('Decimation', 'Pangu', 'Unlocked', 'Locked')
+state.WeaponMode:options('Decimation', 'Unlocked', 'Locked')
 state.WeaponMode:set('Decimation')
 
 --Enable JobMode for UI.
@@ -60,6 +60,7 @@ function get_sets()
 		sub = "Ikenga's Axe",
 	}
 
+	-- Wishlist: not in your gear yet (Pangu), so 'Pangu' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
 	sets.Weapons['Pangu'] = {
 		main = "Pangu",
 		sub = "Ikenga's Axe",

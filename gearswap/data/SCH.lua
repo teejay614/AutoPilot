@@ -32,7 +32,7 @@ state.OffenseMode:set('DT')
 jobsetup (LockStylePallet,MacroBook,MacroSet)
 
 --Weapon Modes
-state.WeaponMode:options('Musa','Mpaca','Unlocked','Locked')
+state.WeaponMode:options('Mpaca', 'Unlocked', 'Locked')
 state.WeaponMode:set('Unlocked')
 
 function get_sets()
@@ -43,6 +43,7 @@ function get_sets()
 	--Set the weapon options.  This is set below in job customization section
 	sets.Weapons = {}
 
+	-- Wishlist: not in your gear yet (Musa), so 'Musa' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
 	sets.Weapons['Musa'] = {
 		main = { name = "Musa", augments = { 'Path: C' } },
 		sub = "Enki Strap",
@@ -54,8 +55,9 @@ function get_sets()
 	}
 
 	sets.Weapons['Unlocked'] = {
-		main = { name = "Musa", augments = { 'Path: C' } },
+		main = "Mpaca's Staff",
 		sub = "Enki Strap",
+		goals = { main = { name = "Musa", augments = { 'Path: C' } } },
 	}
 
 	sets.Weapons.Shield = {

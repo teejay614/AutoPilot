@@ -31,7 +31,7 @@ state.OffenseMode:options('TP', 'ACC', 'DT', 'PDL', 'SB', 'MEVA') -- ACC effects
 state.OffenseMode:set('DT')
 
 --Weapons options
-state.WeaponMode:options('Idris', 'Black Halo', 'Unlocked', 'Staff', 'Sleep', 'Shield')
+state.WeaponMode:options('Idris', 'Black Halo', 'Unlocked', 'Staff', 'Shield')
 state.WeaponMode:set('Unlocked')
 
 --Command to Lock Style and Set the correct macros
@@ -67,6 +67,7 @@ function get_sets()
 		sub = "Enki Strap",
 	}
 
+	-- Wishlist: not in your gear yet (Lorg Mor), so 'Sleep' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
 	sets.Weapons.Sleep = { main = "Lorg Mor" }
 
 	--Shield used when not dual wield.

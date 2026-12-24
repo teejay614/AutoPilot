@@ -33,8 +33,8 @@ state.OffenseMode:set('DT')
 jobsetup (LockStylePallet,MacroBook,MacroSet)
 
 --Modes for TP
-state.WeaponMode:options('Seraph Blade', 'Sanguine Blade', 'Chant du Cygne','Savage Blade', 'Evisceration', 'Aeolian Edge', 'Black Halo', 'Ullr', 'Enspell', 'Damage 1', 'Unlocked')
-state.WeaponMode:set('Sanguine Blade')
+state.WeaponMode:options('Savage Blade', 'Evisceration', 'Aeolian Edge', 'Black Halo', 'Enspell', 'Damage 1', 'Unlocked')
+state.WeaponMode:set('Savage Blade')
 
 -- Goal 2100 hp and 1300 MP
 
@@ -58,16 +58,19 @@ function get_sets()
 	--Set the weapon options.  This is set below in job customization section
 	sets.Weapons = {}
 
+	-- Wishlist: not in your gear yet (Crocea Mors), so 'Seraph Blade' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
 	sets.Weapons['Seraph Blade'] = {
 		main = { name = "Crocea Mors", augments = { 'Path: C' } },
 		sub = "Daybreak",
 	}
 
+	-- Wishlist: not in your gear yet (Crocea Mors), so 'Sanguine Blade' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
 	sets.Weapons['Sanguine Blade'] = {
 		main = { name = "Crocea Mors", augments = { 'Path: C' } },
 		sub = { name = "Demers. Degen +1", augments = { 'Path: A' } },
 	}
 
+	-- Wishlist: not in your gear yet (Crocea Mors), so 'Chant du Cygne' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
 	sets.Weapons['Chant du Cygne'] = {
 		main = { name = "Crocea Mors", augments = { 'Path: C' } },
 		sub = { name = "Demers. Degen +1", augments = { 'Path: A' } },
@@ -93,6 +96,7 @@ function get_sets()
 		sub = { name = "Machaera +2", augments = { 'TP Bonus +1000' } },
 	}
 
+	-- Wishlist: not in your gear yet (Ullr), so 'Ullr' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
 	sets.Weapons['Ullr'] = {
 		range = "Ullr",
 		ammo = "Beryllium Arrow",
@@ -110,8 +114,9 @@ function get_sets()
 	}
 
 	sets.Weapons['Unlocked'] = {
-		main = { name = "Crocea Mors", augments = { 'Path: C' } },
+		main = "Naegling",
 		sub = { name = "Demers. Degen +1", augments = { 'Path: A' } },
+		goals = { main = { name = "Crocea Mors", augments = { 'Path: C' } } },
 	}
 
 	--Shield used when melee and not dual wield.
