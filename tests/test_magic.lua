@@ -229,6 +229,7 @@ end)
 
 test('a hit wakes a sleeping enemy: it leaves the box, and debuffs go on again', function()
     begin({'Blind'})
+    mob.name = 'Sleepy Crab' -- the Test Crab is immune to Blind, since a test above
     ap('debuff blind on')
     local track = require('lib/track')
     end_cast(BUDDY, 'Horde Lullaby', mob.id, 236, 2)
@@ -242,7 +243,7 @@ test('a hit wakes a sleeping enemy: it leaves the box, and debuffs go on again',
     same(wait_for('"Blind"', 8), '/ma "Blind" <t>', 'Blind once it is awake')
 end)
 
-test('the debuff log: a debuff that lands, one a hit ends, and one that wears off', function()
+test('the debuff log: a debuff that lands, one a hit ends, one that wears off, and resists', function()
     local path = windower.addon_path .. 'data/debuffs.tsv'
     begin()
     os.remove(path)
@@ -252,8 +253,14 @@ test('the debuff log: a debuff that lands, one a hit ends, and one that wears of
     end_cast(ME, 'Blind', mob.id, 236, 5)
     play(1)
     battle_message(mob.id, mob.id, 206, 5) -- "The Test Crab's Blindness effect wears off"
+    end_cast(BUDDY, 'Slow', mob.id, 85) -- "Test Crab resists the spell"
+    end_cast(ME, 'Paralyze', mob.id, 656) -- "completely resists"
+    end_cast(ME, 'Haste', ME, 230, 33) -- not on an enemy, so not in it
     play(0.5)
     local text = read_file(path) or ''
+    check(text:find('\tresisted\tTest Crab\t%d+\tSlow\tSlow\tBuddy\t0\t\t\t'), 'no line for the resisted Slow: ' .. text)
+    check(text:find('\tcompletely resisted\tTest Crab\t%d+\tParalyze\tParalyze\t[^\t]+\t1\t'), 'no line for the complete resist')
+    check(not text:find('Haste'), 'Haste is in it')
     check(text:find('\tlanded\tTest Crab\t'), 'no line for one that landed')
     check(text:find('\twoken\tTest Crab\t'), 'no line for waking it up')
     check(text:find('\twore off\tTest Crab\t%d+\tBlind\tBlind\t'), 'no line for Blind wearing off')

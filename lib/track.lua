@@ -23,6 +23,9 @@ track.DANGER = {[2] = true, [6] = true, [7] = true, [10] = true, [14] = true, [1
 
 local function set(list) local t = {} for _, v in ipairs(list) do t[v] = true end return t end
 local DAMAGE = set({2, 252, 264, 265}) -- Dia, Bio and Helix only say how much damage they did
+-- A debuff that didn't land, for the log. A complete resist means it is immune: lib/magic.lua stops casting that one on it.
+local MISSED = {[85] = 'resisted', [284] = 'resisted', [653] = 'resisted', [654] = 'resisted', [655] = 'completely resisted', [656] = 'completely resisted',
+    [75] = 'no effect', [283] = 'no effect'}
 local DIED = set({6, 20, 97, 113, 406, 605, 646})
 local STEPS = {[519] = {386, 'Quickstep'}, [520] = {391, 'Box Step'}, [521] = {396, 'Stutter Step'}, [591] = {448, 'Feather Step'}}
 local BEGIN, STOPPED = 24931, 28787
@@ -144,6 +147,8 @@ function track.action(a, now, res, who)
                     if d then track.log('woken', t.id, b, d, now - d.at) foes[t.id][b] = nil end
                 end
             end
+            local missed = spell and spell.status and MISSED[hit.message]
+            if missed then track.log(missed, t.id, spell.status, {name = spell.en, spell = spell.id, at = now, mine = actor.me, by = actor.name}) end
             local step = STEPS[hit.message]
             if step then -- a minute, and half a minute more for each one after it, up to two
                 local old = foes[t.id] and foes[t.id][step[1]]
