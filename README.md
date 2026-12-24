@@ -852,10 +852,21 @@ You don't need the separate GearSwap addon. It starts switched on, and if you ha
 | | `//gs c fish` | Put your fishing rod on, on any job, or take it off again |
 | | `//gs c rod <name>` | Which rod that is, on every job. `best` is the best one you carry, and no name shows what is picked |
 | | `//gs c wishlist` | Gear to go for on this job |
+| | `//gs c stats` | Show or hide your stats in the box |
 
 Put on a Warp Ring, or anything else you use, and it stays on for a minute so you can use it. After that, or when you zone, your normal gear comes back by itself. `//gs c warp` does it all for you.
 
 The box in the game shows each key and what it is set to. When you change one, it lists all the choices for a few seconds. Drag it where you like, or `//gs c display` to hide it.
+
+Under your modes, the box shows what you have on right now. A number goes green once it is at its cap:
+
+- **DT**: physical and magic damage taken from your gear, out of the 50% cap. `+Shell` when you have Shell on top.
+- **Haste**: from gear (cap 25%), magic (cap 43.8%) and abilities such as Hasso and Samba (cap 25%). It follows your buffs. With Dual Wield, also how much you wear and how much you need.
+- **Acc**: accuracy and attack as the game counts them, with your food and buffs. It asks with `/checkparam <me>` a few seconds after your gear and buffs stop changing, and keeps the answer out of your chat. Grey means it is waiting to ask again.
+- **Hit**: how often you hit the monster you are fighting. 99% is the most with a one-handed weapon, 95% with a two-handed one. Near that, you have enough accuracy.
+- **M.Acc**: magic accuracy from your gear, and how many of your spells on this monster landed. Magic accuracy has no cap: what you need depends on the monster.
+
+These lines come with `BestInSlot.lua`. `//gs c stats` hides them.
 
 Hold Shift with F9 to F12 to go back one. With the Ctrl+F11 and Ctrl+F12 modes, hold Alt instead of Ctrl.
 

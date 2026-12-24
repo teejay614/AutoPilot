@@ -21,6 +21,7 @@ Commands:
   //gs c fish                      put your fishing rod on, on any job, or take it off again
   //gs c rod [name|best]           which rod that is. best = the best one you carry
   //gs c food, temps, display, info
+  //gs c stats                     show or hide your DT, haste, accuracy and hit rate under your modes (with BestInSlot)
 ]]
 
 local GS = gearswap
@@ -251,7 +252,7 @@ local chain = {}                              -- the last skillchain: {target, a
 local tagged = {}                             -- enemies that have your Treasure Hunter, by number
 local stale                                   -- gear has to be chosen again
 local asked_pianissimo = -100
-local last_tick, last_job = 0, 0
+local last_tick, last_job, last_stats = 0, 0, 0
 local item_slot                               -- where an enchanted item is being used
 local warned_ammo
 
@@ -261,6 +262,7 @@ local ABILITIES = S {'JobAbility', 'PetCommand', 'BloodPactWard', 'BloodPactRage
 local settings = config.load('data/autogear.xml', {
     visible = true, -- the box with your modes
     info = true,    -- say in chat which set was used
+    stats = true,   -- your DT, haste, accuracy and hit rate under your modes, when the job file uses BestInSlot
     rod = 'best',   -- the fishing rod for //gs c fish, on every job
     box = {pos = {x = 1636, y = 803}, text = {size = 10, font = 'Consolas'}, bg = {alpha = 102}, padding = 2, flags = {draggable = true}},
 })
@@ -1068,6 +1070,9 @@ local function draw_box()
         if now then for _, line in ipairs(choices(m[2])) do lines[#lines + 1] = line end end
     end
     if held then lines[#lines + 1] = paint('240,110,110', 'HOLDING ' .. held) end
+    if settings.stats and BIS and BIS.stat_lines then
+        for _, line in ipairs(BIS.stat_lines()) do lines[#lines + 1] = line end
+    end
     box:text(table.concat(lines, '\n'))
     box:visible(settings.visible)
 end
@@ -1274,6 +1279,12 @@ function COMMANDS.display()
     display_box_update()
 end
 
+function COMMANDS.stats()
+    settings.stats = not settings.stats
+    config.save(settings)
+    draw_box()
+end
+
 function COMMANDS.info()
     settings.info = not settings.info
     config.save(settings)
@@ -1354,6 +1365,10 @@ windower.raw_register_event('prerender', function()
     local now = os.clock()
     if now - last_tick < .2 then return end
     last_tick = now
+    if settings.stats and BIS and BIS.stats_tick and now - last_stats >= 1 then
+        last_stats = now
+        if BIS.stats_tick(now) then draw_box() end
+    end
     if is_Busy and now > busy_until then is_Busy = false end
     if is_Busy then return end
     watch_moving()
