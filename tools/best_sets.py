@@ -48,6 +48,8 @@ def read_gear(path):
     data['gear'] = data.get('gear') or data.get('items')
     for x in data['gear']:
         x['bag'] = bag_of(x['bag'])
+        if x['bag'].startswith('storageslip'):
+            x['bag'] = 'storage'  # put away is all that counts
         x['path'] = x.get('path') or next((a[6:7] for a in x.get('augments') or [] if a.startswith('Path: ')), None)
     return data
 

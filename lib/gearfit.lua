@@ -116,7 +116,7 @@ local function shop() -- the tool that reads FFXIAH, if it is on
 end
 local function price_of(id) local s = shop() return s and s.known_price(id) or nil end
 
--- Every piece of gear you have, wherever it is: {item, bag, at, where}. Nothing while you log in or zone.
+-- Every piece of gear you have, wherever it is: {item, bag, at, where}. Nothing while you log in or zone. Also why it could not read your storage slips, if so.
 local function all_gear()
     local all, out = windower.ffxi.get_items(), {}
     if not all then return out end
@@ -137,7 +137,7 @@ local function all_gear()
         end
     end
     table.sort(out, function(a, b) if a.bag ~= b.bag then return a.bag < b.bag end return a.at < b.at end)
-    return out
+    return out, not ok and tostring(slips) or nil
 end
 
 -- The names between quotes in a job file, without what is only in a comment.
@@ -375,7 +375,7 @@ local function upgrades(report)
                 local p = by_piece[x.id]
                 if not p then
                     local item = res.items[x.id]
-                    p = {id = x.id, name = x.name, from = x.from, own = x.own, swap = x.swap, slot = x.slot, total = 0, sets = 0, best = 0, jobs = json.list({}), price = sells(item) and price_of(x.id) or nil, sells = sells(item) or nil}
+                    p = {id = x.id, name = x.name, from = x.from, own = x.own, away = x.away, swap = x.swap, slot = x.slot, total = 0, sets = 0, best = 0, jobs = json.list({}), price = sells(item) and price_of(x.id) or nil, sells = sells(item) or nil}
                     by_piece[x.id], out[#out + 1] = p, p
                 end
                 p.total, p.sets = p.total + math.min(x.gain, 5) * r.importance / math.sqrt(alike[r.group]), p.sets + 1
@@ -404,13 +404,13 @@ local function upgrades_text(report)
     end
     for _, part in ipairs({'own', 'get', 'swap'}) do
         L[#L + 1] = ''
-        L[#L + 1] = part == 'own' and '=== You have it, but not at its top rank or with these augments ===' or part == 'get' and '=== To get ==='
+        L[#L + 1] = part == 'own' and '=== You have it, but it is put away, or not at its top rank or with these augments ===' or part == 'get' and '=== To get ==='
             or '=== You can only have one of these, and took another. Changing loses what that one does in your other sets ==='
         local n = 0
         for _, p in ipairs(report.upgrades) do
             if (p.swap and 'swap' or p.own and 'own' or 'get') == part and n < 60 then
                 n = n + 1
-                L[#L + 1] = ('%d. %s%s%s%s'):format(n, p.name, p.swap and ' instead of ' .. p.swap or '', p.from and ' (' .. p.from .. ')' or '', p.price and (', sells for about %d'):format(p.price) or p.sells and ', can be bought' or '')
+                L[#L + 1] = ('%d. %s%s%s%s'):format(n, p.name, p.swap and ' instead of ' .. p.swap or '', p.from and ' (' .. p.from .. ')' or '', (p.away and ', in your ' .. p.away or '') .. (p.price and (', sells for about %d'):format(p.price) or p.sells and not p.own and ', can be bought' or ''))
                 L[#L + 1] = ('       %d %s on %s. Most in %s: +%.1f%%%s. %s'):format(p.sets, p.sets == 1 and 'set' or 'sets', table.concat(p.jobs, ' '), p.where, p.best, p.now and ' over ' .. p.now or '', p.stats)
                 if p.augments then L[#L + 1] = '       with ' .. table.concat(p.augments, ', ') end
             end
@@ -594,20 +594,28 @@ local function export_table()
 end
 
 local exporting = false
--- Writes exports/NAME_gear.json, after it looked up what your gear sells for. say(text) tells how it goes. Returns why it can't start.
+-- Writes exports/NAME_gear.json, and again when it looked up what your gear sells for. say(text) tells how it goes. Returns why it can't start.
 function gearfit.export(say)
     if not windower.ffxi.get_player() then return 'Log in first' end
     if exporting then return 'It is still reading prices' end
     local gear = all_gear()
     if #gear == 0 then return 'Your bags are still loading. Try again in a moment' end
-    local function finish()
+    local function save(again)
         exporting = false
         if not windower.ffxi.get_player() then return end
         local ok, data = pcall(export_table)
-        if not ok then return say('Could not save your gear: ' .. tostring(data)) end
+        if not ok then say('Could not save your gear: ' .. tostring(data)) return end
         local name = data.character .. '_gear.json'
-        if not write(name, json.encode(data)) then return say('Could not write the file') end
-        say(('Saved %d pieces of gear in AutoPilot/exports/%s'):format(#data.gear, name))
+        if not write(name, json.encode(data)) then say('Could not write the file') return end
+        if again then return say('Added the prices to AutoPilot/exports/' .. name) end
+        local bags, slips, seen = 0, 0, {}
+        for _, x in ipairs(data.gear) do
+            if x.bag:find('^Storage Slip') then slips = slips + 1 elseif not seen[x.bag] then seen[x.bag], bags = true, bags + 1 end
+        end
+        say(('Saved %d pieces of gear in AutoPilot/exports/%s: %d from %d bags and %d on storage slips'):format(#data.gear, name, #data.gear - slips, bags, slips))
+        local _, problem = all_gear()
+        if problem then say('Your storage slips could not be read, so what is on them is missing: ' .. problem) end
+        return true
     end
     local ids, seen = {}, {}
     for _, g in ipairs(gear) do
@@ -615,14 +623,14 @@ function gearfit.export(say)
     end
     local tool = shop()
     local left = tool and tool.look_up_prices(ids) or 0
-    if left == 0 then return finish() end
+    if not save() or left == 0 then return end -- the gear at once, the prices when they are there
     exporting = true
-    say(('Reading %d prices from FFXIAH first. About %d seconds'):format(left, left * 2))
+    say(('Reading %d prices from FFXIAH to add to it. About %d seconds'):format(left, left * 2))
     local till = os.clock() + PRICE_PATIENCE
     local function wait()
         local now = shop()
         if now and now.prices_left() > 0 and os.clock() < till then return coroutine.schedule(wait, 1) end
-        finish()
+        save(true)
     end
     coroutine.schedule(wait, 1)
 end

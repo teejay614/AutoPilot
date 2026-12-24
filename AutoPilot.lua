@@ -1866,7 +1866,7 @@ local HELP = {
         'cure group [on|off]  Curaga', 'cure group <2-6>  how many must be hurt', 'cure group hp <1-99>  below this HP% they count', 'cure who <me|players|trusts|alliance> [on|off]'}},
     {'enemy', 'your list of enemies to attack or leave alone', {'enemy add [name or ID]  attack it (no name = all like your target)', 'enemy clear  empty the list',
         'enemy id  attack only the exact one you target', 'enemy list', 'enemy never [name or ID]  leave it alone', 'enemy remove <name or ID>'}},
-    {'export', 'save your profile to exports/JOB_SUB.json', {'export gear  all your gear with its stats, to exports/NAME_gear.json'}},
+    {'export', 'save your profile to exports/JOB_SUB.json', {'export all  all your gear from every bag and storage slip, to exports/NAME_gear.json. export gear does the same'}},
     {'face', 'turn to your enemy', {'face [on|off]'}},
     {'fight', 'start fights for you', {'fight any  attack the nearest enemy', 'fight assist <name>  attack what they fight',
         'fight list  attack only what is on your list (//ap enemy)', 'fight off', 'fight party  join your party\'s fights', 'fight target  attack your target', 'fight wait <0-10>  seconds before it attacks'}},
@@ -2268,7 +2268,7 @@ function handle(args)
     elseif cmd == 'besieged' then return require('lib/besieged').command(a2, say)
     elseif cmd == 'best' then return require('lib/gearfit').best(a2, say, args[3])
     elseif cmd == 'fit' then return require('lib/gearfit').command(a2, say)
-    elseif cmd == 'export' and a2 == 'gear' then
+    elseif cmd == 'export' and (a2 == 'gear' or a2 == 'all') then
         local problem = require('lib/gearfit').export(say)
         return problem and say(problem)
     elseif cmd == 'export' then

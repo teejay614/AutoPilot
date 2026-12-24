@@ -172,9 +172,10 @@ test('the export has the stats, and the price of what you can sell', function()
         return 'HTTP/1.1 200 OK\r\n\r\n<script>Item.sales = [{"price":5000},{"price":5000}];</script><span class=\'sales-rate\'>0.5</span>'
     end
     ap('export gear')
+    check(said('Saved %d+ pieces of gear'), 'it is not saved at once')
     check(said('Reading %d+ prices'), 'it does not read prices')
     play(90)
-    check(said('Saved %d+ pieces of gear'), 'it is not saved')
+    check(said('Added the prices'), 'the prices are not added')
     local data = assert(json.decode(read_file(exports .. 'Tester_gear.json')))
     local by_name = {}
     for _, x in ipairs(data.gear) do by_name[x.name] = x end
@@ -206,6 +207,28 @@ test('stats that only count sometimes are not mistaken for the plain ones', func
     same(stats['Raetic Bangles +1'].racc, 55, 'ranged accuracy')
     same(stats['Gavialis Helm'].wsd, nil, 'weapon skill damage that depends on the day')
     game.items.wardrobe2[3], game.items.wardrobe2[4] = nil, nil
+end)
+
+test('export all: every piece from every bag and storage slip, and nothing that is not gear', function()
+    local bags = {'inventory', 'safe', 'storage', 'locker', 'satchel', 'sack', 'case', 'safe2', 'wardrobe', 'wardrobe2', 'wardrobe3', 'wardrobe4', 'wardrobe5', 'wardrobe6', 'wardrobe7', 'wardrobe8'}
+    for _, bag in ipairs(bags) do put(bag, 70, 'Bronze Cap') end
+    put('inventory', 71, 'Fire Crystal')
+    local slips = require('slips')
+    local slip = slips.storages[4]
+    game.items.sack[71] = {id = slip, count = 1, status = 0, slot = 71, bazaar = 0, extdata = string.char(5) .. ('\0'):rep(23)}
+    ap('export all')
+    play(90)
+    local found, on_slip = {}, {}
+    for _, x in ipairs(json.decode(read_file(exports .. 'Tester_gear.json')).gear) do
+        if x.name == 'Bronze Cap' then found[x.bag:lower():gsub(' ', '')] = true end
+        if x.bag:find('^Storage Slip') then on_slip[x.id] = true end
+        check(x.name ~= 'Fire Crystal', 'a crystal')
+    end
+    for _, bag in ipairs(bags) do check(found[bag], 'nothing from ' .. bag) end
+    check(on_slip[slips.items[slip][1]] and on_slip[slips.items[slip][3]] and not on_slip[slips.items[slip][2]], 'what is on the slip')
+    check(said('2 on storage slips'), 'it does not say how many')
+    for _, bag in ipairs(bags) do game.items[bag][70] = nil end
+    game.items.inventory[71], game.items.sack[71] = nil, nil
 end)
 
 test('best use puts the sets in the job file, and keeps the old file first', function()
