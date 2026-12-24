@@ -317,6 +317,38 @@ test('goals: gear a set is waiting for goes on once you own it', function()
     if #errors > 0 then error(errors[1]) end
 end)
 
+test('the gear box shows your DT and haste, and the accuracy the game tells, without it in your chat', function()
+    ap('gearswap off')
+    play(1)
+    become('WAR', 'SAM')
+    carry(41, 'Defending Ring') carry(42, 'Nyame Helm') -- Damage taken -10%, and -7% with Haste +6%
+    local e = game.items.equipment
+    e.left_ring, e.left_ring_bag, e.head, e.head_bag = 41, 0, 42, 0
+    ap('gearswap on')
+    play(4)
+    local function box_with(word)
+        for _, b in pairs(boxes) do if b.text and b.text:find(word, 1, true) then return b.text:gsub('\\c[sr]%b()', ''):gsub('\\cr', '') end end
+    end
+    local text = box_with('DT') or ''
+    check(text:find('phys 17/50', 1, true) and text:find('mag 17/50', 1, true), 'DT in the box: ' .. text)
+    check(text:find('gear 6/25', 1, true), 'gear haste in the box: ' .. text)
+    check(wait_for('^/checkparam <me>$', 10), 'it did not ask the game for your accuracy')
+    local function answer(message, acc, att)
+        local packet = string.char(0x29, 14, 0, 0) .. bytes(ME, 4) .. bytes(ME, 4) .. bytes(acc, 4) .. bytes(att, 4) .. bytes(0, 4) .. bytes(message, 2) .. bytes(0, 2)
+        return fire('incoming chunk', 0x029, packet, packet, false, false)
+    end
+    local hidden = answer(712, 1234, 1456)
+    check(hidden[1] == true, 'the answer it asked for still shows in your chat')
+    play(2)
+    text = box_with('DT') or ''
+    check(text:find('1234 / 1456', 1, true), 'accuracy and attack in the box: ' .. text)
+    command('gs c stats')
+    play(2)
+    check(not box_with('DT'), 'the lines stay after //gs c stats')
+    command('gs c stats')
+    if #errors > 0 then error(errors[1]) end
+end)
+
 test('off again: it is gone, and //gs is not ours', function()
     ap('gearswap off')
     play(1)

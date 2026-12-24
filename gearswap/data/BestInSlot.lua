@@ -12,6 +12,7 @@ Commands:
   //gs c wishlist full   write the whole list to data/wishlist/<JOB>.txt
   //gs c gearstatus      show haste, Dual Wield needed, hit rate and the TP gear in use
   //gs c autogear        turn the automatic TP gear on or off
+  //gs c stats           show or hide your DT, haste, accuracy and hit rate in the gear box (see BestInSlot-Stats.lua)
 After moving gear between bags: //gs reload
 ]]
 
@@ -25,7 +26,7 @@ for id, name in pairs(SLOTS) do SLOT_ID[name] = id end
 local ARMOR = {'head', 'body', 'hands', 'legs', 'feet', 'neck', 'waist', 'left_ear', 'right_ear', 'left_ring', 'right_ring', 'back'}
 local CASTERS = S {'WHM', 'BLM', 'RDM', 'PLD', 'BRD', 'BLU', 'SCH', 'GEO', 'RUN', 'SMN'}
 
-BIS = {auto = true, tier = 'TP', dw_need = 0, ready = false}
+BIS = {auto = true, tier = 'TP', dw_need = 0, ready = false, D = D}
 
 -- lib/gearfit.lua runs the job files of all your jobs apart from the game, for //ap fit and //ap export gear. Then this is
 -- {cache = {}}: what is the same for every job, so it is only worked out once. Nothing is worn or shown then.
@@ -812,6 +813,7 @@ end
 local tiers, last_key = {}, nil
 local heard = {haste = nil, marches = {}}
 local swings, blocked = {hit = 0, total = 0, mob = nil}, {}
+BIS.swings = swings -- for the hit rate in the gear box
 
 local function dual_wield_trait()
     local function trait(job, level, main)
@@ -1935,3 +1937,4 @@ end
 
 windower.raw_register_event('action', function(act) BIS.on_action(act) end)
 windower.raw_register_event('zone change', function() blocked = {}; swings.hit, swings.total, swings.mob = 0, 0, nil end)
+if not report then include('BestInSlot-Stats') end
