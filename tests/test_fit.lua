@@ -249,6 +249,34 @@ test('gear that is put away and would help is listed, but not slower movement ge
     game.items.wardrobe2[60], game.items.safe2[60], game.items.safe2[61] = nil, nil, nil
 end)
 
+test('running gear is one piece, and leaves the damage taken of the idle set alone', function()
+    put('wardrobe2', 60, 'Shneddick Ring')
+    put('wardrobe2', 61, "Hermes' Sandals")
+    put('wardrobe2', 62, 'Murky Ring')
+    local report
+    check(not fit.start('WAR', function(r) report = r end, error, true))
+    wait_till_done()
+    local idle, move
+    for _, r in ipairs(report.jobs[1].rows) do if r.label == 'Idle' then idle = r elseif r.label == 'Movement' then move = r end end
+    check(idle and move, 'no Idle or Movement set')
+    same(#move.gear, 1, 'pieces')
+    same(move.gear[1].name, 'Shneddick Ring')
+    local rings = {}
+    for _, g in ipairs(idle.gear) do if g.slot:find('ring') then rings[g.slot] = g.name end end
+    check(rings[move.gear[1].slot] ~= 'Murky Ring', 'it takes the place of the Murky Ring')
+    put('wardrobe2', 63, 'Geo. Sandals +4') -- the GEO file runs in these and the ring
+    game.player.jobs.GEO = 99
+    for i, name in ipairs({"Nicander's Necklace", "Gishdubar Sash", "Eshmun's Ring", "Purity Ring", "Azimuth Hood +2", "Bagua Tunic", "Geomancy Mitaines", "Miasmic Pants", "Azimuth Gaiters +2", "Loricate Torque +1", "Luminary Sash", "Calamitous Earring", "Azimuth Earring +1", "Defending Ring", "Solemnity Cape", "Null Masque", "Azimuth Coat +2", "Nyame Gauntlets", "Nyame Flanchard", "Bathy Choker +1", "Null Belt", "Alabaster Earring"}) do put('wardrobe3', i, name) end
+    check(not fit.start('GEO', function(r) report = r end, error, true))
+    wait_till_done()
+    local told
+    for _, r in ipairs(report.jobs[1].rows) do if r.label == 'Movement' then for _, x in ipairs(r.look) do told = told or x.name == 'Geo. Sandals +4' and x.why:find('only the fastest') end end end
+    check(told, 'it does not say that the sandals do nothing: ' .. tostring(report.jobs[1].problem))
+    game.items.wardrobe2[63] = nil
+    for i = 1, 22 do game.items.wardrobe3[i] = nil end
+    game.items.wardrobe2[60], game.items.wardrobe2[61], game.items.wardrobe2[62] = nil, nil, nil
+end)
+
 test('best use puts the sets in the job file, and keeps the old file first', function()
     local old, other = read_file(jobs .. 'WAR.lua'), read_file(jobs .. 'WHM.lua')
     ap('best use war')
