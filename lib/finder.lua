@@ -155,6 +155,7 @@ local function stored(res, everyone)
     local a = {}
     a.slips, a.slips_more = some(found.slips)
     a.npcs, a.npcs_more = some(found.npcs)
+    a.nobody, a.nobody_more = some(found.nobody)
     return a
 end
 

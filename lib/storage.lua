@@ -31,6 +31,18 @@ storage.NPCS = {
     {npc = 'Ephemeral Moogle', at = 'By the crafting guilds, and in your Mog Garden', most = '5,000 crystals of each element, a cluster counts as 12', items = CRYSTALS},
 }
 
+-- Things people would like an NPC to hold, but none does: not on BG-Wiki, its forums or patch notes in December 2026.
+-- They are listed anyway, so you can see how much room they take and whether another character could keep them.
+storage.NOBODY = {"Pluton", "Beitetsu", "Riftborn Boulder", "Riftcinder", "Riftdross", "Heavy Metal", "Alexandrite", "H-P Bayld", "Umbral Marrow",
+    "Mulcibar's Scoria", "Voiddust", "Cobalt Cell", "Rubicund Cell", "Xanthous Cell", "Jade Cell", "Phase Displacer",
+    "O. Bronzepiece", "M. Silverpiece", "R. Goldpiece", "1 Byne Bill", "100 Byne Bill", "10,000 Byne Bill", "T. Whiteshell", "L. Jadeshell", "R. Stripeshell"}
+
+local function has(flags, name) -- the resources library gives flags as a set
+    if type(flags) ~= 'table' then return false end
+    for k, v in pairs(flags) do if v == name or k == name and v == true then return true end end
+    return false
+end
+
 -- Not bags you keep things in, or not ones a slip or an NPC empties.
 local SKIP = {['key items'] = true, gil = true, temporary = true, recycle = true}
 
@@ -39,7 +51,8 @@ local function index(res)
     if made then return made end
     local by_name = {}
     for id, x in pairs(res.items) do if type(x) == 'table' and x.en and not by_name[x.en] then by_name[x.en] = id end end
-    local npc, slip = {}, {}
+    local npc, slip, nobody = {}, {}, {}
+    for _, name in ipairs(storage.NOBODY) do if by_name[name] then nobody[by_name[name]] = true end end
     for _, n in ipairs(storage.NPCS) do
         for _, name in ipairs(n.items) do if by_name[name] then npc[by_name[name]] = n end end
     end
@@ -48,7 +61,7 @@ local function index(res)
             for _, id in ipairs(s.items or {}) do if id > 0 then slip[id] = s end end
         end
     end
-    made = {npc = npc, slip = slip}
+    made = {npc = npc, slip = slip, nobody = nobody}
     return made
 end
 storage.index = index
@@ -61,11 +74,11 @@ local function by(a, b)
 end
 
 -- everyone: {name = {bag = {['item number'] = count}}}, as findAll saves it. me: your character's name, to put you first.
--- Returns {slips = rows, npcs = rows}. A row: who, name, count, where (the bags), and for a slip: slip, have (you own that slip),
--- stored (one is on it already, so this one can't go); for an NPC: npc, at, most, note.
+-- Returns {slips = rows, npcs = rows, nobody = rows}. A row: who, name, count, where (the bags), and for a slip: slip, have (you own that slip),
+-- stored (one is on it already, so this one can't go); for an NPC: npc, at, most, note; for nobody: mine (only this character can hold it).
 function storage.scan(everyone, res, me)
     local i = index(res)
-    local slips, npcs = {}, {}
+    local slips, npcs, nobody = {}, {}, {}
     for who, bags in pairs(everyone) do
         local found, owned, on_slip = {}, {}, {}
         for bag, items in pairs(bags) do
@@ -76,7 +89,7 @@ function storage.scan(everyone, res, me)
                     id = tonumber(id)
                     if id and res.items[id] then
                         owned[id] = true
-                        if i.npc[id] or i.slip[id] then
+                        if i.npc[id] or i.slip[id] or i.nobody[id] then
                             local f = found[id] or {count = 0, bags = {}}
                             found[id] = f
                             f.count = f.count + count
@@ -96,12 +109,17 @@ function storage.scan(everyone, res, me)
             elseif n then
                 row.to, row.npc, row.at, row.most, row.note = n.npc, n.npc, n.at, n.most, n.note
                 npcs[#npcs + 1] = row
+            else
+                local flags = res.items[id].flags
+                row.to, row.mine = '', has(flags, 'Exclusive') or has(flags, 'No PC Trade')
+                nobody[#nobody + 1] = row
             end
         end
     end
     table.sort(slips, by)
     table.sort(npcs, by)
-    return {slips = slips, npcs = npcs}
+    table.sort(nobody, by)
+    return {slips = slips, npcs = npcs, nobody = nobody}
 end
 
 return storage
