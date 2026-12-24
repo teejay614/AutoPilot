@@ -145,8 +145,8 @@ end
 
 -- If you have your own GearSwap job files, the built-in GearSwap (which can't read them) stays off and your GearSwap addon keeps them.
 -- Once for each character you log in with, and never after you chose with //ap gearswap on or off.
-local own_gearswap = {looked = {}}
-setmetatable(own_gearswap, {__call = function(self, tell)
+gearswap.own = {looked = {}} -- on the gearswap table: the main chunk has no room for more locals
+setmetatable(gearswap.own, {__call = function(self, tell)
     local p = windower.ffxi.get_player()
     if not p or self.looked[p.name] then return end
     self.looked[p.name] = true
@@ -1742,7 +1742,7 @@ local function draw()
     end
     if data and not settings.gearswap_first then
         settings.gearswap_first = true
-        if switches.new and not own_gearswap.found then settings.gearswap = true end
+        if switches.new and not gearswap.own.found then settings.gearswap = true end
         switches.save()
         if settings.gearswap then note('GearSwap is built in and on now, with the job files in AutoPilot/gearswap/data. //ap gearswap off goes back to the separate addon') end
     end
@@ -1793,7 +1793,7 @@ windower.register_event('prerender', function()
     end
     friends = s.party.ids
     local function tell(text) note(text) say(text) end
-    own_gearswap(tell)
+    gearswap.own(tell)
     local old = replaced.sync(settings, now, function() switches.save() end)
     if old then note('Turned off ' .. table.concat(old, ', ') .. ". AutoPilot does that now. Untick them in Windower's launcher, or take them out of its scripts") end
     if not web.welcomed then -- the only line in chat when it starts
