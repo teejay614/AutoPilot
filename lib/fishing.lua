@@ -113,10 +113,10 @@ end
 
 local SKILL, ROSE, REACHED = 48, 38, 53 -- fishing, and the game's messages "skill rises 0.1 points" and "skill reaches level 20"
 
-local up, level -- tenths, like the game counts, and what it said you reached
+local up, level, started -- tenths, like the game counts, what it said you reached, and your skill before the first skill-up
 
 -- fishing.ups = {{amount = in tenths, time, what = the last bite}}
-function fishing.new_session() fishing.ups, up, level = {}, 0, 0 end
+function fishing.new_session() fishing.ups, up, level, started = {}, 0, 0, nil end
 fishing.new_session()
 
 -- One battle message about you: skill and amount are its two numbers. Returns the skill-up, if it was one.
@@ -131,10 +131,13 @@ function fishing.skill_up(message, skill, amount, what)
     end
 end
 
--- Like "Skill 45, up 0.7 in 5 skill-ups". Windower can be a moment behind the game's message, so the higher level counts.
+-- Like "Skill now 45, started at 44 (+0.7)". The game only tells whole levels. Windower can be a moment behind the game's message, so the higher level counts.
 function fishing.skill_line(player)
     local now, n = math.max(level, player and player.skills and player.skills.fishing or 0), #fishing.ups
-    return (now > 0 and 'Skill ' .. now .. ', ' or 'Skill ') .. (n == 0 and 'no skill-ups yet' or ('up %.1f in %d skill-up%s'):format(up / 10, n, n == 1 and '' or 's'))
+    if n == 0 and now > 0 then started = now end
+    local text = now > 0 and 'Skill now ' .. now or 'Skill'
+    if n == 0 then return text .. (now > 0 and ', ' or ': ') .. 'no skill-ups yet' end
+    return ('%s%s (+%.1f)'):format(text, started and ', started at ' .. started or '', up / 10)
 end
 
 return fishing
