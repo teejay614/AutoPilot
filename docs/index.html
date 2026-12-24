@@ -428,13 +428,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           <h2 id="chain-title"></h2>
           <label><input type="checkbox" class="switch" id="chain-on"> Auto skillchain</label>
         </div>
-        <div id="spam-editor">
-          <div class="row" style="align-items:end">
-            <label class="field">Use only <select id="spam"></select></label>
-            <span id="spam-tp" style="min-height:38px;display:flex"></span>
-          </div>
-          <p class="note" id="spam-note" style="margin-top:12px"></p>
-        </div>
+        <p class="note" id="chain-off-note" hidden></p>
         <div id="chain-editor">
           <div class="row" style="align-items:end">
             <label class="field">How it chains <select id="mode">
@@ -483,8 +477,18 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <div class="head">
           <h2>Weaponskills</h2>
           <label><input type="checkbox" class="switch" id="ws-on"> Use weaponskills</label>
-          <p class="note">Which ones to use, and at how much TP, is on the <button type="button" class="link" data-go="chain">Skillchain</button> page.</p>
+          <p class="note">Which ones to chain, and at how much TP, is on the <button type="button" class="link" data-go="chain">Skillchain</button> page.</p>
         </div>
+      </section>
+      <section class="card">
+        <div class="head"><h2 id="spam-title"></h2><label><input type="checkbox" class="switch" id="spam-on"> Repeat one, no skillchains</label></div>
+        <div id="spam-editor">
+          <div class="row" style="align-items:end">
+            <label class="field">Use only <select id="spam"></select></label>
+            <span id="spam-tp" style="min-height:38px;display:flex"></span>
+          </div>
+        </div>
+        <p class="note" id="spam-note" style="margin-top:12px"></p>
       </section>
       <section class="card">
         <div class="head"><h2 id="pick-title"></h2><p class="note">Optional. When AutoPilot picks a weaponskill for you, it goes for your favourites and never uses the ones on the right.</p></div>
@@ -1736,15 +1740,9 @@ function drawChain() {
   $('chain-on').checked = !spam;
   $('chain-title').textContent = `${weapon} skillchain`;
   $('chain-editor').hidden = spam;
-  $('spam-editor').hidden = !spam;
-  // In game, only list weaponskills this character has.
-  const owned = game.have?.length && weapon === game.skill ? names.filter(n => game.have.includes(n) || n === top) : names;
-  fill($('spam'), 'Choose a weaponskill', [...owned].sort((a, b) => a.localeCompare(b)));
-  if (top) $('spam').options[0].remove();
-  $('spam').value = top || '';
-  $('spam-tp').replaceChildren(...(top ? [tpBox(top, profile.ws.tp)] : []));
-  $('spam-note').textContent = top ? `Auto skillchain is off for ${weapon}. It repeats ${top} every time you reach ${profile.ws.tp_by[top] || profile.ws.tp} TP.`
-    : `Auto skillchain is off for ${weapon}. Pick the weaponskill to repeat.`;
+  $('chain-off-note').hidden = !spam;
+  $('chain-off-note').replaceChildren(top ? `Auto skillchain is off for ${weapon}: it repeats ${top}. ` : `Auto skillchain is off for ${weapon}. `,
+    el('button', {type: 'button', className: 'link', textContent: top ? 'Change it on the Weaponskills page' : 'Pick the one to repeat on the Weaponskills page', onclick: () => goPage('ws')}));
   const aeonic = AEONIC[weapon];
   $('aeonic-label').hidden = !aeonic || held();
   $('aeonic-note').hidden = !usingAeonic();
@@ -4173,6 +4171,19 @@ function rangedSkills() {
 }
 function drawWs() {
   $('ws-on').checked = profile.ws.on;
+  // Repeat one weaponskill instead of chaining. Stored as profile.chain.off and chain.spam, which the Skillchain page's switch shares.
+  const spam = profile.chain.off[weapon] === true, top = profile.chain.spam[weapon] || profile.ws.prefer[weapon]?.[0], mine = Object.keys(WEAPONSKILLS[weapon]);
+  $('spam-title').textContent = `Repeat one ${weapon} weaponskill`;
+  $('spam-on').checked = spam;
+  $('spam-editor').hidden = !spam;
+  // In game, only list weaponskills this character has.
+  const owned = game.have?.length && weapon === game.skill ? mine.filter(n => game.have.includes(n) || n === top) : mine;
+  fill($('spam'), 'Choose a weaponskill', [...owned].sort((a, b) => a.localeCompare(b)));
+  if (top) $('spam').options[0].remove();
+  $('spam').value = top || '';
+  $('spam-tp').replaceChildren(...(top ? [tpBox(top, profile.ws.tp)] : []));
+  $('spam-note').textContent = !spam ? `Off: AutoPilot makes skillchains with ${weapon}. Switch this on to use the same weaponskill every time, like Sanguine Blade or Savage Blade.`
+    : top ? `It repeats ${top} every time you reach ${profile.ws.tp_by[top] || profile.ws.tp} TP, and makes no skillchains with ${weapon}.` : 'Pick the weaponskill to repeat.';
   const ranged = rangedSkills(), names = [weapon, ...ranged].flatMap(w => Object.keys(WEAPONSKILLS[w])), prefer = profile.ws.prefer[weapon] || [], avoid = profile.ws.avoid;
   const kinds = [weapon, ...ranged].join(' and ');
   $('pick-title').textContent = `${kinds} weaponskills to prefer or avoid`;
@@ -4194,7 +4205,9 @@ for (const id of ['job', 'sub']) {
 }
 $('weapon').append(...Object.keys(WEAPONSKILLS).map(w => el('option', {textContent: w})));
 $('weapon').onchange = e => { weapon = e.target.value; draw(); };
-$('chain-on').onchange = e => { if (e.target.checked) delete profile.chain.off[weapon]; else { profile.chain.off[weapon] = true; const top = profile.ws.prefer[weapon]?.[0]; if (top) profile.chain.spam[weapon] ||= top; } changed(); };
+const setSpam = on => { if (!on) delete profile.chain.off[weapon]; else { profile.chain.off[weapon] = true; const top = profile.ws.prefer[weapon]?.[0]; if (top) profile.chain.spam[weapon] ||= top; } changed(); };
+$('chain-on').onchange = e => setSpam(!e.target.checked);
+$('spam-on').onchange = e => setSpam(e.target.checked);
 $('spam').onchange = e => { profile.chain.spam[weapon] = e.target.value; changed(); };
 $('mode').onchange = e => { profile.chain.mode = e.target.value; changed(); };
 $('aeonic').onchange = e => { profile.chain.aeonic[weapon] = e.target.checked; changed(); };
