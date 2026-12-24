@@ -54,7 +54,8 @@ function get_sets()
 
 	sets.Weapons['Black Halo'] = {
 		main = "Maxentius",
-		sub = "Genmei Shield",
+		sub = "Ammurapi Shield",
+		goals = { sub = "Genmei Shield" },
 	}
 
 	sets.Weapons['Unlocked'] = {

@@ -32,7 +32,7 @@ state.OffenseMode:set('DT')
 Organizer = true
 
 --Weapons options
-state.WeaponMode:options('Unlocked')
+state.WeaponMode:options('Staff', 'Unlocked')
 state.WeaponMode:set('Unlocked')
 
 -- Initialize Player
@@ -50,6 +50,11 @@ function get_sets()
 	sets.Weapons['Nirvana'] = {
 		main = "Nirvana",
 		sub = "Elan Strap +1",
+	}
+
+	sets.Weapons['Staff'] = {
+		main = "Mpaca's Staff",
+		sub = "Enki Strap",
 	}
 
 	sets.Weapons['Unlocked'] = {

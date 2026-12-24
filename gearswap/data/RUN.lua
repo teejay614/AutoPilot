@@ -46,7 +46,7 @@ MacroBook = "12"
 MacroSet = Macro_Sub_Job()
 
 --Modes for specific to Paladin.  These are defined below in "Weapons".
-state.WeaponMode:options('Epeolatry', 'Naegling', 'Club', 'Great Axe', 'Axe')
+state.WeaponMode:options('Epeolatry', 'Naegling', 'Club', 'Great Axe', 'Axe', 'Great Sword')
 state.WeaponMode:set('Epeolatry')
 
 --Enable JobMode for UI.
@@ -83,6 +83,11 @@ function get_sets()
 
 	sets.Weapons['Epeolatry'] = {
 		main = "Epeolatry",
+		sub = "Utu Grip",
+	}
+
+	sets.Weapons['Great Sword'] = {
+		main = "Agwu's Claymore",
 		sub = "Utu Grip",
 	}
 

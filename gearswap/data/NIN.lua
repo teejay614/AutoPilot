@@ -30,8 +30,8 @@ state.OffenseMode:options('TP','ACC','DT','PDL','SB','MEVA') -- ACC effects WS a
 state.OffenseMode:set('DT')
 
 --Modes for specific to Ninja
-state.WeaponMode:options('Savage Blade', 'Karambit', 'Aeolian Edge', 'Abyssea', 'Ninjitsu')
-state.WeaponMode:set('Savage Blade')
+state.WeaponMode:options('Katana', 'Savage Blade', 'Karambit', 'Aeolian Edge', 'Abyssea', 'Ninjitsu')
+state.WeaponMode:set('Katana')
 
 elemental_ws = S{'Aeolian Edge', 'Blade: Teki', 'Blade: To','Blade: Chi','Blade: Ei','Blade: Yu'}
 
@@ -55,12 +55,19 @@ function get_sets()
 
 	sets.Weapons['Ninjitsu'] = {
 		main = "Tauret",
-		sub = "Gokotai",
+		sub = "Kunimitsu",
+		goals = { sub = "Gokotai" },
+	}
+
+	sets.Weapons['Katana'] = {
+		main = "Kunimitsu",
+		sub = "Kaja Katana",
 	}
 
 	sets.Weapons['Savage Blade'] = {
 		main = "Naegling",
-		sub = "Blurred Knife +1",
+		sub = "Gleti's Knife",
+		goals = { sub = "Blurred Knife +1" },
 	}
 
 	sets.Weapons['Karambit'] = {

@@ -28,7 +28,7 @@ Food = "Sublime Sushi"
 state.OffenseMode:options('DT', 'TP', 'SB', 'Farm', 'CRIT') -- ACC effects WS and TP modes
 state.OffenseMode:set('DT')
 
-state.WeaponMode:options('Karambit', 'Voluspa', 'Unlocked')
+state.WeaponMode:options('Karambit', 'Voluspa', 'Tauret', 'Unlocked')
 state.WeaponMode:set('Voluspa')
 
 -- Initialize Player
@@ -52,6 +52,11 @@ function get_sets()
 	sets.Weapons['Karambit'] = { main = "Karambit" }
 
 	sets.Weapons['Unlocked'] = {}
+
+	sets.Weapons['Tauret'] = {
+		main = "Tauret",
+		sub = "Gleti's Knife",
+	}
 
 	sets.Weapons['Voluspa'] = {
 		main = "Voluspa knife",

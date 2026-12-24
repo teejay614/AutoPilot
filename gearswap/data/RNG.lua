@@ -172,9 +172,9 @@ function get_sets()
 
 	sets.Weapons['Dolichenus'] = {
 		main = "Dolichenus",
-		sub = "Crepuscular Knife",
+		sub = "Gleti's Knife",
 		range = "Gleti's Crossbow",
-		goals = { range = { name = "Anarchy +2", augments = { 'Delay:+60', 'TP Bonus +1000' } } },
+		goals = { sub = "Crepuscular Knife", range = { name = "Anarchy +2", augments = { 'Delay:+60', 'TP Bonus +1000' } } },
 	}
 
 	sets.Weapons.Melee = {
