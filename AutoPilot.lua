@@ -2123,72 +2123,86 @@ local function pass_on(cmd, args)
     return true
 end
 
-function handle(args)
-    local cmd = args[1] and args[1]:lower():gsub('^[-/]+', '') or 'help' -- so -help and --help work too
-    if cmd == '' or cmd == '?' or cmd == 'h' then cmd = 'help' end
-    local a2 = args[2] and args[2]:lower()
-    if cmd == 'gs' and table.concat(args, ' ', 2):find(',', 1, true) then -- sent by GearSwap: gear mode,weapon mode
+-- //ap commands. Each one is a function of (args, a2, cmd): the words typed, the second word in lower case, and the command word.
+-- Those in early work before a profile is loaded. Return false from one to let the next step have the word.
+-- A command that changes the profile ends with save().
+local handle
+do
+    local early, commands = {}, {}
+
+    early.gs = function(args, a2, cmd)
+        if not table.concat(args, ' ', 2):find(',', 1, true) then return false end -- sent by GearSwap: gear mode,weapon mode. Else //ap gs, below
         local o, w = table.concat(args, ' ', 2):match('^([^,]*),([^,]*)')
         if o then gear.offense, gear.weapon, gear.linked = o, w, true end
-        return
-    elseif cmd == 'gsmodes' and a2 then
+    end
+    early.gsmodes = function(args, a2, cmd)
+        if not a2 then return false end
         gear[a2 == 'weapon' and 'weapon_modes' or 'offense_modes'] = table.concat(args, ' ', 3)
-        return
-    elseif cmd == 'gsmore' then -- the other modes of the job file: word=name=value=choices|...
+    end
+    early.gsmore = function(args, a2, cmd)
+        -- the other modes of the job file: word=name=value=choices|...
         gear.more = {}
         for one in table.concat(args, ' ', 2):gmatch('[^|]+') do
             local word, name, value, choices = one:match('^([^=]+)=([^=]*)=([^=]*)=(.*)$')
             if word then gear.more[#gear.more + 1] = {word = word, name = name, value = value, choices = choices} end
         end
-        return
-    elseif cmd == 'help' then
+    end
+    early.help = function(args, a2, cmd)
         help(a2)
-        return
-    elseif cmd == 'fish' or cmd == 'fishing' then
+    end
+    early.fish = function(args, a2, cmd)
         fish_command(a2, args)
-        return
-    elseif cmd == 'tools' or cmd == 'tool' then
+    end
+    early.fishing = early.fish
+    early.tools = function(args, a2, cmd)
         show_command('tools')
-        return
-    elseif cmd == 'show' then
+    end
+    early.tool = early.tools
+    early.show = function(args, a2, cmd)
         show_command(a2, args[3] and args[3]:lower())
-        return
-    elseif cmd == 'callout' then
+    end
+    early.callout = function(args, a2, cmd)
         say(require('lib/callout').command(args, settings, res, switches.save))
-        return
-    elseif cmd == 'pact' or cmd == 'bp' then
+    end
+    early.pact = function(args, a2, cmd)
         local text = require('lib/pact').command(args, settings, function() switches.save() end, os.clock())
         if text then say(text) end
-        return
-    elseif cmd == 'skillup' or cmd == 'skill' then
+    end
+    early.bp = early.pact
+    early.skillup = function(args, a2, cmd)
         local zone = res.zones[(windower.ffxi.get_info() or {}).zone or 0]
         local text = require('lib/skillup').command(args, os.clock(), zone and TOWNS[zone.en])
         if text then say(text) end
-        return
-    elseif cmd == 'follow' then
+    end
+    early.skill = early.skillup
+    early.follow = function(args, a2, cmd)
         say(follow.command(args, settings, function() switches.save() end))
         if not follow.following() then stop_running() end
-        return
-    elseif pass_on(cmd, args) then return end
-    if not profile then load_profile() end
-    if not profile then return say('Log in first') end
+    end
 
-    if cmd == 'on' or cmd == 'off' or cmd == 'toggle' then
+    commands.on = function(args, a2, cmd)
         set_on(on_off(cmd, on))
-        return
-    elseif cmd == 'combat' or cmd == 'ja' and (not a2 or a2 == 'on' or a2 == 'off') then
+    end
+    commands.off = commands.on
+    commands.toggle = commands.on
+    commands.combat = function(args, a2, cmd)
         local key = cmd == 'ja' and 'abilities' or 'combat'
         if a2 and a2 ~= 'on' and a2 ~= 'off' then return say('Use //ap combat on or off') end
         profile.priority[key] = on_off(a2, profile.priority[key])
         say((key == 'combat' and 'Starting fights and moving ' or 'Job abilities ') .. (profile.priority[key] and 'ON' or 'OFF'))
-    elseif cmd == 'ja' then
+        save()
+    end
+    commands.ja = function(args, a2, cmd)
+        if not a2 or a2 == 'on' or a2 == 'off' then return commands.combat(args, a2, cmd) end
         local name, state = name_and_state(args, 2)
         local a = pick(profile.abilities, name, function(x) return x.name end)
         if not a then return say('No ability called ' .. name .. ' in this profile') end
         a.on = on_off(state, a.on)
         saved.abilities[a.name] = a.on
         say(a.name .. (a.on and ' ON' or ' OFF'))
-    elseif cmd == 'ws' then
+        save()
+    end
+    commands.ws = function(args, a2, cmd)
         if a2 == 'tp' and tonumber(args[3]) then
             if args[4] then
                 local all = {}
@@ -2229,7 +2243,9 @@ function handle(args)
             profile.ws.on = on_off(a2, profile.ws.on)
             say('Weaponskills ' .. (profile.ws.on and 'ON' or 'OFF'))
         end
-    elseif cmd == 'spam' then
+        save()
+    end
+    commands.spam = function(args, a2, cmd)
         local _, skill = main_weapon()
         if not skill then return say('Equip a weapon first') end
         local off, spam = profile.chain.off, profile.chain.spam
@@ -2245,7 +2261,12 @@ function handle(args)
             off[skill] = on_off(a2, off[skill] == true) or nil
         end
         say(skill .. (off[skill] and (': using only ' .. (spam[skill] or 'your top favourite') .. ', no skillchains') or ': skillchains are back on'))
-    elseif cmd == 'sc' and a2 then
+        save()
+    end
+    commands.sc = function(args, a2, cmd)
+        if not a2 then
+            return say('Unknown command. Type //ap help')
+        end
         local n = tonumber(a2)
         if a2 == 'tp' and tonumber(args[3]) then
             profile.chain.start_tp = tp_value(args[3])
@@ -2258,7 +2279,12 @@ function handle(args)
         else
             return say('Use //ap sc off, auto, custom, or 2 to 6')
         end
-    elseif cmd == 'chain' and a2 then
+        save()
+    end
+    commands.chain = function(args, a2, cmd)
+        if not a2 then
+            return say('Unknown command. Type //ap help')
+        end
         local _, skill = main_weapon()
         local order = {}
         if a2 ~= 'clear' then
@@ -2275,7 +2301,9 @@ function handle(args)
         if #order > 0 then profile.chain.off[skill] = nil end
         profile.chain.mode = #order > 0 and 'custom' or 'auto'
         say(#order > 0 and ('Your ' .. skill .. ' chain: ' .. table.concat(order, ' > ')) or 'Your chain is cleared, back to auto')
-    elseif cmd == 'ui' then
+        save()
+    end
+    commands.ui = function(args, a2, cmd)
         if not web.port then return say('The editor page could not start. Try //lua reload AutoPilot') end
         local url = 'http://127.0.0.1:' .. web.port .. '/'
         if a2 ~= 'new' and page_seen and os.clock() - page_seen < PAGE_GONE then
@@ -2283,17 +2311,34 @@ function handle(args)
         end
         say('Editor: ' .. url)
         if windower.open_url then windower.open_url(url) end
-        return
-    elseif cmd == 'missions' or cmd == 'quests' or cmd == 'mission' or cmd == 'quest' then return require('lib/journal').command(cmd:gsub('s$', '') .. 's', table.concat(args, ' ', 2):lower(), say)
-    elseif cmd == 'assault' or cmd == 'assaults' then return require('lib/assault').command(a2, say)
-    elseif cmd == 'besieged' then return require('lib/besieged').command(a2, say)
-    elseif cmd == 'logs' then return require('lib/logbook').command(a2, say)
-    elseif cmd == 'best' then return require('lib/gearfit').best(a2, say, args[3])
-    elseif cmd == 'fit' then return require('lib/gearfit').command(a2, say)
-    elseif cmd == 'export' and (a2 == 'gear' or a2 == 'all') then
-        local problem = require('lib/gearfit').export(say)
-        return problem and say(problem)
-    elseif cmd == 'export' then
+    end
+    commands.missions = function(args, a2, cmd)
+        return require('lib/journal').command(cmd:gsub('s$', '') .. 's', table.concat(args, ' ', 2):lower(), say)
+    end
+    commands.quests = commands.missions
+    commands.mission = commands.missions
+    commands.quest = commands.missions
+    commands.assault = function(args, a2, cmd)
+        return require('lib/assault').command(a2, say)
+    end
+    commands.assaults = commands.assault
+    commands.besieged = function(args, a2, cmd)
+        return require('lib/besieged').command(a2, say)
+    end
+    commands.logs = function(args, a2, cmd)
+        return require('lib/logbook').command(a2, say)
+    end
+    commands.best = function(args, a2, cmd)
+        return require('lib/gearfit').best(a2, say, args[3])
+    end
+    commands.fit = function(args, a2, cmd)
+        return require('lib/gearfit').command(a2, say)
+    end
+    commands.export = function(args, a2, cmd)
+        if a2 == 'gear' or a2 == 'all' then
+            local problem = require('lib/gearfit').export(say)
+            return problem and say(problem)
+        end
         local p = windower.ffxi.get_player()
         local name = p.main_job .. '_' .. (p.sub_job or 'NONE') .. '.json'
         windower.create_dir(windower.addon_path .. 'exports')
@@ -2302,7 +2347,8 @@ function handle(args)
         f:write(export_text())
         f:close()
         return say('Saved AutoPilot/exports/' .. name)
-    elseif cmd == 'import' then
+    end
+    commands.import = function(args, a2, cmd)
         local p = windower.ffxi.get_player()
         local name = p.main_job .. '_' .. (p.sub_job or 'NONE') .. '.json'
         local f = io.open(windower.addon_path .. 'profiles/' .. name, 'rb')
@@ -2311,11 +2357,16 @@ function handle(args)
         f:close()
         local _, message = import_text(text)
         return say(message)
-    elseif (cmd == 'gear' or cmd == 'weapon') and a2 then
+    end
+    commands.gear = function(args, a2, cmd)
+        if not a2 then
+            return say('Unknown command. Type //ap help')
+        end
         local mode = table.concat(args, ' ', 2):gsub('[;"]', '')
         windower.send_command('gs c ' .. (cmd == 'gear' and 'offensemode ' or 'weaponmode ') .. mode)
-        return
-    elseif cmd == 'trust' or cmd == 'trusts' then
+    end
+    commands.weapon = commands.gear
+    commands.trust = function(args, a2, cmd)
         local t, name = profile.trusts, table.concat(args, ' ', 3)
         if a2 == 'add' or a2 == 'remove' then
             local names = {}
@@ -2338,7 +2389,10 @@ function handle(args)
         elseif a2 ~= 'list' then t.on = on_off(a2, t.on) end
         if t.on and not on and a2 ~= 'list' then say('Auto is off. Trusts are called once you turn it on') end
         say('Trusts ' .. (t.on and 'ON' or 'OFF') .. ': ' .. (#t.list > 0 and table.concat(t.list, ', ') or 'none picked yet'))
-    elseif cmd == 'med' or cmd == 'medicine' or cmd == 'food' then
+        save()
+    end
+    commands.trusts = commands.trust
+    commands.med = function(args, a2, cmd)
         local m, food = profile.medicine, cmd == 'food'
         local word, switch = food and 'Food' or 'Medicine', food and 'food' or 'on'
         if a2 == 'add' and args[3] then
@@ -2369,7 +2423,11 @@ function handle(args)
             for _, r in ipairs(m.rules) do if (r.food or false) == food then names[#names + 1] = r.item .. (r.on and '' or ' (off)') end end
             say(word .. (m[switch] and ' ON' or ' OFF') .. ': ' .. (#names > 0 and table.concat(names, ', ') or 'none picked yet'))
         end
-    elseif cmd == 'cure' or cmd == 'cures' or cmd == 'heal' then
+        save()
+    end
+    commands.medicine = commands.med
+    commands.food = commands.med
+    commands.cure = function(args, a2, cmd)
         local c, who = profile.magic.cures, profile.magic.who
         local n = tonumber(args[#args])
         if (a2 == 'hp' or a2 == 'danger') and n then c[a2 == 'hp' and 'hpp' or 'danger'] = n
@@ -2412,7 +2470,11 @@ function handle(args)
             c.group and ('when %d are below %d%%'):format(c.group_count, c.group_hpp) or 'OFF', #names > 0 and table.concat(names, ', ') or 'nobody'))
         say(('Top up %s. Alliance below %d%%. First, below %d%%: %s. Not using: %s'):format(c.top and ('below %d%%, while MP is over %d%%'):format(c.top_hpp, c.top_mpp) or 'OFF', c.ally_hpp, c.first_hpp, #c.first > 0 and table.concat(c.first, ', ') or 'nobody', #c.skip > 0 and table.concat(c.skip, ', ') or 'none'))
         if c.on and not on then say('Auto is off. Cures start once you turn it on') end
-    elseif magic.heal.KINDS[cmd] then -- cura, waltz, blue
+        save()
+    end
+    commands.cures = commands.cure
+    commands.heal = commands.cure
+    local function heal_kind(args, a2, cmd) -- cura, waltz, blue
         local K, c = magic.heal.KINDS[cmd], profile.magic[cmd]
         local n, a3 = tonumber(args[#args]), args[3] and args[3]:lower()
         if (a2 == 'hp' or a2 == 'danger' or a2 == 'over') and n and K.single then c[a2 == 'hp' and 'hpp' or a2] = n
@@ -2436,18 +2498,25 @@ function handle(args)
         say(('%s %s: %s. Not using: %s'):format(K.title, c.on and 'ON' or 'OFF', K.single and ('below %d%% HP, in danger below %d%%. For several: %s'):format(c.hpp, c.danger, c.group and several or 'OFF')
             or several .. (c.misery and ', only with Afflatus Misery' or ''), #c.skip > 0 and table.concat(c.skip, ', ') or 'none'))
         if c.on and not on then say('Auto is off. It starts once you turn it on') end
-    elseif magic.roles.COMMANDS[cmd] then
+        save()
+    end
+    local function role_command(args, a2, cmd) -- songs, rolls, geomancy, runes, dispel
         local text, problem = magic.roles.command(magic.roles.COMMANDS[cmd], args, profile.magic, on_off, pick)
         if problem then return say(problem) end
         profile.magic = profiles.magic(profile.magic)
         for _, line in ipairs(magic.roles.about(profile.magic, magic.roles.COMMANDS[cmd])) do say(line) end
         if text then say(text) end
-    elseif cmd == 'default' or cmd == 'defaults' then
+        save()
+    end
+    commands.default = function(args, a2, cmd)
         local what = a2 and a2 ~= 'all' and pick(profiles.RESETS, ({status = 'removal', priorities = 'order', cure = 'cures', buff = 'buffs', debuff = 'debuffs'})[a2] or a2, function(x) return x end)
         if not a2 or a2 ~= 'all' and not what then return say('Use //ap default cures, cura, waltz, blue, status, buffs, debuffs, songs, rolls, geo, order or all') end
         for _, x in ipairs(what and {what} or profiles.RESETS) do profiles.reset(profile, x) end
         say((what and a2 or 'Healing, status, buffs, debuffs, songs, rolls, geomancy and order') .. ' back to default. What you have picked stays')
-    elseif cmd == 'status' or cmd == 'removal' then
+        save()
+    end
+    commands.defaults = commands.default
+    commands.status = function(args, a2, cmd)
         local r = profile.magic.removal
         local step = (a2 == 'high' or a2 == 'normal' or a2 == 'low') and a2
         if step and (not args[3] or args[3]:lower() == 'on' or args[3]:lower() == 'off') then r[step] = on_off(args[3] and args[3]:lower(), r[step])
@@ -2471,7 +2540,10 @@ function handle(args)
             names[#names + 1] = level:upper() .. (r[level] and ' ' or ' (off) ') .. (#here > 0 and table.concat(here, ', ') or 'nothing')
         end
         say('Removing status effects ' .. (r.on and 'ON' or 'OFF') .. ': ' .. table.concat(names, ' > '))
-    elseif cmd == 'buff' or cmd == 'buffs' then
+        save()
+    end
+    commands.removal = commands.status
+    commands.buff = function(args, a2, cmd)
         local b = profile.magic.buffs
         local all = {}
         for n in pairs(spells.buffs) do all[#all + 1] = n end
@@ -2542,7 +2614,10 @@ function handle(args)
             end
         end
         say(('Buffs %s, down to %d%% MP: %s'):format(b.on and 'ON' or 'OFF', b.mpp, #names > 0 and table.concat(names, ', ') or 'none picked yet'))
-    elseif cmd == 'burst' or cmd == 'bursts' or cmd == 'mb' or cmd == 'debuff' or cmd == 'debuffs' then
+        save()
+    end
+    commands.buffs = commands.buff
+    commands.burst = function(args, a2, cmd)
         local burst = cmd:sub(1, 1) ~= 'd'
         local m = profile.magic
         local x = burst and m.burst or m.debuffs
@@ -2603,7 +2678,13 @@ function handle(args)
             say(('Debuffs %s, on enemies above %d%% HP, down to %d%% MP: %s'):format(x.on and 'ON' or 'OFF', x.hpp, x.mpp, picked))
         end
         if a2 == 'list' then say('Others: ' .. table.concat(others, ', ')) end
-    elseif cmd == 'raise' then
+        save()
+    end
+    commands.bursts = commands.burst
+    commands.mb = commands.burst
+    commands.debuff = commands.burst
+    commands.debuffs = commands.burst
+    commands.raise = function(args, a2, cmd)
         local r = profile.magic.raise
         local n, a3 = tonumber(args[3]), args[3] and args[3]:lower()
         if a2 == 'mp' and n then r.mpp = n
@@ -2627,33 +2708,40 @@ function handle(args)
         local who = (r.players and 'party' or '') .. (r.players and r.alliance and ' and ' or '') .. (r.alliance and 'alliance' or '')
         say(('Raising %s: %s. For: %s, %s, down to %d%% MP'):format(r.on and 'ON' or 'OFF', #r.list > 0 and table.concat(r.list, ' > ') or 'no spell picked',
             who ~= '' and who or 'nobody', r.fight and 'also in fights' or 'only after fights', r.mpp))
-    elseif (cmd == 'helper' or cmd == 'helpers') and (a2 == 'martyr' or a2 == 'devotion') and (tonumber(args[3]) or args[3] and args[3]:lower() == 'who' and args[4]) then
-        local h = profile.magic.helpers
-        if tonumber(args[3]) then h[a2] = tonumber(args[3])
+        save()
+    end
+    commands.helper = function(args, a2, cmd)
+        if (a2 == 'martyr' or a2 == 'devotion') and (tonumber(args[3]) or args[3] and args[3]:lower() == 'who' and args[4]) then
+            local h = profile.magic.helpers
+            if tonumber(args[3]) then h[a2] = tonumber(args[3])
+            else
+                local at
+                for i, n in ipairs(h.devotion_to) do if n:lower() == args[4]:lower() then at = i end end
+                if at then table.remove(h.devotion_to, at) else h.devotion_to[#h.devotion_to + 1] = args[4] end
+            end
+            profile.magic = profiles.magic(profile.magic)
+            h = profile.magic.helpers
+            say(('Martyr below %d%% HP. Devotion below %d%% MP, for %s'):format(h.martyr, h.devotion, #h.devotion_to > 0 and table.concat(h.devotion_to, ', ') or 'anyone in your party'))
         else
-            local at
-            for i, n in ipairs(h.devotion_to) do if n:lower() == args[4]:lower() then at = i end end
-            if at then table.remove(h.devotion_to, at) else h.devotion_to[#h.devotion_to + 1] = args[4] end
+            local h = profile.magic.helpers
+            local names, set_now = {}, set(h.list)
+            for n in pairs(spells.helpers) do names[#names + 1] = n end
+            table.sort(names)
+            if not a2 or a2 == 'on' or a2 == 'off' then h.on = on_off(a2, h.on)
+            elseif a2 ~= 'list' then
+                local text, state = name_and_state(args, 2)
+                local name = pick(names, text, function(x) return x end)
+                if not name then return say('Use ' .. table.concat(names, ', ')) end
+                set_now[name] = on_off(state, set_now[name] == true) or nil
+                h.list = json.list({})
+                for _, n in ipairs(names) do if set_now[n] then h.list[#h.list + 1] = n end end
+            end
+            say('Helping abilities ' .. (h.on and 'ON' or 'OFF') .. ': ' .. (#h.list > 0 and table.concat(h.list, ', ') or 'none picked yet'))
         end
-        profile.magic = profiles.magic(profile.magic)
-        h = profile.magic.helpers
-        say(('Martyr below %d%% HP. Devotion below %d%% MP, for %s'):format(h.martyr, h.devotion, #h.devotion_to > 0 and table.concat(h.devotion_to, ', ') or 'anyone in your party'))
-    elseif cmd == 'helper' or cmd == 'helpers' then
-        local h = profile.magic.helpers
-        local names, set_now = {}, set(h.list)
-        for n in pairs(spells.helpers) do names[#names + 1] = n end
-        table.sort(names)
-        if not a2 or a2 == 'on' or a2 == 'off' then h.on = on_off(a2, h.on)
-        elseif a2 ~= 'list' then
-            local text, state = name_and_state(args, 2)
-            local name = pick(names, text, function(x) return x end)
-            if not name then return say('Use ' .. table.concat(names, ', ')) end
-            set_now[name] = on_off(state, set_now[name] == true) or nil
-            h.list = json.list({})
-            for _, n in ipairs(names) do if set_now[n] then h.list[#h.list + 1] = n end end
-        end
-        say('Helping abilities ' .. (h.on and 'ON' or 'OFF') .. ': ' .. (#h.list > 0 and table.concat(h.list, ', ') or 'none picked yet'))
-    elseif cmd == 'order' then
+        save()
+    end
+    commands.helpers = commands.helper
+    commands.order = function(args, a2, cmd)
         if a2 then
             local order, named = {}, {}
             for i = 2, #args do
@@ -2665,7 +2753,9 @@ function handle(args)
             profile.priority = profiles.priority({order = order, hold = profile.priority.hold, abilities = profile.priority.abilities, combat = profile.priority.combat})
         end
         say('Order: ' .. table.concat(profile.priority.order, ' > ') .. '. Medicine for Doom always comes first')
-    elseif cmd == 'hold' then
+        save()
+    end
+    commands.hold = function(args, a2, cmd)
         local hold = profile.priority.hold
         if a2 and a2 ~= 'list' then
             local what = #args > 2 and pick(profiles.STOPS, args[#args], function(x) return x end)
@@ -2693,7 +2783,9 @@ function handle(args)
             say('While ' .. (h.hpp and 'HP is below ' .. h.hpp .. '%' or 'you have ' .. h.when) .. ', hold ' .. table.concat(h.stop, ', '))
         end
         if #profile.priority.hold == 0 then say('Nothing is held back') end
-    elseif cmd == 'run' or cmd == 'chase' or cmd == 'back' or cmd == 'side' or cmd == 'face' or cmd == 'fight' or cmd == 'range' then
+        save()
+    end
+    commands.run = function(args, a2, cmd)
         local new = {}
         for k, v in pairs(profile.move) do new[k] = v end
         if cmd == 'back' then
@@ -2720,7 +2812,15 @@ function handle(args)
         if not profile.priority.combat then say('Combat is switched off. Type //ap combat on to use this') end
         say(('Run to enemy %s (%s), stand: %s, face enemy %s, attack: %s within %s yalms after %s seconds'):format(v.run and 'ON' or 'OFF',
             v.close and 'close enough to hit' or 'stop at ' .. v.far .. ' yalms' .. (v.near > 0 and ', back away under ' .. v.near or ''), v.side, v.face and 'ON' or 'OFF', v.engage == 'assist' and 'assist ' .. v.assist or v.engage, v.range, v.wait))
-    elseif cmd == 'pull' then
+        save()
+    end
+    commands.chase = commands.run
+    commands.back = commands.run
+    commands.side = commands.run
+    commands.face = commands.run
+    commands.fight = commands.run
+    commands.range = commands.run
+    commands.pull = function(args, a2, cmd)
         local v, text = profile.move.pull, table.concat(args, ' ', 3)
         local function named()
             if text:lower() == 'ranged' or text:lower() == 'ra' then return pulling.RANGED end
@@ -2753,7 +2853,9 @@ function handle(args)
         say(('Pull %s with: %s'):format(v.on and 'ON' or 'OFF', #v.with > 0 and table.concat(v.with, ', ') or 'nothing yet, like //ap pull add provoke'))
         local e = profile.move.engage
         if v.on and e ~= 'target' and e ~= 'list' and e ~= 'any' then say('It only pulls when AutoPilot starts fights, like //ap fight any') end
-    elseif cmd == 'camp' then
+        save()
+    end
+    commands.camp = function(args, a2, cmd)
         local v = profile.move
         if a2 == 'here' then
             if not camp_here() then return say('Not now, try again in a moment') end
@@ -2769,7 +2871,9 @@ function handle(args)
         else v.camp = on_off(a2, v.camp) end
         say(('Stay near camp %s (within %s yalms), walk back after each fight %s'):format(v.camp and 'ON' or 'OFF', v.camp_range, v.camp_back and 'ON' or 'OFF'))
         if v.camp and (v.engage == 'off' or v.engage == 'target') then say('It only matters when AutoPilot picks enemies, like //ap fight any') end
-    elseif cmd == 'enemy' or cmd == 'enemies' then
+        save()
+    end
+    commands.enemy = function(args, a2, cmd)
         local list, text = profile.move.enemies, table.concat(args, ' ', 3)
         local t = windower.ffxi.get_mob_by_target('t')
         if t and t.spawn_type ~= 16 then t = nil end
@@ -2799,7 +2903,10 @@ function handle(args)
         end
         say('Attack: ' .. (#yes > 0 and table.concat(yes, ', ') or 'none picked') .. (#no > 0 and '. Never: ' .. table.concat(no, ', ') or ''))
         if #yes > 0 and profile.move.engage ~= 'list' and profile.move.engage ~= 'any' then say('To attack only these, use //ap fight list') end
-    elseif cmd == 'react' or cmd == 'reactions' then
+        save()
+    end
+    commands.enemies = commands.enemy
+    commands.react = function(args, a2, cmd)
         local r, text = profile.react, table.concat(args, ' ', 3)
         if a2 == 'stun' or a2 == 'turn' or a2 == 'either' then
             if text == '' then return say('Which move? Like //ap react ' .. a2 .. ' mortal ray') end
@@ -2818,29 +2925,51 @@ function handle(args)
         local names, how = {}, {stun = 'stun ', turn = 'turn away from ', either = 'stun or turn away from '}
         for _, x in ipairs(profile.react.rules) do names[#names + 1] = how[x.act] .. x.move .. (x.enemy and ' by ' .. x.enemy or '') .. (x.on and '' or ' (off)') end
         say('Reactions ' .. (profile.react.on and 'ON' or 'OFF') .. (profile.react.ws and ', weaponskills too' or '') .. ': ' .. (#names > 0 and table.concat(names, ', ') or 'no moves picked yet'))
-    elseif cmd == 'heallog' then
+        save()
+    end
+    commands.reactions = commands.react
+    commands.heallog = function(args, a2, cmd)
         settings.heal_log = on_off(a2, settings.heal_log)
         switches.save()
         return say('Heal log ' .. (settings.heal_log and 'ON, in data/heals.tsv' or 'OFF'))
-    elseif cmd == 'log' then
+    end
+    commands.log = function(args, a2, cmd)
         settings.debuff_log = on_off(a2, settings.debuff_log)
         switches.save()
         return say('Debuff log ' .. (settings.debuff_log and 'ON, in data/debuffs.tsv' or 'OFF'))
-    elseif cmd == 'zone' then
+    end
+    commands.zone = function(args, a2, cmd)
         profile.zone_off = on_off(a2, profile.zone_off ~= false)
         say(profile.zone_off and 'Auto turns off when you zone' or 'Auto stays on when you zone')
-    elseif cmd == 'lowhp' then
+        save()
+    end
+    commands.lowhp = function(args, a2, cmd)
         profile.low_hp.on = on_off(a2, profile.low_hp.on)
         say('Safer gear when hurt ' .. (profile.low_hp.on and 'ON' or 'OFF'))
-    elseif cmd == 'overlay' and set_overlay(a2, args[3] and args[3]:lower()) then
-        return
-    elseif cmd == 'reload' then
-        load_profile()
-        return say(profile and ('Profile ' .. profile_name .. ' loaded') or 'No profile loaded')
-    else
+        save()
+    end
+    commands.overlay = function(args, a2, cmd)
+        if set_overlay(a2, args[3] and args[3]:lower()) then return end
         return say('Unknown command. Type //ap help')
     end
-    save()
+    commands.reload = function(args, a2, cmd)
+        load_profile()
+        return say(profile and ('Profile ' .. profile_name .. ' loaded') or 'No profile loaded')
+    end
+
+    function handle(args)
+        local cmd = args[1] and args[1]:lower():gsub('^[-/]+', '') or 'help' -- so -help and --help work too
+        if cmd == '' or cmd == '?' or cmd == 'h' then cmd = 'help' end
+        local a2 = args[2] and args[2]:lower()
+        local f = early[cmd]
+        if f and f(args, a2, cmd) ~= false then return end
+        if pass_on(cmd, args) then return end
+        if not profile then load_profile() end
+        if not profile then return say('Log in first') end
+        f = commands[cmd] or magic.heal.KINDS[cmd] and heal_kind or magic.roles.COMMANDS[cmd] and role_command
+        if not f then return say('Unknown command. Type //ap help') end
+        return f(args, a2, cmd)
+    end
 end
 
 windower.register_event('addon command', function(...) handle({...}) end)
