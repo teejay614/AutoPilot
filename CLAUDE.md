@@ -49,8 +49,9 @@ Keep to this when adding to it. It is what makes the addon testable without the 
 
 ## Adding something
 
-- **A new command**: give the module a `command(args, ...)` function and send the word to it from `handle()`, as `assault`, `besieged`, `pact`, `follow` and others do.
-  Don't add another long branch to `handle()` itself: it is already over 700 lines.
+- **A new command**: add a function to `commands` (or `early`, if it works before a profile is loaded) just above `handle()` in `AutoPilot.lua`.
+  Each gets `(args, a2, cmd)`, and one that changes the profile ends with `save()`. If the work belongs to a module, give the module a `command(...)` function
+  and keep the one in `AutoPilot.lua` to a line or two, as `assault`, `besieged`, `pact` and `follow` do.
 - **A new decision** (when to cast, use or wait): in `brain` or the module it asks, with a test in `tests/test_fight.lua`, `test_magic.lua` or `test_heal.lua` that builds the situation in the pretend game.
 - **A new display or tool**: in `displays/`, run by `lib/displays.lua`, with its choices in `lib/options.lua` so the editor page can show them.
 - **New game data** (spells, items, abilities): change the script in `tools/` that makes the file, and run it. Don't edit what it makes.
@@ -61,10 +62,10 @@ Keep to this when adding to it. It is what makes the addon testable without the 
 
 These are known and are not mistakes to copy:
 
-- Split `handle()` into a table from command words to functions, with each module's own commands in that module.
+- Move the longer commands (`buff`, `burst`, `cure`, `ws`) out of `AutoPilot.lua`, into the modules they change.
 - Move what is left of the work in `AutoPilot.lua` (`snapshot`, `act`, `hunted`, `draw`) into `lib/`, to make room under the 200-locals limit.
 - Make the `took_...` switches one settings version number, with steps that run in order on upgrade.
-- Make the tests stop on a write to a new global (a `__newindex` on `_G` in `tests/game.lua`), once the globals there are gone (`handle`, `rod`).
+- Make the tests stop on a write to a new global (a `__newindex` on `_G` in `tests/game.lua`), once the globals there are gone (`rod`, and any others it finds).
 
 ## Files not to change by hand
 
