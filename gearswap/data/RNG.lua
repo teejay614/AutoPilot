@@ -32,8 +32,8 @@ state.OffenseMode:options('TP','ACC','DT','PDL','CRIT','SB','True Shot')
 state.OffenseMode:set('TP')
 
 --Modes for specific to Ranger
-state.WeaponMode:options('Fomalhaut','Annihilator','Gastraphetes','Fail-Not','Yoichinoyumi','Naegling', 'Tauret', 'Dolichenus')
-state.WeaponMode:set('Fomalhaut')
+state.WeaponMode:options("Mpaca's Bow", 'Naegling', 'Tauret', 'Dolichenus')
+state.WeaponMode:set("Mpaca's Bow")
 
 --Enable JobMode for UI.
 UI_Name = 'TP Mode'
@@ -55,14 +55,15 @@ function get_sets()
 	--Set the ammo type for each WeaponMode (above): Bullet, Arrow, Bolt
 	--This allows for generic gear sets such as ammo=Ammo.RA for Midcast.RA as an example.
 	Ranged_Weapons = {
-		{ WeaponMode = "Naegling", Type = "Bullet" },
-		{ WeaponMode = "Dolichenus", Type = "Bullet" },
+		{ WeaponMode = "Naegling", Type = "Bolt" },
+		{ WeaponMode = "Dolichenus", Type = "Bolt" },
 		{ WeaponMode = "Fomalhaut", Type = "Bullet" },
 		{ WeaponMode = "Annihilator", Type = "Bullet" },
 		{ WeaponMode = "Fail-Not", Type = "Arrow" },
 		{ WeaponMode = "Yoichinoyumi", Type = "Arrow" },
 		{ WeaponMode = "Gastraphetes", Type = "Bolt" },
-		{ WeaponMode = "Tauret", Type = "Bullet" },
+		{ WeaponMode = "Tauret", Type = "Bolt" },
+		{ WeaponMode = "Mpaca's Bow", Type = "Arrow" },
 	}
 
 	-- Ammo Selection - will choose based off equiped weapon and the OffenseMode
@@ -117,27 +118,38 @@ function get_sets()
 	sets.Weapons['Naegling'] = {
 		main = "Naegling",
 		sub = { name = "Gleti's Knife", augments = { 'Path: A' } },
-		range = { name = "Anarchy +2", augments = { 'Delay:+60', 'TP Bonus +1000' } },
+		range = "Gleti's Crossbow",
+		goals = { range = { name = "Anarchy +2", augments = { 'Delay:+60', 'TP Bonus +1000' } } },
 	}
 
+	sets.Weapons["Mpaca's Bow"] = {
+		main = "Gleti's Knife",
+		sub = "Ternion Dagger +1",
+		range = "Mpaca's Bow",
+	}
+
+	-- Wishlist: not in your gear yet (Perun +1, Kustawi +1, Fomalhaut), so 'Fomalhaut' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
 	sets.Weapons['Fomalhaut'] = {
 		main = { name = "Perun +1", augments = { 'Path: A' } },
 		sub = { name = "Kustawi +1", augments = { 'Path: A' } },
 		range = { name = "Fomalhaut", augments = { 'Path: A' } },
 	}
 
+	-- Wishlist: not in your gear yet (Kustawi +1, Annihilator), so 'Annihilator' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
 	sets.Weapons['Annihilator'] = {
 		main = { name = "Gleti's Knife", augments = { 'Path: A' } },
 		sub = { name = "Kustawi +1", augments = { 'Path: A' } },
 		range = { name = "Annihilator", augments = { 'Path: A' } },
 	}
 
+	-- Wishlist: not in your gear yet (Perun +1, Gastraphetes), so 'Gastraphetes' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
 	sets.Weapons['Gastraphetes'] = {
 		main = { name = "Perun +1", augments = { 'Path: A' } },
 		sub = { name = "Gleti's Knife", augments = { 'Path: A' } },
 		range = { name = "Gastraphetes", augments = { 'Path: A' } },
 	}
 
+	-- Wishlist: not in your gear yet (Perun +1, Kustawi +1, Fail-Not), so 'Fail-Not' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
 	sets.Weapons['Fail-Not'] = {
 		main = { name = "Perun +1", augments = { 'Path: A' } },
 		sub = { name = "Kustawi +1", augments = { 'Path: A' } },
@@ -147,9 +159,11 @@ function get_sets()
 	sets.Weapons['Tauret'] = {
 		main = "Tauret",
 		sub = "Ternion Dagger +1",
-		range = { name = "Anarchy +2", augments = { 'Delay:+60', 'TP Bonus +1000' } },
+		range = "Gleti's Crossbow",
+		goals = { range = { name = "Anarchy +2", augments = { 'Delay:+60', 'TP Bonus +1000' } } },
 	}
 
+	-- Wishlist: not in your gear yet (Perun +1, Kustawi +1, Yoichinoyumi), so 'Yoichinoyumi' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
 	sets.Weapons['Yoichinoyumi'] = {
 		main = { name = "Perun +1", augments = { 'Path: A' } },
 		sub = { name = "Kustawi +1", augments = { 'Path: A' } },
@@ -159,7 +173,8 @@ function get_sets()
 	sets.Weapons['Dolichenus'] = {
 		main = "Dolichenus",
 		sub = "Crepuscular Knife",
-		range = { name = "Anarchy +2", augments = { 'Delay:+60', 'TP Bonus +1000' } },
+		range = "Gleti's Crossbow",
+		goals = { range = { name = "Anarchy +2", augments = { 'Delay:+60', 'TP Bonus +1000' } } },
 	}
 
 	sets.Weapons.Melee = {

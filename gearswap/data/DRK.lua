@@ -47,12 +47,13 @@ function get_sets()
 	sets.Weapons = {}
 
 	sets.Weapons['Scythe'] = {
-		main = "Anguta",
+		main = "Drepanum",
 		sub = "Utu Grip",
+		goals = { main = "Anguta" },
 	}
 
 	sets.Weapons['Great Sword'] = {
-		--main={ name="Trishula", augments={'Path: A',}},
+		main = "Agwu's Claymore",
 		sub = "Utu Grip",
 	}
 

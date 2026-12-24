@@ -30,8 +30,8 @@ state.OffenseMode:options('TP','ACC','DT','PDL','SB','MEVA') -- ACC effects WS a
 state.OffenseMode:set('DT')
 
 --Modes for specific to Ninja
-state.WeaponMode:options('Kannagi','Savage Blade','Karambit','Aeolian Edge','Abyssea','Ninjitsu')
-state.WeaponMode:set('Kannagi')
+state.WeaponMode:options('Savage Blade', 'Karambit', 'Aeolian Edge', 'Abyssea', 'Ninjitsu')
+state.WeaponMode:set('Savage Blade')
 
 elemental_ws = S{'Aeolian Edge', 'Blade: Teki', 'Blade: To','Blade: Chi','Blade: Ei','Blade: Yu'}
 
@@ -47,6 +47,7 @@ function get_sets()
 	-- Weapon setup
 	sets.Weapons = {}
 
+	-- Wishlist: not in your gear yet (Kannagi, Gokotai), so 'Kannagi' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
 	sets.Weapons['Kannagi'] = {
 		main = { name = "Kannagi", augments = { 'Path: A' } },
 		sub = "Gokotai",

@@ -28,8 +28,8 @@ Food = "Sublime Sushi"
 state.OffenseMode:options('DT', 'TP', 'SB', 'Farm', 'CRIT') -- ACC effects WS and TP modes
 state.OffenseMode:set('DT')
 
-state.WeaponMode:options('Aeneas', 'Karambit', 'Voluspa', 'Unlocked')
-state.WeaponMode:set('Aeneas')
+state.WeaponMode:options('Karambit', 'Voluspa', 'Unlocked')
+state.WeaponMode:set('Voluspa')
 
 -- Initialize Player
 jobsetup(LockStylePallet, MacroBook, MacroSet)
@@ -43,6 +43,7 @@ function get_sets()
 	sets.Weapons['Terpsichore'] = {}
 	sets.Weapons['Twashtar'] = {}
 
+	-- Wishlist: not in your gear yet (Aeneas), so 'Aeneas' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
 	sets.Weapons['Aeneas'] = {
 		main = "Aeneas",
 		sub = "Gleti's Knife",

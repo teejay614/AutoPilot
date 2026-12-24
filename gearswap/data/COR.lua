@@ -29,8 +29,8 @@ state.OffenseMode:options('TP', 'ACC', 'DT', 'PDL', 'CRIT', 'MEVA', 'SB')
 state.OffenseMode:set('TP')
 
 --Modes for specific to Corsair
-state.WeaponMode:options('Fomalhaut', 'Death Penalty', 'Savage Blade', 'Aeolian Edge', 'Evisceration', 'Damage 1')
-state.WeaponMode:set('Death Penalty')
+state.WeaponMode:options('Savage Blade', 'Aeolian Edge', 'Evisceration', 'Damage 1')
+state.WeaponMode:set('Savage Blade')
 
 --Enable JobMode for UI.
 UI_Name = 'TP Mode'
@@ -72,21 +72,25 @@ function get_sets()
 	sets.Weapons['Savage Blade'] = {
 		main = "Naegling",
 		sub = { name = "Gleti's Knife", augments = { 'Path: A' } },
-		range = { name = "Anarchy +2", augments = { 'Delay:+60', 'TP Bonus +1000' } },
+		range = "Compensator",
+		goals = { range = { name = "Anarchy +2", augments = { 'Delay:+60', 'TP Bonus +1000' } } },
 	}
 
 	sets.Weapons['Evisceration'] = {
 		main = "Tauret",
 		sub = { name = "Gleti's Knife", augments = { 'Path: A' } },
-		range = { name = "Fomalhaut", augments = { 'Path: A' } },
+		range = "Compensator",
+		goals = { range = { name = "Fomalhaut", augments = { 'Path: A' } } },
 	}
 
+	-- Wishlist: not in your gear yet (Rostam, Fomalhaut), so 'Fomalhaut' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
 	sets.Weapons['Fomalhaut'] = {
 		main = { name = "Rostam", augments = { 'Path: A' }, bag = "Wardrobe 4" },
 		sub = { name = "Rostam", augments = { 'Path: C' }, bag = "Wardrobe 2" },
 		range = { name = "Fomalhaut", augments = { 'Path: A' } },
 	}
 
+	-- Wishlist: not in your gear yet (Rostam, Death Penalty), so 'Death Penalty' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
 	sets.Weapons['Death Penalty'] = {
 		main = { name = "Rostam", augments = { 'Path: A' }, bag = "Wardrobe 4" },
 		sub = "Tauret",
@@ -94,10 +98,11 @@ function get_sets()
 	}
 
 	sets.Weapons['Aeolian Edge'] = {
-		main = { name = "Rostam", augments = { 'Path: A' }, bag = "Wardrobe 4" },
-		sub = "Tauret",
-		range = { name = "Anarchy +2", augments = { 'Delay:+60', 'TP Bonus +1000' } },
+		main = "Tauret",
+		sub = "Gleti's Knife",
+		range = "Compensator",
 		ammo = Ammo.Bullet.MAG_WS,
+		goals = { range = { name = "Anarchy +2", augments = { 'Delay:+60', 'TP Bonus +1000' } }, main = { name = "Rostam", augments = { 'Path: A' }, bag = "Wardrobe 4" } },
 	}
 
 	-- Hits often for almost nothing, to break weapons without killing, as in the assault Deserter

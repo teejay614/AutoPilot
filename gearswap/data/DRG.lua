@@ -32,8 +32,8 @@ state.OffenseMode:options('DT','TP','PDL','MEVA','ACC','SB','CRIT') -- ACC effec
 state.OffenseMode:set('DT')
 
 --Modes for specific to Dragoon
-state.WeaponMode:options('Trishula','Savage Blade','Shining One','Unlocked')
-state.WeaponMode:set('Trishula')
+state.WeaponMode:options('Savage Blade', 'Shining One', 'Unlocked')
+state.WeaponMode:set('Shining One')
 
 -- Initialize Player
 jobsetup(LockStylePallet,MacroBook,MacroSet)
@@ -46,6 +46,7 @@ function get_sets()
 	-- Weapon setup
 	sets.Weapons = {}
 
+	-- Wishlist: not in your gear yet (Trishula), so 'Trishula' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
 	sets.Weapons['Trishula'] = {
 		main = "Trishula",
 		sub = "Utu Grip",

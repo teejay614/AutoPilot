@@ -31,8 +31,8 @@ state.OffenseMode:options('TP', 'ACC', 'DT', 'CRIT', 'Mummu')
 state.OffenseMode:set('DT')
 
 --Weapons options
-state.WeaponMode:options('Aeneas', 'Naegling', 'Evisceration', 'Voluspa', 'Empy', 'Fishing')
-state.WeaponMode:set('Aeneas')
+state.WeaponMode:options('Naegling', 'Evisceration', 'Voluspa', 'Empy', 'Fishing')
+state.WeaponMode:set('Evisceration')
 
 -- Initialize Player
 jobsetup(LockStylePallet, MacroBook, MacroSet)
@@ -45,6 +45,7 @@ function get_sets()
 	-- Weapon setup
 	sets.Weapons = {}
 
+	-- Wishlist: not in your gear yet (Aeneas), so 'Aeneas' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
 	sets.Weapons['Aeneas'] = {
 		main = { name = "Aeneas", augments = { 'Path: A' } },
 		sub = "Gleti's Knife",
