@@ -16,6 +16,11 @@ function status.gains(message) return GAINS[message] end -- for lib/track.lua
 function status.loses(message) return LOSES[message] end
 function status.extra(message) return EXTRA[message] end
 
+-- A hit wakes someone up, and the game doesn't say so: melee, weapon skills, abilities, ranged attacks and spells that do damage.
+local WAKES = set({1, 2, 67, 110, 185, 252, 264, 352, 353, 576, 577})
+status.SLEEP = {2, 19, 193}
+function status.woke(message, damage) return WAKES[message] and (damage or 0) > 0 or false end
+
 -- Spells that only say how much damage they did, but leave an effect: Dia and Bio.
 local DAMAGE, LINGERS = set({2, 252, 264, 265}), {[134] = 135, [135] = 134}
 function status.lingers(id, message, buff, till)
@@ -81,6 +86,7 @@ end
 function status.action(a, now, lasts)
     for _, t in ipairs(a.targets) do
         for _, hit in ipairs(t.actions or {}) do
+            if status.woke(hit.message, hit.param) and heard[t.id] then for _, b in ipairs(status.SLEEP) do heard[t.id][b] = nil end end
             status.message(t.id, hit.message, hit.param, now, lasts)
             if hit.has_add_effect and EXTRA[hit.add_effect_message] then status.heard(t.id, hit.add_effect_param, now + FORGET) end
         end

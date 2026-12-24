@@ -138,6 +138,12 @@ function track.action(a, now, res, who)
     for _, t in ipairs(a.targets) do
         local target = who(t.id)
         for _, hit in ipairs(target and target.enemy and t.actions or {}) do
+            if status.woke(hit.message, hit.param) and foes[t.id] then -- it is awake again
+                for _, b in ipairs(status.SLEEP) do
+                    local d = foes[t.id][b]
+                    if d then track.log('woken', t.id, b, d, now - d.at) foes[t.id][b] = nil end
+                end
+            end
             local step = STEPS[hit.message]
             if step then -- a minute, and half a minute more for each one after it, up to two
                 local old = foes[t.id] and foes[t.id][step[1]]
