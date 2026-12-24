@@ -17,6 +17,22 @@ A Windower 4 addon for FFXI that plays a job by itself, and folds in the display
 - `tests/game.lua` is the pretend game. `tests/test_NAME.lua` runs with `python tests/run.py NAME`. Add or change a test with each change in behaviour.
 - `tests/page.py` checks the script of the editor page, `tests/upstream.py` the weekly look at the addons.
 
+## How the code is built
+
+Keep to this when adding to it. It is what makes the addon testable without the game.
+
+1. **Read the game.** `AutoPilot.lua` asks Windower (`windower.ffxi.*`, packets, events) and `snapshot(now)` turns that into one plain table: you, your party, your target, what is ready.
+2. **Decide.** `lib/brain.lua` takes that snapshot and the profile and returns what to do and why. It and the modules it uses (`chain`, `magic`, `attack`, `heal`, `react`, `roles`, `support`)
+   **never call `windower.*`**. They only get tables and return answers, so the tests can hand them any situation.
+3. **Act.** `AutoPilot.lua` sends the command, and `lib/view.lua` shows the reason.
+
+- A module that has to talk to the game (`pact`, `fisher`, `assault`...) gets what it needs passed in, such as a `say` function or `now`, rather than reaching for globals. Then a test can pass in its own.
+- In anything that decides or waits, time is `now` passed in from `prerender`, not `os.clock()` called inside the module, so the tests can move the clock.
+  `os.time()` for the date in a log or save file is fine.
+- `prerender` runs every frame. It does the real work at most every 0.1 s (`last_tick`), so anything added there should be cheap or wait its turn.
+- Wrap anything that reads files the player wrote (profiles, job files, saved JSON) in `pcall`, and say in chat what was wrong instead of crashing the addon.
+- No new globals. Everything is `local` or on a module's table. Windower addons share nothing, but a stray global hides typos, and the tests can't tell.
+
 ## Lua rules
 
 - Write plain Lua 5.1: no `goto`, no integer division `//`, no `table.unpack` (use `unpack`). The tests run it in Lua 5.1.
@@ -26,6 +42,29 @@ A Windower 4 addon for FFXI that plays a job by itself, and folds in the display
   Put new code in a module in `lib/` and require it, or keep new state on a module's table, as `gearswap` and the heal log do.
 - New work goes in `lib/`, not in `AutoPilot.lua`. Each module returns a table.
 - Settings come from `config.load` at the top of `AutoPilot.lua`, with a comment for each one. A setting that runs once on upgrade is a `took_...` or `..._first` switch.
+- Define a module's functions in the module. `AutoPilot.lua` still adds a few to other tables (`magic.can_cast_now`, `track.party_hp`, `pulling.choices`).
+  Leave those until they are moved, but don't add more.
+- Keep new lines under about 160 characters, so a diff shows what changed. Don't rewrap old lines only for that.
+- Name things by what they mean in the game (`busy_until`, `friends`, `pact`), and give each function a one-line comment that says what it is for when the name doesn't.
+
+## Adding something
+
+- **A new command**: give the module a `command(args, ...)` function and send the word to it from `handle()`, as `assault`, `besieged`, `pact`, `follow` and others do.
+  Don't add another long branch to `handle()` itself: it is already over 700 lines.
+- **A new decision** (when to cast, use or wait): in `brain` or the module it asks, with a test in `tests/test_fight.lua`, `test_magic.lua` or `test_heal.lua` that builds the situation in the pretend game.
+- **A new display or tool**: in `displays/`, run by `lib/displays.lua`, with its choices in `lib/options.lua` so the editor page can show them.
+- **New game data** (spells, items, abilities): change the script in `tools/` that makes the file, and run it. Don't edit what it makes.
+- **A new setting**: in `config.load` with a comment, in the README, and on the editor page if a player should be able to change it there.
+- Keep each pull request to one thing a player would notice, so its title says what it does and it can be undone alone.
+
+## Worth doing some day
+
+These are known and are not mistakes to copy:
+
+- Split `handle()` into a table from command words to functions, with each module's own commands in that module.
+- Move what is left of the work in `AutoPilot.lua` (`snapshot`, `act`, `hunted`, `draw`) into `lib/`, to make room under the 200-locals limit.
+- Make the `took_...` switches one settings version number, with steps that run in order on upgrade.
+- Make the tests stop on a write to a new global (a `__newindex` on `_G` in `tests/game.lua`), once the globals there are gone (`handle`, `rod`).
 
 ## Files not to change by hand
 
