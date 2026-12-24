@@ -32,8 +32,8 @@ state.OffenseMode:options('TP','ACC','DT','PDL','SB','MEVA','CRIT') -- ACC effec
 state.OffenseMode:set('DT')
 
 --Modes for weapons.  You must define the set in sets.Weapons['X']
-state.WeaponMode:options('Karambit', 'Pole', 'Club')
-state.WeaponMode:set('Karambit')
+state.WeaponMode:options('Godhands', 'Karambit', 'Pole', 'Club')
+state.WeaponMode:set('Godhands')
 
 -- Initialize Player
 jobsetup (LockStylePallet,MacroBook,MacroSet)
@@ -46,6 +46,7 @@ function get_sets()
 	-- Weapon sets
 	-- Wishlist: not in your gear yet (Verethragna), so 'Verethragna' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
 	sets.Weapons['Verethragna'] = { main = { name = "Verethragna", augments = { 'Path: A' } } }
+	sets.Weapons['Godhands'] = { main = { name = "Godhands", augments = { 'Path: A' } } }
 	sets.Weapons['Karambit'] = { main = "Karambit" }
 
 	sets.Weapons['Pole'] = {
