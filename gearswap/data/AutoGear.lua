@@ -77,6 +77,8 @@ Ammo = {Bullet = {}, Arrow = {}, Bolt = {}}
 
 Food = ''                   -- for //gs c food
 AutoItem = false            -- use Remedy and Holy Water by itself
+Idle_Ring = 'Shneddick Ring' -- on whenever you are not fighting, so you always walk fast. false = only while you move
+Idle_Ring_Slot = 'right_ring' -- or 'left_ring', if your right one is the one that keeps you alive
 Random_Lockstyle = false
 Lockstyle_List = {1}
 Ammo_Warning_Limit = 99
@@ -451,7 +453,12 @@ local function idle_gear(l)
     if state.WeaponMode.value == 'Unlocked' then l:add('Weapons', 'Unlocked') else l:weapons() end
     if pet.isvalid then l:add('Idle', 'Pet') end
     if buffactive[187] then l:add('Idle', 'Sublimation') end -- while it is charging
+    local left, right = l.gear.left_ring, l.gear.right_ring
     if moving then l:add('Movement') end
+    if Idle_Ring and player.status ~= 'Resting' and count(Idle_Ring) > 0 then -- the same rings standing and moving
+        l:wear({left_ring = left, right_ring = right})
+        l:wear({[Idle_Ring_Slot] = Idle_Ring})
+    end
 end
 
 function choose_set()

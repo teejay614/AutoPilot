@@ -16,6 +16,9 @@ MacroSet = "1"
 --Uses Items Automatically
 AutoItem = false
 
+-- The Shneddick Ring goes on the left while you don't fight, as the right ring of your idle set cuts the damage you take
+Idle_Ring_Slot = 'left_ring'
+
 -- Use "gs c food" to use the specified food item
 Food = "Sublime Sushi"
 

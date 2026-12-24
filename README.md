@@ -855,6 +855,9 @@ You don't need the separate GearSwap addon. It starts switched on, and if you ha
 | | `//gs c wishlist` | Gear to go for on this job |
 | | `//gs c stats` | Show or hide your stats in the box |
 
+If you carry a Shneddick Ring, it is on for every job whenever you are not fighting, so you always walk fast. The ring of your set goes on when you fight, cast or rest.
+To wear it only while you move, put `Idle_Ring = false` near the top of your job file, under `include('AutoGear')`. `Idle_Ring_Slot = 'left_ring'` puts it on the other hand, as on Ninja and Puppetmaster.
+
 Put on a Warp Ring, or anything else you use, and it stays on for a minute so you can use it. After that, or when you zone, your normal gear comes back by itself. `//gs c warp` does it all for you.
 
 The box in the game shows each key and what it is set to. When you change one, it lists all the choices for a few seconds. Drag it where you like, or `//gs c display` to hide it.

@@ -38,31 +38,56 @@ test('it puts on what the job file says', function()
     check(put_on[1], 'it sent no equipment to the game')
 end)
 
-test('idle: running gear goes on while you move, and your idle gear comes back', function()
+test('the Shneddick Ring is on while you do not fight, on every job, and your own ring goes on when you do', function()
     ap('gearswap off')
     play(1)
     local function put(bag, at, name) game.items[bag][at] = {id = id_of('items', name), count = 1, status = 0, slot = at, bazaar = 0} end
-    put('wardrobe6', 4, 'Shneddick Ring') put('wardrobe', 7, 'Stikini Ring +1') put('wardrobe2', 7, 'Stikini Ring +1')
-    become('WHM', 'SCH')
-    ap('gearswap on')
-    play(6)
-    local function ring() -- what went on your right hand: its place in the bag, and the bag
-        for i = #packets_sent, 1, -1 do
-            local p = packets_sent[i]
-            if p.id == 0x050 and p.data:byte(6) == 14 then return p.data:byte(5), p.data:byte(7) end
+    put('wardrobe6', 4, 'Shneddick Ring')
+    local put_on, hand = {}, 14 -- what is on that hand (14 is right, 13 is left): its place in the bag, and the bag
+    local function look()
+        for _, p in ipairs(packets_sent) do
+            if p.id == 0x050 and p.data:byte(6) == hand then put_on = {p.data:byte(5), p.data:byte(7)} end
+            if p.id == 0x051 then
+                for k = 9, #p.data - 3, 4 do
+                    if p.data:byte(k) > 0 and p.data:byte(k + 1) == hand then put_on = {p.data:byte(k), p.data:byte(k + 2)} end
+                end
+            end
         end
+        clear()
+        return put_on[1] == 4 and put_on[2] == 14
     end
-    clear()
-    for _ = 1, 10 do
-        game.mobs[ME].x = game.mobs[ME].x + 0.6
-        play(0.1)
+    for _, job in ipairs({'WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 'BRD', 'RNG', 'SAM', 'NIN', 'DRG', 'SMN', 'BLU', 'COR', 'PUP', 'DNC', 'SCH',
+        'GEO', 'RUN'}) do
+        become(job, job == 'NIN' and 'WAR' or 'NIN')
+        put_on, hand = {}, (job == 'NIN' or job == 'PUP') and 13 or 14
+        clear()
+        ap('gearswap on')
+        play(8)
+        check(look(), job .. ' stands without the Shneddick Ring')
+        for _ = 1, 6 do
+            game.mobs[ME].x = game.mobs[ME].x + 0.6
+            play(0.1)
+        end
+        check(look(), job .. ' takes it off that hand to run')
+        ap('gearswap off')
+        play(1)
     end
-    local at, bag = ring()
-    check(at == 4 and bag == 14, 'the Shneddick Ring does not go on when you run')
-    clear()
-    play(2)
-    at, bag = ring()
-    check(at == 7 and bag == 10, 'your idle ring does not come back when you stop')
+    put('wardrobe', 7, "Lehko's Ring") -- what the Warrior's DT set fights in
+    put('wardrobe', 8, 'Moonlight Ring')
+    put_on, hand = {}, 14
+    become('WAR', 'SAM')
+    ap('gearswap on')
+    play(8)
+    check(look(), 'it is not on before the fight')
+    local function status(new, old)
+        game.player.status, game.mobs[ME].status = new, new
+        fire('status change', new, old)
+        play(1)
+    end
+    status(1, 0)
+    check(not look(), 'it stays on in a fight')
+    status(0, 1)
+    check(look(), 'it does not come back after the fight')
 end)
 
 test('a Warp Ring you put on comes off by itself after a minute, and right after you warp', function()
@@ -78,6 +103,11 @@ test('a Warp Ring you put on comes off by itself after a minute, and right after
     end
     ap('gearswap off')
     play(1)
+    become('WHM', 'SCH')
+    game.items.wardrobe6[4] = {id = 0, count = 0, status = 0, slot = 4, bazaar = 0} -- no Shneddick Ring, so its idle ring is on
+    for bag, at in pairs({wardrobe = 7, wardrobe2 = 7}) do
+        game.items[bag][at] = {id = id_of('items', 'Stikini Ring +1'), count = 1, status = 0, slot = at, bazaar = 0}
+    end
     carry(80, 'Warp Ring')
     ap('gearswap on')
     play(6)
