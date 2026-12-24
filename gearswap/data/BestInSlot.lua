@@ -1736,6 +1736,26 @@ function BIS.best(pause)
         end
     end
 
+    -- Running gear goes on over your idle set, and only the fastest piece counts. So it is one piece, in the slot where idle loses least
+    local idle, idle_sc
+    local function run_in(cap)
+        if not idle then idle_sc = SC.idle idle = capped_set(slots, D.mix(idle_sc, {}), pause) end
+        local best, best_speed, best_score
+        for _, slot in ipairs(slots) do
+            for _, copy in ipairs(by_slot[SLOT_ID[slot]] or {}) do
+                local speed = math.min(copy.stats.move or 0, cap)
+                if speed > 0 and speed >= (best_speed or 0) and usable_filler(copy, slot) and not cannot_combine(copy) and idle[PAIRS[slot]] ~= copy then
+                    local was = idle[slot]
+                    idle[slot] = copy
+                    local score = score_set(idle, idle_sc)
+                    idle[slot] = was
+                    if not best or speed > best_speed or score > best_score then best, best_speed, best_score = {[slot] = copy}, speed, score end
+                end
+            end
+        end
+        return best
+    end
+
     local out = {}
     for _, row in ipairs(rows) do
         local sc = row.sc
@@ -1743,6 +1763,14 @@ function BIS.best(pause)
         local solving = D.mix(sc, {})
         solving.only = overlay and sc.need or nil
         local worn, score, free_score = capped_set(slots, solving, pause, row.fixed)
+        if row.group == 'Idle' and row.label == SC.idle.label and not idle then
+            idle, idle_sc = {}, sc
+            for slot, copy in pairs(worn) do idle[slot] = copy end
+        end
+        if sc.need == 'move' then
+            worn = run_in(sc.cap.move) or worn
+            score = score_set(worn, sc)
+        end
         local _, total = score_set(worn, sc)
         local pdt, mdt, haste = goals_of(total, sc)
         -- How good a set is with the caps in it, to compare yours with one of gear you don't have
@@ -1787,6 +1815,23 @@ function BIS.best(pause)
                 end
                 worn[slot] = copy
                 if best then table.insert(result.fetch, {slot = slot, id = best.id, name = best.name, where = best.away, gain = best_gain, now = copy and copy.name or nil, stats = stats_text(best.stats, sc, 5)}) end
+            end
+            if sc.need == 'move' then
+                local told = {}
+                for _, s in ipairs(row.sets) do
+                    local most, fastest = 0, nil
+                    for _, slot in ipairs(slots) do
+                        local copy = (s.worn or {})[slot]
+                        if copy and (copy.stats.move or 0) > 0 and (copy.stats.move > most or copy.stats.move == most and worn[slot] == copy) then most, fastest = copy.stats.move, slot end
+                    end
+                    for _, slot in ipairs(slots) do
+                        local copy = (s.worn or {})[slot]
+                        if copy and slot ~= fastest and (copy.stats.move or 0) > 0 and not told[copy] then
+                            told[copy] = true
+                            table.insert(result.look, {slot = slot, name = copy.name, why = 'movement speed that does nothing next to ' .. s.worn[fastest].name .. ', as only the fastest piece counts'})
+                        end
+                    end
+                end
             end
             result.next = report.next and runners_up(worn, slots, sc, worth, report.next) or nil
             if goals and not overlay then aim(result, worn, slots, sc, solving, worth) end
