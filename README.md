@@ -847,6 +847,7 @@ You don't need the separate GearSwap addon. It starts switched on, and if you ha
 | Ctrl+F12, Ctrl+F11 | `//gs c jobmode`, `jobmode2` | Extra modes, on jobs that have them |
 | Ctrl+F10 | `//gs c modes` | Every mode you have, what it can be, and its key |
 | Ctrl+F9 | `//gs c hold` | Keep on what you are wearing. Again, or `//gs c auto`, to go back |
+| | `//gs c kite` | Kiting: your idle DT gear with running speed, and it stays on in a fight. Again to turn it off. `on` and `off` work too |
 | | `//gs c sets cure` | The names of your sets with that word in them |
 | | `//gs c wear Midcast.Cure` | Put on a set and keep it on until `//gs c auto` |
 | | `//gs c use <item>` | Put on an enchanted item and use it. Also `warp`, `holla`, `dem`, `mea` and `cp` |
@@ -857,6 +858,10 @@ You don't need the separate GearSwap addon. It starts switched on, and if you ha
 
 If you carry a Shneddick Ring, it is on for every job whenever you are not fighting, so you always walk fast. The ring of your set goes on when you fight, cast or rest.
 To wear it only while you move, put `Idle_Ring = false` near the top of your job file, under `include('AutoGear')`. `Idle_Ring_Slot = 'left_ring'` puts it on the other hand, as on Ninja and Puppetmaster.
+
+To run from a monster, `//gs c kite` keeps you fast and hard to kill until you turn it off, and your box says KITING. Put `/console gs c kite` in a macro to have it ready.
+It wears your `sets.Idle.DT` with the Shneddick Ring, or your `sets.Movement` if you don't carry the ring. Gear in `sets.Kiting` in your job file goes on top.
+Spells, abilities and weaponskills still change your gear for a moment.
 
 Put on a Warp Ring, or anything else you use, and it stays on for a minute so you can use it. After that, or when you zone, your normal gear comes back by itself. `//gs c warp` does it all for you.
 
