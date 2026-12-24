@@ -473,7 +473,7 @@ Change that under Settings on the page or with `//ap show <name>`. `//ap tools` 
 | SpellCheck: the spells you are missing | `//ap show spellcheck` | `//spellcheck whm` |
 | Treasury: lots on, passes or drops items by your lists, and stacks your bag | `//ap show treasury` | `//tr lot add <item>`, `//tr pass add <item>`, `//tr lot list`, `//tr lotall`, `//tr passall`, `//tr help` |
 | Whereisdi: where Domain Invasion is on your server, from [whereisdi.com](https://whereisdi.com) | on by itself | `//di`, `//di mireu` (when Mireu was last beaten), `//di show` and `//di hide` for a box, `//di chat` for a line in chat when it moves, `//di send` |
-| Shop prices: what the things in an NPC's shop go for on the auction house, from [FFXIAH](https://www.ffxiah.com) | on by itself | `//shop`, `//shop again`, `//shop stacks`, `//shop bag`, `//shop help` |
+| Shop prices: what the item you pick in an NPC's shop goes for on the auction house, from [FFXIAH](https://www.ffxiah.com) | on by itself | `//shop`, `//shop again`, `//shop stacks`, `//shop bag`, `//shop help` |
 | [Limbus](#limbus-and-assaults): where the ??? and the roaming NMs are in Temenos and Apollyon | on by itself | `//limbus`, `//limbus copy`, `//limbus box`, `//limbus tell` |
 
 - Sold items are gone. With `//sellnpc auto on`, everything on that list is sold each time you open a shop. `//sellnpc auto list` shows it.
@@ -501,16 +501,13 @@ Change that under Settings on the page or with `//ap show <name>`. `//ap tools` 
 
 ### Shop prices
 
-Open the shop of an NPC or a guild, and a box lists what it sells: the shop's price, the middle price of the last 10 sales on your server's auction house, for one and for a stack, and how fast it sells.
-At an NPC's shop a second box has the 10 things you carry that make you the most gil on the auction house, so you can see what not to sell to the NPC.
+Open the shop of an NPC or a guild, and one box shows the item you picked in the game: what the shop asks for it, or what the NPC pays when you sell it, the middle price of the last 10 sales on your server's auction house for one and for a stack, how fast each sells, and in plain words whether it's worth more on the auction house or at this NPC.
 
-- Green sells for more on the auction house than the shop asks. Yellow is cheaper on the auction house. Gray can't be sold there. Look at how fast it sells too: a high price means little if nobody buys.
+- The game only tells Windower about an item when you choose it, not while the cursor moves over a list. When you sell, the item shows as soon as you pick it in the sell list, which is when the NPC says what it pays. When you buy, it shows the item you just bought. Until you pick one, the box shows the best deal in the shop: what sells for the most more on the auction house than the shop asks.
+- Green sells for more on the auction house. Amber is cheaper on the auction house, so buy it there, or sell it to the NPC. Gray can't be sold there. Look at how fast it sells too: a high price means little if nobody buys.
 - How fast it sells is in FFXIAH's words: Very Fast is 8 or more in a day, Fast 4, Average 1, Slow at least one in a week, Very Slow at least one in a month, and Dead Slow even less.
-- The box with your items only has what sells for more on the auction house than the NPC pays, with the most gil for all you carry of it first. It shows the better of selling one or a full stack.
-  "Most of my items to show" in Settings makes the list shorter or longer, from 1 to 25.
-  The game only says what an NPC pays when you pick the item in its sell list. That item then goes to the top of the box, also if it isn't worth more on the auction house (yellow), and AutoPilot remembers the price for next time. Until it knows, anything that sells on the auction house counts.
-  Your fame can change what an NPC pays, so a remembered price has a ~ in front until you pick the item at this one. The price of a stack only counts if you have a full one.
-- Items you wear, have in your bazaar or can't sell to an NPC are left out. At a guild only the first box shows. `//shop bag` turns the box with your items on or off.
+- For your own items it uses the better of selling one or a full stack, and the price of a stack only counts if you have a full one. AutoPilot reads the prices of what you carry while you're at the shop, so they're there when you pick one, and it remembers what an NPC pays.
+- Items you wear, have in your bazaar or can't sell to an NPC are left out. At a guild only what it sells is shown. `//shop bag` turns your own items on or off.
 - The prices come in one by one while you look, so a long list takes a little while. They are kept in `data/shop_prices.tsv`, so the next time they are there at once. A price older than a day is still shown while AutoPilot reads the new one.
   It finishes the list after you leave the shop, and "Hours to keep a price" in Settings can make that day up to a week.
 - The box goes away when you leave the shop. `//shop` hides it sooner, or shows the last shop again. `//shop again` reads new prices. `//shop stacks` turns the price of a stack on or off. Drag the box to move it.

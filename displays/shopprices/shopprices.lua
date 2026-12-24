@@ -1,4 +1,4 @@
--- What the things in an NPC's shop go for on the auction house, from FFXIAH, in a box while the shop is open. A second box has the things you could sell there. Runs inside AutoPilot, see lib/displays.lua.
+-- What the things in an NPC's shop go for on the auction house, from FFXIAH, in a box while the shop is open: the one you pick, to buy or to sell, and whether it is worth more there. Runs inside AutoPilot, see lib/displays.lua.
 -- It reads one page at a time, a bit of it each frame, so the game never waits for the site. What it read is kept, and read again when it is a day old.
 -- luau's error only writes in chat here, so problems are given back instead.
 config = require('config')
@@ -15,7 +15,6 @@ local GAP = 0.5      -- seconds between pages, to be kind to the site
 local KEEP = 14 * 86400 -- an old price is still there this long, to show while it reads the new one
 local REST = 300     -- seconds to leave the site alone when it doesn't answer
 local RECENT = 10    -- sales that count for a price
-local MOST = 32      -- lines in the box
 local HISTORY = 20   -- sales that are kept with a price, to show where it is going
 -- FFXIAH's own number for each server. The game has other ones, so they are matched by name.
 local SITES = {Bahamut = 1, Shiva = 2, Phoenix = 5, Carbuncle = 6, Fenrir = 7, Sylph = 8, Valefor = 9, Leviathan = 11, Odin = 12, Quetzalcoatl = 16, Siren = 17, Ragnarok = 20, Cerberus = 23, Bismarck = 25, Lakshmi = 27, Asura = 28}
@@ -24,13 +23,10 @@ local FILE = autopilot.data .. 'shop_prices.tsv'
 settings = config.load({
     stacks = true, -- the price of a stack too
     hours = 24,    -- how long a price is good for
-    bag = true,    -- your own items too
-    bag_most = 10, -- how many of them
+    bag = true,    -- your own items too, when you pick one to sell
     box = {pos = {x = 560, y = 160}, text = {font = 'Consolas', size = 10}, bg = {alpha = 190}, padding = 6, flags = {draggable = true}},
-    bag_box = {pos = {x = math.max(0, windower.get_windower_settings().ui_x_res - 560), y = 160}, text = {font = 'Consolas', size = 10}, bg = {alpha = 190}, padding = 6, flags = {draggable = true}},
 })
 box = texts.new('', settings.box, settings)
-bag_box = texts.new('', settings.bag_box, settings)
 
 local shop            -- {rows, start, seen, gone, guild, last}: the shop you are at, or were at last
 local open = false    -- you are in it now
@@ -39,9 +35,8 @@ local hidden = false  -- hidden with //shop, until the next shop
 local prices = {}     -- ['server id stack'] = {median, rate, time, sales}. sales are {when, price}, the oldest first
 local asks = {}       -- the least a shop asked for one lately, by id: {price, time}
 local bag, bag_was = {}, ''  -- the things you carry that an NPC takes: {id, name, count, stack, sells}
-local picked          -- the id of the one you last picked to sell
+local picked          -- the one you last picked: {id, mine}. mine is true when it is yours to sell
 local npc = {}        -- what an NPC pays for one, by id. The game only says it when you pick the item
-local said_here = {}  -- the ids this NPC gave its price for. The others are from an earlier one, who may pay a little more or less
 local failed = {}     -- the ids it could not read in this shop
 local slugs = {}      -- the name FFXIAH has for an item in its addresses, by id
 local extra = {gear = {}, fish = {}, craft = {}} -- what //ap export gear, the Fish market page and the Craft market page want the price of
@@ -209,34 +204,6 @@ end
 local GREEN, YELLOW, GRAY, WHITE = {130, 255, 130}, {255, 220, 110}, {150, 150, 150}, {255, 255, 255}
 local function paint(text, c) return in_color(text, c[1], c[2], c[3]) end
 
--- One line: its name, what the NPC asks or pays, and the auction house.
-local function row_text(row, name, gil, color)
-    local text = ('%-24s %10s'):format(name, gil)
-    if not row.sells then return paint(text .. '   not on the auction house', GRAY) end
-    text = paint(text .. (' %11s'):format(amount(row.id)), color) .. speed(price(row.id))
-    if settings.stacks then
-        local full = wants_stack(row)
-        text = text .. paint((' %11s'):format(full and amount(row.id, true) or ''), color) .. (full and speed(price(row.id, true)) or '')
-    end
-    return text
-end
-local function clip(name, n) return #name > n and name:sub(1, n - 1) .. '.' or name end
-local function header(title, gil) return ('%-24s %10s %11s %-9s'):format(title, gil, 'AH, one', 'Sells') .. (settings.stacks and (' %11s %-9s'):format('AH, stack', 'Sells') or '') end
-local function footer(...) return os.clock() < rest_till and in_color("FFXIAH doesn't answer. It tries again later.", 255, 150, 130) or table.concat({...}, '  ') end
-
-local function draw_shop()
-    if not shop or hidden or not (open or pinned) or #shop.rows == 0 then return box:hide() end
-    local lines = {header('FFXIAH, ' .. (server() or ''), 'Shop')}
-    for i, row in ipairs(shop.rows) do
-        if i > MOST then lines[#lines + 1] = ('and %d more'):format(#shop.rows - MOST) break end
-        local most, least = worth(row)
-        lines[#lines + 1] = row_text(row, clip(row.name, 24), short(row.price), most and most > row.price and GREEN or least and least < row.price and YELLOW or WHITE)
-    end
-    lines[#lines + 1] = footer(paint('sells for more', GREEN), paint('cheaper on the auction house', YELLOW))
-    box:text(table.concat(lines, '\n'))
-    box:show()
-end
-
 -- How your item is best sold on the auction house: the price, whether that is for a stack, and what we know about it.
 local function best_way(row)
     local one, full = price(row.id), wants_stack(row) and price(row.id, true)
@@ -244,38 +211,64 @@ local function best_way(row)
     if one and one.median > 0 then return one.median, false, one end
 end
 
--- Only what is worth taking to the auction house, with the most gil first. The one you picked is always there, on top.
-local function draw_bag()
-    if not open or hidden or not settings.bag or shop.guild or #bag == 0 then return bag_box:hide() end
-    local list, gain, reading = {}, {}, false
-    for _, row in ipairs(bag) do
-        local most, pays = worth(row), npc[row.id] or 0
-        if row.id == picked then list[#list + 1], gain[row] = row, math.huge
-        elseif most and most > pays then list[#list + 1], gain[row] = row, (most - pays) * row.count end
-        if row.sells and not failed[row.id] and not (price(row.id) and (not wants_stack(row) or price(row.id, true))) then reading = true end
+-- The thing the box is about: the one you last picked in the game, or else what in this shop sells for the most more on the auction house.
+-- Returns the row, whether it is yours, and whether you picked it. The game says nothing while the cursor only moves over a list.
+local function shown()
+    if picked then
+        for _, row in ipairs(picked.mine and bag or shop.rows) do if row.id == picked.id then return row, picked.mine, true end end
     end
-    table.sort(list, function(a, b) if gain[a] ~= gain[b] then return gain[a] > gain[b] end return a.name < b.name end)
-    local lines = {('%-24s %10s  %16s %-9s'):format('Your items', 'NPC pays', 'Auction house', 'Sells')}
-    for i = 1, math.min(#list, settings.bag_most) do
-        local row = list[i]
-        local pays, most = npc[row.id], worth(row)
-        local gil, stack, p = best_way(row)
-        local count = row.count > 1 and ' x' .. row.count or ''
-        local color = pays and most and (most > pays and GREEN or YELLOW) or WHITE
-        local where = not row.sells and 'not sold there' or gil and short(gil) .. (stack and ' a stack' or '') or amount(row.id)
-        lines[#lines + 1] = paint(('%-24s %10s  %16s'):format((row.id == picked and '>' or '') .. clip(row.name, 23 - #count) .. count, pays and (said_here[row.id] and '' or '~') .. short(pays) or '-', where), color) .. speed(p)
+    local best, gain
+    for _, row in ipairs(shop.rows) do
+        local most = worth(row)
+        if most and most > row.price and most - row.price > (gain or 0) then best, gain = row, most - row.price end
     end
-    if os.clock() < rest_till then lines[#lines + 1] = footer()
-    elseif reading then lines[#lines + 1] = paint('Still reading prices...', GRAY)
-    elseif #list == 0 then lines[#lines + 1] = paint('Nothing here is worth taking to the auction house.', GRAY) end
-    lines[#lines + 1] = paint('Pick an item in the game to see what this NPC pays.', GRAY)
-    bag_box:text(table.concat(lines, '\n'))
-    bag_box:show()
+    return best, false, false
 end
 
+-- Whether it is worth more on the auction house, in plain words, in green or amber like the prices.
+local function verdict(row, mine, gil)
+    if not row.sells then return paint(mine and 'Not on the auction house: sell it to this NPC.' or 'Not on the auction house.', GRAY) end
+    local most, least = worth(row)
+    if not most then
+        local p = price(row.id)
+        if p and p.median == 0 then return paint(mine and 'Nobody buys it on the auction house: sell it to this NPC.' or 'It never sold on the auction house.', GRAY) end
+        return paint((failed[row.id] or os.clock() < rest_till) and 'FFXIAH has no price for it now.' or 'Reading its price on FFXIAH...', GRAY), WHITE
+    end
+    if not gil then return paint('Pick it in the game to see what this NPC pays.', GRAY), WHITE end
+    if mine then
+        if most > gil then
+            local best, stack = best_way(row)
+            return paint('Sells for more on the auction house' .. (best and ': ' .. short(best) .. (stack and ' a stack' or '') or '') .. '.', GREEN), GREEN
+        end
+        return paint('Cheaper on the auction house: sell it to this NPC.', YELLOW), YELLOW
+    end
+    if most > gil then return paint('Sells for more on the auction house than this shop asks.', GREEN), GREEN end
+    if least < gil then return paint('Cheaper on the auction house than in this shop.', YELLOW), YELLOW end
+    return paint('About the same on the auction house.', WHITE), WHITE
+end
+
+-- One box, for the item you picked: what this NPC asks or pays, its single and stack price on FFXIAH and how fast they sell, and which pays more.
 function draw()
-    draw_shop()
-    draw_bag()
+    if not shop or hidden or not (open or pinned) then return box:hide() end
+    local lines = {paint('FFXIAH, ' .. (server() or ''), WHITE)}
+    local row, mine, chosen = shown()
+    if row then
+        local gil = mine and npc[row.id] or not mine and row.price or nil
+        local said, color = verdict(row, mine, gil)
+        color = color or GRAY
+        if not chosen then lines[#lines + 1] = paint('The best deal here, until you pick one:', GRAY) end
+        lines[#lines + 1] = paint((mine and row.count > 1 and '%s x%d' or '%s'):format(row.name, row.count), WHITE)
+        lines[#lines + 1] = paint(('%-14s %11s'):format(mine and 'This NPC pays' or 'This shop asks', gil and short(gil) or '-'), WHITE)
+        if row.sells then
+            lines[#lines + 1] = paint(('%-14s %11s'):format('AH, one', amount(row.id)), color) .. speed(price(row.id))
+            if settings.stacks and wants_stack(row) then lines[#lines + 1] = paint(('%-14s %11s'):format('AH, stack of ' .. row.stack, amount(row.id, true)), color) .. speed(price(row.id, true)) end
+        end
+        lines[#lines + 1] = said
+    end
+    if os.clock() < rest_till then lines[#lines + 1] = in_color("FFXIAH doesn't answer. It tries again later.", 255, 150, 130)
+    elseif not chosen then lines[#lines + 1] = paint('Pick an item in the game to see it here.', GRAY) end
+    box:text(table.concat(lines, '\n'))
+    box:show()
 end
 
 ------------------------------------------------------------------ the shop
@@ -321,7 +314,7 @@ local function fill_queue()
         end
     end
     local mine = open and settings.bag and not shop.guild and bag or {}
-    if picked then want(mine, picked) end
+    if picked then want(picked.mine and mine or shop and shop.rows or {}, picked.id) end
     if shop then want(shop.rows) end
     want(mine)
     want(extra.gear)
@@ -378,17 +371,17 @@ function known_price(id)
     return p and p.median > 0 and p.median or nil
 end
 
-local function add(id, cost)
+local function add(id, cost, slot)
     local item = res.items[id]
     if not item or id == 0 then return end
     local a = asks[id]
     if cost > 0 and (not a or cost <= a.price or os.time() - a.time > KEEP) then asks[id], dirty = {price = cost, time = os.time()}, true end
-    for _, row in ipairs(shop.rows) do if row.id == id then row.price = cost return end end
-    shop.rows[#shop.rows + 1] = {id = id, name = item.en, price = cost, stack = item.stack or 1, sells = on_auction(item)}
+    for _, row in ipairs(shop.rows) do if row.id == id then row.price, row.slot = cost, slot return end end
+    shop.rows[#shop.rows + 1] = {id = id, name = item.en, price = cost, stack = item.stack or 1, sells = on_auction(item), slot = slot}
 end
 
 local function show_shop()
-    open, hidden, pinned, picked, failed, said_here = true, false, false, nil, {}, {}
+    open, hidden, pinned, picked, failed = true, false, false, nil, {}
     read_bag()
     shop.last, shop.seen, shop.gone = os.clock(), false, nil
     local me = windower.ffxi.get_mob_by_target('me')
@@ -412,7 +405,7 @@ local function appraised(data)
     if #data < 16 or data:byte(10) ~= 0 or u32(data, 13) > 1 then return end -- that one is about a sale
     local x = windower.ffxi.get_items(0, data:byte(9))
     if not x or x.id == 0 then return end
-    picked, said_here[x.id] = x.id, true
+    if settings.bag and not shop.guild then picked = {id = x.id, mine = true} end
     if npc[x.id] ~= u32(data, 5) then npc[x.id], dirty = u32(data, 5), true end
     fill_queue()
     draw()
@@ -433,12 +426,24 @@ windower.register_event('incoming chunk', function(id, data)
     if id == 0x03C then -- a shop. A long list comes in parts, which say where they start
         if #data < 20 then return end
         if not (open and shop and not shop.guild and u16(data, 5) > 0) then shop = {rows = {}} end
-        for at = 9, #data - 11, 12 do add(u16(data, at + 4), u32(data, at)) end
+        for at = 9, #data - 11, 12 do add(u16(data, at + 4), u32(data, at), u16(data, at + 6)) end
     else -- a guild. These come in parts too, right after each other
         if not (open and shop and shop.guild and os.clock() - shop.last < 3) then shop = {rows = {}, guild = true} end
         for at = 5, math.min(#data - 7, 237), 8 do add(u16(data, at), u32(data, at + 4)) end
     end
     show_shop()
+end)
+
+-- You buy one: that is the one you picked in the shop. A shop names it by its place in the list, a guild by the item.
+windower.register_event('outgoing chunk', function(id, data)
+    if not (open and shop) or id ~= 0x083 and id ~= 0x0AA or #data < 8 then return end
+    for _, row in ipairs(shop.rows) do
+        if id == 0x083 and row.slot == data:byte(11) or id == 0x0AA and row.id == u16(data, 5) then
+            picked = {id = row.id, mine = false}
+            fill_queue()
+            return draw()
+        end
+    end
 end)
 
 local function near(yalms) -- you are still where you opened it
@@ -527,6 +532,7 @@ windower.register_event('addon command', function(what)
     if what == 'bag' then
         settings.bag = not settings.bag
         config.save(settings)
+        if not settings.bag and picked and picked.mine then picked = nil end
         if open then fill_queue() end
         draw()
         say('your own items are ' .. (settings.bag and 'ON' or 'OFF'))
@@ -537,7 +543,7 @@ windower.register_event('addon command', function(what)
         draw()
         say('the price of a stack is ' .. (settings.stacks and 'ON' or 'OFF'))
     elseif what == 'help' then
-        say('opens by itself at an NPC\'s shop. //shop hides it, or shows the last shop again. //shop again reads new prices. //shop stacks turns the price of a stack on or off, and //shop bag the box with your own items')
+        say('opens by itself at an NPC\'s shop. //shop hides it, or shows the last shop again. //shop again reads new prices. //shop stacks turns the price of a stack on or off, and //shop bag your own items when you pick one to sell')
     elseif not shop or #shop.rows == 0 then say('open the shop of an NPC first')
     elseif what == 'again' then
         for _, rows in ipairs({shop.rows, open and bag or {}}) do
