@@ -93,7 +93,8 @@ function get_sets()
 
 	sets.Weapons['Black Halo'] = {
 		main = "Maxentius",
-		sub = { name = "Machaera +2", augments = { 'TP Bonus +1000' } },
+		sub = "Gleti's Knife",
+		goals = { sub = { name = "Machaera +2", augments = { 'TP Bonus +1000' } } },
 	}
 
 	-- Wishlist: not in your gear yet (Ullr), so 'Ullr' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it

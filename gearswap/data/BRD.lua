@@ -84,7 +84,8 @@ function get_sets()
 
 	sets.Weapons['Savage Blade'] = {
 		main = "Naegling",
-		sub = { name = "Fusetto +2", augments = { 'TP Bonus +1000' } },
+		sub = "Gleti's Knife",
+		goals = { sub = { name = "Fusetto +2", augments = { 'TP Bonus +1000' } } },
 	}
 
 	sets.Weapons['Staff'] = {

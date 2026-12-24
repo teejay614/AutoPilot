@@ -53,12 +53,14 @@ function get_sets()
 
 	sets.Weapons['Naegling'] = {
 		main = "Naegling",
-		sub = "Crepuscular Knife",
+		sub = "Gleti's Knife",
+		goals = { sub = "Crepuscular Knife" },
 	}
 
 	sets.Weapons['Evisceration'] = {
 		main = "Tauret",
-		sub = { name = "Aeneas", augments = { 'Path: A' } },
+		sub = "Gleti's Knife",
+		goals = { sub = { name = "Aeneas", augments = { 'Path: A' } } },
 	}
 
 	sets.Weapons['Voluspa'] = {

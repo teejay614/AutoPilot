@@ -22,7 +22,7 @@ Buff_Delay = 2 -- Used this to slow down auto buffing
 Tank_Delay = 1 -- delays between tanking actions (only used when auto-buffing enabled and target locked on)
 
 --Modes for specific to Paladin.  These are defined below in "Weapons".
-state.WeaponMode:options('Naegling', 'Shining One')
+state.WeaponMode:options('Naegling', 'Shining One', 'Malignance Sword', 'Great Sword')
 state.WeaponMode:set('Naegling')
 
 -- Function used to change pallets based off sub job and modes
@@ -108,6 +108,13 @@ function get_sets()
 
 	-- Wishlist: not in your gear yet (Burtgang), so 'Burtgang' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
 	sets.Weapons['Burtgang'] = { main = { name = "Burtgang", augments = { 'Path: A' } } }
+
+	sets.Weapons['Malignance Sword'] = { main = "Malignance Sword" }
+
+	sets.Weapons['Great Sword'] = {
+		main = "Agwu's Claymore",
+		sub = "Utu Grip",
+	}
 
 	sets.Weapons['Naegling'] = { main = "Naegling" }
 

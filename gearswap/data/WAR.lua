@@ -31,7 +31,7 @@ state.OffenseMode:options('TP', 'PDL', 'ACC', 'DT', 'PDT', 'MEVA', 'CRIT', 'SB')
 state.OffenseMode:set('DT')
 
 --Weapons options
-state.WeaponMode:options('Chango', 'Shining One', 'Savage Blade', 'Decimation', 'Axe', 'Club', 'Aeolian Edge', 'Ukonvasara', 'Unlocked')
+state.WeaponMode:options('Chango', 'Shining One', 'Savage Blade', 'Decimation', 'Axe', 'Club', 'Aeolian Edge', 'Ukonvasara', 'Great Sword', 'Unlocked')
 state.WeaponMode:set('Chango')
 
 -- Initialize Player
@@ -58,6 +58,11 @@ function get_sets()
 
 	sets.Weapons['Shining One'] = {
 		main = "Shining One",
+		sub = "Utu Grip",
+	}
+
+	sets.Weapons['Great Sword'] = {
+		main = "Agwu's Claymore",
 		sub = "Utu Grip",
 	}
 
