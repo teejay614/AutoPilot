@@ -1153,7 +1153,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <div class="head"><h2>Could be stored</h2><p class="note">What in your bags could go on a Porter Moogle's storage slip, or to an NPC who holds it for you, like Shami's seals and crests or Monisette's Rem's Tale chapters. It reads what findAll saw on each character the last time you played it.</p></div>
         <p class="note" id="keep-problem"></p><button id="keep-start" hidden>Turn on findAll</button>
         <div id="keep-setup" hidden>
-          <div class="row" style="align-items: center"><button id="keep-look">Look</button><label><input type="checkbox" id="keep-everyone"> All my characters</label><label class="field">Show <select id="keep-kind"><option value="npcs">NPCs who hold items</option><option value="slips">Storage slips</option><option value="noslip">Storage slips I don't have yet</option></select></label></div>
+          <div class="row" style="align-items: center"><button id="keep-look">Look</button><label><input type="checkbox" id="keep-everyone"> All my characters</label><label class="field">Show <select id="keep-kind"><option value="npcs">NPCs who hold items</option><option value="slips">Storage slips</option><option value="noslip">Storage slips I don't have yet</option><option value="nobody">What nobody stores</option></select></label></div>
           <p class="note" id="keep-note" role="status" style="margin-top: 12px"></p>
           <div class="scroll" id="keep-found"></div>
         </div>
@@ -2532,6 +2532,11 @@ function drawKept() {
     $('keep-found').replaceChildren(...(rows.length ? [tableOf(many ? ['Character', 'Item', 'How many', 'Where', 'Give it to', 'At', 'Holds'] : ['Item', 'How many', 'Where', 'Give it to', 'At', 'Holds'],
       rows.map(x => who(x, [x.name, x.count, where(x), x.npc, x.at, [x.most, x.note].filter(Boolean).join('. ')])))] : []));
     note = rows.length ? `${rows.length} ${rows.length === 1 ? 'item' : 'items'} an NPC could hold for you.${kept.npcs_more ? ` ${kept.npcs_more} more aren't shown.` : ''}` : 'Nothing in your bags that an NPC holds.';
+  } else if (kind === 'nobody') {
+    rows = kept.nobody;
+    $('keep-found').replaceChildren(...(rows.length ? [tableOf(many ? ['Character', 'Item', 'How many', 'Where', 'Note'] : ['Item', 'How many', 'Where', 'Note'],
+      rows.map(x => who(x, [x.name, x.count, where(x), x.mine ? 'Exclusive: only this character can keep it' : 'Another character could keep it'])))] : []));
+    note = rows.length ? `No NPC or slip stores these, like Plutons, Beitetsu, Riftborn Boulders, Voidwatch items and Dynamis currency. ${rows.length} ${rows.length === 1 ? 'item takes' : 'items take'} room in your bags.${kept.nobody_more ? ` ${kept.nobody_more} more aren't shown.` : ''}` : 'You carry none of what nobody stores.';
   } else {
     rows = kept.slips.filter(x => kind === 'slips' ? x.have : !x.have);
     const free = rows.filter(x => !x.stored).length;
@@ -4377,7 +4382,7 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
-    "Find items page: Could be stored lists what in your bags could go on a storage slip, on slips you have or not yet, or to an NPC who holds it, like Shami's seals and crests, Monisette's Rem's Tale chapters, Oseem's stones, Divainy-Gamainy's augment stones and the Ephemeral Moogle's crystals. Furniture you have twice is its own list now, out of In more than one bag.",
+    "Find items page: Could be stored lists what in your bags could go on a storage slip, on slips you have or not yet, or to an NPC who holds it, like Shami's seals and crests, Monisette's Rem's Tale chapters, Oseem's stones, Divainy-Gamainy's augment stones and the Ephemeral Moogle's crystals. What nobody stores, like Plutons and Voidwatch items, has its own list. Furniture you have twice is its own list now, out of In more than one bag.",
     "Craft market page: a market for each craft, with what every recipe costs, what it sells for and what is left. It knows your skill and what guild shops ask.",
     "Market trends page: what just jumped or dipped on your server's auction house, and what is going up or down. The market pages show your server's name, and the last sales of everything as a small graph. Every sale AutoPilot reads is kept on your PC from now on.",
     "Long-term price history: click the trend of anything on a market page for a graph of every sale AutoPilot kept.",
