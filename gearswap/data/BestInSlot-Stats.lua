@@ -1,6 +1,6 @@
 --[[
 BestInSlot-Stats: a few lines in the gear box, under your modes, about what you have on right now.
-  DT         damage taken from your gear, physical and magic: blue past the 50% cap, green at it, yellow from 25%, red below.
+  Damage     damage taken from your gear, PDT and MDT, each with DT in it: blue past the 50% cap, green at it, yellow from 25%, red below.
              With all, also the DT, PDT and MDT it is made of
   Haste      from equipment, coloured the same way against its 25% cap. Spells others cast on you and your own abilities
              are yellow until their cap, green at it. With Dual Wield: worn and needed
@@ -139,7 +139,7 @@ local function dt_line(total, all)
     local dt, pdt, mdt = total.dt or 0, total.pdt or 0, total.mdt or 0
     local shell = buffactive['Shell'] and paint(GREY, '  +Shell') or ''
     local parts = all and some(total, {{'dt', 'DT'}, {'pdt', 'PDT'}, {'mdt', 'MDT'}})
-    return label('DT') .. 'physical ' .. level(dt + pdt, 50) .. '  magic ' .. level(dt + mdt, 50) .. shell
+    return label('Damage') .. 'PDT ' .. level(dt + pdt, 50) .. '  MDT ' .. level(dt + mdt, 50) .. shell
         .. (parts and paint(GREY, '   from ') .. parts or '')
 end
 

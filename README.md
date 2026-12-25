@@ -868,12 +868,12 @@ Put on a Warp Ring, or anything else you use, and it stays on for a minute so yo
 
 The box in the game shows each key and what it is set to. When you change one, it lists all the choices for a few seconds. Drag it where you like, or `//gs c display` to hide it.
 
-Under your modes, the box shows your **DT**, **Haste** and **Hit** rate. `//gs c stats all` shows the rest too, for when you build a set.
+Under your modes, the box shows your **Damage** taken, **Haste** and **Hit** rate. `//gs c stats all` shows the rest too, for when you build a set.
 You don't need to watch the rest in a fight: with the automatic TP gear, GearSwap already wears more accuracy when you miss, and the Dual Wield your haste needs.
 The numbers are percentages, coloured against their cap: **blue** past the cap, where the rest does nothing, **green** at it,
 **yellow** from half of it, and **red** below that.
 
-- **DT**: physical and magic damage taken from your gear. The cap is 50%. With `all`, also the plain DT, PDT and MDT it is made of. `+Shell` when you have Shell on top.
+- **Damage**: physical (PDT) and magic (MDT) damage taken from your gear, each with plain DT in it. The cap is 50%. With `all`, also the plain DT, PDT and MDT it is made of. `+Shell` when you have Shell on top.
 - **Haste**: from your equipment (cap 25%), coloured as above. Then from spells others cast on you (cap 43.75%): Haste and Haste II,
   Bard Marches, Geo-Haste, Embrava, and Blue Magic such as Erratic Flutter. Then from your own abilities such as Hasso and Samba (cap 25%), only when you have one on.
   Spells and abilities are yellow until their cap and green at it, as they depend on your party. With Dual Wield, also how much you wear and how much you need.

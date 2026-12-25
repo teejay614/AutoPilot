@@ -414,11 +414,11 @@ test('the gear box shows your DT and haste, and with //gs c stats all your gear 
     local function box_with(word)
         for _, b in pairs(boxes) do if b.text and b.text:find(word, 1, true) then return b.text:gsub('\\c[sr]%b()', ''):gsub('\\cr', '') end end
     end
-    local text = box_with('physical ') or ''
-    check(text:find('physical 17%', 1, true) and text:find('magic 17%', 1, true), 'DT in the box: ' .. text)
+    local text = box_with('Damage ') or ''
+    check(text:find('Damage    PDT 17%  MDT 17%', 1, true), 'DT in the box: ' .. text)
     check(text:find('equipment 6%', 1, true) and text:find('spells none', 1, true), 'haste in the box: ' .. text)
     check(text:find('abilities 10%', 1, true), 'Hasso with a great axe: ' .. text)
-    check(not text:find('DT 17', 1, true), 'what the DT is made of, in the short box: ' .. text)
+    check(not text:find('from DT', 1, true), 'what the DT is made of, in the short box: ' .. text)
     check(not text:find('M.Acc', 1, true) and not text:find('Accuracy', 1, true), 'the short box has more: ' .. text)
     local function asked()
         for _, x in ipairs(packets_sent) do
@@ -429,7 +429,7 @@ test('the gear box shows your DT and haste, and with //gs c stats all your gear 
     check(not asked(), 'it asked the game for your accuracy, which the short box does not show')
     command('gs c stats all')
     play(2)
-    text = box_with('physical ') or ''
+    text = box_with('Damage ') or ''
     check(text:find('DT 17', 1, true), 'what the DT is made of: ' .. text)
     check(text:find('M.Acc     +', 1, true) and text:find('M.Defence evasion 123', 1, true), 'magic stats from gear: ' .. text)
     for _ = 1, 40 do if asked() then break end play(0.25) end -- the game answers right away, so this does too
@@ -444,17 +444,17 @@ test('the gear box shows your DT and haste, and with //gs c stats all your gear 
     answer(713, 0, 0)
     answer(715, 1100, 1552)
     play(2)
-    text = box_with('physical ') or ''
+    text = box_with('Damage ') or ''
     check(text:find('Accuracy  1234', 1, true) and text:find('Attack    1456', 1, true), 'accuracy and attack in the box: ' .. text)
     check(not text:find('off-hand', 1, true), 'an empty off hand in the box: ' .. text)
     check(text:find('Defence   1552', 1, true) and text:find('evasion 1100', 1, true), 'defence and evasion in the box: ' .. text)
     command('gs c stats')
     play(2)
-    check(not box_with('physical '), 'the lines stay after //gs c stats')
+    check(not box_with('Damage '), 'the lines stay after //gs c stats')
     command('gs c stats')
     command('gs c stats all')
     play(2)
-    check(not (box_with('physical ') or ''):find('Accuracy', 1, true), 'back to the short box')
+    check(not (box_with('Damage ') or ''):find('Accuracy', 1, true), 'back to the short box')
     game.player.buffs = {}
     if #errors > 0 then error(errors[1]) end
 end)
@@ -469,12 +469,12 @@ test('a Red Mage sees the magic accuracy of the debuff set with //gs c stats all
     local function box_with(word)
         for _, b in pairs(boxes) do if b.text and b.text:find(word, 1, true) then return b.text:gsub('\\c[sr]%b()', ''):gsub('\\cr', '') end end
     end
-    local text = box_with('physical ') or ''
+    local text = box_with('Damage ') or ''
     check(not text:find('M.Acc', 1, true), 'magic accuracy in the short box: ' .. text)
     check(not text:find('abilities', 1, true), 'ability haste with none on: ' .. text)
     command('gs c stats all')
     play(2)
-    text = box_with('physical ') or ''
+    text = box_with('Damage ') or ''
     command('gs c stats all')
     check(text:find('M%.Acc     %+%d+ in your debuff set'), 'magic accuracy of the debuff set: ' .. text)
     check(not text:find('M.Acc     +0 ', 1, true), 'the debuff set adds up to nothing: ' .. text)
@@ -483,7 +483,7 @@ test('a Red Mage sees the magic accuracy of the debuff set with //gs c stats all
     end_cast(ME, 'Paralyze', MOB, 85)
     for i = 1, 12 do act(ME, 1, 0, MOB, {message = i == 1 and 15 or 1}) end -- 11 of 12 swings hit
     play(2)
-    text = box_with('physical ') or ''
+    text = box_with('Damage ') or ''
     check(not text:find('Debuffs', 1, true), 'a line about your debuffs: ' .. text)
     check(text:find('Hit       91%', 1, true) and not text:find('swings', 1, true), 'only the hit rate: ' .. text)
     if #errors > 0 then error(errors[1]) end
