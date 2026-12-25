@@ -2,16 +2,17 @@
 BestInSlot-Stats: a few lines in the gear box, under your modes, about what you have on right now.
   Damage     damage taken from your gear, PDT and MDT, each with DT in it: blue past the 50% cap, green at it, yellow from 25%, red below.
              With all, also the DT, PDT and MDT it is made of
-  Haste      from equipment, coloured the same way against its 25% cap. Spells others cast on you and your own abilities
-             are yellow until their cap, green at it. With Dual Wield: worn and needed
+  Haste      all of it, then from Equip (coloured like Damage against its 25% cap), Spell others cast on you and your own JA.
+             Spell and JA are yellow until their cap, green at it. JA only when you have some. With Dual Wield: worn and needed
   Hit        how often you hit the monster you fight: green near the most there is (95%, 99% with a one-handed weapon), yellow from 85%, red below
+  Crit       how many of your hits on this monster were critical hits
 With //gs c stats all, also:
   Accuracy, Attack, Defence: as the game counts them, with your food and buffs. Asked from the game, as /checkparam does,
              once your gear and buffs stay the same for a few seconds. Grey while it waits
   M.Acc      magic accuracy from gear and how many spells landed. On RDM, BLM, SCH and WHM: of your sets.Midcast.Enfeebling
   M.Attack, M.Defence, Melee, Recovery: more from your gear, each line only when you wear some of it
 //gs c stats   show or hide these lines
-//gs c stats all   all of them, or only DT, Haste and Hit again
+//gs c stats all   all of them, or only Damage, Haste, Hit and Crit again
 ]]
 
 local GS = gearswap
@@ -149,12 +150,14 @@ local function two_handed(total)
 end
 
 local function haste_line(total)
-    local line = label('Haste') .. 'equipment ' .. level(total.haste or 0, D.haste.gear_cap)
+    local gear, spells, abilities = total.haste or 0, BIS.magic_haste(), BIS.ja_haste(two_handed(total))
+    -- first all of it together, each part only up to its cap
+    local line = label('Haste') .. ('%-6s'):format(('%g%%'):format(round(math.min(gear, D.haste.gear_cap) + spells + abilities)))
+    line = line .. paint(GREY, '  Equip ') .. level(gear, D.haste.gear_cap)
     -- what others cast on you and your own abilities: yellow until the cap, as they depend on your party
-    local spells, abilities = BIS.magic_haste(), BIS.ja_haste(two_handed(total))
-    local function bonus(value, cap) return paint(value >= cap - 0.05 and GREEN or YELLOW, ('%g%%'):format(round(value))) end
-    line = line .. '  spells ' .. (spells > 0 and bonus(spells, D.haste.magic_cap) or paint(GREY, 'none'))
-    if abilities > 0 then line = line .. '  abilities ' .. bonus(abilities, D.haste.ja_cap) end
+    local function bonus(value, cap) return paint(value <= 0 and GREY or value >= cap - 0.05 and GREEN or YELLOW, ('%g%%'):format(round(value))) end
+    line = line .. paint(GREY, '  Spell ') .. bonus(spells, D.haste.magic_cap)
+    if abilities > 0 then line = line .. paint(GREY, '  JA ') .. bonus(abilities, D.haste.ja_cap) end
     if BIS.dual then
         local need = BIS.dual_wield_needed()
         line = line .. '\n' .. label('Dual W.') .. 'worn ' .. (need > 0 and level(total.dw or 0, need) or ('%g%%'):format(total.dw or 0))
@@ -187,6 +190,13 @@ local function hit_line(total)
     local rate = swings.hit / swings.total * 100
     local colour = swings.total < 10 and GREY or rate >= cap - 4 and GREEN or rate >= 85 and YELLOW or RED
     return label('Hit') .. paint(colour, ('%d%%'):format(rate))
+end
+
+-- How many of your hits on this monster were critical hits. No cap, so no colour: grey for the first few hits.
+local function crit_line()
+    local swings = BIS.swings
+    if not swings or (swings.hit or 0) < 1 or not swings.crit then return nil end
+    return label('Crit') .. paint(swings.hit < 10 and GREY or '255,255,255', ('%d%%'):format(swings.crit / swings.hit * 100))
 end
 
 -- Green when it nearly always lands, red when it hardly does
@@ -238,12 +248,12 @@ function BIS.stats_tick(now, all)
     local out = {dt_line(total, all), haste_line(total)}
     if all then for _, line in ipairs(param_lines(total)) do out[#out + 1] = line end end
     local caster = CASTERS[player.main_job]
-    local more = {hit_line(total)}
+    local more = {hit_line(total), crit_line()}
     if all then
-        more = {more[1], not caster and macc_line(total) or nil, gear_line('M.Attack', total, MAGIC), gear_line('M.Defence', total, MAGIC_DEFENCE),
+        more = {more[1], more[2], not caster and macc_line(total) or nil, gear_line('M.Attack', total, MAGIC), gear_line('M.Defence', total, MAGIC_DEFENCE),
             gear_line('Melee', total, MELEE), gear_line('Recovery', total, RECOVERY)}
     end
-    for i = 1, 6 do if more[i] then out[#out + 1] = more[i] end end
+    for i = 1, 7 do if more[i] then out[#out + 1] = more[i] end end
     if caster then for _, line in ipairs(caster_lines(all)) do out[#out + 1] = line end end
     local before = table.concat(STATS.lines, '\n')
     STATS.lines = out

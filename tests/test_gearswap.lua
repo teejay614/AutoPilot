@@ -416,8 +416,8 @@ test('the gear box shows your DT and haste, and with //gs c stats all your gear 
     end
     local text = box_with('Damage ') or ''
     check(text:find('Damage    PDT 17%  MDT 17%', 1, true), 'DT in the box: ' .. text)
-    check(text:find('equipment 6%', 1, true) and text:find('spells none', 1, true), 'haste in the box: ' .. text)
-    check(text:find('abilities 10%', 1, true), 'Hasso with a great axe: ' .. text)
+    check(text:find('Haste     16%', 1, true) and text:find('Equip 6%  Spell 0%', 1, true), 'haste in the box: ' .. text)
+    check(text:find('JA 10%', 1, true), 'Hasso with a great axe: ' .. text)
     check(not text:find('from DT', 1, true), 'what the DT is made of, in the short box: ' .. text)
     check(not text:find('M.Acc', 1, true) and not text:find('Accuracy', 1, true), 'the short box has more: ' .. text)
     local function asked()
@@ -471,7 +471,7 @@ test('a Red Mage sees the magic accuracy of the debuff set with //gs c stats all
     end
     local text = box_with('Damage ') or ''
     check(not text:find('M.Acc', 1, true), 'magic accuracy in the short box: ' .. text)
-    check(not text:find('abilities', 1, true), 'ability haste with none on: ' .. text)
+    check(not text:find('JA ', 1, true), 'ability haste with none on: ' .. text)
     command('gs c stats all')
     play(2)
     text = box_with('Damage ') or ''
@@ -481,11 +481,12 @@ test('a Red Mage sees the magic accuracy of the debuff set with //gs c stats all
     local MOB = 0x200001
     end_cast(ME, 'Slow', MOB, 236, 13)
     end_cast(ME, 'Paralyze', MOB, 85)
-    for i = 1, 12 do act(ME, 1, 0, MOB, {message = i == 1 and 15 or 1}) end -- 11 of 12 swings hit
+    for i = 1, 12 do act(ME, 1, 0, MOB, {message = i == 1 and 15 or i <= 3 and 67 or 1}) end -- 11 of 12 swings hit, 2 of them critical
     play(2)
     text = box_with('Damage ') or ''
     check(not text:find('Debuffs', 1, true), 'a line about your debuffs: ' .. text)
     check(text:find('Hit       91%', 1, true) and not text:find('swings', 1, true), 'only the hit rate: ' .. text)
+    check(text:find('Crit      18%', 1, true), 'critical hits of your hits: ' .. text)
     if #errors > 0 then error(errors[1]) end
 end)
 

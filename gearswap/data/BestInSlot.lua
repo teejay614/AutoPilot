@@ -826,8 +826,8 @@ end
 ------------------------------------------------------------------------------------------------------------
 local tiers, last_key = {}, nil
 local heard = {haste = nil, marches = {}}
-local swings, blocked = {hit = 0, total = 0, mob = nil}, {}
-BIS.swings = swings -- for the hit rate in the gear box
+local swings, blocked = {hit = 0, total = 0, crit = 0, mob = nil}, {} -- crit: of the hits
+BIS.swings = swings -- for the hit and crit rate in the gear box
 
 local function dual_wield_trait()
     local function trait(job, level, main)
@@ -987,16 +987,16 @@ end
 local function set_tier(tier, why)
     if tier == BIS.tier then return end
     BIS.tier = tier
-    swings.hit, swings.total = 0, 0
+    swings.hit, swings.total, swings.crit = 0, 0, 0
     local names = {ATK = 'attack', TP = 'balanced', ACC = 'accuracy'}
     if state.OffenseMode.value == 'TP' and BIS.auto then say(why .. ' - using ' .. names[tier] .. ' TP gear') end
     BIS.refresh()
 end
 
 -- Hit rate caps at 95% (99% for a one-handed main hand), so a steady 92%+ means accuracy to spare.
-function BIS.count_swings(hit, total, mob)
-    if mob ~= swings.mob then swings.hit, swings.total, swings.mob = 0, 0, mob end
-    swings.hit, swings.total = swings.hit + hit, swings.total + total
+function BIS.count_swings(hit, total, mob, crit)
+    if mob ~= swings.mob then swings.hit, swings.total, swings.crit, swings.mob = 0, 0, 0, mob end
+    swings.hit, swings.total, swings.crit = swings.hit + hit, swings.total + total, swings.crit + (crit or 0)
     if not BIS.auto or state.OffenseMode.value ~= 'TP' then return end
     local rate = swings.hit / swings.total
     local percent = ('Hitting %d%%'):format(rate * 100)
@@ -1009,22 +1009,24 @@ function BIS.count_swings(hit, total, mob)
             local up = BIS.tier == 'ACC' and 'TP' or 'ATK'
             if (blocked[mob .. up] or 0) < os.clock() then set_tier(up, percent) end
         end
-        if swings.total >= 60 then swings.hit, swings.total = swings.hit / 2, swings.total / 2 end
+        if swings.total >= 60 then swings.hit, swings.total, swings.crit = swings.hit / 2, swings.total / 2, swings.crit / 2 end
     end
 end
 
 local HIT, MISS = {[1] = true, [67] = true, [352] = true, [353] = true, [576] = true, [577] = true}, {[15] = true, [63] = true, [354] = true}
+local CRIT = {[67] = true, [353] = true}
 function BIS.on_action(act)
     if not act or not player then return end
     if act.actor_id == player.id and (act.category == 1 or act.category == 2) then
         for _, target in pairs(act.targets or {}) do
-            local hit, total = 0, 0
+            local hit, total, crit = 0, 0, 0
             for _, action in pairs(target.actions or {}) do
                 if HIT[action.message] then hit, total = hit + 1, total + 1 elseif MISS[action.message] then total = total + 1 end
+                if CRIT[action.message] then crit = crit + 1 end
             end
             if total > 0 then
                 local mob = windower.ffxi.get_mob_by_id(target.id)
-                BIS.count_swings(hit, total, mob and mob.name or '?')
+                BIS.count_swings(hit, total, mob and mob.name or '?', crit)
             end
         end
     elseif act.category == 4 then
@@ -1952,5 +1954,5 @@ function self_command_custom(command)
 end
 
 windower.raw_register_event('action', function(act) BIS.on_action(act) end)
-windower.raw_register_event('zone change', function() blocked = {}; swings.hit, swings.total, swings.mob = 0, 0, nil end)
+windower.raw_register_event('zone change', function() blocked = {}; swings.hit, swings.total, swings.crit, swings.mob = 0, 0, 0, nil end)
 if not report then include('BestInSlot-Stats') end
