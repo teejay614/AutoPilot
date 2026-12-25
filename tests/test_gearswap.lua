@@ -418,6 +418,9 @@ test('the gear box shows your DT and haste, and with //gs c stats all your gear 
     check(text:find('Damage    PDT 17%  MDT 17%', 1, true), 'DT in the box: ' .. text)
     check(text:find('Haste     16%', 1, true) and text:find('Equip 6%  Spell 0%', 1, true), 'haste in the box: ' .. text)
     check(text:find('JA 10%', 1, true), 'Hasso with a great axe: ' .. text)
+    local coloured = ''
+    for _, b in pairs(boxes) do if b.text and b.text:find('Damage ', 1, true) then coloured = b.text end end
+    check(coloured:find('PDT \\cs(255,255,255)17%', 1, true), 'under the cap is white, as in the game: ' .. coloured)
     check(not text:find('from DT', 1, true), 'what the DT is made of, in the short box: ' .. text)
     check(not text:find('M.Acc', 1, true) and not text:find('Accuracy', 1, true), 'the short box has more: ' .. text)
     local function asked()

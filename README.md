@@ -870,13 +870,13 @@ The box in the game shows each key and what it is set to. When you change one, i
 
 Under your modes, the box shows your **Damage** taken, **Haste**, **Hit** rate and **Crit** rate. `//gs c stats all` shows the rest too, for when you build a set.
 You don't need to watch the rest in a fight: with the automatic TP gear, GearSwap already wears more accuracy when you miss, and the Dual Wield your haste needs.
-The numbers are percentages, coloured against their cap: **blue** past the cap, where the rest does nothing, **green** at it,
-**yellow** from half of it, and **red** below that.
+The numbers are percentages, coloured as the game shows your skills: **white** under the cap, **blue** at it,
+and **orange** past it, where the rest does nothing and a piece could go.
 
 - **Damage**: physical (PDT) and magic (MDT) damage taken from your gear, each with plain DT in it. The cap is 50%. With `all`, also the plain DT, PDT and MDT it is made of. `+Shell` when you have Shell on top.
-- **Haste**: all your haste first, then where it comes from: **Equip** (cap 25%, coloured as above), **Spell** others cast on you (cap 43.75%):
+- **Haste**: all your haste first, then where it comes from: **Equip** (cap 25%), **Spell** others cast on you (cap 43.75%):
   Haste and Haste II, Bard Marches, Geo-Haste, Embrava, and Blue Magic such as Erratic Flutter, and **JA**, your own abilities such as Hasso and Samba (cap 25%), only when you have one on.
-  Spell and JA are yellow until their cap and green at it, as they depend on your party. With Dual Wield, also how much you wear and how much you need.
+  Each is coloured as above. With Dual Wield, also how much you wear and how much you need.
 - **Accuracy**, **Attack** and **Defence** (with evasion), with `all`: as the game counts them, with your food and buffs, also for your off hand and ranged weapon when you have one.
   It asks with `/checkparam <me>` a few seconds after your gear and buffs stop changing, and keeps the answer out of your chat. Grey means it is waiting to ask again.
 - **Hit**: how often you hit the monster you are fighting. Green means you have enough accuracy: near 99%, the most with a one-handed weapon, or 95% with a two-handed one.
