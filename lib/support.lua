@@ -189,7 +189,9 @@ function support.engage(s, p)
     if mode == 'assist' and not s.assist then return nil, v.assist == '' and 'Choose who to assist' or 'Waiting for ' .. v.assist .. ' to fight' end
 
     local near_camp = s.camp and (', or too far from your camp') or ''
-    local function ours(m) return s.party.ids[m.claim_id] end
+    local hitting = {} -- enemies hitting you or your party that nobody has claimed yet
+    for _, m in ipairs(s.enemies or {}) do if m.hitting_us then hitting[m.id] = true end end
+    local function ours(m) return s.party.ids[m.claim_id] or m.claim_id == 0 and hitting[m.id] end
     local function wanted(m, distance)
         local rank, never = support.listed(m, v.enemies)
         if never or distance > v.range or m.id == s.left or not ready(s, '#' .. m.id) or not ready(s, '#see' .. m.id) then return end

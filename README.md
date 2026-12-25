@@ -251,12 +251,13 @@ All of this is off until you turn it on, on the Combat page or with the commands
   |---|---|
   | `off` | Nothing. You start each fight |
   | `target` | The enemy you target |
-  | `party` | Enemies already fighting you or your party. It never starts a new fight |
+  | `party` | Enemies already fighting you or your party, including one that has hit any of you before anyone has hit it back. It never starts a new fight |
   | `assist` | Whatever one other player is fighting, once they start |
   | `list` | Only enemies on your list, one after another |
   | `any` | Any enemy, one after another. The ones on your list go first, then the nearest |
 
   `list` and `any` start new fights by themselves and finish off whatever is already fighting you first.
+  An enemy counts as fighting you for 30 seconds after its last attack, spell or move on you, your party or your pet.
   If you stop attacking, they stay stopped until you target another enemy, or turn Auto off and on.
 - **Within this many yalms**: how far away it may attack from, 1 to 30. It starts at 20. The game says "out of range" until you
   have run up to the enemy, so use a smaller number to see less of that.
