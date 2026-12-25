@@ -245,7 +245,8 @@ White magic only bursts on Light, Fusion and Transfixion skillchains. With anoth
 
 All of this is off until you turn it on, on the Combat page or with the commands below.
 
-- **Attack** decides which enemy it fights. Apart from `assist`, it leaves enemies claimed by others alone:
+- **Attack** decides which enemy it fights. On the Combat page you pick **Aggressive** (`any`) or **Passive** (`party`).
+  The other modes still work with `//ap fight`, and the page shows one while your profile uses it. Apart from `assist`, it leaves enemies claimed by others alone:
 
   | Mode | What it attacks |
   |---|---|
@@ -665,7 +666,7 @@ or `//ap help trust` for everything about trusts.
 | Moving and starting fights | |
 |---|---|
 | `//ap combat on` or `off` | Starting fights and moving, all of it. Your choices are kept |
-| `//ap fight target`, `party`, `list`, `any`, `off` | What to attack, see above |
+| `//ap fight target`, `party`, `list`, `any`, `off` | What to attack, see above. `aggressive` is `any` and `passive` is `party` |
 | `//ap fight wait 1.5` | Seconds between targeting an enemy and attacking it, from 0 to 10. It starts at 1 |
 | `//ap fight assist clumps` | Attack what this player is fighting |
 | `//ap range 12` | How many yalms away it may attack from |

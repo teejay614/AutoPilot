@@ -587,12 +587,12 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <div class="head"><h2>Starting a fight</h2><label><input type="checkbox" class="switch" id="combat-on"> Enable combat</label><p class="note">Switching this off stops everything on this page and keeps your choices.</p></div>
         <div class="row">
           <label class="field">Attack <select id="engage">
-            <option value="off">Never, I attack by myself</option>
-            <option value="target">Whatever I target</option>
-            <option value="party">Enemies already fighting me or my party</option>
-            <option value="assist">What another player is fighting</option>
-            <option value="list">Only enemies on my list</option>
-            <option value="any">Any enemy, nearest first</option>
+            <option value="any">Aggressive: any enemy, nearest first</option>
+            <option value="party">Passive: only enemies fighting me or my party</option>
+            <option value="off" class="old">Never, I attack by myself</option>
+            <option value="target" class="old">Whatever I target</option>
+            <option value="assist" class="old">What another player is fighting</option>
+            <option value="list" class="old">Only enemies on my list</option>
           </select></label>
           <label class="field" id="assist-label">Player to assist <input type="text" id="assist" maxlength="15" autocomplete="off" spellcheck="false"></label>
           <label class="field" id="range-label">Within this many yalms <input type="number" id="range" min="1" max="30" step="0.5"></label>
@@ -1855,6 +1855,7 @@ function drawAbilities() {
 function drawCombat() {
   const v = profile.move;
   $('combat-on').checked = profile.priority.combat;
+  for (const o of $('engage').querySelectorAll('option.old')) o.hidden = o.value !== v.engage; // older choices show only while a profile still uses one
   $('engage').value = v.engage; $('run').checked = v.run; $('far').value = v.far; $('near').value = v.near; $('side').value = v.side; $('face').checked = v.face;
   $('close').checked = v.close; $('far-row').hidden = v.close;
   $('range').value = v.range; $('wait').value = v.wait; drawWait(); $('range-label').hidden = v.engage === 'off'; $('assist').value = v.assist; $('assist-label').hidden = v.engage !== 'assist';
@@ -1871,7 +1872,7 @@ function drawCombat() {
   drawCamp();
   const foes = v.enemies;
   $('enemies-note').textContent = {list: 'It attacks only these, from the top down.', any: 'It attacks these before any other enemy, from the top down.'}[v.engage]
-    || 'Used when Attack is set to "Only enemies on my list" or "Any enemy". Enemies set to Never attack are left alone in every mode.';
+    || 'Used when Attack is set to Aggressive. Enemies set to Never attack are left alone in every mode.';
   $('enemies').replaceChildren(...foes.map((e, i) => {
     const isId = /^\d+$/.test(e.mob), title = isId && e.name ? `${e.name} ${e.mob}` : e.mob;
     const pick = el('select', {onchange: x => { if (x.target.value) e.never = true; else delete e.never; changed(); }},

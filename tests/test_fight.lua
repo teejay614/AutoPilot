@@ -268,7 +268,7 @@ test('it picks the nearest free enemy and attacks it', function()
     begin()
     mob.claim_id, mob.status = 77, 1 -- somebody else's
     add_mob({id = 5001, name = 'Free Crab', far = 8})
-    ap('fight any')
+    ap('fight aggressive') -- the Combat page's name for any
     for _ = 1, 20 do if not targets() then play(0.1) end end
     check(targets(), 'it did not target anything')
     game.target = 5001 -- the game does what the packet says
@@ -299,7 +299,7 @@ end)
 test('only what fights you: an enemy hitting you before anyone has claimed it, but not one hitting a stranger', function()
     begin()
     mob.status = 1 -- awake and fighting, but nobody has hit it, so the game shows it as free
-    ap('fight party')
+    ap('fight passive') -- the Combat page's name for party
     play(3)
     same(targets(), false, 'it attacks an enemy that is not fighting you')
     act(5000, 1, 0, 9999, {message = 1, param = 40}) -- it hits somebody outside your party
