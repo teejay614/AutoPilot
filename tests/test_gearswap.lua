@@ -416,7 +416,8 @@ test('the gear box shows your DT and haste, and with //gs c stats all your gear 
     end
     local text = box_with('Damage ') or ''
     check(text:find('Damage    PDT 17%  MDT 17%', 1, true), 'DT in the box: ' .. text)
-    check(text:find('Haste     16%', 1, true) and text:find('Equip 6%  Spell 0%', 1, true), 'haste in the box: ' .. text)
+    check(text:find('Haste     Equip 6%  Spell 0%', 1, true), 'haste in the box, gear and spells apart: ' .. text)
+    check(text:find('Hit       -', 1, true) and text:find('Crit      -', 1, true), 'hit and crit show before the first swing: ' .. text)
     check(text:find('JA 10%', 1, true), 'Hasso with a great axe: ' .. text)
     local coloured = ''
     for _, b in pairs(boxes) do if b.text and b.text:find('Damage ', 1, true) then coloured = b.text end end

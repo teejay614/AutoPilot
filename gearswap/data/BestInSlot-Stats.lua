@@ -2,10 +2,11 @@
 BestInSlot-Stats: a few lines in the gear box, under your modes, about what you have on right now.
   Damage     damage taken from your gear, PDT and MDT, each with DT in it: white under the 50% cap, blue at it, orange past it.
              With all, also the DT, PDT and MDT it is made of
-  Haste      all of it, then from Equip (cap 25%), Spell others cast on you (cap 43.75%) and your own JA (cap 25%),
+  Haste      from Equip (cap 25%), Spell others cast on you (cap 43.75%) and your own JA (cap 25%),
              each coloured like Damage. JA only when you have some. With Dual Wield: worn and needed
-  Hit        how often you hit the monster you fight: blue near the most there is (95%, 99% with a one-handed weapon), white below
-  Crit       how many of your hits on this monster were critical hits
+  Hit        how often you hit the monster you fight: blue near the most there is (95%, 99% with a one-handed weapon), white below.
+             A grey - before your first swing
+  Crit       how many of your hits on this monster were critical hits. A grey - before your first hit
 With //gs c stats all, also:
   Accuracy, Attack, Defence: as the game counts them, with your food and buffs. Asked from the game, as /checkparam does,
              once your gear and buffs stay the same for a few seconds. Grey while it waits
@@ -152,9 +153,7 @@ end
 
 local function haste_line(total)
     local gear, spells, abilities = total.haste or 0, BIS.magic_haste(), BIS.ja_haste(two_handed(total))
-    -- first all of it together, each part only up to its cap
-    local line = label('Haste') .. ('%-6s'):format(('%g%%'):format(round(math.min(gear, D.haste.gear_cap) + spells + abilities)))
-    line = line .. paint(GREY, '  Equip ') .. level(gear, D.haste.gear_cap)
+    local line = label('Haste') .. paint(GREY, 'Equip ') .. level(gear, D.haste.gear_cap)
     local function bonus(value, cap) return value <= 0 and paint(GREY, '0%') or level(value, cap) end
     line = line .. paint(GREY, '  Spell ') .. bonus(spells, D.haste.magic_cap)
     if abilities > 0 then line = line .. paint(GREY, '  JA ') .. bonus(abilities, D.haste.ja_cap) end
@@ -185,7 +184,7 @@ end
 
 local function hit_line(total)
     local swings = BIS.swings
-    if not swings or swings.total < 1 then return nil end
+    if not swings or swings.total < 1 then return label('Hit') .. paint(GREY, '-') end
     local cap = two_handed(total) and 95 or 99
     local rate = swings.hit / swings.total * 100
     local colour = swings.total < 10 and GREY or rate >= cap - 4 and BLUE or WHITE -- near the cap counts: a few misses are luck
@@ -195,7 +194,7 @@ end
 -- How many of your hits on this monster were critical hits. No cap, so no colour: grey for the first few hits.
 local function crit_line()
     local swings = BIS.swings
-    if not swings or (swings.hit or 0) < 1 or not swings.crit then return nil end
+    if not swings or (swings.hit or 0) < 1 or not swings.crit then return label('Crit') .. paint(GREY, '-') end
     return label('Crit') .. paint(swings.hit < 10 and GREY or '255,255,255', ('%d%%'):format(swings.crit / swings.hit * 100))
 end
 
