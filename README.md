@@ -879,9 +879,9 @@ and **orange** past it, where the rest does nothing and a piece could go.
   Each is coloured as above. With Dual Wield, also how much you wear and how much you need.
 - **Accuracy**, **Attack** and **Defence** (with evasion), with `all`: as the game counts them, with your food and buffs, also for your off hand and ranged weapon when you have one.
   It asks with `/checkparam <me>` a few seconds after your gear and buffs stop changing, and keeps the answer out of your chat. Grey means it is waiting to ask again.
-- **Hit**: how often you hit the monster you are fighting. Green means you have enough accuracy: near 99%, the most with a one-handed weapon, or 95% with a two-handed one.
-  Yellow from 85%, red below. Grey for the first few swings.
-- **Crit**: how many of your hits on this monster were critical hits. It has no cap, so it has no colour. Grey for the first few hits.
+- **Hit**: how often you hit the monster you are fighting. Blue means you have enough accuracy: near 99%, the most with a one-handed weapon, or 95% with a two-handed one.
+  White below that. It can't go past the cap, so it is never orange. Grey for the first few swings.
+- **Crit**: how many of your hits on this monster were critical hits. It has no real cap, so it stays white. Grey for the first few hits.
 - **M.Acc**, with `all`: magic accuracy from your gear, and how many of your spells on this monster landed. Magic accuracy has no cap: what you need depends on the monster.
 - **M.Attack**, **M.Defence**, **Melee** and **Recovery**, with `all`: more from your gear, such as magic attack bonus and magic damage, magic evasion,
   Store TP, double attack, critical hit rate, PDL, Regen and Refresh. Each line shows only when you wear some of it.
