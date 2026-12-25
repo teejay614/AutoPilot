@@ -400,7 +400,7 @@ test('goals: gear a set is waiting for goes on once you own it', function()
     if #errors > 0 then error(errors[1]) end
 end)
 
-test('the gear box shows your DT, haste and gear stats, and the accuracy the game tells, without it in your chat', function()
+test('the gear box shows your DT and haste, and with //gs c stats all your gear stats and the accuracy the game tells, not in your chat', function()
     ap('gearswap off')
     play(1)
     become('WAR', 'SAM')
@@ -416,15 +416,21 @@ test('the gear box shows your DT, haste and gear stats, and the accuracy the gam
     end
     local text = box_with('physical ') or ''
     check(text:find('physical 17/50', 1, true) and text:find('magic 17/50', 1, true), 'DT in the box: ' .. text)
-    check(text:find('DT 17', 1, true), 'what the DT is made of: ' .. text)
     check(text:find('gear 6/25', 1, true) and text:find('spells 0/43.75', 1, true), 'haste in the box: ' .. text)
     check(text:find('abilities 10/25', 1, true), 'Hasso with a great axe: ' .. text)
-    check(text:find('M.Acc     +', 1, true) and text:find('M.Defence evasion 123', 1, true), 'magic stats from gear: ' .. text)
+    check(not text:find('M.Acc', 1, true) and not text:find('Accuracy', 1, true) and not text:find('DT 17', 1, true), 'the short box has more: ' .. text)
     local function asked()
         for _, x in ipairs(packets_sent) do
             if x.id == 0x0DD and x.data:byte(13) == 2 and x.data:sub(5, 8) == bytes(ME, 4) then return true end
         end
     end
+    play(8)
+    check(not asked(), 'it asked the game for your accuracy, which the short box does not show')
+    command('gs c stats all')
+    play(2)
+    text = box_with('physical ') or ''
+    check(text:find('DT 17', 1, true), 'what the DT is made of: ' .. text)
+    check(text:find('M.Acc     +', 1, true) and text:find('M.Defence evasion 123', 1, true), 'magic stats from gear: ' .. text)
     for _ = 1, 40 do if asked() then break end play(0.25) end -- the game answers right away, so this does too
     check(asked(), 'it did not ask the game for your accuracy')
     same(#typed, 0, 'things typed')
@@ -445,6 +451,9 @@ test('the gear box shows your DT, haste and gear stats, and the accuracy the gam
     play(2)
     check(not box_with('physical '), 'the lines stay after //gs c stats')
     command('gs c stats')
+    command('gs c stats all')
+    play(2)
+    check(not (box_with('physical ') or ''):find('Accuracy', 1, true), 'back to the short box')
     game.player.buffs = {}
     if #errors > 0 then error(errors[1]) end
 end)

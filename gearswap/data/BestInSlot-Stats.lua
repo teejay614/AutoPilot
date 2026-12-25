@@ -8,7 +8,9 @@ BestInSlot-Stats: a few lines in the gear box, under your modes, about what you 
   Hit        how often you hit the monster you fight. 95% is the most there is, 99% with a one-handed weapon
   M.Acc      magic accuracy from gear, and how many of your spells on the monster landed
   M.Attack, M.Defence, Melee, Recovery: more from your gear, each line only when you wear some of it
+Only DT, Haste and Hit show until //gs c stats all
 //gs c stats   show or hide these lines
+//gs c stats all   all of them, or only DT, Haste and Hit again
 ]]
 
 local GS = gearswap
@@ -129,10 +131,10 @@ local function some(total, list)
     return #out > 0 and table.concat(out, '  ') or nil
 end
 
-local function dt_line(total)
+local function dt_line(total, all)
     local dt, pdt, mdt = total.dt or 0, total.pdt or 0, total.mdt or 0
     local shell = buffactive['Shell'] and paint(GREY, '  +Shell') or ''
-    local parts = some(total, {{'dt', 'DT'}, {'pdt', 'PDT'}, {'mdt', 'MDT'}})
+    local parts = all and some(total, {{'dt', 'DT'}, {'pdt', 'PDT'}, {'mdt', 'MDT'}})
     return label('DT') .. 'physical ' .. of(dt + pdt, 50) .. '  magic ' .. of(dt + mdt, 50) .. shell
         .. (parts and paint(GREY, '   from ') .. parts or '')
 end
@@ -197,18 +199,22 @@ local MELEE = {{'stp', 'STP'}, {'da', 'DA'}, {'ta', 'TA'}, {'qa', 'QA'}, {'crit'
 local RECOVERY = {{'regen', 'Regen'}, {'refresh', 'Refresh'}, {'regain', 'Regain'}}
 
 -- Once a second: reads your gear, asks /checkparam when it is time, and says whether the lines changed.
-function BIS.stats_tick(now)
+-- all: every line, not only DT, haste and hit rate.
+function BIS.stats_tick(now, all)
     local total, gear = worn_stats()
     local key = gear .. '|' .. buffs_key()
     if key ~= now_key then now_key, steady_since = key, now end
-    if STATS.checked ~= now_key and now - steady_since >= 3 and now - last_ask >= 10 and ready_to_ask() then
+    if all and STATS.checked ~= now_key and now - steady_since >= 3 and now - last_ask >= 10 and ready_to_ask() then
         last_ask, asked_at = now, os.clock()
         ask_checkparam()
     end
-    local out = {dt_line(total), haste_line(total)}
-    for _, line in ipairs(param_lines(total)) do out[#out + 1] = line end
-    local more = {hit_line(total), macc_line(total), gear_line('M.Attack', total, MAGIC), gear_line('M.Defence', total, MAGIC_DEFENCE),
-        gear_line('Melee', total, MELEE), gear_line('Recovery', total, RECOVERY)}
+    local out = {dt_line(total, all), haste_line(total)}
+    if all then for _, line in ipairs(param_lines(total)) do out[#out + 1] = line end end
+    local more = {hit_line(total)}
+    if all then
+        more = {more[1], macc_line(total), gear_line('M.Attack', total, MAGIC), gear_line('M.Defence', total, MAGIC_DEFENCE),
+            gear_line('Melee', total, MELEE), gear_line('Recovery', total, RECOVERY)}
+    end
     for i = 1, 6 do if more[i] then out[#out + 1] = more[i] end end
     local before = table.concat(STATS.lines, '\n')
     STATS.lines = out

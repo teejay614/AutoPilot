@@ -22,7 +22,8 @@ Commands:
   //gs c fish                      put your fishing rod on, on any job, or take it off again
   //gs c rod [name|best]           which rod that is. best = the best one you carry
   //gs c food, temps, display, info
-  //gs c stats                     show or hide your DT, haste, accuracy and hit rate under your modes (with BestInSlot)
+  //gs c stats                     show or hide your DT, haste and hit rate under your modes (with BestInSlot)
+  //gs c stats all                 also accuracy, attack, defence and the rest of your gear stats, or back to the short list
 ]]
 
 local GS = gearswap
@@ -266,7 +267,8 @@ local ABILITIES = S {'JobAbility', 'PetCommand', 'BloodPactWard', 'BloodPactRage
 local settings = config.load('data/autogear.xml', {
     visible = true, -- the box with your modes
     info = true,    -- say in chat which set was used
-    stats = true,   -- your DT, haste, accuracy and hit rate under your modes, when the job file uses BestInSlot
+    stats = true,   -- your DT, haste and hit rate under your modes, when the job file uses BestInSlot
+    stats_all = false, -- also accuracy, attack, defence and the rest of your gear stats there
     rod = 'best',   -- the fishing rod for //gs c fish, on every job
     box = {pos = {x = 1636, y = 803}, text = {size = 10, font = 'Consolas'}, bg = {alpha = 102}, padding = 2, flags = {draggable = true}},
 })
@@ -1313,9 +1315,15 @@ function COMMANDS.display()
     display_box_update()
 end
 
-function COMMANDS.stats()
-    settings.stats = not settings.stats
+function COMMANDS.stats(word)
+    if word == 'all' then
+        settings.stats, settings.stats_all = true, not settings.stats_all
+        say(settings.stats_all and 'Showing all your stats' or 'Showing your DT, haste and hit rate')
+    else
+        settings.stats = not settings.stats
+    end
     config.save(settings)
+    last_stats = 0 -- the lines are made again right away
     draw_box()
 end
 
@@ -1401,7 +1409,7 @@ windower.raw_register_event('prerender', function()
     last_tick = now
     if settings.stats and BIS and BIS.stats_tick and now - last_stats >= 1 then
         last_stats = now
-        if BIS.stats_tick(now) then draw_box() end
+        if BIS.stats_tick(now, settings.stats_all) then draw_box() end
     end
     if is_Busy and now > busy_until then is_Busy = false end
     if is_Busy then return end
