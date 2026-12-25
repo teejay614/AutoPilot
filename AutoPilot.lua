@@ -751,14 +751,16 @@ local enemies, threats, looked_at = {}, {}, 0 -- living enemies around you, and 
 local function look_around(now, me, party)
     if now - looked_at < 0.5 and now >= looked_at then return end
     enemies, threats, looked_at = {}, {}, now
+    local aggro = require('lib/aggro')
     for _, m in pairs(windower.ffxi.get_mob_array()) do
         if m.spawn_type == 16 and m.valid_target and m.hpp > 0 and m.distance < 2500 and math.abs((m.z or 0) - (me.z or 0)) < 10 then
+            m.hitting_us = m.claim_id == 0 and aggro.on(m.id, party.ids, now) -- it came for you, but nobody has hit it yet
             enemies[#enemies + 1] = m
         end
     end
     table.sort(enemies, function(a, b) return a.distance < b.distance end)
     for _, m in ipairs(enemies) do
-        if m.status == 1 and party.ids[m.claim_id] then threats[#threats + 1] = m end
+        if m.status == 1 and party.ids[m.claim_id] or m.hitting_us then threats[#threats + 1] = m end
     end
 end
 
@@ -1468,6 +1470,7 @@ windower.register_event('action', function(a)
     if not player or not a.targets or not a.targets[1] then return end
     require('lib/pact').seen(a, player.id)
     require('lib/skillup').seen(a, player.id)
+    require('lib/aggro').seen(a, os.clock())
     track.action(a, os.clock(), res, who)
     if (a.category == 7 or a.category == 8) and profile and profile.react.on and a.actor_id ~= player.id then last_tick = 0 end -- answer it right away
     local lasts = a.category == 4 and res.spells[a.param] and res.spells[a.param].duration
@@ -2959,6 +2962,7 @@ end)
 windower.register_event('zone change', function()
     fisher.stop(rod, 'you zoned')
     require('lib/pact').stop()
+    require('lib/aggro').clear()
     chains = {}
     busy_until, busy_text = os.clock() + 5, 'Zoning'
     backoff, fails, attempt, trust_fails, fighting, left, leaving = {}, {}, nil, 0, nil, nil, nil

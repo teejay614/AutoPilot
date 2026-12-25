@@ -296,6 +296,33 @@ test('from a list, only what is on it', function()
     same(targets(), true, 'it targets what is on the list')
 end)
 
+test('only what fights you: an enemy hitting you before anyone has claimed it, but not one hitting a stranger', function()
+    begin()
+    mob.status = 1 -- awake and fighting, but nobody has hit it, so the game shows it as free
+    ap('fight party')
+    play(3)
+    same(targets(), false, 'it attacks an enemy that is not fighting you')
+    act(5000, 1, 0, 9999, {message = 1, param = 40}) -- it hits somebody outside your party
+    play(3)
+    same(targets(), false, 'it attacks an enemy hitting a stranger')
+    act(5000, 1, 0, ME, {message = 1, param = 40}) -- now it hits you
+    for _ = 1, 30 do if not targets() then play(0.1) end end
+    check(targets(), 'it did not fight back')
+    game.target = 5000
+    same(wait_for('^/attack', 3), '/attack <t>', 'typed')
+end)
+
+test('an enemy that hit you is forgotten after a while', function()
+    begin()
+    mob.status = 1
+    act(5000, 11, 0, ME, {message = 185, param = 40}) -- one of its moves on you
+    play(35)
+    clear()
+    ap('fight party')
+    play(3)
+    same(targets(), false, 'it still thinks the enemy is fighting you')
+end)
+
 test('it runs to your enemy, and stops when it is there', function()
     begin()
     far(mob, 12)
