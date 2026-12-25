@@ -418,7 +418,8 @@ test('the gear box shows your DT and haste, and with //gs c stats all your gear 
     check(text:find('physical 17/50', 1, true) and text:find('magic 17/50', 1, true), 'DT in the box: ' .. text)
     check(text:find('gear 6/25', 1, true) and text:find('spells 0/43.75', 1, true), 'haste in the box: ' .. text)
     check(text:find('abilities 10/25', 1, true), 'Hasso with a great axe: ' .. text)
-    check(not text:find('M.Acc', 1, true) and not text:find('Accuracy', 1, true) and not text:find('DT 17', 1, true), 'the short box has more: ' .. text)
+    check(text:find('from DT 17', 1, true), 'what the DT is made of: ' .. text)
+    check(not text:find('M.Acc', 1, true) and not text:find('Accuracy', 1, true), 'the short box has more: ' .. text)
     local function asked()
         for _, x in ipairs(packets_sent) do
             if x.id == 0x0DD and x.data:byte(13) == 2 and x.data:sub(5, 8) == bytes(ME, 4) then return true end
@@ -455,6 +456,35 @@ test('the gear box shows your DT and haste, and with //gs c stats all your gear 
     play(2)
     check(not (box_with('physical ') or ''):find('Accuracy', 1, true), 'back to the short box')
     game.player.buffs = {}
+    if #errors > 0 then error(errors[1]) end
+end)
+
+test('a Red Mage sees the magic accuracy of the debuff set, and how each debuff did on this monster', function()
+    ap('gearswap off')
+    play(1)
+    become('RDM', 'BLM')
+    game.player.buffs = {}
+    ap('gearswap on')
+    play(4)
+    local function box_with(word)
+        for _, b in pairs(boxes) do if b.text and b.text:find(word, 1, true) then return b.text:gsub('\\c[sr]%b()', ''):gsub('\\cr', '') end end
+    end
+    local text = box_with('physical ') or ''
+    check(text:find('M%.Acc     %+%d+ in your debuff set'), 'magic accuracy of the debuff set: ' .. text)
+    check(not text:find('M.Acc     +0 ', 1, true), 'the debuff set adds up to nothing: ' .. text)
+    check(not text:find('abilities', 1, true), 'ability haste with none on: ' .. text)
+    local MOB = 0x200001
+    end_cast(ME, 'Slow', MOB, 236, 13)
+    end_cast(ME, 'Slow', MOB, 236, 13)
+    end_cast(ME, 'Paralyze', MOB, 85)
+    end_cast(ME, 'Paralyze', MOB, 236, 4)
+    play(2)
+    text = box_with('physical ') or ''
+    check(text:find('Debuffs   Slow 2/2  Paralyze 1/2', 1, true), 'each debuff on its own: ' .. text)
+    end_cast(ME, 'Silence', MOB + 1, 85)
+    play(2)
+    text = box_with('physical ') or ''
+    check(text:find('Debuffs   Silence 0/1', 1, true) and not text:find('Slow', 1, true), 'a new monster starts again: ' .. text)
     if #errors > 0 then error(errors[1]) end
 end)
 

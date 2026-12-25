@@ -739,6 +739,20 @@ local function copies_of(set)
     return worn
 end
 
+-- What the pieces of a set add up to, by their names and augments, whether you own them or not. For the gear box.
+function BIS.set_stats(set)
+    index_items()
+    local total = {}
+    for _, entry in pairs(gear_in(set)) do
+        local name, augments = entry_parts(entry)
+        local id = name and by_name[name:lower()]
+        if id then
+            for stat, value in pairs(total_stats(id, type(augments) == 'table' and augments or nil)) do total[stat] = (total[stat] or 0) + value end
+        end
+    end
+    return total
+end
+
 local function write_back(set, worn, slots)
     for _, slot in ipairs(slots) do
         if worn[slot] then set[slot] = as_entry(worn[slot]) end
