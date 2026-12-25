@@ -869,11 +869,17 @@ The box in the game shows each key and what it is set to. When you change one, i
 
 Under your modes, the box shows what you have on right now. A number goes green once it is at its cap:
 
-- **DT**: physical and magic damage taken from your gear, out of the 50% cap. `+Shell` when you have Shell on top.
-- **Haste**: from gear (cap 25%), magic (cap 43.8%) and abilities such as Hasso and Samba (cap 25%). It follows your buffs. With Dual Wield, also how much you wear and how much you need.
-- **Acc**: accuracy and attack as the game counts them, with your food and buffs. It asks with `/checkparam <me>` a few seconds after your gear and buffs stop changing, and keeps the answer out of your chat. Grey means it is waiting to ask again.
+- **DT**: physical and magic damage taken from your gear, out of the 50% cap, and the plain DT, PDT and MDT it is made of. `+Shell` when you have Shell on top.
+- **Haste**: from gear (cap 25%), from spells others cast on you, such as Haste, Marches and Geo-Haste (cap 43.75%), and from your own abilities such as Hasso and Samba (cap 25%).
+  It follows your buffs. With Dual Wield, also how much you wear and how much you need.
+- **Accuracy**, **Attack** and **Defence** (with evasion): as the game counts them, with your food and buffs, also for your off hand and ranged weapon when you have one.
+  It asks with `/checkparam <me>` a few seconds after your gear and buffs stop changing, and keeps the answer out of your chat. Grey means it is waiting to ask again.
 - **Hit**: how often you hit the monster you are fighting. 99% is the most with a one-handed weapon, 95% with a two-handed one. Near that, you have enough accuracy.
 - **M.Acc**: magic accuracy from your gear, and how many of your spells on this monster landed. Magic accuracy has no cap: what you need depends on the monster.
+- **M.Attack**, **M.Defence**, **Melee** and **Recovery**: more from your gear, such as magic attack bonus and magic damage, magic evasion,
+  Store TP, double attack, critical hit rate, PDL, Regen and Refresh. Each line shows only when you wear some of it.
+
+The game does not give AutoPilot your elemental resistances. Your Equipment menu shows them, under Attack and Defense.
 
 These lines come with `BestInSlot.lua`. `//gs c stats` hides them.
 

@@ -400,21 +400,26 @@ test('goals: gear a set is waiting for goes on once you own it', function()
     if #errors > 0 then error(errors[1]) end
 end)
 
-test('the gear box shows your DT and haste, and the accuracy the game tells, without it in your chat', function()
+test('the gear box shows your DT, haste and gear stats, and the accuracy the game tells, without it in your chat', function()
     ap('gearswap off')
     play(1)
     become('WAR', 'SAM')
     carry(41, 'Defending Ring') carry(42, 'Nyame Helm') -- Damage taken -10%, and -7% with Haste +6%
+    carry(43, 'Chango')
     local e = game.items.equipment
-    e.left_ring, e.left_ring_bag, e.head, e.head_bag = 41, 0, 42, 0
+    e.left_ring, e.left_ring_bag, e.head, e.head_bag, e.main, e.main_bag = 41, 0, 42, 0, 43, 0
+    game.player.buffs = {353} -- Hasso, which counts with a two-handed weapon
     ap('gearswap on')
     play(4)
     local function box_with(word)
         for _, b in pairs(boxes) do if b.text and b.text:find(word, 1, true) then return b.text:gsub('\\c[sr]%b()', ''):gsub('\\cr', '') end end
     end
-    local text = box_with('phys ') or ''
-    check(text:find('phys 17/50', 1, true) and text:find('mag 17/50', 1, true), 'DT in the box: ' .. text)
-    check(text:find('gear 6/25', 1, true), 'gear haste in the box: ' .. text)
+    local text = box_with('physical ') or ''
+    check(text:find('physical 17/50', 1, true) and text:find('magic 17/50', 1, true), 'DT in the box: ' .. text)
+    check(text:find('DT 17', 1, true), 'what the DT is made of: ' .. text)
+    check(text:find('gear 6/25', 1, true) and text:find('spells 0/43.75', 1, true), 'haste in the box: ' .. text)
+    check(text:find('abilities 10/25', 1, true), 'Hasso with a great axe: ' .. text)
+    check(text:find('M.Acc     +', 1, true) and text:find('M.Defence evasion 123', 1, true), 'magic stats from gear: ' .. text)
     local function asked()
         for _, x in ipairs(packets_sent) do
             if x.id == 0x0DD and x.data:byte(13) == 2 and x.data:sub(5, 8) == bytes(ME, 4) then return true end
@@ -429,13 +434,18 @@ test('the gear box shows your DT and haste, and the accuracy the game tells, wit
     end
     local hidden = answer(712, 1234, 1456)
     check(hidden[1] == true, 'the answer it asked for still shows in your chat')
+    answer(713, 0, 0)
+    answer(715, 1100, 1552)
     play(2)
-    text = box_with('phys ') or ''
-    check(text:find('1234 / 1456', 1, true), 'accuracy and attack in the box: ' .. text)
+    text = box_with('physical ') or ''
+    check(text:find('Accuracy  1234', 1, true) and text:find('Attack    1456', 1, true), 'accuracy and attack in the box: ' .. text)
+    check(not text:find('off-hand', 1, true), 'an empty off hand in the box: ' .. text)
+    check(text:find('Defence   1552', 1, true) and text:find('evasion 1100', 1, true), 'defence and evasion in the box: ' .. text)
     command('gs c stats')
     play(2)
-    check(not box_with('phys '), 'the lines stay after //gs c stats')
+    check(not box_with('physical '), 'the lines stay after //gs c stats')
     command('gs c stats')
+    game.player.buffs = {}
     if #errors > 0 then error(errors[1]) end
 end)
 
