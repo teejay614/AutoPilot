@@ -870,11 +870,13 @@ The box in the game shows each key and what it is set to. When you change one, i
 
 Under your modes, the box shows your **DT**, **Haste** and **Hit** rate. `//gs c stats all` shows the rest too, for when you build a set.
 You don't need to watch the rest in a fight: with the automatic TP gear, GearSwap already wears more accuracy when you miss, and the Dual Wield your haste needs.
-Each `53/50%` is what you have out of its cap, in percent. It goes green once it is at the cap: past it, the rest does nothing.
+The numbers are percentages, coloured against their cap: **blue** past the cap, where the rest does nothing, **green** at it,
+**yellow** from half of it, and **red** below that.
 
-- **DT**: physical and magic damage taken from your gear, out of the 50% cap, and the plain DT, PDT and MDT it is made of. `+Shell` when you have Shell on top.
-- **Haste**: from gear (cap 25%), from spells others cast on you, such as Haste, Marches and Geo-Haste (cap 43.75%), and from your own abilities such as Hasso and Samba (cap 25%), shown only when you have one on.
-  It follows your buffs. With Dual Wield, also how much you wear and how much you need.
+- **DT**: physical and magic damage taken from your gear. The cap is 50%. With `all`, also the plain DT, PDT and MDT it is made of. `+Shell` when you have Shell on top.
+- **Haste**: from your equipment (cap 25%), coloured as above. Then from spells others cast on you (cap 43.75%): Haste and Haste II,
+  Bard Marches, Geo-Haste, Embrava, and Blue Magic such as Erratic Flutter. Then from your own abilities such as Hasso and Samba (cap 25%), only when you have one on.
+  Spells and abilities are yellow until their cap and green at it, as they depend on your party. With Dual Wield, also how much you wear and how much you need.
 - **Accuracy**, **Attack** and **Defence** (with evasion), with `all`: as the game counts them, with your food and buffs, also for your off hand and ranged weapon when you have one.
   It asks with `/checkparam <me>` a few seconds after your gear and buffs stop changing, and keeps the answer out of your chat. Grey means it is waiting to ask again.
 - **Hit**: how often you hit the monster you are fighting. 99% is the most with a one-handed weapon, 95% with a two-handed one. Near that, you have enough accuracy.
@@ -882,9 +884,9 @@ Each `53/50%` is what you have out of its cap, in percent. It goes green once it
 - **M.Attack**, **M.Defence**, **Melee** and **Recovery**, with `all`: more from your gear, such as magic attack bonus and magic damage, magic evasion,
   Store TP, double attack, critical hit rate, PDL, Regen and Refresh. Each line shows only when you wear some of it.
 
-On Red Mage, Black Mage, Scholar and White Mage the short box also has:
+On Red Mage, Black Mage, Scholar and White Mage the box also has:
 
-- **M.Acc**: the magic accuracy of your debuff set (`sets.Midcast.Enfeebling`), whatever you wear right now. It is a plain number with no cap: what you need depends on the monster.
+- **M.Acc**, with `all`: the magic accuracy of your debuff set (`sets.Midcast.Enfeebling`), whatever you wear right now. It is a plain number with no cap: what you need depends on the monster.
 - **Debuffs**: how each of your last four debuffs did on this monster, like `Slow 2/2  Paralyze 1/3`: landed out of cast. It starts again on each new monster.
   A spell that keeps missing while the others land means this monster resists it, or needs more magic accuracy for it.
 
