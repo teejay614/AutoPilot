@@ -8,7 +8,10 @@ BestInSlot-Stats: a few lines in the gear box, under your modes, about what you 
   Hit        how often you hit the monster you fight. 95% is the most there is, 99% with a one-handed weapon
   M.Acc      magic accuracy from gear, and how many of your spells on the monster landed
   M.Attack, M.Defence, Melee, Recovery: more from your gear, each line only when you wear some of it
-Only DT, Haste and Hit show until //gs c stats all
+Only DT, Haste and Hit show until //gs c stats all. Haste shows abilities only when you have some on.
+On Red Mage, Black Mage, Scholar and White Mage also:
+  M.Acc      the magic accuracy of your sets.Midcast.Enfeebling
+  Debuffs    how each of your last four debuffs did on this monster: landed / cast
 //gs c stats   show or hide these lines
 //gs c stats all   all of them, or only DT, Haste and Hit again
 ]]
@@ -28,8 +31,8 @@ local CHECKPARAM = {[712] = 'main', [713] = 'sub', [714] = 'ranged', [715] = 'de
 
 local function paint(rgb, text) return '\\cs(' .. rgb .. ')' .. text .. '\\cr' end
 local function round(n) return math.floor(n * 10 + 0.5) / 10 end
-local function of(value, cap) -- "22/25", green once it is at the cap
-    return paint(value >= cap - 0.05 and GREEN or YELLOW, ('%g/%g'):format(round(value), cap))
+local function of(value, cap) -- "22/25%", green once it is at the cap
+    return paint(value >= cap - 0.05 and GREEN or YELLOW, ('%g/%g%%'):format(round(value), cap))
 end
 
 ------------------------------------------------------------------ what you wear
@@ -100,7 +103,8 @@ end)
 
 ------------------------------------------------------------------ hits and spells, on the monster you fight
 
-local spells = {landed = 0, total = 0, mob = nil}
+local spells = {landed = 0, total = 0, mob = nil, by_spell = {}, order = {}} -- by_spell[name] = {landed, total}, in the order first cast
+local CASTERS = {RDM = true, BLM = true, SCH = true, WHM = true} -- jobs that live by their debuffs: magic accuracy in the short box
 windower.raw_register_event('action', function(act)
     local me = windower.ffxi.get_player()
     if not act or not me or act.actor_id ~= me.id or act.category ~= 4 then return end
@@ -108,14 +112,24 @@ windower.raw_register_event('action', function(act)
         for _, action in pairs(target.actions or {}) do
             local landed, resisted = LANDED[action.message], RESISTED[action.message]
             if landed or resisted then
-                if spells.mob ~= target.id then spells.landed, spells.total, spells.mob = 0, 0, target.id end
+                if spells.mob ~= target.id then spells.landed, spells.total, spells.mob, spells.by_spell, spells.order = 0, 0, target.id, {}, {} end
                 spells.total = spells.total + 1
                 if landed then spells.landed = spells.landed + 1 end
+                local spell = res.spells[act.param]
+                local name = spell and spell.en or '?'
+                local one = spells.by_spell[name]
+                if not one then
+                    one = {0, 0}
+                    spells.by_spell[name] = one
+                    spells.order[#spells.order + 1] = name
+                end
+                one[2] = one[2] + 1
+                if landed then one[1] = one[1] + 1 end
             end
         end
     end
 end)
-windower.raw_register_event('zone change', function() spells.landed, spells.total, spells.mob = 0, 0, nil end)
+windower.raw_register_event('zone change', function() spells.landed, spells.total, spells.mob, spells.by_spell, spells.order = 0, 0, nil, {}, {} end)
 
 ------------------------------------------------------------------ the lines
 
@@ -131,10 +145,10 @@ local function some(total, list)
     return #out > 0 and table.concat(out, '  ') or nil
 end
 
-local function dt_line(total, all)
+local function dt_line(total)
     local dt, pdt, mdt = total.dt or 0, total.pdt or 0, total.mdt or 0
     local shell = buffactive['Shell'] and paint(GREY, '  +Shell') or ''
-    local parts = all and some(total, {{'dt', 'DT'}, {'pdt', 'PDT'}, {'mdt', 'MDT'}})
+    local parts = some(total, {{'dt', 'DT'}, {'pdt', 'PDT'}, {'mdt', 'MDT'}})
     return label('DT') .. 'physical ' .. of(dt + pdt, 50) .. '  magic ' .. of(dt + mdt, 50) .. shell
         .. (parts and paint(GREY, '   from ') .. parts or '')
 end
@@ -146,7 +160,8 @@ end
 
 local function haste_line(total)
     local line = label('Haste') .. 'gear ' .. of(total.haste or 0, D.haste.gear_cap) .. '  spells ' .. of(BIS.magic_haste(), D.haste.magic_cap)
-        .. '  abilities ' .. of(BIS.ja_haste(two_handed(total)), D.haste.ja_cap)
+    local abilities = BIS.ja_haste(two_handed(total))
+    if abilities > 0 then line = line .. '  abilities ' .. of(abilities, D.haste.ja_cap) end
     if BIS.dual then line = line .. '\n' .. label('Dual W.') .. 'worn ' .. of(total.dw or 0, BIS.dual_wield_needed()) .. paint(GREY, ' needed') end
     return line
 end
@@ -177,12 +192,35 @@ local function hit_line(total)
     return label('Hit') .. paint(colour, ('%d%%'):format(rate)) .. paint(GREY, (' of %d swings, cap %d%%'):format(swings.total, cap))
 end
 
+-- Green when it nearly always lands, red when it hardly does
+local function landed(hits, tries)
+    local rate = hits / tries
+    return paint(rate >= .9 and GREEN or rate >= .7 and YELLOW or RED, ('%d/%d'):format(hits, tries))
+end
+
+-- For a caster: the magic accuracy of the set you cast debuffs in, and how each debuff did on this monster
+local function caster_lines()
+    local set = sets and sets.Midcast and sets.Midcast.Enfeebling
+    local out = {}
+    if type(set) == 'table' and BIS.set_stats then
+        out[1] = label('M.Acc') .. ('+%d'):format((BIS.set_stats(set).macc or 0)) .. paint(GREY, ' in your debuff set')
+    end
+    if #spells.order > 0 then
+        local parts = {}
+        for i = math.max(1, #spells.order - 3), #spells.order do -- the last four spells
+            local name = spells.order[i]
+            parts[#parts + 1] = paint(GREY, name .. ' ') .. landed(spells.by_spell[name][1], spells.by_spell[name][2])
+        end
+        out[#out + 1] = label('Debuffs') .. table.concat(parts, '  ')
+    end
+    return out
+end
+
 local function macc_line(total)
     if spells.total < 1 and (total.macc or 0) <= 0 then return nil end
     local line = label('M.Acc') .. ('+%d'):format(total.macc or 0)
     if spells.total > 0 then
-        local rate = spells.landed / spells.total
-        line = line .. paint(GREY, '  landed ') .. paint(rate >= .9 and GREEN or rate >= .7 and YELLOW or RED, ('%d/%d'):format(spells.landed, spells.total))
+        line = line .. paint(GREY, '  landed ') .. landed(spells.landed, spells.total)
     end
     return line
 end
@@ -208,14 +246,16 @@ function BIS.stats_tick(now, all)
         last_ask, asked_at = now, os.clock()
         ask_checkparam()
     end
-    local out = {dt_line(total, all), haste_line(total)}
+    local out = {dt_line(total), haste_line(total)}
     if all then for _, line in ipairs(param_lines(total)) do out[#out + 1] = line end end
+    local caster = CASTERS[player.main_job]
     local more = {hit_line(total)}
     if all then
-        more = {more[1], macc_line(total), gear_line('M.Attack', total, MAGIC), gear_line('M.Defence', total, MAGIC_DEFENCE),
+        more = {more[1], not caster and macc_line(total) or nil, gear_line('M.Attack', total, MAGIC), gear_line('M.Defence', total, MAGIC_DEFENCE),
             gear_line('Melee', total, MELEE), gear_line('Recovery', total, RECOVERY)}
     end
     for i = 1, 6 do if more[i] then out[#out + 1] = more[i] end end
+    if caster then for _, line in ipairs(caster_lines()) do out[#out + 1] = line end end
     local before = table.concat(STATS.lines, '\n')
     STATS.lines = out
     return table.concat(out, '\n') ~= before
