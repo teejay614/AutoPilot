@@ -855,6 +855,7 @@ You don't need the separate GearSwap addon. It starts switched on, and if you ha
 | | `//gs c rod <name>` | Which rod that is, on every job. `best` is the best one you carry, and no name shows what is picked |
 | | `//gs c wishlist` | Gear to go for on this job |
 | | `//gs c stats` | Show or hide your stats in the box |
+| | `//gs c stats all` | All your stats in the box, or only DT, haste and hit rate again |
 
 If you carry a Shneddick Ring, it is on for every job whenever you are not fighting, so you always walk fast. The ring of your set goes on when you fight, cast or rest.
 To wear it only while you move, put `Idle_Ring = false` near the top of your job file, under `include('AutoGear')`. `Idle_Ring_Slot = 'left_ring'` puts it on the other hand, as on Ninja and Puppetmaster.
@@ -867,16 +868,18 @@ Put on a Warp Ring, or anything else you use, and it stays on for a minute so yo
 
 The box in the game shows each key and what it is set to. When you change one, it lists all the choices for a few seconds. Drag it where you like, or `//gs c display` to hide it.
 
-Under your modes, the box shows what you have on right now. A number goes green once it is at its cap:
+Under your modes, the box shows your **DT**, **Haste** and **Hit** rate. `//gs c stats all` shows the rest too, for when you build a set.
+You don't need to watch the rest in a fight: with the automatic TP gear, GearSwap already wears more accuracy when you miss, and the Dual Wield your haste needs.
+A number goes green once it is at its cap:
 
-- **DT**: physical and magic damage taken from your gear, out of the 50% cap, and the plain DT, PDT and MDT it is made of. `+Shell` when you have Shell on top.
+- **DT**: physical and magic damage taken from your gear, out of the 50% cap. With `all`, also the plain DT, PDT and MDT it is made of. `+Shell` when you have Shell on top.
 - **Haste**: from gear (cap 25%), from spells others cast on you, such as Haste, Marches and Geo-Haste (cap 43.75%), and from your own abilities such as Hasso and Samba (cap 25%).
   It follows your buffs. With Dual Wield, also how much you wear and how much you need.
-- **Accuracy**, **Attack** and **Defence** (with evasion): as the game counts them, with your food and buffs, also for your off hand and ranged weapon when you have one.
+- **Accuracy**, **Attack** and **Defence** (with evasion), with `all`: as the game counts them, with your food and buffs, also for your off hand and ranged weapon when you have one.
   It asks with `/checkparam <me>` a few seconds after your gear and buffs stop changing, and keeps the answer out of your chat. Grey means it is waiting to ask again.
 - **Hit**: how often you hit the monster you are fighting. 99% is the most with a one-handed weapon, 95% with a two-handed one. Near that, you have enough accuracy.
-- **M.Acc**: magic accuracy from your gear, and how many of your spells on this monster landed. Magic accuracy has no cap: what you need depends on the monster.
-- **M.Attack**, **M.Defence**, **Melee** and **Recovery**: more from your gear, such as magic attack bonus and magic damage, magic evasion,
+- **M.Acc**, with `all`: magic accuracy from your gear, and how many of your spells on this monster landed. Magic accuracy has no cap: what you need depends on the monster.
+- **M.Attack**, **M.Defence**, **Melee** and **Recovery**, with `all`: more from your gear, such as magic attack bonus and magic damage, magic evasion,
   Store TP, double attack, critical hit rate, PDL, Regen and Refresh. Each line shows only when you wear some of it.
 
 The game does not give AutoPilot your elemental resistances. Your Equipment menu shows them, under Attack and Defense.
