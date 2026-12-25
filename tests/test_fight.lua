@@ -347,7 +347,7 @@ test('it never runs while Auto is off or you are not fighting', function()
     same(running, false, 'running with Auto off')
 end)
 
-test('it goes around what is in the way, and gives up in the end', function()
+test('it runs straight at the enemy, and gives up when it gets no closer', function()
     begin()
     far(mob, 12)
     ap('run on')
@@ -359,7 +359,7 @@ test('it goes around what is in the way, and gives up in the end', function()
     end
     local n = 0
     for _ in pairs(ways) do n = n + 1 end
-    check(n >= 2, 'it only tried ' .. n .. ' way')
+    same(n, 1, 'ways it ran')
     check(stood, 'it keeps running without a break')
     check(select(2, browse('GET', '/state')):find("Can't reach Test Crab"), 'it does not say so')
     ap('run off')
