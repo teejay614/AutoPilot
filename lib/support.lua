@@ -265,6 +265,16 @@ local function approach(s, w, gap, to)
 end
 support.approach = approach
 
+local NO_CLOSER = 10 -- seconds
+-- Run straight at an enemy, as Silmaril did: no stepping aside. w is remembered between calls.
+-- Returns a step, or nil, nil, true when it has got no closer for NO_CLOSER seconds.
+local function straight(s, w, gap, to)
+    if not w.since or gap < w.best - 0.3 then w.since, w.best = s.now, gap end
+    if s.now - w.since > NO_CLOSER then return nil, nil, true end
+    return {run = -atan2(to.y - s.me.y, to.x - s.me.x)}
+end
+support.straight = straight
+
 -- Walk back to your camp after a fight. w is nil when there is no need to. The third result means it is done, there or not.
 function support.go_home(s, p, w)
     if not s.on or not s.camp or not p.move.camp_back or s.engaged then return nil, nil, true end
@@ -282,7 +292,7 @@ function support.go_pull(s, w)
     if not t or t.id ~= w.id then return nil, nil, true end
     local gap = s.distance - (t.model_size or 0)
     if gap <= w.yalms then return nil, nil, true end
-    local go, text, stuck = approach(s, w, gap, t)
+    local go, text, stuck = straight(s, w, gap, t)
     return go, text or stuck and "Can't get in range to pull " .. t.name or nil, stuck
 end
 
@@ -347,7 +357,7 @@ function support.move(s, p, m)
     m.why = why
     if why == 'close' then
         m.path = m.path or {}
-        local go, text, stuck = approach(s, m.path, gap, t)
+        local go, text, stuck = straight(s, m.path, gap, t)
         if stuck then m.why, m.path, m.rest.close = nil, nil, s.now + REST end
         return go, text or stuck and "Can't reach " .. t.name or nil, stuck
     end

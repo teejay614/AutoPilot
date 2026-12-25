@@ -276,9 +276,8 @@ All of this is off until you turn it on, on the Combat page or with the commands
   the enemies around you with their IDs, ready to add. The order is who goes first. `Never attack` leaves one alone in every mode.
   The short ID some addons show (the enemy's index, like 192) works too, but means a different enemy in each zone.
 - **Run to the enemy**: with "Get close enough to hit" on, as it is at first, it stops about 1 yalm from the enemy's edge. Turn that off
-  to choose your own distance, and to back away when too close. It can't see walls, only that it isn't getting any
-  closer. Then it steps around to the left and right, a little further each time. That gets past rocks, trees and corners, not long walls.
-  If it still can't get there it waits 15 seconds. In `list` and `any` it stops attacking instead, and picks another.
+  to choose your own distance, and to back away when too close. It runs in a straight line at the enemy, as Silmaril did, and doesn't
+  step aside. It can't see walls, so if it gets no closer for 10 seconds it stops and waits 15 seconds. In `list` and `any` it stops attacking instead, and picks another.
   It leaves that enemy and any within 10 yalms of it alone for a minute. If it fails there again, it skips them until you move
   30 yalms away, zone, or turn Auto off and on. Distance is from the enemy's edge to yours. Weaponskills need about 3 yalms.
 - Weaponskills wait until you are about 2.7 yalms from its edge, or closer while it is moving away from you. If the game refuses one,
@@ -294,7 +293,7 @@ are enough, and `//ap follow t` follows the player you target.
 
 - It starts running when they are more than 1 yalm past the distance you set (2 yalms to start with, `//ap follow 4` for 4) and stops at it.
 - It waits while you fight, rest, are knocked out or the moving is held back, and while they are knocked out, out of sight or more than 50 yalms away.
-- It steps around what is in the way the same way it does to reach an enemy. If it still can't get there, it tries again 3 seconds later.
+- It steps around what is in the way: it can't see walls, only that it isn't getting any closer, so it tries left and right, a little further each time. If it still can't get there, it tries again 3 seconds later.
 - **Zone lines**: when you play more than one character on this PC, each in its own game window with AutoPilot, the one you follow tells the others
   when it walks into a zone line. Followers in the same zone within 25 yalms of that spot run to it, and keep following on the other side.
 - `//ap follow me` makes your characters in the other game windows follow this one. `//ap follow me off` stops them.
