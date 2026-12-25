@@ -4,12 +4,11 @@ BestInSlot-Stats: a few lines in the gear box, under your modes, about what you 
              With all, also the DT, PDT and MDT it is made of
   Haste      from equipment, coloured the same way against its 25% cap. Spells others cast on you and your own abilities
              are yellow until their cap, green at it. With Dual Wield: worn and needed
-  Hit        how often you hit the monster you fight. 95% is the most there is, 99% with a one-handed weapon
-  Debuffs    on Red Mage, Black Mage, Scholar and White Mage: how each of your last four debuffs did on this monster, landed / cast
+  Hit        how often you hit the monster you fight: green near the most there is (95%, 99% with a one-handed weapon), yellow from 85%, red below
 With //gs c stats all, also:
   Accuracy, Attack, Defence: as the game counts them, with your food and buffs. Asked from the game, as /checkparam does,
              once your gear and buffs stay the same for a few seconds. Grey while it waits
-  M.Acc      magic accuracy from gear and how many spells landed. On those four jobs: of your sets.Midcast.Enfeebling
+  M.Acc      magic accuracy from gear and how many spells landed. On RDM, BLM, SCH and WHM: of your sets.Midcast.Enfeebling
   M.Attack, M.Defence, Melee, Recovery: more from your gear, each line only when you wear some of it
 //gs c stats   show or hide these lines
 //gs c stats all   all of them, or only DT, Haste and Hit again
@@ -104,8 +103,8 @@ end)
 
 ------------------------------------------------------------------ hits and spells, on the monster you fight
 
-local spells = {landed = 0, total = 0, mob = nil, by_spell = {}, order = {}} -- by_spell[name] = {landed, total}, in the order first cast
-local CASTERS = {RDM = true, BLM = true, SCH = true, WHM = true} -- jobs that live by their debuffs: magic accuracy in the short box
+local spells = {landed = 0, total = 0, mob = nil}
+local CASTERS = {RDM = true, BLM = true, SCH = true, WHM = true} -- jobs that live by their debuffs: the magic accuracy of their debuff set
 windower.raw_register_event('action', function(act)
     local me = windower.ffxi.get_player()
     if not act or not me or act.actor_id ~= me.id or act.category ~= 4 then return end
@@ -113,24 +112,14 @@ windower.raw_register_event('action', function(act)
         for _, action in pairs(target.actions or {}) do
             local landed, resisted = LANDED[action.message], RESISTED[action.message]
             if landed or resisted then
-                if spells.mob ~= target.id then spells.landed, spells.total, spells.mob, spells.by_spell, spells.order = 0, 0, target.id, {}, {} end
+                if spells.mob ~= target.id then spells.landed, spells.total, spells.mob = 0, 0, target.id end
                 spells.total = spells.total + 1
                 if landed then spells.landed = spells.landed + 1 end
-                local spell = res.spells[act.param]
-                local name = spell and spell.en or '?'
-                local one = spells.by_spell[name]
-                if not one then
-                    one = {0, 0}
-                    spells.by_spell[name] = one
-                    spells.order[#spells.order + 1] = name
-                end
-                one[2] = one[2] + 1
-                if landed then one[1] = one[1] + 1 end
             end
         end
     end
 end)
-windower.raw_register_event('zone change', function() spells.landed, spells.total, spells.mob, spells.by_spell, spells.order = 0, 0, nil, {}, {} end)
+windower.raw_register_event('zone change', function() spells.landed, spells.total, spells.mob = 0, 0, nil end)
 
 ------------------------------------------------------------------ the lines
 
@@ -197,7 +186,7 @@ local function hit_line(total)
     local cap = two_handed(total) and 95 or 99
     local rate = swings.hit / swings.total * 100
     local colour = swings.total < 10 and GREY or rate >= cap - 4 and GREEN or rate >= 85 and YELLOW or RED
-    return label('Hit') .. paint(colour, ('%d%%'):format(rate)) .. paint(GREY, (' of %d swings, cap %d%%'):format(swings.total, cap))
+    return label('Hit') .. paint(colour, ('%d%%'):format(rate))
 end
 
 -- Green when it nearly always lands, red when it hardly does
@@ -206,20 +195,12 @@ local function landed(hits, tries)
     return paint(rate >= .9 and GREEN or rate >= .7 and YELLOW or RED, ('%d/%d'):format(hits, tries))
 end
 
--- For a caster: the magic accuracy of the set you cast debuffs in, and how each debuff did on this monster
+-- For a caster: the magic accuracy of the set you cast debuffs in
 local function caster_lines(all)
     local set = sets and sets.Midcast and sets.Midcast.Enfeebling
     local out = {}
     if all and type(set) == 'table' and BIS.set_stats then
         out[1] = label('M.Acc') .. ('+%d'):format((BIS.set_stats(set).macc or 0)) .. paint(GREY, ' in your debuff set')
-    end
-    if #spells.order > 0 then
-        local parts = {}
-        for i = math.max(1, #spells.order - 3), #spells.order do -- the last four spells
-            local name = spells.order[i]
-            parts[#parts + 1] = paint(GREY, name .. ' ') .. landed(spells.by_spell[name][1], spells.by_spell[name][2])
-        end
-        out[#out + 1] = label('Debuffs') .. table.concat(parts, '  ')
     end
     return out
 end

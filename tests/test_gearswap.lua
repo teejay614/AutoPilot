@@ -459,7 +459,7 @@ test('the gear box shows your DT and haste, and with //gs c stats all your gear 
     if #errors > 0 then error(errors[1]) end
 end)
 
-test('a Red Mage sees the magic accuracy of the debuff set, and how each debuff did on this monster', function()
+test('a Red Mage sees the magic accuracy of the debuff set with //gs c stats all, and the hit rate alone', function()
     ap('gearswap off')
     play(1)
     become('RDM', 'BLM')
@@ -480,16 +480,12 @@ test('a Red Mage sees the magic accuracy of the debuff set, and how each debuff 
     check(not text:find('M.Acc     +0 ', 1, true), 'the debuff set adds up to nothing: ' .. text)
     local MOB = 0x200001
     end_cast(ME, 'Slow', MOB, 236, 13)
-    end_cast(ME, 'Slow', MOB, 236, 13)
     end_cast(ME, 'Paralyze', MOB, 85)
-    end_cast(ME, 'Paralyze', MOB, 236, 4)
+    for i = 1, 12 do act(ME, 1, 0, MOB, {message = i == 1 and 15 or 1}) end -- 11 of 12 swings hit
     play(2)
     text = box_with('physical ') or ''
-    check(text:find('Debuffs   Slow 2/2  Paralyze 1/2', 1, true), 'each debuff on its own: ' .. text)
-    end_cast(ME, 'Silence', MOB + 1, 85)
-    play(2)
-    text = box_with('physical ') or ''
-    check(text:find('Debuffs   Silence 0/1', 1, true) and not text:find('Slow', 1, true), 'a new monster starts again: ' .. text)
+    check(not text:find('Debuffs', 1, true), 'a line about your debuffs: ' .. text)
+    check(text:find('Hit       91%', 1, true) and not text:find('swings', 1, true), 'only the hit rate: ' .. text)
     if #errors > 0 then error(errors[1]) end
 end)
 
