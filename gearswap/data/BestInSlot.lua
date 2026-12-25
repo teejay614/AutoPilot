@@ -835,6 +835,7 @@ end
 
 -- What you hold in this weapon mode.
 local function weapon_setup()
+    index_items()
     local function kind(entry)
         local name = entry and entry_parts(entry)
         local id = name and by_name[name:lower()]
@@ -861,10 +862,11 @@ function BIS.magic_haste()
     return math.min(total, D.haste.magic_cap)
 end
 
-function BIS.ja_haste()
+-- two_hand: whether the weapon you hold now is two-handed. Without it, the weapon of your weapon mode counts.
+function BIS.ja_haste(two_hand)
     local total = 0
     if buffactive[370] then total = total + (player.main_job == 'DNC' and D.haste.samba_dnc or D.haste.samba) end
-    local two_hand = weapon_setup()
+    if two_hand == nil then two_hand = weapon_setup() end
     if two_hand and buffactive[353] then total = total + D.haste.hasso end
     if two_hand and buffactive[64] then total = total + D.haste.last_resort end
     return math.min(total, D.haste.ja_cap)

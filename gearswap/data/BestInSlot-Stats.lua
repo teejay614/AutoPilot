@@ -1,11 +1,13 @@
 --[[
 BestInSlot-Stats: a few lines in the gear box, under your modes, about what you have on right now.
-  DT      damage taken from your gear, physical and magic. Green at the 50% cap
-  Haste   from gear, magic and abilities, each green at its cap. With Dual Wield: worn and needed
-  Acc     accuracy and attack as the game counts them, with your food and buffs.
-          Asked from the game, as /checkparam does, once your gear and buffs stay the same for a few seconds. Grey while it waits
-  Hit     how often you hit the monster you fight. 95% is the most there is, 99% with a one-handed weapon
-  M.Acc   magic accuracy from gear, and how many of your spells on the monster landed
+  DT         damage taken from your gear, physical and magic, green at the 50% cap, and the DT, PDT and MDT it is made of
+  Haste      from gear, spells and abilities, each green at its cap. With Dual Wield: worn and needed
+  Accuracy   accuracy, attack, defence and evasion as the game counts them, with your food and buffs.
+  Attack     Asked from the game, as /checkparam does, once your gear and buffs stay the same for a few seconds. Grey while it waits
+  Defence
+  Hit        how often you hit the monster you fight. 95% is the most there is, 99% with a one-handed weapon
+  M.Acc      magic accuracy from gear, and how many of your spells on the monster landed
+  M.Attack, M.Defence, Melee, Recovery: more from your gear, each line only when you wear some of it
 //gs c stats   show or hide these lines
 ]]
 
@@ -115,49 +117,84 @@ windower.raw_register_event('zone change', function() spells.landed, spells.tota
 
 ------------------------------------------------------------------ the lines
 
+local function label(text) return paint(GREY, ('%-10s'):format(text)) end
+
+-- "STP 30  DA 10": the stats you wear some of, in this order. Nothing when you wear none of them.
+local function some(total, list)
+    local out = {}
+    for _, x in ipairs(list) do
+        local value = total[x[1]] or 0
+        if value ~= 0 then out[#out + 1] = paint(GREY, x[2] .. ' ') .. ('%g'):format(round(value)) end
+    end
+    return #out > 0 and table.concat(out, '  ') or nil
+end
+
 local function dt_line(total)
-    local dt = total.dt or 0
-    local shell = buffactive['Shell'] and paint(GREY, ' +Shell') or ''
-    return paint(GREY, 'DT       ') .. 'phys ' .. of(dt + (total.pdt or 0), 50) .. '  mag ' .. of(dt + (total.mdt or 0), 50) .. shell
+    local dt, pdt, mdt = total.dt or 0, total.pdt or 0, total.mdt or 0
+    local shell = buffactive['Shell'] and paint(GREY, '  +Shell') or ''
+    local parts = some(total, {{'dt', 'DT'}, {'pdt', 'PDT'}, {'mdt', 'MDT'}})
+    return label('DT') .. 'physical ' .. of(dt + pdt, 50) .. '  magic ' .. of(dt + mdt, 50) .. shell
+        .. (parts and paint(GREY, '   from ') .. parts or '')
+end
+
+local function two_handed(total)
+    local main = total.main_id and res.items[total.main_id]
+    return main and TWO_HANDED[main.skill] or false
 end
 
 local function haste_line(total)
-    local line = paint(GREY, 'Haste    ') .. 'gear ' .. of(total.haste or 0, D.haste.gear_cap) .. '  magic ' .. of(BIS.magic_haste(), D.haste.magic_cap)
-        .. '  JA ' .. of(BIS.ja_haste(), D.haste.ja_cap)
-    if BIS.dual then line = line .. '\n' .. paint(GREY, 'Dual W.  ') .. 'worn ' .. of(total.dw or 0, BIS.dual_wield_needed()) .. paint(GREY, ' needed') end
+    local line = label('Haste') .. 'gear ' .. of(total.haste or 0, D.haste.gear_cap) .. '  spells ' .. of(BIS.magic_haste(), D.haste.magic_cap)
+        .. '  abilities ' .. of(BIS.ja_haste(two_handed(total)), D.haste.ja_cap)
+    if BIS.dual then line = line .. '\n' .. label('Dual W.') .. 'worn ' .. of(total.dw or 0, BIS.dual_wield_needed()) .. paint(GREY, ' needed') end
     return line
 end
 
-local function acc_line(total)
+-- Accuracy, attack, defence and evasion, as /checkparam tells them
+local function param_lines(total)
     local p = STATS.param
-    if not p.main then return paint(GREY, 'Acc      waiting for /checkparam') end
-    local fresh = STATS.checked == now_key
-    local function pair(x) return ('%d / %d'):format(x[1], x[2]) end
-    local text = 'acc/att ' .. pair(p.main)
-    if p.sub then text = text .. '  off ' .. pair(p.sub) end
-    if p.ranged and total.has_range then text = text .. '  rng ' .. pair(p.ranged) end
-    return paint(GREY, 'Acc      ') .. paint(fresh and '255,255,255' or GREY, text)
+    if not p.main then return {label('Accuracy') .. paint(GREY, 'waiting for /checkparam')} end
+    local colour = STATS.checked == now_key and '255,255,255' or GREY
+    local function number(n, wide) return paint(colour, wide and ('%-6d'):format(n) or tostring(n)) end
+    local function row(name, i)
+        local text = label(name) .. number(p.main[i], true)
+        if p.sub and p.sub[i] > 0 then text = text .. paint(GREY, '  off-hand ') .. number(p.sub[i]) end
+        if p.ranged and p.ranged[i] > 0 and total.has_range then text = text .. paint(GREY, '  ranged ') .. number(p.ranged[i]) end
+        return text
+    end
+    local out = {row('Accuracy', 1), row('Attack', 2)}
+    if p.defence then out[3] = label('Defence') .. number(p.defence[2], true) .. paint(GREY, '  evasion ') .. number(p.defence[1]) end
+    return out
 end
 
 local function hit_line(total)
     local swings = BIS.swings
     if not swings or swings.total < 1 then return nil end
-    local main = total.main_id and res.items[total.main_id]
-    local cap = main and TWO_HANDED[main.skill] and 95 or 99
+    local cap = two_handed(total) and 95 or 99
     local rate = swings.hit / swings.total * 100
     local colour = swings.total < 10 and GREY or rate >= cap - 4 and GREEN or rate >= 85 and YELLOW or RED
-    return paint(GREY, 'Hit      ') .. paint(colour, ('%d%%'):format(rate)) .. paint(GREY, (' of %d swings, cap %d%%'):format(swings.total, cap))
+    return label('Hit') .. paint(colour, ('%d%%'):format(rate)) .. paint(GREY, (' of %d swings, cap %d%%'):format(swings.total, cap))
 end
 
 local function macc_line(total)
     if spells.total < 1 and (total.macc or 0) <= 0 then return nil end
-    local line = paint(GREY, 'M.Acc    ') .. ('+%d gear'):format(total.macc or 0)
+    local line = label('M.Acc') .. ('+%d'):format(total.macc or 0)
     if spells.total > 0 then
         local rate = spells.landed / spells.total
-        line = line .. '  landed ' .. paint(rate >= .9 and GREEN or rate >= .7 and YELLOW or RED, ('%d/%d'):format(spells.landed, spells.total))
+        line = line .. paint(GREY, '  landed ') .. paint(rate >= .9 and GREEN or rate >= .7 and YELLOW or RED, ('%d/%d'):format(spells.landed, spells.total))
     end
     return line
 end
+
+-- A row of gear stats, or nothing when you wear none of them
+local function gear_line(name, total, list)
+    local text = some(total, list)
+    return text and label(name) .. text or nil
+end
+
+local MAGIC = {{'mab', 'bonus'}, {'mdmg', 'damage'}, {'mbd', 'burst'}, {'mbd2', 'burst II'}}
+local MAGIC_DEFENCE = {{'meva', 'evasion'}, {'mdb', 'bonus'}}
+local MELEE = {{'stp', 'STP'}, {'da', 'DA'}, {'ta', 'TA'}, {'qa', 'QA'}, {'crit', 'Crit'}, {'wsd', 'WSD'}, {'pdl', 'PDL'}}
+local RECOVERY = {{'regen', 'Regen'}, {'refresh', 'Refresh'}, {'regain', 'Regain'}}
 
 -- Once a second: reads your gear, asks /checkparam when it is time, and says whether the lines changed.
 function BIS.stats_tick(now)
@@ -168,9 +205,11 @@ function BIS.stats_tick(now)
         last_ask, asked_at = now, os.clock()
         ask_checkparam()
     end
-    local lines = {dt_line(total), haste_line(total), acc_line(total), hit_line(total), macc_line(total)}
-    local out = {}
-    for i = 1, 5 do if lines[i] then out[#out + 1] = lines[i] end end
+    local out = {dt_line(total), haste_line(total)}
+    for _, line in ipairs(param_lines(total)) do out[#out + 1] = line end
+    local more = {hit_line(total), macc_line(total), gear_line('M.Attack', total, MAGIC), gear_line('M.Defence', total, MAGIC_DEFENCE),
+        gear_line('Melee', total, MELEE), gear_line('Recovery', total, RECOVERY)}
+    for i = 1, 6 do if more[i] then out[#out + 1] = more[i] end end
     local before = table.concat(STATS.lines, '\n')
     STATS.lines = out
     return table.concat(out, '\n') ~= before
