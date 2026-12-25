@@ -1,9 +1,9 @@
 --[[
 BestInSlot-Stats: a few lines in the gear box, under your modes, about what you have on right now.
-  Damage     damage taken from your gear, PDT and MDT, each with DT in it: blue past the 50% cap, green at it, yellow from 25%, red below.
+  Damage     damage taken from your gear, PDT and MDT, each with DT in it: white under the 50% cap, blue at it, orange past it.
              With all, also the DT, PDT and MDT it is made of
-  Haste      all of it, then from Equip (coloured like Damage against its 25% cap), Spell others cast on you and your own JA.
-             Spell and JA are yellow until their cap, green at it. JA only when you have some. With Dual Wield: worn and needed
+  Haste      all of it, then from Equip (cap 25%), Spell others cast on you (cap 43.75%) and your own JA (cap 25%),
+             each coloured like Damage. JA only when you have some. With Dual Wield: worn and needed
   Hit        how often you hit the monster you fight: green near the most there is (95%, 99% with a one-handed weapon), yellow from 85%, red below
   Crit       how many of your hits on this monster were critical hits
 With //gs c stats all, also:
@@ -22,7 +22,8 @@ local STATS = {lines = {}}
 BIS.stats = STATS
 
 local SLOTS = {'main', 'sub', 'range', 'ammo', 'head', 'neck', 'left_ear', 'right_ear', 'body', 'hands', 'left_ring', 'right_ring', 'back', 'waist', 'legs', 'feet'}
-local GREEN, YELLOW, GREY, RED, BLUE = '120,230,140', '255,200,90', '150,150,150', '240,110,110', '130,190,255'
+local GREEN, YELLOW, GREY, RED = '120,230,140', '255,200,90', '150,150,150', '240,110,110'
+local WHITE, BLUE, ORANGE = '255,255,255', '130,190,255', '255,160,60' -- as the game shows skills: white under the cap, blue at it
 local TWO_HANDED = {[1] = true, [4] = true, [6] = true, [7] = true, [8] = true, [10] = true, [12] = true} -- by weapon skill: hand-to-hand, great sword...
 local LANDED = {[236] = true, [237] = true, [268] = true, [271] = true}
 local RESISTED = {[85] = true, [284] = true, [653] = true, [655] = true}
@@ -30,9 +31,9 @@ local CHECKPARAM = {[712] = 'main', [713] = 'sub', [714] = 'ranged', [715] = 'de
 
 local function paint(rgb, text) return '\\cs(' .. rgb .. ')' .. text .. '\\cr' end
 local function round(n) return math.floor(n * 10 + 0.5) / 10 end
--- "53%": blue past the cap, where the rest does nothing, green at it, yellow from half of it, red below
+-- "53%": white under the cap, blue at it, as the game shows your skills, and orange past it, where the rest does nothing
 local function level(value, cap)
-    local colour = value > cap + 0.05 and BLUE or value >= cap - 0.05 and GREEN or value >= cap / 2 and YELLOW or RED
+    local colour = value > cap + 0.05 and ORANGE or value >= cap - 0.05 and BLUE or WHITE
     return paint(colour, ('%g%%'):format(round(value)))
 end
 
@@ -154,8 +155,7 @@ local function haste_line(total)
     -- first all of it together, each part only up to its cap
     local line = label('Haste') .. ('%-6s'):format(('%g%%'):format(round(math.min(gear, D.haste.gear_cap) + spells + abilities)))
     line = line .. paint(GREY, '  Equip ') .. level(gear, D.haste.gear_cap)
-    -- what others cast on you and your own abilities: yellow until the cap, as they depend on your party
-    local function bonus(value, cap) return paint(value <= 0 and GREY or value >= cap - 0.05 and GREEN or YELLOW, ('%g%%'):format(round(value))) end
+    local function bonus(value, cap) return value <= 0 and paint(GREY, '0%') or level(value, cap) end
     line = line .. paint(GREY, '  Spell ') .. bonus(spells, D.haste.magic_cap)
     if abilities > 0 then line = line .. paint(GREY, '  JA ') .. bonus(abilities, D.haste.ja_cap) end
     if BIS.dual then
