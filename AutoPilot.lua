@@ -2479,6 +2479,7 @@ do
         save()
     end
     commands.run = function(args, a2, cmd)
+        if cmd == 'fight' then a2 = ({aggressive = 'any', passive = 'party'})[a2] or a2 end -- the names the Combat page uses
         local new = {}
         for k, v in pairs(profile.move) do new[k] = v end
         if cmd == 'back' then
