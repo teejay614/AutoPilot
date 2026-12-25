@@ -879,16 +879,14 @@ The numbers are percentages, coloured against their cap: **blue** past the cap, 
   Spells and abilities are yellow until their cap and green at it, as they depend on your party. With Dual Wield, also how much you wear and how much you need.
 - **Accuracy**, **Attack** and **Defence** (with evasion), with `all`: as the game counts them, with your food and buffs, also for your off hand and ranged weapon when you have one.
   It asks with `/checkparam <me>` a few seconds after your gear and buffs stop changing, and keeps the answer out of your chat. Grey means it is waiting to ask again.
-- **Hit**: how often you hit the monster you are fighting. 99% is the most with a one-handed weapon, 95% with a two-handed one. Near that, you have enough accuracy.
+- **Hit**: how often you hit the monster you are fighting. Green means you have enough accuracy: near 99%, the most with a one-handed weapon, or 95% with a two-handed one.
+  Yellow from 85%, red below. Grey for the first few swings.
 - **M.Acc**, with `all`: magic accuracy from your gear, and how many of your spells on this monster landed. Magic accuracy has no cap: what you need depends on the monster.
 - **M.Attack**, **M.Defence**, **Melee** and **Recovery**, with `all`: more from your gear, such as magic attack bonus and magic damage, magic evasion,
   Store TP, double attack, critical hit rate, PDL, Regen and Refresh. Each line shows only when you wear some of it.
 
-On Red Mage, Black Mage, Scholar and White Mage the box also has:
-
-- **M.Acc**, with `all`: the magic accuracy of your debuff set (`sets.Midcast.Enfeebling`), whatever you wear right now. It is a plain number with no cap: what you need depends on the monster.
-- **Debuffs**: how each of your last four debuffs did on this monster, like `Slow 2/2  Paralyze 1/3`: landed out of cast. It starts again on each new monster.
-  A spell that keeps missing while the others land means this monster resists it, or needs more magic accuracy for it.
+On Red Mage, Black Mage, Scholar and White Mage, `all` also shows **M.Acc** for your debuff set (`sets.Midcast.Enfeebling`), whatever you wear right now.
+It is a plain number with no cap: what you need depends on the monster.
 
 The game does not give AutoPilot your elemental resistances. Your Equipment menu shows them, under Attack and Defense.
 
