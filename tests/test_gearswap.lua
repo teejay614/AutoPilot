@@ -415,10 +415,10 @@ test('the gear box shows your DT and haste, and with //gs c stats all your gear 
         for _, b in pairs(boxes) do if b.text and b.text:find(word, 1, true) then return b.text:gsub('\\c[sr]%b()', ''):gsub('\\cr', '') end end
     end
     local text = box_with('physical ') or ''
-    check(text:find('physical 17/50', 1, true) and text:find('magic 17/50', 1, true), 'DT in the box: ' .. text)
-    check(text:find('gear 6/25', 1, true) and text:find('spells 0/43.75', 1, true), 'haste in the box: ' .. text)
-    check(text:find('abilities 10/25', 1, true), 'Hasso with a great axe: ' .. text)
-    check(text:find('from DT 17', 1, true), 'what the DT is made of: ' .. text)
+    check(text:find('physical 17%', 1, true) and text:find('magic 17%', 1, true), 'DT in the box: ' .. text)
+    check(text:find('equipment 6%', 1, true) and text:find('spells none', 1, true), 'haste in the box: ' .. text)
+    check(text:find('abilities 10%', 1, true), 'Hasso with a great axe: ' .. text)
+    check(not text:find('DT 17', 1, true), 'what the DT is made of, in the short box: ' .. text)
     check(not text:find('M.Acc', 1, true) and not text:find('Accuracy', 1, true), 'the short box has more: ' .. text)
     local function asked()
         for _, x in ipairs(packets_sent) do
@@ -470,9 +470,14 @@ test('a Red Mage sees the magic accuracy of the debuff set, and how each debuff 
         for _, b in pairs(boxes) do if b.text and b.text:find(word, 1, true) then return b.text:gsub('\\c[sr]%b()', ''):gsub('\\cr', '') end end
     end
     local text = box_with('physical ') or ''
+    check(not text:find('M.Acc', 1, true), 'magic accuracy in the short box: ' .. text)
+    check(not text:find('abilities', 1, true), 'ability haste with none on: ' .. text)
+    command('gs c stats all')
+    play(2)
+    text = box_with('physical ') or ''
+    command('gs c stats all')
     check(text:find('M%.Acc     %+%d+ in your debuff set'), 'magic accuracy of the debuff set: ' .. text)
     check(not text:find('M.Acc     +0 ', 1, true), 'the debuff set adds up to nothing: ' .. text)
-    check(not text:find('abilities', 1, true), 'ability haste with none on: ' .. text)
     local MOB = 0x200001
     end_cast(ME, 'Slow', MOB, 236, 13)
     end_cast(ME, 'Slow', MOB, 236, 13)

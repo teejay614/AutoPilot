@@ -1,17 +1,16 @@
 --[[
 BestInSlot-Stats: a few lines in the gear box, under your modes, about what you have on right now.
-  DT         damage taken from your gear, physical and magic, green at the 50% cap, and the DT, PDT and MDT it is made of
-  Haste      from gear, spells and abilities, each green at its cap. With Dual Wield: worn and needed
-  Accuracy   accuracy, attack, defence and evasion as the game counts them, with your food and buffs.
-  Attack     Asked from the game, as /checkparam does, once your gear and buffs stay the same for a few seconds. Grey while it waits
-  Defence
+  DT         damage taken from your gear, physical and magic: blue past the 50% cap, green at it, yellow from 25%, red below.
+             With all, also the DT, PDT and MDT it is made of
+  Haste      from equipment, coloured the same way against its 25% cap. Spells others cast on you and your own abilities
+             are yellow until their cap, green at it. With Dual Wield: worn and needed
   Hit        how often you hit the monster you fight. 95% is the most there is, 99% with a one-handed weapon
-  M.Acc      magic accuracy from gear, and how many of your spells on the monster landed
+  Debuffs    on Red Mage, Black Mage, Scholar and White Mage: how each of your last four debuffs did on this monster, landed / cast
+With //gs c stats all, also:
+  Accuracy, Attack, Defence: as the game counts them, with your food and buffs. Asked from the game, as /checkparam does,
+             once your gear and buffs stay the same for a few seconds. Grey while it waits
+  M.Acc      magic accuracy from gear and how many spells landed. On those four jobs: of your sets.Midcast.Enfeebling
   M.Attack, M.Defence, Melee, Recovery: more from your gear, each line only when you wear some of it
-Only DT, Haste and Hit show until //gs c stats all. Haste shows abilities only when you have some on.
-On Red Mage, Black Mage, Scholar and White Mage also:
-  M.Acc      the magic accuracy of your sets.Midcast.Enfeebling
-  Debuffs    how each of your last four debuffs did on this monster: landed / cast
 //gs c stats   show or hide these lines
 //gs c stats all   all of them, or only DT, Haste and Hit again
 ]]
@@ -23,7 +22,7 @@ local STATS = {lines = {}}
 BIS.stats = STATS
 
 local SLOTS = {'main', 'sub', 'range', 'ammo', 'head', 'neck', 'left_ear', 'right_ear', 'body', 'hands', 'left_ring', 'right_ring', 'back', 'waist', 'legs', 'feet'}
-local GREEN, YELLOW, GREY, RED = '120,230,140', '255,200,90', '150,150,150', '240,110,110'
+local GREEN, YELLOW, GREY, RED, BLUE = '120,230,140', '255,200,90', '150,150,150', '240,110,110', '130,190,255'
 local TWO_HANDED = {[1] = true, [4] = true, [6] = true, [7] = true, [8] = true, [10] = true, [12] = true} -- by weapon skill: hand-to-hand, great sword...
 local LANDED = {[236] = true, [237] = true, [268] = true, [271] = true}
 local RESISTED = {[85] = true, [284] = true, [653] = true, [655] = true}
@@ -31,8 +30,10 @@ local CHECKPARAM = {[712] = 'main', [713] = 'sub', [714] = 'ranged', [715] = 'de
 
 local function paint(rgb, text) return '\\cs(' .. rgb .. ')' .. text .. '\\cr' end
 local function round(n) return math.floor(n * 10 + 0.5) / 10 end
-local function of(value, cap) -- "22/25%", green once it is at the cap
-    return paint(value >= cap - 0.05 and GREEN or YELLOW, ('%g/%g%%'):format(round(value), cap))
+-- "53%": blue past the cap, where the rest does nothing, green at it, yellow from half of it, red below
+local function level(value, cap)
+    local colour = value > cap + 0.05 and BLUE or value >= cap - 0.05 and GREEN or value >= cap / 2 and YELLOW or RED
+    return paint(colour, ('%g%%'):format(round(value)))
 end
 
 ------------------------------------------------------------------ what you wear
@@ -145,11 +146,11 @@ local function some(total, list)
     return #out > 0 and table.concat(out, '  ') or nil
 end
 
-local function dt_line(total)
+local function dt_line(total, all)
     local dt, pdt, mdt = total.dt or 0, total.pdt or 0, total.mdt or 0
     local shell = buffactive['Shell'] and paint(GREY, '  +Shell') or ''
-    local parts = some(total, {{'dt', 'DT'}, {'pdt', 'PDT'}, {'mdt', 'MDT'}})
-    return label('DT') .. 'physical ' .. of(dt + pdt, 50) .. '  magic ' .. of(dt + mdt, 50) .. shell
+    local parts = all and some(total, {{'dt', 'DT'}, {'pdt', 'PDT'}, {'mdt', 'MDT'}})
+    return label('DT') .. 'physical ' .. level(dt + pdt, 50) .. '  magic ' .. level(dt + mdt, 50) .. shell
         .. (parts and paint(GREY, '   from ') .. parts or '')
 end
 
@@ -159,10 +160,17 @@ local function two_handed(total)
 end
 
 local function haste_line(total)
-    local line = label('Haste') .. 'gear ' .. of(total.haste or 0, D.haste.gear_cap) .. '  spells ' .. of(BIS.magic_haste(), D.haste.magic_cap)
-    local abilities = BIS.ja_haste(two_handed(total))
-    if abilities > 0 then line = line .. '  abilities ' .. of(abilities, D.haste.ja_cap) end
-    if BIS.dual then line = line .. '\n' .. label('Dual W.') .. 'worn ' .. of(total.dw or 0, BIS.dual_wield_needed()) .. paint(GREY, ' needed') end
+    local line = label('Haste') .. 'equipment ' .. level(total.haste or 0, D.haste.gear_cap)
+    -- what others cast on you and your own abilities: yellow until the cap, as they depend on your party
+    local spells, abilities = BIS.magic_haste(), BIS.ja_haste(two_handed(total))
+    local function bonus(value, cap) return paint(value >= cap - 0.05 and GREEN or YELLOW, ('%g%%'):format(round(value))) end
+    line = line .. '  spells ' .. (spells > 0 and bonus(spells, D.haste.magic_cap) or paint(GREY, 'none'))
+    if abilities > 0 then line = line .. '  abilities ' .. bonus(abilities, D.haste.ja_cap) end
+    if BIS.dual then
+        local need = BIS.dual_wield_needed()
+        line = line .. '\n' .. label('Dual W.') .. 'worn ' .. (need > 0 and level(total.dw or 0, need) or ('%g%%'):format(total.dw or 0))
+            .. paint(GREY, '  needed ') .. ('%d%%'):format(need)
+    end
     return line
 end
 
@@ -199,10 +207,10 @@ local function landed(hits, tries)
 end
 
 -- For a caster: the magic accuracy of the set you cast debuffs in, and how each debuff did on this monster
-local function caster_lines()
+local function caster_lines(all)
     local set = sets and sets.Midcast and sets.Midcast.Enfeebling
     local out = {}
-    if type(set) == 'table' and BIS.set_stats then
+    if all and type(set) == 'table' and BIS.set_stats then
         out[1] = label('M.Acc') .. ('+%d'):format((BIS.set_stats(set).macc or 0)) .. paint(GREY, ' in your debuff set')
     end
     if #spells.order > 0 then
@@ -246,7 +254,7 @@ function BIS.stats_tick(now, all)
         last_ask, asked_at = now, os.clock()
         ask_checkparam()
     end
-    local out = {dt_line(total), haste_line(total)}
+    local out = {dt_line(total, all), haste_line(total)}
     if all then for _, line in ipairs(param_lines(total)) do out[#out + 1] = line end end
     local caster = CASTERS[player.main_job]
     local more = {hit_line(total)}
@@ -255,7 +263,7 @@ function BIS.stats_tick(now, all)
             gear_line('Melee', total, MELEE), gear_line('Recovery', total, RECOVERY)}
     end
     for i = 1, 6 do if more[i] then out[#out + 1] = more[i] end end
-    if caster then for _, line in ipairs(caster_lines()) do out[#out + 1] = line end end
+    if caster then for _, line in ipairs(caster_lines(all)) do out[#out + 1] = line end end
     local before = table.concat(STATS.lines, '\n')
     STATS.lines = out
     return table.concat(out, '\n') ~= before
