@@ -484,12 +484,15 @@ test('a Red Mage sees the magic accuracy of the debuff set with //gs c stats all
     local MOB = 0x200001
     end_cast(ME, 'Slow', MOB, 236, 13)
     end_cast(ME, 'Paralyze', MOB, 85)
-    for i = 1, 12 do act(ME, 1, 0, MOB, {message = i == 1 and 15 or i <= 3 and 67 or 1}) end -- 11 of 12 swings hit, 2 of them critical
+    for i = 1, 12 do act(ME, 1, 0, MOB, {message = i <= 3 and 15 or i <= 5 and 67 or 1}) end -- 9 of 12 swings hit, 2 of them critical
     play(2)
     text = box_with('Damage ') or ''
     check(not text:find('Debuffs', 1, true), 'a line about your debuffs: ' .. text)
-    check(text:find('Hit       91%', 1, true) and not text:find('swings', 1, true), 'only the hit rate: ' .. text)
-    check(text:find('Crit      18%', 1, true), 'critical hits of your hits: ' .. text)
+    check(text:find('Hit       75%', 1, true) and not text:find('swings', 1, true), 'only the hit rate: ' .. text)
+    local coloured = ''
+    for _, b in pairs(boxes) do if b.text and b.text:find('Damage ', 1, true) then coloured = b.text end end
+    check(coloured:find('\\cs(255,255,255)75%', 1, true), 'a hit rate under the cap is white: ' .. coloured)
+    check(text:find('Crit      22%', 1, true), 'critical hits of your hits: ' .. text)
     if #errors > 0 then error(errors[1]) end
 end)
 

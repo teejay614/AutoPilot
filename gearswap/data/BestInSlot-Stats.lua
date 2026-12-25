@@ -4,7 +4,7 @@ BestInSlot-Stats: a few lines in the gear box, under your modes, about what you 
              With all, also the DT, PDT and MDT it is made of
   Haste      all of it, then from Equip (cap 25%), Spell others cast on you (cap 43.75%) and your own JA (cap 25%),
              each coloured like Damage. JA only when you have some. With Dual Wield: worn and needed
-  Hit        how often you hit the monster you fight: green near the most there is (95%, 99% with a one-handed weapon), yellow from 85%, red below
+  Hit        how often you hit the monster you fight: blue near the most there is (95%, 99% with a one-handed weapon), white below
   Crit       how many of your hits on this monster were critical hits
 With //gs c stats all, also:
   Accuracy, Attack, Defence: as the game counts them, with your food and buffs. Asked from the game, as /checkparam does,
@@ -22,7 +22,7 @@ local STATS = {lines = {}}
 BIS.stats = STATS
 
 local SLOTS = {'main', 'sub', 'range', 'ammo', 'head', 'neck', 'left_ear', 'right_ear', 'body', 'hands', 'left_ring', 'right_ring', 'back', 'waist', 'legs', 'feet'}
-local GREEN, YELLOW, GREY, RED = '120,230,140', '255,200,90', '150,150,150', '240,110,110'
+local GREY = '150,150,150'
 local WHITE, BLUE, ORANGE = '255,255,255', '130,190,255', '255,160,60' -- as the game shows skills: white under the cap, blue at it
 local TWO_HANDED = {[1] = true, [4] = true, [6] = true, [7] = true, [8] = true, [10] = true, [12] = true} -- by weapon skill: hand-to-hand, great sword...
 local LANDED = {[236] = true, [237] = true, [268] = true, [271] = true}
@@ -188,7 +188,7 @@ local function hit_line(total)
     if not swings or swings.total < 1 then return nil end
     local cap = two_handed(total) and 95 or 99
     local rate = swings.hit / swings.total * 100
-    local colour = swings.total < 10 and GREY or rate >= cap - 4 and GREEN or rate >= 85 and YELLOW or RED
+    local colour = swings.total < 10 and GREY or rate >= cap - 4 and BLUE or WHITE -- near the cap counts: a few misses are luck
     return label('Hit') .. paint(colour, ('%d%%'):format(rate))
 end
 
@@ -199,10 +199,10 @@ local function crit_line()
     return label('Crit') .. paint(swings.hit < 10 and GREY or '255,255,255', ('%d%%'):format(swings.crit / swings.hit * 100))
 end
 
--- Green when it nearly always lands, red when it hardly does
+-- Blue when it nearly always lands, white when it does not
 local function landed(hits, tries)
     local rate = hits / tries
-    return paint(rate >= .9 and GREEN or rate >= .7 and YELLOW or RED, ('%d/%d'):format(hits, tries))
+    return paint(rate >= .9 and BLUE or WHITE, ('%d/%d'):format(hits, tries))
 end
 
 -- For a caster: the magic accuracy of the set you cast debuffs in
