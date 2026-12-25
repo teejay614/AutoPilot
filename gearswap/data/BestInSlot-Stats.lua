@@ -6,7 +6,8 @@ BestInSlot-Stats: a few lines in the gear box, under your modes, about what you 
              each coloured like Damage. JA only when you have some. With Dual Wield: worn and needed
   Hit        how often you hit the monster you fight: blue near the most there is (95%, 99% with a one-handed weapon), white below.
              A grey - before your first swing
-  Crit       how many of your hits on this monster were critical hits. A grey - before your first hit
+  Crit       critical hit rate from your Equip, then how many of your hits on this monster were critical hits (Fight).
+             A grey - before your first hit
 With //gs c stats all, also:
   Accuracy, Attack, Defence: as the game counts them, with your food and buffs. Asked from the game, as /checkparam does,
              once your gear and buffs stay the same for a few seconds. Grey while it waits
@@ -191,11 +192,15 @@ local function hit_line(total)
     return label('Hit') .. paint(colour, ('%d%%'):format(rate))
 end
 
--- How many of your hits on this monster were critical hits. No cap, so no colour: grey for the first few hits.
-local function crit_line()
+-- "Crit  Equip 6%  Fight 22%": critical hit rate from your gear, then how many of your hits on this monster were critical.
+-- No cap, so no colour: the fight is grey for the first few hits, and a grey - before the first.
+local function crit_line(total)
     local swings = BIS.swings
-    if not swings or (swings.hit or 0) < 1 or not swings.crit then return label('Crit') .. paint(GREY, '-') end
-    return label('Crit') .. paint(swings.hit < 10 and GREY or '255,255,255', ('%d%%'):format(swings.crit / swings.hit * 100))
+    local fight = paint(GREY, '-')
+    if swings and (swings.hit or 0) >= 1 and swings.crit then
+        fight = paint(swings.hit < 10 and GREY or WHITE, ('%d%%'):format(swings.crit / swings.hit * 100))
+    end
+    return label('Crit') .. paint(GREY, 'Equip ') .. ('%g%%'):format(round(total.crit or 0)) .. paint(GREY, '  Fight ') .. fight
 end
 
 -- Blue when it nearly always lands, white when it does not
@@ -247,7 +252,7 @@ function BIS.stats_tick(now, all)
     local out = {dt_line(total, all), haste_line(total)}
     if all then for _, line in ipairs(param_lines(total)) do out[#out + 1] = line end end
     local caster = CASTERS[player.main_job]
-    local more = {hit_line(total), crit_line()}
+    local more = {hit_line(total), crit_line(total)}
     if all then
         more = {more[1], more[2], not caster and macc_line(total) or nil, gear_line('M.Attack', total, MAGIC), gear_line('M.Defence', total, MAGIC_DEFENCE),
             gear_line('Melee', total, MELEE), gear_line('Recovery', total, RECOVERY)}

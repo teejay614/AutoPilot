@@ -405,9 +405,10 @@ test('the gear box shows your DT and haste, and with //gs c stats all your gear 
     play(1)
     become('WAR', 'SAM')
     carry(41, 'Defending Ring') carry(42, 'Nyame Helm') -- Damage taken -10%, and -7% with Haste +6%
-    carry(43, 'Chango')
+    carry(43, 'Chango') carry(44, 'Nefarious Collar') -- Critical hit rate +3%, and magic critical hit rate, which is not it
     local e = game.items.equipment
     e.left_ring, e.left_ring_bag, e.head, e.head_bag, e.main, e.main_bag = 41, 0, 42, 0, 43, 0
+    e.neck, e.neck_bag = 44, 0
     game.player.buffs = {353} -- Hasso, which counts with a two-handed weapon
     ap('gearswap on')
     play(4)
@@ -417,7 +418,7 @@ test('the gear box shows your DT and haste, and with //gs c stats all your gear 
     local text = box_with('Damage ') or ''
     check(text:find('Damage    PDT 17%  MDT 17%', 1, true), 'DT in the box: ' .. text)
     check(text:find('Haste     Equip 6%  Spell 0%', 1, true), 'haste in the box, gear and spells apart: ' .. text)
-    check(text:find('Hit       -', 1, true) and text:find('Crit      -', 1, true), 'hit and crit show before the first swing: ' .. text)
+    check(text:find('Hit       -', 1, true) and text:find('Crit      Equip 3%  Fight -', 1, true), 'hit, and crit from gear, before the first swing: ' .. text)
     check(text:find('JA 10%', 1, true), 'Hasso with a great axe: ' .. text)
     local coloured = ''
     for _, b in pairs(boxes) do if b.text and b.text:find('Damage ', 1, true) then coloured = b.text end end
@@ -493,7 +494,7 @@ test('a Red Mage sees the magic accuracy of the debuff set with //gs c stats all
     local coloured = ''
     for _, b in pairs(boxes) do if b.text and b.text:find('Damage ', 1, true) then coloured = b.text end end
     check(coloured:find('\\cs(255,255,255)75%', 1, true), 'a hit rate under the cap is white: ' .. coloured)
-    check(text:find('Crit      22%', 1, true), 'critical hits of your hits: ' .. text)
+    check(text:find('Crit      Equip 3%  Fight 22%', 1, true), 'critical hits of your hits: ' .. text)
     if #errors > 0 then error(errors[1]) end
 end)
 
