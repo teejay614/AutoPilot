@@ -245,7 +245,7 @@ White magic only bursts on Light, Fusion and Transfixion skillchains. With anoth
 
 All of this is off until you turn it on, on the Combat page or with the commands below.
 
-- **Attack** decides which enemy it fights. On the Combat page you pick **Aggressive** (`any`), **Passive** (`party`) or **Selective** (`list`).
+- **Attack** decides which enemy it fights. On the Combat page you pick **Aggressive** (`any`), **Passive** (`party`) or **Selective** (`list`). The note under it says what the one you picked does.
   The other modes still work with `//ap fight`, and the page shows one while your profile uses it. Apart from `assist`, it leaves enemies claimed by others alone:
 
   | Mode | What it attacks |
