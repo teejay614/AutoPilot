@@ -299,7 +299,7 @@ test('your lockstyle set goes on when the job file loads, and again when only yo
     if #errors > 0 then error(errors[1]) end
 end)
 
-test('the line in chat about your gear: nothing for an empty set, and "set JA.Berserk <me>" for the one named after it', function()
+test('the line about your gear, on the Logs page and not in chat: nothing for an empty set, and "set JA.Berserk <me>" for the one named after it', function()
     ap('gearswap off')
     play(1)
     become('WAR', 'SAM')
@@ -315,7 +315,16 @@ test('the line in chat about your gear: nothing for an empty set, and "set JA.Be
     use('Retaliation') -- sets.JA["Retaliation"] = {}
     check(not said('JA.Retaliation'), 'it tells an empty set')
     use('Berserk')
-    check(said('set JA%.Berserk <me>'), 'not "set JA.Berserk <me>" for sets.JA["Berserk"]')
+    check(not said('JA%.Berserk'), 'it is in chat, though you did not ask for that')
+    local logged = false
+    for _, l in ipairs(require('lib/logbook').page('{}').lines) do logged = logged or l.kind == 'gear' and l.text == 'set JA.Berserk <me>' end
+    check(logged, 'not "set JA.Berserk <me>" on the Logs page')
+    command('gs c info')
+    play(1)
+    use('Berserk')
+    check(said('set JA%.Berserk <me>'), 'not in chat after //gs c info')
+    command('gs c info')
+    play(1)
     if #errors > 0 then error(errors[1]) end
 end)
 

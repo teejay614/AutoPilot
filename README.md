@@ -876,10 +876,10 @@ You don't need the separate GearSwap addon. It starts switched on, and if you ha
 | | `//gs c stats` | Show or hide your stats in the box |
 | | `//gs c stats all` | All your stats in the box, or only DT, haste and hit rate again |
 
-For each spell, ability and weaponskill, a line in chat says which of your sets went on and who it was on, like `set JA.Provoke <t>` or `set JA.Berserk <me>`.
+For each spell, ability and weaponskill, the [Logs](#logs) page has a line that says which of your sets went on and who it was on, like `set JA.Provoke <t>` or `set JA.Berserk <me>`.
 `<t>` is your enemy, `<me>` is you and `pt` is your party. On a friend it gives their name.
 When the set isn't named after what you used, the name is added at the end: `set Midcast.Cure Cirem (Cure IV)`.
-A set with nothing in it gets no line. `//gs c info` turns these lines off or on.
+A set with nothing in it gets no line. `//gs c info` also shows these lines in chat, and again to stop that.
 
 If you carry a Shneddick Ring, it is on for every job whenever you are not fighting, so you always walk fast. The ring of your set goes on when you fight, cast or rest.
 To wear it only while you move, put `Idle_Ring = false` near the top of your job file, under `include('AutoGear')`. `Idle_Ring_Slot = 'left_ring'` puts it on the other hand, as on Ninja and Puppetmaster.

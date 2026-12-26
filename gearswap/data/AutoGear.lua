@@ -266,7 +266,8 @@ local ABILITIES = S {'JobAbility', 'PetCommand', 'BloodPactWard', 'BloodPactRage
 
 local settings = config.load('data/autogear.xml', {
     visible = true, -- the box with your modes
-    info = true,    -- say in chat which set was used
+    info = true,    -- say in chat why something can't be used
+    sets = false,   -- also say in chat which set was used, for //gs c info. AutoPilot's Logs page always has it
     stats = true,   -- your DT, haste and hit rate under your modes, when the job file uses BestInSlot
     stats_all = false, -- also accuracy, attack, defence and the rest of your gear stats there
     rod = 'best',   -- the fishing rod for //gs c fish, on every job
@@ -276,6 +277,11 @@ local box = texts.new('', settings.box, settings)
 config.reload(settings) -- gives the box its place, font and background. Otherwise that only happens when an addon loads, and this comes later
 
 function info(text) if settings.info then windower.add_to_chat(8, tostring(text)) end end
+-- What only matters when something is wrong with your gear: on AutoPilot's Logs page, and in chat if you want.
+function quietly(text)
+    if settings.sets then return info(text) end
+    if windower.autopilot_log then windower.autopilot_log(text) end
+end
 function warn(text) windower.add_to_chat(123, tostring(text)) end
 function log() end -- job files call it for finding problems. Nothing to see here
 
@@ -436,11 +442,11 @@ local function who_gets(spell)
     return name and name ~= '' and name or '<t>'
 end
 
--- The line in chat, like "set JA.Provoke <t>". The spell is added when the set isn't named after it: "set Midcast.Cure Cirem (Cure IV)".
+-- The line about your gear, like "set JA.Provoke <t>". The spell is added when the set isn't named after it: "set Midcast.Cure Cirem (Cure IV)".
 function Layers:tell(spell)
     if not self.last then return end
     local own = self.last_name == spell.english or self.last_name == spell.name -- sets.JA["Meditate"] for Meditate
-    info('set ' .. self.last .. ' ' .. who_gets(spell) .. (own and '' or ' (' .. spell.name .. ')'))
+    quietly('set ' .. self.last .. ' ' .. who_gets(spell) .. (own and '' or ' (' .. spell.name .. ')'))
 end
 
 ------------------------------------------------------------------ while you do nothing special
@@ -867,7 +873,7 @@ end
 
 local function nuke_gear(l, spell)
     local burst = chain.target == spell.target.id and chain.at and os.clock() - chain.at < 8 and chain.elements:contains(spell.element)
-    if burst then info('Magic burst!') end
+    if burst then quietly('Magic burst!') end
     l:add('Midcast', burst and 'Burst' or 'Nuke')
     if spell.name:contains('helix') then
         l:add('Helix')
@@ -1364,9 +1370,10 @@ function COMMANDS.stats(word)
 end
 
 function COMMANDS.info()
-    settings.info = not settings.info
+    settings.sets = not settings.sets
+    if settings.sets then settings.info = true end
     config.save(settings)
-    say('Telling you which set is used ' .. (settings.info and 'ON' or 'OFF'))
+    say('Telling you in chat which set is used ' .. (settings.sets and 'ON' or 'OFF. The Logs page in //ap ui still has it'))
 end
 
 function self_command(text)

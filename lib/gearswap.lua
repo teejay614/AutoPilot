@@ -36,6 +36,7 @@ local function world()
 
     env.windower = setmetatable({
         addon_path = folder,
+        autopilot_log = function(text) require('lib/logbook').write(1, 'gear', text) end, -- for lines that would be noise in chat
         text = setmetatable({}, {__index = windower.text}),
         prim = setmetatable({}, {__index = windower.prim}),
         register_event = function(...)
