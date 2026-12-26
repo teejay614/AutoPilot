@@ -531,6 +531,23 @@ local function in_a_set(name) -- then it was probably put on for you
     return look(sets)
 end
 
+local function is_usable(name) -- gear you use, like a Warp Ring
+    if not usable then
+        usable = {}
+        for _, i in pairs(res.items) do if i.cast_delay and i.slots then usable[i.en:lower()] = true end end
+    end
+    return usable[name] or false
+end
+
+-- Did the game just say you put on gear you use, by hand? Then its minute has to start now, even if you stand still.
+local function put_on_by_hand(data)
+    local item = windower.ffxi.get_items(data:byte(7), data:byte(5))
+    item = item and res.items[item.id]
+    if not item or not is_usable(item.en:lower()) then return false end
+    local k = kept[GS.default_slot_map[data:byte(6)]]
+    return not (k and k.name == item.en:lower())
+end
+
 local function keeps(slot)
     local name = player.equipment[slot]
     name = type(name) == 'string' and name:lower() or ''
@@ -538,11 +555,7 @@ local function keeps(slot)
     local k = kept[slot]
     if k and k.name == name then return os.clock() < k.till end
     kept[slot] = nil
-    if not usable then
-        usable = {}
-        for _, i in pairs(res.items) do if i.cast_delay and i.slots then usable[i.en:lower()] = true end end
-    end
-    if not usable[name] then return false end
+    if not is_usable(name) then return false end
     kept[slot] = {name = name, till = in_a_set(name) and 0 or os.clock() + KEEP_FOR}
     if kept[slot].till == 0 then return false end
     say('Leaving ' .. player.equipment[slot] .. ' on for a minute')
@@ -1402,6 +1415,10 @@ end)
 
 windower.raw_register_event('action message', function(_, target, _, _, message)
     if message == 6 or message == 20 then tagged[target] = nil end -- it died, and its number is used again
+end)
+
+windower.raw_register_event('incoming chunk', function(id, data)
+    if id == 0x050 and data:byte(5) > 0 and put_on_by_hand(data) then stale = true end
 end)
 
 windower.raw_register_event('target change', function() if state.TreasureMode.value ~= 'None' then stale = true end end)
