@@ -300,6 +300,27 @@ test('your lockstyle set goes on when the job file loads, and again when only yo
     if #errors > 0 then error(errors[1]) end
 end)
 
+test('the line in chat about your gear: nothing for an empty set, and "own set" for the one named after the ability', function()
+    ap('gearswap off')
+    play(1)
+    become('WAR', 'SAM')
+    game.abilities = ids_of('job_abilities', {'Berserk', 'Retaliation'})
+    ap('gearswap on')
+    play(6)
+    local function use(name) -- with your id, as the game sends it after <me>
+        clear()
+        local line = '/ja "' .. name .. '" ' .. ME
+        fire('outgoing text', line, line)
+        play(1)
+    end
+    use('Retaliation') -- sets.JA["Retaliation"] = {}
+    check(not said('Retaliation:'), 'it tells an empty set')
+    use('Berserk')
+    check(said('Berserk: own set'), 'not "own set" for sets.JA["Berserk"]')
+    check(not said('JA.Berserk'), 'it says the code name of the set')
+    if #errors > 0 then error(errors[1]) end
+end)
+
 test('Corsair: Damage 1 holds both weak daggers, in every job mode', function()
     ap('gearswap off')
     play(1)

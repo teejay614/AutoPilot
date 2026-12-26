@@ -194,7 +194,7 @@ windower = quiet({
     }),
     ffxi = quiet({
         get_info = function()
-            return {logged_in = game.logged_in, language = 'English', zone = game.zone, server = game.server or 4, mog_house = false, menu_open = game.menu_open == true, target_arrow = {}, time = 600, day = 0, weather = 0, moon = 50}
+            return {logged_in = game.logged_in, language = 'English', zone = game.zone, server = game.server or 4, mog_house = false, menu_open = game.menu_open == true, target_arrow = {x = 0, y = 0, z = 0}, time = 600, day = 0, weather = 0, moon = 50}
         end,
         get_player = function() return game.logged_in and copy(game.player) or nil end,
         get_items = function(bag, slot)
