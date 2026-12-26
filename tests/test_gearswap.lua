@@ -465,6 +465,23 @@ test('the gear box shows your DT and haste, and with //gs c stats all your gear 
     text = box_with('DT        ') or ''
     check(text:find('Hit       -     Acc 1234  Att 1456', 1, true), 'accuracy and attack on the hit line of the short box: ' .. text)
     check(not text:find('Accuracy', 1, true), 'the short box has the accuracy line: ' .. text)
+    local function asks()
+        local n = 0
+        for _, x in ipairs(packets_sent) do if x.id == 0x0DD and x.data:byte(13) == 2 then n = n + 1 end end
+        return n
+    end
+    local before = asks()
+    game.player.buffs = {353, 33} -- Haste comes on: only a buff, so it doesn't ask again
+    play(15)
+    same(asks(), before, '/checkparam asks after a buff alone')
+    e.neck, e.neck_bag = 0, 0 -- a gear change asks again, once it settles
+    play(6)
+    same(asks(), before + 1, '/checkparam asks after a gear change')
+    answer(712, 1230, 1450)
+    e.neck, e.neck_bag = 44, 0
+    for _ = 1, 60 do if asks() > before + 1 then break end play(0.25) end
+    answer(712, 1234, 1456)
+    answer(715, 1100, 1552)
     command('gs c stats all')
     play(2)
     text = box_with('DT        ') or ''

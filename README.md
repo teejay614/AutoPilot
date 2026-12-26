@@ -892,7 +892,8 @@ and **orange** past it, where the rest does nothing and a piece could go.
 - **Hit**: how often you hit the monster you are fighting. Blue means you have enough accuracy: near 99%, the most with a one-handed weapon, or 95% with a two-handed one.
   White below that. It can't go past the cap, so it is never orange. Grey for the first few swings, and a grey `-` before you swing at this monster.
   Then **Acc** and **Att**, your accuracy and attack as the game counts them, with your food and buffs, so you can see what a set does to them.
-  It asks with `/checkparam <me>` a few seconds after your gear and buffs stop changing, and keeps the answer out of your chat. Grey means it is waiting to ask again.
+  It asks with `/checkparam <me>` a few seconds after your gear stops changing, and keeps the answer out of your chat. Grey means it is waiting to ask again.
+  It doesn't ask again when only a buff comes or goes, as that happens all fight, so the numbers count your buffs as they were when it last asked.
 - **Crit**: how many of your hits on this monster were critical hits, then **Gear**: the critical hit rate your gear adds, such as Boii Mask +3.
   Your real rate is higher than your gear's, as it also has the base rate, your DEX against the monster's AGI, traits and buffs.
   It has no real cap, so it stays white. Grey for the first few hits, and a grey `-` before your first.
