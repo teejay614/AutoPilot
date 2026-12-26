@@ -587,9 +587,9 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <div class="head"><h2>Starting a fight</h2><label><input type="checkbox" class="switch" id="combat-on"> Enable combat</label><p class="note">Switching this off stops everything on this page and keeps your choices.</p></div>
         <div class="row">
           <label class="field">Attack <select id="engage">
-            <option value="any">Aggressive: any enemy, nearest first</option>
-            <option value="party">Passive: only enemies fighting me or my party</option>
-            <option value="list">Selective: only enemies on my list</option>
+            <option value="any" title="Any enemy, nearest first">Aggressive</option>
+            <option value="party" title="Only enemies fighting you or your party">Passive</option>
+            <option value="list" title="Only enemies on your list">Selective</option>
             <option value="off" class="old">Never, I attack by myself</option>
             <option value="target" class="old">Whatever I target</option>
             <option value="assist" class="old">What another player is fighting</option>
@@ -1862,10 +1862,10 @@ function drawCombat() {
   const picks = ' If you stop attacking, it stays stopped until you target another enemy.', far = v.range > 5 && !v.run ? ' Turn on "Run to the enemy" below, or it attacks from too far away to hit.' : '';
   $('engage-note').textContent = {off: 'Auto waits until you engage something.',
     target: 'Target an enemy in range and it attacks. It leaves enemies claimed by others alone.' + picks,
-    party: 'It targets and attacks the nearest one in range. It never starts a new fight.',
+    party: 'Only enemies fighting you or your party. It targets and attacks the nearest one in range. It never starts a new fight.',
     assist: 'It targets and attacks whatever this player is fighting, once they start.',
-    list: 'It looks for the enemies on your list and fights them one after another. Whatever is already fighting you goes first, then the top of your list.' + picks,
-    any: 'It fights one enemy after another. Whatever is already fighting you goes first, then the ones on your list, then the nearest.' + picks}[v.engage] + (v.engage === 'off' ? '' : ' The yalms are how far away it may start, not how close you stand.' + far);
+    list: 'Only enemies on your list. It looks for the enemies on your list and fights them one after another. Whatever is already fighting you goes first, then the top of your list.' + picks,
+    any: 'Any enemy. It fights one enemy after another. Whatever is already fighting you goes first, then the ones on your list, then the nearest.' + picks}[v.engage] + (v.engage === 'off' ? '' : ' The yalms are how far away it may start, not how close you stand.' + far);
   $('camp-card').hidden = ['off', 'target'].includes(v.engage);
   drawPull(v);
   $('camp').checked = v.camp; $('camp_range').value = v.camp_range; $('camp_back').checked = v.camp_back; $('camp-more').hidden = $('camp-back-row').hidden = !v.camp;
