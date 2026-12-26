@@ -408,7 +408,7 @@ function Layers:needed(spell)
     end
 end
 
--- Who it is on, for the line in chat: ' on Cirem', ' on pt', or nothing for an ability on yourself.
+-- Who it is on, for the line in chat: <t> for an enemy, <me> for you, pt for your party, or a friend's name.
 local PARTY_SPELLS = {'^Curaga', '^Cura$', '^Cura I+$', '^Protectra', '^Shellra', '^Bar%a+ra$', '^Boost%-', '^Auspice$', '^Esuna$', '^Teleport%-', '^Recall%-', '^Indi%-'}
 -- What Accession spreads, without the number behind it. Cures only up to Cure IV.
 local SPREADS = S {'Cure', 'Erase', 'Paralyna', 'Poisona', 'Blindna', 'Silena', 'Stona', 'Viruna', 'Cursna', 'Protect', 'Shell', 'Regen', 'Refresh', 'Phalanx',
@@ -419,26 +419,28 @@ local function spreads(name)
 end
 local function who_gets(spell)
     local target = spell.target or {}
-    local friend = target.type ~= 'MONSTER'
-    if friend then
-        for _, pattern in ipairs(PARTY_SPELLS) do if spell.name:match(pattern) then return ' on pt' end end
-        if spell.type == 'CorsairRoll' or spell.name == 'Divine Waltz' or spell.name == 'Divine Waltz II' then return ' on pt' end
-        if spell.type == 'BardSong' and not buffactive['Pianissimo'] then return ' on pt' end
-        if buffactive['Accession'] and spreads(spell.name) then return ' on pt' end
+    if target.type == 'MONSTER' then
+        local raw = target.raw or target.name
+        return raw and raw:match('^<%a+>$') or '<t>' -- <bt> or <st> as you typed it
     end
-    if target.type == 'SELF' then return spell.action_type == 'Magic' and ' on you' or '' end
+    for _, pattern in ipairs(PARTY_SPELLS) do if spell.name:match(pattern) then return 'pt' end end
+    if spell.type == 'CorsairRoll' or spell.name == 'Divine Waltz' or spell.name == 'Divine Waltz II' then return 'pt' end
+    if spell.type == 'BardSong' and not buffactive['Pianissimo'] then return 'pt' end
+    if buffactive['Accession'] and spreads(spell.name) then return 'pt' end
+    if target.type == 'SELF' then return '<me>' end
     local name = target.name
-    if name and name:match('^<.+>$') then -- sent as "<t>", which the game hasn't turned into a name yet
-        local mob = windower.ffxi.get_mob_by_target(name:sub(2, -2))
-        name = mob and mob.name
+    if name and name:match('^<.+>$') then -- sent as "<p1>", which the game hasn't turned into a name yet
+        local friend = windower.ffxi.get_mob_by_target(name:sub(2, -2))
+        name = friend and friend.name or name
     end
-    return name and name ~= '' and ' on ' .. name or ''
+    return name and name ~= '' and name or '<t>'
 end
 
+-- The line in chat, like "set JA.Provoke <t>". The spell is added when the set isn't named after it: "set Midcast.Cure Cirem (Cure IV)".
 function Layers:tell(spell)
     if not self.last then return end
     local own = self.last_name == spell.english or self.last_name == spell.name -- sets.JA["Meditate"] for Meditate
-    info(spell.name .. who_gets(spell) .. ': ' .. (own and 'own' or self.last) .. ' set')
+    info('set ' .. self.last .. ' ' .. who_gets(spell) .. (own and '' or ' (' .. spell.name .. ')'))
 end
 
 ------------------------------------------------------------------ while you do nothing special
