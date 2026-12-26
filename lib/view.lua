@@ -82,11 +82,13 @@ local function tint(rgb, text) return '\\cs(' .. rgb .. ')' .. text .. '\\cr' en
 local function clock(left) return left >= 60 and ('%d:%02d'):format(math.floor(left / 60), math.floor(left % 60)) or ('%d'):format(math.floor(left)) end
 
 -- foe = {name, hpp, list}. Yours are white, others are grey with the name of who cast it, and the time turns red when it is nearly over.
+-- A ~ before the time of someone else's is a guess: the game only tells you when your own wear off.
 function view.foe(foe)
     if not foe or #foe.list == 0 then return end
     local L = {paint('head', foe.name) .. paint('dim', (' %d%%'):format(foe.hpp))}
     for _, d in ipairs(foe.list) do
-        local time = not d.left and paint('dim', '    ?') or d.left <= 0 and paint('bad', ' soon') or paint(d.left < 10 and 'bad' or d.left < 30 and 'head' or 'good', ('%5s'):format(clock(d.left)))
+        local left = d.left and (d.mine and '' or '~') .. clock(d.left)
+        local time = not d.left and paint('dim', '    ?') or d.left <= 0 and paint('bad', ' soon') or paint(d.left < 10 and 'bad' or d.left < 30 and 'head' or 'good', ('%5s'):format(left))
         local name = ('%-16s'):format(d.name)
         L[#L + 1] = time .. '  ' .. (d.mine and name .. '  you' or paint('dim', name .. (d.by and '  ' .. d.by or '')))
     end
