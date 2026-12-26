@@ -443,6 +443,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
             <label class="field" id="start-tp-field">Start the chain at this TP <input type="number" id="start-tp" min="1000" max="3000" step="50"></label>
             <label id="aeonic-label" style="min-height:38px"><input type="checkbox" class="switch" id="aeonic"> <span id="aeonic-text"></span></label>
           </div>
+          <p class="note" id="empty-note" style="margin-top:12px" hidden>Your chain is empty, so for now it closes any chain it sees, yours or anyone else's. Pick weaponskills below to use your own order instead.</p>
           <p class="note" id="aeonic-note" style="margin-top:12px"></p>
           <p id="unused" hidden>This order isn't being used. <button id="use">Use my chain</button></p>
           <ol id="steps"></ol>
@@ -1796,6 +1797,7 @@ function drawChain() {
     $('aeonic-text').textContent = `Using ${aeonic[0]}`;
     $('aeonic-note').textContent = `${held() ? `You are holding ${aeonic[0]}. ` : ''}With aftermath up, ${aeonic[1]} gains ${aeonic[2]} from step ${AFTERMATH_FROM + 1} on. Using ${aeonic[1]} gives you the aftermath.`;
   }
+  $('empty-note').hidden = order.length > 0 || profile.chain.mode !== 'custom'; // brain.plan does the same as auto then
   $('unused').hidden = !order.length || profile.chain.mode === 'custom';
   const full = order.length >= MAX_ORDER;
   const add = n => { (profile.chain.custom[weapon] ||= []).push(n); profile.chain.mode = 'custom'; changed(); };

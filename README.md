@@ -106,7 +106,7 @@ so the same command works again and again. Another avatar is released first. In 
 |---|---|
 | `off` | Weaponskills only |
 | `auto` | Closes a chain off any weaponskill it sees, yours or anyone else's |
-| `custom` | Your own order, set on the page or with `//ap chain` |
+| `custom` | Your own order, set on the page or with `//ap chain`. While it is empty for the weapon you hold, it works like `auto` |
 | `2` to `6` | Plans a chain that long with your weapon, saves TP for it, and shows each step in order |
 
 Solo chains need 1000 TP again before the window shuts (about 10 seconds at first, shorter each step).

@@ -100,6 +100,24 @@ test('it closes a skillchain somebody else opened, in the window', function()
     check(select(2, browse('GET', '/state')):find('Light'), 'the page does not know about the skillchain')
 end)
 
+test('an order of your own with nothing in it closes them too, as the page says', function()
+    begin()
+    ap('sc custom')
+    add_friend('p1', BUDDY, 'Buddy')
+    fight(mob)
+    play(1)
+    local opened = game.clock
+    end_ws(BUDDY, 'Upheaval', mob.id)
+    v.tp = 1000
+    same(wait_for('^/ws', 10), '/ws "Ukko\'s Fury" <t>', 'typed')
+    local after = game.clock - opened
+    check(after >= 3 and after < 10, ('%.1f seconds after the opener'):format(after))
+    v.tp = 0
+    end_ws(ME, "Ukko's Fury", mob.id, {has_add_effect = true, add_effect_message = 288, add_effect_param = 500})
+    check(select(2, browse('GET', '/state')):find('Light'), 'the page does not know about the skillchain')
+    ap('sc auto')
+end)
+
 test('a chain of your own goes in your order', function()
     begin()
     ap("chain full break > upheaval > ukko's fury")
