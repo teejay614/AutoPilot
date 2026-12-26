@@ -451,15 +451,8 @@ test('the gear box shows your DT and haste, and with //gs c stats all your gear 
             if x.id == 0x0DD and x.data:byte(13) == 2 and x.data:sub(5, 8) == bytes(ME, 4) then return true end
         end
     end
-    play(8)
-    check(not asked(), 'it asked the game for your accuracy, which the short box does not show')
-    command('gs c stats all')
-    play(2)
-    text = box_with('DT        ') or ''
-    check(text:find('DT 17', 1, true), 'what the DT is made of: ' .. text)
-    check(text:find('M.Acc     +', 1, true) and text:find('M.Defence evasion 123', 1, true), 'magic stats from gear: ' .. text)
     for _ = 1, 40 do if asked() then break end play(0.25) end -- the game answers right away, so this does too
-    check(asked(), 'it did not ask the game for your accuracy')
+    check(asked(), 'it did not ask the game for your accuracy and attack, for the hit line')
     same(#typed, 0, 'things typed')
     local function answer(message, acc, att)
         local packet = string.char(0x29, 14, 0, 0) .. bytes(ME, 4) .. bytes(ME, 4) .. bytes(acc, 4) .. bytes(att, 4) .. bytes(0, 4) .. bytes(message, 2) .. bytes(0, 2)
@@ -471,7 +464,13 @@ test('the gear box shows your DT and haste, and with //gs c stats all your gear 
     answer(715, 1100, 1552)
     play(2)
     text = box_with('DT        ') or ''
-    check(text:find('Hit       -     Acc 1234', 1, true), 'accuracy on the hit line: ' .. text)
+    check(text:find('Hit       -     Acc 1234  Att 1456', 1, true), 'accuracy and attack on the hit line of the short box: ' .. text)
+    check(not text:find('Accuracy', 1, true), 'the short box has the accuracy line: ' .. text)
+    command('gs c stats all')
+    play(2)
+    text = box_with('DT        ') or ''
+    check(text:find('DT 17', 1, true), 'what the DT is made of: ' .. text)
+    check(text:find('M.Acc     +', 1, true) and text:find('M.Defence evasion 123', 1, true), 'magic stats from gear: ' .. text)
     check(text:find('Accuracy  1234', 1, true) and text:find('Attack    1456', 1, true), 'accuracy and attack in the box: ' .. text)
     check(not text:find('off-hand', 1, true), 'an empty off hand in the box: ' .. text)
     check(text:find('Defence   1552', 1, true) and text:find('evasion 1100', 1, true), 'defence and evasion in the box: ' .. text)
