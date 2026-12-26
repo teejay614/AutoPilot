@@ -892,7 +892,10 @@ and **orange** past it, where the rest does nothing and a piece could go.
   It asks with `/checkparam <me>` a few seconds after your gear and buffs stop changing, and keeps the answer out of your chat. Grey means it is waiting to ask again.
 - **Hit**: how often you hit the monster you are fighting. Blue means you have enough accuracy: near 99%, the most with a one-handed weapon, or 95% with a two-handed one.
   White below that. It can't go past the cap, so it is never orange. Grey for the first few swings, and a grey `-` before you swing at this monster.
-- **Crit**: the critical hit rate from your **Equip**, such as Boii Mask +3, then **Fight**: how many of your hits on this monster were critical hits. It has no real cap, so it stays white. Grey for the first few hits, and a grey `-` before your first.
+  Then **Acc**, your accuracy as the game counts it, once it has been asked with `all`. Grey when your gear or buffs have changed since.
+- **Crit**: how many of your hits on this monster were critical hits, then **Gear**: the critical hit rate your gear adds, such as Boii Mask +3.
+  Your real rate is higher than your gear's, as it also has the base rate, your DEX against the monster's AGI, traits and buffs.
+  It has no real cap, so it stays white. Grey for the first few hits, and a grey `-` before your first.
 - **M.Acc**, with `all`: magic accuracy from your gear, and how many of your spells on this monster landed. Magic accuracy has no cap: what you need depends on the monster.
 - **M.Attack**, **M.Defence**, **Melee**, **Ranged**, **Casting**, **Recovery** and **Other**, with `all`: more from your gear, such as magic attack bonus and magic damage, magic evasion,
   Store TP, double attack, critical hit rate, PDL, Subtle Blow, Snapshot, Fast Cast, Cure Potency, Regen, Refresh, Treasure Hunter and movement speed.
