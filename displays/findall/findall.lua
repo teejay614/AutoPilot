@@ -266,10 +266,11 @@ function search(query, export)
 end
 
 -- What you have now: {[bag] = {[item number as text] = how many}}. Nothing if the game doesn't know yet.
+-- What you have now, or nil while the game is still filling in your bags: right after you log in they are all empty.
 function get_local_storage()
     local items = windower.ffxi.get_items()
     if not items then return end
-    local storages = {gil = items.gil}
+    local storages, some = {gil = items.gil}, false
 
     for _, bag in ipairs(BAGS) do
         local t = {}
@@ -277,10 +278,12 @@ function get_local_storage()
             if type(item) == 'table' and item.id ~= 0 then
                 local id = tostring(item.id)
                 t[id] = (t[id] or 0) + item.count
+                some = true
             end
         end
         storages[bag] = t
     end
+    if not some then return end
 
     local stored = slips.get_player_items()
     for n, slip in ipairs(slips.storages) do
