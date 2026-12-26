@@ -1,5 +1,5 @@
 -- The Crafting page: how many of each thing you can make from what is in your bags, and what runs out first.
--- It only gets tables, so the tests can hand it any bags. Nothing here moves or uses an item.
+-- It only gets tables, so the tests can hand it any bags. Nothing here moves or uses an item: that is lib/crafter.lua.
 local json = require('lib/json')
 local market = require('lib/craftmarket')
 local crafting = {MOST = 60} -- lines in one answer
@@ -49,7 +49,7 @@ local function row(recipe, counts, times, skills, has, res)
     local _, first = crafting.times(recipe, counts[1])
     local key, better = res.key_items[recipe.key_item], recipe.better[1] ~= recipe.made[1] and res.items[recipe.better[1]]
     local crystal = recipe.parts[1][1]
-    return {id = recipe.made[1], name = res.items[recipe.made[1]].en, makes = recipe.made[2], better = better and better.en or nil, levels = recipe.levels, parts = parts,
+    return {at = recipe.at, id = recipe.made[1], name = res.items[recipe.made[1]].en, makes = recipe.made[2], better = better and better.en or nil, levels = recipe.levels, parts = parts,
         times = json.list(times), first = res.items[first] and res.items[first].en or '?', clusters = first == crystal and counts[1][crystal + CLUSTER] or nil,
         key = recipe.key_item > 0 and (key and key.en or 'a key item') or nil, has_key = has[recipe.key_item], able = crafting.able(recipe, skills, has)}
 end

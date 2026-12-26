@@ -816,9 +816,11 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           <p class="note">What you can make from the crystals and ingredients in your bags right now, and what runs out first.</p></div>
         <div class="row"><label class="field">Recipe <input id="make-find" type="search" placeholder="All you have the ingredients of" autocomplete="off"></label>
           <label><input type="checkbox" id="make-mine" checked> Only what my skill is enough for</label></div>
+        <div class="row" id="make-job" hidden><label class="field">How many <input type="number" id="make-count" min="1" max="999" placeholder="All you can"></label>
+          <button id="make-stop" hidden>Stop crafting</button><p class="note" id="make-line" role="status"></p></div>
         <p class="note" id="make-note" role="status"></p>
         <div class="scroll"><table class="found-table" id="make-table" hidden></table></div>
-        <p class="note">Carried is your inventory. With bags adds your satchel, sack and case, and With Mog House your safes, storage and locker too. What you wear or have in your bazaar doesn't count.</p>
+        <p class="note">Carried is your inventory. With bags adds your satchel, sack and case, and With Mog House your safes, storage and locker too. What you wear or have in your bazaar doesn't count. Make takes ingredients out of your satchel, sack and case too, but not out of your Mog House. It stops when you move, zone or do something else. Square Enix doesn't allow crafting without you there.</p>
       </section>
     </div>
 
@@ -3335,7 +3337,7 @@ $('craft-mine').onchange = () => { craftShown = MARKET_FIRST; drawCraft(); };
 $('craft-more').onclick = () => { craftShown += 20; drawCraft(); };
 
 // ---- crafting: how many you can make from your bags
-let make = null, makeAt = 0, makeTimer = 0;
+let make = null, makeAt = 0, makeTimer = 0, makeKey;
 async function loadMake(now = false) {
   if (!live || !game.job || !game.features?.includes('crafting')) return drawMake();
   if (!now && Date.now() - makeAt < 5000) return;
@@ -3354,15 +3356,28 @@ function drawMake() {
   const all = !why && make?.rows || [], rows = all.filter(r => !$('make-mine').checked || r.able), hidden = all.length - rows.length;
   $('make-note').textContent = why || (!make ? 'Looking…' : [rows.length ? '' : make.text ? `No recipe with "${make.text}"${hidden ? ' within your skill' : ''}.` : hidden ? 'Nothing within your skill.' : "You don't have all the ingredients of anything. Type a name to see what a recipe needs.",
     hidden ? `${hidden} more need${hidden === 1 ? 's' : ''} a higher skill or a key item.` : '', make.more ? `${make.more} more not shown. Type more of the name.` : ''].filter(Boolean).join(' '));
+  const can = !why && !!make && game.features?.includes('craft'), job = make?.job || {};
+  $('make-job').hidden = !can; $('make-stop').hidden = !job.on; $('make-line').textContent = job.line || '';
   $('make-table').hidden = !rows.length;
-  $('make-table').replaceChildren(cells([['Item', 'text'], ['Carried'], ['With bags'], ['With Mog House'], ['Runs out first', 'text']], 'th'), ...rows.map(r => {
+  const key = JSON.stringify([rows, can, job.on]);
+  if (key === makeKey) return; // so the buttons stay put while you press them
+  makeKey = key;
+  $('make-table').replaceChildren(cells([['Item', 'text'], ['Carried'], ['With bags'], ['With Mog House'], ['Runs out first', 'text'], ...(can ? [['']] : [])], 'th'), ...rows.map(r => {
     const about = r.levels.map(([c, n]) => `${CRAFTS[c - 1]} ${n}`).join(', ') + (r.key ? `, needs ${r.key}${r.has_key ? '' : ", which you don't have"}` : '');
     const parts = r.parts.map(p => `${p.name} ${p.have[0]}/${p.need}`).join(', ');
     const first = r.first + (r.clusters ? `. Break a cluster: you carry ${r.clusters}` : '');
     return cells([[el('span', {}, r.name, r.makes > 1 ? ` x${r.makes}` : '', el('span', {className: 'when', textContent: about}), el('span', {className: 'when', title: 'What you carry, and what one takes', textContent: parts})), 'text'],
-      ...r.times.map(n => [n.toLocaleString()]), [first, 'text']]);
+      ...r.times.map(n => [n.toLocaleString()]), [first, 'text'],
+      ...(can ? [[button('Make', `Make ${r.name}`, () => craftIt(r), job.on || !r.times[1])]] : [])]);
   }));
 }
+async function craftIt(r) {
+  const n = $('make-count').value ? Math.floor(+$('make-count').value) : r.times[1];
+  if (!(n >= 1)) return status('Say how many.', 'bad');
+  try { await post('craft', `${r.at} ${Math.min(n, r.times[1])}`); } catch (e) { status(e.message + '.', 'bad'); }
+  loadMake(true);
+}
+$('make-stop').onclick = async () => { try { await post('craft', 'stop'); } catch (e) { status(e.message + '.', 'bad'); } loadMake(true); };
 $('make-find').oninput = () => { clearTimeout(makeTimer); makeTimer = setTimeout(() => loadMake(true), 300); };
 $('make-mine').onchange = drawMake;
 
@@ -4521,7 +4536,7 @@ function seenStart() { // the first time here, the page starts with the three st
 const NEWS = [
   {version: '0.13', items: [
     "Enemy list: Met before has every enemy you targeted, claimed or killed, from any zone and day, so you can add one that isn't around you now.",
-    "Crafting page: how many of everything you can make from the ingredients in your bags, and which one runs out first. Look up any recipe to see what you are short of.",
+    "Crafting page: how many of everything you can make from the ingredients in your bags, and which one runs out first. Look up any recipe to see what you are short of. Press Make and it crafts them one after the other.",
     "Reactions page: Suggested lists the moves you have met that are worth answering, like gazes to turn away from and sleep or charm to stun. One click adds each.",
     "Find items page: Could be stored lists what in your bags could go on a storage slip, on slips you have or not yet, or to an NPC who holds it, like Shami's seals and crests, Monisette's Rem's Tale chapters, Oseem's stones, Divainy-Gamainy's augment stones and the Ephemeral Moogle's crystals. What nobody stores, like Plutons and Voidwatch items, has its own list. Furniture you have twice is its own list now, out of In more than one bag.",
     "Craft market page: a market for each craft, with what every recipe costs, what it sells for and what is left. It knows your skill and what guild shops ask.",
