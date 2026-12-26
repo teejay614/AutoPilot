@@ -56,6 +56,7 @@ local settings = config.load({
     follow_gap = 2, -- yalms from the player you follow to stop at
     debuff_log = true, -- write how long debuffs last to data/debuffs.tsv
     heal_log = true, -- write down your cures, -nas and raises, and party deaths, to data/heals.tsv: see lib/heallog.lua
+    diary = true, -- write down what you do, a file for each day in data/diary: see lib/diary.lua
     original = '', -- the displays and tools you use Windower's own version of, like battlemod,omen
     show = {foe = true, moves = true, party = true, plan = false, geo = true, countdown = true, -- these boxes, then the displays in lib/displays.lua
         gear = true, skillchains = false, scoreboard = false, distance = true, tparty = true, pettp = true, battlemod = false,
@@ -2560,6 +2561,10 @@ do
         switches.save()
         return say('Heal log ' .. (settings.heal_log and 'ON, in data/heals.tsv' or 'OFF'))
     end
+    commands.diary = function(args, a2)
+        if a2 == 'on' or a2 == 'off' then require('lib/diary').page(a2, windower.ffxi.get_player() or {name = ''}, settings, switches.save) end
+        return say('Diary ' .. (settings.diary and 'ON, see the Diary page in //ap ui' or 'OFF'))
+    end
     commands.log = function(args, a2, cmd)
         settings.debuff_log = on_off(a2, settings.debuff_log)
         switches.save()
@@ -2683,6 +2688,10 @@ local web_routes = {
     end,
     ['POST /craftmarket'] = function(body) -- a craft and a part of it, and 'read' or 'stop', or nothing to only look
         return 200, 'json', json.encode(require('lib/craftmarket').state(body, windower.ffxi.get_player(), windower.ffxi.get_key_items(), res))
+    end,
+    ['POST /diary'] = function(body) -- the Diary page
+        local text, problem = require('lib/diary').page(body, windower.ffxi.get_player(), settings, switches.save)
+        return text and 200 or 400, 'txt', text or problem
     end,
     ['GET /met'] = function() -- the enemies you met, for the Enemy list
         local zone = res.zones[windower.ffxi.get_info().zone]
@@ -2835,6 +2844,7 @@ local web_routes = {
 
 require('lib/options').setup({settings = settings, save = function() switches.save() end, gear = gear, run = function(...) handle({...}) end, tracing = function() return rod.trace ~= nil end})
 windower.register_event('login', function() require('lib/keys').sync(settings) end)
+require('lib/diary').listen(settings, function() return on end)
 windower.register_event('load', function()
     require('lib/keys').sync(settings)
     web.start(require('socket'), settings.web_port, web_routes)

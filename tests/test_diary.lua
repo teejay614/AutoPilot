@@ -1,0 +1,158 @@
+-- The Diary page: what you do, a file for each day.
+start_addon()
+local folder = windower.addon_path .. 'data/diary/'
+local today = os.date('%Y-%m-%d')
+local function ask(body) return select(2, browse('POST', '/diary', body or '')) end
+local function has(pattern) return ask():find(pattern) end
+local function wrote(pattern, why) if not has(pattern) then error((why or 'not in the diary') .. ': ' .. pattern .. '\n' .. ask(), 2) end end
+local function packet(id, data) fire('incoming chunk', id, data, data, false, false) end
+local function message(id, actor, target, param, param2) packet(0x029, '\0\0\0\0' .. bytes(actor, 4) .. bytes(target, 4) .. bytes(param or 0, 4) .. bytes(param2 or 0, 4) .. bytes(0, 4) .. bytes(id, 2) .. '\0\0') end
+local function gains(id, param, param2) packet(0x02D, '\0\0\0\0' .. bytes(ME, 4) .. bytes(0, 4) .. bytes(0, 4) .. bytes(param, 4) .. bytes(param2 or 0, 4) .. bytes(id, 2) .. '\0\0') end
+local function asks(id, data) data = '\0\0\0\0' .. (data or ('\0'):rep(20)) fire('outgoing chunk', id, data, data, false, false) end
+local function put(bag, slot, name, count)
+    game.items[bag][slot] = {id = count > 0 and id_of('items', name) or 0, count = count, status = 0, slot = slot, bazaar = 0}
+end
+local function news() packet(0x01D, '\0\0\0\0\0\0\0\0') play(2) end -- the game says your bags changed
+local function healthy()
+    if #errors > 0 then error(errors[1]) end
+    local lines = require('lib/json').decode(select(2, browse('POST', '/logbook', '{}'))).lines
+    for _, l in ipairs(lines) do if l.kind == 'diary' then error(l.text) end end
+end
+
+test('bags the game has not sent yet are not empty, and filling them is not loot', function()
+    play(4)
+    put('inventory', 70, 'Bronze Cap', 1) game.items.gil = 100
+    news()
+    check(not has('Bronze Cap') and not has('gil'), 'it counts as something you got')
+    healthy()
+end)
+
+test('it starts with your job, and says when Auto goes on and off', function()
+    wrote('session\t[^\t]*\tDiary started')
+    wrote('session\t[^\t]*\tPlaying COR/NIN')
+    ap('on') play(1) ap('off') play(1)
+    wrote('Auto on') wrote('Auto off')
+    healthy()
+end)
+
+test('a fight is one line, with your damage, hits and weaponskills and what it did to you', function()
+    local mob = add_mob({id = 17000901, name = 'Apex Toad', far = 3})
+    act(ME, 1, 0, mob.id, {message = 1, param = 100})
+    act(ME, 1, 0, mob.id, {message = 15, param = 0})
+    act(mob.id, 1, 0, ME, {message = 1, param = 70})
+    play(5)
+    act(ME, 3, id_of('weapon_skills', 'Savage Blade'), mob.id, {message = 185, param = 5000, has_add_effect = true, add_effect_message = 288, add_effect_param = 2000})
+    wrote('weaponskill\t[^\t]*\tUsed Savage Blade on Apex Toad: 5,000 damage%. Skillchain Light: 2,000 damage\t7000\t')
+    message(6, ME, mob.id)
+    act(ME, 1, 0, mob.id, {message = 1, param = 100}) -- the last swing at a body
+    gains(718, 300) gains(8, 500)
+    play(5)
+    wrote('kill\t[^\t]*\tDefeated Apex Toad in 5 s%. You: 7,100 damage, 1 of 2 hits, 1 weaponskill%. It did 70 damage to you\t7100\t')
+    wrote('points\t[^\t]*\tGot 300 capacity points, 500 experience points\t\t%+300 capacity points;%+500 experience points')
+    play(35)
+    check(not has('Fought Apex Toad'), 'a dead enemy is a new fight')
+    healthy()
+end)
+
+test('an enemy you left, and one that beats you', function()
+    local mob = add_mob({id = 17000902, name = 'Apex Crab', far = 3})
+    act(ME, 1, 0, mob.id, {message = 1, param = 40})
+    play(33)
+    wrote('fight\t[^\t]*\tFought Apex Crab in 0 s%. You: 40 damage')
+    act(mob.id, 11, 0, ME, {message = 185, param = 900})
+    message(97, mob.id, ME)
+    wrote('down\t[^\t]*\tYou were defeated by Apex Crab')
+    healthy()
+end)
+
+test('what you buy, sell and are given, with the gil and the reason', function()
+    game.items.gil = 5000
+    news()
+    play(15)
+    asks(0x083)
+    put('inventory', 60, 'Echo Drops', 12) game.items.gil = 3800
+    news()
+    wrote('trade\t[^\t]*\tBought 12 Echo Drops%. %-1,200 gil %(shop%)\t\t%+12 Echo Drops;%-1200 gil')
+    asks(0x085)
+    put('inventory', 60, 'Echo Drops', 0) game.items.gil = 4000
+    news()
+    wrote('Sold 12 Echo Drops%. %+200 gil %(shop%)\t\t%-12 Echo Drops;%+200 gil')
+    play(15)
+    put('inventory', 61, 'Copper Ore', 3)
+    news()
+    wrote('item\t[^\t]*\tGot 3 Copper Ore\t\t%+3 Copper Ore')
+    healthy()
+end)
+
+test('moving something to another bag is not a change, and arrows are one line', function()
+    put('inventory', 61, 'Copper Ore', 0) put('satchel', 61, 'Copper Ore', 3)
+    news()
+    check(not has('%-3 Copper Ore'), 'moving counts as losing')
+    put('inventory', 62, 'Bronze Bullet', 99)
+    news()
+    for i = 1, 5 do put('inventory', 62, 'Bronze Bullet', 99 - i) news() end
+    check(not has('Used up'), 'a line for each shot')
+    play(32)
+    wrote('Used up 5 Bronze Bullet\t\t%-5 Bronze Bullet')
+    healthy()
+end)
+
+test('all your bags at once, as after zoning, is not something you got', function()
+    for i = 1, 30 do game.items.safe[i] = {id = 4096 + i, count = 1, status = 0, slot = i, bazaar = 0} end
+    news()
+    check(not has('%+1 [^\t\n]*;%+1 [^\t\n]*;%+1'), 'it wrote them all down')
+    healthy()
+end)
+
+test('walks and zones', function()
+    for _ = 1, 20 do game.mobs[ME].x = game.mobs[ME].x + 3 play(0.6) end
+    play(6)
+    wrote('travel\t[^\t]*\tWalked %d+ yalms in %d+ s')
+    game.mobs[ME].x = game.mobs[ME].x + 500 -- a warp
+    play(6)
+    check(not has('Walked 5%d%d yalms'), 'a warp counts as walking')
+    game.zone = 230
+    play(2)
+    wrote("Went to Southern San d'Oria from Reisenjima")
+    game.zone = 291
+    play(2)
+    healthy()
+end)
+
+test('the page gets only what is new, and the size of each day', function()
+    local text = ask()
+    local name, date, from, to, on, days = text:match('^(%a+)\t([%d-]+)\t(%d+)\t(%d+)\t(%a+)\t([^\n]*)\n')
+    same(name, 'Tester', 'name') same(date, today, 'day') same(from, '0', 'start') same(on, 'on', 'on')
+    same(days, today .. ':' .. to, 'the days and their size')
+    ap('on') play(1) ap('off') play(1)
+    local more = ask(today .. '\t' .. to)
+    same(more:match('^%a+\t[%d-]+\t(%d+)'), to, 'where it goes on')
+    check(more:find('Auto on') and not more:find('Diary started'), 'not only the new lines: ' .. more)
+end)
+
+test('older days can be read, and cleared one by one or all at once, but only your own', function()
+    local function make(file) local f = assert(io.open(folder .. file, 'wb')) f:write('10:00:00\tkill\tZone\tDefeated Old Crab in 5 s\t10\t\n') f:close() end
+    make('Tester_2020-01-01.tsv') make('Tester_2020-01-02.tsv') make('Other_2020-01-01.tsv')
+    check(ask('2020-01-01\t0'):find('Old Crab'), 'not the day it asked for')
+    same(browse('POST', '/diary', 'clear 2020-01-01'), 200, 'clearing a day')
+    check(not ask():find('2020%-01%-01') and ask():find('2020%-01%-02:%d+'), 'the wrong day is gone')
+    same(browse('POST', '/diary', 'clear 2020-01-01'), 400, 'clearing it again')
+    same(browse('POST', '/diary', 'clear ../settings'), 400, 'something that is not a day')
+    same(browse('POST', '/diary', 'clear all'), 200, 'clearing all')
+    check(not ask():find('Tester_') and not ask():find('Diary started') and not ask():find('2020'), 'something is left')
+    check(windower.dir_exists(folder) and io.open(folder .. 'Other_2020-01-01.tsv', 'rb'), "another character's diary is gone")
+end)
+
+test('off writes nothing, and on goes on', function()
+    same(browse('POST', '/diary', 'off'), 200, 'off')
+    check(ask():find('^%a+\t[%d-]+\t%d+\t%d+\toff'), 'it does not say it is off')
+    play(2)
+    local before = ask()
+    act(ME, 3, id_of('weapon_skills', 'Savage Blade'), 17000902, {message = 185, param = 5000})
+    play(15)
+    same(ask(), before, 'the diary while it is off')
+    ap('diary on')
+    play(2)
+    wrote('Diary started')
+    healthy()
+end)
