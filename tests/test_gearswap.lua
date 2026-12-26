@@ -519,6 +519,37 @@ test('with //gs c stats all a stat with a cap is coloured, counting what the job
     if #errors > 0 then error(errors[1]) end
 end)
 
+test('Treasure Hunter in the box counts what a Thief has without gear, as a main or sub job', function()
+    ap('gearswap off')
+    play(1)
+    become('THF', 'NIN')
+    game.player.buffs = {}
+    carry(46, 'Chaac Belt') -- Treasure Hunter +1
+    local e = game.items.equipment
+    e.waist, e.waist_bag = 46, 0
+    ap('gearswap on')
+    play(4)
+    command('gs c stats all')
+    play(2)
+    local function coloured()
+        for _, b in pairs(boxes) do if b.text and b.text:find('Damage ', 1, true) then return b.text end end
+        return ''
+    end
+    check(coloured():find('TH \\cr\\cs(255,255,255)4', 1, true), 'TH 4 in white on a Thief, 3 of its own and the belt: ' .. coloured())
+    command('gs c stats all')
+    ap('gearswap off')
+    play(1)
+    become('WAR', 'THF')
+    ap('gearswap on')
+    play(4)
+    command('gs c stats all')
+    play(2)
+    check(coloured():find('TH \\cr\\cs(255,255,255)3', 1, true), 'TH 3 on WAR/THF, 2 from the sub job and the belt: ' .. coloured())
+    command('gs c stats all')
+    e.waist = 0
+    if #errors > 0 then error(errors[1]) end
+end)
+
 test('off again: it is gone, and //gs is not ours', function()
     ap('gearswap off')
     play(1)

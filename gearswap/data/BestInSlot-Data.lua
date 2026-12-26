@@ -275,6 +275,8 @@ D.trait = {RDM = {fc = 38}, RNG = {snap = 10}, COR = {snap = 10}, MNK = {sb = 35
 -- of Cure Potency and Magic Burst. Subtle Blow and Subtle Blow II together stop at 75%. Treasure Hunter is in levels, by your main job.
 D.caps = {fc = 80, snap = 70, sb = 50, sb2 = 50, sb_both = 75, cure = 50, cure2 = 30, mbd = 40, critdmg = 100}
 D.th_cap = {THF = 8, other = 4}
+-- Thief's own Treasure Hunter, which counts towards those: one level each at 15, 45 and 90. As a sub job only the first two.
+D.th_trait = {levels = {15, 45, 90}, sub_most = 2}
 -- Only the highest piece counts for these, they don't add up
 D.highest = {geo = true, move = true}
 -- How a stat is written next to a piece

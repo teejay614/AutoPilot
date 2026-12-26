@@ -895,6 +895,7 @@ and **orange** past it, where the rest does nothing and a piece could go.
   Fast Cast 80%, Snapshot 70%, Subtle Blow 50% and Subtle Blow II 50% (75% for both), Cure Potency 50% and Cure Potency II 30% on top,
   Magic Burst 40% (Magic Burst II has none), critical hit damage 100%, and Treasure Hunter 8 on Thief and 4 on other jobs.
   Fast Cast, Snapshot and Subtle Blow count what your job has without gear, so a Red Mage's Fast Cast starts at 38.
+  Treasure Hunter counts the 3 a Thief has without gear, or 2 with Thief as your sub job.
   Store TP, double, triple and quadruple attack, critical hit rate, weapon skill damage, Conserve MP, Regen and Refresh have no cap, so they stay white.
 
 On Red Mage, Black Mage, Scholar and White Mage, `all` also shows **M.Acc** for your debuff set (`sets.Midcast.Enfeebling`), whatever you wear right now.

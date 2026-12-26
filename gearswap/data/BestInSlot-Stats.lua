@@ -14,7 +14,8 @@ With //gs c stats all, also:
   M.Acc      magic accuracy from gear and how many spells landed. On RDM, BLM, SCH and WHM: of your sets.Midcast.Enfeebling
   M.Attack, M.Defence, Melee, Ranged, Casting, Recovery, Other: more from your gear, each line only when you wear some of it.
              Stats with a cap are coloured like Damage: Fast Cast 80%, Snapshot 70%, Subtle Blow 50% (75% with SB II),
-             Cure Potency 50%, Cure II 30%, Magic Burst 40%, Crit damage 100%, Treasure Hunter 8 on Thief and 4 on other jobs
+             Cure Potency 50%, Cure II 30%, Magic Burst 40%, Crit damage 100%, Treasure Hunter 8 on Thief and 4 on other jobs,
+             counting the 3 a Thief has (2 as a sub job)
 //gs c stats   show or hide these lines
 //gs c stats all   all of them, or only Damage, Haste, Hit and Crit again
 ]]
@@ -132,10 +133,22 @@ windower.raw_register_event('zone change', function() spells.landed, spells.tota
 
 local function label(text) return paint(GREY, ('%-10s'):format(text)) end
 
+-- The Treasure Hunter a Thief main or sub job has without gear
+local function th_trait()
+    local function at(level)
+        local n = 0
+        for _, from in ipairs(D.th_trait.levels) do if level >= from then n = n + 1 end end
+        return n
+    end
+    if player.main_job == 'THF' then return at(player.main_job_level or 99) end
+    if player.sub_job == 'THF' then return math.min(D.th_trait.sub_most, at(player.sub_job_level or 49)) end
+    return 0
+end
+
 -- The cap of a stat for your job, and how much your job has without gear. Nothing when it has no cap.
 local function cap_of(stat, total)
     local trait = (D.trait[player.main_job] or {})[stat] or 0
-    if stat == 'th' then return D.th_cap[player.main_job] or D.th_cap.other, 0 end
+    if stat == 'th' then return D.th_cap[player.main_job] or D.th_cap.other, th_trait() end
     if stat == 'sb2' then -- Subtle Blow II stops at 50%, and at 75% with Subtle Blow
         local first = math.min((total.sb or 0) + ((D.trait[player.main_job] or {}).sb or 0), D.caps.sb)
         return math.min(D.caps.sb2, D.caps.sb_both - first), 0
