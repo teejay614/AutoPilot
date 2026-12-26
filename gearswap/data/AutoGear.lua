@@ -313,11 +313,19 @@ local function find(...)
     return at
 end
 
+-- Does this set put anything on? A set like sets.Midcast also holds other sets, which don't count.
+local SLOTS = S {'main', 'sub', 'range', 'ranged', 'ammo', 'head', 'neck', 'ear1', 'ear2', 'left_ear', 'right_ear', 'lear', 'rear', 'body', 'hands',
+    'ring1', 'ring2', 'left_ring', 'right_ring', 'lring', 'rring', 'back', 'waist', 'legs', 'feet'}
+local function has_gear(set)
+    for slot in pairs(set) do if SLOTS:contains(slot) then return true end end
+    return false
+end
+
 function Layers:add(...)
     local gear = find(...)
     if not gear then return false end
     self.gear = set_combine(self.gear, gear)
-    self.last = table.concat({...}, '.')
+    if has_gear(gear) then self.last, self.last_name = table.concat({...}, '.'), select(select('#', ...), ...) end -- an empty set changes nothing
     return true
 end
 
@@ -428,7 +436,9 @@ local function who_gets(spell)
 end
 
 function Layers:tell(spell)
-    if self.last then info(spell.name .. who_gets(spell) .. ': ' .. self.last) end
+    if not self.last then return end
+    local own = self.last_name == spell.english or self.last_name == spell.name -- sets.JA["Meditate"] for Meditate
+    info(spell.name .. who_gets(spell) .. ': ' .. (own and 'own' or self.last) .. ' set')
 end
 
 ------------------------------------------------------------------ while you do nothing special
@@ -787,6 +797,7 @@ function precast(spell)
 
     local l = layers()
     l:add('Idle')
+    l.last = nil -- what is under everything, so not worth a line in chat
     if spell.type == 'WeaponSkill' then weaponskill_gear(l, spell)
     elseif spell.action_type == 'Ranged Attack' then aiming_gear(l)
     elseif ABILITY_SETS[spell.type] then ability_gear(l, spell)
@@ -955,6 +966,7 @@ function midcast(spell)
 
     local l = layers()
     l:add('Idle')
+    l.last = nil -- what is under everything, so not worth a line in chat
     l:add('Midcast')
     if spell.action_type == 'Ranged Attack' then shooting_gear(l)
     else

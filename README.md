@@ -863,6 +863,9 @@ You don't need the separate GearSwap addon. It starts switched on, and if you ha
 | | `//gs c stats` | Show or hide your stats in the box |
 | | `//gs c stats all` | All your stats in the box, or only DT, haste and hit rate again |
 
+For each spell, ability and weaponskill, a line in chat says which of your sets went on, like `Cure IV on Cirem: Midcast.Cure set`.
+A set named after what you used, such as `sets.JA["Meditate"]` for Meditate, shows as `Meditate: own set`. A set with nothing in it gets no line. `//gs c info` turns these lines off or on.
+
 If you carry a Shneddick Ring, it is on for every job whenever you are not fighting, so you always walk fast. The ring of your set goes on when you fight, cast or rest.
 To wear it only while you move, put `Idle_Ring = false` near the top of your job file, under `include('AutoGear')`. `Idle_Ring_Slot = 'left_ring'` puts it on the other hand, as on Ninja and Puppetmaster.
 
