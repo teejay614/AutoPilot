@@ -172,6 +172,29 @@ local function read_copy(item, bag, at)
 end
 BIS.read_copy = read_copy
 
+-- How much of a stat your job and merits give without gear, which counts towards its cap:
+-- Fast Cast, Snapshot and Subtle Blow traits, a Thief's Treasure Hunter, and your spell interruption merits, 2% each
+function BIS.without_gear(stat)
+    if stat == 'th' then
+        local function at(level)
+            local n = 0
+            for _, from in ipairs(D.th_trait.levels) do if level >= from then n = n + 1 end end
+            return n
+        end
+        if player.main_job == 'THF' then return at(player.main_job_level or 99) end
+        if player.sub_job == 'THF' then return math.min(D.th_trait.sub_most, at(player.sub_job_level or 49)) end
+        return 0
+    end
+    if stat == 'sird' then return ((player.merits or {}).spell_interruption_rate or 0) * 2 end
+    return (D.trait[player.main_job] or {})[stat] or 0
+end
+
+-- The cap of a stat on your job: Treasure Hunter is 8 on Thief
+function BIS.cap_for(stat, cap)
+    if stat == 'th' then return D.th_cap[player.main_job] or D.th_cap.other end
+    return cap
+end
+
 local function read_gear()
     local equippable = {}
     for _, bag in pairs(GS.equippable_item_bags) do equippable[bag.id] = true end
@@ -1628,9 +1651,10 @@ function BIS.best(pause)
                 return special[spell]
             end
         end
-        local less = {}
-        for stat, value in pairs(D.trait[player.main_job] or {}) do
-            if sc.cap[stat] and sc.w[stat] then less[stat] = sc.cap[stat] - value end
+        local less = {} -- what is left to the cap after what your job and merits give without gear
+        for stat, cap in pairs(sc.cap) do
+            local most = sc.w[stat] and BIS.cap_for(stat, cap) - BIS.without_gear(stat)
+            if most and most ~= cap then less[stat] = math.max(0, most) end
         end
         if not next(less) then return sc end
         special[tostring(sc)] = special[tostring(sc)] or D.mix(sc, {cap = less})

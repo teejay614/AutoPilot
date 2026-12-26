@@ -924,6 +924,9 @@ It starts from nothing, so your job file is not taken as right. Each set is then
   - **haste**: 25% from gear, in the sets you hit in
   - **accuracy**: enough for a 95% hit rate on enemies around level 132, or 138 in the accuracy set. More than that is worth nothing
   - attack can't be capped with gear alone. It takes songs, rolls and Dia too
+  - the other caps the gear box shows (Fast Cast, Snapshot, Subtle Blow, Cure Potency, Magic Burst, crit damage, spell interruption and Treasure Hunter):
+    a set wears no more than the cap. What your job and merits give without gear counts first, so a Red Mage's Fast Cast set stops at 42 from gear,
+    and a Thief's Treasure Hunter set at 5
 - sets for hitting with normal accuracy, for when you miss, and for when your attack is capped (`PDL`). The game doesn't tell when attack is capped, so you pick that one yourself
 - better pieces that are in a bag you can't equip from
 - how close the set is to the best there is, and the pieces that would help it most, with where they come from.

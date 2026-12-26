@@ -124,6 +124,21 @@ test('a shared cap: physical damage taken is worth nothing once damage taken is 
     for _, r in ipairs(fit.state().best.jobs[1].rows) do check(r.total and #r.gear > 0, 'an empty set: ' .. r.label) end
 end)
 
+test('a cap that depends on the job: Treasure Hunter stops at 4 on a Warrior, so the set wears no more', function()
+    local th = {['Volte Cap'] = 1, ['Volte Jupon'] = 2, ['Volte Hose'] = 1, ['Volte Boots'] = 1, ['Chaac Belt'] = 1} -- 6 in all
+    local at = 0
+    for name in pairs(th) do at = at + 1 put('wardrobe3', at, name) end
+    ap('best war')
+    wait_till_done()
+    game.items.wardrobe3 = {}
+    local row
+    for _, r in ipairs(fit.state().best.jobs[1].rows) do if r.label == 'Treasure Hunter' then row = row or r end end
+    check(row, 'no Treasure Hunter set')
+    local sum = 0
+    for _, g in ipairs(row.gear) do sum = sum + (th[g.name] or 0) end
+    same(sum, 4, 'Treasure Hunter in the set')
+end)
+
 test('nothing is worn, typed or sent meanwhile', function()
     ap('gearswap off')
     play(5)
