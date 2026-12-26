@@ -762,6 +762,8 @@ local function look_around(now, me, party)
     for _, m in ipairs(enemies) do
         if m.status == 1 and party.ids[m.claim_id] or m.hitting_us then threats[#threats + 1] = m end
     end
+    local zone = res.zones[windower.ffxi.get_info().zone]
+    if me.name and zone then require('lib/met').look(now, me.name, zone.en, enemies, windower.ffxi.get_mob_by_target('t'), party.ids, os.time()) end
 end
 
 -- Trusts that are out, by the name of the spell. Some share a name (Lion and Lion II), so prefer the one in your list.
@@ -2769,6 +2771,10 @@ local web_routes = {
     ['POST /craftmarket'] = function(body) -- a craft and a part of it, and 'read' or 'stop', or nothing to only look
         return 200, 'json', json.encode(require('lib/craftmarket').state(body, windower.ffxi.get_player(), windower.ffxi.get_key_items(), res))
     end,
+    ['GET /met'] = function() -- the enemies you met, for the Enemy list
+        local zone = res.zones[windower.ffxi.get_info().zone]
+        return 200, 'json', json.encode(require('lib/met').state(zone and zone.en))
+    end,
     ['POST /crafting'] = function(body) -- part of a name, or nothing for all you have the ingredients of
         local me, keys, bags = windower.ffxi.get_player(), windower.ffxi.get_key_items(), windower.ffxi.get_items()
         return 200, 'json', json.encode(require('lib/crafting').state(body, me, keys, bags, res))
@@ -2941,7 +2947,7 @@ local function action_message(data)
     status.message(target, message, param, os.clock())
     track.message(target, message, param, os.clock(), res, who)
     if settings.heal_log and me then require('lib/heallog').message(target, message, track.party_hp(me), me.main_job .. '/' .. (me.sub_job or ''), me.vitals.mpp) end
-    if message == 6 or message == 20 or message == 97 then status.forget(target) hunter[target] = nil end -- it died, and its number is used again
+    if message == 6 or message == 20 or message == 97 then status.forget(target) hunter[target] = nil require('lib/met').died(target, os.time()) end -- it died, and its number is used again
 end
 
 windower.register_event('incoming chunk', function(id, data, _, injected)
@@ -3002,6 +3008,7 @@ end)
 
 windower.register_event('logout', function()
     fisher.stop(rod, 'you logged out')
+    require('lib/met').save()
     fishing.new_session() -- the next character has its own
     follow.stop()
     require('lib/pact').stop()
@@ -3016,6 +3023,7 @@ end)
 
 windower.register_event('unload', function()
     require('lib/keys').stop()
+    require('lib/met').save()
     fisher.stop(rod)
     displays.stop_all()
     gearswap.stop()
