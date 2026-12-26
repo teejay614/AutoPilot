@@ -375,7 +375,7 @@ function support.move(s, p, m)
         end
         return {run = -angle, sideways = true}
     end
-    if v.face and not s.moving and s.now - (m.turned or 0) > 0.5 and math.abs(wrap(-toward - (me.heading or me.facing or 0))) > 0.35 then
+    if (v.face or v.run) and not s.moving and s.now - (m.turned or 0) > 0.5 and math.abs(wrap(-toward - (me.heading or me.facing or 0))) > 0.35 then
         m.turned = s.now
         return {turn = wrap(-toward)}
     end

@@ -1100,7 +1100,7 @@ local function act(action, s)
     if action.kind == 'ws' then
         ws_try = {name = action.name, id = s.target.id, tp = s.tp, at = s.now}
         -- A weaponskill needs you to see the enemy, so stop going around it and turn back first.
-        if running or profile.move.face then
+        if running or profile.move.face or profile.move.run then
             stop_running()
             hold_until = s.now + 1
             windower.ffxi.turn(-math.atan2(s.target.y - s.me.y, s.target.x - s.me.x))
@@ -2438,7 +2438,7 @@ do
         profile.move = v
         if not profile.priority.combat then say('Combat is switched off. Type //ap combat on to use this') end
         say(('Run to enemy %s (%s), stand: %s, face enemy %s, attack: %s within %s yalms after %s seconds'):format(v.run and 'ON' or 'OFF',
-            v.close and 'close enough to hit' or 'stop at ' .. v.far .. ' yalms' .. (v.near > 0 and ', back away under ' .. v.near or ''), v.side, v.face and 'ON' or 'OFF', v.engage == 'assist' and 'assist ' .. v.assist or v.engage, v.range, v.wait))
+            v.close and 'close enough to hit' or 'stop at ' .. v.far .. ' yalms' .. (v.near > 0 and ', back away under ' .. v.near or ''), v.side, (v.face or v.run) and 'ON' or 'OFF', v.engage == 'assist' and 'assist ' .. v.assist or v.engage, v.range, v.wait))
         save()
     end
     commands.chase = commands.run
