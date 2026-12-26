@@ -863,6 +863,9 @@ You don't need the separate GearSwap addon. It starts switched on, and if you ha
 | | `//gs c stats` | Show or hide your stats in the box |
 | | `//gs c stats all` | All your stats in the box, or only DT, haste and hit rate again |
 
+For each spell, ability and weaponskill, a line in chat says which of your sets went on, like `Cure IV on Cirem: Midcast.Cure set`.
+A set named after what you used, such as `sets.JA["Meditate"]` for Meditate, shows as `Meditate: own set`. A set with nothing in it gets no line. `//gs c info` turns these lines off or on.
+
 If you carry a Shneddick Ring, it is on for every job whenever you are not fighting, so you always walk fast. The ring of your set goes on when you fight, cast or rest.
 To wear it only while you move, put `Idle_Ring = false` near the top of your job file, under `include('AutoGear')`. `Idle_Ring_Slot = 'left_ring'` puts it on the other hand, as on Ninja and Puppetmaster.
 
@@ -874,12 +877,12 @@ Put on a Warp Ring, or anything else you use, and it stays on for a minute so yo
 
 The box in the game shows each key and what it is set to. When you change one, it lists all the choices for a few seconds. Drag it where you like, or `//gs c display` to hide it.
 
-Under your modes, the box shows your **Damage** taken, **Haste**, **Hit** rate and **Crit** rate. `//gs c stats all` shows the rest too, for when you build a set.
+Under your modes, the box shows your **DT** (damage taken), **Haste**, **Hit** rate and **Crit** rate. `//gs c stats all` shows the rest too, for when you build a set.
 You don't need to watch the rest in a fight: with the automatic TP gear, GearSwap already wears more accuracy when you miss, and the Dual Wield your haste needs.
 The numbers are percentages, coloured as the game shows your skills: **white** under the cap, **blue** at it,
 and **orange** past it, where the rest does nothing and a piece could go.
 
-- **Damage**: physical (PDT) and magic (MDT) damage taken from your gear, each with plain DT in it. The cap is 50%. With `all`, also the plain DT, PDT and MDT it is made of. `+Shell` when you have Shell on top.
+- **DT**: physical (PDT) and magic (MDT) damage taken from your gear, each with plain DT in it. The cap is 50%. With `all`, also the plain DT, PDT and MDT it is made of. `+ Shell spell` when you have Shell on: it cuts magic damage again, on top of the MDT from your gear.
 - **Haste**: where your haste comes from, each counted apart: **Equip** (cap 25%), **Spell** others cast on you (cap 43.75%):
   Haste and Haste II, Bard Marches, Geo-Haste, Embrava, and Blue Magic such as Erratic Flutter, and **JA**, your own abilities such as Hasso and Samba (cap 25%), only when you have one on.
   Each is coloured as above. With Dual Wield, also how much you wear and how much you need.

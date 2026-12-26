@@ -164,9 +164,9 @@ end
 
 local function dt_line(total, all)
     local dt, pdt, mdt = total.dt or 0, total.pdt or 0, total.mdt or 0
-    local shell = buffactive['Shell'] and paint(GREY, '  +Shell') or ''
+    local shell = buffactive['Shell'] and paint(GREY, '  + Shell spell') or ''
     local parts = all and some(total, {{'dt', 'DT'}, {'pdt', 'PDT'}, {'mdt', 'MDT'}})
-    return label('Damage') .. 'PDT ' .. level(dt + pdt, 50) .. '  MDT ' .. level(dt + mdt, 50) .. shell
+    return label('DT') .. 'PDT ' .. level(dt + pdt, 50) .. '  MDT ' .. level(dt + mdt, 50) .. shell
         .. (parts and paint(GREY, '   from ') .. parts or '')
 end
 
