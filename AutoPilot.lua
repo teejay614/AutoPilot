@@ -1642,7 +1642,8 @@ local function describe(s, text, ctx)
     local near = {}
     for _, m in ipairs(s.enemies) do near[m.name] = true end
     if s.target then near[s.target.name] = true end
-    d.seen, d.no_move = track.pick(near, 40), {}
+    d.seen, d.no_move = track.pick(near, 300), {} -- the page shows 40, and looks for moves worth answering in all of them
+    d.suggest = require('lib/suggest').pick(d.seen, profile.react.rules, 30)
     for _, r in ipairs(profile.react.rules) do if not is_move(r.move) then d.no_move[#d.no_move + 1] = r.move end end
     d.fishing = {on = rod.on, line = fisher.line(rod), today = fish_day and fishing.tally(fish_day).caught or 0, rev = fish_rev,
         skill = fishing.skill_line(s.player), ups = fishing.ups, log = fishing.log.mark()}
