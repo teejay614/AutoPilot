@@ -19,6 +19,7 @@ return {
         'cure group [on|off]  Curaga', 'cure group <2-6>  how many must be hurt', 'cure group hp <1-99>  below this HP% they count', 'cure who <me|players|trusts|alliance> [on|off]'}},
     {'debuff', 'weaken enemies with magic', {'debuff [on|off]', 'debuff <name> [on|off]  like debuff slow on', 'debuff first <name>  cast it before the others', 'debuff hp <0-99>  not on enemies below this HP%', 'debuff list', 'debuff mp <0-99>  stop below this MP%'}},
     {'default', 'go back to the settings everything starts with', {'default <cures|cura|waltz|blue|status|buffs|songs|rolls|geo|order|all>  what you have switched on stays on'}},
+    {'diary', 'write down what you do, a file for each day', {'diary [on|off]  the Diary page in //ap ui shows it'}},
     {'dispel', 'take buffs off the enemy', {'dispel [on|off]', 'dispel mp <0-99>  stop below this MP%'}},
     {'enemy', 'your list of enemies to attack or leave alone', {'enemy add [name or ID]  attack it (no name = all like your target)', 'enemy clear  empty the list',
         'enemy id  attack only the exact one you target', 'enemy list', 'enemy never [name or ID]  leave it alone', 'enemy remove <name or ID>'}},
