@@ -265,3 +265,23 @@ test('the debuff log: a debuff that lands, one a hit ends, one that wears off, a
     check(text:find('\twoken\tTest Crab\t'), 'no line for waking it up')
     check(text:find('\twore off\tTest Crab\t%d+\tBlind\tBlind\t'), 'no line for Blind wearing off')
 end)
+
+test("someone else's debuff: its time is a guess, and it goes when the time is up, as the game won't say it wore off", function()
+    local path = windower.addon_path .. 'data/debuffs.tsv'
+    local track, view = require('lib/track'), require('lib/view')
+    begin()
+    os.remove(path)
+    ap('log on')
+    end_cast(BUDDY, 'Flash', mob.id, 236, 156) -- Flash lasts 12 seconds
+    play(1)
+    local list = track.foe(mob.id, game.clock)
+    same(#list, 1, 'in the box')
+    check((view.foe({name = mob.name, hpp = 100, list = list}) or ''):find('~1[01]'), 'no ~ before the time of a guess')
+    play(12)
+    same(#track.foe(mob.id, game.clock), 0, 'still in the box once its time is up')
+    local text = read_file(path) or ''
+    check(text:find('\tran out\tTest Crab\t%d+\tFlash\tFlash\tBuddy\t0\t12\t1[23]%.%d\t'), 'no line for it running out: ' .. text)
+    battle_message(mob.id, mob.id, 6, 0) -- it dies later on
+    play(0.5)
+    check(not read_file(path):find('\tdied\t'), 'a line for it dying, long after it ran out')
+end)

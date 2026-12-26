@@ -29,7 +29,7 @@ local MISSED = {[85] = 'resisted', [284] = 'resisted', [653] = 'resisted', [654]
 local DIED = set({6, 20, 97, 113, 406, 605, 646})
 local STEPS = {[519] = {386, 'Quickstep'}, [520] = {391, 'Box Step'}, [521] = {396, 'Stutter Step'}, [591] = {448, 'Feather Step'}}
 local BEGIN, STOPPED = 24931, 28787
-local LINGER = 15     -- seconds to keep showing one that should have worn off, in case it lasts longer
+local LINGER = 15     -- seconds to keep showing one of yours that should have worn off, in case it lasts longer
 local FORGET = 180    -- seconds to keep one we know no time for
 local AFTER = 2.5     -- seconds to keep showing a move that went off or was interrupted
 local MOST = 5        -- moves to show at once
@@ -84,8 +84,8 @@ local function listed(t, v)
     return false
 end
 
--- Past its time, so it isn't shown any more.
-local function gone(d, now) return d.till and now > d.till + LINGER or not d.till and now > d.at + FORGET end
+-- Past its time, so it isn't shown any more. The game only says when your own wear off, so one of someone else's goes when its time is up.
+local function gone(d, now) return d.till and now > d.till + (d.mine and LINGER or 0) or not d.till and now > d.at + FORGET end
 
 local function finish(id, state, now)
     local m = moves[id]
@@ -184,11 +184,21 @@ function track.message(id, message, param, now, res, who)
     end
 end
 
--- The debuffs on this enemy, the one that wears off first at the top: {name, left = seconds or nil, mine, by = who cast it, if we saw}
+-- Lets go of someone else's debuffs whose time is up, as the game won't say they wore off. Yours are kept until it does.
+function track.sweep(now)
+    for id, on in pairs(foes) do
+        for buff, d in pairs(on) do
+            if not d.mine and gone(d, now) then track.log('ran out', id, buff, d, now - d.at) on[buff] = nil end
+        end
+    end
+end
+
+-- The debuffs on this enemy, the one that wears off first at the top: {name, left = seconds or nil, mine, by = who cast it, if we saw}.
+-- left is only a guess for one that isn't yours: from how long the spell lasts, not from the game.
 function track.foe(id, now)
     local out = {}
     for buff, d in pairs(foes[id] or {}) do
-        if gone(d, now) then -- don't show it. It is kept until we hear it wore off, for the log
+        if gone(d, now) then -- don't show it. One of yours is kept until we hear it wore off, for the log
         else out[#out + 1] = {name = d.name, left = d.till and math.max(0, d.till - now) or nil, mine = d.mine, by = d.by} end
     end
     table.sort(out, function(a, b)

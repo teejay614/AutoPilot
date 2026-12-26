@@ -1770,6 +1770,7 @@ windower.register_event('prerender', function()
     web.update(now)
     if now - last_tick < 0.1 then return end
     last_tick = now
+    track.sweep(now) -- someone else's debuffs whose time is up
     if not profile then load_profile() end
     local angler = windower.ffxi.get_player()
     if angler then fisher.update(rod, now, angler.status) end
