@@ -26,7 +26,8 @@ local function all()
             if level > r.level then r.craft, r.level = LETTER[letter], level end -- it belongs to the craft that needs the most
         end
         for part in parts:gmatch('%S+') do r.parts[#r.parts + 1] = pair(part) end
-        recipes[#recipes + 1] = r
+        r.at = #recipes + 1
+        recipes[r.at] = r
     end
     return recipes
 end

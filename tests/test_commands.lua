@@ -6,7 +6,8 @@ local json = require('lib/json')
 local source = read_file(windower.addon_path .. 'AutoPilot.lua')
 local commands = {}
 for name in source:gmatch("cmd == '(%a+)'") do commands[name] = true end
-for name in source:gmatch("\n    {'(%a+)', '") do commands[name] = true end -- what the help tells about
+local help = require('lib/help')
+for _, h in ipairs(help) do if h[1]:find('^%a+$') then commands[h[1]] = true end end -- what the help tells about
 local function profile() return json.decode(select(2, browse('GET', '/profile'))) end
 
 test('every command takes anything without breaking', function()
@@ -36,7 +37,9 @@ test('help knows every command in its list', function()
     ap('help')
     check(#chat > 20, 'hardly any help')
     local n = 0
-    for name in source:gmatch("\n    {'(%a+)', '") do
+    for i, h in ipairs(help) do
+        local name = h[1]:match('^%a+')
+        check(i == 1 or help[i - 1][1] < h[1], h[1] .. ' is not in its place from A to Z')
         n = n + 1
         clear()
         ap('help ' .. name)

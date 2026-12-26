@@ -1806,6 +1806,11 @@ windower.register_event('prerender', function()
         if still_now then hold_until = now + 0.3 end
         if problem then note(problem) say(problem) end
     end
+    do -- something you asked to craft. Auto waits until it is over
+        local text, line = require('lib/crafter').step(now, angler, windower.ffxi.get_mob_by_target('me'))
+        if text then busy_until, busy_text, hold_until = now + 0.3, text, now + 0.3 end
+        if line then note(line) say(line) end
+    end
     local s = profile and snapshot(now)
     if not s then
         data = nil
@@ -1891,104 +1896,7 @@ end
 
 local function tp_value(text) return math.max(1000, math.min(3000, math.floor(tonumber(text)))) end
 
--- One line each, A to Z. The lists are what //ap help <command> adds.
-local HELP = {
-    {'assault', 'which assaults you finished', {'assault  how many, and what is left', 'assault <area>  all ten of one, like assault lebros'}},
-    {'back', 'back away when an enemy is too close', {'back <yalms>  back away when closer than this (0 = never)'}},
-    {'besieged', 'the level of each beastman army, and what it is doing', {'besieged  how it is now', 'besieged log  the last 10 changes', 'besieged [on|off]  say it in chat when something changes'}},
-    {'buff', 'keep buffs up with magic', {'buff [on|off]  cast them for you', 'buff <high|normal|low> <name>  which step it belongs to, see //ap order', 'buff <high|normal|low> [on|off]  a whole step', 'buff accession <name> [on|off]  spread it to your party', 'buff <name> [on|off]  like buff haste on', 'buff leave [on|off]  leave Protect to a PLD, Haste to a RDM, Regen to a SCH', 'buff fight <name> [on|off]  only while fighting', 'buff gather <1-6>  Protectra, songs and rolls wait until this many of your party are close', 'buff first <name>  cast it before the others',
-        'buff list', 'buff mp <0-99>  stop below this MP%, to save it for cures', 'buff who <name> <me|everyone|a name>  who gets it (again to undo)'}},
-    {'burst', 'magic burst on skillchains', {'burst [on|off]', 'burst <1-6>  how many spells in one skillchain', 'burst <name> [on|off]  like burst holy on, or burst holy ii off for one version', 'burst debuffs [on|off]  your debuffs go first',
-        'burst first <name>  try it before the others', 'burst list', 'burst mp <0-99>  stop below this MP%'}},
-    {'camp', 'stay near one spot when it picks enemies', {'camp [on|off]', 'camp <5-50>  how many yalms from it to fight', 'camp back [on|off]  walk back after each fight', 'camp here  set it where you stand'}},
-    {'callout', 'say in party chat when you are asleep, petrified, charmed, doomed and so on', {'callout [on|off]', 'callout list', 'callout add <effect>  like callout add paralysis', 'callout remove <effect>', 'callout reset  back to the usual list'}},
-    {'chain', 'your own skillchain for this weapon', {'chain <ws> > <ws> > ...  set it', 'chain clear  remove it'}},
-    {'combat', 'start fights and move you, all of it', {'combat [on|off]  your choices are kept'}},
-    {'cure', 'heal yourself, your party, trusts and alliance', {'cure [on|off]', 'cure hp <1-99>  cure people below this HP%', 'cure danger <1-99>  below this they go before anything else', 'cure alliance <1-99>  cure your alliance below this HP%', 'cure top <1-99>  keep your party above this HP% with small cures. cure top mp <0-99>  only with this much MP. cure top off', 'cure first <name>  cure them before the others. cure first hp <1-99>  and earlier', 'cure over <0-200>  how many % too big a cure may be. cure group over <0-200>  the same for Curaga', 'cure use <cure> [on|off]  which cures it may use',
-        'cure group [on|off]  Curaga', 'cure group <2-6>  how many must be hurt', 'cure group hp <1-99>  below this HP% they count', 'cure who <me|players|trusts|alliance> [on|off]'}},
-    {'enemy', 'your list of enemies to attack or leave alone', {'enemy add [name or ID]  attack it (no name = all like your target)', 'enemy clear  empty the list',
-        'enemy id  attack only the exact one you target', 'enemy list', 'enemy never [name or ID]  leave it alone', 'enemy remove <name or ID>'}},
-    {'export', 'save your profile to exports/JOB_SUB.json', {'export all  all your gear from every bag and storage slip, to exports/NAME_gear.json. export gear does the same'}},
-    {'face', 'turn to your enemy', {'face [on|off]'}},
-    {'fight', 'start fights for you', {'fight any  attack the nearest enemy', 'fight assist <name>  attack what they fight',
-        'fight list  attack only what is on your list (//ap enemy)', 'fight off', 'fight party  join your party\'s fights', 'fight target  attack your target', 'fight wait <0-10>  seconds before it attacks'}},
-    {'fish', 'go fishing', {'fish [on|off]  start or stop', 'fish add <name>  a fish or other catch to keep', 'fish bait <name>  a bait to use (again to undo)', 'fish bar  keep the stamina bar full while it reels in (again to let it go down, just for show)', 'fish clear  empty both lists',
-        'fish contest  the Fish Ranking fish, once Chenon in Selbina told you', 'fish contest [on|off]  reminders to ask Chenon about a new contest', 'fish limit <0-200>  stop after this many (0 = keep going)', 'fish list', 'fish log  today in numbers. The page has all of it', 'fish remove <name>', 'fish skill  your skill-ups since you logged in', 'fish trace  write down what happens, to find a problem (again to stop)'}},
-    {'gear', 'change the GearSwap gear mode', {'gear <mode>'}},
-    {'gearswap', 'change your gear for you, without the GearSwap addon', {'gearswap [on|off]  off goes back to the separate addon, if you have it', 'gs  your gear modes and keys', 'gs warp  also holla, dem, mea and use <item>', 'gs reload  read your job file again', 'gs sets <word>  your sets. All commands: gearswap/data/AutoGear.lua', '//gs c warp  works too, and so does everything else with //gs'}},
-    {'helper', 'abilities that help your magic', {'helper [on|off]  use them', 'helper <name> [on|off]  like helper divine seal on', 'helper devotion <1-99>  give MP below this MP%',
-        'helper devotion who <name>  only to them (again to undo)', 'helper list', 'helper martyr <1-99>  use it below this HP%'}},
-    {'hold', 'stop doing things while you have Doom, low HP...', {'hold <effect> <what>  what: weaponskills, abilities, healing, buffs, fights or moving (again to undo)',
-        'hold hp 30 <what>  the same, while your HP is below 30%', 'hold list  show what is held back'}},
-    {'import', 'load profiles/JOB_SUB.json'},
-    {'ja', 'turn a job ability on or off', {'ja <name> [on|off]', 'ja [on|off]  all of them, your choices are kept'}},
-    {'lowhp', 'safer gear when hurt', {'lowhp [on|off]'}},
-    {'debuff', 'weaken enemies with magic', {'debuff [on|off]', 'debuff <name> [on|off]  like debuff slow on', 'debuff first <name>  cast it before the others', 'debuff hp <0-99>  not on enemies below this HP%', 'debuff list', 'debuff mp <0-99>  stop below this MP%'}},
-    {'best', 'the best set you can make for each kind of action', {'best  every job', 'best <job>  like best war', 'best use <job>  put them in your job file. It saves the old one first', 'best use all  for every job', 'best undo <job>  put the old file back'}},
-    {'fit', 'where your gear fits best, over all your job files', {'fit  every job, also what is in no set', 'fit <job>  like fit war'}},
-    {'follow', 'run after another player', {'follow <name>  or follow t for your target', 'follow off', 'follow on  the same one again', 'follow <1-20>  yalms away to stop', 'follow me [off]  your characters in other game windows follow you'}},
-    {'food', 'food', {'food [on|off]  eat for you when no food is active', 'food <name> [on|off]  allow or block one', 'food add <name>', 'food list', 'food remove <name>'}},
-    {'med', 'medicine', {'med [on|off]  use it for you', 'med <item> [on|off]  allow or block one', 'med add <item>', 'med list', 'med remove <item>'}},
-    {'on / off', 'start or stop Auto', {'toggle  switch between them'}},
-    {'missions', 'which missions you finished', {'missions  how many in each storyline', 'missions <storyline>  what is left there, like missions promathia'}},
-    {'order', 'what goes first', {'order <first> <second> ...  cura, curaga, cures, waltz, blue, removal_high, removal, removal_low, topup, songs, rolls, geo, runes, dispel, raise, medicine, food, trusts, abilities, burst, weaponskills, debuffs_high, debuffs, debuffs_low, buffs_high, buffs, buffs_low, combat'}},
-    {'logs', 'what happened, to look at on the Logs page', {'logs <1-4>  how much it writes down: 1 AutoPilot, 2 commands, 3 game events, 4 packets', 'logs save  write it to exports/NAME_log.txt'}},
-    {'log', 'write how long debuffs really last to a file', {'log [on|off]'}},
-    {'heallog', 'write down your cures, -nas, raises and party deaths to a file', {'heallog [on|off]'}},
-    {'overlay', 'the in-game boxes', {'overlay countdown [on|off]  time left on your buffs and recasts', 'overlay foe [on|off]  debuffs on your target', 'overlay full', 'overlay geo [on|off]  your Indi, luopan and Entrust', 'overlay move  show all the boxes, to drag them. Again when you are done', 'overlay moves [on|off]  what enemies are about to do',
-        'overlay off', 'overlay party [on|off]  debuffs on your party', 'overlay plan [on|off]  what is on, in its order', 'overlay small', 'overlay timers  adds your job abilities'}},
-    {'pull', 'bring each enemy to you before the fight', {'pull [on|off]', 'pull add <name>  an ability, a spell or ranged', 'pull first <name>', 'pull remove <name>', 'pull clear', 'pull list'}},
-    {'raise', 'raise people', {'raise [on|off]', 'raise <spell> [on|off]  like raise arise off', 'raise fight [on|off]  also during fights', 'raise list', 'raise mp <0-99>  stop below this MP%', 'raise who <players|alliance> [on|off]'}},
-    {'range', 'how far away it may attack from', {'range <1-30>  in yalms'}},
-    {'quests', 'which quests you finished', {'quests  how many in each area', 'quests <area>  what is left there, like quests bastok'}},
-    {'react', 'answer enemy moves: stun them or turn away', {'react [on|off]', 'react stun <move>  like react stun mortal ray', 'react turn <move>  face away until it is over, then back', 'react either <move>  stun it, or turn away when you can\'t',
-        'react remove <move>', 'react list', 'react ws [on|off]  also stun with a weaponskill'}},
-    {'reload', 'read your profile file again'},
-    {'run', 'run to your enemy', {'run [on|off]', 'run close  get close enough to hit', 'run <yalms>  stop at your own distance'}},
-    {'sc', 'skillchains', {'sc auto|custom|2-6|off  which kind', 'sc tp <1000-3000>  TP to open chains of 3 or more steps'}},
-    {'show', 'equipment, skillchain, damage, distance and TP displays, and a shorter battle log', {'show <gear|skillchains|scoreboard|distance|tparty|pettp|battlemod|all> [on|off]', 'show list', 'show <name> original|ours  use Windower\'s own version of it, or AutoPilot\'s',
-        'scoreboard [on|off]  also skillchains and equipviewer', 'scoreboard reset  once it is on. Every command: scoreboard help', 'battlemod [on|off]  a shorter battle log. battlemod help lists its choices', 'distance [on|off]  how far away your target is. distance gun, bow, xbow or magic colors it by range', 'tparty [on|off]  everyone\'s TP at the party list, and your target\'s HP%. tparty tp or tparty hp for one of them', 'pettp [on|off]  your pet\'s HP, MP and TP', '//sb, //sc, //ev, //dp and //bm work too'}},
-    {'side', 'where to stand', {'side any|behind|front|left|right'}},
-    {'spam', 'repeat one weaponskill, no skillchains', {'spam <name>  (again to undo)', 'spam [on|off]  with the last one you picked or your top favourite'}},
-    {'status', 'remove status effects with magic', {'status [on|off]', 'status <high|normal|low> <effect>  which step it belongs to, see //ap order', 'status <high|normal|low> [on|off]  a whole step', 'status <effect> [on|off]  like status paralysis off', 'status first <effect>  remove it before the others', 'status list'}},
-    {'tools', 'small addons that come with AutoPilot', {'tools  which ones are on', 'show <name> [on|off]  like show autojoin on',
-        'omen  your objectives in Omen. //omen hides or shows the box', 'autojoin  accept party invites. //aj lists who may invite you', 'autora  keep shooting: Ctrl+D starts, Alt+D stops, //ara haltontp, //ara range any, good or best, //ara autostart',
-        'rolltracker  Corsair rolls in chat, and a warning before you double up on a lucky one. //rt help', 'instals  talk in your linkshell right after you zone', 'sellnpc  sell items when you open a shop: //sellnpc <item>, //sellnpc auto list',
-        'dupefind  items you keep in more than one place, and furniture you have twice: //dupe', 'findall  where you keep something: //find <item> for you, //findall <item> for all your characters', 'pouches  use all of one item: //pouches <item>', 'spellcheck  spells you are missing: //spellcheck whm', 'treasury  lot, pass or drop items by your lists, and stack your bag: //tr lot add <item>, //tr pass add <item>, //tr help', 'whereisdi  where Domain Invasion is on your server: //di, //di mireu, //di show, //di chat to say it when it moves',
-        'shopprices  what the item you pick in an NPC\'s shop goes for on the auction house, and whether the NPC or the auction house pays more. //shop hides it or shows the last one again, //shop again reads new prices, //shop bag for your own items',
-        'limbus  finds the ??? and roaming NMs in Temenos and Apollyon, and says which floor. //limbus lists them, //limbus copy copies that for Discord, //limbus box'}},
-    {'trust', 'your trust party', {'trust [on|off]  call them when out of combat', 'trust add <name>', 'trust clear  empty the list', 'trust list',
-        'trust remove <name>', 'trust save  use the trusts you have out now'}},
-    {'weapon', 'change the GearSwap weapon mode', {'weapon <mode>'}},
-    {'waltz', 'heal with Curing Waltz and Divine Waltz', {'waltz [on|off]', 'waltz hp <1-99>  heal people below this HP%', 'waltz danger <1-99>  below this they go first, with the strongest', 'waltz over <0-200>  how many % too big it may be', 'waltz group [on|off]  Divine Waltz',
-        'waltz group <2-6>  how many must be hurt. group hp <1-99>, group over <0-200>', 'waltz use <waltz> [on|off]  which ones it may use'}},
-    {'blue', 'heal with blue magic you have set', {'blue [on|off]', 'blue hp <1-99>', 'blue danger <1-99>', 'blue over <0-200>', 'blue group [on|off]  Healing Breeze and White Wind', 'blue group <2-6>  how many must be hurt. group hp <1-99>, group over <0-200>', 'blue use <spell> [on|off]'}},
-    {'cura', 'heal everyone near you with Cura', {'cura [on|off]', 'cura <2-6>  how many must be hurt', 'cura hp <1-99>  below this HP% they count', 'cura over <0-200>', 'cura misery [on|off]  only with Afflatus Misery', 'cura use <spell> [on|off]'}},
-    {'default', 'go back to the settings everything starts with', {'default <cures|cura|waltz|blue|status|buffs|songs|rolls|geo|order|all>  what you have switched on stays on'}},
-    {'song', 'sing for your party', {'song [on|off]', 'song add <song>  up to five, in the order you want them', 'song remove <song>', 'song count <1-5>  how many fit with your best instrument', 'song dummy <song>  a short one that makes room for a third or fourth (again to undo)',
-        'song solo <song> > <name>  only for them, with Pianissimo (again to undo)', 'song nitro|marcato|clarion|others|fight [on|off]', 'song renew <10-300>  seconds before they end', 'song list'}},
-    {'roll', 'Corsair rolls and Quick Draw', {'roll [on|off]', 'roll <first> > <second>  like roll chaos > samurai. Bolter\'s Roll is left alone until you engage', 'roll now  roll over Bolter\'s Roll without engaging', 'roll upto <1-10>  keep doubling up to this total', 'roll snake|fold|crooked|fight [on|off]', 'roll near <name>  wait until they are close (again to undo)', 'roll shot <element|off>  Quick Draw in fights', 'roll list'}},
-    {'geo', 'Indi, Geo and Entrust', {'geo [on|off]', 'geo indi <spell|off>  like geo indi fury', 'geo luopan <spell|off> [> name]  like geo luopan frailty', 'geo entrust <spell|off> > <name>', 'geo circle|blaze|dematerialize|ecliptic|cycle|arcana|fight [on|off]', 'geo engaged [on|off]  only when you engage yourself', 'geo list'}},
-    {'rune', 'keep runes up', {'rune [on|off]', 'rune <rune> [rune] [rune]  like rune ignis ignis lux', 'rune fight [on|off]  only in fights'}},
-    {'dispel', 'take buffs off the enemy', {'dispel [on|off]', 'dispel mp <0-99>  stop below this MP%'}},
-    {'ws', 'weaponskills', {'ws [on|off]', 'ws first <name|none>  always prefer this one', 'ws tp <1000-3000>  use them at this TP',
-        'ws tp <1000-3000> <name>  TP for just one (0 = back to the general one)', 'ws use <name> [on|off]  allow or block one'}},
-    {'zone', 'turn Auto off when you zone', {'zone [on|off]'}},
-}
--- Lua can only take so many in one list, so the newer ones go in here, still A to Z.
-for _, h in ipairs({
-    {'follow', 'follow another player, also through zone lines', {'follow <name>  run after them, Auto on or off', 'follow t  the player you target', 'follow off', 'follow on  the last one again',
-        'follow <1-20>  how many yalms away to stop', 'follow me  your characters in other game windows follow you. follow me off stops them'}},
-    {'pact', 'blood pacts: calls the avatar, sends it at your target and does the pact', {'pact <name>  like pact volt strike. The first letters are enough', 'pact <avatar>  only call it', 'pact list <avatar>  what it can do', 'pact assault [on|off]  also let it attack the target', 'pact stop',
-        'In a macro: /console ap pact volt strike'}},
-    {'pull', 'bring enemies to you before attacking', {'pull [on|off]', 'pull add <ability, spell or ranged>  like pull add provoke', 'pull clear  empty the list',
-        'pull first <name>  try it before the others', 'pull list', 'pull remove <name>'}},
-    {'skillup', 'Summoning Magic skill-ups: calls each avatar and spirit in turn, does a ward, releases it, rests for MP', {'skillup  start, with a Ward pact on you whenever its timer is ready', 'skillup <level>  stop at that skill, like skillup 400', 'skillup nowards  only the calls', 'skillup stop', 'No enemy needed, but not in a town'}},
-}) do
-    local at = #HELP + 1
-    for i, x in ipairs(HELP) do if x[1] > h[1] then at = i break end end
-    table.insert(HELP, at, h)
-end
+local HELP = require('lib/help')
 local SAME = {bp = 'pact', skill = 'skillup', pacts = 'pact', tool = 'tools', omen = 'tools', autojoin = 'tools', aj = 'tools', autora = 'tools', ara = 'tools', rolltracker = 'tools', rt = 'tools', instals = 'tools', sellnpc = 'tools', dupefind = 'tools', dupe = 'tools', df = 'tools', findall = 'tools', find = 'tools', pouches = 'tools', spellcheck = 'tools', treasury = 'tools', tr = 'tools', whereisdi = 'tools', di = 'tools', shop = 'tools', shopprices = 'tools', limbus = 'tools', assaults = 'assault', mission = 'missions', quest = 'quests', gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', bm = 'show', battlemod = 'show', dp = 'show', distance = 'show', distanceplus = 'show', tparty = 'show', pettp = 'show', ptp = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', waltzes = 'waltz', songs = 'song', sing = 'song', rolls = 'roll', geomancy = 'geo', runes = 'rune', defaults = 'default', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
 local GREEN = 158
 
@@ -2347,6 +2255,11 @@ do
     commands.assaults = commands.assault
     commands.besieged = function(args, a2, cmd)
         return require('lib/besieged').command(a2, say)
+    end
+    commands.craft = function(args, a2, cmd)
+        if fisher.busy(rod) then return say('Stop fishing first') end
+        if on and a2 and a2 ~= 'stop' and a2 ~= 'off' then return say('Turn Auto off first') end
+        return require('lib/crafter').command(args, os.clock(), windower.ffxi.get_player(), windower.ffxi.get_mob_by_target('me'), windower.ffxi.get_key_items(), say)
     end
     commands.logs = function(args, a2, cmd)
         return require('lib/logbook').command(a2, say)
@@ -2777,7 +2690,15 @@ local web_routes = {
     end,
     ['POST /crafting'] = function(body) -- part of a name, or nothing for all you have the ingredients of
         local me, keys, bags = windower.ffxi.get_player(), windower.ffxi.get_key_items(), windower.ffxi.get_items()
-        return 200, 'json', json.encode(require('lib/crafting').state(body, me, keys, bags, res))
+        local state = require('lib/crafting').state(body, me, keys, bags, res)
+        state.job = require('lib/crafter').state()
+        return 200, 'json', json.encode(state)
+    end,
+    ['POST /craft'] = function(body) -- which recipe and how many times, or 'stop'
+        local me, mob = windower.ffxi.get_player(), windower.ffxi.get_mob_by_target('me')
+        local problem = body ~= 'stop' and (fisher.busy(rod) and 'Stop fishing first' or on and 'Turn Auto off first')
+            or require('lib/crafter').press(body, os.clock(), me, mob, windower.ffxi.get_key_items())
+        return problem and 400 or 200, 'txt', problem or 'OK'
     end,
     ['GET /trends'] = function()
         local maker = require('lib/craftmarket').maker
@@ -2959,6 +2880,7 @@ windower.register_event('incoming chunk', function(id, data, _, injected)
         require('lib/journal').incoming(data)
     elseif id == 0x05E and not injected then require('lib/besieged').incoming(data, say) -- the map of the regions
     elseif id == 0x029 and not injected then action_message(data) end
+    if not injected then require('lib/crafter').incoming(id, data, os.clock()) end
     local changed = fisher.incoming(rod, id, data)
     local news = fishing.contest.incoming(id, data, res.items) -- what Chenon says about Fish Ranking
     if news then say(news) end
@@ -2980,6 +2902,7 @@ end)
 
 windower.register_event('job change', function()
     fisher.stop(rod, 'you changed job')
+    require('lib/crafter').stop('you changed job')
     set_on(false)
     require('lib/pact').stop()
     profile, casting, powers, magic.seen, speed = nil, nil, {}, {}, {}
@@ -2990,6 +2913,7 @@ end)
 
 windower.register_event('zone change', function()
     fisher.stop(rod, 'you zoned')
+    require('lib/crafter').stop('you zoned')
     require('lib/pact').stop()
     require('lib/aggro').clear()
     chains = {}
@@ -3024,6 +2948,7 @@ end)
 windower.register_event('unload', function()
     require('lib/keys').stop()
     require('lib/met').save()
+    require('lib/crafter').stop()
     fisher.stop(rod)
     displays.stop_all()
     gearswap.stop()
