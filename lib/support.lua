@@ -224,6 +224,8 @@ function support.engage(s, p)
             if not best or score < best_score then best, best_score = m, score end
         end
     end
+    -- Straight in, as Silmaril does, unless you asked for a pause after targeting or it is pulled first.
+    if best and (v.wait or 0) <= 0 and not support.pulls(p) then return {kind = 'engage', name = best.name, mob = best} end
     if best then return {kind = 'target', name = best.name, mob = best} end
     if mode == 'list' then return nil, #v.enemies == 0 and 'Your enemy list is empty' or ('Nothing on your list within %g yalms'):format(v.range) .. near_camp end
     if mode == 'any' then return nil, ('No enemy within %g yalms'):format(v.range) .. near_camp end
@@ -300,18 +302,19 @@ end
 function support.on_the_way(s, p, m, held)
     if held.moving or s.blocked then return false end
     if s.running then return true end
-    if not p.move.run or not s.engaged or s.now < (m.rest and m.rest.close or 0) then return false end
+    if not p.move.run or not (s.engaged or s.engaging) or s.now < (m.rest and m.rest.close or 0) then return false end
     local t, far = s.target, p.move.close and HIT or p.move.far
     if s.distance > math.max(20, p.move.range) + 5 or s.camp and far_from(s.camp, t) > p.move.camp_range + CHASE then return false end
     return s.distance - s.body > far + 0.5
 end
 
+-- s.engaging: the attack was just sent and the game hasn't said so yet. It runs in already.
 -- m is remembered between calls. Returns {run = angle} or {turn = angle}, or nil to stand still, then a message worth logging,
 -- and whether it has given up on reaching this enemy.
 -- Angles are the game's: 0 is east and they go clockwise.
 function support.move(s, p, m)
     local v, t, me = p.move, s.target, s.me
-    if not s.on or not s.engaged or s.blocked or s.hold or s.ctx.held.moving then
+    if not s.on or not (s.engaged or s.engaging) or s.blocked or s.hold or s.ctx.held.moving then
         m.why = nil
         if m.path then m.path.since = nil end
         return

@@ -269,10 +269,37 @@ test('it picks the nearest free enemy and attacks it', function()
     mob.claim_id, mob.status = 77, 1 -- somebody else's
     add_mob({id = 5001, name = 'Free Crab', far = 8})
     ap('fight aggressive') -- the Combat page's name for any
+    same(wait_for_attack(3), 5001, 'attacked')
+    same(wait_for('^/attack', 1), nil, 'typed /attack as well')
+end)
+
+test('with a pause set, it targets first and attacks after it', function()
+    begin()
+    mob.claim_id, mob.status = 77, 1
+    add_mob({id = 5001, name = 'Free Crab', far = 8})
+    ap('fight any')
+    ap('fight wait 2')
     for _ = 1, 20 do if not targets() then play(0.1) end end
     check(targets(), 'it did not target anything')
     game.target = 5001 -- the game does what the packet says
-    same(wait_for('^/attack', 3), '/attack <t>', 'typed')
+    same(wait_for_attack(1), nil, 'attacked before the pause was over')
+    same(wait_for_attack(3), 5001, 'attacked')
+    ap('fight wait 0')
+end)
+
+test('it runs in as soon as it attacks, before the game shows you fighting', function()
+    begin()
+    game.mobs[5000] = nil
+    local m = add_mob({id = 5001, name = 'Far Crab', far = 12})
+    ap('run on')
+    ap('fight any')
+    same(wait_for_attack(3), 5001, 'attacked')
+    game.target = m.id -- your cursor followed, but the game hasn't said you are fighting yet
+    play(0.5)
+    check(type(running) == 'number', 'it waits for the game before running')
+    fight(m)
+    play(0.5)
+    check(type(running) == 'number', 'it stops running once the game says you are fighting')
 end)
 
 test("it leaves other people's enemies and your never list alone", function()
@@ -308,8 +335,7 @@ test('only what fights you: an enemy hitting you before anyone has claimed it, b
     act(5000, 1, 0, ME, {message = 1, param = 40}) -- now it hits you
     for _ = 1, 30 do if not targets() then play(0.1) end end
     check(targets(), 'it did not fight back')
-    game.target = 5000
-    same(wait_for('^/attack', 3), '/attack <t>', 'typed')
+    same(wait_for_attack(3), 5000, 'attacked')
 end)
 
 test('an enemy that hit you is forgotten after a while', function()
@@ -458,16 +484,16 @@ test('it pulls with Provoke instead of running in, and attacks once the enemy ha
     local m = pull_setup(12)
     same(wait_for('^/', 3), '/ja "Provoke" <t>', 'typed first')
     claim(m)
-    same(wait_for('^/attack', 3), nil, 'attacking before the enemy came')
+    same(wait_for_attack(3), nil, 'attacking before the enemy came')
     far(m, 2)
-    same(wait_for('^/attack', 3), '/attack <t>', 'typed')
+    same(wait_for_attack(3), 5001, 'attacked')
 end)
 
 test('a pulled enemy that never comes is attacked after a while', function()
     local m = pull_setup(12)
     check(wait_for('^/ja "Provoke"', 3), 'it did not pull')
     claim(m)
-    same(wait_for('^/attack', 15), '/attack <t>', 'typed')
+    same(wait_for_attack(15), 5001, 'attacked')
 end)
 
 test('it runs until the enemy is in reach of the pull', function()
@@ -519,10 +545,10 @@ test('with a camp, it walks back there with the pulled enemy before attacking', 
     claim(m)
     play(2)
     check(type(running) == 'number', 'it does not walk back to camp')
-    same(wait_for('^/attack', 2), nil, 'attacking on the way back')
+    same(wait_for_attack(2), nil, 'attacking on the way back')
     me.x = 0
     far(m, 2)
-    same(wait_for('^/attack', 3), '/attack <t>', 'typed back at camp')
+    same(wait_for_attack(3), 5001, 'attacked back at camp')
     ap('camp off')
 end)
 

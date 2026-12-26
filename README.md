@@ -265,6 +265,8 @@ All of this is off until you turn it on, on the Combat page or with the commands
   `list` and `any` start new fights by themselves and finish off whatever is already fighting you first.
   An enemy counts as fighting you for 30 seconds after its last attack, spell or move on you, your party or your pet.
   If you stop attacking, they stay stopped until you target another enemy, or turn Auto off and on.
+  It attacks in one go, the way Silmaril did: it doesn't wait for your cursor to get there, and it starts running in straight away,
+  before the game shows you fighting. With "Seconds before it attacks" above 0, or Pull on, it targets the enemy first and waits.
 - **Within this many yalms**: how far away it may attack from, 1 to 30. It starts at 20. The game says "out of range" until you
   have run up to the enemy, so use a smaller number to see less of that.
 - **Camp**: with "Stay near my camp" on, it only picks enemies within the distance you set from your camp, 25 yalms to start with.
@@ -671,7 +673,7 @@ or `//ap help trust` for everything about trusts.
 |---|---|
 | `//ap combat on` or `off` | Starting fights and moving, all of it. Your choices are kept |
 | `//ap fight target`, `party`, `list`, `any`, `off` | What to attack, see above. `aggressive` is `any`, `passive` is `party` and `selective` is `list` |
-| `//ap fight wait 1.5` | Seconds between targeting an enemy and attacking it, from 0 to 10. It starts at 1 |
+| `//ap fight wait 1.5` | Seconds between targeting an enemy and attacking it, from 0 to 10. It starts at 0: it attacks straight away |
 | `//ap fight assist clumps` | Attack what this player is fighting |
 | `//ap range 12` | How many yalms away it may attack from |
 | `//ap pull on` or `off` | Pull each new enemy to you before attacking |

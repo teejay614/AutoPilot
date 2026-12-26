@@ -407,6 +407,24 @@ function wait_for(pattern, seconds)
     end
 end
 
+-- Plays until AutoPilot sends an attack (packet 0x01A, category 2), and returns the id of the enemy, or nil.
+function wait_for_attack(seconds)
+    local function number(data, at, size)
+        local v = 0
+        for i = size - 1, 0, -1 do v = v * 256 + (data:byte(at + i) or 0) end
+        return v
+    end
+    local from, till = #packets_sent, game.clock + seconds
+    while game.clock < till do
+        play(0.1)
+        for i = from + 1, #packets_sent do
+            local p = packets_sent[i]
+            if not p.incoming and p.id == 0x01A and number(p.data, 11, 2) == 2 then return number(p.data, 5, 4) end
+        end
+        from = #packets_sent
+    end
+end
+
 ------------------------------------------------------------------ helpers
 
 actions_by_packet = {} -- what is in each 0x028 packet that act() made, so Windower can "read" it
