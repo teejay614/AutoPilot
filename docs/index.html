@@ -612,7 +612,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       <section class="card">
         <div class="head"><h2>Where you stand</h2></div>
         <ul class="options">
-          <li><label><input type="checkbox" class="switch" id="run"> Run to the enemy</label>
+          <li><label><input type="checkbox" class="switch" id="run"> Run to the enemy, and keep facing it</label>
             <label class="indent"><input type="checkbox" class="switch" id="close"> Get close enough to hit</label>
             <div class="row indent" id="far-row">
               <label class="field">Stop at this many yalms <input type="number" id="far" min="1" max="18" step="0.5"></label>
@@ -624,7 +624,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
               <option value="left">On its left</option><option value="right">On its right</option>
             </select></label>
             <p class="note" id="side-note">If it keeps turning to face you, AutoPilot stops trying for 15 seconds.</p></li>
-          <li><label><input type="checkbox" class="switch" id="face"> Keep facing the enemy</label></li>
+          <li id="face-row"><label><input type="checkbox" class="switch" id="face"> Keep facing the enemy</label></li>
         </ul>
       </section>
       <section class="card" id="camp-card">
@@ -1875,7 +1875,7 @@ function drawCombat() {
   $('combat-on').checked = profile.priority.combat;
   for (const o of $('engage').querySelectorAll('option.old')) o.hidden = o.value !== v.engage; // older choices show only while a profile still uses one
   $('engage').value = v.engage; $('run').checked = v.run; $('far').value = v.far; $('near').value = v.near; $('side').value = v.side; $('face').checked = v.face;
-  $('close').checked = v.close; $('far-row').hidden = v.close;
+  $('close').checked = v.close; $('far-row').hidden = v.close; $('face-row').hidden = v.run;
   $('range').value = v.range; $('wait').value = v.wait; drawWait(); $('range-label').hidden = v.engage === 'off'; $('assist').value = v.assist; $('assist-label').hidden = v.engage !== 'assist';
   const picks = ' If you stop attacking, it stays stopped until you target another enemy.', far = v.range > 5 && !v.run ? ' Turn on "Run to the enemy" below, or it attacks from too far away to hit.' : '';
   $('engage-note').textContent = {off: 'Auto waits until you engage something.',
@@ -1936,7 +1936,7 @@ const PLACES = {
     about: () => few(profile.magic.buffs.list.filter(x => x.on && levelOf(x) === level && can(BUFFS[x.name].jobs)).map(x => x.name), 'None. Choose on the Buffs page')}])),
   combat: {page: 'combat', at: 'combat-on', of: () => profile.priority, key: 'combat', about: () => { const v = profile.move, t = [
     ...(v.engage === 'off' ? [] : ['attacks ' + {target: 'what you target', party: 'enemies fighting your party', assist: `what ${v.assist || 'another player'} is fighting`, list: 'enemies on your list', any: 'any enemy'}[v.engage]]),
-    ...(v.run ? ['runs to the enemy'] : []), ...(v.side === 'any' ? [] : [{behind: 'stands behind it', front: 'stands in front of it', left: 'stands on its left', right: 'stands on its right'}[v.side]]), ...(v.face ? ['keeps facing it'] : [])].join(', ');
+    ...(v.run ? ['runs to the enemy and keeps facing it'] : []), ...(v.side === 'any' ? [] : [{behind: 'stands behind it', front: 'stands in front of it', left: 'stands on its left', right: 'stands on its right'}[v.side]]), ...(v.face && !v.run ? ['keeps facing it'] : [])].join(', ');
     return t ? t[0].toUpperCase() + t.slice(1) : 'Starting fights and moving. Nothing picked yet'; }},
 };
 // What goes first only lists what your jobs can do. Anything not here is for every job. The others keep their places in the saved order.
@@ -2756,6 +2756,7 @@ function whyHidden(at) {
   if (!on && at.closest(NEEDS_GAME)) return {why: 'Needs your game: type //ap ui in it, and use the page it opens', to: panel ? to : $('find-text')};
   if (['pull-card', 'camp-card', 'range-label', 'wait-label'].includes(last.id) && ['off', 'target'].includes(profile.move.engage)) return {why: 'Choose which enemies to attack first', to: $('engage').closest('label')};
   if (last.id === 'assist-label') return {why: 'Choose "What another player is fighting" first', to: $('engage').closest('label')};
+  if (last.id === 'face-row') return {why: 'Running to the enemy already keeps you facing it. Turn that off to choose this by itself', to: $('run').closest('label')};
   if (last.id === 'far-row') return {why: 'Turn off "Get close enough to hit" first', to: $('close').closest('label')};
   if (last.id === 'list-card' && !$('each-card').hidden) return {why: 'Set a burst to "From my own list below" first', to: $('each-card')};
   if (['burst-card', 'each-card', 'list-card', 'debuffs-card', 'debuff-first', 'dispel-card', 'buffs-card', 'buff-first', 'raise-card', 'helpers-card'].includes(last.id)) return {why: `Your jobs, ${jobs()}, don't have this`, to: $('job')};

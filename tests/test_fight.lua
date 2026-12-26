@@ -391,6 +391,29 @@ test('it runs straight at the enemy, and gives up when it gets no closer', funct
     ap('run off')
 end)
 
+test('running to the enemy also keeps you facing it, and without either it leaves you be', function()
+    local turned
+    local turn = windower.ffxi.turn
+    windower.ffxi.turn = function(to) turned = to end
+    local function looking_away(run)
+        begin()
+        far(mob, 2)
+        ap('face off')
+        ap(run and 'run on' or 'run off')
+        game.mobs[ME].heading, game.mobs[ME].facing = math.pi, math.pi -- the enemy is the other way
+        fight(mob)
+        turned = nil
+        play(2)
+        return turned
+    end
+    local with, without = looking_away(true), looking_away(false)
+    windower.ffxi.turn = turn
+    game.mobs[ME].heading, game.mobs[ME].facing = 0, 0
+    ap('run off')
+    check(with and math.abs(with) < 0.1, 'it does not turn to the enemy')
+    same(without, nil, 'turned with both off')
+end)
+
 test('it goes behind the enemy when you ask', function()
     begin()
     far(mob, 2)

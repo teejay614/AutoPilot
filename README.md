@@ -291,7 +291,7 @@ All of this is off until you turn it on, on the Combat page or with the commands
   AutoPilot gets closer before it tries again.
 - **Stand**: behind, in front, left or right of the enemy. If it keeps turning to face you, AutoPilot stops trying for 15 seconds.
   Going around an enemy or backing away releases your target lock.
-- **Keep facing the enemy**: turns you back when you are standing still.
+- **Keep facing the enemy**: turns you back when you are standing still. Running to the enemy always does this too, so the page only shows this switch while running is off.
 
 ## Following another player
 
@@ -710,7 +710,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap run 10` | Run to it, and stop at this many yalms instead |
 | `//ap back 1` | Back away when closer than this. `0` is never |
 | `//ap side behind`, `front`, `left`, `right`, `any` | Where to stand |
-| `//ap face on` or `off` | Keep facing the enemy |
+| `//ap face on` or `off` | Keep facing the enemy, also when you don't run to it. With `//ap run on` you always do |
 
 | Fishing | |
 |---|---|
