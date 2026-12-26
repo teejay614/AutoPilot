@@ -15,7 +15,8 @@ With //gs c stats all, also:
   M.Attack, M.Defence, Melee, Ranged, Casting, Recovery, Other: more from your gear, each line only when you wear some of it.
              Stats with a cap are coloured like Damage: Fast Cast 80%, Snapshot 70%, Subtle Blow 50% (75% with SB II),
              Cure Potency 50%, Cure II 30%, Magic Burst 40%, Crit damage 100%, Treasure Hunter 8 on Thief and 4 on other jobs,
-             counting the 3 a Thief has (2 as a sub job)
+             counting the 3 a Thief has (2 as a sub job), SIRD 102% with your merits,
+             Blood Pact delay 15 seconds and Blood Pact delay II 15 more (30 for both)
 //gs c stats   show or hide these lines
 //gs c stats all   all of them, or only Damage, Haste, Hit and Crit again
 ]]
@@ -145,6 +146,13 @@ local function th_trait()
     return 0
 end
 
+-- The Blood Pact delay a Summoner has from job points: 5 seconds at 100 spent and 5 more at 1200
+local function summoner_gifts()
+    local smn = player.main_job == 'SMN' and player.job_points and player.job_points.smn
+    local spent = smn and smn.jp_spent or 0
+    return (spent >= 100 and 5 or 0) + (spent >= 1200 and 5 or 0)
+end
+
 -- The cap of a stat for your job, and how much your job has without gear. Nothing when it has no cap.
 local function cap_of(stat, total)
     local trait = (D.trait[player.main_job] or {})[stat] or 0
@@ -153,6 +161,10 @@ local function cap_of(stat, total)
         local first = math.min((total.sb or 0) + ((D.trait[player.main_job] or {}).sb or 0), D.caps.sb)
         return math.min(D.caps.sb2, D.caps.sb_both - first), 0
     end
+    if stat == 'bpd2' then -- Blood Pact delay II stops at 15 seconds, and at 30 with the first kind and job points
+        return math.min(D.caps.bpd2, D.caps.bpd_both - math.min(total.bpd or 0, D.caps.bpd) - summoner_gifts()), 0
+    end
+    if stat == 'sird' then trait = ((player.merits or {}).spell_interruption_rate or 0) * 2 end
     return D.caps[stat], trait
 end
 
@@ -269,7 +281,7 @@ local MAGIC = {{'mab', 'bonus'}, {'mdmg', 'damage'}, {'mbd', 'burst'}, {'mbd2', 
 local MAGIC_DEFENCE = {{'meva', 'evasion'}, {'mdb', 'bonus'}}
 local MELEE = {{'stp', 'STP'}, {'da', 'DA'}, {'ta', 'TA'}, {'qa', 'QA'}, {'crit', 'Crit'}, {'critdmg', 'Crit dmg'}, {'wsd', 'WSD'}, {'pdl', 'PDL'},
     {'sb', 'SB'}, {'sb2', 'SB II'}}
-local CASTING = {{'fc', 'FC'}, {'cure', 'Cure'}, {'cure2', 'Cure II'}, {'cmp', 'Conserve MP'}, {'sird', 'SIRD'}}
+local CASTING = {{'fc', 'FC'}, {'cure', 'Cure'}, {'cure2', 'Cure II'}, {'cmp', 'Conserve MP'}, {'sird', 'SIRD'}, {'bpd', 'BP delay'}, {'bpd2', 'BP delay II'}}
 local RANGED = {{'snap', 'Snapshot'}, {'rapid', 'Rapid Shot'}}
 local RECOVERY = {{'regen', 'Regen'}, {'refresh', 'Refresh'}, {'regain', 'Regain'}}
 local OTHER = {{'th', 'TH'}, {'move', 'Speed'}}

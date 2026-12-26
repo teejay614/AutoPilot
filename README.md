@@ -893,7 +893,8 @@ and **orange** past it, where the rest does nothing and a piece could go.
   Store TP, double attack, critical hit rate, PDL, Subtle Blow, Snapshot, Fast Cast, Cure Potency, Regen, Refresh, Treasure Hunter and movement speed.
   Each line shows only when you wear some of it. The ones with a cap are coloured as above (numbers from BG Wiki):
   Fast Cast 80%, Snapshot 70%, Subtle Blow 50% and Subtle Blow II 50% (75% for both), Cure Potency 50% and Cure Potency II 30% on top,
-  Magic Burst 40% (Magic Burst II has none), critical hit damage 100%, and Treasure Hunter 8 on Thief and 4 on other jobs.
+  Magic Burst 40% (Magic Burst II has none), critical hit damage 100%, Treasure Hunter 8 on Thief and 4 on other jobs,
+  spell interruption down 102% (your merits count, Aquaveil is apart), and Blood Pact delay 15 seconds, with 15 more from Blood Pact delay II (30 for both).
   Fast Cast, Snapshot and Subtle Blow count what your job has without gear, so a Red Mage's Fast Cast starts at 38.
   Treasure Hunter counts the 3 a Thief has without gear, or 2 with Thief as your sub job.
   Store TP, double, triple and quadruple attack, critical hit rate, weapon skill damage, Conserve MP, Regen and Refresh have no cap, so they stay white.

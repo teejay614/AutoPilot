@@ -33,6 +33,7 @@ D.alias = {
     ['magic burst damage'] = 'mbd', ['mag. burst dmg.'] = 'mbd', ['magic burst dmg.'] = 'mbd', ['magic burst damage ii'] = 'mbd2',
     ['skillchain bonus'] = 'scb', ['subtle blow'] = 'sb', ['subtle blow ii'] = 'sb2',
     ['spell interruption rate down'] = 'sird', ['spell interruption rate'] = '-sird',
+    ['blood pact ability delay'] = '-bpd', ['blood pact ability delay ii'] = '-bpd2', ['blood pact ab. del. ii'] = '-bpd2',
     ['dual wield'] = 'dw', ['martial arts'] = 'ma', ['counter'] = 'counter', ['conserve mp'] = 'cmp',
     ['treasure hunter'] = 'th', ['movement speed'] = 'move', ['waltz potency'] = 'waltz', ['zanshin'] = 'zanshin',
     ['enhancing magic skill'] = 'enhskill', ['enhancing magic duration'] = 'enhdur', ['enhancing magic effect duration'] = 'enhdur', ['enh. mag. eff. dur.'] = 'enhdur',
@@ -273,7 +274,10 @@ D.trait = {RDM = {fc = 38}, RNG = {snap = 10}, COR = {snap = 10}, MNK = {sb = 35
 -- The most a stat does, in percent (BG Wiki). Past it the rest is wasted, so the gear box shows it orange.
 -- Fast Cast, Snapshot and Subtle Blow count what your job has without gear (D.trait) too. Cure Potency II and Magic Burst II go on top
 -- of Cure Potency and Magic Burst. Subtle Blow and Subtle Blow II together stop at 75%. Treasure Hunter is in levels, by your main job.
-D.caps = {fc = 80, snap = 70, sb = 50, sb2 = 50, sb_both = 75, cure = 50, cure2 = 30, mbd = 40, critdmg = 100}
+-- Spell interruption counts your merits in it, 2% for each.
+D.caps = {fc = 80, snap = 70, sb = 50, sb2 = 50, sb_both = 75, cure = 50, cure2 = 30, mbd = 40, critdmg = 100, sird = 102}
+-- Blood Pact delay, in seconds off the 60: 15 from gear, 15 more from gear "II", and 30 for all of it together, with job points
+D.caps.bpd, D.caps.bpd2, D.caps.bpd_both = 15, 15, 30
 D.th_cap = {THF = 8, other = 4}
 -- Thief's own Treasure Hunter, which counts towards those: one level each at 15, 45 and 90. As a sub job only the first two.
 D.th_trait = {levels = {15, 45, 90}, sub_most = 2}
@@ -284,7 +288,7 @@ D.short = {dt = 'DT-', pdt = 'PDT-', mdt = 'MDT-', curecast = 'Cure cast-', stp 
     haste = 'Haste+', wsd = 'WSD+', pdl = 'PDL+', crit = 'Crit+', critdmg = 'Crit dmg+', fc = 'FC+', cure = 'Cure+', cure2 = 'Cure II+', mbd = 'MB+', mbd2 = 'MB II+', mdmg = 'M.Dmg+', snap = 'Snapshot+',
     rapid = 'Rapid Shot+', sird = 'SIRD-', refresh = 'Refresh+', regen = 'Regen+', enmity = 'Enmity+', meva = 'M.Eva+', eva = 'Eva+', enhdur = 'Enh. duration+', enhskill = 'Enh. skill+', enfskill = 'Enf. skill+',
     enfdur = 'Enf. duration+', enfeff = 'Enf. effect+', darkskill = 'Dark skill+', drain = 'Drain+', regenpot = 'Regen potency+', cmp = 'Conserve MP+', sb = 'SB+', sb2 = 'SB II+', tpb = 'TP Bonus+', th = 'TH+',
-    move = 'Speed+', songs = 'All songs+', songdur = 'Song duration+', waltz = 'Waltz+', healskill = 'Healing skill+', elemskill = 'Elemental skill+', def = 'DEF+'}
+    bpd = 'BP delay-', bpd2 = 'BP delay II-', move = 'Speed+', songs = 'All songs+', songdur = 'Song duration+', waltz = 'Waltz+', healskill = 'Healing skill+', elemskill = 'Elemental skill+', def = 'DEF+'}
 
 ------------------------------------------------------------------------------------------------------------
 -- Weapon skills. [name] = {weapon skill id, kind, modifiers}. kind: hit (one or two big hits), multi (damage
