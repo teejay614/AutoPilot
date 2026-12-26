@@ -5,12 +5,12 @@ BestInSlot-Stats: a few lines in the gear box, under your modes, about what you 
   Haste      from Equip (cap 25%), Spell others cast on you (cap 43.75%) and your own JA (cap 25%),
              each coloured like Damage. JA only when you have some. With Dual Wield: worn and needed
   Hit        how often you hit the monster you fight: blue near the most there is (95%, 99% with a one-handed weapon), white below.
-             A grey - before your first swing
-  Crit       critical hit rate from your Equip, then how many of your hits on this monster were critical hits (Fight).
+             A grey - before your first swing. Then Acc and Att, your accuracy and attack as the game counts them,
+             asked as /checkparam does once your gear and buffs stay the same for a few seconds. Grey while it waits
+  Crit       how many of your hits on this monster were critical hits, then the critical hit rate your Gear adds.
              A grey - before your first hit
 With //gs c stats all, also:
-  Accuracy, Attack, Defence: as the game counts them, with your food and buffs. Asked from the game, as /checkparam does,
-             once your gear and buffs stay the same for a few seconds. Grey while it waits
+  Accuracy, Attack, Defence: as the game counts them, also for your off hand and ranged weapon. Grey while it waits
   M.Acc      magic accuracy from gear and how many spells landed. On RDM, BLM, SCH and WHM: of your sets.Midcast.Enfeebling
   M.Attack, M.Defence, Melee, Ranged, Casting, Recovery, Other: more from your gear, each line only when you wear some of it.
              Stats with a cap are coloured like DT: Fast Cast 80%, Snapshot 70%, Subtle Blow 50% (75% with SB II),
@@ -212,11 +212,12 @@ local function first(colour, text, rest)
     return paint(colour, ('%-6s'):format(text)) .. rest
 end
 
--- "Hit  95%  Acc 1203": how often you hit, then your accuracy as /checkparam last told it, grey when your gear or buffs changed since.
--- Acc is left off until the game has told it once
+-- "Hit  95%  Acc 1203  Att 1456": how often you hit, then your accuracy and attack as /checkparam last told them,
+-- grey when your gear or buffs changed since. Left off until the game has told them once
 local function hit_line(total)
     local swings, p = BIS.swings, STATS.param
-    local acc = p.main and paint(GREY, 'Acc ') .. paint(STATS.checked == now_key and WHITE or GREY, tostring(p.main[1]))
+    local colour = STATS.checked == now_key and WHITE or GREY
+    local acc = p.main and paint(GREY, 'Acc ') .. paint(colour, ('%-6d'):format(p.main[1])) .. paint(GREY, 'Att ') .. paint(colour, tostring(p.main[2]))
     if not swings or swings.total < 1 then return label('Hit') .. first(GREY, '-', acc) end
     local cap = two_handed(total) and 95 or 99
     local rate = swings.hit / swings.total * 100
@@ -274,12 +275,12 @@ local RECOVERY = {{'regen', 'Regen'}, {'refresh', 'Refresh'}, {'regain', 'Regain
 local OTHER = {{'th', 'TH'}, {'move', 'Speed'}}
 
 -- Once a second: reads your gear, asks /checkparam when it is time, and says whether the lines changed.
--- all: every line, not only DT, haste and hit rate.
+-- all: every line, not only DT, haste, hit and crit.
 function BIS.stats_tick(now, all)
     local total, gear = worn_stats()
     local key = gear .. '|' .. buffs_key()
     if key ~= now_key then now_key, steady_since = key, now end
-    if all and STATS.checked ~= now_key and now - steady_since >= 3 and now - last_ask >= 10 and ready_to_ask() then
+    if STATS.checked ~= now_key and now - steady_since >= 3 and now - last_ask >= 10 and ready_to_ask() then
         last_ask, asked_at = now, os.clock()
         ask_checkparam()
     end
