@@ -875,7 +875,7 @@ To run from a monster, `//gs c kite` keeps you fast and hard to kill until you t
 It wears your `sets.Idle.DT` with the Shneddick Ring, or your `sets.Movement` if you don't carry the ring. Gear in `sets.Kiting` in your job file goes on top.
 Spells, abilities and weaponskills still change your gear for a moment.
 
-Put on a Warp Ring, or anything else you use, and it stays on for a minute so you can use it. After that, or when you zone, your normal gear comes back by itself. `//gs c warp` does it all for you.
+Put on a Warp Ring by hand, or anything else you use, and it stays on for a minute so you can use it. After that, even if you stand still, or when you zone, your normal gear comes back by itself. `//gs c warp` does it all for you.
 
 The box in the game shows each key and what it is set to. When you change one, it lists all the choices for a few seconds. Drag it where you like, or `//gs c display` to hide it.
 

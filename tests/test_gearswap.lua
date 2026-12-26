@@ -143,7 +143,7 @@ test('kiting wears your DT gear, also in another gear mode', function()
     play(1)
 end)
 
-test('a Warp Ring you put on comes off by itself after a minute, and right after you warp', function()
+test('a Warp Ring you put on by hand comes off by itself after a minute, and right after you warp', function()
     local function ring()
         for i = #packets_sent, 1, -1 do
             local p = packets_sent[i]
@@ -167,10 +167,9 @@ test('a Warp Ring you put on comes off by itself after a minute, and right after
     local function put_on_warp_ring()
         clear()
         server_says(7, 10) -- the ring it put on before
-        server_says(80, 0)
-        command('gs c update auto')
+        server_says(80, 0) -- you put it on by hand, and stand still
         play(0.5)
-        check(said('Leaving Warp Ring on'), 'it does not stay on')
+        check(said('Leaving Warp Ring on'), 'it does not notice the ring')
         clear()
     end
     put_on_warp_ring()
