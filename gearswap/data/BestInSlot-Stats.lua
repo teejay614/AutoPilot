@@ -6,7 +6,8 @@ BestInSlot-Stats: a few lines in the gear box, under your modes, about what you 
              each coloured like Damage. JA only when you have some. With Dual Wield: worn and needed
   Hit        how often you hit the monster you fight: blue near the most there is (95%, 99% with a one-handed weapon), white below.
              A grey - before your first swing. Then Acc and Att, your accuracy and attack as the game counts them,
-             asked as /checkparam does once your gear and buffs stay the same for a few seconds. Grey while it waits
+             asked as /checkparam does once your gear stays the same for a few seconds. Not again for a new buff alone,
+             so they count your buffs as they were then. Grey while it waits
   Crit       how many of your hits on this monster were critical hits, then the critical hit rate your Gear adds.
              A grey - before your first hit
 With //gs c stats all, also:
@@ -63,14 +64,6 @@ local function worn_stats()
     total.has_range = (equipment.range or 0) > 0
     total.main_id = equipment.main and equipment.main > 0 and (windower.ffxi.get_items(equipment.main_bag, equipment.main) or {}).id
     return total, table.concat(pieces, ',')
-end
-
-local function buffs_key()
-    local me = windower.ffxi.get_player()
-    local ids = {}
-    for _, id in ipairs(me and me.buffs or {}) do if id ~= 255 then ids[#ids + 1] = id end end
-    table.sort(ids)
-    return table.concat(ids, ',')
 end
 
 ------------------------------------------------------------------ /checkparam
@@ -213,7 +206,7 @@ local function first(colour, text, rest)
 end
 
 -- "Hit  95%  Acc 1203  Att 1456": how often you hit, then your accuracy and attack as /checkparam last told them,
--- grey when your gear or buffs changed since. Left off until the game has told them once
+-- grey when your gear changed since. Left off until the game has told them once
 local function hit_line(total)
     local swings, p = BIS.swings, STATS.param
     local colour = STATS.checked == now_key and WHITE or GREY
@@ -277,8 +270,7 @@ local OTHER = {{'th', 'TH'}, {'move', 'Speed'}}
 -- Once a second: reads your gear, asks /checkparam when it is time, and says whether the lines changed.
 -- all: every line, not only DT, haste, hit and crit.
 function BIS.stats_tick(now, all)
-    local total, gear = worn_stats()
-    local key = gear .. '|' .. buffs_key()
+    local total, key = worn_stats() -- only your gear: buffs come and go all fight, and asking each time is too often
     if key ~= now_key then now_key, steady_since = key, now end
     if STATS.checked ~= now_key and now - steady_since >= 3 and now - last_ask >= 10 and ready_to_ask() then
         last_ask, asked_at = now, os.clock()
