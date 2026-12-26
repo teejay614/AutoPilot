@@ -574,6 +574,37 @@ test('a Summoner sees Blood Pact delay against its caps, and spell interruption 
     if #errors > 0 then error(errors[1]) end
 end)
 
+test('a Blood Pact wears sets.Precast.BP as it is used, for the delay gear, and not the Fast Cast set', function()
+    ap('gearswap off')
+    play(1)
+    become('SMN', 'RDM')
+    game.player.buffs = {}
+    game.abilities = ids_of('job_abilities', {'Searing Light'})
+    carry(35, 'Glyphic Bracers +3') -- in the gap an earlier test left: GearSwap stops at the first, which the game never has
+    ap('gearswap on')
+    play(4)
+    local sets = require('lib/gearswap').sets()
+    check(sets, 'the job file has no sets')
+    sets.Precast.BP = {hands = 'Glyphic Bracers +3'}
+    clear()
+    local line = '/pet "Searing Light" ' .. ME -- as the game sends it, once <me> is you
+    fire('outgoing text', line, line, false)
+    play(1)
+    local hands, pact
+    for i, p in ipairs(packets_sent) do
+        if p.id == 0x01A then pact = pact or i end
+        if p.id == 0x050 and p.data:byte(6) == 6 and not hands then hands = {p.data:byte(5), i} end
+        if p.id == 0x051 and not hands then
+            for at = 9, 9 + 4 * (p.data:byte(5) - 1), 4 do if p.data:byte(at + 1) == 6 then hands = {p.data:byte(at), i} end end
+        end
+    end
+    same(hands and hands[1], 35, 'the hands put on')
+    check(pact and hands[2] < pact, 'the delay gear goes on before the pact is sent')
+    sets.Precast.BP = nil
+    game.items.inventory[35] = nil
+    if #errors > 0 then error(errors[1]) end
+end)
+
 test('off again: it is gone, and //gs is not ours', function()
     ap('gearswap off')
     play(1)

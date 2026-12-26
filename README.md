@@ -913,7 +913,7 @@ your haste and accuracy are enough. Each time you change jobs it shows the gear 
 
 ### Best sets from your gear
 
-`//ap best war` makes the best set you can for each kind of action of a job, whatever job you are on: idle, Fast Cast before a spell, cures, enfeebling, nukes and bursts while casting, hitting, shooting and each weapon skill.
+`//ap best war` makes the best set you can for each kind of action of a job, whatever job you are on: idle, Fast Cast before a spell, Blood Pact delay, cures, enfeebling, nukes and bursts while casting, hitting, shooting and each weapon skill.
 `//ap best` does all your jobs, which takes some minutes. You can go on playing.
 
 It starts from nothing, so your job file is not taken as right. Each set is then compared to yours. The Gear page and `exports/NAME_JOB_best_sets.lua` show:
@@ -924,9 +924,11 @@ It starts from nothing, so your job file is not taken as right. Each set is then
   - **haste**: 25% from gear, in the sets you hit in
   - **accuracy**: enough for a 95% hit rate on enemies around level 132, or 138 in the accuracy set. More than that is worth nothing
   - attack can't be capped with gear alone. It takes songs, rolls and Dia too
-  - the other caps the gear box shows (Fast Cast, Snapshot, Subtle Blow, Cure Potency, Magic Burst, crit damage, spell interruption and Treasure Hunter):
+  - the other caps the gear box shows (Fast Cast, Snapshot, Subtle Blow, Cure Potency, Magic Burst, crit damage, spell interruption, Treasure Hunter and Blood Pact delay):
     a set wears no more than the cap. What your job and merits give without gear counts first, so a Red Mage's Fast Cast set stops at 42 from gear,
     and a Thief's Treasure Hunter set at 5
+- on Summoner, a **Blood Pact delay** set for `sets.Precast.BP`, also when your job file has none. GearSwap wears it as you use a Blood Pact,
+  so the pact comes back sooner, then your `sets.Midcast.BP` for its damage. It stops at 15 seconds of each kind, and less of the second kind once your job points take some of the 30
 - sets for hitting with normal accuracy, for when you miss, and for when your attack is capped (`PDL`). The game doesn't tell when attack is capped, so you pick that one yourself
 - better pieces that are in a bag you can't equip from
 - how close the set is to the best there is, and the pieces that would help it most, with where they come from.

@@ -172,6 +172,13 @@ local function read_copy(item, bag, at)
 end
 BIS.read_copy = read_copy
 
+-- The Blood Pact delay a Summoner has from job points: 5 seconds at 100 spent and 5 more at 1200
+function BIS.summoner_gifts()
+    local smn = player.main_job == 'SMN' and player.job_points and player.job_points.smn
+    local spent = smn and smn.jp_spent or 0
+    return (spent >= 100 and 5 or 0) + (spent >= 1200 and 5 or 0)
+end
+
 -- How much of a stat your job and merits give without gear, which counts towards its cap:
 -- Fast Cast, Snapshot and Subtle Blow traits, a Thief's Treasure Hunter, and your spell interruption merits, 2% each
 function BIS.without_gear(stat)
@@ -186,6 +193,7 @@ function BIS.without_gear(stat)
         return 0
     end
     if stat == 'sird' then return ((player.merits or {}).spell_interruption_rate or 0) * 2 end
+    if stat == 'bpd2' then return BIS.summoner_gifts() end -- all of it stops at 30: 15 from the first kind, and these come off the second
     return (D.trait[player.main_job] or {})[stat] or 0
 end
 
@@ -496,6 +504,7 @@ local function classify(path)
     if top == 'helix' then return SC.nuke end
     if top == 'precast' then
         if second == '' then return SC.idle end
+        if second == 'bp' then return SC.bp_delay end
         return second == 'ra' and SC.snap or SC.fc
     end
     if top == 'midcast' then
@@ -1718,6 +1727,7 @@ function BIS.best(pause)
     if sets.OffenseMode then always(D.always.fight) end
     if CASTERS:contains(player.main_job) then always(D.always.cast) end
     if player.main_job == 'RNG' or player.main_job == 'COR' then always(D.always.shoot) end
+    if player.main_job == 'SMN' then always(D.always.pact) end
     pause()
 
     local goals, swaps

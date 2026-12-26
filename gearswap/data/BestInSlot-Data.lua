@@ -260,6 +260,9 @@ S.idle_meva = mix(S.idle, {label = 'Idle magic evasion', importance = 1, w = {me
 S.enmity = {label = 'Enmity', importance = .5, ref = 200, w = {enmity = 2, dt = .5, hp = .02}, cap = {enmity = 200}}
 S.waltz = {label = 'Waltz', importance = .5, ref = 250, w = {waltz = 4, chr = .4, vit = .2, dt = .6, hp = .01}, cap = {waltz = 50, dt = 50}}
 S.pet = {label = 'Pet', importance = 2, w = {pet_acc = .4, pet_racc = .2, pet_att = .4, pet_macc = .3, pet_mab = .8, pet_da = 1.2, pet_stp = .8, pet_haste = 1.5, pet_dt = 1, pet_regen = .6, sumskill = .2, dt = .3}, cap = {pet_dt = 38}}
+-- Worn as a Blood Pact is used (sets.Precast.BP), for its delay. The pact's damage gear goes on after, in sets.Midcast.BP.
+S.bp_delay = {label = 'Blood Pact delay', importance = 2, ref = 150, w = {bpd = 5, bpd2 = 5, sumskill = .05, dt = .1, hp = .005},
+    cap = {bpd = D.caps.bpd, bpd2 = D.caps.bpd2}}
 S.th = {label = 'Treasure Hunter', importance = .3, ref = 100, need = 'th', w = {th = 10}, cap = {th = D.th_cap.other}} -- //ap best makes it 8 on Thief
 S.move = {label = 'Movement', importance = .3, ref = 100, need = 'move', w = {move = 1}, cap = {move = 25}}
 S.cursna = {label = 'Cursna', importance = .3, ref = 100, need = 'cursna', w = {cursna = 1, healskill = .3}, cap = {}}
@@ -278,6 +281,7 @@ D.always = {
     all = {{'Idle', 'idle'}, {'Idle.MEVA', 'idle_meva'}, {'Precast.FastCast', 'fc'}},
     cast = {{'Midcast.SIRD', 'sird'}, {'Midcast.Cure', 'cure'}, {'Midcast.Enhancing', 'enh'}, {'Midcast.Enfeebling', 'enf'}, {'Midcast.Nuke', 'nuke'}, {'Midcast.Burst', 'burst'}},
     shoot = {{'Precast.RA', 'snap'}, {'Midcast.RA', 'ra'}, {'Midcast.RA.ACC', 'ra_acc'}},
+    pact = {{'Precast.BP', 'bp_delay'}},
 }
 -- What the job has without gear, so less gear reaches the cap (BG Wiki, Fast Cast).
 -- With job points and merits. Subtle Blow, Snapshot and Fast Cast: BG Wiki.

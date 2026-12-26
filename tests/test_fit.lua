@@ -139,6 +139,23 @@ test('a cap that depends on the job: Treasure Hunter stops at 4 on a Warrior, so
     same(sum, 4, 'Treasure Hunter in the set')
 end)
 
+test('a Summoner gets a Blood Pact delay set, for sets.Precast.BP, also when the job file has none', function()
+    put('wardrobe3', 1, 'Glyphic Bracers +3') put('wardrobe3', 2, 'Epitaph') -- delay -8, delay II -5
+    for i, name in ipairs({'Con. Doublet +3', 'Glyphic Horn +3', "Beckoner's Horn +2", 'Glyphic Doublet +2', 'Volte Cap', 'Volte Jupon', 'Volte Hose', 'Volte Boots',
+        'Chaac Belt', 'Hoxne Ring', 'Gorney Ring'}) do put('wardrobe3', i + 2, name) end -- enough for a Summoner to make sets with
+    ap('best smn')
+    wait_till_done()
+    game.items.wardrobe3 = {}
+    local row
+    for _, r in ipairs(fit.state().best.jobs[1].rows) do if r.label == 'Blood Pact delay' then row = row or r end end
+    check(row, 'no Blood Pact delay set: ' .. tostring(fit.state().best.jobs[1].problem))
+    local has = {}
+    for _, g in ipairs(row.gear) do has[g.name] = true end
+    check(has['Glyphic Bracers +3'] and has['Epitaph'], 'the delay gear')
+    local path = row.sets[1] and table.concat(row.sets[1].path, '.')
+    same(path, 'Precast.BP', 'the set it is for')
+end)
+
 test('nothing is worn, typed or sent meanwhile', function()
     ap('gearswap off')
     play(5)

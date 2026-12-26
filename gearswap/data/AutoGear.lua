@@ -48,7 +48,7 @@ make(sets, [[
     Weapons.Sleep Weapons.Shield Weapons.Songs.Midcast
     Idle.Pet Idle.Sublimation Idle.Resting Idle.TP Idle.ACC Idle.DT Kiting
     OffenseMode.AM OffenseMode.AM1 OffenseMode.AM2 OffenseMode.AM3 DualWield TreasureHunter Enmity
-    Precast.FastCast Precast.Blue_Magic Precast.Enhancing Precast.Cure Precast.Utsusemi Precast.Songs
+    Precast.FastCast Precast.Blue_Magic Precast.Enhancing Precast.Cure Precast.Utsusemi Precast.Songs Precast.BP
     Precast.RA.Flurry Precast.RA.Flurry_II
     Midcast.SIRD Midcast.Cure Midcast.Curaga Midcast.Cura Midcast.Regen Midcast.Refresh
     Midcast.Nuke Midcast.Burst Midcast.Aspir Midcast.Drain Midcast.ACC Midcast.Skill
@@ -737,6 +737,14 @@ end
 
 local song_gear -- further down
 
+-- A Blood Pact: sets.Precast.BP is on as you use it, for its delay gear, and sets.Midcast.BP once it has gone off.
+-- Under Astral Conduit the next one comes too soon to change.
+local function pact_gear(l)
+    if buffactive['Astral Conduit'] then l.gear = {} return end
+    l:add('Precast')
+    l:add('Precast', 'BP')
+end
+
 local function fast_cast_gear(l, spell)
     l:add('Precast')
     l:add('Precast', 'FastCast')
@@ -790,6 +798,7 @@ function precast(spell)
     if spell.type == 'WeaponSkill' then weaponskill_gear(l, spell)
     elseif spell.action_type == 'Ranged Attack' then aiming_gear(l)
     elseif ABILITY_SETS[spell.type] then ability_gear(l, spell)
+    elseif spell.type == 'BloodPactWard' or spell.type == 'BloodPactRage' then pact_gear(l)
     elseif spell.type ~= 'Item' then fast_cast_gear(l, spell) end
 
     if not held and (is_shot(spell) or spell.name == 'Bounty Shot') and out_of_ammo(spell, l.gear) then

@@ -134,13 +134,6 @@ windower.raw_register_event('zone change', function() spells.landed, spells.tota
 
 local function label(text) return paint(GREY, ('%-10s'):format(text)) end
 
--- The Blood Pact delay a Summoner has from job points: 5 seconds at 100 spent and 5 more at 1200
-local function summoner_gifts()
-    local smn = player.main_job == 'SMN' and player.job_points and player.job_points.smn
-    local spent = smn and smn.jp_spent or 0
-    return (spent >= 100 and 5 or 0) + (spent >= 1200 and 5 or 0)
-end
-
 -- The cap of a stat for your job, and how much your job has without gear. Nothing when it has no cap.
 local function cap_of(stat, total)
     local trait = BIS.without_gear(stat)
@@ -150,7 +143,7 @@ local function cap_of(stat, total)
         return math.min(D.caps.sb2, D.caps.sb_both - first), 0
     end
     if stat == 'bpd2' then -- Blood Pact delay II stops at 15 seconds, and at 30 with the first kind and job points
-        return math.min(D.caps.bpd2, D.caps.bpd_both - math.min(total.bpd or 0, D.caps.bpd) - summoner_gifts()), 0
+        return math.min(D.caps.bpd2, D.caps.bpd_both - math.min(total.bpd or 0, D.caps.bpd) - BIS.summoner_gifts()), 0
     end
     return D.caps[stat], trait
 end
