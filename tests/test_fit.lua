@@ -124,6 +124,38 @@ test('a shared cap: physical damage taken is worth nothing once damage taken is 
     for _, r in ipairs(fit.state().best.jobs[1].rows) do check(r.total and #r.gear > 0, 'an empty set: ' .. r.label) end
 end)
 
+test('a cap that depends on the job: Treasure Hunter stops at 4 on a Warrior, so the set wears no more', function()
+    local th = {['Volte Cap'] = 1, ['Volte Jupon'] = 2, ['Volte Hose'] = 1, ['Volte Boots'] = 1, ['Chaac Belt'] = 1} -- 6 in all
+    local at = 0
+    for name in pairs(th) do at = at + 1 put('wardrobe3', at, name) end
+    ap('best war')
+    wait_till_done()
+    game.items.wardrobe3 = {}
+    local row
+    for _, r in ipairs(fit.state().best.jobs[1].rows) do if r.label == 'Treasure Hunter' then row = row or r end end
+    check(row, 'no Treasure Hunter set')
+    local sum = 0
+    for _, g in ipairs(row.gear) do sum = sum + (th[g.name] or 0) end
+    same(sum, 4, 'Treasure Hunter in the set')
+end)
+
+test('a Summoner gets a Blood Pact delay set, for sets.Precast.BP, also when the job file has none', function()
+    put('wardrobe3', 1, 'Glyphic Bracers +3') put('wardrobe3', 2, 'Epitaph') -- delay -8, delay II -5
+    for i, name in ipairs({'Con. Doublet +3', 'Glyphic Horn +3', "Beckoner's Horn +2", 'Glyphic Doublet +2', 'Volte Cap', 'Volte Jupon', 'Volte Hose', 'Volte Boots',
+        'Chaac Belt', 'Hoxne Ring', 'Gorney Ring'}) do put('wardrobe3', i + 2, name) end -- enough for a Summoner to make sets with
+    ap('best smn')
+    wait_till_done()
+    game.items.wardrobe3 = {}
+    local row
+    for _, r in ipairs(fit.state().best.jobs[1].rows) do if r.label == 'Blood Pact delay' then row = row or r end end
+    check(row, 'no Blood Pact delay set: ' .. tostring(fit.state().best.jobs[1].problem))
+    local has = {}
+    for _, g in ipairs(row.gear) do has[g.name] = true end
+    check(has['Glyphic Bracers +3'] and has['Epitaph'], 'the delay gear')
+    local path = row.sets[1] and table.concat(row.sets[1].path, '.')
+    same(path, 'Precast.BP', 'the set it is for')
+end)
+
 test('nothing is worn, typed or sent meanwhile', function()
     ap('gearswap off')
     play(5)

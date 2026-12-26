@@ -519,6 +519,113 @@ test('a Red Mage sees the magic accuracy of the debuff set with //gs c stats all
     if #errors > 0 then error(errors[1]) end
 end)
 
+test('with //gs c stats all a stat with a cap is coloured, counting what the job has without gear: Fast Cast on a Red Mage', function()
+    ap('gearswap off')
+    play(1)
+    become('RDM', 'BLM')
+    game.player.buffs = {}
+    carry(45, 'Loquac. Earring') -- Fast Cast +2%
+    local e = game.items.equipment
+    e.left_ear, e.left_ear_bag = 45, 0
+    ap('gearswap on')
+    play(4)
+    command('gs c stats all')
+    play(2)
+    local coloured = ''
+    for _, b in pairs(boxes) do if b.text and b.text:find('DT        ', 1, true) then coloured = b.text end end
+    command('gs c stats all')
+    check(coloured:find('Casting', 1, true), 'a Casting line: ' .. coloured)
+    check(coloured:find('FC \\cr\\cs(255,255,255)40', 1, true), 'FC 40 in white, the 38 a Red Mage has and the earring: ' .. coloured)
+    e.left_ear = 0
+    if #errors > 0 then error(errors[1]) end
+end)
+
+test('Treasure Hunter in the box counts what a Thief has without gear, as a main or sub job', function()
+    ap('gearswap off')
+    play(1)
+    become('THF', 'NIN')
+    game.player.buffs = {}
+    carry(46, 'Chaac Belt') -- Treasure Hunter +1
+    local e = game.items.equipment
+    e.waist, e.waist_bag = 46, 0
+    ap('gearswap on')
+    play(4)
+    command('gs c stats all')
+    play(2)
+    local function coloured()
+        for _, b in pairs(boxes) do if b.text and b.text:find('DT        ', 1, true) then return b.text end end
+        return ''
+    end
+    check(coloured():find('TH \\cr\\cs(255,255,255)4', 1, true), 'TH 4 in white on a Thief, 3 of its own and the belt: ' .. coloured())
+    command('gs c stats all')
+    ap('gearswap off')
+    play(1)
+    become('WAR', 'THF')
+    ap('gearswap on')
+    play(4)
+    command('gs c stats all')
+    play(2)
+    check(coloured():find('TH \\cr\\cs(255,255,255)3', 1, true), 'TH 3 on WAR/THF, 2 from the sub job and the belt: ' .. coloured())
+    command('gs c stats all')
+    e.waist = 0
+    if #errors > 0 then error(errors[1]) end
+end)
+
+test('a Summoner sees Blood Pact delay against its caps, and spell interruption counts the merits', function()
+    ap('gearswap off')
+    play(1)
+    become('SMN', 'RDM')
+    game.player.buffs = {}
+    game.player.merits = {spell_interruption_rate = 5} -- 10%
+    carry(47, 'Glyphic Bracers +3') carry(48, 'Epitaph') carry(49, 'Rumination Sash') -- delay -8, delay II -5, interruption 10%
+    local e = game.items.equipment
+    e.hands, e.hands_bag, e.ammo, e.ammo_bag, e.waist, e.waist_bag = 47, 0, 48, 0, 49, 0
+    ap('gearswap on')
+    play(4)
+    command('gs c stats all')
+    play(2)
+    local coloured = ''
+    for _, b in pairs(boxes) do if b.text and b.text:find('DT        ', 1, true) then coloured = b.text end end
+    command('gs c stats all')
+    check(coloured:find('BP delay \\cr\\cs(255,255,255)8', 1, true), 'Blood Pact delay 8 in white: ' .. coloured)
+    check(coloured:find('BP delay II \\cr\\cs(255,255,255)5', 1, true), 'Blood Pact delay II 5 in white: ' .. coloured)
+    check(coloured:find('SIRD \\cr\\cs(255,255,255)20', 1, true), 'SIRD 20, the sash and the merits: ' .. coloured)
+    e.hands, e.ammo, e.waist = 0, 0, 0
+    game.player.merits = {}
+    if #errors > 0 then error(errors[1]) end
+end)
+
+test('a Blood Pact wears sets.Precast.BP as it is used, for the delay gear, and not the Fast Cast set', function()
+    ap('gearswap off')
+    play(1)
+    become('SMN', 'RDM')
+    game.player.buffs = {}
+    game.abilities = ids_of('job_abilities', {'Searing Light'})
+    carry(35, 'Glyphic Bracers +3') -- in the gap an earlier test left: GearSwap stops at the first, which the game never has
+    ap('gearswap on')
+    play(4)
+    local sets = require('lib/gearswap').sets()
+    check(sets, 'the job file has no sets')
+    sets.Precast.BP = {hands = 'Glyphic Bracers +3'}
+    clear()
+    local line = '/pet "Searing Light" ' .. ME -- as the game sends it, once <me> is you
+    fire('outgoing text', line, line, false)
+    play(1)
+    local hands, pact
+    for i, p in ipairs(packets_sent) do
+        if p.id == 0x01A then pact = pact or i end
+        if p.id == 0x050 and p.data:byte(6) == 6 and not hands then hands = {p.data:byte(5), i} end
+        if p.id == 0x051 and not hands then
+            for at = 9, 9 + 4 * (p.data:byte(5) - 1), 4 do if p.data:byte(at + 1) == 6 then hands = {p.data:byte(at), i} end end
+        end
+    end
+    same(hands and hands[1], 35, 'the hands put on')
+    check(pact and hands[2] < pact, 'the delay gear goes on before the pact is sent')
+    sets.Precast.BP = nil
+    game.items.inventory[35] = nil
+    if #errors > 0 then error(errors[1]) end
+end)
+
 test('off again: it is gone, and //gs is not ours', function()
     ap('gearswap off')
     play(1)

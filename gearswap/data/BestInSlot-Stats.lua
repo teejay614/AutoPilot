@@ -12,7 +12,11 @@ With //gs c stats all, also:
   Accuracy, Attack, Defence: as the game counts them, with your food and buffs. Asked from the game, as /checkparam does,
              once your gear and buffs stay the same for a few seconds. Grey while it waits
   M.Acc      magic accuracy from gear and how many spells landed. On RDM, BLM, SCH and WHM: of your sets.Midcast.Enfeebling
-  M.Attack, M.Defence, Melee, Recovery: more from your gear, each line only when you wear some of it
+  M.Attack, M.Defence, Melee, Ranged, Casting, Recovery, Other: more from your gear, each line only when you wear some of it.
+             Stats with a cap are coloured like DT: Fast Cast 80%, Snapshot 70%, Subtle Blow 50% (75% with SB II),
+             Cure Potency 50%, Cure II 30%, Magic Burst 40%, Crit damage 100%, Treasure Hunter 8 on Thief and 4 on other jobs,
+             counting the 3 a Thief has (2 as a sub job), SIRD 102% with your merits,
+             Blood Pact delay 15 seconds and Blood Pact delay II 15 more (30 for both)
 //gs c stats   show or hide these lines
 //gs c stats all   all of them, or only Damage, Haste, Hit and Crit again
 ]]
@@ -33,10 +37,11 @@ local CHECKPARAM = {[712] = 'main', [713] = 'sub', [714] = 'ranged', [715] = 'de
 
 local function paint(rgb, text) return '\\cs(' .. rgb .. ')' .. text .. '\\cr' end
 local function round(n) return math.floor(n * 10 + 0.5) / 10 end
--- "53%": white under the cap, blue at it, as the game shows your skills, and orange past it, where the rest does nothing
-local function level(value, cap)
+-- "53%": white under the cap, blue at it, as the game shows your skills, and orange past it, where the rest does nothing.
+-- unit: what goes after the number, % when not given
+local function level(value, cap, unit)
     local colour = value > cap + 0.05 and ORANGE or value >= cap - 0.05 and BLUE or WHITE
-    return paint(colour, ('%g%%'):format(round(value)))
+    return paint(colour, ('%g'):format(round(value)) .. (unit or '%'))
 end
 
 ------------------------------------------------------------------ what you wear
@@ -129,12 +134,30 @@ windower.raw_register_event('zone change', function() spells.landed, spells.tota
 
 local function label(text) return paint(GREY, ('%-10s'):format(text)) end
 
+-- The cap of a stat for your job, and how much your job has without gear. Nothing when it has no cap.
+local function cap_of(stat, total)
+    local trait = BIS.without_gear(stat)
+    if stat == 'th' then return BIS.cap_for('th'), trait end
+    if stat == 'sb2' then -- Subtle Blow II stops at 50%, and at 75% with Subtle Blow
+        local first = math.min((total.sb or 0) + BIS.without_gear('sb'), D.caps.sb)
+        return math.min(D.caps.sb2, D.caps.sb_both - first), 0
+    end
+    if stat == 'bpd2' then -- Blood Pact delay II stops at 15 seconds, and at 30 with the first kind and job points
+        return math.min(D.caps.bpd2, D.caps.bpd_both - math.min(total.bpd or 0, D.caps.bpd) - BIS.summoner_gifts()), 0
+    end
+    return D.caps[stat], trait
+end
+
 -- "STP 30  DA 10": the stats you wear some of, in this order. Nothing when you wear none of them.
+-- A stat with a cap is coloured like DT, counting what your job has without gear, so FC on a Red Mage starts at 38.
 local function some(total, list)
     local out = {}
     for _, x in ipairs(list) do
         local value = total[x[1]] or 0
-        if value ~= 0 then out[#out + 1] = paint(GREY, x[2] .. ' ') .. ('%g'):format(round(value)) end
+        local cap, trait = cap_of(x[1], total)
+        if value ~= 0 then
+            out[#out + 1] = paint(GREY, x[2] .. ' ') .. (cap and level(value + trait, cap, '') or ('%g'):format(round(value)))
+        end
     end
     return #out > 0 and table.concat(out, '  ') or nil
 end
@@ -236,8 +259,12 @@ end
 
 local MAGIC = {{'mab', 'bonus'}, {'mdmg', 'damage'}, {'mbd', 'burst'}, {'mbd2', 'burst II'}}
 local MAGIC_DEFENCE = {{'meva', 'evasion'}, {'mdb', 'bonus'}}
-local MELEE = {{'stp', 'STP'}, {'da', 'DA'}, {'ta', 'TA'}, {'qa', 'QA'}, {'crit', 'Crit'}, {'wsd', 'WSD'}, {'pdl', 'PDL'}}
+local MELEE = {{'stp', 'STP'}, {'da', 'DA'}, {'ta', 'TA'}, {'qa', 'QA'}, {'crit', 'Crit'}, {'critdmg', 'Crit dmg'}, {'wsd', 'WSD'}, {'pdl', 'PDL'},
+    {'sb', 'SB'}, {'sb2', 'SB II'}}
+local CASTING = {{'fc', 'FC'}, {'cure', 'Cure'}, {'cure2', 'Cure II'}, {'cmp', 'Conserve MP'}, {'sird', 'SIRD'}, {'bpd', 'BP delay'}, {'bpd2', 'BP delay II'}}
+local RANGED = {{'snap', 'Snapshot'}, {'rapid', 'Rapid Shot'}}
 local RECOVERY = {{'regen', 'Regen'}, {'refresh', 'Refresh'}, {'regain', 'Regain'}}
+local OTHER = {{'th', 'TH'}, {'move', 'Speed'}}
 
 -- Once a second: reads your gear, asks /checkparam when it is time, and says whether the lines changed.
 -- all: every line, not only DT, haste and hit rate.
@@ -252,12 +279,14 @@ function BIS.stats_tick(now, all)
     local out = {dt_line(total, all), haste_line(total)}
     if all then for _, line in ipairs(param_lines(total)) do out[#out + 1] = line end end
     local caster = CASTERS[player.main_job]
-    local more = {hit_line(total), crit_line(total)}
+    local more, count = {hit_line(total), crit_line(total)}, 2
     if all then
         more = {more[1], more[2], not caster and macc_line(total) or nil, gear_line('M.Attack', total, MAGIC), gear_line('M.Defence', total, MAGIC_DEFENCE),
-            gear_line('Melee', total, MELEE), gear_line('Recovery', total, RECOVERY)}
+            gear_line('Melee', total, MELEE), gear_line('Ranged', total, RANGED), gear_line('Casting', total, CASTING), gear_line('Recovery', total, RECOVERY),
+            gear_line('Other', total, OTHER)}
+        count = 10
     end
-    for i = 1, 7 do if more[i] then out[#out + 1] = more[i] end end
+    for i = 1, count do if more[i] then out[#out + 1] = more[i] end end
     if caster then for _, line in ipairs(caster_lines(all)) do out[#out + 1] = line end end
     local before = table.concat(STATS.lines, '\n')
     STATS.lines = out

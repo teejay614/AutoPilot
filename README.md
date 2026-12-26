@@ -894,8 +894,15 @@ and **orange** past it, where the rest does nothing and a piece could go.
   White below that. It can't go past the cap, so it is never orange. Grey for the first few swings, and a grey `-` before you swing at this monster.
 - **Crit**: the critical hit rate from your **Equip**, such as Boii Mask +3, then **Fight**: how many of your hits on this monster were critical hits. It has no real cap, so it stays white. Grey for the first few hits, and a grey `-` before your first.
 - **M.Acc**, with `all`: magic accuracy from your gear, and how many of your spells on this monster landed. Magic accuracy has no cap: what you need depends on the monster.
-- **M.Attack**, **M.Defence**, **Melee** and **Recovery**, with `all`: more from your gear, such as magic attack bonus and magic damage, magic evasion,
-  Store TP, double attack, critical hit rate, PDL, Regen and Refresh. Each line shows only when you wear some of it.
+- **M.Attack**, **M.Defence**, **Melee**, **Ranged**, **Casting**, **Recovery** and **Other**, with `all`: more from your gear, such as magic attack bonus and magic damage, magic evasion,
+  Store TP, double attack, critical hit rate, PDL, Subtle Blow, Snapshot, Fast Cast, Cure Potency, Regen, Refresh, Treasure Hunter and movement speed.
+  Each line shows only when you wear some of it. The ones with a cap are coloured as above (numbers from BG Wiki):
+  Fast Cast 80%, Snapshot 70%, Subtle Blow 50% and Subtle Blow II 50% (75% for both), Cure Potency 50% and Cure Potency II 30% on top,
+  Magic Burst 40% (Magic Burst II has none), critical hit damage 100%, Treasure Hunter 8 on Thief and 4 on other jobs,
+  spell interruption down 102% (your merits count, Aquaveil is apart), and Blood Pact delay 15 seconds, with 15 more from Blood Pact delay II (30 for both).
+  Fast Cast, Snapshot and Subtle Blow count what your job has without gear, so a Red Mage's Fast Cast starts at 38.
+  Treasure Hunter counts the 3 a Thief has without gear, or 2 with Thief as your sub job.
+  Store TP, double, triple and quadruple attack, critical hit rate, weapon skill damage, Conserve MP, Regen and Refresh have no cap, so they stay white.
 
 On Red Mage, Black Mage, Scholar and White Mage, `all` also shows **M.Acc** for your debuff set (`sets.Midcast.Enfeebling`), whatever you wear right now.
 It is a plain number with no cap: what you need depends on the monster.
@@ -911,7 +918,7 @@ your haste and accuracy are enough. Each time you change jobs it shows the gear 
 
 ### Best sets from your gear
 
-`//ap best war` makes the best set you can for each kind of action of a job, whatever job you are on: idle, Fast Cast before a spell, cures, enfeebling, nukes and bursts while casting, hitting, shooting and each weapon skill.
+`//ap best war` makes the best set you can for each kind of action of a job, whatever job you are on: idle, Fast Cast before a spell, Blood Pact delay, cures, enfeebling, nukes and bursts while casting, hitting, shooting and each weapon skill.
 `//ap best` does all your jobs, which takes some minutes. You can go on playing.
 
 It starts from nothing, so your job file is not taken as right. Each set is then compared to yours. The Gear page and `exports/NAME_JOB_best_sets.lua` show:
@@ -922,6 +929,11 @@ It starts from nothing, so your job file is not taken as right. Each set is then
   - **haste**: 25% from gear, in the sets you hit in
   - **accuracy**: enough for a 95% hit rate on enemies around level 132, or 138 in the accuracy set. More than that is worth nothing
   - attack can't be capped with gear alone. It takes songs, rolls and Dia too
+  - the other caps the gear box shows (Fast Cast, Snapshot, Subtle Blow, Cure Potency, Magic Burst, crit damage, spell interruption, Treasure Hunter and Blood Pact delay):
+    a set wears no more than the cap. What your job and merits give without gear counts first, so a Red Mage's Fast Cast set stops at 42 from gear,
+    and a Thief's Treasure Hunter set at 5
+- on Summoner, a **Blood Pact delay** set for `sets.Precast.BP`, also when your job file has none. GearSwap wears it as you use a Blood Pact,
+  so the pact comes back sooner, then your `sets.Midcast.BP` for its damage. It stops at 15 seconds of each kind, and less of the second kind once your job points take some of the 30
 - sets for hitting with normal accuracy, for when you miss, and for when your attack is capped (`PDL`). The game doesn't tell when attack is capped, so you pick that one yourself
 - better pieces that are in a bag you can't equip from
 - how close the set is to the best there is, and the pieces that would help it most, with where they come from.

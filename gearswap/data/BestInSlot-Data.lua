@@ -33,6 +33,7 @@ D.alias = {
     ['magic burst damage'] = 'mbd', ['mag. burst dmg.'] = 'mbd', ['magic burst dmg.'] = 'mbd', ['magic burst damage ii'] = 'mbd2',
     ['skillchain bonus'] = 'scb', ['subtle blow'] = 'sb', ['subtle blow ii'] = 'sb2',
     ['spell interruption rate down'] = 'sird', ['spell interruption rate'] = '-sird',
+    ['blood pact ability delay'] = '-bpd', ['blood pact ability delay ii'] = '-bpd2', ['blood pact ab. del. ii'] = '-bpd2',
     ['dual wield'] = 'dw', ['martial arts'] = 'ma', ['counter'] = 'counter', ['conserve mp'] = 'cmp',
     ['treasure hunter'] = 'th', ['movement speed'] = 'move', ['waltz potency'] = 'waltz', ['zanshin'] = 'zanshin',
     ['enhancing magic skill'] = 'enhskill', ['enhancing magic duration'] = 'enhdur', ['enhancing magic effect duration'] = 'enhdur', ['enh. mag. eff. dur.'] = 'enhdur',
@@ -192,6 +193,17 @@ D.mix = mix
 -- Attack can't be capped with gear: 3.25 times 1239 defense is 4000, and that takes Berserk, songs, rolls and Dia. So it counts for what it adds.
 D.goal = {dt = 50, haste = 25}
 
+-- The most a stat does, in percent (BG Wiki). Past it the rest is wasted, so the gear box shows it orange and //ap best wears no more.
+-- Fast Cast, Snapshot and Subtle Blow count what your job has without gear (D.trait) too. Cure Potency II and Magic Burst II go on top
+-- of Cure Potency and Magic Burst. Subtle Blow and Subtle Blow II together stop at 75%. Treasure Hunter is in levels, by your main job.
+-- Spell interruption counts your merits in it, 2% for each.
+D.caps = {fc = 80, snap = 70, sb = 50, sb2 = 50, sb_both = 75, cure = 50, cure2 = 30, mbd = 40, critdmg = 100, sird = 102}
+-- Blood Pact delay, in seconds off the 60: 15 from gear, 15 more from gear "II", and 30 for all of it together, with job points
+D.caps.bpd, D.caps.bpd2, D.caps.bpd_both = 15, 15, 30
+D.th_cap = {THF = 8, other = 4}
+-- Thief's own Treasure Hunter, which counts towards those: one level each at 15, 45 and 90. As a sub job only the first two.
+D.th_trait = {levels = {15, 45, 90}, sub_most = 2}
+
 local S = {}
 -- From tools/weights.py: 1% Triple Attack is worth 2 to 2.5 Store TP, as the Community Thief Guide says too, and 1% haste about 6 Store TP.
 -- Gear haste caps at 25%; the wiki says wear 26. You hit in this gear, but the weapon skill has its own, so attack does little here.
@@ -204,24 +216,24 @@ S.tp_atk = mix(S.tp, {label = 'TP attack', importance = 2, hit = 250, w = {att =
 S.tp_capped = mix(S.tp, {label = 'TP attack capped', importance = 1, w = {att = 0, str = .08, pdl = .65, crit = .3}})
 S.tp_dt = mix(S.tp, {label = 'TP defensive', importance = 2, w = {dt = 3, pdt = 1.6, mdt = 1, meva = .06, hp = .02}, cap = {dt = 50, pdt = 30, mdt = 25}})
 S.tp_meva = mix(S.tp_dt, {label = 'TP magic evasion', importance = 1, w = {meva = .3, mdb = .8, dt = 2.4}})
-S.tp_crit = mix(S.tp, {label = 'TP critical', importance = 1, w = {crit = 2.4, critdmg = 2, dex = .1}})
-S.tp_sb = mix(S.tp, {label = 'TP Subtle Blow', importance = 1, w = {sb = 1.6, sb2 = 2.2}, cap = {sb = 50, sb2 = 25}})
+S.tp_crit = mix(S.tp, {label = 'TP critical', importance = 1, w = {crit = 2.4, critdmg = 2, dex = .1}, cap = {critdmg = D.caps.critdmg}})
+S.tp_sb = mix(S.tp, {label = 'TP Subtle Blow', importance = 1, w = {sb = 1.6, sb2 = 2.2}, cap = {sb = D.caps.sb, sb2 = D.caps.sb_both - D.caps.sb}})
 
 -- 250 TP Bonus at 1250 TP: Savage Blade does 28% more, Cross Reaper 20%, Torcleaver 12%, and 1% weapon skill damage is about .8%.
 -- With more TP it adds less, so this counts it for about half of the middle one.
 S.ws = {label = 'Weapon skill', importance = 3, w = {wsd = 3, att = .17, acc = .2, da = .5, ta = 1, qa = 1.5, pdl = 1.2, tpb = .12, str = .25, dt = .1}, cap = {dt = 50}}
 S.ws_acc = {label = 'WS accuracy', importance = 1, w = {acc = 1, dex = .75, wsd = 1.5, tpb = .05, att = .05, str = .1}, cap = {}}
-S.ws_crit = mix(S.ws, {label = 'Critical weapon skill', importance = 2, w = {crit = 2.2, critdmg = 2, wsd = 1, da = 1, ta = 2.1, qa = 3, acc = .5, dex = .3, str = .3, att = .15, tpb = .06}})
+S.ws_crit = mix(S.ws, {label = 'Critical weapon skill', importance = 2, w = {crit = 2.2, critdmg = 2, wsd = 1, da = 1, ta = 2.1, qa = 3, acc = .5, dex = .3, str = .3, att = .15, tpb = .06}, cap = {critdmg = D.caps.critdmg}})
 S.ws_pdl = mix(S.ws, {label = 'WS attack capped', importance = 1, w = {pdl = 4, att = 0}})
 S.ws_magic = {label = 'Magic weapon skill', importance = 2, w = {mab = 1.5, mdmg = .2, macc = .3, wsd = 3, int = .2, str = .1, dex = .1, tpb = .25}, cap = {}}
 S.ws_ranged = {label = 'Ranged weapon skill', importance = 3, w = {wsd = 3, ratt = .2, racc = .25, agi = .4, pdl = 1.2, tpb = .12, ta = .3}, cap = {}}
 S.ws_meva = mix(S.ws, {label = 'WS magic evasion', importance = 1, w = {meva = .15, dt = 1, wsd = 2}})
 
-S.fc = {label = 'Fast Cast', importance = 2, caster = true, ref = 400, need = 'fc', w = {fc = 5, curecast = 1.5, hp = .01, dt = .4, haste = .1}, cap = {fc = 80}}
-S.snap = {label = 'Snapshot', importance = 2, ref = 350, need = 'snap', w = {snap = 5, rapid = 2, dt = .2}, cap = {snap = 70}}
+S.fc = {label = 'Fast Cast', importance = 2, caster = true, ref = 400, need = 'fc', w = {fc = 5, curecast = 1.5, hp = .01, dt = .4, haste = .1}, cap = {fc = D.caps.fc}}
+S.snap = {label = 'Snapshot', importance = 2, ref = 350, need = 'snap', w = {snap = 5, rapid = 2, dt = .2}, cap = {snap = D.caps.snap}}
 S.ra = {label = 'Ranged attack', importance = 2, w = {ratt = .12, racc = 1, stp = 1, agi = .3, pdl = .3, crit = .7, dshot = 1.7, tshot = 3}, cap = {}}
 S.ra_acc = mix(S.ra, {label = 'Ranged accuracy', importance = 1, w = {racc = 2, agi = 1.5, ratt = .05, stp = .5}})
-S.cure = {label = 'Cure', importance = 2, caster = true, ref = 250, w = {cure = 4, cure2 = 5, healskill = .2, mnd = .25, vit = .07, enmity = -.2, cmp = .2, fc = .2, haste = .2, dt = .3}, cap = {cure = 50, cure2 = 30}}
+S.cure = {label = 'Cure', importance = 2, caster = true, ref = 250, w = {cure = 4, cure2 = 5, healskill = .2, mnd = .25, vit = .07, enmity = -.2, cmp = .2, fc = .2, haste = .2, dt = .3}, cap = {cure = D.caps.cure, cure2 = D.caps.cure2}}
 S.enh = {label = 'Enhancing', importance = 1, caster = true, ref = 250, w = {enhdur = 4, enhskill = .8, fc = .3, cmp = .3, dt = .3, haste = .1}, cap = {}}
 S.enf = {label = 'Enfeebling', importance = 1, w = {macc = 1, enfskill = 1, enfdur = 1.5, enfeff = 3, mnd = .5, int = .3}, cap = {}}
 S.enf_macc = mix(S.enf, {label = 'Enfeebling accuracy', w = {enfeff = .5, enfdur = .8, mnd = .4, int = .4}})
@@ -236,19 +248,22 @@ S.stun = mix(S.dark, {label = 'Stun', w = {macc = 1, darkskill = 1, drain = 0, f
 -- One Magic Attack Bonus is about .3% when you have 250, one Magic Damage about .09% of a tier V spell, one INT about .2%
 S.nuke = {label = 'Nuke', importance = 2, w = {mab = 1, mdmg = .17, int = .65, macc = 1, elemskill = .9}, cap = {}}
 S.quickdraw = {label = 'Quick Draw', importance = 1, w = {mab = 1, mdmg = .5, macc = .4, agi = .3}, cap = {}}
-S.burst = mix(S.nuke, {label = 'Magic burst', w = {mbd = 2.4, mbd2 = 2.4}, cap = {mbd = 40}})
+S.burst = mix(S.nuke, {label = 'Magic burst', w = {mbd = 2.4, mbd2 = 2.4}, cap = {mbd = D.caps.mbd}})
 S.macc = {label = 'Magic accuracy', importance = 1, w = {macc = 1, chr = .2, dt = .3, hp = .01}, cap = {}}
 S.song = {label = 'Songs', importance = 2, w = {songs = 30, songdur = 3, singskill = .4, strskill = .3, windskill = .3, chr = .5, macc = .4, dt = .2}, cap = {}}
 S.blue = {label = 'Blue magic skill', importance = 1, w = {blueskill = 1, macc = .1, dt = .2}, cap = {}}
 S.summon = {label = 'Summoning skill', importance = 1, w = {sumskill = 1, dt = .2}, cap = {}}
 S.geo = {label = 'Geomancy', importance = 2, w = {geo = 8, geoskill = 1, bellskill = 1, dt = .3, cmp = .3}, cap = {}}
-S.sird = {label = 'Interruption', importance = .5, caster = true, ref = 400, need = 'sird', w = {sird = 4, dt = .6, hp = .01}, cap = {sird = 102, dt = 50}}
+S.sird = {label = 'Interruption', importance = .5, caster = true, ref = 400, need = 'sird', w = {sird = 4, dt = .6, hp = .01}, cap = {sird = D.caps.sird, dt = 50}}
 S.idle = {label = 'Idle', importance = 2, w = {dt = 2, pdt = 1, mdt = .8, refresh = 8, regen = 1.5, meva = .07, eva = .02, mdb = .4, hp = .015, def = .02}, cap = {dt = 50}}
 S.idle_meva = mix(S.idle, {label = 'Idle magic evasion', importance = 1, w = {meva = .2, mdb = .8}})
 S.enmity = {label = 'Enmity', importance = .5, ref = 200, w = {enmity = 2, dt = .5, hp = .02}, cap = {enmity = 200}}
 S.waltz = {label = 'Waltz', importance = .5, ref = 250, w = {waltz = 4, chr = .4, vit = .2, dt = .6, hp = .01}, cap = {waltz = 50, dt = 50}}
 S.pet = {label = 'Pet', importance = 2, w = {pet_acc = .4, pet_racc = .2, pet_att = .4, pet_macc = .3, pet_mab = .8, pet_da = 1.2, pet_stp = .8, pet_haste = 1.5, pet_dt = 1, pet_regen = .6, sumskill = .2, dt = .3}, cap = {pet_dt = 38}}
-S.th = {label = 'Treasure Hunter', importance = .3, ref = 100, need = 'th', w = {th = 10}, cap = {}}
+-- Worn as a Blood Pact is used (sets.Precast.BP), for its delay. The pact's damage gear goes on after, in sets.Midcast.BP.
+S.bp_delay = {label = 'Blood Pact delay', importance = 2, ref = 150, w = {bpd = 5, bpd2 = 5, sumskill = .05, dt = .1, hp = .005},
+    cap = {bpd = D.caps.bpd, bpd2 = D.caps.bpd2}}
+S.th = {label = 'Treasure Hunter', importance = .3, ref = 100, need = 'th', w = {th = 10}, cap = {th = D.th_cap.other}} -- //ap best makes it 8 on Thief
 S.move = {label = 'Movement', importance = .3, ref = 100, need = 'move', w = {move = 1}, cap = {move = 25}}
 S.cursna = {label = 'Cursna', importance = .3, ref = 100, need = 'cursna', w = {cursna = 1, healskill = .3}, cap = {}}
 S.cursnarecv = {label = 'Cursna received', importance = .3, ref = 100, need = 'cursnarecv', w = {cursnarecv = 1}, cap = {}}
@@ -266,6 +281,7 @@ D.always = {
     all = {{'Idle', 'idle'}, {'Idle.MEVA', 'idle_meva'}, {'Precast.FastCast', 'fc'}},
     cast = {{'Midcast.SIRD', 'sird'}, {'Midcast.Cure', 'cure'}, {'Midcast.Enhancing', 'enh'}, {'Midcast.Enfeebling', 'enf'}, {'Midcast.Nuke', 'nuke'}, {'Midcast.Burst', 'burst'}},
     shoot = {{'Precast.RA', 'snap'}, {'Midcast.RA', 'ra'}, {'Midcast.RA.ACC', 'ra_acc'}},
+    pact = {{'Precast.BP', 'bp_delay'}},
 }
 -- What the job has without gear, so less gear reaches the cap (BG Wiki, Fast Cast).
 -- With job points and merits. Subtle Blow, Snapshot and Fast Cast: BG Wiki.
@@ -277,7 +293,7 @@ D.short = {dt = 'DT-', pdt = 'PDT-', mdt = 'MDT-', curecast = 'Cure cast-', stp 
     haste = 'Haste+', wsd = 'WSD+', pdl = 'PDL+', crit = 'Crit+', critdmg = 'Crit dmg+', fc = 'FC+', cure = 'Cure+', cure2 = 'Cure II+', mbd = 'MB+', mbd2 = 'MB II+', mdmg = 'M.Dmg+', snap = 'Snapshot+',
     rapid = 'Rapid Shot+', sird = 'SIRD-', refresh = 'Refresh+', regen = 'Regen+', enmity = 'Enmity+', meva = 'M.Eva+', eva = 'Eva+', enhdur = 'Enh. duration+', enhskill = 'Enh. skill+', enfskill = 'Enf. skill+',
     enfdur = 'Enf. duration+', enfeff = 'Enf. effect+', darkskill = 'Dark skill+', drain = 'Drain+', regenpot = 'Regen potency+', cmp = 'Conserve MP+', sb = 'SB+', sb2 = 'SB II+', tpb = 'TP Bonus+', th = 'TH+',
-    move = 'Speed+', songs = 'All songs+', songdur = 'Song duration+', waltz = 'Waltz+', healskill = 'Healing skill+', elemskill = 'Elemental skill+', def = 'DEF+'}
+    bpd = 'BP delay-', bpd2 = 'BP delay II-', move = 'Speed+', songs = 'All songs+', songdur = 'Song duration+', waltz = 'Waltz+', healskill = 'Healing skill+', elemskill = 'Elemental skill+', def = 'DEF+'}
 
 ------------------------------------------------------------------------------------------------------------
 -- Weapon skills. [name] = {weapon skill id, kind, modifiers}. kind: hit (one or two big hits), multi (damage
