@@ -160,6 +160,14 @@ function get_sets()
 
 	sets.Precast.Cure = set_combine(sets.Precast.FastCast, { goals = sets.Precast.FastCast.goals })
 
+	-- Worn as you use a Blood Pact, so it comes back sooner. sets.Midcast.BP goes on after it, for the damage.
+	-- Blood Pact delay stops at 15 seconds, and Blood Pact delay II at 15 more. The goals are in your storage slip 06: 10 seconds more.
+	sets.Precast.BP = { --~ BP delay-2 BP delay II-5
+		goals = { head = "Summoner's Horn", body = "Summoner's Dblt.", legs = "Summoner's Spats", feet = "Summoner's Pgch." },
+		ammo = "Epitaph", --~ BP delay II-5
+		left_ear = "Evans Earring", --~ BP delay-2
+	}
+
 	-- ============================================================================
 	-- MIDCAST
 	-- ============================================================================
