@@ -210,6 +210,11 @@ Answers an enemy's move the moment it starts, before anything on the Priorities 
 Each rule is for a move or spell from any enemy, or only from one. The game tells AutoPilot when a move starts, but not beforehand which moves an
 enemy has. So it writes down each one it sees in `data/moves.tsv`, and the page lists them to pick from.
 
+**Suggested**, on the Reactions page, picks out the moves you have already met that are worth answering: gazes to turn away from, and moves
+to stun, like charm, petrify, sleep, terror or big damage to everyone near. One click adds each one as a rule for any enemy. It doesn't switch
+reactions on for you. AutoPilot knows a short list of well-known ones, like Mortal Ray, Sleepga and Self-Destruct. For the rest, the page reads
+the BG Wiki page of each monster family you have met while you are on the Reactions page, one at a time, and keeps a copy for a week.
+
 To pick moves before you have seen them, use **Look up a monster's moves** on the Reactions page, or Moves next to a monster on the Zone page. It reads the
 monster's family page on BG Wiki when you ask and keeps a copy for a week. Gaze moves come first and can be added as turn away.
 

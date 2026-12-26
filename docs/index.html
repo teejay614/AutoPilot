@@ -259,11 +259,11 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
 .scroll { max-height: 460px; overflow: auto; scrollbar-width: thin; } .names { columns: 220px; margin-top: 12px; } .names li { padding: 3px 0; break-inside: avoid; }
 .drag.over { border-color: var(--accent); background: var(--accent-soft); } .drag li.lifted { opacity: .4; }
 #trust-note, #fish-note { background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
-#trusts li, #food li, #enemies li, #pulls li, #near-list li, #rules li, #seen-list li, #look-list li { border-top: 1px solid var(--line); padding: 8px 0; }
-:is(#trusts, #food, #enemies, #pulls, #near-list, #rules, #seen-list, #look-list) .name { display: block; font-weight: 550; } :is(#trusts, #food, #enemies, #pulls, #near-list, #rules, #seen-list, #look-list) .when { display: block; font-size: 13px; color: var(--dim); }
+#trusts li, #food li, #enemies li, #pulls li, #near-list li, #rules li, #suggest-list li, #seen-list li, #look-list li { border-top: 1px solid var(--line); padding: 8px 0; }
+:is(#trusts, #food, #enemies, #pulls, #near-list, #rules, #suggest-list, #seen-list, #look-list) .name { display: block; font-weight: 550; } :is(#trusts, #food, #enemies, #pulls, #near-list, #rules, #suggest-list, #seen-list, #look-list) .when { display: block; font-size: 13px; color: var(--dim); }
 :is(#enemies, #rules) li { flex-wrap: wrap; } :is(#enemies, #rules) li > :nth-child(2) { flex: 1 1 130px; } :is(#enemies, #rules) { margin-bottom: 14px; } #rules .when.bad { color: var(--bad, #f07070); }
-:is(#near-box, #seen-box) { margin-top: 24px; } :is(#near-box, #seen-box) h3 { margin-bottom: 8px; } :is(#near-list, #seen-list) { max-height: 340px; overflow-y: auto; scrollbar-width: thin; }
-:is(#near-list, #seen-list, #look-list) li > :first-child { margin-right: auto; } :is(#near-list, #seen-list, #look-list) .tools { flex: none; margin-right: 8px; gap: 8px; } :is(#near-list, #seen-list, #look-list) .tools button { border-color: var(--line); }
+:is(#near-box, #suggest-box, #seen-box) { margin-top: 24px; } :is(#near-box, #suggest-box, #seen-box) h3 { margin-bottom: 8px; } :is(#near-list, #suggest-list, #seen-list) { max-height: 340px; overflow-y: auto; scrollbar-width: thin; }
+:is(#near-list, #suggest-list, #seen-list, #look-list) li > :first-child { margin-right: auto; } :is(#near-list, #suggest-list, #seen-list, #look-list) .tools { flex: none; margin-right: 8px; gap: 8px; } :is(#near-list, #suggest-list, #seen-list, #look-list) .tools button { border-color: var(--line); }
 .sortable > li { position: relative; padding-left: 22px !important; cursor: grab; }
 .sortable > li::before { content: '⠿'; position: absolute; left: 2px; top: 50%; transform: translateY(-50%); color: var(--dim); opacity: .6; font-size: 15px; }
 .sortable > li:hover::before { opacity: 1; }
@@ -676,6 +676,11 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           <label class="field">Move or spell <input type="text" id="rule-move" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Mortal Ray"></label>
           <label class="field">Only from this enemy <input type="text" id="rule-enemy" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Any enemy"></label><button>Add</button>
         </form>
+        <div id="suggest-box" hidden>
+          <h3>Suggested</h3>
+          <p class="note" id="suggest-note"></p>
+          <ul id="suggest-list" class="list"></ul>
+        </div>
         <div id="seen-box" hidden>
           <h3>Moves your enemies have used</h3>
           <ul id="seen-list" class="list"></ul>
@@ -2173,8 +2178,9 @@ let seenKey;
 function drawReact(always) {
   if (always) drawLook();
   drawLookNear();
-  const old = live && !!game.job && !game.features?.includes('react'), seen = game.seen || [], bad = game.noMove || [];
-  const key = JSON.stringify([old, live && !!game.job, [...seen].sort((a, b) => (a.enemy + a.move).localeCompare(b.enemy + b.move)), bad]);
+  const old = live && !!game.job && !game.features?.includes('react'), all = game.seen || [], seen = all.slice(0, 40), bad = game.noMove || [];
+  readFamilies(all);
+  const key = JSON.stringify([old, live && !!game.job, [...seen].sort((a, b) => (a.enemy + a.move).localeCompare(b.enemy + b.move)), bad, game.suggest, familiesRead]);
   if (!always && (key === seenKey || typing())) return; // only when something is new, so buttons don't jump about
   seenKey = key;
   const r = profile.react, with_ = [profile.job, profile.sub].filter(j => STUNS[j]).map(j => STUNS[j]), ws = STUN_WS[weapon];
@@ -2192,7 +2198,12 @@ function drawReact(always) {
       pick, el('span', {className: 'tools'}, button('✕', `Remove ${title}`, () => { r.rules.splice(i, 1); changed(); })));
   }));
   $('rules-empty').hidden = r.rules.length > 0;
-  $('seen-box').hidden = !live || !game.job;
+  $('seen-box').hidden = $('suggest-box').hidden = !live || !game.job;
+  const ideas = suggestions(all);
+  $('suggest-note').textContent = !ideas.length ? 'Nothing more to suggest from the moves your enemies have used.'
+    : `Moves you have met that are worth answering: gazes to turn away from, and moves to stun.${r.on ? '' : ' Reactions are off: switch them on at the top of the page.'}`;
+  $('suggest-list').replaceChildren(...ideas.map(m => el('li', {}, el('span', {}, el('span', {className: 'name', textContent: m.move}), el('span', {className: 'when', textContent: `${m.why}. Seen from ${m.enemy}${m.wiki ? ', from BG Wiki' : ''}`})),
+    el('span', {className: 'tools'}, button(m.act === 'turn' ? 'Turn away' : 'Stun', `${m.act === 'turn' ? 'Turn away from' : 'Stun'} ${m.move} from any enemy`, () => addReaction({move: m.move, act: m.act}))))));
   const listed = (move, enemy) => r.rules.some(x => x.move.toLowerCase() === move.toLowerCase() && (x.enemy || '').toLowerCase() === (enemy || '').toLowerCase());
   $('seen-list').replaceChildren(...seen.map(m => el('li', {}, el('span', {}, el('span', {className: 'name', textContent: m.move}), el('span', {className: 'when', textContent: `${m.enemy}${m.spell ? ', spell' : ''}`})),
     el('span', {className: 'tools'}, button('From anyone', `Answer ${m.move} from any enemy`, () => addReaction({move: m.move}), listed(m.move)), button('Only this enemy', `Answer ${m.move} only from ${m.enemy}`, () => addReaction({move: m.move, enemy: m.enemy}), listed(m.move, m.enemy))))));
@@ -3693,20 +3704,67 @@ async function lookUp(name) {
       family = FAMILIES.find(x => in_.includes(x));
     }
     if (!family) look = {name, problem: `BG Wiki doesn't say what family ${name} is in. Try the family's name instead.`};
-    else {
-      let kept = null;
-      try { kept = JSON.parse(localStorage.getItem('moves1:' + family)); } catch {}
-      if (!kept || Date.now() - kept.read > ZONE_DAYS * 864e5) {
-        try {
-          const page = await askWiki({prop: 'revisions', rvprop: 'content', rvslots: 'main', titles: 'Category:' + family});
-          kept = {moves: readMoves(page.revisions[0].slots.main.content), read: Date.now()};
-          try { localStorage.setItem('moves1:' + family, JSON.stringify(kept)); } catch {} // no room: it asks again next time
-        } catch (e) { if (!kept) throw e; }
-      }
-      look = {name, family, ...kept};
-    }
+    else look = {name, family, ...await familyMoves(family)};
   } catch { look = {name, problem: "Couldn't read BG Wiki. It may be down, or turning AutoPilot away for now. Try again later."}; }
   looking = ''; drawLook();
+}
+// A family's moves: the copy from the last week, or read again from BG Wiki.
+const keptMoves = family => { try { return JSON.parse(localStorage.getItem('moves1:' + family)); } catch { return null; } };
+async function familyMoves(family) {
+  let kept = keptMoves(family);
+  if (!kept || Date.now() - kept.read > ZONE_DAYS * 864e5) {
+    try {
+      const page = await askWiki({prop: 'revisions', rvprop: 'content', rvslots: 'main', titles: 'Category:' + family});
+      kept = {moves: readMoves(page.revisions[0].slots.main.content), read: Date.now()};
+      try { localStorage.setItem('moves1:' + family, JSON.stringify(kept)); } catch {} // no room: it asks again next time
+    } catch (e) { if (!kept) throw e; }
+  }
+  return kept;
+}
+// The family of an enemy by its name: Temenos Evil Weapon is an Evil Weapon. Or what the zone page said. Else nothing.
+const families = new Map(); // by zone and name, as reading the zone's copy each time is slow
+function familyOf(name) {
+  const key = game.zone + '\n' + name;
+  if (!families.has(key)) families.set(key, findFamily(name));
+  return families.get(key);
+}
+function findFamily(name) {
+  const here = keptZone(game.zone), met = [...here?.bosses || [], ...here?.monsters || []].find(m => m.name.toLowerCase() === name.toLowerCase());
+  const named = FAMILIES.filter(f => name === f || name.endsWith(' ' + f)).sort((a, b) => b.length - a.length)[0];
+  return named || FAMILIES.find(f => f === met?.family);
+}
+// Reads BG Wiki for the families of the enemies you have met, one page at a time, once a week each. Then the suggestions are drawn again.
+let familiesRead = 0, familyBusy = false;
+const familiesTried = new Set();
+async function readFamilies(seen) {
+  if (familyBusy || !live || $('panel-react').hidden) return; // only while you look at the Reactions page
+  const family = [...new Set(seen.map(m => familyOf(m.enemy)))].find(f => {
+    const kept = f && !familiesTried.has(f) && keptMoves(f);
+    return f && !familiesTried.has(f) && (!kept || Date.now() - kept.read > ZONE_DAYS * 864e5);
+  });
+  if (!family) return;
+  familyBusy = true; familiesTried.add(family);
+  try { await familyMoves(family); familiesRead++; } catch {}
+  familyBusy = false;
+  drawReact(true);
+}
+// What BG Wiki's line for a move says makes it worth answering: a gaze, or charm, petrify, sleep, terror, doom or death.
+function worthAnswering(m) {
+  const short = t => t.length > 60 ? t.slice(0, 57) + '\u2026' : t;
+  if (m.gaze) return {act: 'turn', why: short('Gaze' + (m.effect ? ': ' + m.effect : ''))};
+  if (/charm|petrif|sleep|terror|doom|death/i.test(m.effect)) return {act: 'stun', why: short(m.effect)};
+}
+// The moves to suggest: the ones AutoPilot knows from lib/suggest.lua first, then what BG Wiki says about the rest. Not ones on your list.
+function suggestions(seen) {
+  const rules = profile.react.rules, out = [...game.suggest || []], has = new Set(out.map(m => m.move.toLowerCase()));
+  const listed = m => rules.some(x => x.move.toLowerCase() === m.move.toLowerCase() && (!x.enemy || x.enemy.toLowerCase() === m.enemy.toLowerCase()));
+  for (const m of seen) {
+    if (has.has(m.move.toLowerCase())) continue;
+    const family = familyOf(m.enemy), wiki = family && keptMoves(family)?.moves?.find(x => x.name.toLowerCase() === m.move.toLowerCase());
+    const worth = wiki && worthAnswering(wiki);
+    if (worth) { has.add(m.move.toLowerCase()); out.push({enemy: m.enemy, move: m.move, wiki: true, ...worth}); }
+  }
+  return out.filter(m => !listed(m));
 }
 // "Cure" is Cure I to most people, so every tier has its number.
 function tierName(n) { return / [IVX]+$/.test(n) ? n : n + ' I'; }
@@ -4383,6 +4441,7 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
+    "Reactions page: Suggested lists the moves you have met that are worth answering, like gazes to turn away from and sleep or charm to stun. One click adds each.",
     "Find items page: Could be stored lists what in your bags could go on a storage slip, on slips you have or not yet, or to an NPC who holds it, like Shami's seals and crests, Monisette's Rem's Tale chapters, Oseem's stones, Divainy-Gamainy's augment stones and the Ephemeral Moogle's crystals. What nobody stores, like Plutons and Voidwatch items, has its own list. Furniture you have twice is its own list now, out of In more than one bag.",
     "Craft market page: a market for each craft, with what every recipe costs, what it sells for and what is left. It knows your skill and what guild shops ask.",
     "Market trends page: what just jumped or dipped on your server's auction house, and what is going up or down. The market pages show your server's name, and the last sales of everything as a small graph. Every sale AutoPilot reads is kept on your PC from now on.",
@@ -4514,7 +4573,7 @@ async function poll() {
       trusts: Object.fromEntries(rows.filter(x => x[0] === 'trust').map(x => [x[1], x[2]])), trustNote: find('trustnote')[1], magicNote: find('magicnote')[1], castable: rows.find(x => x[0] === 'castable')?.slice(1), members: rows.filter(x => x[0] === 'member').map(x => ({name: x[1], trust: x[2] === 'trust'})), party: rows.filter(x => x[0] === 'party').map(x => x[1]),
       items: Object.fromEntries(rows.filter(x => x[0] === 'item').map(x => [x[1], +x[2]])),
       overlay: (([, main, foe, moves, party, placing, plan, geo, countdown]) => main && {main, countdown: countdown && countdown === '1', plan: plan && plan === '1', geo: geo && geo === '1', foe: foe === '1', moves: moves === '1', party: party === '1', placing: placing === '1'})(find('overlay')),
-      seen: rows.filter(x => x[0] === 'seen').map(x => ({enemy: x[1], move: x[2], spell: x[3] === 'spell'})), noMove: rows.filter(x => x[0] === 'nomove').map(x => x[1]),
+      seen: rows.filter(x => x[0] === 'seen').map(x => ({enemy: x[1], move: x[2], spell: x[3] === 'spell'})), suggest: rows.filter(x => x[0] === 'suggest').map(x => ({enemy: x[1], move: x[2], act: x[3], why: x[4]})), noMove: rows.filter(x => x[0] === 'nomove').map(x => x[1]),
       fishing: {on: find('fishing')[1] === '1', line: find('fishing')[2], today: find('fishing')[3], rev: find('fishing')[4], skill: find('fishing')[5], log: find('fishing')[6], ups: rows.filter(x => x[0] === 'skillup').map(x => ({time: x[1], amount: x[2], what: x[3]}))},
       shows: rows.filter(x => x[0] === 'show').map(x => [x[1], x[2] === '1']),
       zone: find('zone')[1] || (game.name === name && game.zone) || '', // empty while you zone

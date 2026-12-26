@@ -257,6 +257,7 @@ function view.message(d)
     for _, m in ipairs(d.medicine) do L[#L + 1] = row('item', m.name, m.count, m.state) end
     for _, n in ipairs(d.party) do L[#L + 1] = row('party', n) end -- trusts that are out right now
     for _, m in ipairs(d.seen or {}) do L[#L + 1] = row('seen', m.who, m.name, m.spell and 'spell' or 'move') end -- what enemies have used, to pick from
+    for _, m in ipairs(d.suggest or {}) do L[#L + 1] = row('suggest', m.who, m.name, m.act, m.why) end -- moves worth answering, from lib/suggest.lua
     for _, n in ipairs(d.no_move or {}) do L[#L + 1] = row('nomove', n) end -- rules for a move the game doesn't have
     L[#L + 1] = row('fishing', d.fishing.on and 1 or 0, d.fishing.line, d.fishing.today, d.fishing.rev, d.fishing.skill, d.fishing.log)
     for i = #d.fishing.ups, math.max(1, #d.fishing.ups - 49), -1 do -- newest first
