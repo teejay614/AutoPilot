@@ -532,7 +532,7 @@ test('with //gs c stats all a stat with a cap is coloured, counting what the job
     command('gs c stats all')
     play(2)
     local coloured = ''
-    for _, b in pairs(boxes) do if b.text and b.text:find('Damage ', 1, true) then coloured = b.text end end
+    for _, b in pairs(boxes) do if b.text and b.text:find('DT        ', 1, true) then coloured = b.text end end
     command('gs c stats all')
     check(coloured:find('Casting', 1, true), 'a Casting line: ' .. coloured)
     check(coloured:find('FC \\cr\\cs(255,255,255)40', 1, true), 'FC 40 in white, the 38 a Red Mage has and the earring: ' .. coloured)
@@ -553,7 +553,7 @@ test('Treasure Hunter in the box counts what a Thief has without gear, as a main
     command('gs c stats all')
     play(2)
     local function coloured()
-        for _, b in pairs(boxes) do if b.text and b.text:find('Damage ', 1, true) then return b.text end end
+        for _, b in pairs(boxes) do if b.text and b.text:find('DT        ', 1, true) then return b.text end end
         return ''
     end
     check(coloured():find('TH \\cr\\cs(255,255,255)4', 1, true), 'TH 4 in white on a Thief, 3 of its own and the belt: ' .. coloured())
@@ -585,7 +585,7 @@ test('a Summoner sees Blood Pact delay against its caps, and spell interruption 
     command('gs c stats all')
     play(2)
     local coloured = ''
-    for _, b in pairs(boxes) do if b.text and b.text:find('Damage ', 1, true) then coloured = b.text end end
+    for _, b in pairs(boxes) do if b.text and b.text:find('DT        ', 1, true) then coloured = b.text end end
     command('gs c stats all')
     check(coloured:find('BP delay \\cr\\cs(255,255,255)8', 1, true), 'Blood Pact delay 8 in white: ' .. coloured)
     check(coloured:find('BP delay II \\cr\\cs(255,255,255)5', 1, true), 'Blood Pact delay II 5 in white: ' .. coloured)

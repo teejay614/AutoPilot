@@ -13,7 +13,7 @@ With //gs c stats all, also:
              once your gear and buffs stay the same for a few seconds. Grey while it waits
   M.Acc      magic accuracy from gear and how many spells landed. On RDM, BLM, SCH and WHM: of your sets.Midcast.Enfeebling
   M.Attack, M.Defence, Melee, Ranged, Casting, Recovery, Other: more from your gear, each line only when you wear some of it.
-             Stats with a cap are coloured like Damage: Fast Cast 80%, Snapshot 70%, Subtle Blow 50% (75% with SB II),
+             Stats with a cap are coloured like DT: Fast Cast 80%, Snapshot 70%, Subtle Blow 50% (75% with SB II),
              Cure Potency 50%, Cure II 30%, Magic Burst 40%, Crit damage 100%, Treasure Hunter 8 on Thief and 4 on other jobs,
              counting the 3 a Thief has (2 as a sub job), SIRD 102% with your merits,
              Blood Pact delay 15 seconds and Blood Pact delay II 15 more (30 for both)
@@ -149,7 +149,7 @@ local function cap_of(stat, total)
 end
 
 -- "STP 30  DA 10": the stats you wear some of, in this order. Nothing when you wear none of them.
--- A stat with a cap is coloured like Damage, counting what your job has without gear, so FC on a Red Mage starts at 38.
+-- A stat with a cap is coloured like DT, counting what your job has without gear, so FC on a Red Mage starts at 38.
 local function some(total, list)
     local out = {}
     for _, x in ipairs(list) do
