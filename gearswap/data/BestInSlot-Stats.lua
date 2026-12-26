@@ -35,6 +35,7 @@ local TWO_HANDED = {[1] = true, [4] = true, [6] = true, [7] = true, [8] = true, 
 local LANDED = {[236] = true, [237] = true, [268] = true, [271] = true}
 local RESISTED = {[85] = true, [284] = true, [653] = true, [655] = true}
 local CHECKPARAM = {[712] = 'main', [713] = 'sub', [714] = 'ranged', [715] = 'defence'}
+local AROUND = {[731] = true, [733] = true} -- your name and "Average item level", which come with that answer
 
 local function paint(rgb, text) return '\\cs(' .. rgb .. ')' .. text .. '\\cr' end
 local function round(n) return math.floor(n * 10 + 0.5) / 10 end
@@ -94,8 +95,12 @@ windower.raw_register_event('incoming chunk', function(id, data)
     if id ~= 0x029 then return end
     local message = data:unpack('H', 0x19) % 32768
     local kind = CHECKPARAM[message]
-    if not kind then return end
+    if not kind and not AROUND[message] then return end
     local me = windower.ffxi.get_player()
+    if AROUND[message] then -- nothing to remember, only to keep out of chat when it is about you
+        if me and os.clock() - asked_at < 5 and (data:unpack('I', 0x05) == me.id or data:unpack('I', 0x09) == me.id) then return true end
+        return
+    end
     if not me or data:unpack('I', 0x05) ~= me.id then return end
     if kind == 'main' then STATS.param = {} end -- the first line of a new answer
     STATS.param[kind] = {data:unpack('I', 0x0D), data:unpack('I', 0x11)}

@@ -467,6 +467,8 @@ test('the gear box shows your DT and haste, and with //gs c stats all your gear 
     end
     local hidden = answer(712, 1234, 1456)
     check(hidden[1] == true, 'the answer it asked for still shows in your chat')
+    check(answer(733, 0, 0)[1] == true, 'the line with your name shows in your chat')
+    check(answer(731, 119, 0)[1] == true, '"Average item level" shows in your chat')
     answer(713, 0, 0)
     answer(715, 1100, 1552)
     play(2)
@@ -482,6 +484,7 @@ test('the gear box shows your DT and haste, and with //gs c stats all your gear 
     game.player.buffs = {353, 33} -- Haste comes on: only a buff, so it doesn't ask again
     play(15)
     same(asks(), before, '/checkparam asks after a buff alone')
+    check(answer(731, 119, 0)[1] == nil, 'your own /checkparam is hidden too')
     e.neck, e.neck_bag = 0, 0 -- a gear change asks again, once it settles
     play(6)
     same(asks(), before + 1, '/checkparam asks after a gear change')
