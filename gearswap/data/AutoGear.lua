@@ -255,6 +255,8 @@ local held                                    -- a set that stays on until you s
 local kiting = false                          -- running from a monster: stay fast and hard to kill, also in a fight
 local chain = {}                              -- the last skillchain: {target, at, elements}
 local tagged = {}                             -- enemies that have your Treasure Hunter, by number
+local hunted = {}                             -- Treasure Hunter on each enemy, by number: {level, sure}. Sure when the game said it
+local hunted_line = ''                        -- what the box says about it, for your target
 local stale                                   -- gear has to be chosen again
 local asked_pianissimo = -100
 local last_tick, last_job, last_stats = 0, 0, 0
@@ -1130,11 +1132,20 @@ local function choices(mode)
     return lines
 end
 
+-- "TH9" when the game said so. "TH4?" is what your gear gave on your first hit, as the game only tells it when it goes up.
+local function hunted_on_target()
+    local mob = windower.ffxi.get_mob_by_target('t')
+    local th = mob and hunted[mob.id]
+    if not th then return '' end
+    return '  ' .. (th.sure and paint('120,230,140', 'TH' .. th.level) or paint('170,170,170', 'TH' .. th.level .. '?'))
+end
+
 local function draw_box()
     local lines = {}
     for _, m in ipairs(modes_in_use()) do
         local now = picked == m[1]
         lines[#lines + 1] = paint('150,150,150', ('%-9s'):format(m[4])) .. ('%-10s'):format(m[3]) .. paint(now and '120,230,140' or '255,200,90', tostring(m[2].value))
+            .. (m[1] == 'th' and hunted_line or '')
         if now then for _, line in ipairs(choices(m[2])) do lines[#lines + 1] = line end end
     end
     if kiting then lines[#lines + 1] = paint('240,110,110', 'KITING') end
@@ -1404,7 +1415,18 @@ end
 
 local TAGS = S {1, 2, 3, 4, 6, 14} -- what gives an enemy your Treasure Hunter: hits, shots, weaponskills, spells, abilities
 
+-- The game says so when Treasure Hunter goes up, whoever did it: 603 from a hit, 608 from an ability.
+local function hear_hunted(act)
+    for _, t in pairs(act.targets) do
+        for _, hit in pairs(t.actions or {}) do
+            if hit.message == 603 or hit.message == 608 then hunted[t.id] = {level = hit.param, sure = true} end
+            if hit.add_effect_message == 603 or hit.add_effect_message == 608 then hunted[t.id] = {level = hit.add_effect_param, sure = true} end
+        end
+    end
+end
+
 windower.raw_register_event('action', function(act)
+    hear_hunted(act)
     local first = act.targets[1]
     if not first then return end
     local hit = first.actions and first.actions[1]
@@ -1417,13 +1439,15 @@ windower.raw_register_event('action', function(act)
         local mob = windower.ffxi.get_mob_by_id(first.id)
         if mob and mob.is_npc then
             tagged[first.id] = os.clock()
+            local level = BIS and BIS.treasure_hunter and BIS.treasure_hunter() or 0
+            if level > 0 and not hunted[first.id] then hunted[first.id] = {level = level} end
             if state.TreasureMode.value ~= 'None' then stale = true end
         end
     end
 end)
 
 windower.raw_register_event('action message', function(_, target, _, _, message)
-    if message == 6 or message == 20 then tagged[target] = nil end -- it died, and its number is used again
+    if message == 6 or message == 20 or message == 97 then tagged[target], hunted[target] = nil, nil end -- it died, and its number is used again
 end)
 
 windower.raw_register_event('incoming chunk', function(id, data)
@@ -1433,7 +1457,7 @@ end)
 windower.raw_register_event('target change', function() if state.TreasureMode.value ~= 'None' then stale = true end end)
 
 windower.raw_register_event('zone change', function()
-    tagged, chain = {}, {}
+    tagged, hunted, chain = {}, {}, {}
     free_item_slot()
     for _, k in pairs(kept) do k.till = 0 end -- it took you here, or you don't need it any more
     look_again = os.clock() + 5               -- by then the game has told what you wear
@@ -1454,6 +1478,11 @@ windower.raw_register_event('prerender', function()
     local now = os.clock()
     if now - last_tick < .2 then return end
     last_tick = now
+    local line = hunted_on_target()
+    if line ~= hunted_line then
+        hunted_line = line
+        draw_box()
+    end
     if settings.stats and BIS and BIS.stats_tick and now - last_stats >= 1 then
         last_stats = now
         if BIS.stats_tick(now, settings.stats_all) then draw_box() end

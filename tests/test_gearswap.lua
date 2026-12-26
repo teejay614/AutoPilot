@@ -595,6 +595,43 @@ test('Treasure Hunter in the box counts what a Thief has without gear, as a main
     if #errors > 0 then error(errors[1]) end
 end)
 
+test('the F11 line shows the Treasure Hunter on your target: a guess first, then what the game says', function()
+    ap('gearswap off')
+    play(1)
+    become('THF', 'NIN')
+    game.player.buffs = {}
+    ap('gearswap on')
+    play(4)
+    local function line()
+        for _, b in pairs(boxes) do
+            local found = b.text and b.text:match('F11[^\n]*')
+            if found then return found end
+        end
+        return ''
+    end
+    local mob = add_mob({id = 17000801, name = 'Apex Toad', far = 3})
+    local other = add_mob({id = 17000802, name = 'Apex Crab', far = 5})
+    fight(mob)
+    play(1)
+    check(line() ~= '' and not line():find('TH%d'), 'before your first hit: ' .. line())
+    act(ME, 1, 0, mob.id, {message = 1, param = 100})
+    play(1)
+    check(line():find('TH3?', 1, true), 'no guess of 3, what a Thief has without gear: ' .. line())
+    act(ME, 1, 0, mob.id, {message = 1, param = 100, add_effect_message = 603, add_effect_param = 9})
+    play(1)
+    check(line():find('TH9', 1, true) and not line():find('TH9?', 1, true), 'not TH9: ' .. line())
+    game.target = other.id
+    play(1)
+    check(not line():find('TH%d'), 'it shows on an enemy you did not hit: ' .. line())
+    game.target = mob.id
+    play(1)
+    check(line():find('TH9', 1, true), 'gone when you target it again: ' .. line())
+    fire('action message', ME, mob.id, 0, 0, 6, 0, 0)
+    play(1)
+    check(not line():find('TH%d'), 'still there after it died: ' .. line())
+    if #errors > 0 then error(errors[1]) end
+end)
+
 test('a Summoner sees Blood Pact delay against its caps, and spell interruption counts the merits', function()
     ap('gearswap off')
     play(1)
