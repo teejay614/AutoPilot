@@ -889,8 +889,13 @@ and **orange** past it, where the rest does nothing and a piece could go.
   White below that. It can't go past the cap, so it is never orange. Grey for the first few swings, and a grey `-` before you swing at this monster.
 - **Crit**: the critical hit rate from your **Equip**, such as Boii Mask +3, then **Fight**: how many of your hits on this monster were critical hits. It has no real cap, so it stays white. Grey for the first few hits, and a grey `-` before your first.
 - **M.Acc**, with `all`: magic accuracy from your gear, and how many of your spells on this monster landed. Magic accuracy has no cap: what you need depends on the monster.
-- **M.Attack**, **M.Defence**, **Melee** and **Recovery**, with `all`: more from your gear, such as magic attack bonus and magic damage, magic evasion,
-  Store TP, double attack, critical hit rate, PDL, Regen and Refresh. Each line shows only when you wear some of it.
+- **M.Attack**, **M.Defence**, **Melee**, **Ranged**, **Casting**, **Recovery** and **Other**, with `all`: more from your gear, such as magic attack bonus and magic damage, magic evasion,
+  Store TP, double attack, critical hit rate, PDL, Subtle Blow, Snapshot, Fast Cast, Cure Potency, Regen, Refresh, Treasure Hunter and movement speed.
+  Each line shows only when you wear some of it. The ones with a cap are coloured as above (numbers from BG Wiki):
+  Fast Cast 80%, Snapshot 70%, Subtle Blow 50% and Subtle Blow II 50% (75% for both), Cure Potency 50% and Cure Potency II 30% on top,
+  Magic Burst 40% (Magic Burst II has none), critical hit damage 100%, and Treasure Hunter 8 on Thief and 4 on other jobs.
+  Fast Cast, Snapshot and Subtle Blow count what your job has without gear, so a Red Mage's Fast Cast starts at 38.
+  Store TP, double, triple and quadruple attack, critical hit rate, weapon skill damage, Conserve MP, Regen and Refresh have no cap, so they stay white.
 
 On Red Mage, Black Mage, Scholar and White Mage, `all` also shows **M.Acc** for your debuff set (`sets.Midcast.Enfeebling`), whatever you wear right now.
 It is a plain number with no cap: what you need depends on the monster.

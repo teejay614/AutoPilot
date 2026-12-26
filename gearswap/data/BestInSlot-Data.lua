@@ -270,6 +270,11 @@ D.always = {
 -- What the job has without gear, so less gear reaches the cap (BG Wiki, Fast Cast).
 -- With job points and merits. Subtle Blow, Snapshot and Fast Cast: BG Wiki.
 D.trait = {RDM = {fc = 38}, RNG = {snap = 10}, COR = {snap = 10}, MNK = {sb = 35}, DNC = {sb = 32}, NIN = {sb = 27}}
+-- The most a stat does, in percent (BG Wiki). Past it the rest is wasted, so the gear box shows it orange.
+-- Fast Cast, Snapshot and Subtle Blow count what your job has without gear (D.trait) too. Cure Potency II and Magic Burst II go on top
+-- of Cure Potency and Magic Burst. Subtle Blow and Subtle Blow II together stop at 75%. Treasure Hunter is in levels, by your main job.
+D.caps = {fc = 80, snap = 70, sb = 50, sb2 = 50, sb_both = 75, cure = 50, cure2 = 30, mbd = 40, critdmg = 100}
+D.th_cap = {THF = 8, other = 4}
 -- Only the highest piece counts for these, they don't add up
 D.highest = {geo = true, move = true}
 -- How a stat is written next to a piece

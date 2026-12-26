@@ -498,6 +498,27 @@ test('a Red Mage sees the magic accuracy of the debuff set with //gs c stats all
     if #errors > 0 then error(errors[1]) end
 end)
 
+test('with //gs c stats all a stat with a cap is coloured, counting what the job has without gear: Fast Cast on a Red Mage', function()
+    ap('gearswap off')
+    play(1)
+    become('RDM', 'BLM')
+    game.player.buffs = {}
+    carry(45, 'Loquac. Earring') -- Fast Cast +2%
+    local e = game.items.equipment
+    e.left_ear, e.left_ear_bag = 45, 0
+    ap('gearswap on')
+    play(4)
+    command('gs c stats all')
+    play(2)
+    local coloured = ''
+    for _, b in pairs(boxes) do if b.text and b.text:find('Damage ', 1, true) then coloured = b.text end end
+    command('gs c stats all')
+    check(coloured:find('Casting', 1, true), 'a Casting line: ' .. coloured)
+    check(coloured:find('FC \\cr\\cs(255,255,255)40', 1, true), 'FC 40 in white, the 38 a Red Mage has and the earring: ' .. coloured)
+    e.left_ear = 0
+    if #errors > 0 then error(errors[1]) end
+end)
+
 test('off again: it is gone, and //gs is not ours', function()
     ap('gearswap off')
     play(1)
