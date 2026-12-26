@@ -192,9 +192,10 @@ section.card { scroll-margin-top: calc(var(--head, 60px) + 16px); transition: bo
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--dim); } .key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--key); margin-right: 7px; flex: none; }
 .chart { position: relative; } .chart svg { display: block; width: 100%; overflow: visible; } .chart text { fill: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; } .chart .grid { stroke: var(--line); } .chart .hit { fill: transparent; outline: none; } .chart .hit:hover, .chart .hit:focus-visible { fill: var(--text); fill-opacity: .07; }
 .chart .tip { position: absolute; top: 0; z-index: 1; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 28px #0006; padding: 8px 12px; font-size: 13px; white-space: nowrap; } .chart .tip div { display: flex; align-items: center; gap: 6px; color: var(--dim); } .chart .tip b { color: var(--text); min-width: 2ch; text-align: right; } .chart .tip .key { width: 12px; height: 3px; margin: 0; }
-:is(#panel-fishlog, #panel-fishmarket, #panel-craftmarket, #panel-trends) .found-table :is(th, td) { text-align: right; font-variant-numeric: tabular-nums; } :is(#panel-fishlog, #panel-fishmarket, #panel-craftmarket, #panel-trends) .found-table :is(th, td).text { text-align: left; font-variant-numeric: normal; } #panel-fishlog .found-table td.when { white-space: nowrap; color: var(--dim); }
+:is(#panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends) .found-table :is(th, td) { text-align: right; font-variant-numeric: tabular-nums; } :is(#panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends) .found-table :is(th, td).text { text-align: left; font-variant-numeric: normal; } #panel-fishlog .found-table td.when { white-space: nowrap; color: var(--dim); }
 .share { display: flex; gap: 2px; height: 8px; min-width: 90px; } .share i { border-radius: 2px; background: var(--key); min-width: 2px; }
 #log-why li { display: grid; grid-template-columns: minmax(120px, 190px) 1fr; align-items: center; gap: 12px; padding: 5px 0; font-size: 14px; } #log-why li > div { display: flex; align-items: center; gap: 8px; } #log-why i { height: 14px; border-radius: 0 4px 4px 0; background: var(--c-lost); }
+#make-find { width: 290px; max-width: 100%; } #make-table :is(th, td).text { padding-left: 12px; } #make-table :is(th, td).text:first-child { padding-left: 0; }
 #log-more, #market-more, #craft-more { margin-top: 12px; }
 #clock-now { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 40px; } #clock-now > div { display: flex; align-items: center; gap: 14px; } #clock-time { font-size: 44px; font-weight: 650; line-height: 1.1; font-variant-numeric: tabular-nums; }
 #clock-now b { display: block; font-size: 17px; font-weight: 650; } #clock-moon { width: 52px; height: 52px; flex: none; } #clock-moon circle { fill: var(--raised); stroke: var(--edge); } #clock-moon path { fill: #e9c65a; }
@@ -207,7 +208,7 @@ section.card { scroll-margin-top: calc(var(--head, 60px) + 16px); transition: bo
 #panel-besieged .bad { color: var(--bad); } :is(#panel-duties, #panel-besieged) .found-table :is(th, td) { text-align: left; } :is(#panel-duties, #panel-besieged) .wide { overflow-x: auto; } #limbus-others { margin-top: 20px; } #limbus-others h3 { margin: 0 0 6px; font-size: 14px; } #assault-areas { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-top: 14px; } #assault-areas h3 { margin: 0 0 6px; font-size: 14px; } #assault-areas ul { list-style: none; margin: 0; padding: 0; } #assault-areas li { padding: 3px 0; } #assault-areas li.done { color: var(--dim); } #assault-areas small { color: var(--dim); }
 #panel-clock .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; margin: 0; } #panel-clock .facts dt { color: var(--dim); } #panel-clock .facts dd { margin: 0; } #clock-more { margin-top: 18px !important; }
 #panel-clock .found-table :is(th, td) { text-align: left; font-variant-numeric: tabular-nums; } #panel-clock .wide { overflow-x: auto; } #panel-clock .found-table td:not(:last-child) { white-space: nowrap; } #clock-guilds td:last-child { min-width: 150px; } #panel-clock .good { color: var(--good); font-weight: 600; } #contest-keep { margin-top: 14px; }
-#market-all .row, #craft-pick, #craft-all .row { align-items: center; margin-top: 12px; } :is(#market-by, #craft-names, #craft-by) { margin: 0; } :is(#market-table, #craft-table) .when { display: block; font-size: 13px; color: var(--dim); }
+#market-all .row, #craft-pick, #craft-all .row { align-items: center; margin-top: 12px; } :is(#market-by, #craft-names, #craft-by) { margin: 0; } :is(#market-table, #craft-table, #make-table) .when { display: block; font-size: 13px; color: var(--dim); }
 .server { margin-right: auto; font-size: 13px; font-weight: 600; padding: 3px 11px; border-radius: 99px; background: var(--accent-soft); color: var(--text); border: 1px solid var(--accent); } .move { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--dim); } .move.up { color: var(--good); } .move.down { color: var(--bad); } .move svg { width: 64px; height: 20px; margin-right: 8px; vertical-align: middle; overflow: visible; } .move polyline { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 button.move { background: none; border: 0; padding: 4px 6px; margin: -4px -6px; font-weight: inherit; border-radius: 6px; } button.move:hover { background: var(--raised); text-decoration: underline; }
 #history { width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 20px; } #history::backdrop { background: #0009; } #history .row { align-items: center; margin: 14px 0; } #history .picker { margin: 0; }
@@ -799,6 +800,18 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           <button id="market-more">Show more</button>
           <p class="note">Gil a day is what all buyers on your server together spend on that fish, so you only get a part of it. Skill is where a fish stops giving skill-ups. The skill and the places come from <a href="https://www.bg-wiki.com/ffxi/Category:Fishing/Zone" target="_blank" rel="noopener noreferrer">BG Wiki</a>.</p>
         </div>
+      </section>
+    </div>
+
+    <div class="page" id="panel-crafting" hidden>
+      <section class="card">
+        <div class="head"><h2>Crafting</h2><button data-go="craftmarket">Craft market</button>
+          <p class="note">What you can make from the crystals and ingredients in your bags right now, and what runs out first.</p></div>
+        <div class="row"><label class="field">Recipe <input id="make-find" type="search" placeholder="All you have the ingredients of" autocomplete="off"></label>
+          <label><input type="checkbox" id="make-mine" checked> Only what my skill is enough for</label></div>
+        <p class="note" id="make-note" role="status"></p>
+        <div class="scroll"><table class="found-table" id="make-table" hidden></table></div>
+        <p class="note">Carried is your inventory. With bags adds your satchel, sack and case, and With Mog House your safes, storage and locker too. What you wear or have in your bazaar doesn't count.</p>
       </section>
     </div>
 
@@ -1943,7 +1956,7 @@ const MENU = {
   Fighting: {combat: 'Combat', ws: 'Weaponskills', chain: 'Skillchain', abilities: 'Abilities', react: 'Reactions', gear: 'Gear'},
   Magic: {healing: 'Healing', buffs: 'Buffs', bursts: 'Magic bursts', debuffs: 'Debuffs', songs: 'Songs', rolls: 'Rolls', geo: 'Geomancy', runes: 'Runes'},
   Support: {trusts: 'Trusts', medicine: 'Medicine', food: 'Food'},
-  World: {fishing: 'Fishing', fishlog: 'Fishing log', fishmarket: 'Fish market', craftmarket: 'Craft market', trends: 'Market trends', clock: "Vana'diel clock", journal: 'Missions and quests', duties: 'Limbus and assaults', besieged: 'Besieged', zone: 'Zone'},
+  World: {fishing: 'Fishing', fishlog: 'Fishing log', fishmarket: 'Fish market', crafting: 'Crafting', craftmarket: 'Craft market', trends: 'Market trends', clock: "Vana'diel clock", journal: 'Missions and quests', duties: 'Limbus and assaults', besieged: 'Besieged', zone: 'Zone'},
   Tools: {selling: 'Selling', treasure: 'Treasure', invites: 'Party invites', finder: 'Find items'},
   Setup: {priorities: 'Priorities', settings: 'Settings', logbook: 'Logs', news: "What's new"},
 };
@@ -2073,6 +2086,7 @@ function showPage(page, top) {
   if (page === 'finder') loadUsable();
   if (page === 'fishing') loadBait();
   if (page === 'fishmarket') { drawMarket(); loadMarket(); loadFishPlaces(); }
+  if (page === 'crafting') { drawMake(); loadMake(true); }
   if (page === 'craftmarket') { drawCraft(); loadCraft(); }
   if (page === 'trends') { drawTrends(); loadTrends(); }
   if (page === 'fishlog') { drawFishLog(); loadFishLog(); }
@@ -2687,7 +2701,7 @@ const ALSO = {
   combat: 'fight attack engage move movement', ws: 'ws weapon skill', chain: 'sc skill chain tp', abilities: 'ja job ability cooldown berserk', react: 'stun dodge gaze turn away tp move', gear: 'equipment armor sets gearswap augments',
   healing: 'heal cure hp waltz curaga white mage whm', buffs: 'enhancing protect shell haste refresh regen phalanx', bursts: 'mb nuke elemental black mage blm magic damage', debuffs: 'enfeebling weaken dia slow paralyze',
   songs: 'brd bard sing march minuet', rolls: 'cor corsair double up quick draw', geo: 'geo geomancer indi luopan entrust bubble', runes: 'run rune fencer', trusts: 'npc party alter ego cipher summon',
-  medicine: 'potion ether echo drops remedy item use', food: 'eat meal', fishing: 'fish rod', fishlog: 'history statistics stats', fishmarket: 'price auction ah gil money', craftmarket: 'price auction ah gil money profit recipe synth synthesis crafting woodworking smithing goldsmithing clothcraft leathercraft bonecraft alchemy cooking', trends: 'stock market price auction ah gil rising falling jump dip up down', clock: 'time moon day weather boat ship ferry airship guild',
+  medicine: 'potion ether echo drops remedy item use', food: 'eat meal', fishing: 'fish rod', fishlog: 'history statistics stats', fishmarket: 'price auction ah gil money', crafting: 'recipe synth synthesis make how many ingredients crystal craft', craftmarket: 'price auction ah gil money profit recipe synth synthesis crafting woodworking smithing goldsmithing clothcraft leathercraft bonecraft alchemy cooking', trends: 'stock market price auction ah gil rising falling jump dip up down', clock: 'time moon day weather boat ship ferry airship guild',
   journal: 'story progress storyline', duties: 'temenos apollyon nyzul salvage', besieged: 'al zahbi whitegate mamool ja troll undead swarm astral candescence level', zone: 'map area monsters nm drops wiki', selling: 'auto sell npc vendor shop gil junk', treasure: 'loot lot pass drop pool treasury', invites: 'join accept autojoin whitelist blacklist',
   finder: 'findall bag inventory storage slip mog search where porter furniture dupe npc seals crests shami monisette rem chapter crystals', priorities: 'order first importance', settings: 'options preferences configure setup', logbook: 'log debug debugging trace packets events commands error problem export level', news: 'changes update version patch notes',
   // cards and settings
@@ -2730,7 +2744,7 @@ function searchRank(typed, things, most = 12) {
 // </search>
 const pageName = page => Object.values(MENU).map(pages => pages[page]).find(Boolean);
 const ownText = node => [...node.childNodes].map(n => n.nodeType === 3 ? n.textContent : n.matches?.('select, input, button, .when, .note, ul, .row, .unseen') ? '' : ownText(n)).join(' ').replace(/\s+/g, ' ').trim();
-const NEEDS_GAME = '#fit, #follow-card, #keys-card, #shows-card, #tools-card, #versions-card, #trouble-card, #near-box, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-craftmarket, #panel-trends, #panel-journal, #panel-duties, #panel-besieged, #panel-logbook, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
+const NEEDS_GAME = '#fit, #follow-card, #keys-card, #shows-card, #tools-card, #versions-card, #trouble-card, #near-box, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-journal, #panel-duties, #panel-besieged, #panel-logbook, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
 // Why you can't see something right now, and the nearest place to go instead. Nothing when it is there to see.
 function whyHidden(at) {
   const panel = at.closest('.page'), page = panel?.id.slice(6), on = live && !!game.job;
@@ -3286,6 +3300,38 @@ $('craft-read').onclick = () => loadCraft(craft?.reading && craft.reading.craft 
 $('craft-band').onchange = () => pickCraft(craft.craft, +$('craft-band').value);
 $('craft-mine').onchange = () => { craftShown = MARKET_FIRST; drawCraft(); };
 $('craft-more').onclick = () => { craftShown += 20; drawCraft(); };
+
+// ---- crafting: how many you can make from your bags
+let make = null, makeAt = 0, makeTimer = 0;
+async function loadMake(now = false) {
+  if (!live || !game.job || !game.features?.includes('crafting')) return drawMake();
+  if (!now && Date.now() - makeAt < 5000) return;
+  makeAt = Date.now();
+  const text = $('make-find').value.trim();
+  try {
+    const got = JSON.parse(await post('crafting', text));
+    if (text !== $('make-find').value.trim()) return; // something else was typed meanwhile
+    make = {...got, text};
+  } catch (e) { if (now) status(e.message + '.', 'bad'); }
+  drawMake();
+}
+function drawMake() {
+  if ($('panel-crafting').hidden) return;
+  const why = !live ? 'Type //ap ui in game to see what you can make.' : !game.job ? 'Log in to a character to see what you can make.' : !game.features?.includes('crafting') ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.' : make?.problem;
+  const all = !why && make?.rows || [], rows = all.filter(r => !$('make-mine').checked || r.able), hidden = all.length - rows.length;
+  $('make-note').textContent = why || (!make ? 'Looking…' : [rows.length ? '' : make.text ? `No recipe with "${make.text}"${hidden ? ' within your skill' : ''}.` : hidden ? 'Nothing within your skill.' : "You don't have all the ingredients of anything. Type a name to see what a recipe needs.",
+    hidden ? `${hidden} more need${hidden === 1 ? 's' : ''} a higher skill or a key item.` : '', make.more ? `${make.more} more not shown. Type more of the name.` : ''].filter(Boolean).join(' '));
+  $('make-table').hidden = !rows.length;
+  $('make-table').replaceChildren(cells([['Item', 'text'], ['Carried'], ['With bags'], ['With Mog House'], ['Runs out first', 'text']], 'th'), ...rows.map(r => {
+    const about = r.levels.map(([c, n]) => `${CRAFTS[c - 1]} ${n}`).join(', ') + (r.key ? `, needs ${r.key}${r.has_key ? '' : ", which you don't have"}` : '');
+    const parts = r.parts.map(p => `${p.name} ${p.have[0]}/${p.need}`).join(', ');
+    const first = r.first + (r.clusters ? `. Break a cluster: you carry ${r.clusters}` : '');
+    return cells([[el('span', {}, r.name, r.makes > 1 ? ` x${r.makes}` : '', el('span', {className: 'when', textContent: about}), el('span', {className: 'when', title: 'What you carry, and what one takes', textContent: parts})), 'text'],
+      ...r.times.map(n => [n.toLocaleString()]), [first, 'text']]);
+  }));
+}
+$('make-find').oninput = () => { clearTimeout(makeTimer); makeTimer = setTimeout(() => loadMake(true), 300); };
+$('make-mine').onchange = drawMake;
 
 // ---- market trends: what moves, over everything that was read
 const TRENDS = {jumped: ['Just jumped', 'jump'], dipped: ['Just dipped', 'jump'], rising: ['Going up', 'change'], falling: ['Going down', 'change'], busiest: ['Most gil spent', 'change']};
@@ -4441,6 +4487,7 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
+    "Crafting page: how many of everything you can make from the ingredients in your bags, and which one runs out first. Look up any recipe to see what you are short of.",
     "Reactions page: Suggested lists the moves you have met that are worth answering, like gazes to turn away from and sleep or charm to stun. One click adds each.",
     "Find items page: Could be stored lists what in your bags could go on a storage slip, on slips you have or not yet, or to an NPC who holds it, like Shami's seals and crests, Monisette's Rem's Tale chapters, Oseem's stones, Divainy-Gamainy's augment stones and the Ephemeral Moogle's crystals. What nobody stores, like Plutons and Voidwatch items, has its own list. Furniture you have twice is its own list now, out of In more than one bag.",
     "Craft market page: a market for each craft, with what every recipe costs, what it sells for and what is left. It knows your skill and what guild shops ask.",
@@ -4589,6 +4636,7 @@ async function poll() {
     if (!$('panel-fishing').hidden) await loadBait();
     if (!$('panel-fishlog').hidden) await loadFishLog();
     if (!$('panel-fishmarket').hidden) await loadMarket();
+    if (!$('panel-crafting').hidden) await loadMake();
     if (!$('panel-craftmarket').hidden) await loadCraft();
     if (!$('panel-trends').hidden) await loadTrends();
     if (!$('panel-clock').hidden) await loadContest();

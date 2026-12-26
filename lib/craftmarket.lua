@@ -30,6 +30,7 @@ local function all()
     end
     return recipes
 end
+market.recipes = all -- for lib/crafting.lua too
 
 -- The craft that makes a thing, or nil.
 local makers
