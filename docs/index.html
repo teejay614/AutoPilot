@@ -260,11 +260,11 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
 .scroll { max-height: 460px; overflow: auto; scrollbar-width: thin; } .names { columns: 220px; margin-top: 12px; } .names li { padding: 3px 0; break-inside: avoid; }
 .drag.over { border-color: var(--accent); background: var(--accent-soft); } .drag li.lifted { opacity: .4; }
 #trust-note, #fish-note { background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
-#trusts li, #food li, #enemies li, #pulls li, #near-list li, #rules li, #suggest-list li, #seen-list li, #look-list li { border-top: 1px solid var(--line); padding: 8px 0; }
-:is(#trusts, #food, #enemies, #pulls, #near-list, #rules, #suggest-list, #seen-list, #look-list) .name { display: block; font-weight: 550; } :is(#trusts, #food, #enemies, #pulls, #near-list, #rules, #suggest-list, #seen-list, #look-list) .when { display: block; font-size: 13px; color: var(--dim); }
+#trusts li, #food li, #enemies li, #pulls li, #near-list li, #met-list li, #rules li, #suggest-list li, #seen-list li, #look-list li { border-top: 1px solid var(--line); padding: 8px 0; }
+:is(#trusts, #food, #enemies, #pulls, #near-list, #met-list, #rules, #suggest-list, #seen-list, #look-list) .name { display: block; font-weight: 550; } :is(#trusts, #food, #enemies, #pulls, #near-list, #met-list, #rules, #suggest-list, #seen-list, #look-list) .when { display: block; font-size: 13px; color: var(--dim); }
 :is(#enemies, #rules) li { flex-wrap: wrap; } :is(#enemies, #rules) li > :nth-child(2) { flex: 1 1 130px; } :is(#enemies, #rules) { margin-bottom: 14px; } #rules .when.bad { color: var(--bad, #f07070); }
-:is(#near-box, #suggest-box, #seen-box) { margin-top: 24px; } :is(#near-box, #suggest-box, #seen-box) h3 { margin-bottom: 8px; } :is(#near-list, #suggest-list, #seen-list) { max-height: 340px; overflow-y: auto; scrollbar-width: thin; }
-:is(#near-list, #suggest-list, #seen-list, #look-list) li > :first-child { margin-right: auto; } :is(#near-list, #suggest-list, #seen-list, #look-list) .tools { flex: none; margin-right: 8px; gap: 8px; } :is(#near-list, #suggest-list, #seen-list, #look-list) .tools button { border-color: var(--line); }
+:is(#near-box, #met-box, #suggest-box, #seen-box) { margin-top: 24px; } :is(#near-box, #met-box, #suggest-box, #seen-box) h3 { margin-bottom: 8px; } :is(#near-list, #met-list, #suggest-list, #seen-list) { max-height: 340px; overflow-y: auto; scrollbar-width: thin; }
+:is(#near-list, #met-list, #suggest-list, #seen-list, #look-list) li > :first-child { margin-right: auto; } :is(#near-list, #met-list, #suggest-list, #seen-list, #look-list) .tools { flex: none; margin-right: 8px; gap: 8px; } :is(#near-list, #met-list, #suggest-list, #seen-list, #look-list) .tools button { border-color: var(--line); }
 .sortable > li { position: relative; padding-left: 22px !important; cursor: grab; }
 .sortable > li::before { content: '⠿'; position: absolute; left: 2px; top: 50%; transform: translateY(-50%); color: var(--dim); opacity: .6; font-size: 15px; }
 .sortable > li:hover::before { opacity: 1; }
@@ -654,6 +654,13 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           <h3>Around you now</h3>
           <ul id="near-list" class="list"></ul>
           <p class="note" id="near-empty">No enemies within 50 yalms.</p>
+        </div>
+        <div id="met-box" hidden>
+          <h3>Met before</h3>
+          <p class="note">Enemies you targeted, or your party claimed or killed. The ones in this zone come first, then the latest.</p>
+          <label class="field">Find <input type="search" id="met-find" autocomplete="off" placeholder="Enemy or zone"></label>
+          <ul id="met-list" class="list"></ul>
+          <p class="note" id="met-empty"></p>
         </div>
       </section>
     </div>
@@ -1901,7 +1908,7 @@ function drawCombat() {
   }));
   sortable('enemies', foes);
   $('enemies-empty').hidden = foes.length > 0;
-  drawNear(true);
+  drawNear(true); drawMet();
   $('far-note').textContent = v.close ? 'It stops about 1 yalm from its edge, near enough for attacks and weaponskills to land. Turn this off to set your own distance, like for magic or ranged attacks.'
     : v.far > 3 ? 'Measured from its edge to yours. Weaponskills need about 3 yalms, so they will wait at this distance.' : 'Measured from its edge to yours. 0 means never back away.';
   $('side-note').hidden = v.side === 'any';
@@ -2086,6 +2093,7 @@ function showPage(page, top) {
   if (page === 'finder') loadUsable();
   if (page === 'fishing') loadBait();
   if (page === 'fishmarket') { drawMarket(); loadMarket(); loadFishPlaces(); }
+  if (page === 'combat') loadMet(true);
   if (page === 'crafting') { drawMake(); loadMake(true); }
   if (page === 'craftmarket') { drawCraft(); loadCraft(); }
   if (page === 'trends') { drawTrends(); loadTrends(); }
@@ -2160,7 +2168,32 @@ function drawCamp() {
   if ($('camp-note').textContent !== text) $('camp-note').textContent = text;
 }
 // Enemies the game sees around you. Sorted by name so the buttons don't jump about as they move.
-let nearKey;
+let nearKey, met = null, metAt = 0, metKey;
+async function loadMet(now = false) {
+  if (!live || !game.job || !game.features?.includes('met')) return drawMet();
+  if (!now && Date.now() - metAt < 5000) return;
+  metAt = Date.now();
+  try { const r = await fetch('met'); if (r.ok) met = (await r.json()).rows; } catch { }
+  drawMet();
+}
+// Enemies you met earlier, also in other zones and on other days.
+function drawMet() {
+  $('met-box').hidden = !live || !game.job || !game.features?.includes('met') || !met;
+  if ($('met-box').hidden) return;
+  const text = $('met-find').value.trim().toLowerCase(), found = met.filter(m => !text || `${m.name} ${m.zone}`.toLowerCase().includes(text)), list = found.slice(0, 60);
+  const key = JSON.stringify([list, profile.move.enemies]);
+  if (key === metKey) return; // so the buttons stay put while you press them
+  metKey = key;
+  const listed = mob => profile.move.enemies.some(e => e.mob.toLowerCase() === String(mob).toLowerCase());
+  $('met-list').replaceChildren(...list.map(m => {
+    const did = [['killed', m.killed], ['claimed', m.claimed], ['targeted', m.targeted]].filter(([, n]) => n).map(([what, n]) => `${what} ${n}`).join(', ');
+    const add = (name, label, e) => button(name, label, () => { addEnemy(e); drawMet(); }, listed(e.mob));
+    return el('li', {}, el('span', {}, el('span', {className: 'name', textContent: m.name}), el('span', {className: 'when', textContent: `${m.zone}, ${did}. Last on ${inWords(m.last, {dateStyle: 'medium'})}` })),
+      el('span', {className: 'tools'}, add('Add all', `Add every ${m.name}`, {mob: m.name}), add('Add last one', `Add only ${m.name} ${m.id}, the last one you met`, {mob: String(m.id), name: m.name})));
+  }));
+  $('met-empty').textContent = found.length > list.length ? `${found.length - list.length} more. Type a name to find them.` : list.length ? '' : text ? 'Nothing found.' : 'Nothing yet. It fills up as you play.';
+}
+$('met-find').oninput = () => drawMet();
 function drawNear(always) {
   const list = [...game.near || []].sort((a, b) => a.name.localeCompare(b.name) || a.id - b.id), key = JSON.stringify(list.map(m => [m.id, m.name]));
   $('near-box').hidden = !live || !game.job;
@@ -2744,7 +2777,7 @@ function searchRank(typed, things, most = 12) {
 // </search>
 const pageName = page => Object.values(MENU).map(pages => pages[page]).find(Boolean);
 const ownText = node => [...node.childNodes].map(n => n.nodeType === 3 ? n.textContent : n.matches?.('select, input, button, .when, .note, ul, .row, .unseen') ? '' : ownText(n)).join(' ').replace(/\s+/g, ' ').trim();
-const NEEDS_GAME = '#fit, #follow-card, #keys-card, #shows-card, #tools-card, #versions-card, #trouble-card, #near-box, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-journal, #panel-duties, #panel-besieged, #panel-logbook, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
+const NEEDS_GAME = '#fit, #follow-card, #keys-card, #shows-card, #tools-card, #versions-card, #trouble-card, #near-box, #met-box, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-journal, #panel-duties, #panel-besieged, #panel-logbook, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
 // Why you can't see something right now, and the nearest place to go instead. Nothing when it is there to see.
 function whyHidden(at) {
   const panel = at.closest('.page'), page = panel?.id.slice(6), on = live && !!game.job;
@@ -4487,6 +4520,7 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
+    "Enemy list: Met before has every enemy you targeted, claimed or killed, from any zone and day, so you can add one that isn't around you now.",
     "Crafting page: how many of everything you can make from the ingredients in your bags, and which one runs out first. Look up any recipe to see what you are short of.",
     "Reactions page: Suggested lists the moves you have met that are worth answering, like gazes to turn away from and sleep or charm to stun. One click adds each.",
     "Find items page: Could be stored lists what in your bags could go on a storage slip, on slips you have or not yet, or to an NPC who holds it, like Shami's seals and crests, Monisette's Rem's Tale chapters, Oseem's stones, Divainy-Gamainy's augment stones and the Ephemeral Moogle's crystals. What nobody stores, like Plutons and Voidwatch items, has its own list. Furniture you have twice is its own list now, out of In more than one bag.",
@@ -4636,6 +4670,7 @@ async function poll() {
     if (!$('panel-fishing').hidden) await loadBait();
     if (!$('panel-fishlog').hidden) await loadFishLog();
     if (!$('panel-fishmarket').hidden) await loadMarket();
+    if (!$('panel-combat').hidden) await loadMet();
     if (!$('panel-crafting').hidden) await loadMake();
     if (!$('panel-craftmarket').hidden) await loadCraft();
     if (!$('panel-trends').hidden) await loadTrends();
