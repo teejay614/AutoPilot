@@ -860,7 +860,7 @@ You don't need the separate GearSwap addon. It starts switched on, and if you ha
 |---|---|---|
 | F12 | `//gs c gear` | Next gear mode, such as TP, ACC or DT. `//gs c gear DT` picks one, `//gs c gear list` shows them. On Red Mage, `//gs c gear Naked` takes off everything but your weapon, also while you cast, so ailments land on you in the assault Azure Ailments |
 | F9 | `//gs c weapon` | Next weapon mode. On Corsair and Red Mage, `//gs c weapon Damage 1` holds damage 1 daggers, to hit without killing, as in the assaults Deserter and Azure Ailments. Without Dual Wield it is one dagger |
-| F11 | `//gs c th` | Treasure Hunter: None, Tag or Full Time |
+| F11 | `//gs c th` | Treasure Hunter: None, Tag or Full Time. Behind it is what is on your target: `TH9` when the game said so, `TH4?` when it is a guess from the gear of your first hit |
 | Ctrl+F12, Ctrl+F11 | `//gs c jobmode`, `jobmode2` | Extra modes, on jobs that have them |
 | Ctrl+F10 | `//gs c modes` | Every mode you have, what it can be, and its key |
 | Ctrl+F9 | `//gs c hold` | Keep on what you are wearing. Again, or `//gs c auto`, to go back |

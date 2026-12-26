@@ -294,3 +294,8 @@ function BIS.stats_tick(now, all)
 end
 
 function BIS.stat_lines() return STATS.lines end
+
+-- The Treasure Hunter you have on now: your gear, and what a Thief has without any
+function BIS.treasure_hunter()
+    return math.min((worn_stats().th or 0) + BIS.without_gear('th'), BIS.cap_for('th'))
+end
