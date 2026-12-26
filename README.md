@@ -335,7 +335,7 @@ The Zone page shows what BG Wiki knows about where you are: the fish and the ski
 - Your fishing skill-ups are counted from when you logged in or loaded AutoPilot, also when you fish by hand. While it fishes, the box in the game shows
   your skill now, what it was when you started and how much you gained, like `Skill now 44, started at 42 (+1.6)`, and how much bait you have left,
   and the Fishing page and `//ap fish skill` list each one with the time and the last bite.
-- The [Fish market](#fish-market) page shows what fish sell for and how fast. There is a [Craft market](#craft-market) too.
+- The [Fish market](#fish-market) page shows what fish sell for and how fast. There is a [Craft market](#craft-market) too, and a [Crafting](#crafting) page that counts what you can make.
 - The [Vana'diel clock](#vanadiel-clock) page shows which fish the Fish Ranking contest in Selbina wants.
 - The [Fishing log](#fishing-log) page keeps every cast and skill-up, with graphs. `//ap fish log` says today's numbers in chat.
 - It doesn't press the arrows: it waits about as long as the fight would take, then tells the game the stamina is gone.
@@ -373,6 +373,15 @@ The Fish market page helps you pick what to fish for gil. Press Read prices, and
 - Keep puts a fish on your fishing list.
 - The name of your server is at the top. Prices are always for the server your character is on.
 - Prices are kept like those of [Shop prices](#shop-prices), which has to be switched on. Pressing Read prices again only reads what is older than a day.
+
+### Crafting
+
+The Crafting page counts what you can make from the crystals and ingredients in your bags right now. Type part of a name to look up any recipe, also one you have nothing for.
+
+- Carried is your inventory. With bags adds your satchel, sack and case, and With Mog House your safes, storage and locker. What you wear or have in your bazaar doesn't count.
+- Under each item is what you carry of every ingredient and how many one synth takes, like Copper Ore 17/4. Runs out first is the ingredient that stops you from making more.
+- If your crystals run out and you carry clusters of them, it says so. It doesn't count the crystals inside.
+- "Only what my skill is enough for" hides recipes above your skill, in every craft they need, and those that need a key item you don't have.
 
 ### Craft market
 
@@ -826,7 +835,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `examples/JOB_SUB.json`: profiles people share. `tools/examples.py` copies yours there and adds them to the page.
 - `examples/settings/`: settings of the built-in addons people play with, laid out like `data/`. Copy a file into `data/` to use it.
 - `data/`: your remembered choices, and your fishing picks. Delete a character's file to go back to the profile.
-- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/colure.lua` your geomancy for its box, `lib/react.lua` picks the answer to a move, `lib/pact.lua` does blood pacts, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishlog.lua` keeps the fishing log, `lib/fishmarket.lua` has the prices of fish, `lib/craftmarket.lua` what crafts earn, `lib/recipes.lua` every recipe, `lib/trend.lua` where prices are going, `lib/contest.lua` remembers the Fish Ranking contest, `lib/besieged.lua` Besieged, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
+- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/colure.lua` your geomancy for its box, `lib/react.lua` picks the answer to a move, `lib/pact.lua` does blood pacts, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishlog.lua` keeps the fishing log, `lib/fishmarket.lua` has the prices of fish, `lib/craftmarket.lua` what crafts earn, `lib/crafting.lua` how many you can make from your bags, `lib/recipes.lua` every recipe, `lib/trend.lua` where prices are going, `lib/contest.lua` remembers the Fish Ranking contest, `lib/besieged.lua` Besieged, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page, `lib/options.lua` describes every choice of the displays and tools for it, `lib/treasure.lua` and `lib/finder.lua` are behind the Treasure and Find items pages, `lib/keys.lua` sets your keys, `lib/magiccommands.lua` has the commands that change your magic, `lib/gearfit.lua` checks your gear against all your job files.
 - `displays/`: the displays and tools, by their own authors. `lib/displays.lua` runs each one apart from the rest. Their settings are in `data/`.
 - `gearswap/engine/`: GearSwap itself, unchanged. `lib/gearswap.lua` runs it apart from the rest. `gearswap/data/`: the job files and what they share.

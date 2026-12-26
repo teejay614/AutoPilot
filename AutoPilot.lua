@@ -2769,6 +2769,10 @@ local web_routes = {
     ['POST /craftmarket'] = function(body) -- a craft and a part of it, and 'read' or 'stop', or nothing to only look
         return 200, 'json', json.encode(require('lib/craftmarket').state(body, windower.ffxi.get_player(), windower.ffxi.get_key_items(), res))
     end,
+    ['POST /crafting'] = function(body) -- part of a name, or nothing for all you have the ingredients of
+        local me, keys, bags = windower.ffxi.get_player(), windower.ffxi.get_key_items(), windower.ffxi.get_items()
+        return 200, 'json', json.encode(require('lib/crafting').state(body, me, keys, bags, res))
+    end,
     ['GET /trends'] = function()
         local maker = require('lib/craftmarket').maker
         return 200, 'json', json.encode(require('lib/trend').state(res.items, function(id) return catches.by_id[id] and 'fishing' or maker(id) end))
