@@ -288,7 +288,7 @@ end)
 test('from a list, only what is on it', function()
     begin()
     ap('enemy add Listed Crab')
-    ap('fight list')
+    ap('fight selective') -- the Combat page's name for list
     play(3)
     same(targets(), false, 'it targets something else')
     add_mob({id = 5001, name = 'Listed Crab', far = 12})
