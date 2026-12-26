@@ -206,24 +206,31 @@ local function param_lines(total)
     return out
 end
 
+-- The number a line is about, padded so what follows it lines up under the line above. No padding when nothing follows
+local function first(colour, text, rest)
+    if not rest then return paint(colour, text) end
+    return paint(colour, ('%-6s'):format(text)) .. rest
+end
+
+-- "Hit  95%  Acc 1203": how often you hit, then your accuracy as /checkparam last told it, grey when your gear or buffs changed since.
+-- Acc is left off until the game has told it once
 local function hit_line(total)
-    local swings = BIS.swings
-    if not swings or swings.total < 1 then return label('Hit') .. paint(GREY, '-') end
+    local swings, p = BIS.swings, STATS.param
+    local acc = p.main and paint(GREY, 'Acc ') .. paint(STATS.checked == now_key and WHITE or GREY, tostring(p.main[1]))
+    if not swings or swings.total < 1 then return label('Hit') .. first(GREY, '-', acc) end
     local cap = two_handed(total) and 95 or 99
     local rate = swings.hit / swings.total * 100
     local colour = swings.total < 10 and GREY or rate >= cap - 4 and BLUE or WHITE -- near the cap counts: a few misses are luck
-    return label('Hit') .. paint(colour, ('%d%%'):format(rate))
+    return label('Hit') .. first(colour, ('%d%%'):format(rate), acc)
 end
 
--- "Crit  Equip 6%  Fight 22%": critical hit rate from your gear, then how many of your hits on this monster were critical.
--- No cap, so no colour: the fight is grey for the first few hits, and a grey - before the first.
+-- "Crit  22%  Gear 6%": how many of your hits on this monster were critical, then the critical hit rate your gear adds.
+-- No cap, so no colour: grey for the first few hits, and a grey - before the first.
 local function crit_line(total)
     local swings = BIS.swings
-    local fight = paint(GREY, '-')
-    if swings and (swings.hit or 0) >= 1 and swings.crit then
-        fight = paint(swings.hit < 10 and GREY or WHITE, ('%d%%'):format(swings.crit / swings.hit * 100))
-    end
-    return label('Crit') .. paint(GREY, 'Equip ') .. ('%g%%'):format(round(total.crit or 0)) .. paint(GREY, '  Fight ') .. fight
+    local gear = paint(GREY, 'Gear ') .. ('%g%%'):format(round(total.crit or 0))
+    if not (swings and (swings.hit or 0) >= 1 and swings.crit) then return label('Crit') .. first(GREY, '-', gear) end
+    return label('Crit') .. first(swings.hit < 10 and GREY or WHITE, ('%d%%'):format(swings.crit / swings.hit * 100), gear)
 end
 
 -- Blue when it nearly always lands, white when it does not

@@ -439,7 +439,7 @@ test('the gear box shows your DT and haste, and with //gs c stats all your gear 
     local text = box_with('DT        ') or ''
     check(text:find('DT        PDT 17%  MDT 17%', 1, true), 'DT in the box: ' .. text)
     check(text:find('Haste     Equip 6%  Spell 0%', 1, true), 'haste in the box, gear and spells apart: ' .. text)
-    check(text:find('Hit       -', 1, true) and text:find('Crit      Equip 3%  Fight -', 1, true), 'hit, and crit from gear, before the first swing: ' .. text)
+    check(text:find('Hit       -', 1, true) and text:find('Crit      -     Gear 3%', 1, true), 'hit, and crit from gear, before the first swing: ' .. text)
     check(text:find('JA 10%', 1, true), 'Hasso with a great axe: ' .. text)
     local coloured = ''
     for _, b in pairs(boxes) do if b.text and b.text:find('DT        ', 1, true) then coloured = b.text end end
@@ -471,6 +471,7 @@ test('the gear box shows your DT and haste, and with //gs c stats all your gear 
     answer(715, 1100, 1552)
     play(2)
     text = box_with('DT        ') or ''
+    check(text:find('Hit       -     Acc 1234', 1, true), 'accuracy on the hit line: ' .. text)
     check(text:find('Accuracy  1234', 1, true) and text:find('Attack    1456', 1, true), 'accuracy and attack in the box: ' .. text)
     check(not text:find('off-hand', 1, true), 'an empty off hand in the box: ' .. text)
     check(text:find('Defence   1552', 1, true) and text:find('evasion 1100', 1, true), 'defence and evasion in the box: ' .. text)
@@ -511,11 +512,11 @@ test('a Red Mage sees the magic accuracy of the debuff set with //gs c stats all
     play(2)
     text = box_with('DT        ') or ''
     check(not text:find('Debuffs', 1, true), 'a line about your debuffs: ' .. text)
-    check(text:find('Hit       75%', 1, true) and not text:find('swings', 1, true), 'only the hit rate: ' .. text)
+    check(text:find('Hit       75%', 1, true) and not text:find('Acc ', 1, true) and not text:find('swings', 1, true), 'only the hit rate: ' .. text)
     local coloured = ''
     for _, b in pairs(boxes) do if b.text and b.text:find('DT        ', 1, true) then coloured = b.text end end
     check(coloured:find('\\cs(255,255,255)75%', 1, true), 'a hit rate under the cap is white: ' .. coloured)
-    check(text:find('Crit      Equip 3%  Fight 22%', 1, true), 'critical hits of your hits: ' .. text)
+    check(text:find('Crit      22%   Gear 3%', 1, true), 'critical hits of your hits: ' .. text)
     if #errors > 0 then error(errors[1]) end
 end)
 
