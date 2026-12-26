@@ -299,7 +299,7 @@ test('your lockstyle set goes on when the job file loads, and again when only yo
     if #errors > 0 then error(errors[1]) end
 end)
 
-test('the line in chat about your gear: nothing for an empty set, and "own set" for the one named after the ability', function()
+test('the line in chat about your gear: nothing for an empty set, and "set JA.Berserk <me>" for the one named after it', function()
     ap('gearswap off')
     play(1)
     become('WAR', 'SAM')
@@ -313,10 +313,9 @@ test('the line in chat about your gear: nothing for an empty set, and "own set" 
         play(1)
     end
     use('Retaliation') -- sets.JA["Retaliation"] = {}
-    check(not said('Retaliation:'), 'it tells an empty set')
+    check(not said('JA.Retaliation'), 'it tells an empty set')
     use('Berserk')
-    check(said('Berserk: own set'), 'not "own set" for sets.JA["Berserk"]')
-    check(not said('JA.Berserk'), 'it says the code name of the set')
+    check(said('set JA%.Berserk <me>'), 'not "set JA.Berserk <me>" for sets.JA["Berserk"]')
     if #errors > 0 then error(errors[1]) end
 end)
 
