@@ -917,6 +917,12 @@ local function snapshot(now)
         if not m or not m.valid_target or m.hpp == 0 then left = nil end
     end
     s.left = left
+    local going = pulling.engaging -- an attack just sent: run in now, and stop waiting once the game says you are fighting
+    if going and (s.engaged or now - going.at > 2 or s.target and s.target.id ~= going.id and now - going.at > 0.5) then
+        if s.engaged and now < busy_until then busy_until, s.busy = now, nil end
+        pulling.engaging, going = nil, nil
+    end
+    s.engaging = going ~= nil and s.target ~= nil and s.target.id == going.id
     s.foe, s.speed, s.immune, s.acting = read_foe(s, now), speed, immune, read_acting(s, now)
     if pulling.pulled then
         local m = windower.ffxi.get_mob_by_id(pulling.pulled.id)
@@ -1177,8 +1183,18 @@ local function act(action, s)
         end}
         note(action.text)
     elseif action.kind == 'engage' then
-        windower.chat.input('/attack <t>')
+        -- One order with the enemy's id, as Silmaril sends it: no waiting for your cursor to get there first.
+        local m = windower.ffxi.get_mob_by_id(action.mob.id) -- the list is up to half a second old
+        if not m or not m.valid_target or m.hpp == 0 or m.claim_id ~= 0 and m.claim_id ~= action.mob.claim_id and not s.party.ids[m.claim_id] then
+            looked_at = 0
+            return
+        end
+        if not s.target or s.target.id ~= m.id then -- your cursor goes there too, so it can run in at once
+            packets.inject(packets.new('incoming', 0x058, {['Player'] = s.player.id, ['Target'] = m.id, ['Player Index'] = s.player.index}))
+        end
+        packets.inject(packets.new('outgoing', 0x01A, {['Target'] = m.id, ['Target Index'] = m.index, ['Category'] = 2}))
         busy_until, busy_text = s.now + 2, 'Attacking ' .. action.name
+        pulling.engaging = {id = m.id, at = s.now}
         attempt = {name = '#' .. action.mob.id, at = s.now, wait = 1.9, worked = function(x) return x.engaged end}
         note('Attacking ' .. action.name)
     else

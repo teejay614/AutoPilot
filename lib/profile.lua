@@ -370,7 +370,7 @@ function profile.extras(raw, names, dropped)
     if type(v.close) == 'boolean' then close = v.close end
     local move = {run = run, close = close, far = far, near = near, face = v.face == true,
         side = SIDES[v.side] and v.side or 'any', engage = ENGAGE[v.engage] and v.engage or 'off',
-        range = yalms(v.range, 1, 30, 20), wait = yalms(v.wait, 0, 10, 1), -- wait: seconds between targeting and attacking
+        range = yalms(v.range, 1, 30, 20), wait = yalms(v.wait, 0, 10, 0), -- wait: seconds between targeting and attacking. 0: attack straight away
         assist = type(v.assist) == 'string' and #v.assist <= 15 and v.assist:match('^%a+$') or '',
         camp = v.camp == true, camp_range = yalms(v.camp_range, 5, 50, 25), camp_back = v.camp_back ~= false,
         enemies = enemies(v.enemies), pull = pull(v.pull, names, dropped)}

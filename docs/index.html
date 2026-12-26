@@ -1532,7 +1532,7 @@ function extras(raw) {
     })},
     move: {run: typeof v.run === 'boolean' ? v.run : raw.chase === true, close: typeof v.close === 'boolean' ? v.close : far === 2.5 && near === 0, far, near, face: v.face === true,
       side: SIDES.includes(v.side) ? v.side : 'any', engage: ENGAGE.includes(v.engage) ? v.engage : 'off',
-      range: tenths(v.range, 1, 30, 20), wait: tenths(v.wait, 0, 10, 1), assist: isText(v.assist) && /^[a-z]{1,15}$/i.test(v.assist) ? v.assist : '', camp: v.camp === true, camp_range: tenths(v.camp_range, 5, 50, 25), camp_back: v.camp_back !== false, enemies: enemies(v.enemies), pull: pullSet(v.pull)},
+      range: tenths(v.range, 1, 30, 20), wait: tenths(v.wait, 0, 10, 0), assist: isText(v.assist) && /^[a-z]{1,15}$/i.test(v.assist) ? v.assist : '', camp: v.camp === true, camp_range: tenths(v.camp_range, 5, 50, 25), camp_back: v.camp_back !== false, enemies: enemies(v.enemies), pull: pullSet(v.pull)},
     magic: magic(raw.magic),
     priority: priority(raw.priority),
     react: reactions(raw.react),
