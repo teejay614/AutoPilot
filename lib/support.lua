@@ -155,6 +155,7 @@ support.PULL_REASONS = {[4] = 'too far away', [78] = 'too far away', [154] = 'to
 function support.pull_failed(pull)
     return ("%s didn't pull %s from %.1f yalms: %s"):format(pull.name, pull.enemy, pull.far, support.PULL_REASONS[pull.message] or "the game didn't say why")
 end
+support.PULL_CLOSER = 3 -- yalms: how near to run after an ability didn't pull it
 local ARRIVED = 4      -- yalms from its edge to yours: close enough to start hitting it
 
 -- Whether to pull before attacking. Only in the modes that start fights.
@@ -306,6 +307,7 @@ function support.go_pull(s, w)
     if not s.on or s.engaged or s.blocked or s.hold or s.ctx.held.moving then return nil, nil, true end
     local t = s.target
     if not t or t.id ~= w.id then return nil, nil, true end
+    if t.claim_id ~= 0 and not s.party.ids[t.claim_id] then return nil, nil, true end -- somebody else has it now
     local gap = s.distance - (t.model_size or 0)
     if gap <= w.yalms then return nil, nil, true end
     local go, text, stuck = straight(s, w, gap, t)

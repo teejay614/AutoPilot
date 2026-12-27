@@ -1166,20 +1166,25 @@ local function act(action, s)
             homeward = nil -- the next enemy comes before going back
             note(action.text)
         end
-        pulling.to.yalms = action.yalms
+        pulling.to.yalms = pulling.to.closer or action.yalms
     elseif action.kind == 'pull' then
-        stop_running()
-        pulling.to = nil
         local x = pulling.moves[action.name]
+        -- An ability works while you run. After one that did nothing it keeps going closer, and tries again on the way.
+        local on_the_run = x.kind == 'ja' and pulling.to and pulling.to.id == action.mob.id and pulling.to.closer
+        if not on_the_run then
+            stop_running()
+            pulling.to = nil
+        end
         local wait = x.kind == 'spell' and x.sp.cast_time + 1.5 or x.kind == 'ra' and 4 or 1.5
         if x.kind == 'ra' then windower.chat.input('/ra <t>')
         else windower.chat.input((x.kind == 'spell' and '/ma' or '/ja') .. ' "' .. action.name .. '" <t>') end
-        busy_until, busy_text, hold_until = s.now + wait, action.text, s.now + wait
+        busy_until, busy_text, hold_until = s.now + wait, action.text, on_the_run and hold_until or s.now + wait
         local id = action.mob.id
         pulling.pulled = {id = id, at = s.now + wait} -- until we know, so it doesn't run in and attack
-        attempt = {name = '#pull' .. id, at = s.now, wait = wait, pull = {id = id, name = action.name, enemy = action.mob.name, far = s.distance}, worked = function(y)
+        attempt = {name = '#pull' .. id, at = s.now, wait = wait, pull = {id = id, kind = x.kind, name = action.name, enemy = action.mob.name, far = s.distance}, worked = function(y)
             local m = windower.ffxi.get_mob_by_id(id)
             local ok = m and y.party.ids[m.claim_id]
+            if ok then pulling.to = nil end -- it comes to you now
             if ok and y.camp and profile.move.camp_back then homeward = {}
             elseif not ok then pulling.pulled = nil end
             return ok
@@ -1233,6 +1238,9 @@ local function check_attempt(s)
         if attempt.pull then
             pulling.why = {id = attempt.pull.id, text = support.pull_failed(attempt.pull)}
             note(pulling.why.text)
+            if attempt.pull.kind == 'ja' and not (pulling.to and pulling.to.id == attempt.pull.id) then
+                pulling.to = {id = attempt.pull.id, yalms = support.PULL_CLOSER, closer = support.PULL_CLOSER}
+            end
             require('lib/logbook').write(1, 'pull', pulling.why.text)
         end
         -- Attacking or pulling may just have been too soon. The game can ignore a pull for some seconds after an enemy appears.

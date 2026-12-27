@@ -279,6 +279,7 @@ All of this is off until you turn it on, on the Combat page or with the commands
   any ability or spell that goes on an enemy, like Provoke, Flash or Dia, or Ranged attack. It uses the first one that is ready, and waits for one if none are.
   - It runs until the enemy is in reach (about 16 yalms for Provoke, 20 for spells, 24 for a ranged attack), then pulls.
   - If the game ignores the pull, as it can when the enemy has only just appeared, it tries again right away, up to 5 times. After that it waits a little longer each time.
+    With an ability, like Provoke, it runs closer while it tries again. Spells and ranged attacks need you to stand still.
     The box, the recent list and the [Logs](#logs) page say how far away you were and the game's reason, like `too far away` or `you can't see it`, if it gave one.
   - With a camp, it walks back there and attacks when the enemy arrives. Without one, it waits where it pulled from, for up to 12 seconds.
   - It only pulls in the `target`, `list` and `any` modes, and never what is already fighting you. Set "Within this many yalms" high enough to see enemies that far away.
