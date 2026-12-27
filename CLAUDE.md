@@ -22,12 +22,15 @@ A Windower 4 addon for FFXI that plays a job by itself, and folds in the display
 
 Keep to this when adding to it. It is what makes the addon testable without the game.
 
-1. **Read the game.** `AutoPilot.lua` asks Windower (`windower.ffxi.*`, packets, events) and `snapshot(now)` turns that into one plain table: you, your party, your target, what is ready.
+1. **Read the game.** `snapshot.take(now)` in `lib/snapshot.lua` asks Windower (`windower.ffxi.*`) and turns that into one plain table: you, your party, your target, what is ready.
+   Packets and events come in through `AutoPilot.lua`.
 2. **Decide.** `lib/brain.lua` takes that snapshot and the profile and returns what to do and why. It and the modules it uses (`chain`, `magic`, `attack`, `heal`, `react`, `roles`, `support`)
    **never call `windower.*`**. They only get tables and return answers, so the tests can hand them any situation.
 3. **Act.** `AutoPilot.lua` sends the command, and `lib/view.lua` shows the reason.
 
 - A module that has to talk to the game (`pact`, `fisher`, `assault`...) gets what it needs passed in, such as a `say` function or `now`, rather than reaching for globals. Then a test can pass in its own.
+- What `AutoPilot.lua` and those modules both change (`busy_until`, `backoff`, `camp`...) is on one table, `shared`, made at the top of `AutoPilot.lua` and handed to each `setup()`.
+  Always write `shared.camp`, never keep a copy: the values are replaced, on zoning for example. The profile, `saved` and `on` are asked for each time, as `given.profile()`.
 - In anything that decides or waits, time is `now` passed in from `prerender`, not `os.clock()` called inside the module, so the tests can move the clock.
   `os.time()` for the date in a log or save file is fine.
 - `prerender` runs every frame. It does the real work at most every 0.1 s (`last_tick`), so anything added there should be cheap or wait its turn.
@@ -41,10 +44,10 @@ Keep to this when adding to it. It is what makes the addon testable without the 
   so if it is used, check that the dialect test handles it.
 - **`AutoPilot.lua` is close to Lua's limit of 200 locals in one function** (the main chunk counts as one). Don't add top-level `local`s there.
   Put new code in a module in `lib/` and require it, or keep new state on a module's table, as `gearswap` and the heal log do.
-  It is right at the limit: even a `for` loop at the top level is too many, as its counters are locals too. Check with a compile after each change there.
+  It was right at the limit once, and even a `for` loop at the top level was too many, as its counters are locals too. Check with a compile after each change there.
 - New work goes in `lib/`, not in `AutoPilot.lua`. Each module returns a table.
 - Settings come from `config.load` at the top of `AutoPilot.lua`, with a comment for each one. A setting that runs once on upgrade is a `took_...` or `..._first` switch.
-- Define a module's functions in the module. `AutoPilot.lua` still adds a few to other tables (`magic.can_cast_now`, `track.party_hp`, `pulling.choices`).
+- Define a module's functions in the module. `AutoPilot.lua` still adds a few to other tables (`track.party_hp`, `pulling.choices`).
   Leave those until they are moved, but don't add more.
 - Keep new lines under about 160 characters, so a diff shows what changed. Don't rewrap old lines only for that.
 - Name things by what they mean in the game (`busy_until`, `friends`, `pact`), and give each function a one-line comment that says what it is for when the name doesn't.
@@ -65,7 +68,7 @@ Keep to this when adding to it. It is what makes the addon testable without the 
 These are known and are not mistakes to copy:
 
 - Move the other long commands (`ws`, `trust`, `med`, the movement ones) out of `AutoPilot.lua`, as the magic ones went to `lib/magiccommands.lua`.
-- Move what is left of the work in `AutoPilot.lua` (`snapshot`, `act`, `hunted`, `draw`) into `lib/`, to make room under the 200-locals limit.
+- Move what is left of the work in `AutoPilot.lua` (`act`, the `action` event with `hunted`, `draw`) into `lib/`, as `snapshot` went to `lib/snapshot.lua`.
 - Make the `took_...` switches one settings version number, with steps that run in order on upgrade.
 - Make the tests stop on a write to a new global (a `__newindex` on `_G` in `tests/game.lua`), once the globals there are gone (`rod`, and any others it finds).
 
