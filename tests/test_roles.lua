@@ -196,6 +196,23 @@ test('Bolster goes before the luopan', function()
     ap('ja bolster off')
 end)
 
+test('Bolster is saved too when the enemy is below its HP limit', function()
+    bolster()
+    local json = require('lib/json')
+    local mine = json.decode(select(2, browse('GET', '/profile')))
+    for _, a in ipairs(mine.abilities) do if a.name == 'Bolster' then a.enemy_hpp = 40 end end
+    browse('POST', '/profile', json.encode(mine))
+    mob.hpp = 39
+    fight(mob)
+    same(wait_for('Bolster', 5), nil, 'at 39%')
+    mob.hpp = 40
+    same(wait_for('Bolster', 5), '/ja "Bolster" <me>', 'at 40%')
+    mob.hpp = 100
+    for _, a in ipairs(mine.abilities) do a.enemy_hpp = nil end
+    browse('POST', '/profile', json.encode(mine))
+    ap('ja bolster off')
+end)
+
 test('Bolster works when you stand back while your party fights', function()
     bolster()
     mob.claim_id, mob.status = BUDDY, 1

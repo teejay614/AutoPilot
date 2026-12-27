@@ -194,6 +194,50 @@ test('abilities: used when ready, not again while they recharge or are active', 
     ap('ja berserk on')
 end)
 
+test('an ability with an enemy HP limit is saved for the next enemy', function()
+    local json = require('lib/json')
+    local function limit(at) -- set on the page, and read back from what was saved
+        local mine = json.decode(select(2, browse('GET', '/profile')))
+        for _, a in ipairs(mine.abilities) do if a.name == 'Berserk' then a.enemy_hpp, a.when = at, at and 'always' or nil end end
+        same(browse('POST', '/profile', json.encode(mine)), 200, 'saving')
+        become('WAR', 'SAM') -- loads it again
+        play(1)
+        for _, a in ipairs(json.decode(select(2, browse('GET', '/profile'))).abilities) do
+            if a.name == 'Berserk' then return same(a.enemy_hpp, at, 'the limit after loading') end
+        end
+        error('no Berserk in the profile')
+    end
+    local function shown(text) for _, b in pairs(boxes) do if b.text and b.text:find(text, 1, true) then return true end end end
+    begin()
+    game.abilities = ids_of('job_abilities', {'Berserk'})
+    v.tp = 1000
+    mob.hpp = 5
+    fight(mob)
+    same(wait_for('^/ja', 3), '/ja "Berserk" <me>', 'with no limit')
+    game.abilities = {}
+    limit(30)
+    ap('on') -- changing job turned it off
+    game.abilities = ids_of('job_abilities', {'Berserk'})
+    mob.hpp = 29
+    fight(mob)
+    clear()
+    same(wait_for('^/ja', 4), nil, 'at 29%')
+    check(select(2, browse('GET', '/state')):find('ja\tBerserk\t1\tenemy below 30%% HP'), 'the page does not say why')
+    check(shown('Berserk: enemy below 30% HP'), 'the box does not say why')
+    fight(add_mob({id = 5001, name = 'Next Crab'}))
+    same(wait_for('^/ja', 3), '/ja "Berserk" <me>', 'on the next enemy')
+    play(4)
+    game.mobs[5001].hpp = 30
+    clear()
+    same(wait_for('^/ja', 6), '/ja "Berserk" <me>', 'at exactly 30%')
+    game.mobs[5000], game.mobs[5001] = nil, nil
+    stop_fighting()
+    play(4)
+    clear()
+    same(wait_for('^/ja', 40), '/ja "Berserk" <me>', 'without an enemy, when it may go outside fights')
+    limit(nil)
+end)
+
 test('the circles know their monsters by model, then by name', function()
     local families = require('lib/families')
     same(families.of({name = 'Test Crab'}), nil, 'a crab')

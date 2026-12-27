@@ -34,7 +34,7 @@ function brain.ability_state(a, s, p, ctx)
     if a.when ~= 'always' and not s.engaged and not roles.ANYTIME[a.name] and not (roles.IN_FIGHTS[a.name] and s.fighting) then return false, 'ready (in combat)' end
     if a.tp and s.tp < a.tp then return false, 'at ' .. a.tp .. ' TP' end
     if a.max_tp and s.tp >= a.max_tp then return false, 'below ' .. a.max_tp .. ' TP' end
-    local waits = roles.waits(a, s, p)
+    local waits = roles.waits(a, s, p) or roles.saved(a, s)
     if waits then return false, waits end
     if a.enemy and not s.in_range and a.name ~= 'Deploy' then return false, 'out of range' end
     local behind = a.behind

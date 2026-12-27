@@ -344,7 +344,7 @@ function roles.geomancy(s, p, held)
     if s.fighting then
         if coming(s, 'Bolster', BOLSTER) then return nil, nil, true end
         for _, a in ipairs(p.abilities) do
-            if a.name == 'Bolster' and a.on and not s.buffs[BOLSTER] and can(s, 'Bolster') then return ja('Bolster', 'Using Bolster for your geomancy') end
+            if a.name == 'Bolster' and a.on and not s.buffs[BOLSTER] and not roles.saved(a, s) and can(s, 'Bolster') then return ja('Bolster', 'Using Bolster for your geomancy') end
         end
     end
 
@@ -467,6 +467,12 @@ roles.IN_FIGHTS = {Bolster = true} -- in any fight of your party, also when you 
 roles.BELOW = {Convert = {'mpp', 20}, ['Vivacious Pulse'] = {'hpp', 60}, Repair = {'hpp', 50}} -- what they wait for, and the usual %
 local PART_OF = {Nightingale = {'songs', 'nitro'}, Troubadour = {'songs', 'nitro'}, Marcato = {'songs', 'marcato'}, ['Clarion Call'] = {'songs', 'clarion'}, ['Snake Eye'] = {'rolls', 'snake'}, Fold = {'rolls', 'fold'}, ['Crooked Cards'] = {'rolls', 'crooked'},
     ['Full Circle'] = {'geo', 'circle'}, ['Blaze of Glory'] = {'geo', 'blaze'}, Dematerialize = {'geo', 'dematerialize'}, ['Ecliptic Attrition'] = {'geo', 'ecliptic'}, ['Life Cycle'] = {'geo', 'cycle'}, ['Radial Arcana'] = {'geo', 'arcana'}}
+-- Your own limit for an ability, so a long recast isn't spent on an enemy that is nearly dead. Returns why it is saved, or nothing.
+function roles.saved(a, s)
+    local foe = a.enemy_hpp and (s.engaged and s.target or s.foe or s.target)
+    if foe and foe.hpp and foe.hpp < a.enemy_hpp then return ('enemy below %d%% HP'):format(a.enemy_hpp) end
+end
+
 -- Returns what it is waiting for, or nothing when it can go.
 function roles.waits(a, s, p)
     local name, below = a.name, roles.BELOW[a.name]
