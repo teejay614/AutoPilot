@@ -617,6 +617,27 @@ test('a pulled enemy that never comes is attacked after a while', function()
     same(wait_for_attack(15), 5001, 'attacked')
 end)
 
+test('an enemy that just appeared is pulled again right away when the game ignores the first tries', function()
+    local m = pull_setup(12)
+    for try = 1, 4 do -- Provoke never goes on recast: the game did nothing with it
+        check(wait_for('^/ja "Provoke"', 3), 'it did not try again soon, try ' .. try)
+        clear()
+    end
+    claim(m)
+    far(m, 2)
+    same(wait_for_attack(4), 5001, 'attacked once it worked')
+end)
+
+test('an enemy that can not be pulled is left alone for a while', function()
+    pull_setup(12)
+    for _ = 1, 5 do
+        wait_for('^/ja "Provoke"', 3)
+        clear()
+    end
+    same(wait_for('^/ja', 8), nil, 'still trying')
+    ap('pull off')
+end)
+
 test('it runs until the enemy is in reach of the pull', function()
     local m = pull_setup(22)
     play(2.5) -- it waits a second after targeting, like before attacking

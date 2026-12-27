@@ -1230,8 +1230,9 @@ local function check_attempt(s)
     elseif attempt.key then rest(attempt.key, s.now, 2, 10) -- a waltz: somebody else goes first
     else
         fails[n] = (fails[n] or 0) + 1
-        backoff[n] = s.now + math.min(60, 5 * fails[n])
-        if n:sub(1, 1) == '#' and fails[n] == 1 then backoff[n] = s.now + 0.5 end -- attacking: may just have been too soon
+        -- Attacking or pulling may just have been too soon. The game can ignore a pull for some seconds after an enemy appears.
+        local quick = n:sub(1, 5) == '#pull' and support.PULL_TRIES - 1 or n:sub(1, 1) == '#' and 1 or 0
+        backoff[n] = s.now + (fails[n] <= quick and 0.5 or math.min(60, 5 * (fails[n] - math.max(0, quick - 1))))
         if trust_by_name[n] then -- probably not allowed here, so give the others a rest too
             trust_fails = trust_fails + 1
             backoff['#trust'] = s.now + math.min(60, 5 * trust_fails)
