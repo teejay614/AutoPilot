@@ -188,7 +188,7 @@ function brain.decide(s, p)
     local time_left = live and live.close_at - CLOSE_MARGIN - s.now or 0
     local linking = p.ws.on and not ctx.held.weaponskills and s.engaged and ctx.path[1] and live and s.tp >= 1000
     local cure = support.medicine(s, p)
-    local waiting, calling
+    local waiting, calling -- calling: a trust comes before the next fight
     local geo_next -- geomancy is about to do its next step, so buffs and debuffs below it wait
     local arriving = false -- combat comes before what is left, and it is still running to the enemy
     local later -- what it will do once it gets there
@@ -295,8 +295,9 @@ function brain.decide(s, p)
         end
     end
     function groups.trusts()
-        local trust, why_not = support.trust(s, p)
+        local trust, why_not, again = support.trust(s, p)
         waiting = waiting or why_not
+        calling = again
         if not trust then return end
         if arriving then later = later or 'Getting there first, then calling ' .. trust.name return end
         calling = true

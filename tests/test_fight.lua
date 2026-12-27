@@ -477,6 +477,54 @@ test('it calls your trusts out of combat, and not in a fight', function()
     ap('trust off')
 end)
 
+test('a trust that did not come out is called again before it attacks', function()
+    begin()
+    knows({'Kupipi'})
+    ap('trust add Kupipi')
+    ap('order trusts combat')
+    ap('trust on')
+    ap('fight any')
+    far(mob, 8)
+    same(wait_for('^/ma', 4), '/ma "Kupipi" <me>', 'typed')
+    -- You moved: it calls again right away, and that is not the game refusing it.
+    begin_cast(ME, 'Kupipi', ME)
+    play(0.5)
+    act(ME, 8, 28787, ME, {message = 0, param = id_of('spells', 'Kupipi')})
+    clear()
+    for _ = 1, 60 do -- still walking when the call should have been done
+        game.mobs[ME].x = game.mobs[ME].x + 0.1
+        play(0.1)
+    end
+    same(#typed, 0, 'things typed while walking')
+    same(wait_for('^/ma', 1), '/ma "Kupipi" <me>', 'typed after it was interrupted')
+    -- Refused once: it waits and tries again, and leaves the enemy alone.
+    same(wait_for_attack(9), nil, 'attacking before the trust is out')
+    same(wait_for('^/ma', 3), '/ma "Kupipi" <me>', 'typed after it was refused')
+    -- Refused again: trusts are probably not allowed here, so it fights without.
+    same(wait_for_attack(12), 5000, 'attacked')
+    game.mobs[ME].x = 0
+    ap('trust off')
+    ap('trust clear')
+    ap('fight off')
+end)
+
+test('it does not wait for a trust when an enemy is on you', function()
+    begin()
+    knows({'Kupipi'})
+    ap('trust add Kupipi')
+    ap('order trusts combat')
+    ap('trust on')
+    ap('fight any')
+    far(mob, 8)
+    same(wait_for('^/ma', 4), '/ma "Kupipi" <me>', 'typed')
+    play(5.5) -- refused
+    mob.claim_id, mob.status = ME, 1
+    same(wait_for_attack(3), 5000, 'attacked')
+    ap('trust off')
+    ap('trust clear')
+    ap('fight off')
+end)
+
 test('Auto goes off when you zone, unless you want it to stay on', function()
     begin()
     fire('zone change', 100, 291)

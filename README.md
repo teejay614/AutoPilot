@@ -132,7 +132,9 @@ The list shows each trust's job and what it does in a party, like RDM/WHM, suppo
 
 Auto has to be on. The Trusts page says what it is waiting for, if anything.
 It waits while you are fighting, while enemies are on you, while you are Invisible or silenced, and in a party where someone else is the leader.
-If the game refuses, for example in an area that doesn't allow trusts, it tries less and less often.
+If trusts come before combat in your [order](#priorities), Auto calls them before it starts a fight. One that doesn't come out is tried once more first.
+It doesn't wait for a trust that is still recharging, or when an enemy is already on you.
+If the game refuses, for example in an area that doesn't allow trusts, it fights without them and tries less and less often.
 
 ## Magic
 
