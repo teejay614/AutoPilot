@@ -66,8 +66,35 @@ common practice. The best choice depends on your gear: change what you like.
 - Strong or risky abilities start off, such as Mighty Strikes, Souleater, Sentinel, and anything that uses up an item.
 - Sneak Attack is only used from behind the enemy, or while you are hidden. From anywhere else the weaponskill goes without it. Each ability has this choice under Edit.
 - To save an ability with a long wait for the next enemy, press Edit beside it and set "Not on enemies below HP %" to, say, 30. It is held while your enemy has less than that, and the box says why. It is off until you set it.
-- Weaponskills that hit an area are never picked by themselves. Neither are ranged ones, which use ammo, except for Ranger and for Corsair with a dagger.
+- Weaponskills that hit an area are on every starter's "Never use" list, so they are never picked for one enemy. For several at once, switch on [area weaponskills](#area-weaponskills). Ranged ones use ammo, so they are never picked by themselves either, except for Ranger and for Corsair with a dagger.
 - Some things a job does are still up to you: shooting, blue magic that doesn't heal, avatars (but see [Blood pacts](#blood-pacts)) and other pets, offensive ninjutsu and most flourishes.
+
+## Area weaponskills
+
+With several enemies on you, AutoPilot can use a weaponskill that hits them all, like Fell Cleave in place of Upheaval. It is off until you switch it on: `//ap area on`, or "Use area weaponskills" on the Weaponskills page.
+
+- It starts at 3 enemies. With 2, a strong weaponskill on one does about as much. `//ap area 2` changes that.
+- An enemy counts when it is fighting you or your party and stands close enough to your target to be hit at any TP.
+- It stays with your usual weaponskill while an enemy close by is asleep, or while anyone near you is casting sleep or just did. That goes for spells, songs, blue magic and avatars, from trusts and strangers too.
+- It also stays with one enemy when an enemy that isn't in the fight is close, as the area could pull it.
+- The box says why, like "Fell Cleave: 3 enemies close, nobody asleep" or "Upheaval: an enemy is asleep".
+- "Never use" means "not by itself on one enemy". Area weaponskills work while they are on that list.
+- A skillchain it can continue is finished first. After that it uses the area one again and again, and doesn't start your own chain or a planned one until there are fewer enemies.
+- It doesn't save up TP for a chain. It goes at your general TP, or at its own: `//ap ws tp 1500 fell cleave`.
+- Sneak Attack and Trick Attack are for one enemy. While one is up it uses your usual weaponskill, and it doesn't use them right before an area one. Other abilities go as always.
+
+| Weapon | Weaponskill | Yalms from your target that count |
+|---|---|---|
+| Great Axe | Fell Cleave | 4 |
+| Sword | Circle Blade | 4 |
+| Hand-to-Hand | Spinning Attack | 4 |
+| Scythe | Spinning Scythe | 4 |
+| Dagger | Aeolian Edge or Cyclone | 8 |
+| Staff | Cataclysm or Earth Crusher | 8 |
+
+With two to choose from it takes the first one you have. `//ap area use cyclone` picks the other. Shockwave is left out because it puts enemies to sleep, and Sonic Thrust because nobody is sure how wide it hits.
+It can't know about an enemy that fell asleep before AutoPilot was loaded or while you were far away. An enemy it saw fall asleep counts as asleep until it is hit, acts, or the game says it woke up, or for 5 minutes at most.
+The sizes come from BG Wiki. Where it has none, and for where the circle is centred, they come from the LandSandBoat server, so they may be a little off.
 
 ## Songs, rolls, geomancy and runes
 
@@ -602,6 +629,9 @@ or `//ap help trust` for everything about trusts.
 | `//ap ws tp 1000` | TP for every weaponskill |
 | `//ap ws tp 1750 ukko's fury` | TP for just this one. `0` goes back to the general TP |
 | `//ap ws first upheaval` | Always prefer this one. `none` goes back to the profile order |
+| `//ap area on` or `off` | Use an [area weaponskill](#area-weaponskills) when several enemies are on you |
+| `//ap area 2` | From how many enemies, 2 to 10. It starts at 3 |
+| `//ap area use cyclone` | Which one to use, for a weapon that has two |
 | `//ap ws use raging rush off` | Never pick this one. `on` allows it again |
 | `//ap ja berserk off` | Turn an ability off or `on` |
 | `//ap ja on` or `off` | All abilities at once. Your choices are kept |

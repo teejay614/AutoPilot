@@ -494,6 +494,17 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         </div>
         <p class="note" id="spam-note" style="margin-top:12px"></p>
       </section>
+      <section class="card" id="area-card">
+        <div class="head"><h2>Several enemies at once</h2><label><input type="checkbox" class="switch" id="area-on"> Use area weaponskills</label>
+          <p class="note">When this many enemies are fighting you or your party close together, it uses a weaponskill that hits them all.</p></div>
+        <div class="row" style="align-items:end">
+          <label class="field">From how many enemies <input type="number" id="area-count" min="2" max="10"></label>
+          <label class="field"><span id="area-title"></span> <select id="area-pick"></select></label>
+        </div>
+        <p class="note" id="area-note" style="margin-top:12px"></p>
+        <p class="note">It stays with one enemy while any enemy close by is asleep, anyone casts sleep near you, an enemy that isn't in the fight is close, or a skillchain is under way.
+          Never use, below, is about fighting one enemy. This switch goes before it, so an area weaponskill can stay on that list.</p>
+      </section>
       <section class="card">
         <div class="head"><h2 id="pick-title"></h2><p class="note">Optional. When AutoPilot picks a weaponskill for you, it goes for your favourites and never uses the ones on the right.</p></div>
         <div class="columns">
@@ -1565,6 +1576,12 @@ function reactions(raw) {
     return move && !(own && !enemy) && {move, ...(enemy ? {enemy} : {}), act: Object.hasOwn(ACTS, x.act) ? x.act : 'stun', on: x.on !== false};
   }).filter(x => { const key = x && `${x.move}|${x.enemy || ''}`.toLowerCase(); return x && !seen.has(key) && seen.add(key); }).slice(0, MAX_RULES)};
 }
+// Weaponskills that hit every enemy close together, by weapon. The same ones and rules as in lib/area.lua.
+const AREA_WS = {'Hand-to-Hand': ['Spinning Attack'], Dagger: ['Aeolian Edge', 'Cyclone'], Sword: ['Circle Blade'], 'Great Axe': ['Fell Cleave'], Scythe: ['Spinning Scythe'], Staff: ['Cataclysm', 'Earth Crusher']};
+function areaSet(raw) {
+  const r = obj(raw), pick = Object.entries(obj(r.pick)).filter(([k, v]) => Object.hasOwn(AREA_WS, k) && AREA_WS[k].includes(v));
+  return {on: r.on === true, count: num(r.count, 2, 10, 3), pick: Object.fromEntries(pick)};
+}
 // Trusts, medicine, movement and magic. Same rules as profile.extras in lib/profile.lua.
 // What to pull with, in order: names of abilities and spells for an enemy, or Ranged attack. AutoPilot checks the names.
 const MAX_PULLS = 6, PULL_COMMON = ['Ranged attack', 'Provoke', 'Flash', 'Dia', 'Dia II', 'Bio', 'Stone', 'Poison', 'Slow', 'Paralyze', 'Silence', 'Foot Kick', 'Jump', 'Box Step', 'Quickstep', 'Animated Flourish', 'Sic', 'Fire Shot', 'Light Shot', 'Dark Shot'];
@@ -1592,6 +1609,7 @@ function extras(raw) {
     magic: magic(raw.magic),
     priority: priority(raw.priority),
     react: reactions(raw.react),
+    area: areaSet(raw.area),
   };
 }
 
@@ -4528,6 +4546,13 @@ function drawWs() {
   $('spam-tp').replaceChildren(...(top ? [tpBox(top, profile.ws.tp)] : []));
   $('spam-note').textContent = !spam ? `Off: AutoPilot makes skillchains with ${weapon}. Switch this on to use the same weaponskill every time, like Sanguine Blade or Savage Blade.`
     : top ? `It repeats ${top} every time you reach ${profile.ws.tp_by[top] || profile.ws.tp} TP, and makes no skillchains with ${weapon}.` : 'Pick the weaponskill to repeat.';
+  const several = AREA_WS[weapon] || [];
+  $('area-on').checked = profile.area.on; $('area-count').value = profile.area.count;
+  $('area-title').textContent = `With ${weapon}`;
+  $('area-pick').replaceChildren(...(several.length ? several : ['None']).map(n => el('option', {value: n, textContent: n})));
+  $('area-pick').value = profile.area.pick[weapon] || several[0] || 'None'; $('area-pick').disabled = several.length < 2;
+  $('area-note').textContent = !several.length ? `No ${weapon} weaponskill can be used for this, so nothing changes with this weapon.`
+    : !profile.area.on ? 'Off: it always uses your usual weaponskills. An area one can wake or pull other enemies, so you have to switch it on.' : `From ${profile.area.count} enemies it uses ${$('area-pick').value}.`;
   const ranged = rangedSkills(), names = [weapon, ...ranged].flatMap(w => Object.keys(WEAPONSKILLS[w])), prefer = profile.ws.prefer[weapon] || [], avoid = profile.ws.avoid;
   const kinds = [weapon, ...ranged].join(' and ');
   $('pick-title').textContent = `${kinds} weaponskills to prefer or avoid`;
@@ -4562,6 +4587,9 @@ bindNumber('start-tp', 1000, 3000, v => profile.chain.start_tp = v);
 bindNumber('low-hpp', 1, 99, v => profile.low_hp.hpp = v);
 bindNumber('low-restore', 2, 100, v => profile.low_hp.restore = v);
 $('low-mode').onchange = e => { profile.low_hp.mode = e.target.value.replace(/[^\w -]/g, '') || 'DT'; changed(); };
+bindNumber('area-count', 2, 10, v => profile.area.count = v);
+$('area-on').onchange = e => { profile.area.on = e.target.checked; changed(); };
+$('area-pick').onchange = e => { profile.area.pick[weapon] = e.target.value; changed(); };
 $('ws-on').onchange = e => { profile.ws.on = e.target.checked; changed(); };
 $('low-on').onchange = e => { profile.low_hp.on = e.target.checked; changed(); };
 $('zone-off').onchange = e => { profile.zone_off = e.target.checked; changed(); };
@@ -4678,6 +4706,7 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
+    "Weaponskills page: Several enemies at once. When enough enemies are on you, it uses one that hits them all, like Fell Cleave. Not while an enemy is asleep or someone casts sleep. It is off until you switch it on.",
     "Abilities page: under Edit, an ability can be saved when the enemy is nearly dead. Set Not on enemies below HP % to 30 and it waits for the next one.",
     "Diary page: what you do in game, a page for each day. Fights, items, gil, crafts, fish, points and where you went, with the day in short on top. You can turn it off, clear a day and see how big the files are.",
     "Enemy list: Met before has every enemy you targeted, claimed or killed, from any zone and day, so you can add one that isn't around you now.",
