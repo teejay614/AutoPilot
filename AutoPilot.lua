@@ -867,7 +867,7 @@ local function snapshot(now)
         local sp = trust_by_name[name]
         s.trusts[name] = {party_name = plain(sp.party_name), known = spells_known[sp.id], recast = (cast[sp.recast_id] or 0) / 60}
     end
-    s.trusts_out = trusts_out(s.party, spells_known)
+    s.trusts_out, s.trust_fails = trusts_out(s.party, spells_known), trust_fails
     s.weapon, s.weapon_skill, s.ranged_skill = main_weapon()
     s.aeonic_from = aeonic_from(player, s.weapon)
     s.ws, s.all_ws = weaponskills(abilities.weapon_skills, s.weapon, s.weapon_skill, s.ranged_skill)
@@ -1531,6 +1531,9 @@ windower.register_event('action', function(a)
                 note(casting.name .. ' was interrupted')
                 rest(casting.key, now, 1, 10)
                 casting = nil
+            elseif attempt and trust_by_name[attempt.name] then -- you moved or were hit. The game didn't refuse it, so no rest
+                note(attempt.name .. ' was interrupted')
+                attempt = nil
             end
         elseif a.category == 4 and casting and a.param == casting.id then
             spell_landed(a, now, player)

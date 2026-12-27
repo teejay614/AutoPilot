@@ -4,6 +4,7 @@ local items = require('lib/items')
 local support = {}
 
 support.MAX_PARTY = 6
+support.TRUST_TRIES = 2 -- refused this many times in a row, trusts are probably not allowed here: fight without them
 local INVISIBLE = 69
 local cos, sin, atan2, pi = math.cos, math.sin, math.atan2, math.pi
 
@@ -21,17 +22,20 @@ function support.trust_state(name, s)
     return 'ready'
 end
 
--- The next trust to call, or nil and why not.
+-- The next trust to call, or nil and why not. True third: one was just refused and is called again soon, so don't start a fight yet.
 function support.trust(s, p)
     if not p.trusts.on or s.drawn or s.town or not s.party then return end
-    local nxt
+    local nxt, again
     for _, name in ipairs(p.trusts.list) do
-        if support.trust_state(name, s) == 'ready' then nxt = name break end
+        local state = support.trust_state(name, s)
+        if state == 'ready' then nxt = name break end
+        if state:sub(1, 7) == 'refused' and (s.trust_fails or 0) < support.TRUST_TRIES then again = again or name end
     end
-    if not nxt or s.party.count >= support.MAX_PARTY or s.party.alliance or not s.party.leader then return end
+    if not (nxt or again) or s.party.count >= support.MAX_PARTY or s.party.alliance or not s.party.leader then return end
     if s.threats[1] then return nil, 'Enemies are on you, trusts have to wait' end
     if s.buffs[6] or s.buffs[29] then return nil, "Silenced, can't call trusts" end
     if s.buffs[INVISIBLE] then return nil, 'Invisible, so not calling trusts' end
+    if not nxt then return nil, 'Calling ' .. again .. ' again soon, before fighting', true end
     return {kind = 'trust', name = nxt}
 end
 
