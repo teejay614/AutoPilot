@@ -2288,7 +2288,7 @@ function drawLasts() {
       try { lasting = JSON.parse(await post('lasts', `${e.target.value}\t${r.name}`)).rows; } catch { status('That did not work.', 'bad'); }
       lastsKey = null; drawLasts();
     }}, ...[['auto', 'Go by the time'], ['use', 'Always use them'], ['save', 'Always save them']].map(([value, textContent]) => el('option', {value, textContent})));
-    pick.value = r.choice; pick.setAttribute('aria-label', `Abilities on ${r.name}`);
+    pick.value = r.choice; pick.style.marginRight = 0; pick.setAttribute('aria-label', `Abilities on ${r.name}`);
     const time = r.fights ? `About ${Math.round(r.seconds)} seconds, from ${r.fights === 1 ? 'one fight' : `the last ${r.fights} fights`}` : 'Not fought yet';
     return el('li', {}, el('span', {}, el('span', {className: 'name', textContent: r.name}), el('span', {className: 'when', textContent: time})), pick);
   }));
