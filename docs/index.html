@@ -198,6 +198,8 @@ section.card { scroll-margin-top: calc(var(--head, 60px) + 16px); transition: bo
 #make-find { width: 290px; max-width: 100%; } #make-table :is(th, td).text { padding-left: 12px; } #make-table :is(th, td).text:first-child { padding-left: 0; }
 #log-more, #market-more, #craft-more, #diary-more { margin-top: 12px; }
 #panel-diary .found-table td { text-align: left; vertical-align: top; } #diary-lines td:not(:nth-child(2)) { white-space: nowrap; } #diary-lines td:nth-child(2) { width: 100%; overflow-wrap: anywhere; }
+#diary-runs details { border-top: 1px solid var(--line); } #diary-runs summary { display: grid; grid-template-columns: minmax(170px, 1.6fr) repeat(4, minmax(100px, 1fr)); gap: 4px 14px; padding: 10px 0; cursor: pointer; } #diary-runs summary span { min-width: 0; font-variant-numeric: tabular-nums; } #diary-runs summary b { display: block; } #diary-runs summary small { color: var(--dim); font-size: 13px; }
+#diary-runs dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; margin: 4px 0 16px; } #diary-runs dt { color: var(--dim); } #diary-runs dd { margin: 0; overflow-wrap: anywhere; } #diary-runs .good { color: var(--good); } #diary-runs .bad { color: var(--bad); } #runs-loose { margin-top: 10px; } @media (max-width: 760px) { #diary-runs summary { grid-template-columns: 1fr 1fr; } #diary-runs summary span:first-child { grid-column: 1 / -1; } }
 #diary-sums { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; } #diary-sums h3 { margin: 0 0 6px; } #diary-sums .wide { overflow: auto; max-height: 300px; } #diary-sums td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 #clock-now { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 40px; } #clock-now > div { display: flex; align-items: center; gap: 14px; } #clock-time { font-size: 44px; font-weight: 650; line-height: 1.1; font-variant-numeric: tabular-nums; }
 #clock-now b { display: block; font-size: 17px; font-weight: 650; } #clock-moon { width: 52px; height: 52px; flex: none; } #clock-moon circle { fill: var(--raised); stroke: var(--edge); } #clock-moon path { fill: #e9c65a; }
@@ -908,6 +910,13 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       </section>
       <div id="diary-all" hidden>
         <dl id="diary-tiles"></dl>
+        <section class="card" id="diary-runs-card" hidden>
+          <div class="head"><h2>Farming runs</h2><span class="server" id="runs-server" hidden></span><button id="runs-read" hidden>Read prices</button>
+            <p class="note">Click a run for more. A run is three or more enemies defeated in one zone, without leaving it and without a break of over 10 minutes. Waiting is all the time with no fight going on, so walking to the next enemy counts too. The gil is a guess, from the last sales on the auction house.</p>
+            <p class="note" id="runs-note" role="status"></p></div>
+          <div id="diary-runs"></div>
+          <p class="note" id="runs-loose" hidden></p>
+        </section>
         <section class="card" id="diary-sums-card">
           <div class="head"><h2>The day in short</h2></div>
           <div id="diary-sums"></div>
@@ -2815,7 +2824,7 @@ const ALSO = {
   healing: 'heal cure hp waltz curaga white mage whm', buffs: 'enhancing protect shell haste refresh regen phalanx', bursts: 'mb nuke elemental black mage blm magic damage', debuffs: 'enfeebling weaken dia slow paralyze',
   songs: 'brd bard sing march minuet', rolls: 'cor corsair double up quick draw', geo: 'geo geomancer indi luopan entrust bubble', runes: 'run rune fencer', trusts: 'npc party alter ego cipher summon',
   medicine: 'potion ether echo drops remedy item use', food: 'eat meal', fishing: 'fish rod', fishlog: 'history statistics stats', fishmarket: 'price auction ah gil money', crafting: 'recipe synth synthesis make how many ingredients crystal craft', craftmarket: 'price auction ah gil money profit recipe synth synthesis crafting woodworking smithing goldsmithing clothcraft leathercraft bonecraft alchemy cooking', trends: 'stock market price auction ah gil rising falling jump dip up down', clock: 'time moon day weather boat ship ferry airship guild',
-  journal: 'story progress storyline', duties: 'temenos apollyon nyzul salvage', diary: 'history log play kills gil items statistics stats day transactions', besieged: 'al zahbi whitegate mamool ja troll undead swarm astral candescence level', zone: 'map area monsters nm drops wiki', selling: 'auto sell npc vendor shop gil junk', treasure: 'loot lot pass drop pool treasury', invites: 'join accept autojoin whitelist blacklist',
+  journal: 'story progress storyline', duties: 'temenos apollyon nyzul salvage', diary: 'history log play kills gil items statistics stats day transactions farming run runs profit keys per hour', besieged: 'al zahbi whitegate mamool ja troll undead swarm astral candescence level', zone: 'map area monsters nm drops wiki', selling: 'auto sell npc vendor shop gil junk', treasure: 'loot lot pass drop pool treasury', invites: 'join accept autojoin whitelist blacklist',
   finder: 'findall bag inventory storage slip mog search where porter furniture dupe npc seals crests shami monisette rem chapter crystals', priorities: 'order first importance', settings: 'options preferences configure setup', logbook: 'log debug debugging trace packets events commands error problem export level', news: 'changes update version patch notes',
   // cards and settings
   auto: 'start stop on off toggle pause run begin', save: 'store', share: 'send friend discord', open: 'load import', download: 'export backup',
@@ -3654,6 +3663,93 @@ function drawBesieged() {
   fillTable('besieged-log', ['When', 'What'], besieged.log.map(x => [[when(x.time), 'dim'], x.text]));
 }
 // ---- the diary: a day of what you did. The addon writes it, see lib/diary.lua
+// <runs> tests/runs.js runs this part by itself, so nothing in it may need the page.
+const DIARY_POINTS = ['experience points', 'limit points', 'capacity points', 'exemplar points', 'sparks', 'Unity accolades'];
+const RUN_BREAK = 600, RUN_KILLS = 3, RUN_WAIT = 60, FIGHT_LEFT = 30; // seconds, enemies, a long wait, and how long after the last hit a fight you left is written down
+const diaryRows = text => text.split('\n').map(l => l.split('\t')).filter(x => x.length === 6).map(([time, kind, zone, text, n, gets]) => ({time, kind, zone, text, n: +n, gets: gets ? gets.split(';') : []}));
+const diaryGets = r => r.gets.map(g => g.match(/^([+-]\d+) (.+)$/)).filter(Boolean).map(([, n, name]) => [+n, name]);
+// The farming runs in the lines of a day: {runs, loose}. loose has the keys that belong to no run: {time, zone, name, used}.
+function farmRuns(rows) {
+  let visit = 0, zone = '', last = 0;
+  const fights = [], runs = [], when = r => r.time.split(':').reduce((sum, x) => sum * 60 + +x, 0);
+  // where and when each line was. The clock of the PC can be set back, but the lines are in order.
+  const lines = rows.map(r => {
+    if (r.zone !== zone || r.kind === 'session' && /^Logged (in|out)$/.test(r.text)) { visit++; zone = r.zone; }
+    last = Math.max(last, when(r));
+    if (r.kind === 'kill' || r.kind === 'fight') {
+      const [, min, s] = r.text.match(/ in (?:(\d+) min )?(\d+) s(?:\.|$)/) || [0, 0, 0], end = last - (r.kind === 'fight' ? FIGHT_LEFT : 0);
+      fights.push({visit, zone, start: end - (min || 0) * 60 - s, end, kill: r.kind === 'kill'});
+    }
+    return {r, visit, at: last};
+  });
+  for (const f of fights) {
+    let run = runs.at(-1);
+    if (!run || run.visit !== f.visit || f.start - run.end > RUN_BREAK) runs.push(run = {visit: f.visit, zone: f.zone, start: f.start, end: f.end, kills: 0, fights: [], points: {}, items: new Map(), used: new Map(), gilIn: 0, gilOut: 0});
+    run.start = Math.min(run.start, f.start); run.end = Math.max(run.end, f.end); run.kills += f.kill; run.fights.push(f);
+  }
+  const good = runs.filter(r => r.kills >= RUN_KILLS);
+  for (const run of good) { // fights can go on at the same time, so each second counts once
+    let till = run.start;
+    run.fighting = 0; run.waits = [];
+    for (const f of run.fights.sort((a, b) => a.start - b.start)) {
+      if (f.start - till > RUN_WAIT) run.waits.push(f.start - till);
+      run.fighting += Math.max(0, f.end - Math.max(f.start, till)); till = Math.max(till, f.end);
+    }
+    run.length = run.end - run.start; run.waiting = run.length - run.fighting;
+  }
+  const bought = new Map(), paid = new Map(), loose = []; // what you paid for each one you still have, and the last price of it
+  for (const {r, visit, at} of lines) {
+    const run = good.findLast(x => x.visit === visit && at >= x.start && at <= x.end + RUN_BREAK), gets = diaryGets(r);
+    const gil = gets.reduce((sum, [n, name]) => name === 'gil' ? sum + n : sum, 0), things = gets.filter(([, name]) => name !== 'gil' && !DIARY_POINTS.includes(name)), plus = things.filter(([n]) => n > 0);
+    if (run) for (const [n, name] of gets) if (DIARY_POINTS.includes(name)) run.points[name] = (run.points[name] || 0) + n;
+    const buying = gil < 0 && plus.length > 0, sorting = / \((shop|auction house|bazaar|delivery box|trade with a player)\)$/.test(r.text) || r.kind === 'craft' || r.kind === 'fish';
+    if (buying) for (const [n, name] of plus) { // with two kinds of things in one line, nobody knows what each one cost
+      const each = plus.length === 1 ? -gil / n : null;
+      if (!bought.has(name)) bought.set(name, []);
+      for (let i = 0; i < Math.min(n, 999); i++) bought.get(name).push({each, time: r.time});
+      if (each !== null) paid.set(name, {each, time: r.time});
+    } else if (run && !sorting) {
+      if (gil > 0) run.gilIn += gil; else run.gilOut -= gil;
+      for (const [n, name] of plus) run.items.set(name, (run.items.get(name) || 0) + n);
+    }
+    for (const [n, name] of things) if (n < 0) {
+      let left = -n;
+      if (run && !sorting) { const own = Math.min(left, run.items.get(name) || 0); if (own) { run.items.set(name, run.items.get(name) - own); left -= own; } } // it came from this run
+      const costs = (bought.get(name) || []).splice(0, left);
+      if (sorting || !left || r.text.startsWith('Threw away')) continue;
+      if (run) {
+        const u = run.used.get(name) || {n: 0, paid: 0, unknown: 0}, sure = costs.filter(c => c.each !== null);
+        u.n += left; u.paid += sure.reduce((sum, c) => sum + c.each, 0); u.unknown += left - sure.length;
+        run.used.set(name, u);
+      } else if (/\bkey\b/i.test(name)) loose.push({time: r.time, zone: r.zone, name, used: true});
+    }
+  }
+  for (const [name, list] of bought) if (/\bkey\b/i.test(name)) for (const b of list) loose.push({time: b.time, zone: '', name, used: false});
+  for (const run of good) {
+    run.items = [...run.items].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    run.used = [...run.used].map(([name, u]) => ({name, ...u, price: paid.get(name)}));
+  }
+  return {runs: good, loose};
+}
+const anHour = (n, run) => run.length ? n * 3600 / run.length : 0;
+// What a run made in gil. prices is {name: {price}} or {name: {never: true}} for what the auction house doesn't take.
+// What has no price is named and not counted: noPrice and never of what you got, noCost of what you used.
+function runGil(run, prices) {
+  const out = {got: run.gilIn, spent: run.gilOut, counted: run.gilIn + run.gilOut > 0, noPrice: [], never: [], noCost: []};
+  for (const [name, n] of run.items) {
+    const p = prices[name];
+    if (p?.price) { out.got += p.price * n; out.counted = true; } else (p?.never ? out.never : out.noPrice).push(name);
+  }
+  for (const u of run.used) {
+    out.spent += u.paid;
+    if (u.unknown < u.n) out.counted = true;
+    if (!u.unknown) continue;
+    if (prices[u.name]?.price) { out.spent += prices[u.name].price * u.unknown; out.counted = true; } else out.noCost.push(u.name);
+  }
+  out.total = out.got - out.spent;
+  return out;
+}
+// </runs>
 const DIARY_KINDS = {'': 'Everything', 'kill fight hurt down': 'Fights', 'weaponskill spell ability': 'What you used', 'item trade': 'Items and gil', 'craft fish': 'Crafting and fishing', points: 'Points and skill', 'travel talk': 'Where you went', session: 'Jobs and Auto'};
 let diary = {who: '', day: '', at: 0, on: false, days: [], rows: []}, diaryBusy = false, diaryShown = 100, diaryDrawn = '';
 async function loadDiary(ask) {
@@ -3663,12 +3759,60 @@ async function loadDiary(ask) {
   try {
     const text = await post('diary', ask || (diary.day ? `${diary.day}\t${diary.at}` : '')), cut = text.indexOf('\n');
     const [who, day, start, end, on, days] = text.slice(0, cut).split('\t');
-    const rows = text.slice(cut + 1).split('\n').map(l => l.split('\t')).filter(x => x.length === 6).map(([time, kind, zone, text, n, gets]) => ({time, kind, zone, text, n: +n, gets: gets ? gets.split(';') : []}));
+    const rows = diaryRows(text.slice(cut + 1));
     const more = !ask && who === diary.who && day === diary.day && +start === diary.at;
     diary = {who, day, at: +end, on: on === 'on', days: days ? days.split(',').map(d => { const [date, size] = d.split(':'); return {date, size: +size}; }) : [], rows: more ? diary.rows.concat(rows) : rows};
   } catch (e) { if (ask) status(e.message + '.', 'bad'); } finally { diaryBusy = false; }
   drawDiary();
+  await loadRunPrices();
 }
+// What the things from your runs sell for. Only the button makes the game ask FFXIAH, this looks at the prices it has.
+let runPrices = null, runNames = [], runAsked = '', runAt = 0;
+async function loadRunPrices(what = '') {
+  if (!live || !game.features?.includes('runprices') || !runNames.length || $('panel-diary').hidden) return;
+  const names = runNames.join('\n');
+  if (!what && names === runAsked && Date.now() - runAt < (runPrices?.left > 0 ? 3000 : 15000)) return;
+  runAsked = names; runAt = Date.now();
+  try { runPrices = JSON.parse(await post('runprices', what + '\n' + names)); } catch (e) { if (what) status(e.message + '.', 'bad'); }
+  drawDiary();
+}
+const runTime = s => s < 60 ? `${Math.round(s)} s` : s < 3600 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min`;
+function drawRuns(rows) {
+  const {runs, loose} = farmRuns(rows), prices = runPrices?.items || {}, big = n => Math.round(n).toLocaleString();
+  const signed = n => `${n < 0 ? '−' : '+'}${big(Math.abs(n))}`, clock = s => `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`;
+  $('diary-runs-card').hidden = !runs.length;
+  runNames = [...new Set(runs.flatMap(r => [...r.items.map(([name]) => name), ...r.used.map(u => u.name)]))].sort();
+  const canRead = runNames.some(n => !prices[n]?.never) && !!runPrices && !runPrices.problem, reading = canRead && runPrices.left > 0;
+  showServer('runs-server', canRead && runPrices.server);
+  $('runs-read').hidden = !canRead; $('runs-read').textContent = reading ? 'Stop reading' : 'Read prices';
+  const times = runNames.map(n => prices[n]?.time).filter(Boolean);
+  $('runs-note').textContent = !runNames.length ? '' : runPrices?.problem || (reading ? `Reading ${runPrices.left} more page${runPrices.left === 1 ? '' : 's'} from FFXIAH. You can go on playing, and leave this page.`
+    : runPrices?.resting ? "FFXIAH doesn't answer. Try again in a few minutes." : times.length ? `The oldest price here is from ${inWords(Math.min(...times), {dateStyle: 'medium', timeStyle: 'short'})}.` : canRead ? 'No prices yet for what you got. Press Read prices.' : '');
+  const open = new Set([...$('diary-runs').querySelectorAll('details[open]')].map(d => d.dataset.run));
+  $('diary-runs').replaceChildren(...runs.reverse().map(run => {
+    const gil = runGil(run, prices), points = DIARY_POINTS.filter(p => run.points[p]), main = points.filter(p => p.endsWith(' points')).sort((a, b) => run.points[b] - run.points[a])[0];
+    const missing = gil.noPrice.length + gil.noCost.length, wait = run.length ? Math.round(run.waiting / run.length * 100) : 0, id = `${diary.day} ${run.start}`;
+    const cell = (value, about, className = '') => el('span', {}, el('b', {textContent: value, className}), el('small', {textContent: about}));
+    const worth = ([name, n]) => `${big(n)} ${name}${prices[name]?.price ? ` (about ${big(prices[name].price * n)} gil)` : prices[name]?.never ? " (can't go on the auction house)" : ' (no price)'}`;
+    const cost = u => { const known = u.n - u.unknown, guess = prices[u.name]?.price; return `${big(u.n)} ${u.name} (${[known ? `you paid ${big(u.paid)} gil${u.unknown ? ` for ${known}` : ''}` : '', u.unknown ? guess ? `about ${big(guess * u.unknown)} gil on the auction house` : `not counted: this day doesn't say what ${known ? 'the rest' : u.n === 1 ? 'it' : 'they'} cost${u.price ? `. You paid ${big(u.price.each)} gil for one at ${u.price.time.slice(0, 5)}` : ''}` : ''].filter(Boolean).join(', ')})`; };
+    const facts = [['Time', `${runTime(run.length)}, from ${clock(run.start)} to ${clock(run.end)}`], ['Fighting', runTime(run.fighting)],
+      ['Waiting', `${runTime(run.waiting)}${run.waits.length ? `. ${run.waits.length} ${run.waits.length === 1 ? 'wait' : 'waits'} of over a minute, ${runTime(run.waits.reduce((a, b) => a + b, 0))} in all, the longest ${runTime(Math.max(...run.waits))}` : ', and never over a minute at once'}`],
+      ...points.map(p => [p[0].toUpperCase() + p.slice(1), `${big(run.points[p])}, ${big(anHour(run.points[p], run))} an hour`]),
+      ['Got', run.items.map(worth).join(', ') || 'No items'], ['Used', run.used.map(cost).join(', ') || 'Nothing'],
+      ...(run.gilIn ? [['Gil in', big(run.gilIn)]] : []), ...(run.gilOut ? [['Gil out', big(run.gilOut)]] : []),
+      ...(gil.counted ? [['Gil in all', `About ${signed(gil.total)}: ${big(gil.got)} made, ${big(gil.spent)} spent`]] : []),
+      ...(missing ? [['Not counted', [...new Set([...gil.noPrice, ...gil.noCost])].join(', ')]] : [])];
+    const d = el('details', {open: open.has(id)}, el('summary', {}, cell(run.zone, `${clock(run.start)}, ${runTime(run.length)}`), cell(`${big(run.kills)} kills`, `${big(anHour(run.kills, run))} an hour`),
+      cell(main ? big(anHour(run.points[main], run)) : '–', main ? `${main} an hour` : 'no points'), cell(`${wait}% waiting`, `${runTime(run.waiting)}`),
+      cell(gil.counted ? `About ${signed(gil.total)} gil` : missing ? 'Gil not known' : 'No gil', gil.noCost.length ? `without the cost of ${gil.noCost.join(', ')}` : missing ? `${missing} ${missing === 1 ? 'thing' : 'things'} not counted` : '', !gil.counted || missing ? '' : gil.total < 0 ? 'bad' : 'good')),
+      el('dl', {}, ...facts.flatMap(([k, v]) => [el('dt', {textContent: k}), el('dd', {textContent: v})])));
+    d.dataset.run = id;
+    return d;
+  }));
+  $('runs-loose').hidden = !loose.length;
+  $('runs-loose').textContent = loose.length ? `Keys in no run: ${loose.map(k => k.used ? `${k.name} used at ${k.time.slice(0, 5)} in ${k.zone}` : `${k.name} bought at ${k.time.slice(0, 5)} and not used yet`).join(', ')}.` : '';
+}
+$('runs-read').onclick = () => loadRunPrices(runPrices?.left > 0 ? 'stop' : 'read');
 const fileSize = n => n < 1000 ? `${n} bytes` : n < 1e6 ? `${(n / 1000).toFixed(n < 1e4 ? 1 : 0)} KB` : `${(n / 1e6).toFixed(1)} MB`;
 const dayName = date => new Date(date + 'T12:00').toLocaleDateString([], {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'});
 function drawDiary() {
@@ -3678,7 +3822,7 @@ function drawDiary() {
   $('diary-switch').hidden = $('diary-pick').hidden = !known; $('diary-all').hidden = !rows.length;
   $('diary-note').textContent = why || (!known ? 'Looking…' : !diary.on ? 'The diary is off, so nothing new is written down.' : rows.length ? '' : 'Nothing on this day yet.');
   const words = $('diary-find').value.trim().toLowerCase().split(/\s+/).filter(Boolean), kinds = $('diary-kind').value;
-  const key = JSON.stringify([why, diary.who, diary.day, diary.at, diary.on, diary.days, words, kinds, diaryShown]);
+  const key = JSON.stringify([why, diary.who, diary.day, diary.at, diary.on, diary.days, words, kinds, diaryShown, runPrices]);
   if (key === diaryDrawn) return; // so what you select or scroll stays put
   diaryDrawn = key;
   if (!known) return;
@@ -3688,7 +3832,8 @@ function drawDiary() {
   $('diary-day').value = diary.day;
   $('diary-size').textContent = diary.days.length ? `${diary.days.length} ${diary.days.length === 1 ? 'day' : 'days'}, ${fileSize(diary.days.reduce((n, d) => n + d.size, 0))} in all.` : '';
   $('diary-clear').disabled = !today.size; $('diary-clear-all').disabled = !diary.days.length;
-  if (!rows.length) return;
+  if (!rows.length) { runNames = []; return; }
+  drawRuns(rows);
 
   const got = new Map(), foes = new Map(), used = new Map(), add = (map, name, n) => map.set(name, (map.get(name) || 0) + n);
   let damage = 0, down = 0, walked = 0, gilIn = 0, gilOut = 0, kills = 0, attacks = 0, doubles = 0;
@@ -3705,12 +3850,12 @@ function drawDiary() {
       if (name === 'gil') { if (+n > 0) gilIn += +n; else gilOut -= n; } else if (name) add(got, name, +n);
     }
   }
-  const POINTS = ['experience points', 'limit points', 'capacity points', 'exemplar points', 'sparks', 'Unity accolades'], big = n => Math.round(n).toLocaleString();
+  const big = n => Math.round(n).toLocaleString();
   $('diary-tiles').replaceChildren(...[
     ['Defeated', big(kills), foes.size ? `${foes.size} ${foes.size === 1 ? 'kind' : 'kinds'} of enemy` : ''], ['Damage', big(damage), 'you and your pet'], ...(attacks ? [['Double attack', `${Math.round(doubles / attacks * 100)}%`, `${big(doubles)} of ${big(attacks)} attacks`]] : []), ['Knocked out', big(down), ''], ['Travelled', big(walked), 'yalms'],
-    ['Gil in', big(gilIn), ''], ['Gil out', big(gilOut), ''], ...POINTS.filter(p => got.get(p)).map(p => [p[0].toUpperCase() + p.slice(1), big(got.get(p)), ''])
+    ['Gil in', big(gilIn), ''], ['Gil out', big(gilOut), ''], ...DIARY_POINTS.filter(p => got.get(p)).map(p => [p[0].toUpperCase() + p.slice(1), big(got.get(p)), ''])
   ].map(([name, value, more]) => el('div', {}, el('dt', {textContent: name}), el('dd', {textContent: value}), el('dd', {textContent: more || '\u00a0'}))));
-  const lists = [['Enemies defeated', [...foes]], ['Items', [...got].filter(([name, n]) => n && !POINTS.includes(name))], ['Used most', [...used]]].filter(([, list]) => list.length);
+  const lists = [['Enemies defeated', [...foes]], ['Items', [...got].filter(([name, n]) => n && !DIARY_POINTS.includes(name))], ['Used most', [...used]]].filter(([, list]) => list.length);
   $('diary-sums-card').hidden = !lists.length;
   $('diary-sums').replaceChildren(...lists.map(([title, list]) => el('div', {}, el('h3', {textContent: title}), el('div', {className: 'wide'}, el('table', {className: 'found-table'},
     ...list.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name, n]) => cells([[name], [title === 'Items' && n > 0 ? '+' + big(n) : big(n)]])))))));
@@ -4708,6 +4853,7 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
+    "Diary page: Farming runs shows each run in short. Kills and points an hour, how much of the time you waited between fights, and about what it made or cost in gil, with the keys you paid for.",
     "Weaponskills page: Several enemies at once. When enough enemies are on you, it uses one that hits them all, like Fell Cleave. Not while an enemy is asleep or someone casts sleep. It is off until you switch it on.",
     "Abilities page: under Edit, an ability can be saved when the enemy is nearly dead. Set Not on enemies below HP % to 30 and it waits for the next one.",
     "Diary page: what you do in game, a page for each day. Fights, items, gil, crafts, fish, points and where you went, with the day in short on top. You can turn it off, clear a day and see how big the files are.",
