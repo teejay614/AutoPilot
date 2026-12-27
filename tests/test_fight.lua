@@ -766,3 +766,29 @@ test('a ranged weaponskill in your main weapon list is used, and the page hears 
     game.items.equipment.range = 0
     begin()
 end)
+
+test('when something breaks it stops running, turns Auto off and says so once', function()
+    begin()
+    ap('run on')
+    far(mob, 15)
+    fight(mob)
+    play(1)
+    check(type(running) == 'number', 'it does not run')
+    clear()
+    local brain = require('lib/brain')
+    local decide = brain.decide
+    brain.decide = function() error('pretend mistake') end
+    play(3)
+    same(running, false, 'running')
+    check(said('Auto OFF %(something went wrong%)'), 'Auto is still on')
+    local times = 0
+    for _, line in ipairs(chat) do if line:find('pretend mistake') then times = times + 1 end end
+    same(times, 1, 'times it said what broke')
+    same(#errors, 1, 'errors in the console')
+    brain.decide = decide
+    clear() -- the error was meant to be there
+    ap('on')
+    play(1)
+    check(type(running) == 'number', 'it does not go on after that')
+    ap('run off')
+end)
