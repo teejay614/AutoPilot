@@ -3691,9 +3691,11 @@ function drawDiary() {
   if (!rows.length) return;
 
   const got = new Map(), foes = new Map(), used = new Map(), add = (map, name, n) => map.set(name, (map.get(name) || 0) + n);
-  let damage = 0, down = 0, walked = 0, gilIn = 0, gilOut = 0, kills = 0;
+  let damage = 0, down = 0, walked = 0, gilIn = 0, gilOut = 0, kills = 0, attacks = 0, doubles = 0;
   for (const r of rows) {
     if (r.kind === 'kill' || r.kind === 'fight') damage += r.n;
+    const twice = (r.kind === 'kill' || r.kind === 'fight') && r.text.match(/double attack (\d+) of (\d+)/);
+    if (twice) { doubles += +twice[1]; attacks += +twice[2]; }
     if (r.kind === 'kill') { kills++; add(foes, r.text.replace(/^Defeated (with help: )?/, '').replace(/ in \d+ (s|min \d+ s)(\.|$).*/, ''), 1); }
     if (r.kind === 'down' && r.text.startsWith('You')) down++;
     if (r.kind === 'travel') walked += r.n;
@@ -3705,7 +3707,7 @@ function drawDiary() {
   }
   const POINTS = ['experience points', 'limit points', 'capacity points', 'exemplar points', 'sparks', 'Unity accolades'], big = n => Math.round(n).toLocaleString();
   $('diary-tiles').replaceChildren(...[
-    ['Defeated', big(kills), foes.size ? `${foes.size} ${foes.size === 1 ? 'kind' : 'kinds'} of enemy` : ''], ['Damage', big(damage), 'you and your pet'], ['Knocked out', big(down), ''], ['Travelled', big(walked), 'yalms'],
+    ['Defeated', big(kills), foes.size ? `${foes.size} ${foes.size === 1 ? 'kind' : 'kinds'} of enemy` : ''], ['Damage', big(damage), 'you and your pet'], ...(attacks ? [['Double attack', `${Math.round(doubles / attacks * 100)}%`, `${big(doubles)} of ${big(attacks)} attacks`]] : []), ['Knocked out', big(down), ''], ['Travelled', big(walked), 'yalms'],
     ['Gil in', big(gilIn), ''], ['Gil out', big(gilOut), ''], ...POINTS.filter(p => got.get(p)).map(p => [p[0].toUpperCase() + p.slice(1), big(got.get(p)), ''])
   ].map(([name, value, more]) => el('div', {}, el('dt', {textContent: name}), el('dd', {textContent: value}), el('dd', {textContent: more || '\u00a0'}))));
   const lists = [['Enemies defeated', [...foes]], ['Items', [...got].filter(([name, n]) => n && !POINTS.includes(name))], ['Used most', [...used]]].filter(([, list]) => list.length);

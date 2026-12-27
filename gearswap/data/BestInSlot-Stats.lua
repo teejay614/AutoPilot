@@ -10,6 +10,8 @@ BestInSlot-Stats: a few lines in the gear box, under your modes, about what you 
              so they count your buffs as they were then. Grey while it waits
   Crit       how many of your hits on this monster were critical hits, then the critical hit rate your Gear adds.
              A grey - before your first hit
+  Double     how many of your attacks were double attacks, on any monster, then the Double Attack your Gear adds.
+             Triple too, once you had one. Grey for the first 20. Not on mages until they hit something
 With //gs c stats all, also:
   Accuracy, Attack, Defence: as the game counts them, also for your off hand and ranged weapon. Grey while it waits
   M.Acc      magic accuracy from gear and how many spells landed. On RDM, BLM, SCH and WHM: of your sets.Midcast.Enfeebling
@@ -19,7 +21,7 @@ With //gs c stats all, also:
              counting the 3 a Thief has (2 as a sub job), SIRD 102% with your merits,
              Blood Pact delay 15 seconds and Blood Pact delay II 15 more (30 for both)
 //gs c stats   show or hide these lines
-//gs c stats all   all of them, or only Damage, Haste, Hit and Crit again
+//gs c stats all   all of them, or only Damage, Haste, Hit, Crit and Double again
 ]]
 
 local GS = gearswap
@@ -232,6 +234,16 @@ local function crit_line(total)
     return label('Crit') .. first(swings.hit < 10 and GREY or WHITE, ('%d%%'):format(swings.crit / swings.hit * 100), gear)
 end
 
+-- "Double  62%  Gear 66%": how many of your attacks swung twice, then the Double Attack your gear adds. Grey while there are too few to say.
+local function double_line(total)
+    local rounds = BIS.rounds
+    local gear = paint(GREY, 'Gear ') .. ('%g%%'):format(round(total.da or 0))
+    if not rounds or rounds.total < 1 then return label('Double') .. first(GREY, '-', gear) end
+    local colour = rounds.total < 20 and GREY or WHITE
+    if rounds.triple > 0 then gear = gear .. paint(GREY, '  Triple ') .. paint(colour, ('%d%%'):format(rounds.triple / rounds.total * 100)) end
+    return label('Double') .. first(colour, ('%d%%'):format(rounds.double / rounds.total * 100), gear)
+end
+
 -- Blue when it nearly always lands, white when it does not
 local function landed(hits, tries)
     local rate = hits / tries
@@ -273,7 +285,7 @@ local RECOVERY = {{'regen', 'Regen'}, {'refresh', 'Refresh'}, {'regain', 'Regain
 local OTHER = {{'th', 'TH'}, {'move', 'Speed'}}
 
 -- Once a second: reads your gear, asks /checkparam when it is time, and says whether the lines changed.
--- all: every line, not only DT, haste, hit and crit.
+-- all: every line, not only DT, haste, hit, crit and double attack.
 function BIS.stats_tick(now, all)
     local total, key = worn_stats() -- only your gear: buffs come and go all fight, and asking each time is too often
     if key ~= now_key then now_key, steady_since = key, now end
@@ -284,12 +296,13 @@ function BIS.stats_tick(now, all)
     local out = {dt_line(total, all), haste_line(total)}
     if all then for _, line in ipairs(param_lines(total)) do out[#out + 1] = line end end
     local caster = CASTERS[player.main_job]
-    local more, count = {hit_line(total), crit_line(total)}, 2
+    local double = (not caster or BIS.rounds and BIS.rounds.total > 0) and double_line(total) or nil
+    local more, count = {hit_line(total), crit_line(total), double}, 3
     if all then
-        more = {more[1], more[2], not caster and macc_line(total) or nil, gear_line('M.Attack', total, MAGIC), gear_line('M.Defence', total, MAGIC_DEFENCE),
+        more = {more[1], more[2], double, not caster and macc_line(total) or nil, gear_line('M.Attack', total, MAGIC), gear_line('M.Defence', total, MAGIC_DEFENCE),
             gear_line('Melee', total, MELEE), gear_line('Ranged', total, RANGED), gear_line('Casting', total, CASTING), gear_line('Recovery', total, RECOVERY),
             gear_line('Other', total, OTHER)}
-        count = 10
+        count = 11
     end
     for i = 1, count do if more[i] then out[#out + 1] = more[i] end end
     if caster then for _, line in ipairs(caster_lines(all)) do out[#out + 1] = line end end
