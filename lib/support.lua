@@ -141,6 +141,15 @@ end
 
 local function far_from(camp, m) return math.sqrt((m.x - camp.x) ^ 2 + (m.y - camp.y) ^ 2) end
 
+-- Whether an enemy is further than you want to go: from your camp, or from the route you walk (lib/route.lua). more: yalms on top of that.
+local function strays(s, p, m, more)
+    if s.route then
+        for _, point in ipairs(s.route.near) do if far_from(point, m) <= p.move.range + more then return false end end
+        return true
+    end
+    return s.camp and far_from(s.camp, m) > p.move.camp_range + more or false
+end
+
 local SAME_WALL = 10 -- yalms: enemies this close to one that can't be reached are probably behind the same wall
 local function walled(s, m)
     for _, u in ipairs(s.unreachable or {}) do if far_from(u, m) < SAME_WALL then return true end end
@@ -227,7 +236,8 @@ function support.engage(s, p)
         local rank, never = support.listed(m, v.enemies)
         if never or distance > v.range or m.id == s.left or not ready(s, '#' .. m.id) or not ready(s, '#see' .. m.id) then return end
         -- Stay near your camp, unless it is already hitting you.
-        if s.camp and far_from(s.camp, m) > v.camp_range and not (ours(m) and distance < 6) then return end
+        if (s.camp or s.route) and not (ours(m) and distance < 6) and strays(s, p, m, 0) then return end
+        if s.route and s.route.rest and not ours(m) then return end -- no new fights until your HP is back
         if picks and not (ours(m) and distance <= 3 + (m.model_size or 0) + (s.me.model_size or 0)) and walled(s, m) then return end -- unless it came to you
         if mode == 'assist' then return m.id == s.assist end
         if mode == 'party' then return ours(m) end
@@ -235,6 +245,7 @@ function support.engage(s, p)
         return m.claim_id == 0 and (mode ~= 'list' or rank), rank
     end
     if t and wanted(t, s.distance) then
+        s.picked = true -- so a route waits here
         local left = (v.wait or 0) - (s.now - (s.target_at or 0))
         if left > 0 then return nil, ('Attacking %s in %.0fs'):format(t.name, math.ceil(left)), true end
         if support.pulls(p) then
@@ -254,6 +265,7 @@ function support.engage(s, p)
             if not best or score < best_score then best, best_score = m, score end
         end
     end
+    if best then s.picked = true end
     -- Straight in, as Silmaril does, unless you asked for a pause after targeting or it is pulled first.
     if best and (v.wait or 0) <= 0 and not support.pulls(p) then return {kind = 'engage', name = best.name, mob = best} end
     if best then return {kind = 'target', name = best.name, mob = best} end
@@ -275,7 +287,7 @@ local HIT = 1.5 -- yalms from its edge to yours. Attacks and weaponskills reach 
 local LOOSE, TIGHT = math.rad(40), math.rad(15) -- start moving when this far off your side, stop when this close
 local GIVE_UP, REST = 6, 15 -- seconds
 local STUCK, AROUND, ASIDE, LONGEST = 1.5, math.rad(80), {1, 2.5, 4.5}, 15 -- no closer for this long: go left, right, then further left, for so many seconds
-local CHASE, HOME = 5, 2 -- yalms: how far past your camp to follow an enemy, and how close counts as back
+local CHASE, HOME = 5, 2 -- yalms: how far past your camp or route to follow an enemy, and how close counts as back
 
 -- Run to something, stepping around what is in the way. Windower doesn't know where walls are: all we can see is that running
 -- gets us no closer. w is remembered between calls. Returns a step and a message worth logging, or nil, nil, true when it gives up.
@@ -335,7 +347,7 @@ function support.on_the_way(s, p, m, held)
     if s.running then return true end
     if not p.move.run or not (s.engaged or s.engaging) or s.now < (m.rest and m.rest.close or 0) then return false end
     local t, far = s.target, p.move.close and HIT or p.move.far
-    if s.distance > math.max(20, p.move.range) + 5 or s.camp and far_from(s.camp, t) > p.move.camp_range + CHASE then return false end
+    if s.distance > math.max(20, p.move.range) + 5 or strays(s, p, t, CHASE) then return false end
     return s.distance - s.body > far + 0.5
 end
 
@@ -363,12 +375,12 @@ function support.move(s, p, m)
     m.rest = m.rest or {} -- when to try each kind of move again
     local function may(kind) return s.now >= (m.rest[kind] or 0) end
     local away = s.distance > math.max(20, v.range) + 5
-    local left_camp = s.camp and gap > far and far_from(s.camp, t) > v.camp_range + CHASE
+    local left_camp = gap > far and strays(s, p, t, CHASE)
     if away or left_camp then
         m.why, m.path = nil, nil
         if not v.run or not may('close') then return end
         m.rest.close = s.now + REST
-        return nil, t.name .. (away and ' got away' or ' is too far from your camp'), true
+        return nil, t.name .. (away and ' got away' or ' is too far from your ' .. (s.route and 'route' or 'camp')), true
     end
     local slack = m.why == 'close' and 0.5 or 0
     if v.run and gap > far - slack and may('close') then

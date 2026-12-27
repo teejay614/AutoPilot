@@ -66,6 +66,8 @@ return {
         'react remove <move>', 'react list', 'react ws [on|off]  also stun with a weaponskill'}},
     {'reload', 'read your profile file again'},
     {'roll', 'Corsair rolls and Quick Draw', {'roll [on|off]', 'roll <first> > <second>  like roll chaos > samurai. Bolter\'s Roll is left alone until you engage', 'roll now  roll over Bolter\'s Roll without engaging', 'roll upto <1-10>  keep doubling up to this total', 'roll snake|fold|crooked|fight [on|off]', 'roll near <name>  wait until they are close (again to undo)', 'roll shot <element|off>  Quick Draw in fights', 'roll list'}},
+    {'route', 'walk a path you recorded, looking for enemies along it', {'route record <name>  then walk it once. End where you started for a loop', 'route stop  ends the recording, or the walking',
+        'route start [name]  walk it, with Auto on', 'route list', 'route rename <old name> to <new name>', 'route delete <name>', 'route cancel  throw away what you are recording'}},
     {'run', 'run to your enemy', {'run [on|off]', 'run close  get close enough to hit', 'run <yalms>  stop at your own distance'}},
     {'rune', 'keep runes up', {'rune [on|off]', 'rune <rune> [rune] [rune]  like rune ignis ignis lux', 'rune fight [on|off]  only in fights'}},
     {'sc', 'skillchains', {'sc auto|custom|2-6|off  which kind', 'sc tp <1000-3000>  TP to open chains of 3 or more steps'}},
