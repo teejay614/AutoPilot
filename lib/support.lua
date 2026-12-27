@@ -206,7 +206,8 @@ function support.engage(s, p)
         end
         if mode == 'assist' then return m.id == s.assist end
         if mode == 'party' then return ours(m) end
-        return (m.claim_id == 0 or ours(m)) and (mode ~= 'list' or rank), rank
+        if ours(m) then return true, rank end -- it is fighting you: on your list or not, you fight back
+        return m.claim_id == 0 and (mode ~= 'list' or rank), rank
     end
     if t and wanted(t, s.distance) then
         local left = (v.wait or 0) - (s.now - (s.target_at or 0))
