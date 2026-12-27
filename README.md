@@ -849,6 +849,7 @@ The Logs page shows what happened, newest first, with a search and a button to e
 4. Also packets, with their name, size and first 48 bytes. Those about where everyone stands are only counted.
 
 Each level has the ones before it too. It keeps the last 4000 lines in memory, so a crash or `//lua reload` loses them, and then it is at level 1 again. Lua errors are in Windower's console, not here.
+If something in AutoPilot breaks while it plays, it stops running, turns Auto off and says in chat what broke.
 Chat, tells, bazaar messages and what the game sends when you log in are never written down, only their size. Levels 3 and 4 do have the names of players near you.
 
 ## Hosting the page

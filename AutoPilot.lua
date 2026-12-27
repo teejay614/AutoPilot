@@ -1802,7 +1802,7 @@ end
 
 local handle -- commands, defined below
 
-windower.register_event('prerender', function()
+windower.register_event('prerender', require('lib/safety').guard(function()
     local now = os.clock()
     web.update(now)
     if now - last_tick < 0.1 then return end
@@ -1868,7 +1868,11 @@ windower.register_event('prerender', function()
         draw()
         draw_boxes(s)
     end
-end)
+end, function(problem, new) -- something broke: never leave you running or fighting on
+    stop_running()
+    set_on(false, 'something went wrong')
+    if new then say('Something in AutoPilot broke: ' .. problem .. '. Type //lua reload autopilot, and if it comes back, report this line') end
+end))
 
 ------------------------------------------------------------------ commands
 
