@@ -147,6 +147,15 @@ local SAME_WALL = 10 -- yalms: enemies this close to one that can't be reached a
 
 support.PULL_WAIT = 12 -- seconds to wait for a pulled enemy to come to you before going to it
 support.PULL_TRIES = 5 -- a pull the game ignores is tried this many times right away, before a rest
+-- What the game says when it refuses a pull, by the number of its message
+support.PULL_REASONS = {[4] = 'too far away', [78] = 'too far away', [154] = 'too far away', [198] = 'too far away', [313] = 'too far away', [328] = 'too far away',
+    [5] = "you can't see it", [217] = "you can't see it", [72] = "it can't be used on this enemy", [155] = "it can't be used on this enemy",
+    [71] = "you can't do that now", [87] = "you can't use abilities now", [88] = "you can't use abilities now", [17] = "you can't cast now", [18] = "you can't cast now", [49] = "you can't cast now"}
+-- Says why a pull didn't work. pull = {name, enemy, far = yalms when it was sent, message = the game's reason, if it gave one}
+function support.pull_failed(pull)
+    return ("%s didn't pull %s from %.1f yalms: %s"):format(pull.name, pull.enemy, pull.far, support.PULL_REASONS[pull.message] or "the game didn't say why")
+end
+support.PULL_CLOSER = 3 -- yalms: how near to run after an ability didn't pull it
 local ARRIVED = 4      -- yalms from its edge to yours: close enough to start hitting it
 
 -- Whether to pull before attacking. Only in the modes that start fights.
@@ -166,7 +175,7 @@ function support.pull(s, p, t, ours)
         return
     end
     if ours then return end -- it is fighting you already
-    if not ready(s, '#pull' .. t.id) then return nil, "Couldn't pull " .. t.name .. ', trying again soon', true end
+    if not ready(s, '#pull' .. t.id) then return nil, (s.pull_why and s.pull_why.id == t.id and s.pull_why.text or "Couldn't pull " .. t.name) .. ', trying again soon', true end
     local closest, waiting
     for _, name in ipairs(p.move.pull.with) do
         local m = s.pull_moves[name]
@@ -298,6 +307,7 @@ function support.go_pull(s, w)
     if not s.on or s.engaged or s.blocked or s.hold or s.ctx.held.moving then return nil, nil, true end
     local t = s.target
     if not t or t.id ~= w.id then return nil, nil, true end
+    if t.claim_id ~= 0 and not s.party.ids[t.claim_id] then return nil, nil, true end -- somebody else has it now
     local gap = s.distance - (t.model_size or 0)
     if gap <= w.yalms then return nil, nil, true end
     local go, text, stuck = straight(s, w, gap, t)

@@ -638,6 +638,56 @@ test('an enemy that can not be pulled is left alone for a while', function()
     ap('pull off')
 end)
 
+test('after a Provoke that did nothing it runs closer and tries again on the way', function()
+    local m = pull_setup(14)
+    check(wait_for('^/ja "Provoke"', 3), 'it did not pull')
+    same(running, false, 'running at the first try')
+    clear()
+    play(1.8)
+    check(type(running) == 'number', 'it does not run closer')
+    far(m, 10)
+    check(wait_for('^/ja "Provoke"', 2), 'it did not try again')
+    play(0.5)
+    check(type(running) == 'number', 'it stopped for the second try')
+    claim(m)
+    play(1.5)
+    same(running, false, 'running once the enemy comes')
+    ap('pull off')
+end)
+
+test('it stops running to an enemy somebody else claimed', function()
+    local m = pull_setup(14)
+    check(wait_for('^/ja "Provoke"', 3), 'it did not pull')
+    play(1.8)
+    check(type(running) == 'number', 'it does not run closer')
+    m.claim_id, m.status = 9999, 1
+    play(1)
+    same(running, false, 'still running')
+    ap('pull off')
+end)
+
+test('it says how far away you were and why a pull did not work', function()
+    local json = require('lib/json')
+    local function why()
+        local lines = json.decode(select(2, browse('POST', '/logbook', '{"after":0}'))).lines
+        for i = #lines, 1, -1 do if lines[i].kind == 'pull' then return lines[i].text end end
+    end
+    local function bytes(n, size)
+        local out = ''
+        for _ = 1, size do out, n = out .. string.char(n % 256), math.floor(n / 256) end
+        return out
+    end
+    pull_setup(12)
+    check(wait_for('^/ja "Provoke"', 3), 'it did not pull')
+    fire('incoming chunk', 0x029, string.char(0x29, 0, 0, 0) .. bytes(ME, 4) .. bytes(5001, 4) .. bytes(0, 12) .. bytes(78, 2) .. bytes(0, 2), '', false, false)
+    play(1.7)
+    same(why(), "Provoke didn't pull Pull Crab from 12.0 yalms: too far away", 'said')
+    check(wait_for('^/ja "Provoke"', 3), 'it did not try again')
+    play(1.7)
+    same(why(), "Provoke didn't pull Pull Crab from 12.0 yalms: the game didn't say why", 'said without a reason')
+    ap('pull off')
+end)
+
 test('it runs until the enemy is in reach of the pull', function()
     local m = pull_setup(22)
     play(2.5) -- it waits a second after targeting, like before attacking
