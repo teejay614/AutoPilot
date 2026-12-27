@@ -957,7 +957,9 @@ The box in the game shows each key and what it is set to. When you change one, i
 Under your modes, the box shows your **DT** (damage taken), **Haste**, **Hit** rate, **Crit** rate and **Double** attack rate. `//gs c stats all` shows the rest too, for when you build a set.
 You don't need to watch the rest in a fight: with the automatic TP gear, GearSwap already wears more accuracy when you miss, and the Dual Wield your haste needs.
 The numbers are percentages, coloured as the game shows your skills: **white** under the cap, **blue** at it,
-and **orange** past it, where the rest does nothing and a piece could go.
+and **orange** past it, where the rest does nothing.
+Orange is not always a mistake. A piece can be worth wearing for its other stats when some of its haste or damage taken is wasted: Lehko's Ring still gives its Store TP and critical hits.
+`//ap best` counts nothing past the cap, so a set it makes can still be orange. Then it found nothing better among your gear.
 
 - **DT**: physical (PDT) and magic (MDT) damage taken from your gear, each with plain DT in it. The cap is 50%. With `all`, also the plain DT, PDT and MDT it is made of. `+ Shell spell` when you have Shell on: it cuts magic damage again, on top of the MDT from your gear.
 - **Haste**: where your haste comes from, each counted apart: **Equip** (cap 25%), **Spell** others cast on you (cap 43.75%):
@@ -1012,7 +1014,7 @@ It starts from nothing, so your job file is not taken as right. Each set is then
   - **accuracy**: enough for a 95% hit rate on enemies around level 132, or 138 in the accuracy set. More than that is worth nothing
   - attack can't be capped with gear alone. It takes songs, rolls and Dia too
   - the other caps the gear box shows (Fast Cast, Snapshot, Subtle Blow, Cure Potency, Magic Burst, crit damage, spell interruption, Treasure Hunter and Blood Pact delay):
-    a set wears no more than the cap. What your job and merits give without gear counts first, so a Red Mage's Fast Cast set stops at 42 from gear,
+    what goes past the cap counts for nothing. What your job and merits give without gear counts first, so a Red Mage's Fast Cast set stops at 42 from gear,
     and a Thief's Treasure Hunter set at 5
 - on Summoner, a **Blood Pact delay** set for `sets.Precast.BP`, also when your job file has none. GearSwap wears it as you use a Blood Pact,
   so the pact comes back sooner, then your `sets.Midcast.BP` for its damage. It stops at 15 seconds of each kind, and less of the second kind once your job points take some of the 30
