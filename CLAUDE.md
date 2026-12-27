@@ -26,7 +26,7 @@ Keep to this when adding to it. It is what makes the addon testable without the 
    Packets and events come in through `AutoPilot.lua`. What happens in battle, the `action` event, goes to `lib/landed.lua`.
 2. **Decide.** `lib/brain.lua` takes that snapshot and the profile and returns what to do and why. It and the modules it uses (`chain`, `magic`, `attack`, `heal`, `react`, `roles`, `support`)
    **never call `windower.*`**. They only get tables and return answers, so the tests can hand them any situation.
-3. **Act.** `AutoPilot.lua` sends the command, and `lib/view.lua` shows the reason.
+3. **Act.** `acting.act(action, s)` in `lib/acting.lua` sends the command and checks later whether it worked, and `lib/view.lua` shows the reason.
 
 - A module that has to talk to the game (`pact`, `fisher`, `assault`...) gets what it needs passed in, such as a `say` function or `now`, rather than reaching for globals. Then a test can pass in its own.
 - What `AutoPilot.lua` and those modules both change (`busy_until`, `backoff`, `camp`...) is on one table, `shared`, made at the top of `AutoPilot.lua` and handed to each `setup()`.
@@ -42,7 +42,7 @@ Keep to this when adding to it. It is what makes the addon testable without the 
 - Write plain Lua 5.1: no `goto`, no integer division `//`, no `table.unpack` (use `unpack`). The tests run it in Lua 5.1.
 - Windower allows a method call on a value with no brackets around it, like `'text':upper()` or `{1, 2}:map(f)`. The tests turn that into plain Lua with `tests/dialect.py`,
   so if it is used, check that the dialect test handles it.
-- **`AutoPilot.lua` is close to Lua's limit of 200 locals in one function** (the main chunk counts as one). Don't add top-level `local`s there.
+- **Lua allows 200 locals in one function**, and the main chunk of `AutoPilot.lua` counts as one. It has about 120. Don't add top-level `local`s there.
   Put new code in a module in `lib/` and require it, or keep new state on a module's table, as `gearswap` and the heal log do.
   It was right at the limit once, and even a `for` loop at the top level was too many, as its counters are locals too. Check with a compile after each change there.
 - New work goes in `lib/`, not in `AutoPilot.lua`. Each module returns a table.
@@ -68,7 +68,7 @@ Keep to this when adding to it. It is what makes the addon testable without the 
 These are known and are not mistakes to copy:
 
 - Move the other long commands (`ws`, `trust`, `med`, the movement ones) out of `AutoPilot.lua`, as the magic ones went to `lib/magiccommands.lua`.
-- Move what is left of the work in `AutoPilot.lua` (`act`, `draw`) into `lib/`, as `lib/snapshot.lua` and `lib/landed.lua` were.
+- Move `draw`, and `describe` and `working` that feed it, out of `AutoPilot.lua` into `lib/`, as `lib/snapshot.lua`, `lib/landed.lua` and `lib/acting.lua` were.
 - Make the `took_...` switches one settings version number, with steps that run in order on upgrade.
 - Make the tests stop on a write to a new global (a `__newindex` on `_G` in `tests/game.lua`), once the globals there are gone (`rod`, and any others it finds).
 
