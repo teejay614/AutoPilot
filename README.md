@@ -288,6 +288,9 @@ All of this is off until you turn it on, on the Combat page or with the commands
   the enemies around you with their IDs, ready to add. The order is who goes first. `Never attack` leaves one alone in every mode.
   Under Met before is every enemy you targeted, or your party claimed or killed, with how often, where and when. So you can add one that isn't around now.
   AutoPilot keeps the latest 500 for each character, in `data/NAME_enemies.json`.
+  With the game connected, you can type the hex ID a wiki gives for a placeholder, like `176`, while you are in its zone. It finds the enemy and
+  fills in its name, also when you never met it. `176` can also be a normal number, which is another enemy, so it may show two to pick from.
+  Each enemy's ID in the lists has its hex ID next to it.
   The short ID some addons show (the enemy's index, like 192) works too, but means a different enemy in each zone.
 - **Run to the enemy**: with "Get close enough to hit" on, as it is at first, it stops about 1 yalm from the enemy's edge. Turn that off
   to choose your own distance, and to back away when too close. It runs in a straight line at the enemy, as Silmaril did, and doesn't

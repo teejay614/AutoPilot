@@ -2714,6 +2714,9 @@ local web_routes = {
         local zone = res.zones[windower.ffxi.get_info().zone]
         return 200, 'json', json.encode(require('lib/met').state(zone and zone.en))
     end,
+    ['POST /mobid'] = function(body) -- a hex ID, short number or full ID, for the Enemy list
+        return 200, 'json', json.encode({rows = json.list(require('lib/mobids').find(windower.ffxi_path, windower.ffxi.get_info().zone, body))})
+    end,
     ['POST /crafting'] = function(body) -- part of a name, or nothing for all you have the ingredients of
         local me, keys, bags = windower.ffxi.get_player(), windower.ffxi.get_key_items(), windower.ffxi.get_items()
         local state = require('lib/crafting').state(body, me, keys, bags, res)
