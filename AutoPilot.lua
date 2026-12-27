@@ -330,7 +330,9 @@ local function load_profile(quiet)
             local chunk, err = loadfile(path .. '.lua')
             local ok, result = false, err
             if chunk then ok, result = pcall(chunk) end
-            if ok and type(result) == 'table' then
+            local wrong = ok and (type(result) ~= 'table' and 'it has no profile in it' or profiles.missing(result))
+            if wrong then ok, result = false, wrong end
+            if ok then
                 profile, profile_name = result, name
                 -- A starter profile has the abilities of each support job apart. Add the ones for yours.
                 for _, a in ipairs(type(result.support) == 'table' and result.support[p.sub_job] or {}) do

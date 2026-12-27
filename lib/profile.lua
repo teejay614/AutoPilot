@@ -377,6 +377,25 @@ function profile.extras(raw, names, dropped)
     return {trusts = trusts, medicine = medicine, move = move, magic = profile.magic(raw.magic, dropped), priority = profile.priority(raw.priority), react = profile.react(raw.react)}
 end
 
+-- What a profile file somebody wrote by hand must have. Returns nil if it is all there, or what is wrong.
+local NEEDED = {{'abilities', 'table'}, {'ws', 'table'}, {'ws.tp', 'number'}, {'ws.prefer', 'table'}, {'ws.prefer_by_mode', 'table'}, {'ws.avoid', 'table'},
+    {'chain', 'table'}, {'chain.start_tp', 'number'}, {'low_hp', 'table'}, {'low_hp.hpp', 'number'}, {'low_hp.restore', 'number'}, {'low_hp.mode', 'string'}}
+function profile.missing(p)
+    for _, need in ipairs(NEEDED) do
+        local x = p
+        for key in need[1]:gmatch('[^.]+') do x = x[key] end -- its parent was checked just before
+        if x == nil then return ('"%s" is missing'):format(need[1]) end
+        if type(x) ~= need[2] then return ('"%s" should be a %s'):format(need[1], need[2] == 'table' and 'list in { }' or need[2] == 'string' and 'text' or need[2]) end
+    end
+    local lists = {p.abilities}
+    for _, list in pairs(type(p.support) == 'table' and p.support or {}) do lists[#lists + 1] = list end
+    for _, list in ipairs(lists) do
+        for i, a in each(list) do
+            if type(a) ~= 'table' or type(a.name) ~= 'string' then return ('ability %d has no name'):format(i) end
+        end
+    end
+end
+
 -- names: the abilities, weaponskills, skills, trusts and items a profile may mention, each {[name] = true}
 -- Returns a full profile and a list of names that were dropped, or nil and a message.
 function profile.clean(raw, names)
