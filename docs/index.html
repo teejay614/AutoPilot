@@ -262,11 +262,11 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
 .scroll { max-height: 460px; overflow: auto; scrollbar-width: thin; } .names { columns: 220px; margin-top: 12px; } .names li { padding: 3px 0; break-inside: avoid; }
 .drag.over { border-color: var(--accent); background: var(--accent-soft); } .drag li.lifted { opacity: .4; }
 #trust-note, #fish-note { background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
-#trusts li, #food li, #enemies li, #pulls li, #near-list li, #id-list li, #met-list li, #rules li, #suggest-list li, #seen-list li, #look-list li { border-top: 1px solid var(--line); padding: 8px 0; }
-:is(#trusts, #food, #enemies, #pulls, #near-list, #id-list, #met-list, #rules, #suggest-list, #seen-list, #look-list) .name { display: block; font-weight: 550; } :is(#trusts, #food, #enemies, #pulls, #near-list, #id-list, #met-list, #rules, #suggest-list, #seen-list, #look-list) .when { display: block; font-size: 13px; color: var(--dim); }
+#trusts li, #food li, #enemies li, #pulls li, #near-list li, #id-list li, #met-list li, #lasts-list li, #rules li, #suggest-list li, #seen-list li, #look-list li { border-top: 1px solid var(--line); padding: 8px 0; }
+:is(#trusts, #food, #enemies, #pulls, #near-list, #id-list, #met-list, #lasts-list, #rules, #suggest-list, #seen-list, #look-list) .name { display: block; font-weight: 550; } :is(#trusts, #food, #enemies, #pulls, #near-list, #id-list, #met-list, #lasts-list, #rules, #suggest-list, #seen-list, #look-list) .when { display: block; font-size: 13px; color: var(--dim); }
 :is(#enemies, #rules) li { flex-wrap: wrap; } :is(#enemies, #rules) li > :nth-child(2) { flex: 1 1 130px; } :is(#enemies, #rules) { margin-bottom: 14px; } #rules .when.bad { color: var(--bad, #f07070); }
-#id-list { margin-top: 14px; } :is(#near-box, #met-box, #suggest-box, #seen-box) { margin-top: 24px; } :is(#near-box, #met-box, #suggest-box, #seen-box) h3 { margin-bottom: 8px; } :is(#near-list, #id-list, #met-list, #suggest-list, #seen-list) { max-height: 340px; overflow-y: auto; scrollbar-width: thin; }
-:is(#near-list, #id-list, #met-list, #suggest-list, #seen-list, #look-list) li > :first-child { margin-right: auto; } :is(#near-list, #id-list, #met-list, #suggest-list, #seen-list, #look-list) .tools { flex: none; margin-right: 8px; gap: 8px; } :is(#near-list, #id-list, #met-list, #suggest-list, #seen-list, #look-list) .tools button { border-color: var(--line); }
+#id-list { margin-top: 14px; } :is(#near-box, #met-box, #suggest-box, #seen-box) { margin-top: 24px; } :is(#near-box, #met-box, #suggest-box, #seen-box) h3 { margin-bottom: 8px; } :is(#near-list, #id-list, #met-list, #lasts-list, #suggest-list, #seen-list) { max-height: 340px; overflow-y: auto; scrollbar-width: thin; }
+:is(#near-list, #id-list, #met-list, #lasts-list, #suggest-list, #seen-list, #look-list) li > :first-child { margin-right: auto; } :is(#near-list, #id-list, #met-list, #lasts-list, #suggest-list, #seen-list, #look-list) .tools { flex: none; margin-right: 8px; gap: 8px; } :is(#near-list, #id-list, #met-list, #lasts-list, #suggest-list, #seen-list, #look-list) .tools button { border-color: var(--line); }
 .sortable > li { position: relative; padding-left: 22px !important; cursor: grab; }
 .sortable > li::before { content: '⠿'; position: absolute; left: 2px; top: 50%; transform: translateY(-50%); color: var(--dim); opacity: .6; font-size: 15px; }
 .sortable > li:hover::before { opacity: 1; }
@@ -473,6 +473,12 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       <section class="card" id="ability-first">
         <div class="head" style="margin-bottom:0"><h2>Which one goes first</h2><p class="note" style="margin-top:0">When several are ready, the one nearest the top gets used first.</p></div>
         <ol id="ability-order" class="list"></ol>
+      </section>
+      <section class="card" id="lasts-card" hidden>
+        <div class="head" style="margin-bottom:0"><h2>How long enemies last</h2><p class="note" style="margin-top:0">For abilities with "Only on enemies that last" set under Edit. It learns from each enemy you kill. One it doesn't know yet gets the abilities, as it may be a tough one. You can choose for an enemy yourself.</p></div>
+        <label class="field" style="margin-top:12px">Find <input type="search" id="lasts-find" autocomplete="off" placeholder="Enemy"></label>
+        <ul id="lasts-list" class="list"></ul>
+        <p class="note" id="lasts-empty"></p>
       </section>
     </div>
 
@@ -1624,6 +1630,7 @@ function clean(raw) {
       const o = {name: a.name, on: a.on === true};
       for (const k of ['buff', 'tp', 'max_tp']) if (typeof a[k] === 'number') o[k] = num(a[k], 0, 3001);
       for (const k of ['below', 'enemy_hpp']) if (typeof a[k] === 'number') o[k] = num(a[k], 1, 99);
+      if (typeof a.lasts === 'number') o.lasts = num(a.lasts, 1, 600);
       if (a.when === 'always') o.when = 'always';
       if (a.timing === 'before_ws') o.timing = 'before_ws';
       for (const k of ['chain_only', 'fuel', 'enemy']) if (a[k] === true) o[k] = true;
@@ -1878,6 +1885,7 @@ function when(a) {
   if (a.max_tp) t.push(`below ${a.max_tp} TP`);
   if (BELOW[a.name]) t.push(`below ${a.below ?? BELOW[a.name][1]}% ${BELOW[a.name][0]}`);
   if (a.enemy_hpp) t.push(`not on enemies below ${a.enemy_hpp}% HP`);
+  if (a.lasts) t.push(`only on enemies that last ${a.lasts}+ seconds`);
   if (WAITS[a.name]) t.push(WAITS[a.name]);
   if (RUNE_FIRST.includes(a.name)) t.push('with a rune up');
   if (a.timing) t.push('right before a weaponskill');
@@ -1907,6 +1915,7 @@ function drawAbilities() {
         ...(missing && merit && groupOf(a.name) === 'main' ? [el('span', {className: 'when', textContent: 'Costs merit points'})] : missing && a.on ? [el('span', {className: 'when', textContent: 'On. Used once you have it.'})] : a.on ? [el('span', {className: 'when', textContent: when(a)})] : []))), a.name), bar),
       ...(open ? [el('div', {className: 'fields'}, tp('tp', 'Only at or above'), tp('max_tp', 'Only below'), ...(BELOW[a.name] ? [el('label', {}, `Only with ${BELOW[a.name][0]} below`, el('input', {type: 'number', min: 1, max: 99, value: a.below ?? BELOW[a.name][1], onchange: e => { if (+e.target.value) a.below = num(+e.target.value, 1, 99); else delete a.below; changed(); }}), '%')] : []),
         el('label', {}, 'Not on enemies below HP %', el('input', {type: 'number', min: 1, max: 99, value: a.enemy_hpp ?? '', placeholder: 'any', onchange: e => { if (+e.target.value) a.enemy_hpp = num(+e.target.value, 1, 99); else delete a.enemy_hpp; changed(); }})),
+        el('label', {title: '15 is a good start for a long wait like Berserk'}, 'Only on enemies that last', el('input', {type: 'number', min: 1, max: 600, value: a.lasts ?? '', placeholder: 'any', onchange: e => { if (+e.target.value) a.lasts = num(+e.target.value, 1, 600); else delete a.lasts; changed(); }}), 'seconds'),
         check('when', 'Also out of combat', 'always'),
         check('timing', 'Right before a weaponskill', 'before_ws'),
         el('label', {}, el('input', {type: 'checkbox', checked: fromBehind(a), onchange: e => { a.behind = e.target.checked; changed(); }}), "Only when you're behind the enemy"), check('chain_only', 'Only if the chain continues (2000+ TP)'), check('fuel', 'Hold until a 3+ step chain starts'), check('enemy', 'Used on the enemy'))] : []));
@@ -2152,6 +2161,7 @@ function showPage(page, top) {
   if (page === 'fishing') loadBait();
   if (page === 'fishmarket') { drawMarket(); loadMarket(); loadFishPlaces(); }
   if (page === 'combat') loadMet(true);
+  if (page === 'abilities') loadLasts(true);
   if (page === 'crafting') { drawMake(); loadMake(true); }
   if (page === 'craftmarket') { drawCraft(); loadCraft(); }
   if (page === 'trends') { drawTrends(); loadTrends(); }
@@ -2256,6 +2266,35 @@ async function loadMet(now = false) {
   try { const r = await fetch('met'); if (r.ok) met = (await r.json()).rows; } catch { }
   drawMet();
 }
+// How long enemies last, from lib/lasts.lua, and your own choice for each.
+let lasting = null, lastsAt = 0, lastsKey;
+async function loadLasts(now = false) {
+  if (!live || !game.job || !game.features?.includes('lasts')) return drawLasts();
+  if (!now && Date.now() - lastsAt < 5000) return;
+  lastsAt = Date.now();
+  try { const r = await fetch('lasts'); if (r.ok) lasting = (await r.json()).rows; } catch { }
+  drawLasts();
+}
+function drawLasts() {
+  $('lasts-card').hidden = !live || !game.job || !game.features?.includes('lasts') || !lasting;
+  if ($('lasts-card').hidden) return;
+  const text = $('lasts-find').value.trim().toLowerCase(), found = lasting.filter(r => r.name.toLowerCase().includes(text)), list = found.slice(0, 40);
+  const key = JSON.stringify([list, found.length]);
+  if (key === lastsKey || $('lasts-list').contains(document.activeElement)) return; // so a choice stays put while you make it
+  lastsKey = key;
+  $('lasts-list').replaceChildren(...list.map(r => {
+    const pick = el('select', {onchange: async e => {
+      e.target.blur();
+      try { lasting = JSON.parse(await post('lasts', `${e.target.value}\t${r.name}`)).rows; } catch { status('That did not work.', 'bad'); }
+      lastsKey = null; drawLasts();
+    }}, ...[['auto', 'Go by the time'], ['use', 'Always use them'], ['save', 'Always save them']].map(([value, textContent]) => el('option', {value, textContent})));
+    pick.value = r.choice; pick.setAttribute('aria-label', `Abilities on ${r.name}`);
+    const time = r.fights ? `About ${Math.round(r.seconds)} seconds, from ${r.fights === 1 ? 'one fight' : `the last ${r.fights} fights`}` : 'Not fought yet';
+    return el('li', {}, el('span', {}, el('span', {className: 'name', textContent: r.name}), el('span', {className: 'when', textContent: time})), pick);
+  }));
+  $('lasts-empty').textContent = found.length > list.length ? `${found.length - list.length} more. Type a name to find them.` : list.length ? '' : text ? 'Nothing found.' : 'Nothing yet. It fills up as you play.';
+}
+$('lasts-find').oninput = () => drawLasts();
 // Enemies you met earlier, also in other zones and on other days.
 function drawMet() {
   $('met-box').hidden = !live || !game.job || !game.features?.includes('met') || !met;
@@ -2857,7 +2896,7 @@ function searchRank(typed, things, most = 12) {
 // </search>
 const pageName = page => Object.values(MENU).map(pages => pages[page]).find(Boolean);
 const ownText = node => [...node.childNodes].map(n => n.nodeType === 3 ? n.textContent : n.matches?.('select, input, button, .when, .note, ul, .row, .unseen') ? '' : ownText(n)).join(' ').replace(/\s+/g, ' ').trim();
-const NEEDS_GAME = '#fit, #follow-card, #keys-card, #shows-card, #tools-card, #versions-card, #trouble-card, #near-box, #met-box, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-journal, #panel-duties, #panel-besieged, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
+const NEEDS_GAME = '#fit, #follow-card, #keys-card, #shows-card, #tools-card, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-journal, #panel-duties, #panel-besieged, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
 // Why you can't see something right now, and the nearest place to go instead. Nothing when it is there to see.
 function whyHidden(at) {
   const panel = at.closest('.page'), page = panel?.id.slice(6), on = live && !!game.job;
@@ -4708,6 +4747,7 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
+    "Abilities page: AutoPilot learns how long each enemy lasts, so Berserk isn't spent on one that dies in a few seconds. Under Edit, set Only on enemies that last to 15 seconds.",
     "Weaponskills page: Several enemies at once. When enough enemies are on you, it uses one that hits them all, like Fell Cleave. Not while an enemy is asleep or someone casts sleep. It is off until you switch it on.",
     "Abilities page: under Edit, an ability can be saved when the enemy is nearly dead. Set Not on enemies below HP % to 30 and it waits for the next one.",
     "Diary page: what you do in game, a page for each day. Fights, items, gil, crafts, fish, points and where you went, with the day in short on top. You can turn it off, clear a day and see how big the files are.",
@@ -4863,6 +4903,7 @@ async function poll() {
     if (!$('panel-fishlog').hidden) await loadFishLog();
     if (!$('panel-fishmarket').hidden) await loadMarket();
     if (!$('panel-combat').hidden) await loadMet();
+    if (!$('panel-abilities').hidden) await loadLasts();
     if (!$('panel-crafting').hidden) await loadMake();
     if (!$('panel-craftmarket').hidden) await loadCraft();
     if (!$('panel-trends').hidden) await loadTrends();

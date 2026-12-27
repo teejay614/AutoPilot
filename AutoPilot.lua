@@ -1085,7 +1085,7 @@ local function working()
     end
     if ready > 0 then about.abilities = ready .. ' on' end
     for _, a in ipairs(data.abilities) do
-        if a.on and a.known and (a.state == 'get behind it' or a.state:find('^enemy below')) then about.abilities = a.name .. ': ' .. a.state end
+        if a.on and a.known and (a.state == 'get behind it' or a.state:find('^enemy below') or a.state:find(' dies fast$') or a.state:find('^you save it')) then about.abilities = a.name .. ': ' .. a.state end
     end
     if data.engaged and data.target ~= '' then about.combat = ('fighting %s, %d%%'):format(data.target, data.target_hpp)
     else about.combat = v.engage == 'assist' and 'helps ' .. (v.assist ~= '' and v.assist or 'another player') or FIGHTS[v.engage] or v.run and 'runs to your enemy' or SIDES[v.side] or 'keeps facing it' end
@@ -1534,6 +1534,10 @@ do
     end
     commands.area = function(args, a2, cmd)
         if require('lib/area').command(args, profile, say) then save() end
+    end
+    commands.lasts = function(args)
+        local t = windower.ffxi.get_mob_by_target('t')
+        require('lib/lasts').command(args, t and t.spawn_type == 16 and t.name or nil, say)
     end
     commands.spam = function(args, a2, cmd)
         local _, skill = snapshot.main_weapon()
@@ -2055,6 +2059,12 @@ local web_routes = {
         local zone = res.zones[windower.ffxi.get_info().zone]
         return 200, 'json', json.encode(require('lib/met').state(zone and zone.en))
     end,
+    ['GET /lasts'] = function() return 200, 'json', json.encode(require('lib/lasts').state()) end, -- how long enemies last, for the Abilities page
+    ['POST /lasts'] = function(body) -- 'use', 'save' or 'auto', and the enemy
+        local choice, name = body:match('^(%a+)\t([^%c]+)$')
+        if not choice or not require('lib/lasts').choose(name, choice) then return 400, 'txt', 'That did not work' end
+        return 200, 'json', json.encode(require('lib/lasts').state())
+    end,
     ['POST /mobid'] = function(body) -- a hex ID, short number or full ID, for the Enemy list
         return 200, 'json', json.encode({rows = json.list(require('lib/mobids').find(windower.ffxi_path, windower.ffxi.get_info().zone, body))})
     end,
@@ -2237,6 +2247,7 @@ local function action_message(data)
             note(('Fishing skill +%.1f'):format(up.amount / 10))
         end
     end
+    if track.died(message) then require('lib/lasts').died(target, os.time()) end
     status.message(target, message, param, os.clock())
     track.message(target, message, param, os.clock(), res, who)
     require('lib/area').message(target, message, param, os.clock())
@@ -2290,6 +2301,7 @@ windower.register_event('zone change', function()
     require('lib/pact').stop()
     require('lib/aggro').clear()
     require('lib/area').clear()
+    require('lib/lasts').clear()
     shared.chains = {}
     shared.busy_until, shared.busy_text = os.clock() + 5, 'Zoning'
     shared.backoff, shared.fails, shared.attempt, shared.trust_fails, shared.fighting, shared.left, shared.leaving = {}, {}, nil, 0, nil, nil, nil
@@ -2307,6 +2319,7 @@ end)
 windower.register_event('logout', function()
     fisher.stop(rod, 'you logged out')
     require('lib/met').save()
+    require('lib/lasts').save()
     fishing.new_session() -- the next character has its own
     follow.stop()
     require('lib/pact').stop()
@@ -2322,6 +2335,7 @@ end)
 windower.register_event('unload', function()
     require('lib/keys').stop()
     require('lib/met').save()
+    require('lib/lasts').save()
     require('lib/crafter').stop()
     fisher.stop(rod)
     displays.stop_all()
