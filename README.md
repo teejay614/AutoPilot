@@ -862,6 +862,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 
 - `profiles/JOB.lua`: the starter profile of each job. Made by `tools/starters.py`, which also makes `docs/examples.js` for the page.
 - `profiles/default.lua`: explains the settings in these files. Only used if a job's file is gone.
+  If you write one by hand and a part is missing, AutoPilot says which in chat and uses the next one it finds: `JOB_SUB.lua`, `JOB.lua`, then `default.lua`.
 - `profiles/JOB_SUB.json`: your edited profile, used instead of the `.lua` one.
 - `examples/JOB_SUB.json`: profiles people share. `tools/examples.py` copies yours there and adds them to the page.
 - `examples/settings/`: settings of the built-in addons people play with, laid out like `data/`. Copy a file into `data/` to use it.

@@ -107,3 +107,31 @@ test('a broken profile file is reported, and the built-in one is used', function
     check(said('Problem in profile'), 'nothing about it in chat')
     same(profile().job, 'WAR', 'job')
 end)
+
+test('a profile written by hand with a part missing is reported, and the next one is used', function()
+    os.remove(windower.addon_path .. 'profiles/WAR_SAM.json')
+    local path = windower.addon_path .. 'profiles/WAR_SAM.lua'
+    local function try(text, problem)
+        clear()
+        local f = io.open(path, 'wb')
+        f:write(text)
+        f:close()
+        ap('reload')
+        play(1)
+        check(said('Problem in profile WAR_SAM: ' .. problem), 'nothing about it in chat')
+        check(said('Profile WAR loaded'), 'the profile of the job is not used')
+    end
+    try('return {abilities = {}}', '"ws" is missing')
+    try('return {abilities = {}, ws = 1000}', '"ws" should be a list')
+    try("return {abilities = {{on = true}}, ws = {on = true, tp = 1000, prefer = {}, prefer_by_mode = {}, avoid = {}}, chain = {mode = 'auto', start_tp = 2000}, "
+        .. "low_hp = {on = false, hpp = 50, restore = 80, mode = 'DT'}}", 'ability 1 has no name')
+    try('return 5', 'it has no profile in it')
+    os.remove(path)
+end)
+
+test('no built-in profile has a part missing', function()
+    local profiles = require('lib/profile')
+    for _, f in ipairs(py.files) do
+        if f:match('^profiles/.*%.lua$') then same(profiles.missing(dofile(windower.addon_path .. f)), nil, f) end
+    end
+end)
