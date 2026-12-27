@@ -278,6 +278,7 @@ All of this is off until you turn it on, on the Combat page or with the commands
 - **Pull**: with "Pull enemies before attacking" on, it brings each new enemy to you instead of running in. Make a list of what to pull with:
   any ability or spell that goes on an enemy, like Provoke, Flash or Dia, or Ranged attack. It uses the first one that is ready, and waits for one if none are.
   - It runs until the enemy is in reach (about 16 yalms for Provoke, 20 for spells, 24 for a ranged attack), then pulls.
+  - If the game ignores the pull, as it can when the enemy has only just appeared, it tries again right away, up to 5 times. After that it waits a little longer each time.
   - With a camp, it walks back there and attacks when the enemy arrives. Without one, it waits where it pulled from, for up to 12 seconds.
   - It only pulls in the `target`, `list` and `any` modes, and never what is already fighting you. Set "Within this many yalms" high enough to see enemies that far away.
   - Something on your list that your jobs can't use is passed over. If none of them can be used, it attacks the usual way.

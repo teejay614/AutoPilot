@@ -146,6 +146,7 @@ local SAME_WALL = 10 -- yalms: enemies this close to one that can't be reached a
 ------------------------------------------------------------------ pulling
 
 support.PULL_WAIT = 12 -- seconds to wait for a pulled enemy to come to you before going to it
+support.PULL_TRIES = 5 -- a pull the game ignores is tried this many times right away, before a rest
 local ARRIVED = 4      -- yalms from its edge to yours: close enough to start hitting it
 
 -- Whether to pull before attacking. Only in the modes that start fights.
