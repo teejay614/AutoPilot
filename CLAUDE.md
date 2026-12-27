@@ -23,7 +23,7 @@ A Windower 4 addon for FFXI that plays a job by itself, and folds in the display
 Keep to this when adding to it. It is what makes the addon testable without the game.
 
 1. **Read the game.** `snapshot.take(now)` in `lib/snapshot.lua` asks Windower (`windower.ffxi.*`) and turns that into one plain table: you, your party, your target, what is ready.
-   Packets and events come in through `AutoPilot.lua`.
+   Packets and events come in through `AutoPilot.lua`. What happens in battle, the `action` event, goes to `lib/landed.lua`.
 2. **Decide.** `lib/brain.lua` takes that snapshot and the profile and returns what to do and why. It and the modules it uses (`chain`, `magic`, `attack`, `heal`, `react`, `roles`, `support`)
    **never call `windower.*`**. They only get tables and return answers, so the tests can hand them any situation.
 3. **Act.** `AutoPilot.lua` sends the command, and `lib/view.lua` shows the reason.
@@ -68,7 +68,7 @@ Keep to this when adding to it. It is what makes the addon testable without the 
 These are known and are not mistakes to copy:
 
 - Move the other long commands (`ws`, `trust`, `med`, the movement ones) out of `AutoPilot.lua`, as the magic ones went to `lib/magiccommands.lua`.
-- Move what is left of the work in `AutoPilot.lua` (`act`, the `action` event with `hunted`, `draw`) into `lib/`, as `snapshot` went to `lib/snapshot.lua`.
+- Move what is left of the work in `AutoPilot.lua` (`act`, `draw`) into `lib/`, as `lib/snapshot.lua` and `lib/landed.lua` were.
 - Make the `took_...` switches one settings version number, with steps that run in order on upgrade.
 - Make the tests stop on a write to a new global (a `__newindex` on `_G` in `tests/game.lua`), once the globals there are gone (`rod`, and any others it finds).
 
