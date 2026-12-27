@@ -208,6 +208,7 @@ test('the export has the stats, and the price of what you can sell', function()
     check(said('Reading %d+ prices'), 'it does not read prices')
     play(90)
     check(said('Added the prices'), 'the prices are not added')
+    check((fit.state().exported or ''):find('Added the prices'), 'the Gear page does not hear how it went')
     local data = assert(json.decode(read_file(exports .. 'Tester_gear.json')))
     local by_name = {}
     for _, x in ipairs(data.gear) do by_name[x.name] = x end

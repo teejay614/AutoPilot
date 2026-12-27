@@ -583,6 +583,7 @@ function gearfit.undo(job, say)
     say(text)
 end
 
+local exported -- what the export said last, for the page
 -- For the page.
 function gearfit.state() return {busy = run and {job = run.job, at = run.at, of = run.of} or nil, problem = last_problem, report = last, best = last_best, used = last_used, exported = exported} end
 
@@ -624,7 +625,6 @@ local function export_table()
 end
 
 local exporting = false
-local exported -- what it said last, for the page
 -- Writes exports/NAME_gear.json, and again when it looked up what your gear sells for. say(text) tells how it goes. Returns why it can't start.
 function gearfit.export(tell)
     local function say(text) exported = text tell(text) end
