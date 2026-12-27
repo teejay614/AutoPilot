@@ -2215,7 +2215,7 @@ async function findId() {
   const text = $('enemy-add').value.trim(), mine = ++idAsked;
   let rows = [];
   if (live && game.job && game.features?.includes('mobid') && idLike(text)) {
-    try { const r = await fetch('mobid', {method: 'POST', body: text}); if (r.ok) rows = (await r.json()).rows; } catch { }
+    try { rows = JSON.parse(await post('mobid', text)).rows; } catch { }
   }
   if (mine !== idAsked) return null; // you typed on
   $('id-list').hidden = !rows.length;
