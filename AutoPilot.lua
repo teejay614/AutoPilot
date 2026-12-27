@@ -10,7 +10,6 @@ local config = require('config')
 require('lib/logbook') -- first, so it sees everything the others say and send
 local texts = require('texts')
 local res = require('resources')
-local packets = require('packets')
 local chain = require('lib/chain')
 local brain = require('lib/brain')
 local support = require('lib/support')
@@ -35,6 +34,7 @@ local fisher = require('lib/fisher')
 local follow = require('lib/follow')
 local snapshot = require('lib/snapshot')
 local landed = require('lib/landed')
+local acting = require('lib/acting')
 
 local settings = config.load({
     web_port = 2630,  -- the browser page; each extra game window uses the next number
@@ -117,6 +117,7 @@ local shared = {
     casting = nil,                 -- the spell being cast: {name, key, at, started = the game accepted it}
     refused_casts = 0,             -- spells refused in a row
     attempt = nil,                 -- the last thing it tried, until we know whether it worked
+    ws_try = nil,                  -- the last weaponskill, until we know it went off
     hunter = {},                   -- Treasure Hunter on each enemy, by its number
     last_tick = 0,                 -- when it last decided what to do. 0 to do that again right away
     fighting = nil, left = nil,    -- the enemy you are on, and one you chose to leave
@@ -136,7 +137,6 @@ local rev = 0                      -- goes up whenever the profile changes
 local tp_seen = {tp = 0, at = 0}  -- when TP last changed, and the most it reaches on this target
 local data                         -- last snapshot for the overlay and app
 local last_draw = 0
-local ws_try                       -- the last weaponskill, until we know it went off
 local turned                       -- the enemy you were turned away from, until you face it again: {id, at, ours, lock}
 local rod                          -- the fishing going on, see lib/fisher.lua
 local moving = {}                  -- what lib/support.lua remembers about where it is going
@@ -519,220 +519,8 @@ snapshot.setup({shared = shared, note = note, gear = gear, known = known, rod = 
 
 ------------------------------------------------------------------ acting
 
-local function stop_running()
-    if shared.running then
-        windower.ffxi.run(false)
-        shared.running = false
-    end
-end
-
-local START_TIME = 2 -- seconds for the game to accept a spell, lag and gear swaps included
-
--- Wait before trying the same spell on the same person again, longer each time.
-local function rest(key, now, first, most)
-    shared.fails[key] = (shared.fails[key] or 0) + 1
-    shared.backoff[key] = now + math.min(most, first * shared.fails[key])
-end
-
--- A spell that never started was refused: out of sight, too far, or not allowed here.
-local function check_cast(now)
-    if not shared.casting then return end
-    if not shared.casting.started and now - shared.casting.at > START_TIME then
-        local cure = shared.casting.action.cures
-        if cure then rest(shared.casting.key, now, 1, 6) else rest(shared.casting.key, now, 3, 60) end -- somebody else who is hurt goes first
-        shared.refused_casts = shared.refused_casts + 1
-        if shared.casting.action.enemy then shared.backoff['#enemy'] = now + math.min(30, 2 * shared.refused_casts) -- cures can go on
-        elseif shared.refused_casts > 1 then -- probably not about this person
-            shared.backoff['#magic'] = now + math.min(30, 3 * shared.refused_casts)
-            if cure and shared.refused_casts > 3 then shared.backoff['#cure'] = now + math.min(6, shared.refused_casts - 2) end -- never long: people die
-        end
-        if shared.fails[shared.casting.key] == 1 then note(('The game refused %s on %s'):format(shared.casting.name, shared.casting.action.who)) end
-        shared.casting = nil
-    elseif shared.casting.started and now - shared.casting.at > shared.casting.time + START_TIME + 3 then
-        rest(shared.casting.key, now, 3, 60)
-        shared.casting = nil
-    end
-end
-
--- The game says why your spell didn't start. Nothing is wrong with the spell or the person, so go again right away.
-local HELD = {[29] = 'You were paralyzed', [84] = 'You were paralyzed', [106] = 'You were intimidated'}
-local function cast_held(message, now)
-    if not shared.casting or shared.casting.started or not HELD[message] then return end
-    note(('%s, %s did not go off'):format(HELD[message], shared.casting.name))
-    shared.busy_until, shared.busy_text, shared.hold_until = now + 1, HELD[message], now
-    shared.casting = nil
-end
-
--- Who a spell reaches: one person, or your party.
-local function reaches(action, buffs)
-    local name = action.name
-    if name:match('^Curaga') or name:match('^Protectra') or name:match('^Shellra') or name:match('^Bar%a+ra$') or name:match('^Boost%-') or name == 'Auspice' then return 'your party' end
-    if buffs[366] and spells.accession[name] then return 'your party' end
-    return action.who
-end
-
-local function act(action, s)
-    if action.stops then -- it needs you to see the enemy
-        stop_running()
-        for _, m in ipairs(s.acting) do if m.who == action.who and m.name == action.stops then windower.ffxi.turn(-math.atan2(m.y - s.me.y, m.x - s.me.x)) break end end
-    end
-    if action.kind == 'ws' then
-        ws_try = {name = action.name, id = s.target.id, tp = s.tp, at = s.now}
-        -- A weaponskill needs you to see the enemy, so stop going around it and turn back first.
-        if shared.running or profile.move.face or profile.move.run then
-            stop_running()
-            shared.hold_until = s.now + 1
-            windower.ffxi.turn(-math.atan2(s.target.y - s.me.y, s.target.x - s.me.x))
-        end
-        windower.chat.input('/ws "' .. action.name .. '" <t>')
-        shared.busy_until, shared.busy_text = s.now + 3, 'Using ' .. action.name
-        if action.stops then return note(action.name .. ' (to stop ' .. action.stops .. ')') end
-        local n, mine = s.ctx.path[1], s.ctx.custom
-        if mine then shared.custom_pos = mine.pos end
-        local step = mine and mine.pos or s.ctx.live and s.ctx.live.step + 1 or 1
-        note(action.name .. ((n.result or mine) and ('  (step ' .. step .. (n.result and ', ' .. n.result or '') .. ')') or ''))
-    elseif action.kind == 'trust' then
-        local wait = trust_by_name[action.name].cast_time + 3
-        windower.chat.input('/ma "' .. action.name .. '" <me>')
-        shared.busy_until, shared.busy_text, shared.hold_until = s.now + wait, 'Calling ' .. action.name, s.now + wait
-        shared.attempt = {name = action.name, at = s.now, wait = wait - 0.2, worked = function(x)
-            local state = support.trust_state(action.name, x)
-            return state == 'here' or state:sub(1, 8) == 'ready in'
-        end}
-        note('Called ' .. action.name)
-    elseif action.kind == 'spell' then
-        local sp = CASTS[action.name]
-        windower.chat.input((sp.prefix and sp.prefix ~= '/magic' and sp.prefix or '/ma') .. ' "' .. action.name .. '" ' .. action.target)
-        -- The game says when it starts casting. Until then, give it a moment.
-        shared.casting = {name = action.name, id = sp.id, key = action.key, at = s.now, action = action, reaches = reaches(action, s.buffs), boost = s.buffs[78] and sp.type ~= 'BlueMagic' and 2 or 1, time = sp.cast_time * (s.buffs[366] and 2 or 1)}
-        shared.busy_until, shared.busy_text, shared.hold_until = s.now + START_TIME + 0.2, ('Casting %s on %s'):format(action.name, shared.casting.reaches), s.now + START_TIME
-        note(('%s on %s (%s)'):format(action.name, shared.casting.reaches, action.why))
-    elseif action.kind == 'waltz' then
-        windower.chat.input('/ja "' .. action.name .. '" ' .. action.target)
-        shared.busy_until, shared.busy_text = s.now + 1.2, ('Using %s on %s'):format(action.name, action.who)
-        magic.heal.tried, magic.heal.boost = action, s.buffs[582] and 2 or 1
-        shared.attempt = {name = action.name, key = action.key, waltz = action, at = s.now, worked = function(x)
-            local w = x.waltzes[action.name]
-            if not w or w.recast <= 0 then return false end
-            if action.removes then shared.backoff[action.key] = x.now + 3 end -- give the game a moment to show they are awake
-            return true
-        end}
-        note(('%s on %s (%s)'):format(action.name, action.who, action.why))
-    elseif action.kind == 'item' then
-        local had = s.items[action.name]
-        windower.chat.input('/item "' .. action.name .. '" <me>')
-        shared.busy_until, shared.busy_text, shared.hold_until = s.now + 3.5, 'Using ' .. action.name, s.now + 2.5
-        shared.attempt = {name = action.name, at = s.now, wait = 3.3, worked = function(x)
-            -- Used up but didn't help: wait longer each time, so one bad rule can't empty your bag.
-            -- Doom, HP and MP can fairly take several.
-            return (x.items[action.name] or 0) < had and (action.again or not support.needs(action.rule, x))
-        end}
-        note(action.name .. ' (' .. action.why .. ')')
-    elseif action.kind == 'target' then
-        local m = windower.ffxi.get_mob_by_id(action.mob.id) -- the list is up to half a second old, so it may have just died, or somebody else claimed it
-        if not m or not m.valid_target or m.hpp == 0 or m.claim_id ~= action.mob.claim_id and m.claim_id ~= 0 and not s.party.ids[m.claim_id] then
-            shared.looked_at = 0
-            return
-        end
-        -- Only moves your own cursor, like pressing Tab.
-        packets.inject(packets.new('incoming', 0x058, {['Player'] = s.player.id, ['Target'] = action.mob.id, ['Player Index'] = s.player.index}))
-        shared.busy_until, shared.busy_text = s.now + 0.6, 'Targeting ' .. action.name
-        shared.attempt = {name = '#see' .. action.mob.id, at = s.now, wait = 0.5, worked = function(x) return x.target and x.target.id == action.mob.id end}
-    elseif action.kind == 'approach' then
-        if not pulling.to or pulling.to.id ~= action.mob.id then
-            pulling.to = {id = action.mob.id, yalms = action.yalms}
-            shared.homeward = nil -- the next enemy comes before going back
-            note(action.text)
-        end
-        pulling.to.yalms = pulling.to.closer or action.yalms
-    elseif action.kind == 'pull' then
-        local x = pulling.moves[action.name]
-        -- An ability works while you run. After one that did nothing it keeps going closer, and tries again on the way.
-        local on_the_run = x.kind == 'ja' and pulling.to and pulling.to.id == action.mob.id and pulling.to.closer
-        if not on_the_run then
-            stop_running()
-            pulling.to = nil
-        end
-        local wait = x.kind == 'spell' and x.sp.cast_time + 1.5 or x.kind == 'ra' and 4 or 1.5
-        if x.kind == 'ra' then windower.chat.input('/ra <t>')
-        else windower.chat.input((x.kind == 'spell' and '/ma' or '/ja') .. ' "' .. action.name .. '" <t>') end
-        shared.busy_until, shared.busy_text, shared.hold_until = s.now + wait, action.text, on_the_run and shared.hold_until or s.now + wait
-        local id = action.mob.id
-        pulling.pulled = {id = id, at = s.now + wait} -- until we know, so it doesn't run in and attack
-        shared.attempt = {name = '#pull' .. id, at = s.now, wait = wait, pull = {id = id, kind = x.kind, name = action.name, enemy = action.mob.name, far = s.distance}, worked = function(y)
-            local m = windower.ffxi.get_mob_by_id(id)
-            local ok = m and y.party.ids[m.claim_id]
-            if ok then pulling.to = nil end -- it comes to you now
-            if ok and y.camp and profile.move.camp_back then shared.homeward = {}
-            elseif not ok then pulling.pulled = nil end
-            return ok
-        end}
-        note(action.text)
-    elseif action.kind == 'engage' then
-        -- One order with the enemy's id, as Silmaril sends it: no waiting for your cursor to get there first.
-        local m = windower.ffxi.get_mob_by_id(action.mob.id) -- the list is up to half a second old
-        if not m or not m.valid_target or m.hpp == 0 or m.claim_id ~= 0 and m.claim_id ~= action.mob.claim_id and not s.party.ids[m.claim_id] then
-            shared.looked_at = 0
-            return
-        end
-        if not s.target or s.target.id ~= m.id then -- your cursor goes there too, so it can run in at once
-            packets.inject(packets.new('incoming', 0x058, {['Player'] = s.player.id, ['Target'] = m.id, ['Player Index'] = s.player.index}))
-        end
-        packets.inject(packets.new('outgoing', 0x01A, {['Target'] = m.id, ['Target Index'] = m.index, ['Category'] = 2}))
-        shared.busy_until, shared.busy_text = s.now + 2, 'Attacking ' .. action.name
-        pulling.engaging = {id = m.id, at = s.now}
-        shared.attempt = {name = '#' .. action.mob.id, at = s.now, wait = 1.9, worked = function(x) return x.engaged end}
-        note('Attacking ' .. action.name)
-    else
-        local how = ja_by_name[action.name] and ja_by_name[action.name].prefix == '/pet' and '/pet' or '/ja' -- pet commands and maneuvers
-        windower.chat.input(how .. ' "' .. action.name .. '" ' .. (action.target or action.enemy and '<t>' or '<me>'))
-        shared.busy_until, shared.busy_text = s.now + 1.2, 'Using ' .. action.name
-        shared.attempt = {name = action.name, at = s.now}
-        if action.helper then -- it worked if its effect shows up. Stratagems share a timer, so that says nothing
-            shared.attempt.wait, shared.busy_until = 1.7, s.now + 1.8
-            shared.attempt.worked = function(x) return x.buffs[action.buff] or action.name ~= 'Addendum: White' and action.name ~= 'Accession' and (x.recast[action.name] or 0) > 0 end
-        end
-        note(action.name .. (action.stops and ' (to stop ' .. action.stops .. ')' or ''))
-    end
-end
-
--- If an ability never went on recast, the game refused it. Wait longer each time before retrying.
--- Trusts, items and attacking bring their own check in attempt.worked.
-local function check_attempt(s)
-    if not shared.attempt or s.now - shared.attempt.at < (shared.attempt.wait or 1) then return end
-    local n = shared.attempt.name
-    local worked
-    if shared.attempt.worked then worked = shared.attempt.worked(s) else worked = (s.recast[n] or 0) > 0 end
-    if worked then
-        shared.fails[n] = nil
-        if shared.attempt.key then shared.fails[shared.attempt.key] = nil end
-        if shared.attempt.waltz then magic.heal.reached(shared.attempt.waltz) end
-        if trust_by_name[n] then shared.trust_fails = 0 end
-    elseif shared.attempt.waltz and magic.heal.refuse(shared.attempt.waltz, s.now, shared.attempt.told) then -- left out until they come closer
-        note(("%s can't reach %s, waiting for them to come closer"):format(n, shared.attempt.waltz.who))
-    elseif shared.attempt.key then rest(shared.attempt.key, s.now, 2, 10) -- a waltz: somebody else goes first
-    else
-        shared.fails[n] = (shared.fails[n] or 0) + 1
-        if shared.attempt.pull then
-            pulling.why = {id = shared.attempt.pull.id, text = support.pull_failed(shared.attempt.pull)}
-            note(pulling.why.text)
-            if shared.attempt.pull.kind == 'ja' and not (pulling.to and pulling.to.id == shared.attempt.pull.id) then
-                pulling.to = {id = shared.attempt.pull.id, yalms = support.PULL_CLOSER, closer = support.PULL_CLOSER}
-            end
-            require('lib/logbook').write(1, 'pull', pulling.why.text)
-        end
-        -- Attacking or pulling may just have been too soon. The game can ignore a pull for some seconds after an enemy appears.
-        local quick = n:sub(1, 5) == '#pull' and support.PULL_TRIES - 1 or n:sub(1, 1) == '#' and 1 or 0
-        shared.backoff[n] = s.now + (shared.fails[n] <= quick and 0.5 or math.min(60, 5 * (shared.fails[n] - math.max(0, quick - 1))))
-        if trust_by_name[n] then -- probably not allowed here, so give the others a rest too
-            shared.trust_fails = shared.trust_fails + 1
-            shared.backoff['#trust'] = s.now + math.min(60, 5 * shared.trust_fails)
-            if shared.trust_fails == 1 then note('Couldn\'t call ' .. n .. '. It will try again') end
-        end
-        s.backoff = shared.backoff
-    end
-    shared.attempt = nil
-end
+acting.setup({shared = shared, note = note, pulling = pulling, casts = CASTS, ja_by_name = ja_by_name, trust_by_name = trust_by_name,
+    profile = function() return profile end})
 
 -- Notice when TP has stopped rising in a fight, so a chain isn't held back for TP that will never come.
 local function watch_tp(s)
@@ -752,13 +540,13 @@ end
 
 -- TP that isn't spent means the game refused the weaponskill, nearly always for being too far. Get closer before the next one.
 local function check_ws(s)
-    if not ws_try or s.now - ws_try.at < 2.5 then return end
-    local refused_it = s.engaged and s.target.id == ws_try.id and s.tp >= ws_try.tp
+    if not shared.ws_try or s.now - shared.ws_try.at < 2.5 then return end
+    local refused_it = s.engaged and s.target.id == shared.ws_try.id and s.tp >= shared.ws_try.tp
     if refused_it and profile.move.run and profile.move.close then
         shared.ws_gap = math.max(1.6, (shared.ws_gap or snapshot.WS_REACH) - 0.5)
-        note(ws_try.name .. " didn't go off, getting closer first")
+        note(shared.ws_try.name .. " didn't go off, getting closer first")
     end
-    ws_try = nil
+    shared.ws_try = nil
 end
 
 local unlocked_at = 0
@@ -773,7 +561,7 @@ local function look_away(s)
     end
     if away then
         if not turned or turned.id ~= away.id then turned = {id = away.id, at = 0, ours = shared.running, lock = turned and turned.lock} end
-        stop_running()
+        acting.stop_running()
         if s.player.target_locked and not turned.lock then -- locked on, the game would turn you right back
             windower.chat.input('/lockon')
             turned.lock = true
@@ -840,7 +628,7 @@ local function move(s)
         windower.ffxi.run(go.run)
         shared.running = true
     else
-        stop_running()
+        acting.stop_running()
         if go then windower.ffxi.turn(go.turn) end
     end
 end
@@ -878,7 +666,7 @@ local function set_on(value, why)
         windower.send_command('gs c autobuff OFF') -- GearSwap's own auto buff would compete with this
         if settings.stop_silmaril then windower.send_command('sm stop') end
     else
-        stop_running()
+        acting.stop_running()
     end
 end
 
@@ -964,7 +752,7 @@ local function who(id)
     return {name = m.name, enemy = enemy, me = player and player.id == id, watch = enemy and (friends[m.claim_id] or target and target.id == id) and true or false}
 end
 
-landed.setup({shared = shared, note = note, rest = rest, rod = rod, who = who, casts = CASTS, spell_by_name = spell_by_name, trust_by_name = trust_by_name,
+landed.setup({shared = shared, note = note, rest = acting.rest, rod = rod, who = who, casts = CASTS, spell_by_name = spell_by_name, trust_by_name = trust_by_name,
     profile = function() return profile end})
 windower.register_event('action', landed.action)
 
@@ -1166,7 +954,7 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     local s = profile and snapshot.take(now)
     if not s then
         data = nil
-        stop_running()
+        acting.stop_running()
         box:hide()
         draw_boxes()
         return
@@ -1184,14 +972,14 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     if ask then tell(ask) end
     displays.sync(settings, tell)
     gearswap.sync(settings.gearswap, now, tell)
-    check_attempt(s)
-    check_cast(now)
+    acting.check_attempt(s)
+    acting.check_cast(now)
     check_ws(s)
     watch_tp(s)
     local action, text, ctx = brain.decide(s, profile)
     s.ctx, tp_seen.need = ctx, ctx.need
-    if action then act(action, s) end
-    if fisher.busy(rod) then stop_running()
+    if action then acting.act(action, s) end
+    if fisher.busy(rod) then acting.stop_running()
     else
         move(s)
         low_hp_gear(s)
@@ -1203,7 +991,7 @@ windower.register_event('prerender', require('lib/safety').guard(function()
         draw_boxes(s)
     end
 end, function(problem, new) -- something broke: never leave you running or fighting on
-    stop_running()
+    acting.stop_running()
     set_on(false, 'something went wrong')
     if new then say('Something in AutoPilot broke: ' .. problem .. '. Type //lua reload autopilot, and if it comes back, report this line') end
 end))
@@ -1464,7 +1252,7 @@ do
     early.skill = early.skillup
     early.follow = function(args, a2, cmd)
         say(follow.command(args, settings, function() switches.save() end))
-        if not follow.following() then stop_running() end
+        if not follow.following() then acting.stop_running() end
     end
 
     commands.on = function(args, a2, cmd)
@@ -2230,7 +2018,7 @@ local function action_message(data)
     end
     local target, message, param = number(0x09, 4), number(0x19, 2) % 32768, number(0x0D, 4)
     local me = windower.ffxi.get_player()
-    if shared.casting and me and number(0x05, 4) == me.id then cast_held(message, os.clock()) end
+    if shared.casting and me and number(0x05, 4) == me.id then acting.cast_held(message, os.clock()) end
     -- Out of range, out of sight or too far away, about the one we just tried to waltz.
     if shared.attempt and shared.attempt.waltz and me and number(0x05, 4) == me.id and target == shared.attempt.waltz.id and (message == 4 or message == 5 or message == 78 or message == 154 or message == 217 or message == 328) then shared.attempt.told = true end
     if shared.attempt and shared.attempt.pull and me and number(0x05, 4) == me.id and support.PULL_REASONS[message] then shared.attempt.pull.message = message end
@@ -2304,7 +2092,7 @@ windower.register_event('zone change', function()
     turned = nil
     shared.hunter = {}
     follow.zoned()
-    stop_running()
+    acting.stop_running()
     if profile and profile.zone_off ~= false then set_on(false, 'you zoned') end
 end)
 
@@ -2331,6 +2119,6 @@ windower.register_event('unload', function()
     displays.stop_all()
     gearswap.stop()
     follow.stop()
-    stop_running()
+    acting.stop_running()
     web.stop()
 end)
