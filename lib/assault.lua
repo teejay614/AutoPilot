@@ -1,6 +1,7 @@
 -- Which assaults you finished. The game sends that with your quest log every time you change zones, so this only has to listen.
 -- Kept for each character in data/assaults.json, because it isn't sent again when you only load AutoPilot.
 local json = require('lib/json')
+local files = require('lib/files')
 local assault = {}
 
 -- In the game's own order, so the place in this list is its number. Each area has one for every rank.
@@ -22,12 +23,7 @@ local function me()
     local p = windower.ffxi.get_player()
     return p and p.name and p.name .. ' ' .. tostring(windower.ffxi.get_info().server)
 end
-local function read_all()
-    local f = io.open(path(), 'rb')
-    local t = f and json.decode(f:read('*a'))
-    if f then f:close() end
-    return type(t) == 'table' and t or {}
-end
+local function read_all() return files.read_json(path()) end
 local function done_by(who) -- [number] = true, or nil if it isn't known
     local list = who and read_all()[who]
     if not list then return end
@@ -44,10 +40,7 @@ local function keep(who, list)
     if before and #news == 0 then return end
     local all = read_all() -- your other characters may have written since
     all[who] = json.list(list)
-    local f = io.open(path(), 'wb')
-    if not f then return end
-    f:write(json.encode(all))
-    f:close()
+    files.write(path(), json.encode(all))
     if #news == 0 then return end
     return ('Assault finished: %s. %s'):format(table.concat(news, ', '), #list == #NAMES and 'That was the last one' or #NAMES - #list .. ' to go')
 end

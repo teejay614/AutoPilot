@@ -1,6 +1,7 @@
 -- The enemies you met: targeted, claimed by your side, or killed. For Met before under the Enemy list, to add them when they aren't around.
 -- Kept for each character in data/NAME_enemies.json, one line for each enemy in each zone.
 local json = require('lib/json')
+local files = require('lib/files')
 local met = {MOST = 500} -- enemies to keep, the latest
 
 local WAIT = 30 -- seconds between two saves
@@ -14,21 +15,13 @@ local function key(name, zone) return zone .. '\n' .. name end
 
 function met.save()
     if not owner or not changed then return end
-    local f = io.open(path(owner), 'wb')
-    if not f then return end
-    f:write(json.encode(json.list(list)))
-    f:close()
-    changed = false
+    changed = not files.write(path(owner), json.encode(json.list(list)))
 end
 
 local function open(name)
     met.save()
     owner, list, known, claimed, dead, target, changed = name, {}, {}, {}, {}, nil, false
-    local f = io.open(path(name), 'rb')
-    if not f then return end
-    local ok, rows = pcall(json.decode, f:read('*a'))
-    f:close()
-    for _, r in ipairs(ok and type(rows) == 'table' and rows or {}) do
+    for _, r in ipairs(files.read_json(path(name))) do
         if type(r) == 'table' and type(r.name) == 'string' and type(r.zone) == 'string' and type(r.id) == 'number' then
             local line = {name = r.name, zone = r.zone, id = r.id, targeted = tonumber(r.targeted) or 0, claimed = tonumber(r.claimed) or 0, killed = tonumber(r.killed) or 0,
                 last = tonumber(r.last) or 0}
