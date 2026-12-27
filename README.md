@@ -1044,7 +1044,7 @@ The tests play AutoPilot in a pretend game: they change your HP, TP, buffs and e
     pip install lupa==2.8
     python tests/run.py
 
-Add a name to run one part, like `python tests/run.py heal`, or `--coverage` to see which functions no test has run. GitHub runs them on every pull request,
+Add a name to run one part, like `python tests/run.py heal`, or `--coverage` to see which functions no test has run. Several parts run at the same time. GitHub runs them on every pull request,
 and one by the owner of the repository merges by itself when they pass. `tests/game.lua` is the pretend game.
 
 ## Using Windower's own version instead

@@ -6,9 +6,9 @@
     python tests/run.py --coverage      also say which functions no test has run
 
 It uses Windower's real libraries and item lists: from this Windower folder, or from WINDOWER_LIBS and WINDOWER_RES.
-Each test file gets a fresh copy of the addon, with only the files that are in git.
+Each test file gets a fresh copy of the addon, with only the files that are in git, and several files run at the same time.
 """
-import collections, functools, operator, os, re, shutil, subprocess, sys, tempfile, threading, time
+import collections, concurrent.futures, functools, operator, os, re, shutil, subprocess, sys, tempfile, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
@@ -19,6 +19,7 @@ from lupa import lua51
 LIBS = os.environ.get('WINDOWER_LIBS') or os.path.join(REPO, '..', 'libs')
 RES = os.environ.get('WINDOWER_RES') or os.path.join(REPO, '..', '..', 'res')
 TOO_LONG = 180  # seconds for one test file: then something goes round and round for ever
+SLOWEST = ('test_fit.lua', 'test_web.lua', 'test_gearswap.lua', 'test_limbus.lua')  # these start first, so none is left to run alone at the end
 NOT_ADDON = ('tests', 'tools', '.github')  # not used in the game
 
 
@@ -160,6 +161,26 @@ def give_up(f):
     os._exit(1)
 
 
+def at_once():
+    """How many test files run at the same time: all GitHub's computer can do, but only half of what yours can, as you may be playing."""
+    cores = os.cpu_count() or 1
+    return cores if os.environ.get('GITHUB_ACTIONS') else max(1, cores // 2)
+
+
+def one_file(f, coverage):
+    """Runs one test file in a process of its own. Returns its name, its results, the seconds it took and the lines that ran."""
+    sys.stdout.reconfigure(errors='replace')
+    began, ran = time.time(), collections.defaultdict(set)
+    watch = threading.Timer(TOO_LONG, give_up, [f])
+    watch.daemon = True
+    watch.start()
+    try:
+        results = run_file(f, coverage, ran)
+    finally:
+        watch.cancel()
+    return f, results, time.time() - began, ran
+
+
 def main():
     sys.stdout.reconfigure(errors='replace')
     words = [a for a in sys.argv[1:] if not a.startswith('-')]
@@ -171,16 +192,18 @@ def main():
     if not files:
         sys.exit('No such test')
     passed, failed, ran = 0, 0, collections.defaultdict(set)
-    for f in files:
-        began = time.time()
-        watch = threading.Timer(TOO_LONG, give_up, [f])
-        watch.daemon = True
-        watch.start()
-        results = run_file(f, coverage, ran)
-        watch.cancel()
+    files.sort(key=lambda f: SLOWEST.index(f) if f in SLOWEST else len(SLOWEST))
+    pool = concurrent.futures.ProcessPoolExecutor(min(at_once(), len(files)))
+    for job in concurrent.futures.as_completed([pool.submit(one_file, f, coverage) for f in files]):
+        try:
+            f, results, seconds, lines = job.result()
+        except concurrent.futures.process.BrokenProcessPool:
+            sys.exit('A test file stopped before its end, so the rest did not run')
+        for name, numbers in lines.items():
+            ran[name] |= numbers
         bad = [(name, problem) for name, problem in results if problem]
         passed, failed = passed + len(results) - len(bad), failed + len(bad)
-        print('%-20s %3d of %3d passed, %.1fs' % (f, len(results) - len(bad), len(results), time.time() - began))
+        print('%-20s %3d of %3d passed, %.1fs' % (f, len(results) - len(bad), len(results), seconds))
         for name, problem in bad:
             print('  FAILED  %s\n          %s' % (name, problem.replace('\n', '\n          ')))
         sys.stdout.flush()
