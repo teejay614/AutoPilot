@@ -262,11 +262,11 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
 .scroll { max-height: 460px; overflow: auto; scrollbar-width: thin; } .names { columns: 220px; margin-top: 12px; } .names li { padding: 3px 0; break-inside: avoid; }
 .drag.over { border-color: var(--accent); background: var(--accent-soft); } .drag li.lifted { opacity: .4; }
 #trust-note, #fish-note { background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
-#trusts li, #food li, #enemies li, #pulls li, #near-list li, #met-list li, #rules li, #suggest-list li, #seen-list li, #look-list li { border-top: 1px solid var(--line); padding: 8px 0; }
-:is(#trusts, #food, #enemies, #pulls, #near-list, #met-list, #rules, #suggest-list, #seen-list, #look-list) .name { display: block; font-weight: 550; } :is(#trusts, #food, #enemies, #pulls, #near-list, #met-list, #rules, #suggest-list, #seen-list, #look-list) .when { display: block; font-size: 13px; color: var(--dim); }
+#trusts li, #food li, #enemies li, #pulls li, #near-list li, #id-list li, #met-list li, #rules li, #suggest-list li, #seen-list li, #look-list li { border-top: 1px solid var(--line); padding: 8px 0; }
+:is(#trusts, #food, #enemies, #pulls, #near-list, #id-list, #met-list, #rules, #suggest-list, #seen-list, #look-list) .name { display: block; font-weight: 550; } :is(#trusts, #food, #enemies, #pulls, #near-list, #id-list, #met-list, #rules, #suggest-list, #seen-list, #look-list) .when { display: block; font-size: 13px; color: var(--dim); }
 :is(#enemies, #rules) li { flex-wrap: wrap; } :is(#enemies, #rules) li > :nth-child(2) { flex: 1 1 130px; } :is(#enemies, #rules) { margin-bottom: 14px; } #rules .when.bad { color: var(--bad, #f07070); }
-:is(#near-box, #met-box, #suggest-box, #seen-box) { margin-top: 24px; } :is(#near-box, #met-box, #suggest-box, #seen-box) h3 { margin-bottom: 8px; } :is(#near-list, #met-list, #suggest-list, #seen-list) { max-height: 340px; overflow-y: auto; scrollbar-width: thin; }
-:is(#near-list, #met-list, #suggest-list, #seen-list, #look-list) li > :first-child { margin-right: auto; } :is(#near-list, #met-list, #suggest-list, #seen-list, #look-list) .tools { flex: none; margin-right: 8px; gap: 8px; } :is(#near-list, #met-list, #suggest-list, #seen-list, #look-list) .tools button { border-color: var(--line); }
+#id-list { margin-top: 14px; } :is(#near-box, #met-box, #suggest-box, #seen-box) { margin-top: 24px; } :is(#near-box, #met-box, #suggest-box, #seen-box) h3 { margin-bottom: 8px; } :is(#near-list, #id-list, #met-list, #suggest-list, #seen-list) { max-height: 340px; overflow-y: auto; scrollbar-width: thin; }
+:is(#near-list, #id-list, #met-list, #suggest-list, #seen-list, #look-list) li > :first-child { margin-right: auto; } :is(#near-list, #id-list, #met-list, #suggest-list, #seen-list, #look-list) .tools { flex: none; margin-right: 8px; gap: 8px; } :is(#near-list, #id-list, #met-list, #suggest-list, #seen-list, #look-list) .tools button { border-color: var(--line); }
 .sortable > li { position: relative; padding-left: 22px !important; cursor: grab; }
 .sortable > li::before { content: '⠿'; position: absolute; left: 2px; top: 50%; transform: translateY(-50%); color: var(--dim); opacity: .6; font-size: 15px; }
 .sortable > li:hover::before { opacity: 1; }
@@ -651,8 +651,9 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <ol id="enemies" class="list"></ol>
         <p class="note" id="enemies-empty">No enemies on your list yet.</p>
         <form class="row" id="enemy-form">
-          <label class="field">Name or ID <input type="text" id="enemy-add" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Goblin Shaman"></label><button>Add</button>
+          <label class="field">Name, ID or hex ID <input type="text" id="enemy-add" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Goblin Shaman"></label><button>Add</button>
         </form>
+        <ul id="id-list" class="list" aria-live="polite" hidden></ul>
         <div id="near-box" hidden>
           <h3>Around you now</h3>
           <ul id="near-list" class="list"></ul>
@@ -1940,7 +1941,7 @@ function drawCombat() {
       el('option', {value: '', textContent: 'Attack'}), el('option', {value: 'never', textContent: 'Never attack'}));
     pick.value = e.never ? 'never' : ''; pick.setAttribute('aria-label', `What to do with ${title}`);
     return el('li', {}, el('span', {className: 'num', textContent: i + 1}),
-      el('span', {}, el('span', {className: 'name', textContent: isId ? e.name || 'Enemy' : e.mob}), el('span', {className: 'when', textContent: isId ? `Only ID ${e.mob}` : 'Every one with this name'})), pick, tools(foes, i, title));
+      el('span', {}, el('span', {className: 'name', textContent: isId ? e.name || 'Enemy' : e.mob}), el('span', {className: 'when', textContent: isId ? `Only ${idText(e.mob)}` : 'Every one with this name'})), pick, tools(foes, i, title));
   }));
   sortable('enemies', foes);
   $('enemies-empty').hidden = foes.length > 0;
@@ -2205,6 +2206,27 @@ function drawCamp() {
   if ($('camp-note').textContent !== text) $('camp-note').textContent = text;
 }
 // Enemies the game sees around you. Sorted by name so the buttons don't jump about as they move.
+// An enemy's ID, with the short hex one that wikis and other addons use.
+const idText = id => Number(id) >= 0x1000000 ? `ID ${id}, hex ${(Number(id) % 4096).toString(16).toUpperCase().padStart(3, '0')}` : `ID ${id}`;
+// Type an ID and the game's own files say which enemy it is. 176 can be hex or not, so there may be two to pick from.
+const idLike = text => /^(0x[0-9a-f]{1,3}|(?=.*\d)[0-9a-f]{1,3}|\d{4}|\d{8})$/i.test(text);
+let idAsked = 0, idWait;
+async function findId() {
+  const text = $('enemy-add').value.trim(), mine = ++idAsked;
+  let rows = [];
+  if (live && game.job && game.features?.includes('mobid') && idLike(text)) {
+    try { rows = JSON.parse(await post('mobid', text)).rows; } catch { }
+  }
+  if (mine !== idAsked) return null; // you typed on
+  $('id-list').hidden = !rows.length;
+  $('id-list').replaceChildren(...rows.map(m => el('li', {}, el('span', {}, el('span', {className: 'name', textContent: m.name}),
+    el('span', {className: 'when', textContent: (m.as === 'number' ? `If ${text} is not hex: ` : '') + idText(m.id)})),
+    el('span', {className: 'tools'}, button('Add this one', `Add only ${m.name} ${m.id}`, () => addId(m))))));
+  return rows;
+}
+function addId(m) {
+  if (addEnemy({mob: String(m.id), name: m.name})) { $('enemy-add').value = ''; findId(); }
+}
 let nearKey, met = null, metAt = 0, metKey;
 async function loadMet(now = false) {
   if (!live || !game.job || !game.features?.includes('met')) return drawMet();
@@ -2225,7 +2247,7 @@ function drawMet() {
   $('met-list').replaceChildren(...list.map(m => {
     const did = [['killed', m.killed], ['claimed', m.claimed], ['targeted', m.targeted]].filter(([, n]) => n).map(([what, n]) => `${what} ${n}`).join(', ');
     const add = (name, label, e) => button(name, label, () => { addEnemy(e); drawMet(); }, listed(e.mob));
-    return el('li', {}, el('span', {}, el('span', {className: 'name', textContent: m.name}), el('span', {className: 'when', textContent: `${m.zone}, ${did}. Last on ${inWords(m.last, {dateStyle: 'medium'})}` })),
+    return el('li', {}, el('span', {}, el('span', {className: 'name', textContent: m.name}), el('span', {className: 'when', textContent: `${m.zone}, ${did}. Last on ${inWords(m.last, {dateStyle: 'medium'})}, ${idText(m.id)}` })),
       el('span', {className: 'tools'}, add('Add all', `Add every ${m.name}`, {mob: m.name}), add('Add last one', `Add only ${m.name} ${m.id}, the last one you met`, {mob: String(m.id), name: m.name})));
   }));
   $('met-empty').textContent = found.length > list.length ? `${found.length - list.length} more. Type a name to find them.` : list.length ? '' : text ? 'Nothing found.' : 'Nothing yet. It fills up as you play.';
@@ -2240,7 +2262,7 @@ function drawNear(always) {
     $('near-list').replaceChildren(...list.map(m => {
       const yalms = el('span', {}); yalms.dataset.near = m.id;
       const add = (text, label, e) => button(text, label, () => addEnemy(e), listed(e.mob));
-      return el('li', {}, el('span', {}, el('span', {className: 'name', textContent: m.name}), el('span', {className: 'when'}, `ID ${m.id}, `, yalms)),
+      return el('li', {}, el('span', {}, el('span', {className: 'name', textContent: m.name}), el('span', {className: 'when'}, `${idText(m.id)}, `, yalms)),
         el('span', {className: 'tools'}, add('Add all', `Add every ${m.name}`, {mob: m.name}), add('Add this one', `Add only ${m.name} ${m.id}`, {mob: m.id, name: m.name})));
     }));
     $('near-empty').hidden = list.length > 0;
@@ -4562,7 +4584,16 @@ $('assist').onchange = e => {
 $('react-on').onchange = e => { profile.react.on = e.target.checked; changed(); };
 $('react-ws').onchange = e => { profile.react.ws = e.target.checked; changed(); };
 $('rule-form').onsubmit = e => { e.preventDefault(); if ($('rule-move').value.trim() && addReaction({move: $('rule-move').value, enemy: $('rule-enemy').value.trim()})) $('rule-move').value = $('rule-enemy').value = ''; };
-$('enemy-form').onsubmit = e => { e.preventDefault(); const box = $('enemy-add'); if (box.value.trim() && addEnemy({mob: box.value})) box.value = ''; };
+$('enemy-form').onsubmit = async e => {
+  e.preventDefault();
+  clearTimeout(idWait);
+  const box = $('enemy-add'), rows = await findId();
+  if (!rows || !box.value.trim()) return;
+  if (rows.length > 1) return status('That ID can be two enemies. Pick one below the box.');
+  if (rows.length) return addId(rows[0]);
+  if (addEnemy({mob: box.value})) box.value = '';
+};
+$('enemy-add').oninput = () => { clearTimeout(idWait); idWait = setTimeout(findId, 250); };
 for (const id of ['far', 'near', 'range', 'wait', 'camp_range']) $(id).onchange = e => setMove(id, e.target.value ? e.target.valueAsNumber : undefined);
 $('hold-add').onchange = e => { const when = e.target.value; profile.priority.hold.push({when, ...(when === 'HP' ? {hpp: 30} : {}), stop: ['weaponskills']}); changed(); };
 for (const [id, part, key, low, high, other] of [['burst-count', 'burst', 'count', 1, 6, 2], ['burst-mpp', 'burst', 'mpp', 0, 99, 20], ['debuffs-mpp', 'debuffs', 'mpp', 0, 99, 40], ['debuffs-hpp', 'debuffs', 'hpp', 0, 99, 25]])
@@ -4646,6 +4677,7 @@ const NEWS = [
   {version: '0.13', items: [
     "Diary page: what you do in game, a page for each day. Fights, items, gil, crafts, fish, points and where you went, with the day in short on top. You can turn it off, clear a day and see how big the files are.",
     "Enemy list: Met before has every enemy you targeted, claimed or killed, from any zone and day, so you can add one that isn't around you now.",
+    "Enemy list: type the hex ID a wiki gives for a placeholder, like 176, and it finds the enemy and fills in its name. The lists show hex IDs too.",
     "Crafting page: how many of everything you can make from the ingredients in your bags, and which one runs out first. Look up any recipe to see what you are short of. Press Make and it crafts them one after the other.",
     "Reactions page: Suggested lists the moves you have met that are worth answering, like gazes to turn away from and sleep or charm to stun. One click adds each.",
     "Find items page: Could be stored lists what in your bags could go on a storage slip, on slips you have or not yet, or to an NPC who holds it, like Shami's seals and crests, Monisette's Rem's Tale chapters, Oseem's stones, Divainy-Gamainy's augment stones and the Ephemeral Moogle's crystals. What nobody stores, like Plutons and Voidwatch items, has its own list. Furniture you have twice is its own list now, out of In more than one bag.",
