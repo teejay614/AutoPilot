@@ -279,7 +279,7 @@ local function save()
     f:write('},\n')
     f:write(('    ws_on = %s, ws_tp = %d, mode = %q, start_tp = %d, low_hp = %s,\n'):format(
         tostring(profile.ws.on), profile.ws.tp, profile.chain.mode, profile.chain.start_tp, tostring(profile.low_hp.on)))
-    f:write(('    extras = %q,\n'):format(json.encode({trusts = profile.trusts, medicine = profile.medicine, move = profile.move, magic = profile.magic, priority = profile.priority, react = profile.react})))
+    f:write(('    extras = %q,\n'):format(json.encode({trusts = profile.trusts, medicine = profile.medicine, move = profile.move, magic = profile.magic, priority = profile.priority, react = profile.react, area = profile.area})))
     f:write(('    zone_off = %s,\n'):format(tostring(profile.zone_off ~= false)))
     if saved.first then f:write(('    first = %q,\n'):format(saved.first)) end
     f:write('}\n')
@@ -353,7 +353,7 @@ local function load_profile(quiet)
         local extras = s.extras and json.decode(s.extras)
         if type(extras) == 'table' then
             extras.magic = extras.magic or profile.magic
-            extras.react = extras.react or profile.react
+            extras.react, extras.area = extras.react or profile.react, extras.area or profile.area
             for k, v in pairs(profiles.extras(extras, known)) do profile[k] = v end
         end
         if s.zone_off ~= nil then profile.zone_off = s.zone_off end
@@ -1072,6 +1072,7 @@ windower.register_event('action', function(a)
     require('lib/skillup').seen(a, player.id)
     require('lib/aggro').seen(a, os.clock())
     track.action(a, os.clock(), res, who)
+    require('lib/area').seen(a, os.clock(), res, who)
     if (a.category == 7 or a.category == 8) and profile and profile.react.on and a.actor_id ~= player.id then last_tick = 0 end -- answer it right away
     local lasts = a.category == 4 and res.spells[a.param] and res.spells[a.param].duration
     if a.category == 4 or a.category == 3 or a.category == 11 or a.category == 1 or a.category == 6 or a.category == 14 or a.category == 5 then
@@ -1766,6 +1767,9 @@ do
             say('Weaponskills ' .. (profile.ws.on and 'ON' or 'OFF'))
         end
         save()
+    end
+    commands.area = function(args, a2, cmd)
+        if require('lib/area').command(args, profile, say) then save() end
     end
     commands.spam = function(args, a2, cmd)
         local _, skill = snapshot.main_weapon()
@@ -2471,6 +2475,7 @@ local function action_message(data)
     end
     status.message(target, message, param, os.clock())
     track.message(target, message, param, os.clock(), res, who)
+    require('lib/area').message(target, message, param, os.clock())
     if settings.heal_log and me then require('lib/heallog').message(target, message, track.party_hp(me), me.main_job .. '/' .. (me.sub_job or ''), me.vitals.mpp) end
     if message == 6 or message == 20 or message == 97 then status.forget(target) hunter[target] = nil require('lib/met').died(target, os.time()) end -- it died, and its number is used again
 end
@@ -2520,6 +2525,7 @@ windower.register_event('zone change', function()
     require('lib/crafter').stop('you zoned')
     require('lib/pact').stop()
     require('lib/aggro').clear()
+    require('lib/area').clear()
     shared.chains = {}
     shared.busy_until, shared.busy_text = os.clock() + 5, 'Zoning'
     shared.backoff, shared.fails, attempt, shared.trust_fails, shared.fighting, shared.left, shared.leaving = {}, {}, nil, 0, nil, nil, nil

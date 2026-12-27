@@ -27,6 +27,7 @@ local DAMAGE = set({2, 252, 264, 265}) -- Dia, Bio and Helix only say how much d
 local MISSED = {[85] = 'resisted', [284] = 'resisted', [653] = 'resisted', [654] = 'resisted', [655] = 'completely resisted', [656] = 'completely resisted',
     [75] = 'no effect', [283] = 'no effect'}
 local DIED = set({6, 20, 97, 113, 406, 605, 646})
+function track.died(message) return DIED[message] end -- for lib/area.lua
 local STEPS = {[519] = {386, 'Quickstep'}, [520] = {391, 'Box Step'}, [521] = {396, 'Stutter Step'}, [591] = {448, 'Feather Step'}}
 local BEGIN, STOPPED = 24931, 28787
 local LINGER = 15     -- seconds to keep showing one of yours that should have worn off, in case it lasts longer
