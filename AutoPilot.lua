@@ -1843,6 +1843,10 @@ local web_routes = {
         local text, problem = require('lib/diary').page(body, windower.ffxi.get_player(), settings, switches.save)
         return text and 200 or 400, 'txt', text or problem
     end,
+    ['POST /runprices'] = function(body) -- what the things from your farming runs go for, for the Diary page
+        for_sale = for_sale or auction.index(res.items)
+        return 200, 'json', json.encode(require('lib/runprices').state(body, res.items, for_sale))
+    end,
     ['GET /met'] = function() -- the enemies you met, for the Enemy list
         local zone = res.zones[windower.ffxi.get_info().zone]
         return 200, 'json', json.encode(require('lib/met').state(zone and zone.en))
