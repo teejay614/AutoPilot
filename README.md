@@ -325,6 +325,12 @@ All of this is off until you turn it on, on the Combat page or with the commands
   step aside. It can't see walls, so if it gets no closer for 10 seconds it stops and waits 15 seconds. In `list` and `any` it stops attacking instead, and picks another.
   It leaves that enemy and any within 10 yalms of it alone for a minute. If it fails there again, it skips them until you move
   30 yalms away, zone, or turn Auto off and on. Distance is from the enemy's edge to yours. Weaponskills need about 3 yalms.
+- **Abilities on the way**: once it has attacked and is running to the enemy, it uses your abilities that go on an enemy as soon as each one reaches,
+  like Provoke from about 15 yalms. The box says "Provoke on the way to Sinewy Matamata". There is nothing to switch on: it does this with every such ability you have on.
+  - If the enemy isn't on you yet, Provoke goes before Hasso, Berserk and the like. The rest of the run is for those.
+  - If the game refuses it, it tries again right away while you get closer, up to 5 times. After that it waits 5 seconds first.
+  - Abilities with a short reach, like Shield Bash and steps, still wait until you are next to the enemy. Jumps go from about 7 yalms, Tomahawk and Angon from about 9.
+  - It never does this to an enemy somebody else has claimed, or to one it couldn't get to before.
 - Weaponskills wait until you are about 2.7 yalms from its edge, or closer while it is moving away from you. If the game refuses one,
   AutoPilot gets closer before it tries again.
 - **Stand**: behind, in front, left or right of the enemy. If it keeps turning to face you, AutoPilot stops trying for 15 seconds.

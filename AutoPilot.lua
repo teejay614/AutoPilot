@@ -117,6 +117,7 @@ local shared = {
     casting = nil,                 -- the spell being cast: {name, key, at, started = the game accepted it}
     refused_casts = 0,             -- spells refused in a row
     attempt = nil,                 -- the last thing it tried, until we know whether it worked
+    ran_to = nil,                  -- the last enemy it used an ability on while running there
     ws_try = nil,                  -- the last weaponskill, until we know it went off
     hunter = {},                   -- Treasure Hunter on each enemy, by its number
     last_tick = 0,                 -- when it last decided what to do. 0 to do that again right away

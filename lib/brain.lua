@@ -20,6 +20,17 @@ end
 
 local BEHIND, HIDE = {['Sneak Attack'] = true}, 76 -- only from behind, unless its own setting says otherwise. Hiding works from any side
 
+local SPARE = 1      -- yalms to stay inside an ability's reach, as you both move
+local FAR = 14       -- yalms: with at least this reach, like Provoke, it is worth keeping your buffs until it is used
+local ONLY_CLOSE = {['Mijin Gakure'] = true} -- it reaches far, but you only get one
+
+-- Whether an ability gets to the enemy from here. Next to it they all do. Once you attacked it, one with a longer reach does so on the way there too.
+local function in_reach(a, s, p)
+    if not a.enemy or s.in_range or a.name == 'Deploy' then return true end
+    local yalms = s.engaged and s.target and not ONLY_CLOSE[a.name] and s.reaches[a.name]
+    return yalms and s.distance - (s.target.model_size or 0) <= yalms - SPARE and support.may_reach(s, p, s.target)
+end
+
 -- Why an ability is or isn't usable right now: returns usable, text.
 function brain.ability_state(a, s, p, ctx)
     if not a.on or p.priority.abilities == false then return false, 'off' end
@@ -37,7 +48,7 @@ function brain.ability_state(a, s, p, ctx)
     if a.max_tp and s.tp >= a.max_tp then return false, 'below ' .. a.max_tp .. ' TP' end
     local waits = roles.waits(a, s, p) or roles.saved(a, s)
     if waits then return false, waits end
-    if a.enemy and not s.in_range and a.name ~= 'Deploy' then return false, 'out of range' end
+    if not in_reach(a, s, p) then return false, 'out of range' end
     local behind = a.behind
     if behind == nil then behind = BEHIND[a.name] end
     if behind and not s.buffs[HIDE] and not support.behind(s) then return false, 'get behind it' end
@@ -195,6 +206,31 @@ function brain.decide(s, p)
     local arriving = false -- combat comes before what is left, and it is still running to the enemy
     local later -- what it will do once it gets there
 
+    local running_in = support.on_the_way(s, p, s.path or {}, ctx.held)
+    -- An ability from your list, and what to say. on_the_way: the enemy you use it on while you run there, see lib/acting.lua.
+    local function ability(a)
+        local action, text = {kind = 'ja', name = a.name, enemy = a.enemy}, 'Using ' .. a.name
+        if a.enemy and s.engaged and not s.in_range and a.name ~= 'Deploy' and (running_in or s.moving) then
+            text = a.name .. ' on the way to ' .. s.target.name
+            action.on_the_way, action.text = s.target.id, text
+        end
+        return action, text
+    end
+    -- On the way to an enemy that isn't on you yet, what you use on it goes before what you use on yourself.
+    -- Returns that and why, or nil, why and true when it is nearly in reach, so nothing else should start.
+    local function pull_first()
+        if ctx.held.abilities or not s.engaged or s.in_range or not (running_in or s.moving) or support.ours(s, s.target) then return end
+        local soon
+        for _, a in ipairs(p.abilities) do
+            if a.enemy and a.name ~= 'Deploy' and (a.timing or 'any') == 'any' and not a.chain_only then
+                local usable, why = brain.ability_state(a, s, p, ctx)
+                if usable then return ability(a) end
+                if why == 'out of range' and (s.reaches[a.name] or 0) >= FAR and not ONLY_CLOSE[a.name] then soon = soon or a.name end
+            end
+        end
+        if soon and running_in and support.may_reach(s, p, s.target) then return nil, ('Running to %s, %s first'):format(s.target.name, soon), true end
+    end
+
     -- Each returns an action and why, or nil. They are asked in the order set on the Priorities page.
     local groups = {}
     local function use(item)
@@ -312,7 +348,16 @@ function brain.decide(s, p)
         local helper, text = magic.upkeep(s, p)
         if helper then return helper, text end
         local a = pick_ability(s, p, ctx, 'any')
-        if a then return {kind = 'ja', name = a.name, enemy = a.enemy}, 'Using ' .. a.name end
+        if a then return ability(a) end
+    end
+    for _, name in ipairs({'abilities', 'runes', 'rolls'}) do -- what you use on yourself without standing still
+        local usual = groups[name]
+        groups[name] = function()
+            local action, text, wait = pull_first()
+            if wait then waiting = waiting or text return end
+            if action then return action, text end
+            return usual()
+        end
     end
     function groups.weaponskills()
         if not s.engaged or s.town then return end

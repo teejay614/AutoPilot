@@ -142,11 +142,28 @@ end
 local function far_from(camp, m) return math.sqrt((m.x - camp.x) ^ 2 + (m.y - camp.y) ^ 2) end
 
 local SAME_WALL = 10 -- yalms: enemies this close to one that can't be reached are probably behind the same wall
+local function walled(s, m)
+    for _, u in ipairs(s.unreachable or {}) do if far_from(u, m) < SAME_WALL then return true end end
+    return false
+end
+
+-- Whether an enemy is fighting you or your party already.
+function support.ours(s, m)
+    if m.claim_id ~= 0 then return s.party.ids[m.claim_id] == true end
+    for _, e in ipairs(s.enemies or {}) do if e.id == m.id then return e.hitting_us == true end end
+    return false
+end
+
+-- Whether to use something from afar on the enemy you attacked: not when somebody else has it, or it is where you couldn't get to.
+function support.may_reach(s, p, m)
+    if m.claim_id ~= 0 and not s.party.ids[m.claim_id] then return false end
+    return not ((p.move.engage == 'list' or p.move.engage == 'any') and walled(s, m))
+end
 
 ------------------------------------------------------------------ pulling
 
 support.PULL_WAIT = 12 -- seconds to wait for a pulled enemy to come to you before going to it
-support.PULL_TRIES = 5 -- a pull the game ignores is tried this many times right away, before a rest
+support.PULL_TRIES = 5 -- a pull the game ignores is tried this many times right away, before a rest. So is an ability on the way to an enemy
 -- What the game says when it refuses a pull, by the number of its message
 support.PULL_REASONS = {[4] = 'too far away', [78] = 'too far away', [154] = 'too far away', [198] = 'too far away', [313] = 'too far away', [328] = 'too far away',
     [5] = "you can't see it", [217] = "you can't see it", [72] = "it can't be used on this enemy", [155] = "it can't be used on this enemy",
@@ -211,9 +228,7 @@ function support.engage(s, p)
         if never or distance > v.range or m.id == s.left or not ready(s, '#' .. m.id) or not ready(s, '#see' .. m.id) then return end
         -- Stay near your camp, unless it is already hitting you.
         if s.camp and far_from(s.camp, m) > v.camp_range and not (ours(m) and distance < 6) then return end
-        if picks and not (ours(m) and distance <= 3 + (m.model_size or 0) + (s.me.model_size or 0)) then -- unless it came to you
-            for _, u in ipairs(s.unreachable) do if far_from(u, m) < SAME_WALL then return end end
-        end
+        if picks and not (ours(m) and distance <= 3 + (m.model_size or 0) + (s.me.model_size or 0)) and walled(s, m) then return end -- unless it came to you
         if mode == 'assist' then return m.id == s.assist end
         if mode == 'party' then return ours(m) end
         if ours(m) then return true, rank end -- it is fighting you: on your list or not, you fight back
