@@ -120,6 +120,18 @@ test('several quick ones at once are worth it', function()
     stop_fighting()
 end)
 
+test('it stays held while you run to a fast enemy', function()
+    begin(15)
+    ap('run on')
+    local mob = meet('Quick Crab')
+    mob.claim_id = 0 -- attacked, but nobody has hit it yet
+    for _, yalms in ipairs({22, 15, 2}) do
+        mob.x, mob.distance = yalms, yalms * yalms
+        check(not berserk(2), 'used at ' .. yalms .. ' yalms')
+    end
+    ap('run off')
+end)
+
 test('your own choice for an enemy goes first', function()
     begin(15)
     ap('lasts quick crab long')
