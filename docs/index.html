@@ -264,11 +264,11 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
 .scroll { max-height: 460px; overflow: auto; scrollbar-width: thin; } .names { columns: 220px; margin-top: 12px; } .names li { padding: 3px 0; break-inside: avoid; }
 .drag.over { border-color: var(--accent); background: var(--accent-soft); } .drag li.lifted { opacity: .4; }
 #trust-note, #fish-note { background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
-#trusts li, #food li, #enemies li, #pulls li, #near-list li, #id-list li, #met-list li, #lasts-list li, #rules li, #suggest-list li, #seen-list li, #look-list li { border-top: 1px solid var(--line); padding: 8px 0; }
-:is(#trusts, #food, #enemies, #pulls, #near-list, #id-list, #met-list, #lasts-list, #rules, #suggest-list, #seen-list, #look-list) .name { display: block; font-weight: 550; } :is(#trusts, #food, #enemies, #pulls, #near-list, #id-list, #met-list, #lasts-list, #rules, #suggest-list, #seen-list, #look-list) .when { display: block; font-size: 13px; color: var(--dim); }
+#trusts li, #food li, #enemies li, #pulls li, #near-list li, #id-list li, #met-list li, #lasts-list li, #route-list li, #rules li, #suggest-list li, #seen-list li, #look-list li { border-top: 1px solid var(--line); padding: 8px 0; }
+:is(#trusts, #food, #enemies, #pulls, #near-list, #id-list, #met-list, #lasts-list, #route-list, #rules, #suggest-list, #seen-list, #look-list) .name { display: block; font-weight: 550; } :is(#trusts, #food, #enemies, #pulls, #near-list, #id-list, #met-list, #lasts-list, #route-list, #rules, #suggest-list, #seen-list, #look-list) .when { display: block; font-size: 13px; color: var(--dim); }
 :is(#enemies, #rules) li { flex-wrap: wrap; } :is(#enemies, #rules) li > :nth-child(2) { flex: 1 1 130px; } :is(#enemies, #rules) { margin-bottom: 14px; } #rules .when.bad { color: var(--bad, #f07070); }
-#id-list { margin-top: 14px; } :is(#near-box, #met-box, #suggest-box, #seen-box) { margin-top: 24px; } :is(#near-box, #met-box, #suggest-box, #seen-box) h3 { margin-bottom: 8px; } :is(#near-list, #id-list, #met-list, #lasts-list, #suggest-list, #seen-list) { max-height: 340px; overflow-y: auto; scrollbar-width: thin; }
-:is(#near-list, #id-list, #met-list, #lasts-list, #suggest-list, #seen-list, #look-list) li > :first-child { margin-right: auto; } :is(#near-list, #id-list, #met-list, #lasts-list, #suggest-list, #seen-list, #look-list) .tools { flex: none; margin-right: 8px; gap: 8px; } :is(#near-list, #id-list, #met-list, #lasts-list, #suggest-list, #seen-list, #look-list) .tools button { border-color: var(--line); }
+#id-list { margin-top: 14px; } :is(#near-box, #met-box, #suggest-box, #seen-box) { margin-top: 24px; } :is(#near-box, #met-box, #suggest-box, #seen-box) h3 { margin-bottom: 8px; } :is(#near-list, #id-list, #met-list, #lasts-list, #route-list, #suggest-list, #seen-list) { max-height: 340px; overflow-y: auto; scrollbar-width: thin; }
+:is(#near-list, #id-list, #met-list, #lasts-list, #route-list, #suggest-list, #seen-list, #look-list) li > :first-child { margin-right: auto; } :is(#near-list, #id-list, #met-list, #lasts-list, #route-list, #suggest-list, #seen-list, #look-list) .tools { flex: none; margin-right: 8px; gap: 8px; } :is(#near-list, #id-list, #met-list, #lasts-list, #route-list, #suggest-list, #seen-list, #look-list) .tools button { border-color: var(--line); } #route-list { margin-bottom: 14px; } #route-notes { margin-top: 14px; padding-left: 18px; list-style: disc; } #route-now { margin-bottom: 10px; }
 .sortable > li { position: relative; padding-left: 22px !important; cursor: grab; }
 .sortable > li::before { content: '⠿'; position: absolute; left: 2px; top: 50%; transform: translateY(-50%); color: var(--dim); opacity: .6; font-size: 15px; }
 .sortable > li:hover::before { opacity: 1; }
@@ -659,6 +659,22 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
             </div>
             <p class="note indent" id="camp-note"></p></li>
           <li id="camp-back-row"><label><input type="checkbox" class="switch" id="camp_back"> Walk back to it after each fight</label></li>
+        </ul>
+      </section>
+      <section class="card" id="route-card" hidden>
+        <div class="head"><h2>Route</h2><p class="note">Walk a path once, and AutoPilot walks it again and again, fighting what it finds along the way. For covering more of a zone than one camp.</p></div>
+        <p id="route-now" role="status" hidden></p>
+        <ul id="route-list" class="list"></ul>
+        <p class="note" id="route-empty"></p>
+        <form class="row" id="route-form">
+          <label class="field">Name of a new route <input type="text" id="route-name" maxlength="30" autocomplete="off" spellcheck="false" placeholder="Matamata loop"></label><button id="route-record">Record</button>
+        </form>
+        <div class="row" id="route-stops"><button id="route-stop">Stop</button><button id="route-cancel">Throw it away</button></div>
+        <ul class="note" id="route-notes">
+          <li>End where you started and it goes round. Otherwise it walks to the end and back.</li>
+          <li>Keep well away from zone lines, ledges and tight corners. AutoPilot can't see them.</li>
+          <li>Stay at the keyboard and watch. It stops when you turn Auto off, zone, are knocked out, get stuck, or your HP drops below 25%.</li>
+          <li>The game's rules don't allow automated play, and running around by itself is easier for others and the game's staff to notice than standing at a camp.</li>
         </ul>
       </section>
       <section class="card" id="follow-card" hidden>
@@ -2169,7 +2185,7 @@ function showPage(page, top) {
   if (page === 'finder') loadUsable();
   if (page === 'fishing') loadBait();
   if (page === 'fishmarket') { drawMarket(); loadMarket(); loadFishPlaces(); }
-  if (page === 'combat') loadMet(true);
+  if (page === 'combat') { loadMet(true); loadRoutes(); }
   if (page === 'abilities') loadLasts(true);
   if (page === 'crafting') { drawMake(); loadMake(true); }
   if (page === 'craftmarket') { drawCraft(); loadCraft(); }
@@ -2267,6 +2283,43 @@ async function findId() {
 function addId(m) {
   if (addEnemy({mob: String(m.id), name: m.name})) { $('enemy-add').value = ''; findId(); }
 }
+// The routes you recorded, from lib/route.lua.
+let routes = null, routesKey, routesFor;
+async function loadRoutes() {
+  if (!live || !game.job || !game.features?.includes('route')) return drawRoutes();
+  const now = [game.name, game.zone, game.route?.[3]].join('|'); // the last is a number that changes with the routes
+  if (now !== routesFor) {
+    try { const r = await fetch('routes'); if (r.ok) { routes = (await r.json()).routes; routesFor = now; } } catch { }
+  }
+  drawRoutes();
+}
+async function askRoute(...words) {
+  try { const said = await post('route', words.join('\t')); if (said !== 'OK') status(said, 'good'); return true; }
+  catch (e) { status(e.message, 'bad'); return false; }
+  finally { poll(); }
+}
+function drawRoutes() {
+  $('route-card').hidden = !live || !game.job || !game.features?.includes('route') || !routes;
+  if ($('route-card').hidden) return;
+  const [doing, name, text] = game.route || [], here = routes.filter(r => r.here), away = routes.length - here.length;
+  const line = doing === 'record' ? `Recording ${name}, ${text}. Walk your route in game, then press Stop.` : doing === 'walk' ? `Walking ${name}. ${text}` : '';
+  $('route-now').hidden = !line;
+  if ($('route-now').textContent !== line) $('route-now').textContent = line;
+  $('route-form').hidden = !!doing; $('route-stops').hidden = !doing; $('route-cancel').hidden = doing !== 'record';
+  $('route-stop').textContent = doing === 'record' ? 'Stop and save' : 'Stop';
+  const key = JSON.stringify([routes, doing, name]);
+  if (key === routesKey) return; // so the buttons stay put while you press them
+  routesKey = key;
+  $('route-list').replaceChildren(...here.map(r => el('li', {},
+    el('span', {}, el('span', {className: 'name', textContent: r.name}), el('span', {className: 'when', textContent: `${r.yalms.toLocaleString()} yalms, ${r.loop ? 'a loop' : 'there and back'}`})),
+    el('span', {className: 'tools'}, button('Start', `Walk ${r.name}, with Auto on`, () => askRoute('start', r.name), !!doing),
+      button('Rename', `Rename ${r.name}`, () => { const to = prompt('New name', r.name)?.trim(); if (to && to !== r.name) askRoute('rename', r.name, to); }, doing === 'walk' && name === r.name),
+      button('Delete', `Delete ${r.name}`, () => { if (confirm(`Delete ${r.name}?`)) askRoute('delete', r.name); }, doing === 'walk' && name === r.name)))));
+  $('route-empty').textContent = (here.length ? '' : 'No route in this zone yet.') + (away ? ` You have ${away === 1 ? 'one route' : away + ' routes'} in other zones.` : '');
+}
+$('route-form').onsubmit = async e => { e.preventDefault(); if (await askRoute('record', $('route-name').value.trim())) $('route-name').value = ''; };
+$('route-stop').onclick = () => askRoute('stop');
+$('route-cancel').onclick = () => { if (confirm('Throw away what you recorded?')) askRoute('cancel'); };
 let nearKey, met = null, metAt = 0, metKey;
 async function loadMet(now = false) {
   if (!live || !game.job || !game.features?.includes('met')) return drawMet();
@@ -2868,7 +2921,7 @@ const ALSO = {
   // cards and settings
   auto: 'start stop on off toggle pause run begin', save: 'store', share: 'send friend discord', open: 'load import', download: 'export backup',
   'keys-card': 'hotkey keybind shortcut macro button bind', 'overlay-card': 'overlay hud window ui hide move box', 'overlay-place': 'move drag position', 'follow-card': 'multibox alt leader', 'pull-card': 'provoke voke ranged',
-  'camp-card': 'stay home spot return', engage: 'engage start fight assist target', assist: 'help follow tank', side: 'position behind back front', face: 'look turn', far: 'distance range yalms', 'removal-card': 'erase na cure ailment status silence paralysis poison',
+  'camp-card': 'stay home spot return', 'route-card': 'path patrol roam wander whole zone loop waypoint walk record farm', engage: 'engage start fight assist target', assist: 'help follow tank', side: 'position behind back front', face: 'look turn', far: 'distance range yalms', 'removal-card': 'erase na cure ailment status silence paralysis poison',
   'raise-card': 'dead revive reraise ko', 'helpers-card': 'divine seal devotion', 'dispel-card': 'finale remove enemy buff', 'show-gear': 'equipviewer', 'show-gearswap': 'gs gear swap', 'show-skillchains': 'sc timer', 'show-scoreboard': 'dps damage parse parser meter',
   'show-battlemod': 'chat filter log spam', 'show-tparty': 'tp', 'show-pettp': 'avatar wyvern automaton luopan', 'show-omen': 'reisenjima', 'show-autora': 'ranged attack shoot bow gun distance true shot square shot', 'show-instals': 'linkshell ls', 'show-callout': 'sleep doom announce',
   'show-whereisdi': 'domain invasion di', 'show-shopprices': 'auction ah gil price', 'show-pouches': 'use all item', 'show-countdown': 'recast cooldown duration', 'low-on': 'defense dt safe emergency danger', 'zone-off': 'stop zoning',
@@ -2905,7 +2958,7 @@ function searchRank(typed, things, most = 12) {
 // </search>
 const pageName = page => Object.values(MENU).map(pages => pages[page]).find(Boolean);
 const ownText = node => [...node.childNodes].map(n => n.nodeType === 3 ? n.textContent : n.matches?.('select, input, button, .when, .note, ul, .row, .unseen') ? '' : ownText(n)).join(' ').replace(/\s+/g, ' ').trim();
-const NEEDS_GAME = '#fit, #follow-card, #keys-card, #shows-card, #tools-card, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-journal, #panel-duties, #panel-besieged, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
+const NEEDS_GAME = '#fit, #follow-card, #route-card, #keys-card, #shows-card, #tools-card, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-journal, #panel-duties, #panel-besieged, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
 // Why you can't see something right now, and the nearest place to go instead. Nothing when it is there to see.
 function whyHidden(at) {
   const panel = at.closest('.page'), page = panel?.id.slice(6), on = live && !!game.job;
@@ -4892,6 +4945,7 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
+    "Combat page: Route. Walk a path once and AutoPilot walks it again and again, fighting what it finds along the way, so it can cover more than one camp. Stay at the keyboard while it does.",
     "Abilities page: AutoPilot learns how long each enemy lasts, so Berserk isn't spent on one that dies in a few seconds. Under Edit, set Only on enemies that last to 15 seconds.",
     "Diary page: Farming runs shows each run in short. Kills and points an hour, how much of the time you waited between fights, and about what it made or cost in gil, with the keys you paid for.",
     "Weaponskills page: Several enemies at once. When enough enemies are on you, it uses one that hits them all, like Fell Cleave. Not while an enemy is asleep or someone casts sleep. It is off until you switch it on.",
@@ -5036,7 +5090,7 @@ async function poll() {
       fishing: {on: find('fishing')[1] === '1', line: find('fishing')[2], today: find('fishing')[3], rev: find('fishing')[4], skill: find('fishing')[5], log: find('fishing')[6], ups: rows.filter(x => x[0] === 'skillup').map(x => ({time: x[1], amount: x[2], what: x[3]}))},
       shows: rows.filter(x => x[0] === 'show').map(x => [x[1], x[2] === '1']),
       zone: find('zone')[1] || (game.name === name && game.zone) || '', // empty while you zone
-      camp: find('camp')[1], near: rows.filter(x => x[0] === 'near').map(x => ({id: x[1], name: x[2], yalms: x[3]})),
+      camp: find('camp')[1], route: find('route').slice(1), near: rows.filter(x => x[0] === 'near').map(x => ({id: x[1], name: x[2], yalms: x[3]})),
       abilities: rows.find(x => x[0] === 'have')?.slice(1), pulls: rows.find(x => x[0] === 'pulls')?.slice(1)};
     const knew = known; known = JSON.stringify([game.abilities, game.castable, game.members]);
     showGame({note: game.fishing.on ? game.fishing.line : note, tp, hp, mp: find('mp')[1], target: name + (target ? (engaged === '1' ? `, engaged with ${target} (${targetHp}%)` : `, not engaged. Target: ${target}`) : ', no target') + (find('hunter')[1] ? `. Treasure Hunter ${find('hunter')[1]}` : ''),
@@ -5048,7 +5102,7 @@ async function poll() {
     if (!$('panel-fishing').hidden) await loadBait();
     if (!$('panel-fishlog').hidden) await loadFishLog();
     if (!$('panel-fishmarket').hidden) await loadMarket();
-    if (!$('panel-combat').hidden) await loadMet();
+    if (!$('panel-combat').hidden) { await loadMet(); await loadRoutes(); }
     if (!$('panel-abilities').hidden) await loadLasts();
     if (!$('panel-crafting').hidden) await loadMake();
     if (!$('panel-craftmarket').hidden) await loadCraft();

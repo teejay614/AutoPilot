@@ -40,7 +40,7 @@ An update from the zip never changes your profiles or the choices in `data/`. Th
 ## What is in here
 
 - Playing: [starter profiles](#starter-profiles), [skillchains](#skillchain-modes), [magic](#magic), [songs, rolls, geomancy and runes](#songs-rolls-geomancy-and-runes), [attack magic](#attack-magic), [reactions](#reactions), [trusts](#trusts), [medicine and food](#medicine-and-food), [priorities](#priorities)
-- Moving: [starting fights](#moving-and-starting-fights), [following someone](#following-another-player)
+- Moving: [starting fights](#moving-and-starting-fights), [walking a route](#walking-a-route), [following someone](#following-another-player)
 - The world: [the zone you are in](#the-zone-you-are-in), [fishing](#fishing)
 - Your screen and bags: [displays](#displays), [tools](#tools), [changing your gear](#changing-your-gear)
 - Looking things up: [the editor page](#the-editor-page), [every command](#commands), [sharing profiles](#sharing-profiles), [files](#files)
@@ -342,6 +342,31 @@ All of this is off until you turn it on, on the Combat page or with the commands
 - **Stand**: behind, in front, left or right of the enemy. If it keeps turning to face you, AutoPilot stops trying for 15 seconds.
   Going around an enemy or backing away releases your target lock.
 - **Keep facing the enemy**: turns you back when you are standing still. Running to the enemy always does this too, so the page only shows this switch while running is off.
+
+## Walking a route
+
+The game only shows enemies within about 50 yalms, so AutoPilot can't look through a whole zone from one spot. Walk a path once instead, and it walks that path again and again,
+fighting what it finds along the way. It is on the Combat page under Route, or use these commands:
+
+1. Set Attack to Selective or Aggressive, and turn on "Run to the enemy". On Passive it never starts a fight, so a route won't start.
+2. Type `//ap route record Matamata loop` and walk your path, with Auto off. End within 8 yalms of where you started and it goes round. Otherwise it walks to the end and back.
+3. Type `//ap route stop`. The route is saved for this zone.
+4. Type `//ap route start` near the path. That turns Auto on too. `//ap route stop` or `//ap off` ends it.
+
+**Stay at the keyboard and watch it, above all the first few times round.** Square Enix doesn't allow automated play. Running around a zone by itself is easier for other players and the game's staff
+to notice than standing at a camp, and it can cost you your account.
+
+- **What it can't see**: walls, ledges, doors and zone lines. It only knows the ground you walked, so keep well away from zone lines, ledges and tight corners.
+- **Fights**: it picks enemies by the usual rules, no further from the path than "Within this many yalms", and leaves those claimed by others alone. After a fight it goes back the way it came to where it left the path.
+- **Resting**: below 75% HP it stands still and starts no new fights until you are at 90%. It doesn't kneel to rest, so that takes cures, regen or medicine.
+  It also waits while it can call your trusts. One whose timer is still running is called later, along the way.
+- **It stops** when Auto goes off, your HP drops below 25%, you are knocked out, you zone, it is stuck, or the game moves you somewhere else. Also after 3 minutes of waiting for HP, or for an enemy that is on you
+  but doesn't come. It never starts again by itself, also not after a raise. Only the walking stops: Auto stays on, unless it was Auto that went off.
+- **Starting**: stand within 15 yalms of the path. It starts at the nearest point.
+- **Zone lines**: if you zone while recording, the recording ends, and what is within 30 yalms of that spot is left off.
+- **Camp, follow and pull**: your camp is ignored on a route, and is where you stand once it stops. It won't walk a route while you follow somebody. Pull works as always.
+- The box says what it is doing, like `Route: point 12 of 40, looking for enemies`.
+- Routes are kept for each character in `data/NAME_routes.json`.
 
 ## Following another player
 
@@ -755,6 +780,11 @@ or `//ap help trust` for everything about trusts.
 | `//ap camp here` | Set your camp where you stand |
 | `//ap camp 25` | How many yalms from camp it may fight |
 | `//ap camp back on` or `off` | Walk back to camp after each fight |
+| `//ap route record <name>` | Record a [route](#walking-a-route) while you walk it |
+| `//ap route stop`, `route cancel` | Stop and save the recording, or stop walking. `cancel` throws the recording away |
+| `//ap route start`, `route start <name>` | Walk the route you used last here, or another one, with Auto on |
+| `//ap route list` | Your routes in this zone |
+| `//ap route rename <old> to <new>`, `route delete <name>` | Rename or delete one |
 | `//ap follow <name>`, `//ap follow t` | Follow a player, or the one you target, also through zone lines |
 | `//ap follow off`, `follow on` | Stop following, or follow the same player again |
 | `//ap follow 4` | How many yalms away to stop, from 1 to 20. It starts at 2 |

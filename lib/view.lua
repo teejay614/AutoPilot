@@ -46,6 +46,7 @@ function view.overlay(d, size)
         L[#L + 1] = paint('dim', 'Now   ') .. paint('info', d.note)
         if last then L[#L + 1] = paint('dim', 'Last  ' .. last.text .. '  ' .. last.time) end
     end
+    if d.route and d.route[1] == 'record' then L[#L + 1] = paint('info', ('Recording %s, %s'):format(d.route[2], d.route[3])) end
     if size == 'small' then return table.concat(L, '\n') end
     local fishing = d.fishing and d.fishing.on
     if fishing then L[#L + 1] = paint('good', ' >  Fishing') .. paint('info', '  ' .. (d.fishing.about or '')) .. '\n    ' .. paint('info', d.fishing.bait or '') .. '\n    ' .. paint('dim', d.fishing.skill or '') end
@@ -270,9 +271,10 @@ function view.message(d)
     L[#L + 1] = row('hunter', d.hunter or '') -- Treasure Hunter on your target, once the game has said it
     L[#L + 1] = row('zone', d.zone or '')
     L[#L + 1] = row('camp', d.camp) -- yalms from your camp, if there is one
+    L[#L + 1] = row('route', unpack(d.route or {})) -- the route you walk or record, see route.brief
     L[#L + 1] = row('pulls', unpack(d.pulls or {})) -- what you could pull with on these jobs
     for _, m in ipairs(d.near) do L[#L + 1] = row('near', m.id, m.name, m.yalms) end -- enemies around you, to pick from
-    L[#L + 1] = row('features', 'each_burst', 'boxes', 'food', 'wait', 'elemental', 'react', 'roles', 'lists', 'pull', 'tools', 'own', 'fit', 'best', 'bait', 'fishmarket', 'craftmarket', 'crafting', 'craft', 'met', 'mobid', 'lasts', 'diary', 'runprices', 'trends', 'pricehistory', 'contest', 'duties', 'journal', 'besieged', 'logbook') -- what this version can do, for the page
+    L[#L + 1] = row('features', 'each_burst', 'boxes', 'food', 'wait', 'elemental', 'react', 'roles', 'lists', 'pull', 'route', 'tools', 'own', 'fit', 'best', 'bait', 'fishmarket', 'craftmarket', 'crafting', 'craft', 'met', 'mobid', 'lasts', 'diary', 'runprices', 'trends', 'pricehistory', 'contest', 'duties', 'journal', 'besieged', 'logbook') -- what this version can do, for the page
     L[#L + 1] = row('overlay', d.overlay, d.show.foe and 1 or 0, d.show.moves and 1 or 0, d.show.party and 1 or 0, d.placing and 1 or 0, d.show.plan and 1 or 0, d.show.geo and 1 or 0, d.show.countdown and 1 or 0)
     L[#L + 1] = row('rev', d.rev) -- goes up whenever the profile changes, so the page knows to read it again
     L[#L + 1] = row('opts', d.chase and 1 or 0, d.low_hp and 1 or 0, d.low_hp_at)

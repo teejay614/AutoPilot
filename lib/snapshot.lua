@@ -6,6 +6,7 @@ local attack = require('lib/attack')
 local fisher = require('lib/fisher')
 local magic = require('lib/magic')
 local react = require('lib/react')
+local route = require('lib/route')
 local spells = require('lib/spells')
 local status = require('lib/status')
 local track = require('lib/track')
@@ -316,7 +317,7 @@ function snapshot.take(now)
     local abilities = windower.ffxi.get_abilities()
     local recasts = windower.ffxi.get_ability_recasts()
     if not player or not me or not info.logged_in or not abilities or not recasts then return end
-    local s = {now = now, on = on, tp = player.vitals.tp, hpp = player.vitals.hpp, have = {}, recast = {}, reaches = {}, buffs = {}, backoff = shared.backoff, running = shared.running, path = moving}
+    local s = {now = now, on = on, tp = player.vitals.tp, hpp = player.vitals.hpp, have = {}, recast = {}, reaches = {}, buffs = {}, backoff = shared.backoff, running = shared.running and not route.walking(), path = moving}
     s.player, s.me = player, me
     s.engaged, s.drawn = player.status == 1, player.status == 1
     s.mpp, s.mp = player.vitals.mpp or 100, player.vitals.mp or 0
@@ -366,7 +367,8 @@ function snapshot.take(now)
     look_around(now, me, s.party)
     if shared.camp_check and shared.camp and math.sqrt((shared.camp.x - me.x) ^ 2 + (shared.camp.y - me.y) ^ 2) > profile.move.camp_range then shared.camp = nil end
     shared.camp_check = false
-    if on and profile.move.camp and not shared.camp then
+    s.route = route.seen() -- while you walk a route, that is your camp
+    if on and profile.move.camp and not shared.camp and not s.route then
         shared.camp = {x = me.x, y = me.y}
         note('Camp set where you are')
     end
@@ -376,7 +378,7 @@ function snapshot.take(now)
     end
     s.unreachable = {}
     for _, u in ipairs(shared.unreachable) do if now < u.till then s.unreachable[#s.unreachable + 1] = u end end
-    s.camp = profile.move.camp and profile.move.engage ~= 'off' and profile.move.engage ~= 'target' and shared.camp or nil
+    s.camp = not s.route and profile.move.camp and profile.move.engage ~= 'off' and profile.move.engage ~= 'target' and shared.camp or nil
     s.enemies, s.threats = enemies, s.engaged and {} or threats
     s.fighting = s.drawn or #threats > 0
     if profile.move.engage == 'assist' and profile.move.assist ~= '' then

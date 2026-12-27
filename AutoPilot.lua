@@ -583,7 +583,9 @@ end
 
 local function move(s)
     local LEAVE_TIME = 3 -- the game refuses a new attack right after you stop one
+    local route = require('lib/route')
     follow.track(s.me)
+    route.look(s, profile)
     if look_away(s) then return end
     s.hold = s.ctx.hold or s.now < shared.hold_until
     local go, problem, gave_up = support.move(s, profile, moving)
@@ -598,6 +600,7 @@ local function move(s)
     else
         local led, text = follow.step(s, settings.follow_gap or 2)
         if led or follow.following() then go, problem = led, text or problem
+        elseif route.on() then go = route.step(s, profile)
         elseif shared.homeward then
             local done
             go, problem, done = support.go_home(s, profile, shared.homeward)
@@ -668,8 +671,14 @@ local function set_on(value, why)
         if settings.stop_silmaril then windower.send_command('sm stop') end
     else
         acting.stop_running()
+        require('lib/route').stop('Auto is off')
     end
 end
+
+require('lib/route').setup({shared = shared, tell = function(text) note(text) say(text) end, following = follow.following,
+    profile = function() return profile end, turn_on = function() set_on(true) end, zone = function() return windower.ffxi.get_info().zone end,
+    zone_name = function(id) return res.zones[id] and res.zones[id].en or 'another zone' end,
+    town = function(id) return res.zones[id] ~= nil and snapshot.TOWNS[res.zones[id].en] == true end})
 
 ------------------------------------------------------------------ skillchain tracking
 
@@ -807,7 +816,7 @@ local function describe(s, text, ctx)
     d.hunter = s.target and shared.hunter[s.target.id] or ''
     local zone = res.zones[windower.ffxi.get_info().zone]
     d.zone = zone and zone.en or '' -- the page looks it up on BG Wiki
-    d.pulls = pulling.choices(s)
+    d.pulls, d.route = pulling.choices(s), require('lib/route').brief()
     d.camp = shared.camp and ('%.0f'):format(math.sqrt((shared.camp.x - s.me.x) ^ 2 + (shared.camp.y - s.me.y) ^ 2)) or ''
     for i = 1, math.min(15, #s.enemies) do
         local m = s.enemies[i]
@@ -985,7 +994,7 @@ windower.register_event('prerender', require('lib/safety').guard(function()
         move(s)
         low_hp_gear(s)
     end
-    data = describe(s, text, ctx)
+    data = describe(s, require('lib/route').says(text, action, s), ctx)
     if now - last_draw > 0.2 then
         last_draw = now
         draw()
@@ -1042,7 +1051,7 @@ end
 local function tp_value(text) return math.max(1000, math.min(3000, math.floor(tonumber(text)))) end
 
 local HELP = require('lib/help')
-local SAME = {bp = 'pact', skill = 'skillup', pacts = 'pact', tool = 'tools', omen = 'tools', autojoin = 'tools', aj = 'tools', autora = 'tools', ara = 'tools', rolltracker = 'tools', rt = 'tools', instals = 'tools', sellnpc = 'tools', dupefind = 'tools', dupe = 'tools', df = 'tools', findall = 'tools', find = 'tools', pouches = 'tools', spellcheck = 'tools', treasury = 'tools', tr = 'tools', whereisdi = 'tools', di = 'tools', shop = 'tools', shopprices = 'tools', limbus = 'tools', assaults = 'assault', mission = 'missions', quest = 'quests', gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', bm = 'show', battlemod = 'show', dp = 'show', distance = 'show', distanceplus = 'show', tparty = 'show', pettp = 'show', ptp = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', waltzes = 'waltz', songs = 'song', sing = 'song', rolls = 'roll', geomancy = 'geo', runes = 'rune', defaults = 'default', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
+local SAME = {routes = 'route', bp = 'pact', skill = 'skillup', pacts = 'pact', tool = 'tools', omen = 'tools', autojoin = 'tools', aj = 'tools', autora = 'tools', ara = 'tools', rolltracker = 'tools', rt = 'tools', instals = 'tools', sellnpc = 'tools', dupefind = 'tools', dupe = 'tools', df = 'tools', findall = 'tools', find = 'tools', pouches = 'tools', spellcheck = 'tools', treasury = 'tools', tr = 'tools', whereisdi = 'tools', di = 'tools', shop = 'tools', shopprices = 'tools', limbus = 'tools', assaults = 'assault', mission = 'missions', quest = 'quests', gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', bm = 'show', battlemod = 'show', dp = 'show', distance = 'show', distanceplus = 'show', tparty = 'show', pettp = 'show', ptp = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', waltzes = 'waltz', songs = 'song', sing = 'song', rolls = 'roll', geomancy = 'geo', runes = 'rune', defaults = 'default', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
 local GREEN = 158
 
 local function help(word)
@@ -1740,6 +1749,12 @@ do
         return say(profile and ('Profile ' .. profile_name .. ' loaded') or 'No profile loaded')
     end
 
+    commands.route = function(args, a2, cmd)
+        local text = require('lib/route').command(args)
+        if text then say(text) end
+    end
+    commands.routes = commands.route
+
     function handle(args)
         local cmd = args[1] and args[1]:lower():gsub('^[-/]+', '') or 'help' -- so -help and --help work too
         if cmd == '' or cmd == '?' or cmd == 'h' then cmd = 'help' end
@@ -1817,6 +1832,16 @@ local web_routes = {
     ['POST /camp'] = function()
         if not profile or not camp_here() then return 400, 'txt', 'Log in first' end
         return 200, 'txt', 'OK'
+    end,
+    ['GET /routes'] = function() -- the routes you recorded, for the Combat page
+        local me = windower.ffxi.get_player()
+        if not me then return 400, 'txt', 'Log in first' end
+        return 200, 'json', json.encode(require('lib/route').state(me.name))
+    end,
+    ['POST /route'] = function(body) -- 'record', 'start', 'stop', 'cancel', 'rename' or 'delete', the name, and the new name
+        if not profile then return 400, 'txt', 'Log in first' end
+        local text, worked = require('lib/route').ask(body:match('^(%l+)\t?([^\t]*)\t?([^\t]*)$'))
+        return worked and 200 or 400, 'txt', text or 'OK'
     end,
     ['POST /overlay'] = function(body)
         local what, state = body:match('^(%l+) ?(%l*)$')
@@ -2105,6 +2130,7 @@ windower.register_event('zone change', function()
     turned = nil
     shared.hunter = {}
     follow.zoned()
+    require('lib/route').zoned()
     acting.stop_running()
     if profile and profile.zone_off ~= false then set_on(false, 'you zoned') end
 end)
@@ -2113,6 +2139,7 @@ windower.register_event('logout', function()
     fisher.stop(rod, 'you logged out')
     require('lib/met').save()
     require('lib/lasts').save()
+    require('lib/route').close()
     fishing.new_session() -- the next character has its own
     follow.stop()
     require('lib/pact').stop()
@@ -2134,6 +2161,7 @@ windower.register_event('unload', function()
     displays.stop_all()
     gearswap.stop()
     follow.stop()
+    require('lib/route').close()
     acting.stop_running()
     web.stop()
 end)
