@@ -66,6 +66,12 @@ common practice. The best choice depends on your gear: change what you like.
 - Strong or risky abilities start off, such as Mighty Strikes, Souleater, Sentinel, and anything that uses up an item.
 - Sneak Attack is only used from behind the enemy, or while you are hidden. From anywhere else the weaponskill goes without it. Each ability has this choice under Edit.
 - To save an ability with a long wait for the next enemy, press Edit beside it and set "Not on enemies below HP %" to, say, 30. It is held while your enemy has less than that, and the box says why. It is off until you set it.
+- To save one for tougher enemies, set "Only on enemies that last" there to, say, 15 seconds. It is then held on an enemy that normally dies faster, and the box says so: "Berserk: Sinewy Matamata dies fast". It is off until you set it.
+  - AutoPilot learns how long each enemy lasts by its name, from the time you fight it yourself. It takes the middle one of your last 5 fights, so new gear or another party shows after about 3 kills. It is kept for each character in `data/NAME_lasts.json`.
+  - An enemy it doesn't know yet gets the ability, as it may be a tough one. One kill later it knows.
+  - With several enemies on you, their times are added up, so a group of quick ones can still get your Berserk. If one takes longer than usual and still has half its HP, it gets the ability too.
+  - To choose for an enemy yourself, use "How long enemies last" on the Abilities page, or `//ap lasts`.
+  - Warcry and Blood Rage help your whole party, also in the next fight. If you kill quick enemies one right after another, you may want to leave this off for those two.
 - Weaponskills that hit an area are on every starter's "Never use" list, so they are never picked for one enemy. For several at once, switch on [area weaponskills](#area-weaponskills). Ranged ones use ammo, so they are never picked by themselves either, except for Ranger and for Corsair with a dagger.
 - Some things a job does are still up to you: shooting, blue magic that doesn't heal, avatars (but see [Blood pacts](#blood-pacts)) and other pets, offensive ninjutsu and most flourishes.
 
@@ -641,6 +647,8 @@ or `//ap help trust` for everything about trusts.
 | `//ap ws use raging rush off` | Never pick this one. `on` allows it again |
 | `//ap ja berserk off` | Turn an ability off or `on` |
 | `//ap ja on` or `off` | All abilities at once. Your choices are kept |
+| `//ap lasts` | How long the enemies you fought last, for abilities you [save for the ones that do](#starter-profiles) |
+| `//ap lasts sinewy matamata long` | Always use those abilities on it. `short` always saves them, `auto` goes by the time. Without a name it is your target |
 
 | Trusts | |
 |---|---|

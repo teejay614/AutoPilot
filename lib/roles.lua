@@ -4,6 +4,7 @@
 local magic = require('lib/magic')
 local families = require('lib/families')
 local spells = require('lib/spells')
+local lasts = require('lib/lasts')
 local unpack = unpack or table.unpack
 local roles = {sung = {}, solo = {}, used = {}, was = {}}
 magic.roles = roles
@@ -467,10 +468,11 @@ roles.IN_FIGHTS = {Bolster = true} -- in any fight of your party, also when you 
 roles.BELOW = {Convert = {'mpp', 20}, ['Vivacious Pulse'] = {'hpp', 60}, Repair = {'hpp', 50}} -- what they wait for, and the usual %
 local PART_OF = {Nightingale = {'songs', 'nitro'}, Troubadour = {'songs', 'nitro'}, Marcato = {'songs', 'marcato'}, ['Clarion Call'] = {'songs', 'clarion'}, ['Snake Eye'] = {'rolls', 'snake'}, Fold = {'rolls', 'fold'}, ['Crooked Cards'] = {'rolls', 'crooked'},
     ['Full Circle'] = {'geo', 'circle'}, ['Blaze of Glory'] = {'geo', 'blaze'}, Dematerialize = {'geo', 'dematerialize'}, ['Ecliptic Attrition'] = {'geo', 'ecliptic'}, ['Life Cycle'] = {'geo', 'cycle'}, ['Radial Arcana'] = {'geo', 'arcana'}}
--- Your own limit for an ability, so a long recast isn't spent on an enemy that is nearly dead. Returns why it is saved, or nothing.
+-- Your own limits for an ability, so a long recast isn't spent on an enemy that is nearly dead, or dies fast anyway. Returns why it is saved, or nothing.
 function roles.saved(a, s)
-    local foe = a.enemy_hpp and (s.engaged and s.target or s.foe or s.target)
-    if foe and foe.hpp and foe.hpp < a.enemy_hpp then return ('enemy below %d%% HP'):format(a.enemy_hpp) end
+    local foe = (a.enemy_hpp or a.lasts) and (s.engaged and s.target or s.foe or s.target)
+    if a.enemy_hpp and foe and foe.hpp and foe.hpp < a.enemy_hpp then return ('enemy below %d%% HP'):format(a.enemy_hpp) end
+    return lasts.saved(a, s, foe)
 end
 
 -- Returns what it is waiting for, or nothing when it can go.

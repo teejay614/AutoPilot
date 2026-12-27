@@ -44,6 +44,8 @@ return {
         'hold hp 30 <what>  the same, while your HP is below 30%', 'hold list  show what is held back'}},
     {'import', 'load profiles/JOB_SUB.json'},
     {'ja', 'turn a job ability on or off', {'ja <name> [on|off]', 'ja [on|off]  all of them, your choices are kept'}},
+    {'lasts', 'how long enemies last, for abilities you save for the ones that do', {'lasts  the latest ones', 'lasts <enemy>', 'lasts [enemy] long  always use them on it (no name = your target)',
+        'lasts [enemy] short  always save them on it', 'lasts [enemy] auto  go by how long it lasts'}},
     {'log', 'write how long debuffs really last to a file', {'log [on|off]'}},
     {'logs', 'what happened, to look at on the Logs page', {'logs <1-4>  how much it writes down: 1 AutoPilot, 2 commands, 3 game events, 4 packets', 'logs save  write it to exports/NAME_log.txt'}},
     {'lowhp', 'safer gear when hurt', {'lowhp [on|off]'}},

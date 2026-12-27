@@ -478,6 +478,7 @@ function snapshot.take(now)
             s.pull_moves[name] = m
         end
     end
+    require('lib/lasts').look(s)
     return s
 end
 
