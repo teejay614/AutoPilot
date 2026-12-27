@@ -193,7 +193,7 @@ D.mix = mix
 -- Attack can't be capped with gear: 3.25 times 1239 defense is 4000, and that takes Berserk, songs, rolls and Dia. So it counts for what it adds.
 D.goal = {dt = 50, haste = 25}
 
--- The most a stat does, in percent (BG Wiki). Past it the rest is wasted, so the gear box shows it orange and //ap best wears no more.
+-- The most a stat does, in percent (BG Wiki). Past it the rest is wasted, so the gear box shows it orange and //ap best counts it for nothing.
 -- Fast Cast, Snapshot and Subtle Blow count what your job has without gear (D.trait) too. Cure Potency II and Magic Burst II go on top
 -- of Cure Potency and Magic Burst. Subtle Blow and Subtle Blow II together stop at 75%. Treasure Hunter is in levels, by your main job.
 -- Spell interruption counts your merits in it, 2% for each.
