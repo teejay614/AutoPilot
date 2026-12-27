@@ -35,6 +35,25 @@ test('it starts with your job, and says when Auto goes on and off', function()
     healthy()
 end)
 
+test('double attacks: each hand apart, without kicks, throws and what follows a miss', function()
+    local mob = add_mob({id = 17000902, name = 'Apex Crab', far = 3})
+    local function round(...) -- each is {hand, message}
+        local swings = {}
+        for i, x in ipairs({...}) do swings[i] = {animation = x[1], message = x[2], param = 10} end
+        act(ME, 1, 0, mob.id, swings[1], swings)
+    end
+    round({0, 1})
+    round({0, 1}, {0, 67})
+    round({0, 1}, {0, 15}, {1, 1})         -- the main hand twice, the off hand once
+    round({0, 1}, {0, 1}, {0, 1})          -- a triple attack
+    round({0, 15}, {0, 1})                 -- Zanshin
+    round({0, 1}, {2, 1}, {4, 1}, {4, 1})  -- a kick and two throws
+    message(6, ME, mob.id)
+    play(5)
+    wrote('Defeated Apex Crab.*double attack 2 of 6')
+    healthy()
+end)
+
 test('a fight is one line, with your damage, hits and weaponskills and what it did to you', function()
     local mob = add_mob({id = 17000901, name = 'Apex Toad', far = 3})
     act(ME, 1, 0, mob.id, {message = 1, param = 100})
@@ -47,7 +66,7 @@ test('a fight is one line, with your damage, hits and weaponskills and what it d
     act(ME, 1, 0, mob.id, {message = 1, param = 100}) -- the last swing at a body
     gains(718, 300) gains(8, 500)
     play(5)
-    wrote('kill\t[^\t]*\tDefeated Apex Toad in 5 s%. You: 7,100 damage, 1 of 2 hits, 1 weaponskill%. It did 70 damage to you\t7100\t')
+    wrote('kill\t[^\t]*\tDefeated Apex Toad in 5 s%. You: 7,100 damage, 1 of 2 hits, double attack 0 of 1, 1 weaponskill%. It did 70 damage to you\t7100\t')
     wrote('points\t[^\t]*\tGot 300 capacity points, 500 experience points\t\t%+300 capacity points;%+500 experience points')
     play(35)
     check(not has('Fought Apex Toad'), 'a dead enemy is a new fight')

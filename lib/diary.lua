@@ -80,6 +80,7 @@ local function finish(id, how)
     local you = {}
     if f.damage > 0 then you[#you + 1] = commas(f.damage) .. ' damage' end
     if f.hits + f.misses > 0 then you[#you + 1] = ('%d of %d hits'):format(f.hits, f.hits + f.misses) end
+    if f.rounds > 0 then you[#you + 1] = ('double attack %d of %d'):format(f.doubles, f.rounds) end
     if f.skills > 0 then you[#you + 1] = plural(f.skills, 'weaponskill') end
     if f.pet > 0 then you[#you + 1] = commas(f.pet) .. ' damage by your pet' end
     note(how == 'left' and 'fight' or 'kill', ('%s %s%s%s%s'):format(how == 'you' and 'Defeated' or how == 'left' and 'Fought' or 'Defeated with help:', f.name,
@@ -91,7 +92,7 @@ local function fight(mob, now)
     if dead[mob.id] and now - dead[mob.id] < BODY then return end
     local f = fights[mob.id]
     if not f then
-        f = {name = mob.name, start = now, damage = 0, hits = 0, misses = 0, skills = 0, pet = 0, taken = 0}
+        f = {name = mob.name, start = now, damage = 0, hits = 0, misses = 0, rounds = 0, doubles = 0, skills = 0, pet = 0, taken = 0}
         fights[mob.id] = f
     end
     f.last = now
@@ -111,6 +112,23 @@ local function outcome(target)
     return o
 end
 
+-- How many attacks these swings are, each hand counted apart, and how many of them swung twice. Kicks and Daken's throws are not counted.
+-- An attack that starts with a miss is left out, as Zanshin swings again after a miss and looks the same.
+local function doubled(actions)
+    local rounds, doubles = 0, 0
+    for hand = 0, 1 do
+        local n, missed = 0, false
+        for _, a in ipairs(actions or {}) do
+            if a.animation == hand then
+                n = n + 1
+                if n == 1 then missed = a.message == 15 end
+            end
+        end
+        if n > 0 and not missed then rounds, doubles = rounds + 1, doubles + (n == 2 and 1 or 0) end
+    end
+    return rounds, doubles
+end
+
 -- Something somebody did in battle. me and pet are from the game, pet may be nil.
 function diary.action(act, now, me, pet)
     local mine, pets = act.actor_id == me.id, pet and act.actor_id == pet.id
@@ -125,6 +143,10 @@ function diary.action(act, now, me, pet)
                 elseif f then
                     f.damage = f.damage + o.damage + (o.chained or 0)
                     if act.category == 1 or act.category == 2 then f.hits, f.misses = f.hits + o.hits, f.misses + o.misses end
+                    if act.category == 1 then
+                        local rounds, doubles = doubled(t.actions)
+                        f.rounds, f.doubles = f.rounds + rounds, f.doubles + doubles
+                    end
                 end
             end
             if first then others = others + 1 end

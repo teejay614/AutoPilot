@@ -1371,7 +1371,7 @@ end
 function COMMANDS.stats(word)
     if word == 'all' then
         settings.stats, settings.stats_all = true, not settings.stats_all
-        say(settings.stats_all and 'Showing all your stats' or 'Showing your DT, haste and hit rate')
+        say(settings.stats_all and 'Showing all your stats' or 'Showing your DT, haste, hit, crit and double attack')
     else
         settings.stats = not settings.stats
     end

@@ -832,7 +832,7 @@ and any name the game doesn't know is skipped.
 
 The Diary page has what you do in game, a page for each day, with the day in short on top. It is on from the start, and the switch on the page or `//ap diary off` stops it.
 
-- Fights are one line each: how long, your damage, hits and weaponskills, and what it did to you. Weaponskills, spells and abilities you use have their own line, and so do enemy moves that hit you.
+- Fights are one line each: how long, your damage, hits, double attacks and weaponskills, and what it did to you. Your double attack rate for the day is on top. Weaponskills, spells and abilities you use have their own line, and so do enemy moves that hit you.
 - What you get, buy, sell, trade, craft, fish up or throw away, and the gil that came or went with it. Things you use up bit by bit, like arrows and bait, are one line once you stop.
 - Points, skill-ups and levels, zones, how far you walked, who you talked to, your job, and when Auto was on.
 - Pick a day to look back. Next to each is the size of its file. "Clear this day" and "Clear everything" throw files away for good, after asking.
@@ -906,7 +906,7 @@ You don't need the separate GearSwap addon. It starts switched on, and if you ha
 | | `//gs c rod <name>` | Which rod that is, on every job. `best` is the best one you carry, and no name shows what is picked |
 | | `//gs c wishlist` | Gear to go for on this job |
 | | `//gs c stats` | Show or hide your stats in the box |
-| | `//gs c stats all` | All your stats in the box, or only DT, haste and hit rate again |
+| | `//gs c stats all` | All your stats in the box, or only DT, haste, hit, crit and double attack again |
 
 For each spell, ability and weaponskill, the [Logs](#logs) page has a line that says which of your sets went on and who it was on, like `set JA.Provoke <t>` or `set JA.Berserk <me>`.
 `<t>` is your enemy, `<me>` is you and `pt` is your party. On a friend it gives their name.
@@ -924,7 +924,7 @@ Put on a Warp Ring by hand, or anything else you use, and it stays on for a minu
 
 The box in the game shows each key and what it is set to. When you change one, it lists all the choices for a few seconds. Drag it where you like, or `//gs c display` to hide it.
 
-Under your modes, the box shows your **DT** (damage taken), **Haste**, **Hit** rate and **Crit** rate. `//gs c stats all` shows the rest too, for when you build a set.
+Under your modes, the box shows your **DT** (damage taken), **Haste**, **Hit** rate, **Crit** rate and **Double** attack rate. `//gs c stats all` shows the rest too, for when you build a set.
 You don't need to watch the rest in a fight: with the automatic TP gear, GearSwap already wears more accuracy when you miss, and the Dual Wield your haste needs.
 The numbers are percentages, coloured as the game shows your skills: **white** under the cap, **blue** at it,
 and **orange** past it, where the rest does nothing and a piece could go.
@@ -942,6 +942,9 @@ and **orange** past it, where the rest does nothing and a piece could go.
 - **Crit**: how many of your hits on this monster were critical hits, then **Gear**: the critical hit rate your gear adds, such as Boii Mask +3.
   Your real rate is higher than your gear's, as it also has the base rate, your DEX against the monster's AGI, traits and buffs.
   It has no real cap, so it stays white. Grey for the first few hits, and a grey `-` before your first.
+- **Double**: how many of your attacks were double attacks, then **Gear**: the Double Attack your gear adds. Your real rate is normally higher, as traits, merits and buffs count too.
+  It counts on every monster, each hand apart, and shows **Triple** once you had one. Grey for the first 20 attacks.
+  An attack that starts with a miss isn't counted, as Zanshin swings again after a miss and looks the same. A swing that kills ends the attack, so the rate comes out a little low on weak monsters.
 - **M.Acc**, with `all`: magic accuracy from your gear, and how many of your spells on this monster landed. Magic accuracy has no cap: what you need depends on the monster.
 - **M.Attack**, **M.Defence**, **Melee**, **Ranged**, **Casting**, **Recovery** and **Other**, with `all`: more from your gear, such as magic attack bonus and magic damage, magic evasion,
   Store TP, double attack, critical hit rate, PDL, Subtle Blow, Snapshot, Fast Cast, Cure Potency, Regen, Refresh, Treasure Hunter and movement speed.
