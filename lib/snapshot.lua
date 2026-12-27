@@ -316,7 +316,7 @@ function snapshot.take(now)
     local abilities = windower.ffxi.get_abilities()
     local recasts = windower.ffxi.get_ability_recasts()
     if not player or not me or not info.logged_in or not abilities or not recasts then return end
-    local s = {now = now, on = on, tp = player.vitals.tp, hpp = player.vitals.hpp, have = {}, recast = {}, buffs = {}, backoff = shared.backoff, running = shared.running, path = moving}
+    local s = {now = now, on = on, tp = player.vitals.tp, hpp = player.vitals.hpp, have = {}, recast = {}, reaches = {}, buffs = {}, backoff = shared.backoff, running = shared.running, path = moving}
     s.player, s.me = player, me
     s.engaged, s.drawn = player.status == 1, player.status == 1
     s.mpp, s.mp = player.vitals.mpp or 100, player.vitals.mp or 0
@@ -355,6 +355,8 @@ function snapshot.take(now)
     for _, a in ipairs(profile.abilities) do
         local ja = ja_by_name[a.name]
         s.recast[a.name] = ja and recasts[ja.recast_id] or 0
+        local x = pulling.moves[a.name] -- how far it reaches, in yalms. A blood pact goes by where your avatar is, so not those
+        if x and x.kind == 'ja' and (x.ja.range or 0) > 0 and not x.ja.type:find('^BloodPact') then s.reaches[a.name] = x.yalms end
     end
     for name in pairs(spells.helpers) do s.recast[name] = (recasts[ja_by_name[name].recast_id] or 0) end
     for _, name in ipairs(react.BASHES) do s.recast[name] = (recasts[ja_by_name[name].recast_id] or 0) end

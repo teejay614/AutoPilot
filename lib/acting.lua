@@ -182,13 +182,16 @@ function acting.act(action, s)
     else
         local how = ja_by_name[action.name] and ja_by_name[action.name].prefix == '/pet' and '/pet' or '/ja' -- pet commands and maneuvers
         windower.chat.input(how .. ' "' .. action.name .. '" ' .. (action.target or action.enemy and '<t>' or '<me>'))
-        shared.busy_until, shared.busy_text = s.now + 1.2, 'Using ' .. action.name
-        shared.attempt = {name = action.name, at = s.now}
+        shared.busy_until, shared.busy_text = s.now + 1.2, action.text or 'Using ' .. action.name
+        shared.attempt = {name = action.name, at = s.now, on_the_way = action.on_the_way}
+        if action.on_the_way and action.on_the_way ~= shared.ran_to then -- another enemy: what went wrong with the last one says nothing
+            shared.ran_to, shared.fails[action.name] = action.on_the_way, nil
+        end
         if action.helper then -- it worked if its effect shows up. Stratagems share a timer, so that says nothing
             shared.attempt.wait, shared.busy_until = 1.7, s.now + 1.8
             shared.attempt.worked = function(x) return x.buffs[action.buff] or action.name ~= 'Addendum: White' and action.name ~= 'Accession' and (x.recast[action.name] or 0) > 0 end
         end
-        note(action.name .. (action.stops and ' (to stop ' .. action.stops .. ')' or ''))
+        note((action.text or action.name) .. (action.stops and ' (to stop ' .. action.stops .. ')' or ''))
     end
 end
 
@@ -219,7 +222,11 @@ function acting.check_attempt(s)
         end
         -- Attacking or pulling may just have been too soon. The game can ignore a pull for some seconds after an enemy appears.
         local quick = n:sub(1, 5) == '#pull' and support.PULL_TRIES - 1 or n:sub(1, 1) == '#' and 1 or 0
-        shared.backoff[n] = s.now + (shared.fails[n] <= quick and 0.5 or math.min(60, 5 * (shared.fails[n] - math.max(0, quick - 1))))
+        if shared.attempt.on_the_way and (s.in_range or shared.fails[n] < support.PULL_TRIES) then -- you are closer now, so go again right away
+            shared.backoff[n] = nil
+            if s.in_range then shared.fails[n] = nil end
+        elseif shared.attempt.on_the_way then shared.fails[n], shared.backoff[n] = nil, s.now + 5
+        else shared.backoff[n] = s.now + (shared.fails[n] <= quick and 0.5 or math.min(60, 5 * (shared.fails[n] - math.max(0, quick - 1)))) end
         if trust_by_name[n] then -- probably not allowed here, so give the others a rest too
             shared.trust_fails = shared.trust_fails + 1
             shared.backoff['#trust'] = s.now + math.min(60, 5 * shared.trust_fails)

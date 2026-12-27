@@ -788,6 +788,110 @@ test('with a camp, it walks back there with the pulled enemy before attacking', 
     ap('camp off')
 end)
 
+------------------------------------------------------------------ abilities on the way to an enemy
+
+local function recharge(name, seconds) game.ability_recasts[require('resources').job_abilities[id_of('job_abilities', name)].recast_id] = seconds end
+-- You attacked an enemy this far away and run to it, with these abilities on.
+local function run_in(yalms, names, sub)
+    begin('WAR', sub)
+    local json = require('lib/json')
+    local mine = json.decode(select(2, browse('GET', '/profile')))
+    mine.abilities = json.list({})
+    for i, name in ipairs(names) do
+        local ja = require('resources').job_abilities[id_of('job_abilities', name)]
+        mine.abilities[i] = {name = name, on = true, enemy = ja.targets.Enemy or nil, buff = ja.status}
+    end
+    same(browse('POST', '/profile', json.encode(mine)), 200, 'saving')
+    game.abilities, game.ability_recasts = ids_of('job_abilities', names), {}
+    ap('run on')
+    far(mob, yalms)
+    fight(mob)
+    mob.claim_id = 0 -- attacked, but nobody has hit it yet
+    clear()
+end
+local function box_says(text) for _, b in pairs(boxes) do if b.text and b.text:find(text, 1, true) then return true end end end
+
+test('Provoke is used while running in, from 15 yalms but not from 25', function()
+    run_in(25, {'Provoke'})
+    same(wait_for('^/ja', 3), nil, 'typed at 25 yalms')
+    check(type(running) == 'number', 'it does not run')
+    far(mob, 15)
+    same(wait_for('^/', 1), '/ja "Provoke" <t>', 'typed at 15 yalms')
+    check(type(running) == 'number', 'it stopped running for it')
+    play(0.3)
+    check(box_says('Provoke on the way to Test Crab'), 'the box does not say so')
+end)
+
+test('a Provoke that worked on the way is not used again', function()
+    run_in(15, {'Provoke'})
+    check(wait_for('^/ja "Provoke"', 1), 'not used')
+    recharge('Provoke', 30)
+    mob.claim_id = ME
+    same(wait_for('^/ja', 4), nil, 'typed again on the way')
+    far(mob, 2)
+    same(wait_for('^/ja', 4), nil, 'typed again next to it')
+end)
+
+test('a Provoke the game refuses on the way is tried again soon, but not faster than other abilities, and not without end', function()
+    run_in(15, {'Provoke'})
+    check(wait_for('^/ja "Provoke"', 1), 'not used')
+    for try = 2, 5 do
+        local at = game.clock
+        check(wait_for('^/ja "Provoke"', 1.8), 'not tried again soon, try ' .. try)
+        check(game.clock - at >= 1, 'tried again too fast')
+    end
+    far(mob, 13) -- a bit closer, so it doesn't give up on getting there
+    same(wait_for('^/ja', 4), nil, 'typed after five tries')
+    check(wait_for('^/ja "Provoke"', 4), 'no more tries after a rest')
+    far(mob, 2)
+    check(wait_for('^/ja "Provoke"', 1.8), 'not tried again on arriving')
+end)
+
+test('abilities with a short reach still wait until you are there', function()
+    run_in(15, {'Shield Bash', 'Tomahawk'})
+    same(wait_for('^/ja', 2), nil, 'typed at 15 yalms')
+    far(mob, 9)
+    same(wait_for('^/ja', 1), '/ja "Tomahawk" <t>', 'typed at 9 yalms')
+    recharge('Tomahawk', 180)
+    far(mob, 5)
+    same(wait_for('^/ja', 2), nil, 'typed at 5 yalms')
+    far(mob, 2)
+    same(wait_for('^/ja', 2), '/ja "Shield Bash" <t>', 'typed next to it')
+end)
+
+test('no Provoke on the way to an enemy somebody else claimed', function()
+    run_in(15, {'Provoke'})
+    mob.claim_id = 9999
+    same(wait_for('^/ja', 3), nil, 'typed')
+end)
+
+test('no Provoke from afar on an enemy you have not attacked', function()
+    run_in(15, {'Provoke'})
+    stop_fighting()
+    game.target = mob.id
+    same(wait_for('^/ja', 3), nil, 'typed')
+end)
+
+test('on the way, Provoke goes before a buff on yourself, and the buff right after it', function()
+    run_in(22, {'Berserk', 'Provoke'})
+    same(wait_for('^/ja', 1.5), nil, 'typed before Provoke reaches')
+    far(mob, 15)
+    same(wait_for('^/ja', 1), '/ja "Provoke" <t>', 'first')
+    recharge('Provoke', 30)
+    mob.claim_id = ME
+    same(wait_for('^/ja', 2), '/ja "Berserk" <me>', 'second')
+end)
+
+test('while Provoke recharges, or when the enemy is on you already, a buff does not wait for it', function()
+    run_in(22, {'Berserk', 'Provoke'})
+    recharge('Provoke', 20)
+    same(wait_for('^/ja', 1.5), '/ja "Berserk" <me>', 'while it recharges')
+    run_in(22, {'Berserk', 'Provoke'})
+    mob.claim_id = ME
+    same(wait_for('^/ja', 1.5), '/ja "Berserk" <me>', 'when it is on you')
+    ap('run off')
+end)
+
 test('a ranged weaponskill in your main weapon list is used, and the page hears your ranged skill', function()
     local json = require('lib/json')
     begin()
