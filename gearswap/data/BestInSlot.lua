@@ -860,6 +860,8 @@ local tiers, last_key = {}, nil
 local heard = {haste = nil, marches = {}}
 local swings, blocked = {hit = 0, total = 0, crit = 0, mob = nil}, {} -- crit: of the hits
 BIS.swings = swings -- for the hit and crit rate in the gear box
+local rounds = {total = 0, double = 0, triple = 0} -- your attacks, each hand counted apart, and how many swung twice, or three times or more
+BIS.rounds = rounds -- for the double attack rate in the gear box. Not per monster, as it is the same on all of them
 
 local function dual_wield_trait()
     local function trait(job, level, main)
@@ -1045,6 +1047,25 @@ function BIS.count_swings(hit, total, mob, crit)
     end
 end
 
+-- Counts the swings of one attack for each hand: two is a double attack, more a triple or better. Kicks and Daken's throws are not counted.
+-- An attack that starts with a miss is left out, as Zanshin swings again after a miss and looks the same.
+function BIS.count_rounds(actions)
+    for hand = 0, 1 do
+        local n, missed = 0, false
+        for _, action in ipairs(actions) do
+            if action.animation == hand then
+                n = n + 1
+                if n == 1 then missed = action.message == 15 end
+            end
+        end
+        if n > 0 and not missed then
+            rounds.total = rounds.total + 1
+            if n == 2 then rounds.double = rounds.double + 1 elseif n > 2 then rounds.triple = rounds.triple + 1 end
+        end
+    end
+    if rounds.total >= 200 then rounds.total, rounds.double, rounds.triple = rounds.total / 2, rounds.double / 2, rounds.triple / 2 end -- so a change of gear shows
+end
+
 local HIT, MISS = {[1] = true, [67] = true, [352] = true, [353] = true, [576] = true, [577] = true}, {[15] = true, [63] = true, [354] = true}
 local CRIT = {[67] = true, [353] = true}
 function BIS.on_action(act)
@@ -1052,6 +1073,7 @@ function BIS.on_action(act)
     if act.actor_id == player.id and (act.category == 1 or act.category == 2) then
         for _, target in pairs(act.targets or {}) do
             local hit, total, crit = 0, 0, 0
+            if act.category == 1 then BIS.count_rounds(target.actions or {}) end
             for _, action in pairs(target.actions or {}) do
                 if HIT[action.message] then hit, total = hit + 1, total + 1 elseif MISS[action.message] then total = total + 1 end
                 if CRIT[action.message] then crit = crit + 1 end

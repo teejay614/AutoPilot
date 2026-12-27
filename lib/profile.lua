@@ -4,6 +4,7 @@ local json = require('lib/json')
 local items = require('lib/items')
 local spells = require('lib/spells')
 local defaults = require('lib/defaults')
+local area = require('lib/area')
 local profile = {MAX_TRUSTS = 5, MAX_PULLS = 6, MAX_ENEMIES = 50, MAX_RULES = 50, MAX_NAMES = 10}
 
 local TIMING = {before_ws = true}
@@ -374,7 +375,8 @@ function profile.extras(raw, names, dropped)
         assist = type(v.assist) == 'string' and #v.assist <= 15 and v.assist:match('^%a+$') or '',
         camp = v.camp == true, camp_range = yalms(v.camp_range, 5, 50, 25), camp_back = v.camp_back ~= false,
         enemies = enemies(v.enemies), pull = pull(v.pull, names, dropped)}
-    return {trusts = trusts, medicine = medicine, move = move, magic = profile.magic(raw.magic, dropped), priority = profile.priority(raw.priority), react = profile.react(raw.react)}
+    return {trusts = trusts, medicine = medicine, move = move, magic = profile.magic(raw.magic, dropped), priority = profile.priority(raw.priority), react = profile.react(raw.react),
+        area = area.settings(raw.area)}
 end
 
 -- What a profile file somebody wrote by hand must have. Returns nil if it is all there, or what is wrong.
@@ -468,7 +470,7 @@ end
 -- The text of a profile file. Never includes the character's name.
 function profile.encode(p, job, sub)
     return json.encode({app = 'AutoPilot', version = 1, job = job, sub = sub, abilities = json.list(p.abilities),
-        ws = p.ws, chain = p.chain, low_hp = p.low_hp, trusts = p.trusts, medicine = p.medicine, move = p.move, magic = p.magic, priority = p.priority, react = p.react,
+        ws = p.ws, chain = p.chain, low_hp = p.low_hp, trusts = p.trusts, medicine = p.medicine, move = p.move, magic = p.magic, priority = p.priority, react = p.react, area = p.area,
         zone_off = p.zone_off ~= false}) .. '\n'
 end
 

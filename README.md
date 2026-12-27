@@ -66,8 +66,35 @@ common practice. The best choice depends on your gear: change what you like.
 - Strong or risky abilities start off, such as Mighty Strikes, Souleater, Sentinel, and anything that uses up an item.
 - Sneak Attack is only used from behind the enemy, or while you are hidden. From anywhere else the weaponskill goes without it. Each ability has this choice under Edit.
 - To save an ability with a long wait for the next enemy, press Edit beside it and set "Not on enemies below HP %" to, say, 30. It is held while your enemy has less than that, and the box says why. It is off until you set it.
-- Weaponskills that hit an area are never picked by themselves. Neither are ranged ones, which use ammo, except for Ranger and for Corsair with a dagger.
+- Weaponskills that hit an area are on every starter's "Never use" list, so they are never picked for one enemy. For several at once, switch on [area weaponskills](#area-weaponskills). Ranged ones use ammo, so they are never picked by themselves either, except for Ranger and for Corsair with a dagger.
 - Some things a job does are still up to you: shooting, blue magic that doesn't heal, avatars (but see [Blood pacts](#blood-pacts)) and other pets, offensive ninjutsu and most flourishes.
+
+## Area weaponskills
+
+With several enemies on you, AutoPilot can use a weaponskill that hits them all, like Fell Cleave in place of Upheaval. It is off until you switch it on: `//ap area on`, or "Use area weaponskills" on the Weaponskills page.
+
+- It starts at 3 enemies. With 2, a strong weaponskill on one does about as much. `//ap area 2` changes that.
+- An enemy counts when it is fighting you or your party and stands close enough to your target to be hit at any TP.
+- It stays with your usual weaponskill while an enemy close by is asleep, or while anyone near you is casting sleep or just did. That goes for spells, songs, blue magic and avatars, from trusts and strangers too.
+- It also stays with one enemy when an enemy that isn't in the fight is close, as the area could pull it.
+- The box says why, like "Fell Cleave: 3 enemies close, nobody asleep" or "Upheaval: an enemy is asleep".
+- "Never use" means "not by itself on one enemy". Area weaponskills work while they are on that list.
+- A skillchain it can continue is finished first. After that it uses the area one again and again, and doesn't start your own chain or a planned one until there are fewer enemies.
+- It doesn't save up TP for a chain. It goes at your general TP, or at its own: `//ap ws tp 1500 fell cleave`.
+- Sneak Attack and Trick Attack are for one enemy. While one is up it uses your usual weaponskill, and it doesn't use them right before an area one. Other abilities go as always.
+
+| Weapon | Weaponskill | Yalms from your target that count |
+|---|---|---|
+| Great Axe | Fell Cleave | 4 |
+| Sword | Circle Blade | 4 |
+| Hand-to-Hand | Spinning Attack | 4 |
+| Scythe | Spinning Scythe | 4 |
+| Dagger | Aeolian Edge or Cyclone | 8 |
+| Staff | Cataclysm or Earth Crusher | 8 |
+
+With two to choose from it takes the first one you have. `//ap area use cyclone` picks the other. Shockwave is left out because it puts enemies to sleep, and Sonic Thrust because nobody is sure how wide it hits.
+It can't know about an enemy that fell asleep before AutoPilot was loaded or while you were far away. An enemy it saw fall asleep counts as asleep until it is hit, acts, or the game says it woke up, or for 5 minutes at most.
+The sizes come from BG Wiki. Where it has none, and for where the circle is centred, they come from the LandSandBoat server, so they may be a little off.
 
 ## Songs, rolls, geomancy and runes
 
@@ -602,6 +629,9 @@ or `//ap help trust` for everything about trusts.
 | `//ap ws tp 1000` | TP for every weaponskill |
 | `//ap ws tp 1750 ukko's fury` | TP for just this one. `0` goes back to the general TP |
 | `//ap ws first upheaval` | Always prefer this one. `none` goes back to the profile order |
+| `//ap area on` or `off` | Use an [area weaponskill](#area-weaponskills) when several enemies are on you |
+| `//ap area 2` | From how many enemies, 2 to 10. It starts at 3 |
+| `//ap area use cyclone` | Which one to use, for a weapon that has two |
 | `//ap ws use raging rush off` | Never pick this one. `on` allows it again |
 | `//ap ja berserk off` | Turn an ability off or `on` |
 | `//ap ja on` or `off` | All abilities at once. Your choices are kept |
@@ -832,7 +862,7 @@ and any name the game doesn't know is skipped.
 
 The Diary page has what you do in game, a page for each day, with the day in short on top. It is on from the start, and the switch on the page or `//ap diary off` stops it.
 
-- Fights are one line each: how long, your damage, hits and weaponskills, and what it did to you. Weaponskills, spells and abilities you use have their own line, and so do enemy moves that hit you.
+- Fights are one line each: how long, your damage, hits, double attacks and weaponskills, and what it did to you. Your double attack rate for the day is on top. Weaponskills, spells and abilities you use have their own line, and so do enemy moves that hit you.
 - What you get, buy, sell, trade, craft, fish up or throw away, and the gil that came or went with it. Things you use up bit by bit, like arrows and bait, are one line once you stop.
 - Points, skill-ups and levels, zones, how far you walked, who you talked to, your job, and when Auto was on.
 - Pick a day to look back. Next to each is the size of its file. "Clear this day" and "Clear everything" throw files away for good, after asking.
@@ -906,7 +936,7 @@ You don't need the separate GearSwap addon. It starts switched on, and if you ha
 | | `//gs c rod <name>` | Which rod that is, on every job. `best` is the best one you carry, and no name shows what is picked |
 | | `//gs c wishlist` | Gear to go for on this job |
 | | `//gs c stats` | Show or hide your stats in the box |
-| | `//gs c stats all` | All your stats in the box, or only DT, haste and hit rate again |
+| | `//gs c stats all` | All your stats in the box, or only DT, haste, hit, crit and double attack again |
 
 For each spell, ability and weaponskill, the [Logs](#logs) page has a line that says which of your sets went on and who it was on, like `set JA.Provoke <t>` or `set JA.Berserk <me>`.
 `<t>` is your enemy, `<me>` is you and `pt` is your party. On a friend it gives their name.
@@ -924,7 +954,7 @@ Put on a Warp Ring by hand, or anything else you use, and it stays on for a minu
 
 The box in the game shows each key and what it is set to. When you change one, it lists all the choices for a few seconds. Drag it where you like, or `//gs c display` to hide it.
 
-Under your modes, the box shows your **DT** (damage taken), **Haste**, **Hit** rate and **Crit** rate. `//gs c stats all` shows the rest too, for when you build a set.
+Under your modes, the box shows your **DT** (damage taken), **Haste**, **Hit** rate, **Crit** rate and **Double** attack rate. `//gs c stats all` shows the rest too, for when you build a set.
 You don't need to watch the rest in a fight: with the automatic TP gear, GearSwap already wears more accuracy when you miss, and the Dual Wield your haste needs.
 The numbers are percentages, coloured as the game shows your skills: **white** under the cap, **blue** at it,
 and **orange** past it, where the rest does nothing and a piece could go.
@@ -942,6 +972,9 @@ and **orange** past it, where the rest does nothing and a piece could go.
 - **Crit**: how many of your hits on this monster were critical hits, then **Gear**: the critical hit rate your gear adds, such as Boii Mask +3.
   Your real rate is higher than your gear's, as it also has the base rate, your DEX against the monster's AGI, traits and buffs.
   It has no real cap, so it stays white. Grey for the first few hits, and a grey `-` before your first.
+- **Double**: how many of your attacks were double attacks, then **Gear**: the Double Attack your gear adds. Your real rate is normally higher, as traits, merits and buffs count too.
+  It counts on every monster, each hand apart, and shows **Triple** once you had one. Grey for the first 20 attacks.
+  An attack that starts with a miss isn't counted, as Zanshin swings again after a miss and looks the same. A swing that kills ends the attack, so the rate comes out a little low on weak monsters.
 - **M.Acc**, with `all`: magic accuracy from your gear, and how many of your spells on this monster landed. Magic accuracy has no cap: what you need depends on the monster.
 - **M.Attack**, **M.Defence**, **Melee**, **Ranged**, **Casting**, **Recovery** and **Other**, with `all`: more from your gear, such as magic attack bonus and magic damage, magic evasion,
   Store TP, double attack, critical hit rate, PDL, Subtle Blow, Snapshot, Fast Cast, Cure Potency, Regen, Refresh, Treasure Hunter and movement speed.

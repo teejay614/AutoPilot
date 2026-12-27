@@ -543,6 +543,13 @@ test('a Red Mage sees the magic accuracy of the debuff set with //gs c stats all
     for _, b in pairs(boxes) do if b.text and b.text:find('DT        ', 1, true) then coloured = b.text end end
     check(coloured:find('\\cs(255,255,255)75%', 1, true), 'a hit rate under the cap is white: ' .. coloured)
     check(text:find('Crit      22%   Gear 3%', 1, true), 'critical hits of your hits: ' .. text)
+    check(text:find('Double    0%    Gear', 1, true), 'no double attacks yet: ' .. text)
+    for i = 1, 9 do act(ME, 1, 0, MOB, {message = 1}, {{message = 1}, {message = 15}}) end
+    act(ME, 1, 0, 0x200002, {message = 1}, {{message = 1}, {message = 1}, {message = 1}}) -- a triple, on another monster
+    act(ME, 1, 0, MOB, {message = 15}, {{message = 15}, {message = 1}}) -- Zanshin after a miss
+    play(2)
+    text = box_with('DT        ') or ''
+    check(text:find('Double    47%%   Gear %d+%%  Triple 5%%'), '9 of 19 attacks were double: ' .. text)
     if #errors > 0 then error(errors[1]) end
 end)
 

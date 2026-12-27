@@ -482,11 +482,16 @@ function bytes(x, size) -- a number the way packets have it
 end
 -- Something somebody does in battle. hit is {message, param} and whatever else the game tells.
 -- AutoPilot hears it as an event, the displays read it from the packet.
-function act(actor, category, param, target, hit)
-    local full = {reaction = 0, animation = 0, effect = 0, stagger = 0, knockback = 0, unknown = 0, has_add_effect = false, add_effect_animation = 0, add_effect_effect = 0, add_effect_param = 0, add_effect_message = 0,
-        has_spike_effect = false, spike_effect_animation = 0, spike_effect_effect = 0, spike_effect_param = 0, spike_effect_message = 0}
-    for k, v in pairs(hit) do full[k] = v end
-    local action = {actor_id = actor, category = category, param = param, recast = 0, unknown = 0, target_count = 1, targets = {{id = target, action_count = 1, actions = {full}}}}
+-- all: every swing of the attack, when there is more than one.
+function act(actor, category, param, target, hit, all)
+    local actions = {}
+    for i, one in ipairs(all or {hit}) do
+        local full = {reaction = 0, animation = 0, effect = 0, stagger = 0, knockback = 0, unknown = 0, has_add_effect = false, add_effect_animation = 0, add_effect_effect = 0, add_effect_param = 0, add_effect_message = 0,
+            has_spike_effect = false, spike_effect_animation = 0, spike_effect_effect = 0, spike_effect_param = 0, spike_effect_message = 0}
+        for k, v in pairs(one) do full[k] = v end
+        actions[i] = full
+    end
+    local action = {actor_id = actor, category = category, param = param, recast = 0, unknown = 0, target_count = 1, targets = {{id = target, action_count = #actions, actions = actions}}}
     local packet = '\40' .. bytes(0, 3) .. '\0' .. bytes(game.clock * 100, 4)
     actions_by_packet[packet] = action
     fire('action', action)
