@@ -39,7 +39,7 @@ local picked          -- the one you last picked: {id, mine}. mine is true when 
 local npc = {}        -- what an NPC pays for one, by id. The game only says it when you pick the item
 local failed = {}     -- the ids it could not read in this shop
 local slugs = {}      -- the name FFXIAH has for an item in its addresses, by id
-local extra = {gear = {}, fish = {}, craft = {}} -- what //ap export gear, the Fish market page and the Craft market page want the price of
+local extra = {gear = {}, fish = {}, craft = {}, runs = {}} -- what //ap export gear, the Fish market, Craft market and Diary pages want the price of
 local queue, job, held = {}, nil, {} -- what to read, what it is reading, and the connection
 local next_page, rest_till, failures = 0, 0, 0
 local dirty, checked = false, 0
@@ -320,9 +320,10 @@ local function fill_queue()
     want(extra.gear)
     want(extra.fish)
     want(extra.craft)
+    want(extra.runs)
 end
 
--- For lib/gearfit.lua ('gear'), lib/fishmarket.lua ('fish') and lib/craftmarket.lua ('craft'), which can be there without a shop. Returns how many pages it has to read.
+-- For lib/gearfit.lua ('gear'), lib/fishmarket.lua ('fish'), lib/craftmarket.lua ('craft') and lib/runprices.lua ('runs'), which can be there without a shop. Returns how many pages it has to read.
 function look_up_prices(ids, who)
     who = who or 'gear'
     if not server() then return 0 end

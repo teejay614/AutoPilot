@@ -864,6 +864,10 @@ The Diary page has what you do in game, a page for each day, with the day in sho
 
 - Fights are one line each: how long, your damage, hits, double attacks and weaponskills, and what it did to you. Your double attack rate for the day is on top. Weaponskills, spells and abilities you use have their own line, and so do enemy moves that hit you.
 - What you get, buy, sell, trade, craft, fish up or throw away, and the gil that came or went with it. Things you use up bit by bit, like arrows and bait, are one line once you stop.
+- Farming runs has a row for each run: kills and points an hour, how much of the time you waited between fights, and about what it made or cost in gil. Click one for the details.
+  A run is three or more enemies defeated in one zone, without leaving it and without a break of over 10 minutes. It works for earlier days too.
+  A key counts for the run you used it in, at what you paid for it that day. If the diary of that day doesn't say what it cost, it is named and not counted. So is an item without a price.
+  Read prices asks FFXIAH what your items sell for, through [Shop prices](#shop-prices). Nothing is asked until you press it, and nothing is ever bought or sold.
 - Points, skill-ups and levels, zones, how far you walked, who you talked to, your job, and when Auto was on.
 - Pick a day to look back. Next to each is the size of its file. "Clear this day" and "Clear everything" throw files away for good, after asking.
 
