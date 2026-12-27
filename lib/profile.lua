@@ -411,7 +411,8 @@ function profile.clean(raw, names)
             local blocked = {}
             for _, id in each(a.blocked_by) do blocked[#blocked + 1] = number(id, 0, 2000) end
             p.abilities[#p.abilities + 1] = {name = a.name, on = a.on == true, buff = number(a.buff, 0, 2000),
-                tp = number(a.tp, 0, 3000), max_tp = number(a.max_tp, 0, 3001), below = number(a.below, 1, 99), when = a.when == 'always' and 'always' or nil,
+                tp = number(a.tp, 0, 3000), max_tp = number(a.max_tp, 0, 3001), below = number(a.below, 1, 99), enemy_hpp = number(a.enemy_hpp, 1, 99),
+                when = a.when == 'always' and 'always' or nil,
                 timing = TIMING[a.timing] and a.timing or nil, chain_only = a.chain_only == true or nil, fuel = a.fuel == true or nil,
                 enemy = a.enemy == true or nil, blocked_by = #blocked > 0 and blocked or nil}
             if type(a.behind) == 'boolean' then p.abilities[#p.abilities].behind = a.behind end

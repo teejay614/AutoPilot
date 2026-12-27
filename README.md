@@ -65,6 +65,7 @@ common practice. The best choice depends on your gear: change what you like.
 
 - Strong or risky abilities start off, such as Mighty Strikes, Souleater, Sentinel, and anything that uses up an item.
 - Sneak Attack is only used from behind the enemy, or while you are hidden. From anywhere else the weaponskill goes without it. Each ability has this choice under Edit.
+- To save an ability with a long wait for the next enemy, press Edit beside it and set "Not on enemies below HP %" to, say, 30. It is held while your enemy has less than that, and the box says why. It is off until you set it.
 - Weaponskills that hit an area are never picked by themselves. Neither are ranged ones, which use ammo, except for Ranger and for Corsair with a dagger.
 - Some things a job does are still up to you: shooting, blue magic that doesn't heal, avatars (but see [Blood pacts](#blood-pacts)) and other pets, offensive ninjutsu and most flourishes.
 

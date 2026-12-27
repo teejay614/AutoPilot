@@ -1754,7 +1754,9 @@ local function working()
         for _, name in ipairs(m.helpers.list) do if have[name] and not listed[name] then ready = ready + 1 end end
     end
     if ready > 0 then about.abilities = ready .. ' on' end
-    for _, a in ipairs(data.abilities) do if a.on and a.known and a.state == 'get behind it' then about.abilities = a.name .. ': get behind it' end end
+    for _, a in ipairs(data.abilities) do
+        if a.on and a.known and (a.state == 'get behind it' or a.state:find('^enemy below')) then about.abilities = a.name .. ': ' .. a.state end
+    end
     if data.engaged and data.target ~= '' then about.combat = ('fighting %s, %d%%'):format(data.target, data.target_hpp)
     else about.combat = v.engage == 'assist' and 'helps ' .. (v.assist ~= '' and v.assist or 'another player') or FIGHTS[v.engage] or v.run and 'runs to your enemy' or SIDES[v.side] or 'keeps facing it' end
     if data.mode ~= 'auto' then -- closing any chain goes without saying

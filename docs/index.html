@@ -1605,7 +1605,7 @@ function clean(raw) {
     abilities: (Array.isArray(raw.abilities) ? raw.abilities : []).filter(a => isText(obj(a).name) && Object.hasOwn(ABILITIES, a.name) && !seen.has(a.name) && seen.add(a.name)).map(a => {
       const o = {name: a.name, on: a.on === true};
       for (const k of ['buff', 'tp', 'max_tp']) if (typeof a[k] === 'number') o[k] = num(a[k], 0, 3001);
-      if (typeof a.below === 'number') o.below = num(a.below, 1, 99);
+      for (const k of ['below', 'enemy_hpp']) if (typeof a[k] === 'number') o[k] = num(a[k], 1, 99);
       if (a.when === 'always') o.when = 'always';
       if (a.timing === 'before_ws') o.timing = 'before_ws';
       for (const k of ['chain_only', 'fuel', 'enemy']) if (a[k] === true) o[k] = true;
@@ -1859,6 +1859,7 @@ function when(a) {
   if (a.tp) t.push(`at ${a.tp}+ TP`);
   if (a.max_tp) t.push(`below ${a.max_tp} TP`);
   if (BELOW[a.name]) t.push(`below ${a.below ?? BELOW[a.name][1]}% ${BELOW[a.name][0]}`);
+  if (a.enemy_hpp) t.push(`not on enemies below ${a.enemy_hpp}% HP`);
   if (WAITS[a.name]) t.push(WAITS[a.name]);
   if (RUNE_FIRST.includes(a.name)) t.push('with a rune up');
   if (a.timing) t.push('right before a weaponskill');
@@ -1886,7 +1887,9 @@ function drawAbilities() {
     return el('li', {}, el('div', {className: 'line' + (a.on ? '' : ' off')},
       about(el('label', {}, onOff, el('span', {}, el('span', {className: 'name'}, a.name, ...(merit ? [el('span', {className: 'tag', textContent: 'Merit'})] : [])),
         ...(missing && merit && groupOf(a.name) === 'main' ? [el('span', {className: 'when', textContent: 'Costs merit points'})] : missing && a.on ? [el('span', {className: 'when', textContent: 'On. Used once you have it.'})] : a.on ? [el('span', {className: 'when', textContent: when(a)})] : []))), a.name), bar),
-      ...(open ? [el('div', {className: 'fields'}, tp('tp', 'Only at or above'), tp('max_tp', 'Only below'), ...(BELOW[a.name] ? [el('label', {}, `Only with ${BELOW[a.name][0]} below`, el('input', {type: 'number', min: 1, max: 99, value: a.below ?? BELOW[a.name][1], onchange: e => { if (+e.target.value) a.below = num(+e.target.value, 1, 99); else delete a.below; changed(); }}), '%')] : []), check('when', 'Also out of combat', 'always'),
+      ...(open ? [el('div', {className: 'fields'}, tp('tp', 'Only at or above'), tp('max_tp', 'Only below'), ...(BELOW[a.name] ? [el('label', {}, `Only with ${BELOW[a.name][0]} below`, el('input', {type: 'number', min: 1, max: 99, value: a.below ?? BELOW[a.name][1], onchange: e => { if (+e.target.value) a.below = num(+e.target.value, 1, 99); else delete a.below; changed(); }}), '%')] : []),
+        el('label', {}, 'Not on enemies below HP %', el('input', {type: 'number', min: 1, max: 99, value: a.enemy_hpp ?? '', placeholder: 'any', onchange: e => { if (+e.target.value) a.enemy_hpp = num(+e.target.value, 1, 99); else delete a.enemy_hpp; changed(); }})),
+        check('when', 'Also out of combat', 'always'),
         check('timing', 'Right before a weaponskill', 'before_ws'),
         el('label', {}, el('input', {type: 'checkbox', checked: fromBehind(a), onchange: e => { a.behind = e.target.checked; changed(); }}), "Only when you're behind the enemy"), check('chain_only', 'Only if the chain continues (2000+ TP)'), check('fuel', 'Hold until a 3+ step chain starts'), check('enemy', 'Used on the enemy'))] : []));
   };
@@ -4675,6 +4678,7 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
+    "Abilities page: under Edit, an ability can be saved when the enemy is nearly dead. Set Not on enemies below HP % to 30 and it waits for the next one.",
     "Diary page: what you do in game, a page for each day. Fights, items, gil, crafts, fish, points and where you went, with the day in short on top. You can turn it off, clear a day and see how big the files are.",
     "Enemy list: Met before has every enemy you targeted, claimed or killed, from any zone and day, so you can add one that isn't around you now.",
     "Enemy list: type the hex ID a wiki gives for a placeholder, like 176, and it finds the enemy and fills in its name. The lists show hex IDs too.",
