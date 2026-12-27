@@ -137,6 +137,7 @@ local moving = {}                  -- what lib/support.lua remembers about where
 local pulling = {moves = {}, RANGED = 'Ranged attack'}
 
 local function say(text) windower.add_to_chat(207, '[AutoPilot] ' .. text) end
+require('lib/files').setup(say)
 
 local function note(text)
     log_id = log_id + 1
@@ -274,8 +275,7 @@ end
 local function save()
     if not profile then return end
     rev = rev + 1
-    local f = io.open(state_file(), 'w')
-    if not f then return say('Could not save your settings') end
+    local f = require('lib/files').draft(state_file())
     f:write('-- Saved by AutoPilot. Delete this file to go back to the profile.\nreturn {\n')
     for _, key in ipairs({'abilities', 'skills'}) do
         f:write('    ' .. key .. ' = {')
@@ -301,7 +301,7 @@ local function save()
     f:write(('    zone_off = %s,\n'):format(tostring(profile.zone_off ~= false)))
     if saved.first then f:write(('    first = %q,\n'):format(saved.first)) end
     f:write('}\n')
-    f:close()
+    if not f:close() then say('Could not save your settings') end
 end
 
 local function load_profile(quiet)
@@ -356,9 +356,11 @@ local function load_profile(quiet)
     profile.ws.tp_by = profile.ws.tp_by or {}
     profile.chain.off, profile.chain.spam = profile.chain.off or {}, profile.chain.spam or {}
     for k, v in pairs(profiles.extras(profile, known)) do profile[k] = v end
-    local f = windower.file_exists(state_file()) and loadfile(state_file())
+    local there = windower.file_exists(state_file())
+    local f = there and loadfile(state_file())
     local ok, s = false, nil
     if f then ok, s = pcall(f) end
+    if there and not ok then require('lib/files').set_aside(state_file()) end
     if ok and type(s) == 'table' then
         saved.abilities, saved.skills, saved.first, saved.custom = s.abilities or {}, s.skills or {}, s.first, s.custom or {}
         for skill, names in pairs(saved.custom) do profile.chain.custom[skill] = names end
@@ -427,10 +429,9 @@ local function import_text(text)
     if clean.job ~= p.main_job or clean.sub ~= sub then
         return false, ('This profile is for %s/%s, but you are %s/%s'):format(clean.job or '?', clean.sub or '?', p.main_job, sub)
     end
-    local f = io.open(windower.addon_path .. 'profiles/' .. p.main_job .. '_' .. sub .. '.json', 'wb')
-    if not f then return false, 'Could not write the profile file' end
-    f:write(profiles.encode(clean, p.main_job, sub))
-    f:close()
+    local files, path = require('lib/files'), windower.addon_path .. 'profiles/' .. p.main_job .. '_' .. sub .. '.json'
+    files.read_json(path) -- keeps a copy of a damaged one
+    if not files.write(path, profiles.encode(clean, p.main_job, sub)) then return false, 'Could not write the profile file' end
     os.remove(state_file()) -- the new profile already holds every choice
     -- The page saves as you edit, so keep what was learned about the game, and your place in a chain you didn't change.
     local learned, counts, pos, order = refused, refusals, custom_pos, json.encode({profile.chain.mode, profile.chain.custom})
@@ -460,11 +461,12 @@ local function fish_choices()
     local p = windower.ffxi.get_player()
     if not p then return nil, 'Log in first' end
     if fish_owner ~= p.name then
-        local mine = read_file(windower.addon_path .. 'data/' .. p.name .. '_fishing.json')
+        local files, path = require('lib/files'), windower.addon_path .. 'data/' .. p.name .. '_fishing.json'
+        local mine = files.read(path)
         local theirs = not mine and read_file(windower.addon_path .. '../fisher/data/' .. p.name .. '.xml')
         if theirs then fish_picks, fish_day = fishing.from_fisher(theirs, catches)
         else
-            local raw = mine and json.decode(mine)
+            local raw = mine and files.read_json(path)
             fish_picks, fish_day = fishing.clean(raw, catches), fishing.tally(raw)
         end
         fish_owner, fish_rev = p.name, fish_rev + 1
@@ -474,10 +476,8 @@ local function fish_choices()
 end
 
 local function save_fish()
-    local f = io.open(windower.addon_path .. 'data/' .. fish_owner .. '_fishing.json', 'wb')
-    if not f then return say('Could not save your fishing choices') end
-    f:write(json.encode({fish = fish_picks.fish, bait = fish_picks.bait, limit = fish_picks.limit, day = fish_day.day, caught = fish_day.caught}))
-    f:close()
+    local text = json.encode({fish = fish_picks.fish, bait = fish_picks.bait, limit = fish_picks.limit, day = fish_day.day, caught = fish_day.caught})
+    if not require('lib/files').write(windower.addon_path .. 'data/' .. fish_owner .. '_fishing.json', text) then say('Could not save your fishing choices') end
 end
 
 local function pick_fish(raw)

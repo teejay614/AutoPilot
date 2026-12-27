@@ -138,3 +138,29 @@ test('it is kept for each character', function()
     game.player.name = 'Tester'
     same(json.decode(ask()).known, true, 'the first one is not')
 end)
+
+test('a damaged file is kept and you are told, instead of being wiped', function()
+    local path = windower.addon_path .. 'data/quest_log.json'
+    local damaged = '{"Somebody 4": {"0050": "AB"}, "Tester 4": {"00'
+    local f = io.open(path, 'wb')
+    f:write(damaged)
+    f:close()
+    part(0x0050, {[4] = bits(1, 2, 9)}) -- something new, so it saves, a moment later
+    play(3)
+    same(read_file(path .. '.damaged'), damaged, 'the damaged one')
+    check(said('quest_log.json could not be read'), 'nothing in chat')
+    check(json.decode(read_file(path))['Tester 4'], 'the new one is not saved')
+    same(read_file(path .. '.new'), nil, 'left over')
+end)
+
+test('a save that was cut off just before the end is still found', function()
+    local files = require('lib/files')
+    local path = windower.addon_path .. 'data/cut_off.json'
+    local f = io.open(path .. '.new', 'wb')
+    f:write('{"a": 1}')
+    f:close()
+    same(files.read_json(path).a, 1, 'what was in it')
+    files.write(path, '{"a": 2}')
+    same(files.read_json(path).a, 2, 'after the next save')
+    os.remove(path)
+end)

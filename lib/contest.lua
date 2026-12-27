@@ -1,6 +1,7 @@
 -- Fish Ranking, the contest of Chenon in Selbina. Which fish it is isn't known ahead of time, but the game gets it with the
 -- answer when you talk to Chenon, so this remembers it. One contest for each server, in data/fish_contest.json.
 local json = require('lib/json')
+local files = require('lib/files')
 local contest = {SELBINA = 248}
 local ACCEPTING, PRESENTING = 2, 4
 local HOW = {[0] = 'size', 'weight', 'size and weight together'}
@@ -11,20 +12,11 @@ local function path() return windower.addon_path .. 'data/fish_contest.json' end
 local function server() return tostring(windower.ffxi.get_info().server) end
 
 local function all()
-    if not contest.known then
-        local f = io.open(path(), 'rb')
-        contest.known = f and json.decode(f:read('*a')) or {}
-        if f then f:close() end
-    end
+    contest.known = contest.known or files.read_json(path())
     return contest.known
 end
 
-local function write()
-    local f = io.open(path(), 'wb')
-    if not f then return end
-    f:write(json.encode(all()))
-    f:close()
-end
+local function write() files.write(path(), json.encode(all())) end
 
 local function save(c)
     all()[server()] = c

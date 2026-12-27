@@ -2,6 +2,7 @@
 -- Kept for each character in data/quest_log.json, because it isn't sent again when you only load AutoPilot.
 -- How each storyline is read was learned from Chronicle by jintawk (BSD licence, see lib/journaldata.lua).
 local json = require('lib/json')
+local files = require('lib/files')
 local journal = {}
 
 -- Which part has what: {current, completed}. Quests are one bit each.
@@ -65,12 +66,7 @@ local function me()
     local p = windower.ffxi.get_player()
     return p and p.name and p.name .. ' ' .. tostring(windower.ffxi.get_info().server)
 end
-local function read_all()
-    local f = io.open(path(), 'rb')
-    local t = f and json.decode(f:read('*a'))
-    if f then f:close() end
-    return type(t) == 'table' and t or {}
-end
+local function read_all() return files.read_json(path()) end
 local function all()
     known = known or read_all()
     return known
@@ -83,10 +79,7 @@ local function keep(who, parts)
     if not changed then return end
     known = read_all() -- your other characters may have written since
     known[who], rev = mine, rev + 1
-    local f = io.open(path(), 'wb')
-    if not f then return end
-    f:write(json.encode(known))
-    f:close()
+    files.write(path(), json.encode(known))
 end
 
 -- For every packet 0x056.

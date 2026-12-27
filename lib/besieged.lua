@@ -1,6 +1,7 @@
 -- Besieged: the level of each beastman army, what it is doing and who has the Astral Candescence. The game sends that with its map
 -- of the regions, so this only has to listen. One state and one log of changes for each server, in data/besieged.json.
 local json = require('lib/json')
+local files = require('lib/files')
 local besieged = {MOST = 200} -- lines in the log
 
 local ARMIES = {'Mamool Ja Savages', 'Troll Mercenaries', 'Undead Swarm'}
@@ -17,18 +18,10 @@ local function server()
     local id = windower.ffxi.get_player() and windower.ffxi.get_info().server
     return id and tostring(id)
 end
-local function read_all() -- every time, as your other characters write in it too
-    local f = io.open(path(), 'rb')
-    local t = f and json.decode(f:read('*a'))
-    if f then f:close() end
-    return type(t) == 'table' and t or {}
-end
+local function read_all() return files.read_json(path()) end -- every time, as your other characters write in it too
 local function write(all)
     for _, s in pairs(all) do if type(s) == 'table' then s.armies, s.log = json.list(s.armies), json.list(s.log) end end
-    local f = io.open(path(), 'wb')
-    if not f then return end
-    f:write(json.encode(all))
-    f:close()
+    files.write(path(), json.encode(all))
 end
 
 -- Some bits of a number, from the lowest.
