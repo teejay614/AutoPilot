@@ -34,6 +34,7 @@ local auction = require('lib/auction')
 local fisher = require('lib/fisher')
 local follow = require('lib/follow')
 local snapshot = require('lib/snapshot')
+local landed = require('lib/landed')
 
 local settings = config.load({
     web_port = 2630,  -- the browser page; each extra game window uses the next number
@@ -109,8 +110,15 @@ local shared = {
     busy_until = 0, busy_text = nil,
     backoff = {}, fails = {},
     refused = {},                  -- links the game didn't make, like Light>Light
+    refusals = {},                 -- how often the game didn't make a link, until it is in refused
     custom_pos = 1,                -- next step of your own chain
     running = false,
+    hold_until = 0,                -- stand still for an item or a trust
+    casting = nil,                 -- the spell being cast: {name, key, at, started = the game accepted it}
+    refused_casts = 0,             -- spells refused in a row
+    attempt = nil,                 -- the last thing it tried, until we know whether it worked
+    hunter = {},                   -- Treasure Hunter on each enemy, by its number
+    last_tick = 0,                 -- when it last decided what to do. 0 to do that again right away
     fighting = nil, left = nil,    -- the enemy you are on, and one you chose to leave
     leaving = nil,                 -- an enemy it stopped fighting because it can't get there
     camp = nil, camp_check = nil,  -- where you set up camp, and whether to see if it is still close
@@ -122,20 +130,14 @@ local shared = {
     speed = {}, immune = {},       -- how fast you cast with each magic skill, and which enemies can't get which debuffs
     looked_at = 0,                 -- when it last looked at the enemies around you
 }
-local attempt
 local gear = {offense = '', weapon = '', offense_modes = '', weapon_modes = '', linked = false, before_low = nil}
 local log, log_id = {}, 0
 local rev = 0                      -- goes up whenever the profile changes
-local refusals = {}               -- how often the game didn't make a link, until it is in shared.refused
 local tp_seen = {tp = 0, at = 0}  -- when TP last changed, and the most it reaches on this target
 local data                         -- last snapshot for the overlay and app
-local last_tick, last_draw = 0, 0
+local last_draw = 0
 local ws_try                       -- the last weaponskill, until we know it went off
-local hold_until = 0               -- stand still for an item or a trust
-local casting                      -- the spell being cast: {name, key, at, started = the game accepted it}
-local refused_casts = 0            -- spells refused in a row
 local turned                       -- the enemy you were turned away from, until you face it again: {id, at, ours, lock}
-local hunter = {}                  -- Treasure Hunter on each enemy, by its number
 local rod                          -- the fishing going on, see lib/fisher.lua
 local moving = {}                  -- what lib/support.lua remembers about where it is going
 -- Pulling. moves[name] = {kind, yalms}. pulled = the enemy you pulled, until you fight it: {id, at}.
@@ -173,12 +175,6 @@ local function set(list)
     for _, v in ipairs(list) do t[v] = true end
     return t
 end
-
-local SC = {'Light', 'Darkness', 'Gravitation', 'Fragmentation', 'Distortion', 'Fusion', 'Compression', 'Liquefaction',
-    'Induration', 'Reverberation', 'Transfixion', 'Scission', 'Detonation', 'Impaction'}
-local SC_MESSAGE = {[767] = 'Radiance', [768] = 'Umbra', [769] = 'Radiance', [770] = 'Umbra'}
-for i, name in ipairs(SC) do SC_MESSAGE[287 + i] = name; SC_MESSAGE[384 + i] = name end
-local WS_LANDED = set({185, 187, 802})
 
 local ja_by_name = {}
 local known = {abilities = {}, weaponskills = {}, skills = {}, trusts = {}, items = {}, pulls = {}} -- what a profile file may mention
@@ -290,7 +286,7 @@ local function load_profile(quiet)
     local p = windower.ffxi.get_player()
     if not p then return end
     saved = {abilities = {}, skills = {}, custom = {}}
-    shared.backoff, shared.fails, attempt, shared.refused, refusals, shared.custom_pos = {}, {}, nil, {}, {}, 1
+    shared.backoff, shared.fails, shared.attempt, shared.refused, shared.refusals, shared.custom_pos = {}, {}, nil, {}, {}, 1
     profile = nil
     for _, name in ipairs({p.main_job .. '_' .. (p.sub_job or 'NONE'), p.main_job, 'default'}) do
         -- A profile saved by the web page (.json) wins over the built-in one (.lua).
@@ -418,9 +414,9 @@ local function import_text(text)
     if not files.write(path, profiles.encode(clean, p.main_job, sub)) then return false, 'Could not write the profile file' end
     os.remove(state_file()) -- the new profile already holds every choice
     -- The page saves as you edit, so keep what was learned about the game, and your place in a chain you didn't change.
-    local learned, counts, pos, order = shared.refused, refusals, shared.custom_pos, json.encode({profile.chain.mode, profile.chain.custom})
+    local learned, counts, pos, order = shared.refused, shared.refusals, shared.custom_pos, json.encode({profile.chain.mode, profile.chain.custom})
     load_profile(true)
-    shared.refused, refusals = learned, counts
+    shared.refused, shared.refusals = learned, counts
     if profile and json.encode({profile.chain.mode, profile.chain.custom}) == order then shared.custom_pos = pos end
     return profile ~= nil, #dropped > 0 and ('Saved. Skipped, not in this game: ' .. table.concat(dropped, ', ')) or 'Saved'
 end
@@ -531,8 +527,6 @@ local function stop_running()
 end
 
 local START_TIME = 2 -- seconds for the game to accept a spell, lag and gear swaps included
-local RAISE_WAIT = 120 -- seconds before raising the same person again
-local AFTER_CAST = 2.6 -- seconds after a spell before the game takes the next one
 
 -- Wait before trying the same spell on the same person again, longer each time.
 local function rest(key, now, first, most)
@@ -542,31 +536,31 @@ end
 
 -- A spell that never started was refused: out of sight, too far, or not allowed here.
 local function check_cast(now)
-    if not casting then return end
-    if not casting.started and now - casting.at > START_TIME then
-        local cure = casting.action.cures
-        if cure then rest(casting.key, now, 1, 6) else rest(casting.key, now, 3, 60) end -- somebody else who is hurt goes first
-        refused_casts = refused_casts + 1
-        if casting.action.enemy then shared.backoff['#enemy'] = now + math.min(30, 2 * refused_casts) -- cures can go on
-        elseif refused_casts > 1 then -- probably not about this person
-            shared.backoff['#magic'] = now + math.min(30, 3 * refused_casts)
-            if cure and refused_casts > 3 then shared.backoff['#cure'] = now + math.min(6, refused_casts - 2) end -- never long: people die
+    if not shared.casting then return end
+    if not shared.casting.started and now - shared.casting.at > START_TIME then
+        local cure = shared.casting.action.cures
+        if cure then rest(shared.casting.key, now, 1, 6) else rest(shared.casting.key, now, 3, 60) end -- somebody else who is hurt goes first
+        shared.refused_casts = shared.refused_casts + 1
+        if shared.casting.action.enemy then shared.backoff['#enemy'] = now + math.min(30, 2 * shared.refused_casts) -- cures can go on
+        elseif shared.refused_casts > 1 then -- probably not about this person
+            shared.backoff['#magic'] = now + math.min(30, 3 * shared.refused_casts)
+            if cure and shared.refused_casts > 3 then shared.backoff['#cure'] = now + math.min(6, shared.refused_casts - 2) end -- never long: people die
         end
-        if shared.fails[casting.key] == 1 then note(('The game refused %s on %s'):format(casting.name, casting.action.who)) end
-        casting = nil
-    elseif casting.started and now - casting.at > casting.time + START_TIME + 3 then
-        rest(casting.key, now, 3, 60)
-        casting = nil
+        if shared.fails[shared.casting.key] == 1 then note(('The game refused %s on %s'):format(shared.casting.name, shared.casting.action.who)) end
+        shared.casting = nil
+    elseif shared.casting.started and now - shared.casting.at > shared.casting.time + START_TIME + 3 then
+        rest(shared.casting.key, now, 3, 60)
+        shared.casting = nil
     end
 end
 
 -- The game says why your spell didn't start. Nothing is wrong with the spell or the person, so go again right away.
 local HELD = {[29] = 'You were paralyzed', [84] = 'You were paralyzed', [106] = 'You were intimidated'}
 local function cast_held(message, now)
-    if not casting or casting.started or not HELD[message] then return end
-    note(('%s, %s did not go off'):format(HELD[message], casting.name))
-    shared.busy_until, shared.busy_text, hold_until = now + 1, HELD[message], now
-    casting = nil
+    if not shared.casting or shared.casting.started or not HELD[message] then return end
+    note(('%s, %s did not go off'):format(HELD[message], shared.casting.name))
+    shared.busy_until, shared.busy_text, shared.hold_until = now + 1, HELD[message], now
+    shared.casting = nil
 end
 
 -- Who a spell reaches: one person, or your party.
@@ -575,89 +569,6 @@ local function reaches(action, buffs)
     if name:match('^Curaga') or name:match('^Protectra') or name:match('^Shellra') or name:match('^Bar%a+ra$') or name:match('^Boost%-') or name == 'Auspice' then return 'your party' end
     if buffs[366] and spells.accession[name] then return 'your party' end
     return action.who
-end
-
-local RESISTED, IMMUNOBREAK, IMMUNE, NOTHING = set({85, 284}), set({653, 654}), set({655, 656}), set({75, 283})
-local BURSTED = set({252, 265, 268, 269, 271, 272, 274, 275, 650})
--- A debuff or a magic burst. A resisted debuff is tried again, unless this kind of enemy can't get it at all.
-local function enemy_landed(a, c, now)
-    local mine, hit = c.action, a.targets[1].actions and a.targets[1].actions[1] or {}
-    local who, message = mine.who, hit.message
-    if mine.burst then
-        mine.burst.bursts, mine.burst.burst_at = mine.slot or (mine.burst.bursts or 0) + 1, now
-        note(BURSTED[message] and ('Magic burst: %s%s'):format(c.name, mine.debuff and '' or ', ' .. (hit.param or 0)) or c.name .. ' did not burst')
-    end
-    if mine.stops then
-        if IMMUNE[message] then
-            shared.immune[who] = shared.immune[who] or {}
-            shared.immune[who][react.SPELL] = true
-            note(who .. " can't be stunned, leaving it out")
-        else note(RESISTED[message] and who .. ' resisted ' .. c.name or NOTHING[message] and c.name .. ' had no effect on ' .. who or 'Stunned ' .. who .. ', stopping ' .. mine.stops) end
-        return
-    end
-    if mine.buff then -- it takes something from the enemy for you, like Absorb-STR. Not again right away, even if no buff shows
-        if RESISTED[message] then rest(c.key, now, 5, 60)
-        else shared.fails[c.key], shared.backoff[c.key] = nil, now + 60 end
-        return
-    end
-    if not mine.debuff then return end
-    local id = a.targets[1].id
-    if IMMUNE[message] then
-        shared.immune[who] = shared.immune[who] or {}
-        shared.immune[who][mine.debuff] = true
-        note(who .. ' is immune to ' .. mine.debuff .. ', leaving it out')
-    elseif RESISTED[message] then rest(c.key, now, 5, 60)
-    elseif IMMUNOBREAK[message] then shared.fails[c.key], shared.backoff[c.key] = nil, now + 1 -- it resists less now
-    elseif NOTHING[message] then shared.backoff[c.key] = now + 60 -- something as good is already on
-    else
-        shared.fails[c.key], shared.backoff[c.key] = nil, now + 2
-        status.heard(id, mine.gives, now + (CASTS[c.name].duration or 60))
-    end
-end
-
--- What your spell did to each target: learn how strong your cures are, and don't repeat what didn't help.
-local function spell_landed(a, now, player)
-    local c, mine = casting, casting.action
-    casting, refused_casts = nil, 0
-    if mine.cures then shared.fails[c.key] = nil end
-    local skill = CASTS[c.name].skill
-    if c.began and c.time >= (shared.speed[skill] and 2 or 1) then -- learn how fast you really cast with it. Short ones say less
-        local took = math.max(0.2, math.min(1, (now - c.began) / c.time))
-        shared.speed[skill] = shared.speed[skill] and (shared.speed[skill] + took) / 2 or took
-    end
-    if mine.role then
-        local hit = a.targets[1].actions and a.targets[1].actions[1] or {}
-        shared.fails[c.key] = nil
-        if mine.dispel and NOTHING[hit.message] then -- nothing on it that can be taken off
-            for b in pairs(status.of(a.targets[1].id, now)) do if magic.roles.takes_off(b) then status.message(a.targets[1].id, 206, b, now) end end
-        end
-        return magic.roles.landed(mine, c.name, now, shared.backoff, RESISTED[hit.message])
-    end
-    if mine.enemy then return enemy_landed(a, c, now) end
-    local learned
-    for _, t in ipairs(a.targets) do
-        local hit = t.actions and t.actions[1] or {}
-        local nothing = hit.message == status.NO_EFFECT
-        if mine.raises then shared.fails[c.key], shared.backoff[c.key] = nil, now + RAISE_WAIT -- they still have to accept it
-        elseif mine.cures then
-            local amount, room = hit.param or 0, 0
-            if mine.cures[t.id] and amount > 0 and not learned then
-                learned = true
-                for _, m in ipairs(snapshot.read_members(player, windower.ffxi.get_mob_by_target('me') or {}, {}, now)) do if m.id == t.id then room = m.missing end end
-                magic.learn(shared.powers, magic.seen, c.name, amount / c.boost, room / c.boost, spells.cures[c.name] or spells.curagas[c.name] or magic.heal.normal(c.name))
-            end
-        elseif mine.buff then
-            -- Give the game a moment to show it. No effect means something as good is already on.
-            shared.backoff['buff:' .. t.id .. ':' .. mine.buff] = now + (nothing and 120 or 5)
-        elseif mine.removes then
-            if nothing then for _, b in ipairs(mine.removes) do status.message(t.id, 206, b, now) end end
-            if t.id == a.targets[1].id then
-                if status.REMOVED[hit.message] then shared.fails[c.key], shared.backoff[c.key] = nil, now + 2
-                elseif mine.quick then shared.backoff[c.key] = now + 1 -- Doom: keep trying
-                else rest(c.key, now, nothing and 10 or 4, 60) end
-            end
-        end
-    end
 end
 
 local function act(action, s)
@@ -670,7 +581,7 @@ local function act(action, s)
         -- A weaponskill needs you to see the enemy, so stop going around it and turn back first.
         if shared.running or profile.move.face or profile.move.run then
             stop_running()
-            hold_until = s.now + 1
+            shared.hold_until = s.now + 1
             windower.ffxi.turn(-math.atan2(s.target.y - s.me.y, s.target.x - s.me.x))
         end
         windower.chat.input('/ws "' .. action.name .. '" <t>')
@@ -683,8 +594,8 @@ local function act(action, s)
     elseif action.kind == 'trust' then
         local wait = trust_by_name[action.name].cast_time + 3
         windower.chat.input('/ma "' .. action.name .. '" <me>')
-        shared.busy_until, shared.busy_text, hold_until = s.now + wait, 'Calling ' .. action.name, s.now + wait
-        attempt = {name = action.name, at = s.now, wait = wait - 0.2, worked = function(x)
+        shared.busy_until, shared.busy_text, shared.hold_until = s.now + wait, 'Calling ' .. action.name, s.now + wait
+        shared.attempt = {name = action.name, at = s.now, wait = wait - 0.2, worked = function(x)
             local state = support.trust_state(action.name, x)
             return state == 'here' or state:sub(1, 8) == 'ready in'
         end}
@@ -693,14 +604,14 @@ local function act(action, s)
         local sp = CASTS[action.name]
         windower.chat.input((sp.prefix and sp.prefix ~= '/magic' and sp.prefix or '/ma') .. ' "' .. action.name .. '" ' .. action.target)
         -- The game says when it starts casting. Until then, give it a moment.
-        casting = {name = action.name, id = sp.id, key = action.key, at = s.now, action = action, reaches = reaches(action, s.buffs), boost = s.buffs[78] and sp.type ~= 'BlueMagic' and 2 or 1, time = sp.cast_time * (s.buffs[366] and 2 or 1)}
-        shared.busy_until, shared.busy_text, hold_until = s.now + START_TIME + 0.2, ('Casting %s on %s'):format(action.name, casting.reaches), s.now + START_TIME
-        note(('%s on %s (%s)'):format(action.name, casting.reaches, action.why))
+        shared.casting = {name = action.name, id = sp.id, key = action.key, at = s.now, action = action, reaches = reaches(action, s.buffs), boost = s.buffs[78] and sp.type ~= 'BlueMagic' and 2 or 1, time = sp.cast_time * (s.buffs[366] and 2 or 1)}
+        shared.busy_until, shared.busy_text, shared.hold_until = s.now + START_TIME + 0.2, ('Casting %s on %s'):format(action.name, shared.casting.reaches), s.now + START_TIME
+        note(('%s on %s (%s)'):format(action.name, shared.casting.reaches, action.why))
     elseif action.kind == 'waltz' then
         windower.chat.input('/ja "' .. action.name .. '" ' .. action.target)
         shared.busy_until, shared.busy_text = s.now + 1.2, ('Using %s on %s'):format(action.name, action.who)
         magic.heal.tried, magic.heal.boost = action, s.buffs[582] and 2 or 1
-        attempt = {name = action.name, key = action.key, waltz = action, at = s.now, worked = function(x)
+        shared.attempt = {name = action.name, key = action.key, waltz = action, at = s.now, worked = function(x)
             local w = x.waltzes[action.name]
             if not w or w.recast <= 0 then return false end
             if action.removes then shared.backoff[action.key] = x.now + 3 end -- give the game a moment to show they are awake
@@ -710,8 +621,8 @@ local function act(action, s)
     elseif action.kind == 'item' then
         local had = s.items[action.name]
         windower.chat.input('/item "' .. action.name .. '" <me>')
-        shared.busy_until, shared.busy_text, hold_until = s.now + 3.5, 'Using ' .. action.name, s.now + 2.5
-        attempt = {name = action.name, at = s.now, wait = 3.3, worked = function(x)
+        shared.busy_until, shared.busy_text, shared.hold_until = s.now + 3.5, 'Using ' .. action.name, s.now + 2.5
+        shared.attempt = {name = action.name, at = s.now, wait = 3.3, worked = function(x)
             -- Used up but didn't help: wait longer each time, so one bad rule can't empty your bag.
             -- Doom, HP and MP can fairly take several.
             return (x.items[action.name] or 0) < had and (action.again or not support.needs(action.rule, x))
@@ -726,7 +637,7 @@ local function act(action, s)
         -- Only moves your own cursor, like pressing Tab.
         packets.inject(packets.new('incoming', 0x058, {['Player'] = s.player.id, ['Target'] = action.mob.id, ['Player Index'] = s.player.index}))
         shared.busy_until, shared.busy_text = s.now + 0.6, 'Targeting ' .. action.name
-        attempt = {name = '#see' .. action.mob.id, at = s.now, wait = 0.5, worked = function(x) return x.target and x.target.id == action.mob.id end}
+        shared.attempt = {name = '#see' .. action.mob.id, at = s.now, wait = 0.5, worked = function(x) return x.target and x.target.id == action.mob.id end}
     elseif action.kind == 'approach' then
         if not pulling.to or pulling.to.id ~= action.mob.id then
             pulling.to = {id = action.mob.id, yalms = action.yalms}
@@ -745,10 +656,10 @@ local function act(action, s)
         local wait = x.kind == 'spell' and x.sp.cast_time + 1.5 or x.kind == 'ra' and 4 or 1.5
         if x.kind == 'ra' then windower.chat.input('/ra <t>')
         else windower.chat.input((x.kind == 'spell' and '/ma' or '/ja') .. ' "' .. action.name .. '" <t>') end
-        shared.busy_until, shared.busy_text, hold_until = s.now + wait, action.text, on_the_run and hold_until or s.now + wait
+        shared.busy_until, shared.busy_text, shared.hold_until = s.now + wait, action.text, on_the_run and shared.hold_until or s.now + wait
         local id = action.mob.id
         pulling.pulled = {id = id, at = s.now + wait} -- until we know, so it doesn't run in and attack
-        attempt = {name = '#pull' .. id, at = s.now, wait = wait, pull = {id = id, kind = x.kind, name = action.name, enemy = action.mob.name, far = s.distance}, worked = function(y)
+        shared.attempt = {name = '#pull' .. id, at = s.now, wait = wait, pull = {id = id, kind = x.kind, name = action.name, enemy = action.mob.name, far = s.distance}, worked = function(y)
             local m = windower.ffxi.get_mob_by_id(id)
             local ok = m and y.party.ids[m.claim_id]
             if ok then pulling.to = nil end -- it comes to you now
@@ -770,16 +681,16 @@ local function act(action, s)
         packets.inject(packets.new('outgoing', 0x01A, {['Target'] = m.id, ['Target Index'] = m.index, ['Category'] = 2}))
         shared.busy_until, shared.busy_text = s.now + 2, 'Attacking ' .. action.name
         pulling.engaging = {id = m.id, at = s.now}
-        attempt = {name = '#' .. action.mob.id, at = s.now, wait = 1.9, worked = function(x) return x.engaged end}
+        shared.attempt = {name = '#' .. action.mob.id, at = s.now, wait = 1.9, worked = function(x) return x.engaged end}
         note('Attacking ' .. action.name)
     else
         local how = ja_by_name[action.name] and ja_by_name[action.name].prefix == '/pet' and '/pet' or '/ja' -- pet commands and maneuvers
         windower.chat.input(how .. ' "' .. action.name .. '" ' .. (action.target or action.enemy and '<t>' or '<me>'))
         shared.busy_until, shared.busy_text = s.now + 1.2, 'Using ' .. action.name
-        attempt = {name = action.name, at = s.now}
+        shared.attempt = {name = action.name, at = s.now}
         if action.helper then -- it worked if its effect shows up. Stratagems share a timer, so that says nothing
-            attempt.wait, shared.busy_until = 1.7, s.now + 1.8
-            attempt.worked = function(x) return x.buffs[action.buff] or action.name ~= 'Addendum: White' and action.name ~= 'Accession' and (x.recast[action.name] or 0) > 0 end
+            shared.attempt.wait, shared.busy_until = 1.7, s.now + 1.8
+            shared.attempt.worked = function(x) return x.buffs[action.buff] or action.name ~= 'Addendum: White' and action.name ~= 'Accession' and (x.recast[action.name] or 0) > 0 end
         end
         note(action.name .. (action.stops and ' (to stop ' .. action.stops .. ')' or ''))
     end
@@ -788,25 +699,25 @@ end
 -- If an ability never went on recast, the game refused it. Wait longer each time before retrying.
 -- Trusts, items and attacking bring their own check in attempt.worked.
 local function check_attempt(s)
-    if not attempt or s.now - attempt.at < (attempt.wait or 1) then return end
-    local n = attempt.name
+    if not shared.attempt or s.now - shared.attempt.at < (shared.attempt.wait or 1) then return end
+    local n = shared.attempt.name
     local worked
-    if attempt.worked then worked = attempt.worked(s) else worked = (s.recast[n] or 0) > 0 end
+    if shared.attempt.worked then worked = shared.attempt.worked(s) else worked = (s.recast[n] or 0) > 0 end
     if worked then
         shared.fails[n] = nil
-        if attempt.key then shared.fails[attempt.key] = nil end
-        if attempt.waltz then magic.heal.reached(attempt.waltz) end
+        if shared.attempt.key then shared.fails[shared.attempt.key] = nil end
+        if shared.attempt.waltz then magic.heal.reached(shared.attempt.waltz) end
         if trust_by_name[n] then shared.trust_fails = 0 end
-    elseif attempt.waltz and magic.heal.refuse(attempt.waltz, s.now, attempt.told) then -- left out until they come closer
-        note(("%s can't reach %s, waiting for them to come closer"):format(n, attempt.waltz.who))
-    elseif attempt.key then rest(attempt.key, s.now, 2, 10) -- a waltz: somebody else goes first
+    elseif shared.attempt.waltz and magic.heal.refuse(shared.attempt.waltz, s.now, shared.attempt.told) then -- left out until they come closer
+        note(("%s can't reach %s, waiting for them to come closer"):format(n, shared.attempt.waltz.who))
+    elseif shared.attempt.key then rest(shared.attempt.key, s.now, 2, 10) -- a waltz: somebody else goes first
     else
         shared.fails[n] = (shared.fails[n] or 0) + 1
-        if attempt.pull then
-            pulling.why = {id = attempt.pull.id, text = support.pull_failed(attempt.pull)}
+        if shared.attempt.pull then
+            pulling.why = {id = shared.attempt.pull.id, text = support.pull_failed(shared.attempt.pull)}
             note(pulling.why.text)
-            if attempt.pull.kind == 'ja' and not (pulling.to and pulling.to.id == attempt.pull.id) then
-                pulling.to = {id = attempt.pull.id, yalms = support.PULL_CLOSER, closer = support.PULL_CLOSER}
+            if shared.attempt.pull.kind == 'ja' and not (pulling.to and pulling.to.id == shared.attempt.pull.id) then
+                pulling.to = {id = shared.attempt.pull.id, yalms = support.PULL_CLOSER, closer = support.PULL_CLOSER}
             end
             require('lib/logbook').write(1, 'pull', pulling.why.text)
         end
@@ -820,7 +731,7 @@ local function check_attempt(s)
         end
         s.backoff = shared.backoff
     end
-    attempt = nil
+    shared.attempt = nil
 end
 
 -- Notice when TP has stopped rising in a fight, so a chain isn't held back for TP that will never come.
@@ -885,7 +796,7 @@ local function move(s)
     local LEAVE_TIME = 3 -- the game refuses a new attack right after you stop one
     follow.track(s.me)
     if look_away(s) then return end
-    s.hold = s.ctx.hold or s.now < hold_until
+    s.hold = s.ctx.hold or s.now < shared.hold_until
     local go, problem, gave_up = support.move(s, profile, moving)
     if s.engaged then shared.homeward, pulling.to = {}, nil
     elseif pulling.to then
@@ -959,7 +870,7 @@ end
 local function set_on(value, why)
     if value == on then return end
     on, shared.left, shared.homeward, shared.camp_check, shared.unreachable, pulling.pulled, pulling.to = value, nil, nil, true, {}, nil, nil
-    casting, refused_casts = nil, 0
+    shared.casting, shared.refused_casts = nil, 0
     local text = (on and 'Auto ON' or 'Auto OFF') .. (why and (' (' .. why .. ')') or '')
     note(text)
     say(text)
@@ -1053,155 +964,9 @@ local function who(id)
     return {name = m.name, enemy = enemy, me = player and player.id == id, watch = enemy and (friends[m.claim_id] or target and target.id == id) and true or false}
 end
 
--- The game only says so when Treasure Hunter goes up: 603 from a hit, 608 from an ability. What your gear starts it at stays unknown.
-local function hunted(a)
-    for _, t in ipairs(a.targets or {}) do
-        for _, hit in ipairs(t.actions or {}) do
-            if hit.message == 603 or hit.message == 608 then hunter[t.id] = hit.param end
-            if hit.add_effect_message == 603 or hit.add_effect_message == 608 then hunter[t.id] = hit.add_effect_param end
-        end
-    end
-end
-
-windower.register_event('action', function(a)
-    fisher.action(rod, a)
-    hunted(a)
-    local player = windower.ffxi.get_player()
-    if not player or not a.targets or not a.targets[1] then return end
-    require('lib/pact').seen(a, player.id)
-    require('lib/skillup').seen(a, player.id)
-    require('lib/aggro').seen(a, os.clock())
-    track.action(a, os.clock(), res, who)
-    if (a.category == 7 or a.category == 8) and profile and profile.react.on and a.actor_id ~= player.id then last_tick = 0 end -- answer it right away
-    local lasts = a.category == 4 and res.spells[a.param] and res.spells[a.param].duration
-    if a.category == 4 or a.category == 3 or a.category == 11 or a.category == 1 or a.category == 6 or a.category == 14 or a.category == 5 then
-        status.action(a, os.clock(), lasts)
-        local sp = a.category == 4 and res.spells[a.param]
-        for _, t in ipairs(sp and sp.status and a.targets or {}) do
-            local hit = t.actions and t.actions[1]
-            if hit then status.lingers(t.id, hit.message, sp.status, os.clock() + (lasts or 60)) end
-        end
-    end
-    -- Someone else is raising them, or just did: don't waste yours.
-    if a.actor_id ~= player.id and (a.category == 8 and a.param == 24931 or a.category == 4) then
-        local t = a.targets[1]
-        local id = a.category == 4 and a.param or t.actions and t.actions[1] and t.actions[1].param
-        for _, name in ipairs(spells.raises) do
-            if id == spell_by_name[name].id then
-                local key = 'raise:' .. t.id
-                shared.backoff[key] = math.max(shared.backoff[key] or 0, os.clock() + (a.category == 4 and RAISE_WAIT or 20))
-            end
-        end
-    end
-    local tried = magic.heal.tried
-    track.healed(a, player, a.category == 4 and casting and a.param == casting.id or a.category ~= 4 and tried and res.job_abilities[a.param] and res.job_abilities[a.param].en == tried.name)
-    if a.actor_id == player.id then
-        local now = os.clock()
-        if a.category == 8 and a.param == 24931 then -- started casting, by us or by you: stand still until it is done
-            local hit = a.targets[1].actions and a.targets[1].actions[1]
-            local sp = hit and res.spells[hit.param]
-            if casting and sp and sp.id == casting.id then casting.started, casting.began = true, casting.began or now end
-            local slow = 1 -- Accession doubles the casting time
-            for _, b in ipairs(player.buffs) do if b == 366 then slow = 2 end end
-            local done = now + (sp and sp.cast_time or 3) * slow + 1
-            shared.busy_until, hold_until = math.max(shared.busy_until, done), math.max(hold_until, done)
-            shared.busy_text = 'Casting ' .. (sp and sp.en or 'a spell') .. (casting and casting.started and ' on ' .. casting.reaches or '')
-        elseif a.category == 8 and a.param == 28787 then
-            shared.busy_until, shared.busy_text, hold_until = now + AFTER_CAST, 'Casting was interrupted', now
-            if casting then
-                note(casting.name .. ' was interrupted')
-                rest(casting.key, now, 1, 10)
-                casting = nil
-            elseif attempt and trust_by_name[attempt.name] then -- you moved or were hit. The game didn't refuse it, so no rest
-                note(attempt.name .. ' was interrupted')
-                attempt = nil
-            end
-        elseif a.category == 4 and casting and a.param == casting.id then
-            spell_landed(a, now, player)
-            shared.busy_until, shared.busy_text, hold_until = now + AFTER_CAST, 'Recovering from casting', now
-        elseif a.category == 3 then
-            shared.busy_until, shared.busy_text = os.clock() + 1.8, 'Recovering from weaponskill'
-        elseif a.category == 6 or a.category == 14 or a.category == 15 then
-            shared.busy_until = os.clock() + 0.9
-            local tried, ja = magic.heal.tried, res.job_abilities[a.param]
-            local roll = a.category == 6 and ja and ja.type == 'CorsairRoll' and magic.roles.rolling(a.param, a.targets[1].actions and a.targets[1].actions[1] and a.targets[1].actions[1].param or 0, now)
-            if roll then note(roll.total > 11 and roll.name .. ' went bust' or ('%s is at %d%s'):format(roll.name, roll.total, (roll.total == 11 or spells.rolls[roll.name].lucky == roll.total) and ', lucky' or '')) end
-            if tried and ja and ja.en == tried.name then
-                magic.heal.landed(a, tried, shared.powers, magic.heal.boost)
-                magic.heal.tried = nil
-            end
-        elseif a.category == 4 then
-            shared.busy_until, shared.busy_text = math.max(shared.busy_until, os.clock() + 2), 'Recovering from casting'
-            magic.roles.by_hand(res.spells[a.param], a.targets[1] and a.targets[1].id, now)
-        end
-    end
-    if a.category ~= 3 and a.category ~= 4 and a.category ~= 11 and a.category ~= 13 then return end
-
-    local target = a.targets[1]
-    local hit = target.actions and target.actions[1]
-    local mob = windower.ffxi.get_mob_by_id(target.id)
-    if not hit or not mob or mob.spawn_type ~= 16 then return end
-
-    local skill
-    if WS_LANDED[hit.message] and (a.category == 3 or a.category == 11) then
-        if a.param <= 256 then skill = res.weapon_skills[a.param] else skill = res.monster_abilities[a.param] end
-    end
-    local made = hit.has_add_effect and SC_MESSAGE[hit.add_effect_message]
-    local props = skill and snapshot.properties(skill) or {}
-    local actor = windower.ffxi.get_mob_by_id(a.actor_id)
-    local entry = {name = skill and skill.en or 'Magic or ability', who = actor and actor.name or '?', result = made or nil}
-    local old, now = shared.chains[target.id], os.clock()
-    if old and now > old.close_at + 2 then old = nil end
-
-    local mine = a.actor_id == player.id and a.category == 3 and skill
-    if mine and profile then
-        -- Move along your own chain when the weaponskill it was waiting for lands.
-        local weapon, weapon_skill = snapshot.main_weapon()
-        local a = snapshot.AEONIC[weapon]
-        local used = {props = props, aeonic = a and a[1] == skill.en and a[2] or nil}
-        local order = profile.chain.custom[weapon_skill] or {}
-        if order[shared.custom_pos] == skill.en then shared.custom_pos = shared.custom_pos % #order + 1
-        else shared.custom_pos = order[1] == skill.en and #order > 1 and 2 or 1 end
-        -- Learn which links this game doesn't make, instead of trying them forever.
-        if old and not old.closed and now > old.open_at + 0.3 and now < old.close_at - 0.5 then
-            local expected, level, pair = chain.link_ws(old.props, used, old.step,
-                {broken = shared.refused, aeonic_from = snapshot.aeonic_from(player, weapon)})
-            if expected and made then
-                refusals[pair] = nil
-            elseif expected and not made then
-                refusals[pair] = (refusals[pair] or 0) + 1
-                note(('No %s from %s (%s, game message %s)'):format(chain.title(expected, level), skill.en, pair, tostring(hit.has_add_effect and hit.add_effect_message or 'none')))
-                if refusals[pair] >= 2 then
-                    shared.refused[pair] = true
-                    note(pair .. ' never links here, so it will pick something else')
-                end
-            end
-        end
-    end
-
-    local c
-    if made then
-        local step = (old and old.step or 1) + 1
-        local predicted, level
-        if old then predicted, level = chain.link(old.props, props) end
-        local double = predicted == made and level == 4 -- nothing can follow a level 4
-        c = {props = {made}, step = step, closed = double or hit.add_effect_message >= 767 or step >= chain.MAX_STEPS,
-            history = old and old.history or {{name = '?', who = '?'}}}
-        note(('Skillchain: %s, step %d by %s'):format(chain.title(made, double and 4), step, entry.who))
-    elseif #props > 0 then
-        local weapon = snapshot.main_weapon()
-        local a = snapshot.AEONIC[weapon]
-        if mine and a and a[1] == skill.en and snapshot.aeonic_from(player, weapon) == 1 then props[#props + 1] = a[2] end
-        c = {props = props, step = 1, history = {}}
-    else
-        return
-    end
-    c.history[#c.history + 1] = entry
-    c.open_at = now + chain.OPEN_DELAY
-    c.close_at = c.open_at + chain.window(c.step)
-    c.made, c.burst_until = made or nil, now + attack.BURST_TIME
-    shared.chains[target.id] = c
-end)
+landed.setup({shared = shared, note = note, rest = rest, rod = rod, who = who, casts = CASTS, spell_by_name = spell_by_name, trust_by_name = trust_by_name,
+    profile = function() return profile end})
+windower.register_event('action', landed.action)
 
 ------------------------------------------------------------------ overlay and page
 
@@ -1250,7 +1015,7 @@ local function describe(s, text, ctx)
     for _, r in ipairs(profile.react.rules) do if not is_move(r.move) then d.no_move[#d.no_move + 1] = r.move end end
     d.fishing = {on = rod.on, line = fisher.line(rod), today = fish_day and fishing.tally(fish_day).caught or 0, rev = fish_rev,
         skill = fishing.skill_line(s.player), ups = fishing.ups, log = fishing.log.mark()}
-    d.hunter = s.target and hunter[s.target.id] or ''
+    d.hunter = s.target and shared.hunter[s.target.id] or ''
     local zone = res.zones[windower.ffxi.get_info().zone]
     d.zone = zone and zone.en or '' -- the page looks it up on BG Wiki
     d.pulls = pulling.choices(s)
@@ -1374,28 +1139,28 @@ local handle -- commands, defined below
 windower.register_event('prerender', require('lib/safety').guard(function()
     local now = os.clock()
     web.update(now)
-    if now - last_tick < 0.1 then return end
-    last_tick = now
+    if now - shared.last_tick < 0.1 then return end
+    shared.last_tick = now
     track.sweep(now) -- someone else's debuffs whose time is up
     if not profile then load_profile() end
     local angler = windower.ffxi.get_player()
     if angler then fisher.update(rod, now, angler.status) end
     do -- a blood pact you asked for. Auto waits for it
         local pact = require('lib/pact')
-        local text, still_now, problem = pact.step(now, not casting and now >= shared.busy_until)
+        local text, still_now, problem = pact.step(now, not shared.casting and now >= shared.busy_until)
         if text then shared.busy_until, shared.busy_text = now + 0.3, text end
-        if still_now then hold_until = now + 0.3 end
+        if still_now then shared.hold_until = now + 0.3 end
         if problem then note(problem) say(problem) end
     end
     do -- Summoning Magic skill-ups you asked for. Auto waits for them too
-        local text, still_now, problem = require('lib/skillup').step(now, not casting and now >= shared.busy_until)
+        local text, still_now, problem = require('lib/skillup').step(now, not shared.casting and now >= shared.busy_until)
         if text then shared.busy_until, shared.busy_text = now + 0.3, text end
-        if still_now then hold_until = now + 0.3 end
+        if still_now then shared.hold_until = now + 0.3 end
         if problem then note(problem) say(problem) end
     end
     do -- something you asked to craft. Auto waits until it is over
         local text, line = require('lib/crafter').step(now, angler, windower.ffxi.get_mob_by_target('me'))
-        if text then shared.busy_until, shared.busy_text, hold_until = now + 0.3, text, now + 0.3 end
+        if text then shared.busy_until, shared.busy_text, shared.hold_until = now + 0.3, text, now + 0.3 end
         if line then note(line) say(line) end
     end
     local s = profile and snapshot.take(now)
@@ -2458,10 +2223,10 @@ local function action_message(data)
     end
     local target, message, param = number(0x09, 4), number(0x19, 2) % 32768, number(0x0D, 4)
     local me = windower.ffxi.get_player()
-    if casting and me and number(0x05, 4) == me.id then cast_held(message, os.clock()) end
+    if shared.casting and me and number(0x05, 4) == me.id then cast_held(message, os.clock()) end
     -- Out of range, out of sight or too far away, about the one we just tried to waltz.
-    if attempt and attempt.waltz and me and number(0x05, 4) == me.id and target == attempt.waltz.id and (message == 4 or message == 5 or message == 78 or message == 154 or message == 217 or message == 328) then attempt.told = true end
-    if attempt and attempt.pull and me and number(0x05, 4) == me.id and support.PULL_REASONS[message] then attempt.pull.message = message end
+    if shared.attempt and shared.attempt.waltz and me and number(0x05, 4) == me.id and target == shared.attempt.waltz.id and (message == 4 or message == 5 or message == 78 or message == 154 or message == 217 or message == 328) then shared.attempt.told = true end
+    if shared.attempt and shared.attempt.pull and me and number(0x05, 4) == me.id and support.PULL_REASONS[message] then shared.attempt.pull.message = message end
     if me and target == me.id then
         local up = fishing.skill_up(message, param, number(0x11, 4), rod.fight and rod.fight.what)
         if up then
@@ -2472,7 +2237,7 @@ local function action_message(data)
     status.message(target, message, param, os.clock())
     track.message(target, message, param, os.clock(), res, who)
     if settings.heal_log and me then require('lib/heallog').message(target, message, track.party_hp(me), me.main_job .. '/' .. (me.sub_job or ''), me.vitals.mpp) end
-    if message == 6 or message == 20 or message == 97 then status.forget(target) hunter[target] = nil require('lib/met').died(target, os.time()) end -- it died, and its number is used again
+    if message == 6 or message == 20 or message == 97 then status.forget(target) shared.hunter[target] = nil require('lib/met').died(target, os.time()) end -- it died, and its number is used again
 end
 
 windower.register_event('incoming chunk', function(id, data, _, injected)
@@ -2509,7 +2274,7 @@ windower.register_event('job change', function()
     require('lib/crafter').stop('you changed job')
     set_on(false)
     require('lib/pact').stop()
-    profile, casting, shared.powers, magic.seen, shared.speed = nil, nil, {}, {}, {}
+    profile, shared.casting, shared.powers, magic.seen, shared.speed = nil, nil, {}, {}, {}
     magic.roles.clear()
     gear.linked, gear.before_low, gear.more = false, nil, nil
     windower.send_command('wait 4;gs c autopilot') -- a new support job doesn't start the job file again, so ask for its modes
@@ -2522,13 +2287,13 @@ windower.register_event('zone change', function()
     require('lib/aggro').clear()
     shared.chains = {}
     shared.busy_until, shared.busy_text = os.clock() + 5, 'Zoning'
-    shared.backoff, shared.fails, attempt, shared.trust_fails, shared.fighting, shared.left, shared.leaving = {}, {}, nil, 0, nil, nil, nil
+    shared.backoff, shared.fails, shared.attempt, shared.trust_fails, shared.fighting, shared.left, shared.leaving = {}, {}, nil, 0, nil, nil, nil
     shared.camp, shared.homeward, shared.unreachable, pulling.pulled, pulling.to = nil, nil, {}, nil, nil
-    casting, refused_casts = nil, 0
+    shared.casting, shared.refused_casts = nil, 0
     status.clear()
     track.clear()
     turned = nil
-    hunter = {}
+    shared.hunter = {}
     follow.zoned()
     stop_running()
     if profile and profile.zone_off ~= false then set_on(false, 'you zoned') end
@@ -2542,7 +2307,7 @@ windower.register_event('logout', function()
     require('lib/pact').stop()
     set_on(false)
     displays.stop_all()
-    profile, data, shared.chains, hunter = nil, nil, {}, {}
+    profile, data, shared.chains, shared.hunter = nil, nil, {}, {}
     box:hide()
     placing = false
     track.clear()
