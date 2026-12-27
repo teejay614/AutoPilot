@@ -932,7 +932,7 @@ local function snapshot(now)
         if s.engaged or not m or not m.valid_target or m.hpp == 0 or now - pulling.pulled.at > 60 then pulling.pulled = nil end
     end
     s.pulled, s.bringing = pulling.pulled, pulling.pulled and homeward ~= nil and s.camp ~= nil
-    s.pull_moves = {}
+    s.pull_moves, s.pull_why = {}, pulling.why
     if profile.move.pull.on then
         local gear = windower.ffxi.get_items('equipment') or {}
         for _, name in ipairs(profile.move.pull.with) do
@@ -1177,7 +1177,7 @@ local function act(action, s)
         busy_until, busy_text, hold_until = s.now + wait, action.text, s.now + wait
         local id = action.mob.id
         pulling.pulled = {id = id, at = s.now + wait} -- until we know, so it doesn't run in and attack
-        attempt = {name = '#pull' .. id, at = s.now, wait = wait, worked = function(y)
+        attempt = {name = '#pull' .. id, at = s.now, wait = wait, pull = {id = id, name = action.name, enemy = action.mob.name, far = s.distance}, worked = function(y)
             local m = windower.ffxi.get_mob_by_id(id)
             local ok = m and y.party.ids[m.claim_id]
             if ok and y.camp and profile.move.camp_back then homeward = {}
@@ -1230,6 +1230,11 @@ local function check_attempt(s)
     elseif attempt.key then rest(attempt.key, s.now, 2, 10) -- a waltz: somebody else goes first
     else
         fails[n] = (fails[n] or 0) + 1
+        if attempt.pull then
+            pulling.why = {id = attempt.pull.id, text = support.pull_failed(attempt.pull)}
+            note(pulling.why.text)
+            require('lib/logbook').write(1, 'pull', pulling.why.text)
+        end
         -- Attacking or pulling may just have been too soon. The game can ignore a pull for some seconds after an enemy appears.
         local quick = n:sub(1, 5) == '#pull' and support.PULL_TRIES - 1 or n:sub(1, 1) == '#' and 1 or 0
         backoff[n] = s.now + (fails[n] <= quick and 0.5 or math.min(60, 5 * (fails[n] - math.max(0, quick - 1))))
@@ -2872,6 +2877,7 @@ local function action_message(data)
     if casting and me and number(0x05, 4) == me.id then cast_held(message, os.clock()) end
     -- Out of range, out of sight or too far away, about the one we just tried to waltz.
     if attempt and attempt.waltz and me and number(0x05, 4) == me.id and target == attempt.waltz.id and (message == 4 or message == 5 or message == 78 or message == 154 or message == 217 or message == 328) then attempt.told = true end
+    if attempt and attempt.pull and me and number(0x05, 4) == me.id and support.PULL_REASONS[message] then attempt.pull.message = message end
     if me and target == me.id then
         local up = fishing.skill_up(message, param, number(0x11, 4), rod.fight and rod.fight.what)
         if up then

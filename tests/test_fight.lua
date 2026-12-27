@@ -638,6 +638,28 @@ test('an enemy that can not be pulled is left alone for a while', function()
     ap('pull off')
 end)
 
+test('it says how far away you were and why a pull did not work', function()
+    local json = require('lib/json')
+    local function why()
+        local lines = json.decode(select(2, browse('POST', '/logbook', '{"after":0}'))).lines
+        for i = #lines, 1, -1 do if lines[i].kind == 'pull' then return lines[i].text end end
+    end
+    local function bytes(n, size)
+        local out = ''
+        for _ = 1, size do out, n = out .. string.char(n % 256), math.floor(n / 256) end
+        return out
+    end
+    pull_setup(12)
+    check(wait_for('^/ja "Provoke"', 3), 'it did not pull')
+    fire('incoming chunk', 0x029, string.char(0x29, 0, 0, 0) .. bytes(ME, 4) .. bytes(5001, 4) .. bytes(0, 12) .. bytes(78, 2) .. bytes(0, 2), '', false, false)
+    play(1.7)
+    same(why(), "Provoke didn't pull Pull Crab from 12.0 yalms: too far away", 'said')
+    check(wait_for('^/ja "Provoke"', 3), 'it did not try again')
+    play(1.7)
+    same(why(), "Provoke didn't pull Pull Crab from 12.0 yalms: the game didn't say why", 'said without a reason')
+    ap('pull off')
+end)
+
 test('it runs until the enemy is in reach of the pull', function()
     local m = pull_setup(22)
     play(2.5) -- it waits a second after targeting, like before attacking
