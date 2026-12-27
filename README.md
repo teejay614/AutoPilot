@@ -261,7 +261,7 @@ All of this is off until you turn it on, on the Combat page or with the commands
   | `target` | The enemy you target |
   | `party` | Enemies already fighting you or your party, including one that has hit any of you before anyone has hit it back. It never starts a new fight |
   | `assist` | Whatever one other player is fighting, once they start |
-  | `list` | Only enemies on your list, one after another |
+  | `list` | Enemies on your list, one after another, and anything already fighting you or your party. It leaves the rest alone |
   | `any` | Any enemy, one after another. The ones on your list go first, then the nearest |
 
   `list` and `any` start new fights by themselves and finish off whatever is already fighting you first.

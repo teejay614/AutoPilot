@@ -341,6 +341,38 @@ test('from a list, only what is on it', function()
     same(targets(), true, 'it targets what is on the list')
 end)
 
+test('from a list, it also fights back against what is not on it, and then goes on with the list', function()
+    begin()
+    mob.status = 1 -- Test Crab isn't on the list
+    add_mob({id = 5001, name = 'Listed Crab', far = 12})
+    ap('enemy add Listed Crab')
+    act(5000, 1, 0, 9999, {message = 1, param = 40}) -- it hits a stranger: not your fight
+    ap('fight selective')
+    same(wait_for_attack(3), 5001, 'attacked while nothing was hitting you')
+
+    begin()
+    mob.status = 1
+    add_mob({id = 5001, name = 'Listed Crab', far = 12})
+    ap('enemy add Listed Crab')
+    act(5000, 1, 0, ME, {message = 1, param = 40}) -- now it hits you
+    ap('fight selective')
+    same(wait_for_attack(3), 5000, 'attacked first')
+    game.mobs[5000] = nil -- it died
+    same(wait_for_attack(5), 5001, 'attacked next')
+    play(35) -- long enough to forget who hit you, for the next test
+end)
+
+test('from a list, it leaves an enemy set to never alone even when it hits you', function()
+    begin()
+    mob.status = 1
+    ap('enemy never Test Crab')
+    act(5000, 1, 0, ME, {message = 1, param = 40})
+    ap('fight selective')
+    play(3)
+    same(targets(), false, 'it targets something')
+    play(35)
+end)
+
 test('only what fights you: an enemy hitting you before anyone has claimed it, but not one hitting a stranger', function()
     begin()
     mob.status = 1 -- awake and fighting, but nobody has hit it, so the game shows it as free
