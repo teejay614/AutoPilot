@@ -5,7 +5,7 @@ defaults.ORDER = {'food', 'medicine', 'cura', 'curaga', 'cures', 'waltz', 'blue'
     'buffs_high', 'buffs', 'buffs_low', 'trusts', 'weaponskills', 'combat'} -- removal, buffs and debuffs: the normal ones
 
 local function set(list) local t = {} for _, v in ipairs(list) do t[v] = true end return t end
-local HIGH = set({'Reraise', 'Doom', 'Curse', 'Petrification', 'Max HP Down'})
+local HIGH = set({'Reraise', 'Doom', 'Curse', 'Petrification', 'Charm', 'Max HP Down'})
 local LOW_STATUS = set({'Flash', 'Burn, Frost and the like', 'Requiem', 'Nocturne', 'Lowered stats'}) -- status effects on you and your party
 local ORDERED = {'Haste', 'Refresh', 'Utsusemi', 'Reprisal', 'Protect', 'Shell'}
 local NORMAL_BUFFS = set(ORDERED)

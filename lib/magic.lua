@@ -293,6 +293,24 @@ end
 
 ------------------------------------------------------------------ status effects
 
+-- A charmed player fights for the enemy and can't be cured of it, so put them to sleep. Returns a spell, or nil and why not.
+local function calm(s, p)
+    local who, waiting = p.magic.who, nil
+    for _, m in ipairs(s.charmed or {}) do
+        local wanted = m.ally and who.alliance or not m.ally and who.players
+        local key = 'remove:' .. m.id .. ':Charm'
+        if wanted and not m.asleep and m.hpp > 0 and m.far <= magic.REACH and ready(s, key) then
+            local why = stopped(s, true)
+            if why then return nil, "Can't put " .. m.name .. ' to sleep, ' .. why end
+            for _, name in ipairs(removal.Charm.spells) do
+                if usable(s, name) then return cast(name, m, key, {why = 'charmed', enemy = true, charmed = true}) end
+            end
+            waiting = waiting or 'No sleep spell ready for ' .. m.name .. ', who is charmed'
+        end
+    end
+    return nil, magic.best(s, removal.Charm.spells) and waiting or nil
+end
+
 function magic.remove(s, p, level) -- level: only these
     local r = p.magic.removal
     if not r.on or level and r[level] == false then return end
@@ -300,9 +318,14 @@ function magic.remove(s, p, level) -- level: only these
     local waiting
     for _, row in ipairs(r.list) do
         local rule = removal[row.name]
+        if row.name == 'Charm' and row.on and (not level or (row.level or 'normal') == level) then
+            local action, why = calm(s, p)
+            if action then return action end
+            waiting = waiting or why
+        end
         local asleep = row.name == 'Sleep' -- magic.wake does these, with the cures
         local ill = {}
-        for _, m in ipairs(row.on and not asleep and (not level or (row.level or 'normal') == level) and all or {}) do
+        for _, m in ipairs(row.on and not asleep and row.name ~= 'Charm' and (not level or (row.level or 'normal') == level) and all or {}) do
             if has(m, rule.status) and not (m.ally and rule.spell == 'Erase') and ready(s, 'remove:' .. m.id .. ':' .. row.name) then ill[#ill + 1] = m end
         end
         local m, spell = ill[1], rule.spell

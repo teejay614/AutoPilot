@@ -208,7 +208,7 @@ do
     for name in pairs(spells.cures) do add(name) end
     for name in pairs(spells.curagas) do add(name) end
     for _, kind in ipairs({'cura', 'blue'}) do for _, name in ipairs(magic.heal.names(kind)) do add(name) end end
-    for _, r in ipairs(spells.removals) do add(r.spell) end
+    for _, r in ipairs(spells.removals) do for _, name in ipairs(r.spells or {r.spell}) do add(name) end end
     for _, name in ipairs(spells.raises) do add(name) end
     add(react.SPELL)
     for name in pairs(spells.songs) do add(name) end
