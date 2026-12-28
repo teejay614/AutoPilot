@@ -359,3 +359,10 @@ test("page: a set bonus AutoPilot doesn't know is listed, one it counts is not",
     check((uncounted("Ogier's Surcoat") or ''):find('Set: Adds Refresh effect', 1, true), "Ogier's: " .. tostring(uncounted("Ogier's Surcoat")))
     check(not (uncounted('Flamma Korazin +2') or ''):find('Set:', 1, true), 'Flamma: ' .. tostring(uncounted('Flamma Korazin +2')))
 end)
+
+test('worn: HP +10% is ten percent, not 10 HP', function()
+    play_as('WAR', 'SAM', {waist = 'Plat. Mog. Belt', left_ring = 'Moonlight Ring'})
+    local total = worn().total
+    same(total.hppct, 10, 'HP in percent')
+    same(total.hp, 110, 'HP from the ring alone')
+end)

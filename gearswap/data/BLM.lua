@@ -200,20 +200,20 @@ function get_sets()
 
 	sets.Midcast.Enhancing.Others = set_combine(sets.Midcast.Enhancing, {})
 	sets.Midcast.Enhancing.Status = set_combine(sets.Midcast.Enhancing, {})
-	sets.Midcast.Enhancing.Skill = set_combine(sets.Midcast.Enhancing, { --~ Enh. skill+28 DT-51 Haste+25 FC+6 PDT-7 MDT+1
+	sets.Midcast.Enhancing.Skill = set_combine(sets.Midcast.Enhancing, { --~ Enh. skill+40 DT-51 Haste+25 FC+7
 		goals = { ammo = { name = "Ghastly Tathlum +1", augments = { "Path: A" } }, body = { name = "Telchine Chas.", augments = { "Enh. Mag. eff. dur. +10" } }, neck = "Incanter's Torque", waist = "Embla Sash", left_ear = "Mimir Earring", right_ear = "Etiolation Earring", right_ring = "Stikini Ring +1" },
 		ammo = "Crepuscular Pebble", --~ DT-3
 		head = "Befouled Crown", --~ Enh. skill+16 Haste+6
-		body = "Nyame Mail", --~ DT-9 Haste+3
-		hands = "Agwu's Gages", --~ FC+6 Haste+3
-		legs = "Nyame Flanchard", --~ DT-8 Haste+5
+		body = "Telchine Chas.", --~ Enh. skill+12 Haste+3
+		hands = "Nyame Gauntlets", --~ DT-7 Haste+3
+		legs = "Agwu's Slops", --~ FC+7 Haste+5
 		feet = "Nyame Sollerets", --~ DT-7 Haste+3
 		neck = "Loricate Torque +1", --~ DT-6
 		waist = "Plat. Mog. Belt", --~ DT-3
 		left_ear = "Alabaster Earring", --~ DT-5 Haste+5
 		right_ear = "Andoaa Earring", --~ Enh. skill+5
-		left_ring = "Gelatinous Ring +1", --~ PDT-7 MDT+1
-		right_ring = "Murky Ring", --~ DT-10
+		left_ring = "Murky Ring", --~ DT-10
+		right_ring = "Defending Ring", --~ DT-10
 		back = "Perimede Cape", --~ Enh. skill+7
 	})
 
@@ -366,7 +366,7 @@ function get_sets()
 		right_ring = "Evanescence Ring", --~ Drain+10 Dark skill+10
 		back = "Null Shawl", --~ M.Acc+50
 	})
-	sets.Midcast.Dark.Enhancing = set_combine(sets.Midcast.Enhancing, { --~ Dark skill+34 HP+595 DT-49 PDT-7 MDT-1
+	sets.Midcast.Dark.Enhancing = set_combine(sets.Midcast.Enhancing, { --~ Dark skill+44 HP+560 HP%+10 DT-54
 		goals = { ammo = { name = "Ghastly Tathlum +1", augments = { "Path: A" } }, body = { name = "Telchine Chas.", augments = { "Enh. Mag. eff. dur. +10" } }, neck = "Incanter's Torque", waist = "Embla Sash", left_ear = "Mimir Earring", right_ear = "Etiolation Earring", right_ring = "Stikini Ring +1" },
 		ammo = "Crepuscular Pebble", --~ DT-3
 		head = "Null Masque", --~ HP+100 DT-10
@@ -374,12 +374,12 @@ function get_sets()
 		hands = "Nyame Gauntlets", --~ HP+91 DT-7
 		legs = "Spaekona's Tonban", --~ Dark skill+17 HP+20
 		feet = "Nyame Sollerets", --~ HP+68 DT-7
-		neck = "Null Loop", --~ HP+50 DT-5
-		waist = "Eschan Stone", --~ HP+20
+		neck = "Erra Pendant", --~ Dark skill+10
+		waist = "Plat. Mog. Belt", --~ HP%+10 DT-3
 		left_ear = "Alabaster Earring", --~ HP+100 DT-5
-		right_ear = "Odnowa Earring +1", --~ DT-3 MDT-2
-		left_ring = "Gelatinous Ring +1", --~ PDT-7 HP+10 MDT+1
-		right_ring = "Evanescence Ring", --~ Dark skill+10
+		right_ear = "Eabani Earring", --~ HP+45
+		left_ring = "Evanescence Ring", --~ Dark skill+10
+		right_ring = "Murky Ring", --~ DT-10
 		back = "Perimede Cape", --~ Dark skill+7
 	})
 
@@ -400,13 +400,13 @@ function get_sets()
 		back = "Null Shawl", --~ M.Acc+50
 	}
 
-	sets.Midcast.Burst = set_combine(sets.Midcast.Nuke, { --~ M.Acc+356 MAB+176 INT+185 MB+34 M.Dmg+48 DT-51
+	sets.Midcast.Burst = set_combine(sets.Midcast.Nuke, { --~ M.Acc+366 MAB+176 INT+189 MB+36 M.Dmg+63 DT-50
 		goals = { ammo = { name = "Ghastly Tathlum +1", augments = { "Path: A" } }, head = "Ea Hat +1", body = "Wicce Coat +3", legs = "Wicce Chausses +3", neck = { name = "Src. Stole +2", augments = { "Path: A" } }, waist = { name = "Acuity Belt +1", augments = { "Path: A" } }, right_ring = "Freke Ring" },
 		ammo = "Crepuscular Pebble", --~ DT-3
-		head = "Nyame Helm", --~ M.Acc+40 MAB+30 INT+28 MB+5 DT-7
+		head = "Agwu's Cap", --~ M.Acc+40 MAB+35 INT+33 MB+7 M.Dmg+20
 		body = "Nyame Mail", --~ M.Acc+40 MAB+30 INT+42 MB+7 DT-9
 		hands = "Agwu's Gages", --~ M.Acc+40 MAB+35 INT+33 MB+8 M.Dmg+20
-		legs = "Agwu's Slops", --~ M.Acc+40 MAB+35 INT+49 MB+9 M.Dmg+20
+		legs = "Slate Slops", --~ M.Acc+50 INT+48 MAB+30 MB+9 M.Dmg+15 DT-6
 		feet = "Nyame Sollerets", --~ M.Acc+40 MAB+30 INT+25 MB+5 DT-7
 		neck = "Null Loop", --~ M.Acc+50 DT-5
 		waist = "Null Belt", --~ M.Acc+30

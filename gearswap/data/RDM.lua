@@ -450,7 +450,7 @@ function get_sets()
 	sets.Midcast.SIRD = {}
 
 	-- Cure Set
-	sets.Midcast.Cure = { --~ Cure+44 MND+216 DT-51 VIT+130 Haste+29 Healing skill+17 Conserve MP+9 FC+4
+	sets.Midcast.Cure = { --~ Cure+45 MND+216 DT-50 VIT+140 Haste+29 Cure II+1 Healing skill+17 Conserve MP+9
 		goals = { head = { name = "Kaykaus Mitra +1", augments = { "MP+80", "\"Cure\" spellcasting time -7%", "Enmity-6" } }, body = { name = "Kaykaus Bliaut +1", augments = { "MP+80", "\"Cure\" potency +6%", "\"Conserve MP\"+7" } }, hands = { name = "Kaykaus Cuffs +1", augments = { "MP+80", "\"Cure\" spellcasting time -7%", "Enmity-6" } }, legs = { name = "Kaykaus Tights +1", augments = { "MP+80", "\"Cure\" spellcasting time -7%", "Enmity-6" } }, feet = { name = "Kaykaus Boots +1", augments = { "MP+80", "\"Cure\" spellcasting time -7%", "Enmity-6" } }, waist = "Sacro Cord", left_ear = "Etiolation Earring" },
 		ammo = "Staunch Tathlum +1",
 		head = { name = "Null Masque", priority = 4 }, --~ MND+50 VIT+50 DT-10 Haste+10
@@ -458,12 +458,12 @@ function get_sets()
 		hands = { name = "Telchine Gloves", priority = 1 }, --~ Cure+10 MND+33 VIT+23 Haste+3
 		legs = { name = "Atrophy Tights +3", priority = 3 }, --~ Cure+12 MND+39 Healing skill+17 VIT+22 Haste+5
 		feet = "Bunzi's Sabots", --~ MND+33 DT-6 VIT+12 Haste+3
-		neck = "Loricate Torque +1", --~ DT-6
+		neck = "Elite Royal Collar", --~ DT-5 VIT+10
 		waist = "Luminary Sash", --~ MND+10 Conserve MP+4
 		left_ear = "Malignance Earring", --~ MND+8 FC+4
 		right_ear = { name = "Alabaster Earring", priority = 5 }, --~ DT-5 Haste+5
-		left_ring = "Murky Ring", --~ DT-10
-		right_ring = "Gelatinous Ring +1", --~ PDT-7 MDT+1
+		left_ring = "Naji's Loop", --~ Cure II+1 Cure+1 FC+1
+		right_ring = "Murky Ring", --~ DT-10
 		back = "Solemnity Cape", --~ Cure+7 DT-4 Conserve MP+5
 	}  -- 50% Cure I, 16% Cure II
 
@@ -589,16 +589,16 @@ function get_sets()
 	})
 
 	-- Duration Based ('Sleep','Sleep II','Sleepga','Sleepga II','Diaga','Dia','Dia II','Dia III','Bio','Bio II','Bio III','Silence','Gravity','Gravity II','Inundation','Break','Breakaga', 'Bind', 'Bind II')
-	sets.Midcast.Enfeebling.Duration = set_combine(sets.Midcast.Enfeebling, { --~ M.Acc+345 MND+212 INT+189 Enf. duration+10 Enf. skill+13 DT-51
+	sets.Midcast.Enfeebling.Duration = set_combine(sets.Midcast.Enfeebling, { --~ M.Acc+390 MND+231 INT+195 Enf. duration+10 Enf. skill+21 DT-50
 		goals = { head = { name = "Viti. Chapeau +4", augments = { "Enfeebling Magic duration", "Magic Accuracy" } }, hands = "Regal Cuffs", feet = { name = "Vitiation Boots +3", augments = { "Immunobreak Chance" } }, neck = { name = "Dls. Torque +2", augments = { "Path: A" } }, waist = { name = "Obstin. Sash", augments = { "Path: A" } }, right_ear = "Snotra Earring", right_ring = "Stikini Ring +1" },
 		head = "Null Masque", --~ M.Acc+50 MND+50 INT+28 DT-10
-		body = "Egbesu Frock", --~ M.Acc+45 MND+45 INT+45 DT-7
+		body = "Atrophy Tabard +3", --~ M.Acc+55 MND+43 Enf. skill+21 INT+43
 		hands = "Bunzi's Gloves", --~ M.Acc+41 MND+47 INT+34 DT-8
-		legs = "Chironic Hose", --~ M.Acc+20 MND+29 Enf. skill+13 INT+42
+		legs = "Slate Slops", --~ M.Acc+50 MND+48 INT+48 DT-6
 		feet = "Bunzi's Sabots", --~ M.Acc+41 MND+33 INT+32 DT-6
 		neck = "Null Loop", --~ M.Acc+50 DT-5
 		waist = "Null Belt", --~ M.Acc+30
-		left_ear = "Malignance Earring", --~ M.Acc+10 MND+8 INT+8
+		left_ear = "Regal Earring", --~ MND+10 INT+10
 		right_ear = "Alabaster Earring", --~ DT-5
 		left_ring = "Murky Ring", --~ M.Acc+4 DT-10
 		right_ring = "Kishar Ring", --~ Enf. duration+10 M.Acc+5
@@ -646,49 +646,49 @@ function get_sets()
 
 	sets.Midcast.Phalanx = set_combine(sets.Midcast.Enhancing.Skill, { goals = sets.Midcast.Enhancing.Skill.goals })
 
-	sets.Midcast.Dark = set_combine(sets.Midcast.Enfeebling, { --~ M.Acc+345 INT+185 Drain+10 Dark skill+10 DT-50
+	sets.Midcast.Dark = set_combine(sets.Midcast.Enfeebling, { --~ M.Acc+380 INT+195 Drain+10 Dark skill+10 DT-52
 		goals = { head = { name = "Viti. Chapeau +4", augments = { "Enfeebling Magic duration", "Magic Accuracy" } }, hands = "Leth. Ganth. +3", feet = { name = "Vitiation Boots +3", augments = { "Immunobreak Chance" } }, neck = { name = "Dls. Torque +2", augments = { "Path: A" } }, waist = { name = "Obstin. Sash", augments = { "Path: A" } }, right_ear = "Snotra Earring", left_ring = "Stikini Ring +1", right_ring = "Stikini Ring +1" },
 		head = "Null Masque", --~ M.Acc+50 INT+28 DT-10
-		body = "Bunzi's Robe", --~ M.Acc+41 INT+48 DT-10
+		body = "Egbesu Frock", --~ M.Acc+45 INT+45 DT-7
 		hands = "Bunzi's Gloves", --~ M.Acc+41 INT+34 DT-8
-		legs = "Chironic Hose", --~ INT+42 M.Acc+20
-		feet = "Nyame Sollerets", --~ M.Acc+40 INT+25 DT-7
-		neck = "Null Loop", --~ M.Acc+50 DT-5
-		waist = "Null Belt", --~ M.Acc+30
-		left_ear = "Crep. Earring", --~ M.Acc+10
-		right_ear = "Malignance Earring", --~ M.Acc+10 INT+8
-		left_ring = "Evanescence Ring", --~ Drain+10 Dark skill+10
-		right_ring = "Murky Ring", --~ M.Acc+4 DT-10
-		back = "Null Shawl", --~ M.Acc+50
-	})
-
-	sets.Midcast.Dark.MACC = set_combine(sets.Midcast.Enfeebling.MACC, { --~ M.Acc+345 INT+185 Drain+10 Dark skill+10 DT-50
-		goals = { head = { name = "Viti. Chapeau +4", augments = { "Enfeebling Magic duration", "Magic Accuracy" } }, hands = "Leth. Ganth. +3", feet = { name = "Vitiation Boots +3", augments = { "Immunobreak Chance" } }, neck = { name = "Dls. Torque +2", augments = { "Path: A" } }, waist = { name = "Obstin. Sash", augments = { "Path: A" } }, right_ear = "Snotra Earring", left_ring = "Stikini Ring +1", right_ring = "Stikini Ring +1" },
-		head = "Null Masque", --~ M.Acc+50 INT+28 DT-10
-		body = "Bunzi's Robe", --~ M.Acc+41 INT+48 DT-10
-		hands = "Bunzi's Gloves", --~ M.Acc+41 INT+34 DT-8
-		legs = "Chironic Hose", --~ INT+42 M.Acc+20
-		feet = "Nyame Sollerets", --~ M.Acc+40 INT+25 DT-7
-		neck = "Null Loop", --~ M.Acc+50 DT-5
-		waist = "Null Belt", --~ M.Acc+30
-		left_ear = "Crep. Earring", --~ M.Acc+10
-		right_ear = "Malignance Earring", --~ M.Acc+10 INT+8
-		left_ring = "Evanescence Ring", --~ Drain+10 Dark skill+10
-		right_ring = "Murky Ring", --~ M.Acc+4 DT-10
-		back = "Null Shawl", --~ M.Acc+50
-	})
-
-	sets.Midcast.Dark.Absorb = set_combine(sets.Midcast.Enfeebling, { --~ M.Acc+297 INT+184 made for Absorb Drain+10 Dark skill+10 DT-50 MDT-2
-		goals = { head = { name = "Viti. Chapeau +4", augments = { "Enfeebling Magic duration", "Magic Accuracy" } }, hands = "Leth. Ganth. +3", feet = { name = "Vitiation Boots +3", augments = { "Immunobreak Chance" } }, neck = { name = "Dls. Torque +2", augments = { "Path: A" } }, waist = { name = "Obstin. Sash", augments = { "Path: A" } }, right_ear = "Snotra Earring", left_ring = "Stikini Ring +1", right_ring = "Stikini Ring +1" },
-		head = "Null Masque", --~ M.Acc+50 INT+28 DT-10
-		body = "Bunzi's Robe", --~ M.Acc+41 INT+48 DT-10
-		hands = "Bunzi's Gloves", --~ M.Acc+41 INT+34 DT-8
-		legs = "Chironic Hose", --~ INT+42 M.Acc+20
+		legs = "Slate Slops", --~ M.Acc+50 INT+48 DT-6
 		feet = "Bunzi's Sabots", --~ M.Acc+41 INT+32 DT-6
 		neck = "Null Loop", --~ M.Acc+50 DT-5
-		waist = "Plat. Mog. Belt", --~ DT-3
-		left_ear = "Alabaster Earring", --~ DT-5
-		right_ear = "Odnowa Earring +1", --~ DT-3 MDT-2
+		waist = "Null Belt", --~ M.Acc+30
+		left_ear = "Malignance Earring", --~ M.Acc+10 INT+8
+		right_ear = "Crep. Earring", --~ M.Acc+10
+		left_ring = "Evanescence Ring", --~ Drain+10 Dark skill+10
+		right_ring = "Murky Ring", --~ M.Acc+4 DT-10
+		back = "Null Shawl", --~ M.Acc+50
+	})
+
+	sets.Midcast.Dark.MACC = set_combine(sets.Midcast.Enfeebling.MACC, { --~ M.Acc+380 INT+195 Drain+10 Dark skill+10 DT-52
+		goals = { head = { name = "Viti. Chapeau +4", augments = { "Enfeebling Magic duration", "Magic Accuracy" } }, hands = "Leth. Ganth. +3", feet = { name = "Vitiation Boots +3", augments = { "Immunobreak Chance" } }, neck = { name = "Dls. Torque +2", augments = { "Path: A" } }, waist = { name = "Obstin. Sash", augments = { "Path: A" } }, right_ear = "Snotra Earring", left_ring = "Stikini Ring +1", right_ring = "Stikini Ring +1" },
+		head = "Null Masque", --~ M.Acc+50 INT+28 DT-10
+		body = "Egbesu Frock", --~ M.Acc+45 INT+45 DT-7
+		hands = "Bunzi's Gloves", --~ M.Acc+41 INT+34 DT-8
+		legs = "Slate Slops", --~ M.Acc+50 INT+48 DT-6
+		feet = "Bunzi's Sabots", --~ M.Acc+41 INT+32 DT-6
+		neck = "Null Loop", --~ M.Acc+50 DT-5
+		waist = "Null Belt", --~ M.Acc+30
+		left_ear = "Malignance Earring", --~ M.Acc+10 INT+8
+		right_ear = "Crep. Earring", --~ M.Acc+10
+		left_ring = "Evanescence Ring", --~ Drain+10 Dark skill+10
+		right_ring = "Murky Ring", --~ M.Acc+4 DT-10
+		back = "Null Shawl", --~ M.Acc+50
+	})
+
+	sets.Midcast.Dark.Absorb = set_combine(sets.Midcast.Enfeebling, { --~ M.Acc+367 INT+198 made for Absorb Drain+10 Dark skill+10 DT-50
+		goals = { head = { name = "Viti. Chapeau +4", augments = { "Enfeebling Magic duration", "Magic Accuracy" } }, hands = "Leth. Ganth. +3", feet = { name = "Vitiation Boots +3", augments = { "Immunobreak Chance" } }, neck = { name = "Dls. Torque +2", augments = { "Path: A" } }, waist = { name = "Obstin. Sash", augments = { "Path: A" } }, right_ear = "Snotra Earring", left_ring = "Stikini Ring +1", right_ring = "Stikini Ring +1" },
+		head = "Null Masque", --~ M.Acc+50 INT+28 DT-10
+		body = "Bunzi's Robe", --~ M.Acc+41 INT+48 DT-10
+		hands = "Bunzi's Gloves", --~ M.Acc+41 INT+34 DT-8
+		legs = "Slate Slops", --~ M.Acc+50 INT+48 DT-6
+		feet = "Bunzi's Sabots", --~ M.Acc+41 INT+32 DT-6
+		neck = "Null Loop", --~ M.Acc+50 DT-5
+		waist = "Null Belt", --~ M.Acc+30
+		left_ear = "Malignance Earring", --~ M.Acc+10 INT+8
+		right_ear = "Alabaster Earring", --~ DT-5
 		left_ring = "Kishar Ring", --~ made for Absorb M.Acc+5
 		right_ring = "Evanescence Ring", --~ Drain+10 Dark skill+10
 		back = "Null Shawl", --~ M.Acc+50

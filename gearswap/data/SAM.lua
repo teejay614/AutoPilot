@@ -270,21 +270,21 @@ function get_sets()
 	-- Flurry II 30% Snapshot
 
 	-- Snapshot / Rapidshot
-	sets.Precast.RA = set_combine(sets.Precast, { --~ Snapshot+3 Rapid Shot+5 DT-45
-		goals = { head = { name = "Acro Helm", augments = { "\"Rapid Shot\"+5", "\"Snapshot\"+5" } }, body = { name = "Acro Surcoat", augments = { "\"Rapid Shot\"+5", "\"Snapshot\"+5" } }, legs = { name = "Acro Breeches", augments = { "\"Rapid Shot\"+5", "\"Snapshot\"+5" } }, left_ear = "Tuisto Earring", back = { name = "Smertrios's Mantle", augments = { "HP+60", "Rng.Acc.+20 Rng.Atk.+20", "\"Snapshot\"+10", "Damage taken-5%" } } },
+	sets.Precast.RA = set_combine(sets.Precast, { --~ Snapshot+3 DT-52 Rapid Shot+5
+		goals = { head = { name = "Acro Helm", augments = { "\"Rapid Shot\"+5", "\"Snapshot\"+5" } }, body = { name = "Acro Surcoat", augments = { "\"Rapid Shot\"+5", "\"Snapshot\"+5" } }, hands = { name = "Acro Gauntlets", augments = { "\"Rapid Shot\"+5", "\"Snapshot\"+5" } }, feet = { name = "Acro Leggings", augments = { "\"Rapid Shot\"+5", "\"Snapshot\"+5" } }, legs = { name = "Acro Breeches", augments = { "\"Rapid Shot\"+5", "\"Snapshot\"+5" } }, left_ear = "Tuisto Earring", back = { name = "Smertrios's Mantle", augments = { "HP+60", "Rng.Acc.+20 Rng.Atk.+20", "\"Snapshot\"+10", "Damage taken-5%" } } },
 		ammo = Ammo.RA,
-		hands = { name = "Acro Gauntlets", augments = { '"Rapid Shot"+5', '"Snapshot"+5' } },
-		feet = { name = "Acro Leggings", augments = { '"Rapid Shot"+5', '"Snapshot"+5' } },
 		right_ring = { name = "Gelatinous Ring +1", augments = { 'Path: A' } },
+		right_ear = "Odnowa Earring +1",
+		back = "Solemnity Cape",
 		head = "Null Masque", --~ DT-10
 		body = "Ruwa Breastplate", --~ DT-9
+		hands = "Nyame Gauntlets", --~ DT-7
 		legs = "Nyame Flanchard", --~ DT-8
+		feet = "Nyame Sollerets", --~ DT-7
 		neck = "Loricate Torque +1", --~ DT-6
 		waist = "Yemaya Belt", --~ Rapid Shot+5
 		left_ear = "Alabaster Earring", --~ DT-5
-		right_ear = "Odnowa Earring +1", --~ DT-3
 		left_ring = "Crepuscular Ring", --~ Snapshot+3
-		back = "Solemnity Cape", --~ DT-4
 	})
 
 	-- Only the bullet needs to be set for ACC sets (so that it will match the sets.Midcast.RA.ACC)
@@ -297,21 +297,21 @@ function get_sets()
 	sets.Precast.RA.Flurry_II = set_combine(sets.Precast.RA.Flurry, {})
 
 	-- Used for Magic Spells (Fast Cast)
-	sets.Precast.FastCast = set_combine(sets.Idle.DT, { --~ FC+6 DT-53 HP+592 Haste+41
+	sets.Precast.FastCast = set_combine(sets.Idle.DT, { --~ FC+6 DT-51 HP+636 Haste+31 HP%+10
 		goals = { body = "Adamantite Armor", hands = { name = "Leyline Gloves", augments = { "Accuracy+15", "Mag. Acc.+15", "\"Mag.Atk.Bns.\"+15", "\"Fast Cast\"+3" } }, neck = "Voltsurge Torque", waist = "Tempus Fugit", left_ear = "Etiolation Earring", left_ring = "Prolix Ring", right_ring = "Shadow Ring" },
 		ammo = "Sapience Orb",
 		head = "Null Masque", --~ DT-10 Haste+10 HP+100
-		body = "Nyame Mail", --~ DT-9 HP+136 Haste+3
+		body = "Reiki Osode", --~ HP+180 Haste+4
 		hands = "Nyame Gauntlets", --~ DT-7 HP+91 Haste+3
 		legs = "Limbo Trousers", --~ FC+3 Haste+6 HP+47
 		feet = "Nyame Sollerets", --~ DT-7 HP+68 Haste+3
 		neck = "Null Loop", --~ DT-5 HP+50
-		waist = "Cornelia's Belt", --~ Haste+10
+		waist = "Plat. Mog. Belt", --~ HP%+10 DT-3
 		left_ear = "Loquac. Earring", --~ FC+2
 		right_ear = "Alabaster Earring", --~ DT-5 HP+100 Haste+5
 		left_ring = "Naji's Loop", --~ FC+1
 		right_ring = "Murky Ring", --~ DT-10
-		back = "Grounded Mantle", --~ Haste+1
+		back = "Solemnity Cape", --~ DT-4
 	})
 
 	sets.Precast.Enmity = set_combine(sets.Idle.DT, {

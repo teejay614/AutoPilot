@@ -410,7 +410,7 @@ function get_sets()
 	})  --35 Snapshot / 70 Rapidshot / 11% Velocity Shot
 
 	-- Fast Cast for magic such as Utsusemi
-	sets.Precast.FastCast = { --~ FC+10 DT-41 HP+535 Haste+31
+	sets.Precast.FastCast = { --~ FC+10 DT-51 HP+515 Haste+31 HP%+10
 		goals = { head = { name = "Carmine Mask +1", augments = { "Accuracy+20", "Mag. Acc.+12", "\"Fast Cast\"+4" } }, hands = { name = "Leyline Gloves", augments = { "Accuracy+15", "Mag. Acc.+15", "\"Mag.Atk.Bns.\"+15", "\"Fast Cast\"+3" } }, feet = { name = "Carmine Greaves +1", augments = { "HP+80", "MP+80", "Phys. dmg. taken -4" } }, neck = "Voltsurge Torque", waist = "Siegel Sash", right_ear = "Etiolation Earring", right_ring = "Weather. Ring", back = { name = "Belenus's Cape", augments = { "AGI+20", "Rng.Acc.+20 Rng.Atk.+20", "AGI+10", "\"Store TP\"+10", "Damage taken-5%" } } },
 		head = "Null Masque", --~ DT-10 Haste+10 HP+100
 		body = "Taeon Tabard", --~ FC+4 HP+59 Haste+4
@@ -418,11 +418,11 @@ function get_sets()
 		legs = "Limbo Trousers", --~ FC+3 Haste+6 HP+47
 		feet = "Nyame Sollerets", --~ DT-7 HP+68 Haste+3
 		neck = "Null Loop", --~ DT-5 HP+50
-		waist = "Plat. Mog. Belt", --~ DT-3 HP+10
+		waist = "Plat. Mog. Belt", --~ HP%+10 DT-3
 		left_ear = "Loquac. Earring", --~ FC+2
 		right_ear = "Alabaster Earring", --~ DT-5 HP+100 Haste+5
-		left_ring = "Gelatinous Ring +1", --~ HP+10
-		right_ring = "Naji's Loop", --~ FC+1
+		left_ring = "Naji's Loop", --~ FC+1
+		right_ring = "Murky Ring", --~ DT-10
 		back = "Solemnity Cape", --~ DT-4
 	}  -- 77 FC for Utsusemi (80 is cap)
 

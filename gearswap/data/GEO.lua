@@ -264,11 +264,11 @@ function get_sets()
 	sets.Midcast.Curaga = set_combine(sets.Midcast.Cure, { goals = sets.Midcast.Cure.goals })
 
 	-- Enhancing Skill
-	sets.Midcast.Enhancing = { --~ Enh. skill+28 DT-51 FC+10 Haste+24 Conserve MP+4 PDT-7 MDT+1
+	sets.Midcast.Enhancing = { --~ Enh. skill+40 DT-52 FC+10 Haste+24 Conserve MP+4
 		range = { name = "Dunna", augments = { 'MP+20', 'Mag. Acc.+10', '"Fast Cast"+3' } },
 		goals = { body = { name = "Telchine Chas.", augments = { "Enh. Mag. eff. dur. +10" } }, waist = "Embla Sash", right_ear = "Etiolation Earring", back = { name = "Nantosuelta's Cape", augments = { "HP+60", "Eva.+20 /Mag. Eva.+20", "Mag. Evasion+10", "Pet: \"Regen\"+10", "Pet: \"Regen\"+5" } } },
 		head = "Befouled Crown", --~ Enh. skill+16 Haste+6
-		body = "Nyame Mail", --~ DT-9 Haste+3
+		body = "Telchine Chas.", --~ Enh. skill+12 Haste+3
 		hands = "Azimuth Gloves +2", --~ DT-11 Haste+3
 		legs = "Geomancy Pants", --~ FC+10 Haste+4
 		feet = "Azimuth Gaiters +2", --~ DT-10 Haste+3
@@ -277,7 +277,7 @@ function get_sets()
 		left_ear = "Andoaa Earring", --~ Enh. skill+5
 		right_ear = "Alabaster Earring", --~ DT-5 Haste+5
 		left_ring = "Murky Ring", --~ DT-10
-		right_ring = "Gelatinous Ring +1", --~ PDT-7 MDT+1
+		right_ring = "Defending Ring", --~ DT-10
 		back = "Perimede Cape", --~ Enh. skill+7
 	}
 

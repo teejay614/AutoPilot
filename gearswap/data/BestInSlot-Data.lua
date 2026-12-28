@@ -273,6 +273,7 @@ for _, name in ipairs({'ra', 'ra_acc', 'cure', 'enh', 'enh_skill', 'regen', 'enf
     sc.safe = true
     for _, stat in ipairs({'dt', 'pdt', 'mdt'}) do sc.w[stat] = sc.w[stat] or .1 end
 end
+for _, sc in pairs(S) do if sc.w and sc.w.hp then sc.w.hppct = sc.w.hp * 20 end end -- 1% of about 2,000 HP
 D.scenarios = S
 
 -- For //ap best: what every fighter, caster and shooter needs, also when the job file has no set for it. {path, which}
@@ -311,7 +312,8 @@ D.short = {dt = 'DT-', pdt = 'PDT-', mdt = 'MDT-', curecast = 'Cure cast-', stp 
     haste = 'Haste+', wsd = 'WSD+', pdl = 'PDL+', crit = 'Crit+', critdmg = 'Crit dmg+', fc = 'FC+', cure = 'Cure+', cure2 = 'Cure II+', mbd = 'MB+', mbd2 = 'MB II+', mdmg = 'M.Dmg+', snap = 'Snapshot+',
     rapid = 'Rapid Shot+', sird = 'SIRD-', refresh = 'Refresh+', regen = 'Regen+', enmity = 'Enmity+', meva = 'M.Eva+', eva = 'Eva+', enhdur = 'Enh. duration+', enhskill = 'Enh. skill+', enfskill = 'Enf. skill+',
     enfdur = 'Enf. duration+', enfeff = 'Enf. effect+', darkskill = 'Dark skill+', drain = 'Drain+', regenpot = 'Regen potency+', cmp = 'Conserve MP+', sb = 'SB+', sb2 = 'SB II+', tpb = 'TP Bonus+', th = 'TH+',
-    bpd = 'BP delay-', bpd2 = 'BP delay II-', move = 'Speed+', songs = 'All songs+', songdur = 'Song duration+', waltz = 'Waltz+', healskill = 'Healing skill+', elemskill = 'Elemental skill+', def = 'DEF+'}
+    bpd = 'BP delay-', bpd2 = 'BP delay II-', move = 'Speed+', songs = 'All songs+', songdur = 'Song duration+', waltz = 'Waltz+', healskill = 'Healing skill+', elemskill = 'Elemental skill+', def = 'DEF+',
+    hppct = 'HP%+', mppct = 'MP%+'}
 
 ------------------------------------------------------------------------------------------------------------
 -- Weapon skills. [name] = {weapon skill id, kind, modifiers}. kind: hit (one or two big hits), multi (damage

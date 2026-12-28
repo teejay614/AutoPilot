@@ -412,19 +412,20 @@ function get_sets()
 		back = "Solemnity Cape", --~ Conserve MP+5 DT-4
 	}
 
-	sets.Midcast.Divine = set_combine(sets.Idle, sets.Enmity, sets.Midcast.SIRD, { --~ M.Acc+361 MND+188 INT+167 Enf. duration+10 DT-51
+	sets.Midcast.Divine = set_combine(sets.Idle, sets.Enmity, sets.Midcast.SIRD, { --~ M.Acc+385 MND+187 INT+142 Enf. duration+10 DT-54
 		goals = { legs = { name = "Founder's Hose", augments = { "MND+8", "Mag. Acc.+14", "Attack+13", "Breath dmg. taken -3%" } }, left_ear = "Trux Earring", left_ring = "Apeile Ring +1" },
 		ammo = "Hydrocera", --~ M.Acc+6 MND+3
 		head = { name = "Null Masque", priority = 4 }, --~ M.Acc+50 MND+50 INT+28 DT-10
-		body = { name = "Nyame Mail", priority = 7 }, --~ M.Acc+40 MND+37 INT+42 DT-9
+		body = { name = "Nyame Mail", priority = 6 }, --~ M.Acc+40 MND+37 INT+42 DT-9
 		hands = { name = "Nyame Gauntlets", priority = 3 }, --~ M.Acc+40 MND+40 INT+28 DT-7
-		legs = { name = "Nyame Flanchard", priority = 6 }, --~ M.Acc+40 MND+32 INT+44 DT-8
-		feet = { name = "Nyame Sollerets", priority = 2 }, --~ M.Acc+40 MND+26 INT+25 DT-7
+		legs = { name = "Nyame Flanchard", priority = 5 }, --~ M.Acc+40 MND+32 INT+44 DT-8
+		feet = { name = "Nero Leggings", priority = 2 }, --~ M.Acc+50 MND+25 DT-5
 		neck = { name = "Null Loop", priority = 1 }, --~ M.Acc+50 DT-5
 		waist = "Null Belt", --~ M.Acc+30
-		left_ear = { name = "Alabaster Earring", priority = 5 }, --~ DT-5
+		left_ear = "Crep. Earring", --~ M.Acc+10
 		right_ear = "Digni. Earring", --~ M.Acc+10
 		left_ring = "Kishar Ring", --~ Enf. duration+10 M.Acc+5
+		right_ring = "Murky Ring", --~ M.Acc+4 DT-10
 		back = "Null Shawl", --~ M.Acc+50
 	})
 
@@ -544,12 +545,12 @@ function get_sets()
 	-- ============================================================================
 
 	--Default WS set base
-	sets.WS = { --~ WSD+31 Acc+330 STR+197 Att+264 TP Bonus+250 DA+33 PDL+13 DT-47
+	sets.WS = { --~ WSD+38 Acc+328 STR+190 Att+272 TP Bonus+250 DA+30 PDL+7 DT-46
 		goals = { neck = "Fotia Gorget", left_ear = "Ishvara Earring", left_ring = "Epaminondas's Ring", right_ring = "Cornelia's Ring" },
 		ammo = "Oshasha's Treatise", --~ WSD+3 Acc+5 Att+5
 		head = "Nyame Helm", --~ WSD+7 Acc+47 Att+53 STR+26 DA+3 DT-7
 		body = "Nyame Mail", --~ WSD+9 STR+42 Att+53 Acc+40 DA+5 DT-9
-		hands = "Sakpata's Gauntlets", --~ Acc+42 Att+44 PDL+6 STR+24 DA+6 DT-8
+		hands = "Nyame Gauntlets", --~ WSD+7 Att+52 Acc+40 STR+17 DA+3 DT-7
 		legs = "Sakpata's Cuisses", --~ STR+49 Acc+42 PDL+7 Att+44 DA+7 DT-9
 		feet = "Sulev. Leggings +2", --~ WSD+7 Acc+42 Att+46 STR+29 DT-4
 		neck = "Null Loop", --~ Acc+50 DT-5

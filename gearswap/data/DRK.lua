@@ -303,7 +303,7 @@ function get_sets()
 
 	--Base set for midcast - if not defined will notify and use your idle set for surviability
 	sets.Midcast = set_combine(sets.Idle, { goals = sets.Idle.goals })
-	sets.Midcast.SIRD = set_combine(sets.Midcast, { --~ SIRD-31 DT-56 HP+731
+	sets.Midcast.SIRD = set_combine(sets.Midcast, { --~ SIRD-34 DT-69 HP+711 HP%+10
 		goals = { waist = "Carrier's Sash", right_ear = "Etiolation Earring" },
 		ammo = "Staunch Tathlum +1", --~ SIRD-11 DT-3
 		head = "Ruwa Armet", --~ SIRD-10 DT-6 HP+65
@@ -312,43 +312,46 @@ function get_sets()
 		legs = "Sakpata's Cuisses", --~ DT-9 HP+114
 		feet = "Nyame Sollerets", --~ DT-7 HP+68
 		neck = "Loricate Torque +1", --~ SIRD-5 DT-6
-		waist = "Eschan Stone", --~ HP+20
+		waist = "Plat. Mog. Belt", --~ HP%+10 DT-3
 		left_ear = "Alabaster Earring", --~ DT-5 HP+100
 		right_ear = "Eabani Earring", --~ HP+45
-		right_ring = "Evanescence Ring", --~ SIRD-5
+		left_ring = "Evanescence Ring", --~ SIRD-5
+		right_ring = "Murky Ring", --~ SIRD-3 DT-10
 	})
-	sets.Midcast.Enhancing = set_combine(sets.Midcast, { --~ Enh. skill+21 DT-50 Haste+37 Conserve MP+5 FC+4
+	sets.Midcast.Enhancing = set_combine(sets.Midcast, { --~ Enh. skill+21 DT-50 Haste+39 FC+7 Conserve MP+5
 		goals = { waist = "Carrier's Sash", right_ear = "Etiolation Earring" },
 		ammo = "Crepuscular Pebble", --~ DT-3
 		head = "Befouled Crown", --~ Enh. skill+16 Haste+6
 		body = "Ruwa Breastplate", --~ DT-9 Haste+4
 		hands = "Sakpata's Gauntlets", --~ DT-8 Haste+4
-		legs = "Nyame Flanchard", --~ DT-8 Haste+5
-		feet = "Nyame Sollerets", --~ DT-7 Haste+3
+		legs = "Limbo Trousers", --~ FC+3 Haste+6
+		feet = "Nero Leggings", --~ DT-5 Haste+4
 		neck = "Loricate Torque +1", --~ DT-6
 		waist = "Cornelia's Belt", --~ Haste+10
 		left_ear = "Andoaa Earring", --~ Enh. skill+5
 		right_ear = "Alabaster Earring", --~ DT-5 Haste+5
+		left_ring = "Murky Ring", --~ DT-10
 		right_ring = "Kishar Ring", --~ FC+4
 		back = "Solemnity Cape", --~ Conserve MP+5 DT-4
 	})
 
-	sets.Midcast.Enfeebling = set_combine(sets.Midcast, { --~ M.Acc+367 MND+186 INT+161 Enf. duration+10 DT-50
+	sets.Midcast.Enfeebling = set_combine(sets.Midcast, { --~ M.Acc+385 MND+195 INT+150 Enf. duration+10 DT-54
 		goals = { waist = "Carrier's Sash", right_ear = "Etiolation Earring" },
-		ammo = "Crepuscular Pebble", --~ DT-3
+		ammo = "Hydrocera", --~ M.Acc+6 MND+3
 		head = "Null Masque", --~ M.Acc+50 MND+50 INT+28 DT-10
 		body = "Nyame Mail", --~ M.Acc+40 MND+37 INT+42 DT-9
-		hands = "Sakpata's Gauntlets", --~ M.Acc+42 MND+33 INT+14 DT-8
+		hands = "Nyame Gauntlets", --~ M.Acc+40 MND+40 INT+28 DT-7
 		legs = "Nyame Flanchard", --~ M.Acc+40 MND+32 INT+44 DT-8
-		feet = "Nyame Sollerets", --~ M.Acc+40 MND+26 INT+25 DT-7
+		feet = "Nero Leggings", --~ M.Acc+50 MND+25 DT-5
 		neck = "Null Loop", --~ M.Acc+50 DT-5
 		waist = "Null Belt", --~ M.Acc+30
 		left_ear = "Malignance Earring", --~ M.Acc+10 MND+8 INT+8
 		right_ear = "Crep. Earring", --~ M.Acc+10
-		right_ring = "Kishar Ring", --~ Enf. duration+10 M.Acc+5
+		left_ring = "Kishar Ring", --~ Enf. duration+10 M.Acc+5
+		right_ring = "Murky Ring", --~ M.Acc+4 DT-10
 		back = "Null Shawl", --~ M.Acc+50
 	})
-	sets.Midcast.Enfeebling.MACC = set_combine(sets.Midcast.Enfeebling, { --~ M.Acc+370 MND+196 INT+175 DT-56
+	sets.Midcast.Enfeebling.MACC = set_combine(sets.Midcast.Enfeebling, { --~ M.Acc+375 MND+196 INT+175 Enf. duration+10 DT-56
 		goals = { waist = "Carrier's Sash", right_ear = "Etiolation Earring" },
 		ammo = "Hydrocera", --~ M.Acc+6 MND+3
 		head = "Null Masque", --~ M.Acc+50 MND+50 INT+28 DT-10
@@ -360,7 +363,8 @@ function get_sets()
 		waist = "Null Belt", --~ M.Acc+30
 		left_ear = "Malignance Earring", --~ M.Acc+10 INT+8 MND+8
 		right_ear = "Crep. Earring", --~ M.Acc+10
-		right_ring = "Murky Ring", --~ M.Acc+4 DT-10
+		left_ring = "Murky Ring", --~ M.Acc+4 DT-10
+		right_ring = "Kishar Ring", --~ Enf. duration+10 M.Acc+5
 		back = "Null Shawl", --~ M.Acc+50
 	})
 	sets.Midcast.Enfeebling.Potency = set_combine(sets.Midcast.Enfeebling, { --~ M.Acc+361 MND+196 INT+175 Enf. duration+10 DT-49 PDT-7 MDT-1
@@ -379,7 +383,7 @@ function get_sets()
 		right_ring = "Kishar Ring", --~ Enf. duration+10 M.Acc+5
 		back = "Null Shawl", --~ M.Acc+50
 	})
-	sets.Midcast.Enfeebling.Duration = set_combine(sets.Midcast.Enfeebling, { --~ M.Acc+361 MND+196 INT+175 Enf. duration+10 DT-49 PDT-7 MDT-1
+	sets.Midcast.Enfeebling.Duration = set_combine(sets.Midcast.Enfeebling, { --~ M.Acc+375 MND+196 INT+175 Enf. duration+10 DT-56
 		goals = { waist = "Carrier's Sash", right_ear = "Etiolation Earring" },
 		ammo = "Hydrocera", --~ M.Acc+6 MND+3
 		head = "Null Masque", --~ M.Acc+50 MND+50 INT+28 DT-10
@@ -390,45 +394,45 @@ function get_sets()
 		neck = "Null Loop", --~ M.Acc+50 DT-5
 		waist = "Null Belt", --~ M.Acc+30
 		left_ear = "Malignance Earring", --~ M.Acc+10 MND+8 INT+8
-		right_ear = "Odnowa Earring +1", --~ DT-3 MDT-2
-		left_ring = "Gelatinous Ring +1", --~ PDT-7 MDT+1
-		right_ring = "Kishar Ring", --~ Enf. duration+10 M.Acc+5
+		right_ear = "Crep. Earring", --~ M.Acc+10
+		left_ring = "Kishar Ring", --~ Enf. duration+10 M.Acc+5
+		right_ring = "Murky Ring", --~ M.Acc+4 DT-10
 		back = "Null Shawl", --~ M.Acc+50
 	})
-	sets.Midcast.Enfeebling.Drain = set_combine(sets.Midcast.Enfeebling, { --~ M.Acc+321 Drain+15 INT+149 Dark skill+20 DT-49 PDT-7 MDT-1
+	sets.Midcast.Enfeebling.Drain = set_combine(sets.Midcast.Enfeebling, { --~ M.Acc+337 INT+175 Drain+15 Dark skill+20 DT-51
 		goals = { waist = "Carrier's Sash", right_ear = "Etiolation Earring" },
-		ammo = "Crepuscular Pebble", --~ DT-3
+		ammo = "Hydrocera", --~ M.Acc+6
 		head = "Null Masque", --~ M.Acc+50 INT+28 DT-10
 		body = "Nyame Mail", --~ M.Acc+40 INT+42 DT-9
-		hands = "Sakpata's Gauntlets", --~ M.Acc+42 INT+14 DT-8
-		legs = "Sakpata's Cuisses", --~ M.Acc+42 INT+32 DT-9
+		hands = "Nyame Gauntlets", --~ M.Acc+40 INT+28 DT-7
+		legs = "Nyame Flanchard", --~ M.Acc+40 INT+44 DT-8
 		feet = "Nyame Sollerets", --~ M.Acc+40 INT+25 DT-7
 		neck = "Erra Pendant", --~ Drain+5 Dark skill+10 M.Acc+17
 		waist = "Null Belt", --~ M.Acc+30
-		left_ear = "Malignance Earring", --~ M.Acc+10 INT+8
-		right_ear = "Odnowa Earring +1", --~ DT-3 MDT-2
-		left_ring = "Gelatinous Ring +1", --~ PDT-7 MDT+1
-		right_ring = "Evanescence Ring", --~ Drain+10 Dark skill+10
+		left_ear = "Crep. Earring", --~ M.Acc+10
+		right_ear = "Malignance Earring", --~ M.Acc+10 INT+8
+		left_ring = "Evanescence Ring", --~ Drain+10 Dark skill+10
+		right_ring = "Murky Ring", --~ M.Acc+4 DT-10
 		back = "Null Shawl", --~ M.Acc+50
 	})
-	sets.Midcast.Enfeebling.Aspir = set_combine(sets.Midcast.Enfeebling, { --~ M.Acc+321 Drain+15 INT+149 Dark skill+20 DT-49 PDT-7 MDT-1
+	sets.Midcast.Enfeebling.Aspir = set_combine(sets.Midcast.Enfeebling, { --~ M.Acc+337 INT+175 Drain+15 Dark skill+20 DT-51
 		goals = { waist = "Carrier's Sash", right_ear = "Etiolation Earring" },
-		ammo = "Crepuscular Pebble", --~ DT-3
+		ammo = "Hydrocera", --~ M.Acc+6
 		head = "Null Masque", --~ M.Acc+50 INT+28 DT-10
 		body = "Nyame Mail", --~ M.Acc+40 INT+42 DT-9
-		hands = "Sakpata's Gauntlets", --~ M.Acc+42 INT+14 DT-8
-		legs = "Sakpata's Cuisses", --~ M.Acc+42 INT+32 DT-9
+		hands = "Nyame Gauntlets", --~ M.Acc+40 INT+28 DT-7
+		legs = "Nyame Flanchard", --~ M.Acc+40 INT+44 DT-8
 		feet = "Nyame Sollerets", --~ M.Acc+40 INT+25 DT-7
 		neck = "Erra Pendant", --~ Drain+5 Dark skill+10 M.Acc+17
 		waist = "Null Belt", --~ M.Acc+30
-		left_ear = "Malignance Earring", --~ M.Acc+10 INT+8
-		right_ear = "Odnowa Earring +1", --~ DT-3 MDT-2
-		left_ring = "Gelatinous Ring +1", --~ PDT-7 MDT+1
-		right_ring = "Evanescence Ring", --~ Drain+10 Dark skill+10
+		left_ear = "Crep. Earring", --~ M.Acc+10
+		right_ear = "Malignance Earring", --~ M.Acc+10 INT+8
+		left_ring = "Evanescence Ring", --~ Drain+10 Dark skill+10
+		right_ring = "Murky Ring", --~ M.Acc+4 DT-10
 		back = "Null Shawl", --~ M.Acc+50
 	})
 
-	sets.Midcast.Dark = set_combine(sets.Midcast.Enfeebling, { --~ M.Acc+356 INT+175 Drain+10 Dark skill+10 DT-49 PDT-7 MDT-1
+	sets.Midcast.Dark = set_combine(sets.Midcast.Enfeebling, { --~ M.Acc+370 INT+175 Drain+10 Dark skill+10 DT-56
 		goals = { waist = "Carrier's Sash", right_ear = "Etiolation Earring" },
 		ammo = "Hydrocera", --~ M.Acc+6
 		head = "Null Masque", --~ M.Acc+50 INT+28 DT-10
@@ -439,44 +443,44 @@ function get_sets()
 		neck = "Null Loop", --~ M.Acc+50 DT-5
 		waist = "Null Belt", --~ M.Acc+30
 		left_ear = "Malignance Earring", --~ M.Acc+10 INT+8
-		right_ear = "Odnowa Earring +1", --~ DT-3 MDT-2
-		left_ring = "Gelatinous Ring +1", --~ PDT-7 MDT+1
+		right_ear = "Crep. Earring", --~ M.Acc+10
+		left_ring = "Evanescence Ring", --~ Drain+10 Dark skill+10
+		right_ring = "Murky Ring", --~ M.Acc+4 DT-10
+		back = "Null Shawl", --~ M.Acc+50
+	})
+	sets.Midcast.Dark.MACC = set_combine(sets.Midcast.Enfeebling.MACC, { --~ M.Acc+370 INT+175 Drain+10 Dark skill+10 DT-56
+		goals = { waist = "Carrier's Sash", right_ear = "Etiolation Earring" },
+		ammo = "Hydrocera", --~ M.Acc+6
+		head = "Null Masque", --~ M.Acc+50 INT+28 DT-10
+		body = "Nyame Mail", --~ M.Acc+40 INT+42 DT-9
+		hands = "Nyame Gauntlets", --~ M.Acc+40 INT+28 DT-7
+		legs = "Nyame Flanchard", --~ M.Acc+40 INT+44 DT-8
+		feet = "Nyame Sollerets", --~ M.Acc+40 INT+25 DT-7
+		neck = "Null Loop", --~ M.Acc+50 DT-5
+		waist = "Null Belt", --~ M.Acc+30
+		left_ear = "Malignance Earring", --~ M.Acc+10 INT+8
+		right_ear = "Crep. Earring", --~ M.Acc+10
+		left_ring = "Evanescence Ring", --~ Drain+10 Dark skill+10
+		right_ring = "Murky Ring", --~ M.Acc+4 DT-10
+		back = "Null Shawl", --~ M.Acc+50
+	})
+	sets.Midcast.Dark.Absorb = set_combine(sets.Midcast.Enfeebling, { --~ M.Acc+361 INT+175 made for Absorb Drain+10 Dark skill+10 DT-51
+		goals = { waist = "Carrier's Sash", right_ear = "Etiolation Earring" },
+		ammo = "Hydrocera", --~ M.Acc+6
+		head = "Null Masque", --~ M.Acc+50 INT+28 DT-10
+		body = "Nyame Mail", --~ M.Acc+40 INT+42 DT-9
+		hands = "Nyame Gauntlets", --~ M.Acc+40 INT+28 DT-7
+		legs = "Nyame Flanchard", --~ M.Acc+40 INT+44 DT-8
+		feet = "Nyame Sollerets", --~ M.Acc+40 INT+25 DT-7
+		neck = "Null Loop", --~ M.Acc+50 DT-5
+		waist = "Null Belt", --~ M.Acc+30
+		left_ear = "Malignance Earring", --~ M.Acc+10 INT+8
+		right_ear = "Alabaster Earring", --~ DT-5
+		left_ring = "Kishar Ring", --~ made for Absorb M.Acc+5
 		right_ring = "Evanescence Ring", --~ Drain+10 Dark skill+10
 		back = "Null Shawl", --~ M.Acc+50
 	})
-	sets.Midcast.Dark.MACC = set_combine(sets.Midcast.Enfeebling.MACC, { --~ M.Acc+356 INT+175 Drain+10 Dark skill+10 DT-49 PDT-7 MDT-1
-		goals = { waist = "Carrier's Sash", right_ear = "Etiolation Earring" },
-		ammo = "Hydrocera", --~ M.Acc+6
-		head = "Null Masque", --~ M.Acc+50 INT+28 DT-10
-		body = "Nyame Mail", --~ M.Acc+40 INT+42 DT-9
-		hands = "Nyame Gauntlets", --~ M.Acc+40 INT+28 DT-7
-		legs = "Nyame Flanchard", --~ M.Acc+40 INT+44 DT-8
-		feet = "Nyame Sollerets", --~ M.Acc+40 INT+25 DT-7
-		neck = "Null Loop", --~ M.Acc+50 DT-5
-		waist = "Null Belt", --~ M.Acc+30
-		left_ear = "Malignance Earring", --~ M.Acc+10 INT+8
-		right_ear = "Odnowa Earring +1", --~ DT-3 MDT-2
-		left_ring = "Gelatinous Ring +1", --~ PDT-7 MDT+1
-		right_ring = "Evanescence Ring", --~ Drain+10 Dark skill+10
-		back = "Null Shawl", --~ M.Acc+50
-	})
-	sets.Midcast.Dark.Absorb = set_combine(sets.Midcast.Enfeebling, { --~ M.Acc+361 INT+175 made for Absorb DT-49 PDT-7 MDT-1
-		goals = { waist = "Carrier's Sash", right_ear = "Etiolation Earring" },
-		ammo = "Hydrocera", --~ M.Acc+6
-		head = "Null Masque", --~ M.Acc+50 INT+28 DT-10
-		body = "Nyame Mail", --~ M.Acc+40 INT+42 DT-9
-		hands = "Nyame Gauntlets", --~ M.Acc+40 INT+28 DT-7
-		legs = "Nyame Flanchard", --~ M.Acc+40 INT+44 DT-8
-		feet = "Nyame Sollerets", --~ M.Acc+40 INT+25 DT-7
-		neck = "Null Loop", --~ M.Acc+50 DT-5
-		waist = "Null Belt", --~ M.Acc+30
-		left_ear = "Malignance Earring", --~ M.Acc+10 INT+8
-		right_ear = "Odnowa Earring +1", --~ DT-3 MDT-2
-		left_ring = "Gelatinous Ring +1", --~ PDT-7 MDT+1
-		right_ring = "Kishar Ring", --~ made for Absorb M.Acc+5
-		back = "Null Shawl", --~ M.Acc+50
-	})
-	sets.Midcast.Dark.Enhancing = set_combine(sets.Midcast.Enhancing, { --~ Dark skill+20 HP+790 DT-54 PDT-7 MDT+1
+	sets.Midcast.Dark.Enhancing = set_combine(sets.Midcast.Enhancing, { --~ HP+870 Dark skill+20 HP%+10 DT-62
 		goals = { waist = "Carrier's Sash", right_ear = "Etiolation Earring" },
 		ammo = "Crepuscular Pebble", --~ DT-3
 		head = "Hjarrandi Helm", --~ HP+114 DT-10
@@ -485,11 +489,11 @@ function get_sets()
 		legs = "Sakpata's Cuisses", --~ HP+114 DT-9
 		feet = "Nyame Sollerets", --~ HP+68 DT-7
 		neck = "Erra Pendant", --~ Dark skill+10
-		waist = "Eschan Stone", --~ HP+20
+		waist = "Plat. Mog. Belt", --~ HP%+10 DT-3
 		left_ear = "Alabaster Earring", --~ HP+100 DT-5
 		right_ear = "Eabani Earring", --~ HP+45
-		left_ring = "Gelatinous Ring +1", --~ PDT-7 HP+10 MDT+1
-		right_ring = "Evanescence Ring", --~ Dark skill+10
+		left_ring = "Evanescence Ring", --~ Dark skill+10
+		right_ring = "Moonlight Ring", --~ HP+110 DT-5
 	})
 
 	-- ============================================================================
@@ -514,12 +518,12 @@ function get_sets()
 	-- ============================================================================
 
 	--WS Sets
-	sets.WS = { --~ WSD+31 Acc+324 STR+197 Att+289 TP Bonus+250 PDL+20 DA+33 QA+3
+	sets.WS = { --~ WSD+38 Acc+322 Att+297 STR+190 TP Bonus+250 PDL+14 DA+30 QA+3
 		goals = { neck = "Fotia Gorget", waist = "Fotia Belt", right_ear = { name = "Schere Earring", augments = { "Path: A" } }, left_ring = "Epaminondas's Ring" },
 		ammo = "Knobkierrie", --~ WSD+6 Att+23
 		head = "Nyame Helm", --~ WSD+7 Acc+47 Att+53 STR+26 DA+3 DT-7
 		body = "Nyame Mail", --~ WSD+9 STR+42 Att+53 Acc+40 DA+5 DT-9
-		hands = "Sakpata's Gauntlets", --~ Acc+42 Att+44 PDL+6 STR+24 DA+6 DT-8
+		hands = "Nyame Gauntlets", --~ WSD+7 Att+52 Acc+40 STR+17 DA+3 DT-7
 		legs = "Sakpata's Cuisses", --~ STR+49 Acc+42 PDL+7 Att+44 DA+7 DT-9
 		feet = "Sulev. Leggings +2", --~ WSD+7 Acc+42 Att+46 STR+29 DT-4
 		neck = "Null Loop", --~ Acc+50 DT-5
@@ -623,12 +627,12 @@ function get_sets()
 		waist = { name = "Sailfi Belt +1", augments = { 'Path: A' } },
 	})
 
-	sets.WS['Cross Reaper'] = set_combine(sets.WS, { --~ STR+216 WSD+37 MND+146 Acc+265 Att+299 TP Bonus+250 DA+28 DEX+116
+	sets.WS['Cross Reaper'] = set_combine(sets.WS, { --~ STR+209 WSD+44 MND+153 Acc+263 Att+307 TP Bonus+250 DA+25 DEX+123
 		goals = { neck = { name = "Abyssal Beads +2", augments = { "Path: A" } }, left_ring = "Regal Ring" },
 		ammo = "Knobkierrie", --~ WSD+6 Att+23
 		head = "Nyame Helm", --~ WSD+7 STR+26 MND+26 Acc+47 Att+53 DEX+25
 		body = "Nyame Mail", --~ STR+42 WSD+9 MND+37 Att+53 Acc+40 DA+5
-		hands = "Sakpata's Gauntlets", --~ MND+33 STR+24 Acc+42 Att+44 PDL+6 DA+6
+		hands = "Nyame Gauntlets", --~ MND+40 WSD+7 STR+17 Att+52 Acc+40 DEX+42
 		legs = "Nyame Flanchard", --~ STR+47 MND+32 WSD+3 Acc+40 Att+39 DA+2
 		feet = "Sulev. Leggings +2", --~ WSD+7 STR+29 MND+18 Acc+42 Att+46 DEX+19
 		neck = "Rep. Plat. Medal", --~ STR+10 Att+30
@@ -647,12 +651,12 @@ function get_sets()
 		left_ring = "Regal Ring",
 	})
 
-	sets.WS['Torcleaver'] = set_combine(sets.WS, { --~ VIT+200 WSD+35 Acc+322 Att+255 TP Bonus+250 STR+209 PDL+13 DA+28
+	sets.WS['Torcleaver'] = set_combine(sets.WS, { --~ VIT+202 WSD+42 Acc+320 Att+264 TP Bonus+250 STR+202 DA+26 DEX+125
 		goals = { neck = { name = "Abyssal Beads +2", augments = { "Path: A" } }, left_ring = "Epaminondas's Ring" },
 		ammo = "Knobkierrie", --~ WSD+6 Att+23
 		head = "Nyame Helm", --~ WSD+7 VIT+24 Acc+47 Att+53 STR+26 DEX+25
 		body = "Ruwa Breastplate", --~ VIT+43 WSD+10 Acc+45 Att+35 STR+43 DEX+26
-		hands = "Sakpata's Gauntlets", --~ VIT+47 Acc+42 Att+44 PDL+6 DA+6 STR+24
+		hands = "Nyame Gauntlets", --~ VIT+49 WSD+7 Att+52 Acc+40 DEX+42 STR+17
 		legs = "Sakpata's Cuisses", --~ VIT+34 Acc+42 PDL+7 Att+44 STR+49 DA+7
 		feet = "Sulev. Leggings +2", --~ WSD+7 VIT+29 Acc+42 Att+46 STR+29 DEX+19
 		neck = "Null Loop", --~ Acc+50 DT-5
@@ -695,12 +699,12 @@ function get_sets()
 		back = "Null Shawl", --~ Acc+50 DA+7
 	})
 
-	sets.WS['Judgment'] = set_combine(sets.WS, { --~ STR+216 WSD+37 MND+146 Acc+265 Att+299 TP Bonus+250 DA+28 DEX+116
+	sets.WS['Judgment'] = set_combine(sets.WS, { --~ WSD+44 STR+209 MND+153 Acc+263 Att+307 TP Bonus+250 DA+25 DEX+123
 		goals = { neck = { name = "Abyssal Beads +2", augments = { "Path: A" } }, left_ring = "Epaminondas's Ring" },
 		ammo = "Knobkierrie", --~ WSD+6 Att+23
 		head = "Nyame Helm", --~ WSD+7 STR+26 MND+26 Acc+47 Att+53 DEX+25
 		body = "Nyame Mail", --~ WSD+9 STR+42 MND+37 Att+53 Acc+40 DA+5
-		hands = "Sakpata's Gauntlets", --~ MND+33 STR+24 Acc+42 Att+44 PDL+6 DA+6
+		hands = "Nyame Gauntlets", --~ WSD+7 MND+40 STR+17 Att+52 Acc+40 DEX+42
 		legs = "Nyame Flanchard", --~ STR+47 MND+32 WSD+3 Acc+40 Att+39 DA+2
 		feet = "Sulev. Leggings +2", --~ WSD+7 STR+29 Acc+42 MND+18 Att+46 DEX+19
 		neck = "Rep. Plat. Medal", --~ STR+10 Att+30

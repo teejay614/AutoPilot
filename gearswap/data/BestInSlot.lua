@@ -45,7 +45,7 @@ local function say(msg) windower.add_to_chat(207, 'Gear: ' .. msg) end
 -- Adds the stats found in a piece of item text to out. prefix is 'pet_' for the part about a pet.
 local unknown -- collects the names of numbers that are not in D.alias, while a piece is read for the report
 local function read_stats(text, out, prefix)
-    for name, sign, number in text:gmatch('([^%d]-)%s*([%+%-]?)(%d+)') do
+    for name, sign, number, percent in text:gmatch('([^%d]-)%s*([%+%-]?)(%d+)(%%?)') do
         name = name:lower():gsub('^[^%a]+', ''):gsub('[%s:]+$', '')
         local value = tonumber(number)
         if sign == '-' then value = -value end
@@ -59,6 +59,7 @@ local function read_stats(text, out, prefix)
         if stat == nil and unknown and whole ~= '' then table.insert(unknown, whole) end
         if stat then
             if stat:sub(1, 1) == '-' then stat = stat:sub(2); value = -value end
+            if percent == '%' and (stat == 'hp' or stat == 'mp') then stat = stat .. 'pct' end -- "HP+10%" is not 10 HP
             stat = prefix .. stat
             out[stat] = (out[stat] or 0) + value
         end

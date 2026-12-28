@@ -252,18 +252,18 @@ function get_sets()
 	})
 
 	-- Enhancing Skill
-	sets.Midcast.Enhancing = { --~ Enh. skill+28 DT-50 FC+16 Conserve MP+12 Haste+25
+	sets.Midcast.Enhancing = { --~ Enh. skill+40 DT-52 FC+9 Haste+25 Conserve MP+8
 		main = { name = "Musa", augments = { 'Path: C' } },
 		sub = "Enki Strap",
 		goals = { ammo = "Psilomene", body = { name = "Peda. Gown +3", augments = { "Enhances \"Enlightenment\" effect" } }, neck = "Incanter's Torque", waist = "Embla Sash", left_ear = "Mimir Earring", right_ear = "Etiolation Earring", left_ring = "Stikini Ring +1", right_ring = "Stikini Ring +1", back = { name = "Lugh's Cape", augments = { "HP+60", "Eva.+20 /Mag. Eva.+20", "Mag. Evasion+10", "\"Fast Cast\"+10", "Damage taken-5%" } } },
 		ammo = "Crepuscular Pebble", --~ DT-3
 		head = "Befouled Crown", --~ Enh. skill+16 Haste+6
-		body = { name = "Nyame Mail", priority = 4 }, --~ DT-9 Haste+3
+		body = { name = "Telchine Chas.", priority = 1 }, --~ Enh. skill+12 Haste+3
 		hands = "Acad. Bracers +3", --~ FC+9 Conserve MP+8 Haste+3
-		legs = { name = "Agwu's Slops", priority = 1 }, --~ FC+7 Haste+5
+		legs = { name = "Nyame Flanchard", priority = 4 }, --~ DT-8 Haste+5
 		feet = { name = "Nyame Sollerets", priority = 2 }, --~ DT-7 Haste+3
 		neck = "Loricate Torque +1", --~ DT-6
-		waist = "Luminary Sash", --~ Conserve MP+4
+		waist = "Plat. Mog. Belt", --~ DT-3
 		left_ear = "Andoaa Earring", --~ Enh. skill+5
 		right_ear = { name = "Alabaster Earring", priority = 3 }, --~ DT-5 Haste+5
 		left_ring = "Murky Ring", --~ DT-10
@@ -272,18 +272,18 @@ function get_sets()
 	}
 
 	-- Spells that require SKILL
-	sets.Midcast.Enhancing.Skill = set_combine(sets.Midcast.Enhancing, { --~ Enh. skill+28 DT-50 FC+16 Conserve MP+12 Haste+25
+	sets.Midcast.Enhancing.Skill = set_combine(sets.Midcast.Enhancing, { --~ Enh. skill+40 DT-52 FC+9 Haste+25 Conserve MP+8
 		goals = { ammo = "Psilomene", body = { name = "Peda. Gown +3", augments = { "Enhances \"Enlightenment\" effect" } }, neck = "Incanter's Torque", waist = "Embla Sash", left_ear = "Mimir Earring", right_ear = "Etiolation Earring", left_ring = "Stikini Ring +1", right_ring = "Stikini Ring +1", back = { name = "Lugh's Cape", augments = { "HP+60", "Eva.+20 /Mag. Eva.+20", "Mag. Evasion+10", "\"Fast Cast\"+10", "Damage taken-5%" } } },
 		ammo = "Crepuscular Pebble", --~ DT-3
 		head = "Befouled Crown", --~ Enh. skill+16 Haste+6
-		body = { name = "Nyame Mail", priority = 4 }, --~ DT-9 Haste+3
+		body = { name = "Telchine Chas.", priority = 1 }, --~ Enh. skill+12 Haste+3
 		hands = "Acad. Bracers +3", --~ FC+9 Conserve MP+8 Haste+3
-		legs = { name = "Agwu's Slops", priority = 1 }, --~ FC+7 Haste+5
+		legs = { name = "Nyame Flanchard", priority = 4 }, --~ DT-8 Haste+5
 		feet = { name = "Nyame Sollerets", priority = 2 }, --~ DT-7 Haste+3
 		neck = "Loricate Torque +1", --~ DT-6
-		waist = "Luminary Sash", --~ Conserve MP+4
-		left_ear = "Andoaa Earring", --~ Enh. skill+5
-		right_ear = { name = "Alabaster Earring", priority = 3 }, --~ DT-5 Haste+5
+		waist = "Plat. Mog. Belt", --~ DT-3
+		left_ear = { name = "Alabaster Earring", priority = 3 }, --~ DT-5 Haste+5
+		right_ear = "Andoaa Earring", --~ Enh. skill+5
 		left_ring = "Murky Ring", --~ DT-10
 		right_ring = "Defending Ring", --~ DT-10
 		back = "Perimede Cape", --~ Enh. skill+7
@@ -294,18 +294,18 @@ function get_sets()
 	--Used for elemental Bar Magic Spells
 	sets.Midcast.Enhancing.Elemental = set_combine(sets.Midcast.Enhancing, {})
 
-	sets.Midcast.Phalanx = set_combine(sets.Midcast.Enhancing, { --~ Enh. skill+28 DT-50 FC+16 Conserve MP+12 Haste+25
+	sets.Midcast.Phalanx = set_combine(sets.Midcast.Enhancing, { --~ Enh. skill+40 DT-52 FC+9 Haste+25 Conserve MP+8
 		goals = { ammo = "Psilomene", body = { name = "Peda. Gown +3", augments = { "Enhances \"Enlightenment\" effect" } }, neck = "Incanter's Torque", waist = "Embla Sash", left_ear = "Mimir Earring", right_ear = "Etiolation Earring", left_ring = "Stikini Ring +1", right_ring = "Stikini Ring +1", back = { name = "Lugh's Cape", augments = { "HP+60", "Eva.+20 /Mag. Eva.+20", "Mag. Evasion+10", "\"Fast Cast\"+10", "Damage taken-5%" } } },
 		ammo = "Crepuscular Pebble", --~ DT-3
 		head = "Befouled Crown", --~ Enh. skill+16 Haste+6
-		body = { name = "Nyame Mail", priority = 4 }, --~ DT-9 Haste+3
+		body = { name = "Telchine Chas.", priority = 1 }, --~ Enh. skill+12 Haste+3
 		hands = "Acad. Bracers +3", --~ FC+9 Conserve MP+8 Haste+3
-		legs = { name = "Agwu's Slops", priority = 1 }, --~ FC+7 Haste+5
+		legs = { name = "Nyame Flanchard", priority = 4 }, --~ DT-8 Haste+5
 		feet = { name = "Nyame Sollerets", priority = 2 }, --~ DT-7 Haste+3
 		neck = "Loricate Torque +1", --~ DT-6
-		waist = "Luminary Sash", --~ Conserve MP+4
-		left_ear = "Andoaa Earring", --~ Enh. skill+5
-		right_ear = { name = "Alabaster Earring", priority = 3 }, --~ DT-5 Haste+5
+		waist = "Plat. Mog. Belt", --~ DT-3
+		left_ear = { name = "Alabaster Earring", priority = 3 }, --~ DT-5 Haste+5
+		right_ear = "Andoaa Earring", --~ Enh. skill+5
 		left_ring = "Murky Ring", --~ DT-10
 		right_ring = "Defending Ring", --~ DT-10
 		back = "Perimede Cape", --~ Enh. skill+7

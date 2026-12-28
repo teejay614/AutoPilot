@@ -24,7 +24,7 @@ local GROUPS = {
     {'Defence', {'pdt', 'Physical damage taken', '%', '-'}, {'mdt', 'Magic damage taken', '%', '-'}, {'def', 'Defence'}, {'eva', 'Evasion'},
         {'meva', 'Magic evasion'}, {'mdb', 'Magic defence bonus'}, {'counter', 'Counter'}, {'curerecv', 'Cures received', '%'}, {'cursnarecv', 'Cursna received', '%'}},
     {'Other', {'th', 'Treasure Hunter'}, {'move', 'Movement speed', '%'}, {'enmity', 'Enmity'}, {'waltz', 'Waltz potency', '%'}},
-    {'Attributes', {'hp', 'HP'}, {'mp', 'MP'}, {'str', 'STR'}, {'dex', 'DEX'}, {'vit', 'VIT'}, {'agi', 'AGI'}, {'int', 'INT'}, {'mnd', 'MND'}, {'chr', 'CHR'}},
+    {'Attributes', {'hp', 'HP'}, {'hppct', 'HP in percent', '%'}, {'mp', 'MP'}, {'mppct', 'MP in percent', '%'}, {'str', 'STR'}, {'dex', 'DEX'}, {'vit', 'VIT'}, {'agi', 'AGI'}, {'int', 'INT'}, {'mnd', 'MND'}, {'chr', 'CHR'}},
 }
 local PLAIN_DT = 'dt' -- counts in both kinds of damage taken, so it has no line of its own but for a pet
 

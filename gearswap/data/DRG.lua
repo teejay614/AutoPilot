@@ -264,7 +264,7 @@ function get_sets()
 	sets.Precast = {}
 
 	-- Used for Magic Spells (Fast Cast)
-	sets.Precast.FastCast = { --~ FC+10 DT-44 HP+535 Haste+31
+	sets.Precast.FastCast = { --~ FC+10 DT-49 HP+625 Haste+31 HP%+10
 		goals = { ammo = "Sapience Orb", head = { name = "Carmine Mask +1", augments = { "Accuracy+20", "Mag. Acc.+12", "\"Fast Cast\"+4" } }, hands = { name = "Leyline Gloves", augments = { "Accuracy+15", "Mag. Acc.+15", "\"Mag.Atk.Bns.\"+15", "\"Fast Cast\"+3" } }, legs = { name = "Carmine Cuisses +1", augments = { "HP+80", "STR+12", "INT+12" } }, feet = { name = "Carmine Greaves +1", augments = { "HP+80", "MP+80", "Phys. dmg. taken -4" } }, neck = "Voltsurge Torque", left_ear = "Etiolation Earring", right_ear = "Tuisto Earring", left_ring = "Weather. Ring" },
 		ammo = "Crepuscular Pebble", --~ DT-3
 		head = "Null Masque", --~ DT-10 Haste+10 HP+100
@@ -273,11 +273,11 @@ function get_sets()
 		legs = "Limbo Trousers", --~ FC+3 Haste+6 HP+47
 		feet = "Nyame Sollerets", --~ DT-7 HP+68 Haste+3
 		neck = "Null Loop", --~ DT-5 HP+50
-		waist = "Plat. Mog. Belt", --~ DT-3 HP+10
+		waist = "Plat. Mog. Belt", --~ HP%+10 DT-3
 		left_ear = "Loquac. Earring", --~ FC+2
 		right_ear = "Alabaster Earring", --~ DT-5 HP+100 Haste+5
 		left_ring = "Naji's Loop", --~ FC+1
-		right_ring = "Gelatinous Ring +1", --~ HP+10
+		right_ring = "Moonlight Ring", --~ DT-5 HP+110
 		back = "Solemnity Cape", --~ DT-4
 	}
 
@@ -289,33 +289,35 @@ function get_sets()
 
 	--Base set for midcast - if not defined will notify and use your idle set for surviability
 	sets.Midcast = set_combine(sets.Idle, { goals = sets.Idle.goals })
-	sets.Midcast.Enhancing = set_combine(sets.Idle, { --~ DT-51 Haste+41 Enh. skill+5 Conserve MP+11
+	sets.Midcast.Enhancing = set_combine(sets.Idle, { --~ DT-51 Enh. skill+5 Haste+36 Conserve MP+11 FC+7
 		goals = { waist = "Carrier's Sash" },
 		ammo = "Crepuscular Pebble", --~ DT-3
 		head = "Null Masque", --~ DT-10 Haste+10
-		body = "Hjarrandi Breast.", --~ DT-12
+		body = "Taeon Tabard", --~ FC+4 Haste+4
 		hands = "Nyame Gauntlets", --~ DT-7 Haste+3
-		legs = "Nyame Flanchard", --~ DT-8 Haste+5
+		legs = "Limbo Trousers", --~ FC+3 Haste+6
 		feet = "Nyame Sollerets", --~ DT-7 Haste+3
 		neck = "Deviant Necklace", --~ Conserve MP+2
 		waist = "Cornelia's Belt", --~ Haste+10
 		left_ear = "Andoaa Earring", --~ Enh. skill+5
 		right_ear = "Calamitous Earring", --~ Conserve MP+4
-		right_ring = "Lehko's Ring", --~ Haste+10
+		left_ring = "Defending Ring", --~ DT-10
+		right_ring = "Murky Ring", --~ DT-10
 		back = "Solemnity Cape", --~ Conserve MP+5 DT-4
 	})
-	sets.Midcast.Enfeebling = set_combine(sets.Idle, { --~ M.Acc+372 MND+188 INT+167 DT-56
+	sets.Midcast.Enfeebling = set_combine(sets.Idle, { --~ M.Acc+392 MND+187 INT+142 DT-54
 		goals = { waist = "Carrier's Sash" },
 		ammo = "Hydrocera", --~ M.Acc+6 MND+3
 		head = "Null Masque", --~ M.Acc+50 MND+50 INT+28 DT-10
 		body = "Nyame Mail", --~ M.Acc+40 MND+37 INT+42 DT-9
 		hands = "Nyame Gauntlets", --~ M.Acc+40 MND+40 INT+28 DT-7
 		legs = "Nyame Flanchard", --~ M.Acc+40 MND+32 INT+44 DT-8
-		feet = "Nyame Sollerets", --~ M.Acc+40 MND+26 INT+25 DT-7
+		feet = "Nero Leggings", --~ M.Acc+50 MND+25 DT-5
 		neck = "Null Loop", --~ M.Acc+50 DT-5
 		waist = "Null Belt", --~ M.Acc+30
 		left_ear = "Crep. Earring", --~ M.Acc+10
 		right_ear = "Pel. Earring +1", --~ M.Acc+12
+		left_ring = "Crepuscular Ring", --~ M.Acc+10
 		right_ring = "Murky Ring", --~ M.Acc+4 DT-10
 		back = "Null Shawl", --~ M.Acc+50
 	})
@@ -499,12 +501,12 @@ function get_sets()
 	}
 
 	-- Impulse Drive
-	sets.WS['Impulse Drive'] = set_combine(sets.WS.CRIT, { --~ STR+215 WSD+35 Acc+269 Att+279 TP Bonus+250 PDL+15 DEX+125 DA+15
+	sets.WS['Impulse Drive'] = set_combine(sets.WS.CRIT, { --~ STR+212 WSD+42 Acc+268 Att+291 TP Bonus+250 DEX+125 PDL+8 DA+19
 		goals = { head = "Peltast's Mezail +3", hands = { name = "Ptero. Fin. G. +3", augments = { "Enhances \"Angon\" effect" } }, neck = { name = "Dgn. Collar +2", augments = { "Path: A" } }, left_ring = "Sroda Ring" },
 		ammo = "Knobkierrie", --~ WSD+6 Att+23
 		head = "Nyame Helm", --~ STR+26 WSD+7 Acc+47 Att+53 DEX+25 DA+3
 		body = "Ruwa Breastplate", --~ STR+43 WSD+10 Acc+45 Att+35 DEX+26 DT-9
-		hands = "Gleti's Gauntlets", --~ STR+20 PDL+7 Acc+41 Att+41 DEX+42
+		hands = "Nyame Gauntlets", --~ WSD+7 STR+17 Att+52 Acc+40 DEX+42 DA+3
 		legs = "Gleti's Breeches", --~ STR+49 PDL+8 Acc+41 Att+41
 		feet = "Sulev. Leggings +2", --~ STR+29 WSD+7 Acc+42 Att+46 DEX+19 DT-4
 		neck = "Rep. Plat. Medal", --~ STR+10 Att+30

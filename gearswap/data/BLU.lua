@@ -370,18 +370,18 @@ function get_sets()
 	-- High MACC for landing spells
 	sets.Midcast.Enfeebling = {}
 
-	sets.Midcast.Nuke = { --~ M.Acc+359 MAB+168 INT+188 DT-54 M.Dmg+10
+	sets.Midcast.Nuke = { --~ M.Acc+369 MAB+168 INT+192 DT-52 M.Dmg+25
 		goals = { ammo = "Pemphredo Tathlum", head = "Hashishin Kavuk +3", body = "Hashishin Mintan +3", hands = "Hashi. Bazu. +3", legs = "Hashishin Tayt +3", feet = "Hashi. Basmak +3", waist = "Orpheus's Sash", left_ear = "Friomisi Earring", left_ring = "Shiva Ring +1", back = { name = "Rosmerta's Cape", augments = { "INT+20", "Mag. Acc+20 /Mag. Dmg.+20", "Mag. Acc.+10", "\"Fast Cast\"+10", "Spell interruption rate down-10%" } } },
 		ammo = "Hydrocera", --~ M.Acc+6
 		head = "Jhakri Coronal +2", --~ M.Acc+44 MAB+41 INT+36
 		body = "Egbesu Frock", --~ M.Acc+45 MAB+30 INT+45 M.Dmg+10 DT-7
 		hands = "Nyame Gauntlets", --~ M.Acc+40 MAB+30 INT+28 DT-7
-		legs = "Nyame Flanchard", --~ M.Acc+40 MAB+30 INT+44 DT-8
+		legs = "Slate Slops", --~ M.Acc+50 INT+48 MAB+30 M.Dmg+15 DT-6
 		feet = "Nyame Sollerets", --~ M.Acc+40 MAB+30 INT+25 DT-7
 		neck = "Null Loop", --~ M.Acc+50 DT-5
 		waist = "Null Belt", --~ M.Acc+30
-		left_ear = "Regal Earring", --~ MAB+7 INT+10
-		right_ear = "Crep. Earring", --~ M.Acc+10
+		left_ear = "Crep. Earring", --~ M.Acc+10
+		right_ear = "Regal Earring", --~ MAB+7 INT+10
 		left_ring = "Murky Ring", --~ M.Acc+4 DT-10
 		right_ring = "Defending Ring", --~ DT-10
 		back = "Null Shawl", --~ M.Acc+50
@@ -409,13 +409,13 @@ function get_sets()
 	sets.Midcast.BlueMagic.Healing = set_combine(sets.Midcast.Cure, { goals = sets.Midcast.Cure.goals })
 	sets.Midcast.BlueMagic.Enmity = set_combine(sets.Enmity, {})
 
-	sets.Midcast.BlueMagic.ACC = set_combine(sets.Idle, { --~ M.Acc+390 MND+198 INT+153 Enf. duration+10 DT-52
+	sets.Midcast.BlueMagic.ACC = set_combine(sets.Idle, { --~ M.Acc+400 MND+214 INT+157 Enf. duration+10 DT-50
 		goals = { ammo = "Pemphredo Tathlum", head = "Hashishin Kavuk +3", body = "Hashishin Mintan +3", hands = "Hashi. Bazu. +3", legs = "Hashishin Tayt +3", feet = "Hashi. Basmak +3", left_ear = "Telos Earring", right_ear = "Hashi. Earring +1", left_ring = "Stikini Ring +1", right_ring = "Stikini Ring +1" },
 		ammo = "Hydrocera", --~ M.Acc+6 MND+3
 		head = "Null Masque", --~ M.Acc+50 MND+50 INT+28 DT-10
 		body = "Egbesu Frock", --~ M.Acc+45 MND+45 INT+45 DT-7
 		hands = "Malignance Gloves", --~ M.Acc+50 MND+42 INT+11 DT-5
-		legs = "Nyame Flanchard", --~ M.Acc+40 MND+32 INT+44 DT-8
+		legs = "Slate Slops", --~ M.Acc+50 MND+48 INT+48 DT-6
 		feet = "Nyame Sollerets", --~ M.Acc+40 MND+26 INT+25 DT-7
 		neck = "Null Loop", --~ M.Acc+50 DT-5
 		waist = "Null Belt", --~ M.Acc+30
