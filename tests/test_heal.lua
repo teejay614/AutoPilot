@@ -443,3 +443,63 @@ test('charm: not when it is switched off, and a resist is tried again', function
     same(wait_for('^/ma', 8), '/ma "Repose" <p1>', 'after a resist')
     buddy.mob.charmed = false
 end)
+
+-- A Scholar's Accession: which buffs get the stratagems first. 366 is Accession, 358 Light Arts, 42 Regen, 37 Stoneskin.
+local function scholar(order, charges)
+    local function member(id, me) return {me = me, id = id, name = 'M' .. id, target = me and '<me>' or '<p1>', hpp = 100, far = 0, x = 0, y = 0, status = {}} end
+    local s = {now = 100, backoff = {}, buffs = {[358] = true}, members = {member(1, true), member(2)}, mp = 900, mpp = 90, hpp = 100, fighting = true,
+        have = {Accession = true}, recast = {}, charges = charges, powers = {},
+        spells = {['Regen IV'] = {cost = 80, recast = 0, time = 2}, Stoneskin = {cost = 30, recast = 0, time = 5}}}
+    local p = {magic = {helpers = {on = true, list = {'Accession'}}, buffs = {on = true, mpp = 30, accession = order, list = {
+        {name = 'Stoneskin', on = true, accession = true, level = 'normal'},
+        {name = 'Regen', on = true, accession = true, level = 'normal', me = true, everyone = true, names = {}}}}}}
+    return s, p
+end
+
+test('Accession: the first on your list gets the stratagem', function()
+    local s, p = scholar({'Regen', 'Stoneskin'}, 2)
+    local a = magic.buff(s, p)
+    same(a.name, 'Regen IV', 'cast') same(a.spread, true, 'spread')
+    s, p = scholar({'Stoneskin', 'Regen'}, 2)
+    a = magic.buff(s, p)
+    same(a.name, 'Stoneskin', 'cast') same(a.spread, true, 'spread')
+end)
+
+test('Accession: one lower on the list goes without while a higher one is needed, even from an earlier step', function()
+    local s, p = scholar({'Regen', 'Stoneskin'}, 2)
+    p.magic.buffs.list[2].level = 'low'
+    local a = magic.buff(s, p)
+    same(a.name, 'Stoneskin', 'cast') same(a.spread, nil, 'spread while Regen needs it')
+    for _, m in ipairs(s.members) do m.status[42] = true end
+    a = magic.buff(s, p)
+    same(a.name, 'Stoneskin', 'cast') same(a.spread, true, 'spread once Regen is up')
+end)
+
+test('Accession: the last stratagem is kept when you ask for that', function()
+    local s, p = scholar({'Regen', 'Stoneskin'}, 1)
+    same(magic.buff(s, p).spread, true, 'the last one, without it')
+    p.magic.buffs.accession_keep = true
+    same(magic.buff(s, p).spread, nil, 'the last one')
+    s.charges = 2
+    same(magic.buff(s, p).spread, true, 'with two')
+end)
+
+test('Accession: the order is saved, only holds what is ticked, and new ones go last', function()
+    local tidy = require('lib/profile').magic
+    local function buffs(order) return tidy({buffs = {accession = order, accession_keep = true, list = {
+        {name = 'Haste', on = true, accession = true}, {name = 'Blink', on = true, accession = true}, {name = 'Regen', on = true, accession = true}, {name = 'Protect', on = true}}}}).buffs end
+    local b = buffs({'Regen', 'Protect', 'Regen', 'Nonsense', 5})
+    same(table.concat(b.accession, ' '), 'Regen Blink', 'order')
+    same(b.accession_keep, true, 'kept')
+    begin()
+    ap('buff accession blink on')
+    ap('buff accession first regen')
+    check(said('Accession, first to last: Regen > Blink'), 'it does not show the order')
+    ap('buff accession keep on')
+    check(said('last stratagem is kept'), 'keep')
+    ap('buff accession keep off')
+    ap('buff accession blink off')
+    ap('buff accession regen off')
+    ap('buff accession list')
+    check(said('nothing picked yet'), 'list')
+end)

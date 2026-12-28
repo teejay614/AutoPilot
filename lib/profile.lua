@@ -192,7 +192,8 @@ function profile.magic(raw, dropped)
             top = c.top == true, top_hpp = number(c.top_hpp, 1, 99, 92), top_mpp = number(c.top_mpp, 0, 99, 50)},
         who = {me = w.me ~= false, players = w.players ~= false, trusts = w.trusts ~= false, alliance = w.alliance ~= false},
         removal = {on = r.on == true, high = r.high ~= false, normal = r.normal ~= false, low = r.low ~= false, list = json.list({})},
-        buffs = {on = b.on == true, high = b.high ~= false, normal = b.normal ~= false, low = b.low ~= false, mpp = number(b.mpp, 0, 99, 30), leave = b.leave ~= false, gather = number(b.gather, 1, 6, 3), list = json.list({})},
+        buffs = {on = b.on == true, high = b.high ~= false, normal = b.normal ~= false, low = b.low ~= false, mpp = number(b.mpp, 0, 99, 30), leave = b.leave ~= false, gather = number(b.gather, 1, 6, 3), list = json.list({}),
+            accession = json.list({}), accession_keep = b.accession_keep == true},
         helpers = {on = h.on == true, list = json.list({}), martyr = number(h.martyr, 1, 99, 30), devotion = number(h.devotion, 1, 99, 30), devotion_to = people(h.devotion_to)},
         raise = {on = up.on == true, mpp = number(up.mpp, 0, 99, 30), fight = up.fight ~= false, players = up.players ~= false, alliance = up.alliance ~= false, list = json.list({})},
     }
@@ -283,6 +284,12 @@ function profile.magic(raw, dropped)
             dropped[#dropped + 1] = tostring(type(x) == 'table' and x.name or x)
         end
     end
+    -- Which buffs get Accession first: the ones you ticked it for, in your order. New ones go last.
+    local ticked = {}
+    for _, x in ipairs(out.buffs.list) do if x.accession then ticked[x.name] = true end end
+    local function rank(name) if ticked[name] then ticked[name] = nil out.buffs.accession[#out.buffs.accession + 1] = name end end
+    for _, n in each(b.accession) do if type(n) == 'string' then rank(n) end end
+    for _, x in ipairs(out.buffs.list) do rank(x.name) end
     local asked, names = {}, {}
     for _, n in each(h.list) do if type(n) == 'string' then asked[n] = true end end
     for n in pairs(spells.helpers) do if asked[n] then names[#names + 1] = n end end
