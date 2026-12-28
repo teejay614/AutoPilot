@@ -215,6 +215,10 @@ section.card { scroll-margin-top: calc(var(--head, 60px) + 16px); transition: bo
 #market-all .row, #craft-pick, #craft-all .row { align-items: center; margin-top: 12px; } :is(#market-by, #craft-names, #craft-by) { margin: 0; } :is(#market-table, #craft-table, #make-table) .when { display: block; font-size: 13px; color: var(--dim); }
 .server { margin-right: auto; font-size: 13px; font-weight: 600; padding: 3px 11px; border-radius: 99px; background: var(--accent-soft); color: var(--text); border: 1px solid var(--accent); } .move { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--dim); } .move.up { color: var(--good); } .move.down { color: var(--bad); } .move svg { width: 64px; height: 20px; margin-right: 8px; vertical-align: middle; overflow: visible; } .move polyline { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 button.move { background: none; border: 0; padding: 4px 6px; margin: -4px -6px; font-weight: inherit; border-radius: 6px; } button.move:hover { background: var(--raised); text-decoration: underline; }
+.window { width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 20px; } .window::backdrop { background: #0009; }
+#setup-box { display: flex; gap: 8px; } #setup-window h3 { margin: 20px 0 10px; } #setup-window .row + .note { margin-top: 8px; } #setup { min-width: 110px; max-width: 200px; }
+#setup-list li { display: flex; align-items: center; gap: 8px; min-height: 48px; } #setup-list .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#setup-new { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 16px 0 10px; } #setup-new .field { flex: 1 1 220px; } #setup-new input { width: 100%; }
 #history { width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 20px; } #history::backdrop { background: #0009; } #history .row { align-items: center; margin: 14px 0; } #history .picker { margin: 0; }
 #history-chart .line { fill: none; stroke: var(--c-caught); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; } #history-chart .spot { fill: var(--c-caught); stroke: var(--panel); stroke-width: 2; } #history-chart .cross { stroke: var(--dim); } #history-chart svg { touch-action: pan-y; } #history details { margin-top: 12px; } #history .found-table :is(th, td) { text-align: right; font-variant-numeric: tabular-nums; } #history .found-table :is(th, td):first-child { text-align: left; }
 #craft-table td .loss { color: var(--bad); } #trend-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 16px; } #trend-lists .card { margin: 0; min-width: 0; } #trend-lists .found-table td:first-child small { display: block; color: var(--dim); } #trend-more { margin-top: 16px; }
@@ -340,6 +344,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
     </g>
   </svg>
   <h1>AutoPilot <span id="who"></span></h1>
+  <div id="setup-box"><select id="setup" aria-label="Profile in use" hidden></select><button id="setup-edit" aria-haspopup="dialog">Profiles</button></div>
   <div id="find" class="finder">
     <input type="search" id="find-text" placeholder="Search AutoPilot" aria-label="Search AutoPilot" aria-keyshortcuts="/ Control+K" title="Press / to search" role="combobox" aria-expanded="false" aria-controls="find-list" aria-autocomplete="list" autocomplete="off" spellcheck="false">
     <ul id="find-list" class="list" role="listbox" aria-label="What it found" hidden></ul>
@@ -347,9 +352,6 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
   <p id="status" role="status"></p>
   <label id="sync-label" hidden><input type="checkbox" class="switch" id="sync"> Auto sync</label>
   <input type="file" id="file" accept=".json" hidden>
-  <button id="open">Open file</button>
-  <button id="download">Download</button>
-  <button id="share">Copy share link</button>
   <button id="save" class="main" hidden>Save profile</button>
 </div></header>
 
@@ -905,7 +907,18 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       <p class="note" id="trend-more" hidden>Only things over 1,000 gil that sell at least every other day, because one odd sale of a rare thing would look like a jump. Jumped and dipped compare the last 3 sales with the ones before, if the last sale was in the past 3 days. Going up and going down compare the newer half of the last 20 sales with the older half.</p>
     </div>
 
-    <dialog id="history" aria-labelledby="history-title">
+    <dialog id="setup-window" class="window" aria-labelledby="setup-title">
+      <div class="head"><h2 id="setup-title">Profiles</h2><button id="setup-close">Close</button></div>
+      <section id="setup-own" hidden><p class="note">Keep a profile for each kind of content, and switch between them here or with <code>//ap profile</code> and its name. What you change goes to the one in use.</p>
+      <ul id="setup-list" class="list"></ul>
+      <form id="setup-new"><label class="field">New profile, a copy of the one in use<input type="text" id="setup-name" maxlength="24" placeholder="Like Sortie or Solo" autocomplete="off"></label><button class="main">Create</button></form>
+      <p class="note" id="setup-note" role="status"></p></section>
+      <h3>Share or open one</h3>
+      <div class="row"><button id="share">Copy share link</button><button id="download">Download</button><button id="open">Open file</button></div>
+      <p class="note" id="share-note" role="status"></p>
+    </dialog>
+
+    <dialog id="history" class="window" aria-labelledby="history-title">
       <div class="head"><h2 id="history-title"></h2><span class="server" id="history-server" hidden></span><button id="history-close">Close</button></div>
       <div class="row" id="history-picks"><div class="picker" id="history-size" role="group" aria-label="One or a stack"></div><div class="picker" id="history-span" role="group" aria-label="How far back"></div></div>
       <p class="note" id="history-note" role="status"></p>
@@ -1719,6 +1732,7 @@ let weapon = 'Great Axe', live = false, unsaved = false, openAbility = null;
 // Auto sync: the page saves your edits after a moment, and picks up changes made in game.
 const SYNC_WAIT = 800;
 let sync = true, opened = false, timer = 0, rev, rejected = '';
+let setup; // which of your profiles for this job is on the page. '' is Main, undefined an older addon
 try { sync = localStorage.autoSync !== 'off'; } catch {}
 
 function status(text, kind = '') { $('status').textContent = text; $('status').className = kind; }
@@ -3085,7 +3099,7 @@ function notYours(page, name) {
 function findable() {
   const all = [], had = new Set();
   const add = x => { const h = whyHidden(x.at) || x.no && {why: x.no}; had.add(x.page + ' ' + x.text.toLowerCase()); all.push({...x, why: h?.why, late: (x.late || 0) + (h ? .4 : 0)}); };
-  for (const id of ['auto', 'open', 'download', 'share', 'save']) add({text: id === 'auto' ? 'Auto' : $(id).textContent, where: id === 'auto' ? 'The big button on the left' : 'At the top', at: $(id), also: ALSO[id], late: id === 'auto' ? -1.5 : 0});
+  for (const id of ['auto', 'open', 'download', 'share', 'save', 'setup-edit']) add({text: id === 'auto' ? 'Auto' : $(id).textContent, where: id === 'auto' ? 'The big button on the left' : $('setup-window').contains($(id)) ? 'Under Profiles, at the top' : 'At the top', at: $(id), also: ALSO[id], late: id === 'auto' ? -1.5 : 0});
   for (const panel of document.querySelectorAll('.page')) {
     const page = panel.id.slice(6);
     if (page === 'start') continue;
@@ -3105,6 +3119,7 @@ function findable() {
   return all;
 }
 function goTo(at) {
+  if ($('setup-window').contains(at)) { openSetups(); return at.focus(); }
   const hidden = whyHidden(at);
   if (hidden) { at = hidden.to; status(hidden.why + '.'); }
   const page = at.closest('.page');
@@ -5054,6 +5069,7 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
+    "Several profiles for one job. Make one for Sortie and one for Solo, and switch at the top of the page or with //ap profile and its name. Yours is now called Main.",
     "Healing page: Dancers can remove status effects with Healing Waltz. Switch on Remove status effects. Other jobs with Dancer as support job use it when no spell of theirs is ready.",
     "Abilities page: under Edit, When has a new choice, Only out of combat. The ability then waits until nobody in your party is fighting.",
     "Gear page: What you are wearing lists what your gear gives you right now, with the caps. Press a stat to see which piece gives it, and what set bonuses, traits and buffs add.",
@@ -5123,20 +5139,24 @@ $('starter').onclick = () => okToReplace() && load(starter(profile.job, profile.
 $('examples').append(...Object.keys(EXAMPLES).map(name => el('button', {textContent: name, onclick: () => okToReplace() && load(EXAMPLES[name], `Loaded the ${name} example.`)})));
 $('examples-card').hidden = !Object.keys(EXAMPLES).length;
 $('blank').onclick = () => okToReplace() && load({app: 'AutoPilot', job: profile.job, sub: profile.sub}, 'Started an empty profile.');
+const shareNote = text => { $('share-note').textContent = text; }; // the line at the top is behind the window
 $('open').onclick = () => $('file').click();
 $('file').onchange = async e => {
   const file = e.target.files[0];
   e.target.value = '';
   if (!file || !okToReplace()) return;
-  try { load(JSON.parse(await file.text()), `Opened ${file.name}.`); }
-  catch (err) { status(err instanceof SyntaxError ? "That file isn't a valid profile." : err.message, 'bad'); }
+  try {
+    load(JSON.parse(await file.text()), `Opened ${file.name}.`);
+    shareNote(!live ? `Opened ${file.name}.` : canSetup() && game.job !== gameJob() ? `Opened ${file.name}. It is for ${gameJob()}, so change to that job in game to use it.` : canSetup() ? `Opened ${file.name}. Give it a name above and press Create to keep it apart, or close this and press Save profile to replace the one in use.` : $('status').textContent);
+  }
+  catch (err) { status(err instanceof SyntaxError ? "That file isn't a valid profile." : err.message, 'bad'); shareNote($('status').textContent); }
 };
 $('download').onclick = () => {
   const name = `${profile.job}_${profile.sub}.json`, url = URL.createObjectURL(new Blob([JSON.stringify(profile, null, 2)], {type: 'application/json'}));
   el('a', {href: url, download: name}).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   if (!live) unsaved = false;
-  status(`Downloaded ${name}.`, 'good');
+  status(`Downloaded ${name}.`, 'good'); shareNote(`Downloaded ${name}.`);
 };
 // Leave out whatever the page already knows, so links stay short. unpack puts it back.
 function pack(p) {
@@ -5172,7 +5192,7 @@ $('share').onclick = async () => {
   const bytes = new Uint8Array(await new Response(small).arrayBuffer());
   const code = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
   const url = (local && SITE || location.href.split('#')[0]) + '#z=' + code;
-  try { await navigator.clipboard.writeText(url); status('Share link copied. Anyone who opens it gets a copy of this profile.', 'good'); }
+  try { await navigator.clipboard.writeText(url); status('Share link copied. Anyone who opens it gets a copy of this profile.', 'good'); shareNote($('status').textContent); }
   catch { prompt('Copy this link:', url); }
 };
 async function openLink() {
@@ -5206,6 +5226,7 @@ async function poll() {
       shows: rows.filter(x => x[0] === 'show').map(x => [x[1], x[2] === '1']),
       zone: find('zone')[1] || (game.name === name && game.zone) || '', // empty while you zone
       camp: find('camp')[1], route: find('route').slice(1), near: rows.filter(x => x[0] === 'near').map(x => ({id: x[1], name: x[2], yalms: x[3]})),
+      setup: find('setups')[1] || '', setups: rows.find(x => x[0] === 'setups')?.slice(2) || [],
       abilities: rows.find(x => x[0] === 'have')?.slice(1), pulls: rows.find(x => x[0] === 'pulls')?.slice(1)};
     const knew = known; known = JSON.stringify([game.abilities, game.castable, game.members]);
     showGame({note: game.fishing.on ? game.fishing.line : note, tp, hp, mp: find('mp')[1], target: name + (target ? (engaged === '1' ? `, engaged with ${target} (${targetHp}%)` : `, not engaged. Target: ${target}`) : ', no target') + (find('hunter')[1] ? `. Treasure Hunter ${find('hunter')[1]}` : ''),
@@ -5234,6 +5255,11 @@ async function poll() {
     if (first && !unsaved && !opened) await loadFromGame();
     else if (heldType !== game.skill && !typing() && Object.hasOwn(WEAPONSKILLS, game.skill)) { weapon = game.skill; draw(); } // follow weapon swaps
     else if (held !== game.weapon) drawChain();
+    else if (canSetup() && game.setup !== setup && !opened && !typing()) { // you switched in game. Also without Auto sync, or the menu would name another one than the page shows
+      if (!unsaved) await pull();
+      else if (setup && !game.setups.includes(setup)) { opened = true; status(`${setup} is gone or has a new name. Save profile puts your changes in ${game.setup || 'Main'}.`, 'bad'); }
+      else if (!sync) status(`Your unsaved changes are for ${setup || 'Main'}. Press Save profile to keep them there.`);
+    }
     drawEachOld(); drawReact();
     if ($('elemental-old').hidden !== (!elementalOld() || !canLearn('Burn')) && !typing()) drawAttack(); // the addon was reloaded
     if (knew !== known && !typing()) { drawAbilities(); drawMagic(); }
@@ -5245,10 +5271,12 @@ async function poll() {
 }
 async function loadFromGame() {
   const r = await fetch('profile');
-  if (!r.ok) return;
+  if (!r.ok) return false;
   if (Object.hasOwn(WEAPONSKILLS, game.skill)) weapon = game.skill;
-  profile = clean(await r.json()); unsaved = false; draw();
+  const raw = await r.json();
+  setup = raw.setup; profile = clean(raw); unsaved = false; draw();
   status('Showing what your game is using now.', 'good');
+  return true;
 }
 function showGame(g, message) {
   $('doing').textContent = g ? g.note : message;
@@ -5312,29 +5340,85 @@ function syncSoon() {
   timer = setTimeout(() => push('Synced with your game.'), SYNC_WAIT);
   return true;
 }
+// Returns whether it was saved. A file you opened goes to the profile in use, and anything else to the one it came from.
 async function push(done) {
   clearTimeout(timer); timer = 0;
-  const text = JSON.stringify(profile);
+  const text = JSON.stringify(profile), to = opened && canSetup() ? game.setup : setup;
+  let saved = false;
   try {
-    const message = await post('profile', text);
-    opened = false;
+    const message = await post('profile', JSON.stringify({...profile, setup: to}));
+    opened = false; setup = to; saved = true;
+    if (canSetup() && setup !== game.setup) done = `Saved in ${setup || 'Main'}.`;
     if (JSON.stringify(profile) === text) { unsaved = false; status(message === 'Saved' ? done : message, 'good'); }
   } catch (e) {
     if (!(e instanceof TypeError)) rejected = text; // the game said no, so don't ask again until something changes
     status("Couldn't save: " + e.message, 'bad');
   }
   drawSync();
+  return saved;
 }
 // Something changed in game, like //ap sc auto. Show it here.
 async function pull() {
   const r = await fetch('profile');
   if (!r.ok) return;
-  const theirs = clean(await r.json());
-  if (unsaved || same(theirs, profile)) return;
+  const raw = await r.json(), theirs = clean(raw), other = raw.setup !== setup;
+  if (unsaved) return;
+  setup = raw.setup; drawSetups();
+  if (same(theirs, profile)) return;
   profile = theirs; draw();
-  status('Updated from your game.', 'good');
+  status(other ? `Showing your profile ${setup || 'Main'}.` : 'Updated from your game.', 'good');
 }
+// ---------------------------------------------------------------- several profiles for one job
+const canSetup = () => live && !!game.job && !!game.features?.includes('setups');
+function drawSetups() {
+  $('setup').hidden = $('setup-own').hidden = !canSetup();
+  if (!canSetup()) return;
+  const all = ['', ...game.setups], off = game.job !== gameJob(), state = JSON.stringify([all, game.setup, off]);
+  if (drawSetups.state === state) return; // it is asked every half second, and an open list would close
+  drawSetups.state = state;
+  $('setup').replaceChildren(...all.map(n => el('option', {value: n, textContent: n || 'Main'})));
+  $('setup').value = game.setup;
+  $('setup').disabled = $('setup-name').disabled = $('setup-new').querySelector('button').disabled = off; // the page shows another job
+  $('setup-list').replaceChildren(...all.map(n => el('li', {}, el('span', {className: 'name', textContent: n || 'Main'}),
+    ...(n === game.setup ? [el('span', {className: 'dim', textContent: 'In use'})] : off ? [] : [button('Use', `Use ${n || 'Main'}`, () => askSetup('use', n))]),
+    ...(n && !off && n === game.setup ? [button('Rename', `Rename ${n}`, () => { const to = prompt('New name', n)?.trim(); if (to && to !== n) askSetup('rename', to); })] : []),
+    ...(n && !off ? [button('Delete', `Delete ${n}`, () => { if (confirm(`Delete ${n}? A copy goes to AutoPilot/backup/profiles.`)) askSetup('delete', n); })] : []))));
+}
+// use, new, rename or delete, and a name. What you changed on the page is saved to the old one first.
+async function askSetup(what, name) {
+  const from = opened && profile; // a file or link you opened: it can become the new profile, but must not end up in the old one
+  $('setup-note').textContent = '';
+  if (unsaved && !opened && sync) await push('Saved.');
+  if ((unsaved || opened) && !(from && what === 'new') && !okToReplace()) { drawSetups.state = ''; return drawSetups(); }
+  try {
+    const text = await post('setup', `${what}\t${name}`);
+    clearTimeout(timer); timer = 0;
+    const read = await loadFromGame(), into = from && what === 'new'; // into: the opened file becomes the new profile
+    if (read || !into) unsaved = opened = false; // if it could not be read, the next look at the game does
+    let note = text + '.';
+    if (into) {
+      profile = from; unsaved = true; draw();
+      note = read && await push('Saved.') ? `Profile: ${name}. It has what you opened in it.` : `Made ${name}, but what you opened is not in it yet. Press Save profile.`;
+    }
+    $('setup-name').value = '';
+    status(note, 'good'); $('setup-note').textContent = note;
+  } catch (e) { status(e.message + '.', 'bad'); $('setup-note').textContent = e.message + '.'; }
+  drawSetups.state = '';
+  await poll();
+}
+$('setup').onchange = e => askSetup('use', e.target.value);
+function openSetups() {
+  $('setup-note').textContent = '';
+  shareNote('The link holds the whole profile on the page. Nothing is uploaded.');
+  if (!$('setup-window').open) $('setup-window').showModal();
+}
+$('setup-edit').onclick = openSetups;
+$('setup-close').onclick = () => $('setup-window').close();
+$('setup-window').onclick = e => { if (e.target === $('setup-window')) $('setup-window').close(); }; // beside it
+$('setup-new').onsubmit = e => { e.preventDefault(); askSetup('new', $('setup-name').value.trim()); };
+
 function drawSync() {
+  drawSetups();
   $('sync').checked = sync;
   $('save').hidden = !live || (sync && !opened && !whyNotSynced());
 }

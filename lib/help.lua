@@ -57,6 +57,8 @@ return {
         'overlay off', 'overlay party [on|off]  debuffs on your party', 'overlay plan [on|off]  what is on, in its order', 'overlay small', 'overlay timers  adds your job abilities'}},
     {'pact', 'blood pacts: calls the avatar, sends it at your target and does the pact', {'pact <name>  like pact volt strike. The first letters are enough', 'pact <avatar>  only call it', 'pact list <avatar>  what it can do', 'pact assault [on|off]  also let it attack the target', 'pact stop',
         'In a macro: /console ap pact volt strike'}},
+    {'profile', 'several profiles for one job, for different content', {'profile  which ones there are', 'profile <name>  switch to it, main for the first one', 'profile next  the next one, for a macro',
+        'profile new <name>  copy the one in use and switch to it', 'profile rename <name>  another name for the one in use', 'profile delete <name>  a copy goes to backup/profiles'}},
     {'pull', 'bring enemies to you before attacking', {'pull [on|off]', 'pull add <ability, spell or ranged>  like pull add provoke', 'pull clear  empty the list',
         'pull first <name>  try it before the others', 'pull list', 'pull remove <name>'}},
     {'quests', 'which quests you finished', {'quests  how many in each area', 'quests <area>  what is left there, like quests bastok'}},
