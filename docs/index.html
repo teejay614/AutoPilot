@@ -1920,24 +1920,39 @@ function when(a) {
   t.push(a.when === 'always' || ANYTIME.includes(a.name) ? 'in or out of combat' : 'in combat');
   return t.join(', ');
 }
+// <helpers> The abilities that help your magic are kept with your healing, but the Abilities page has a switch for them too. tests/helpers.js tries it.
+// Whether healing uses it now.
+const healingUses = (helpers, name) => helpers.on && helpers.list.includes(name);
+// Switches one on or off for both pages. "shown" is the ones your jobs have: if healing had them all off, only this one comes on.
+function switchHelper(helpers, abilities, name, on, shown) {
+  if (on && !helpers.on) { helpers.list = helpers.list.filter(n => !shown.includes(n)); helpers.on = true; }
+  helpers.list = [...helpers.list.filter(n => n !== name), ...(on ? [name] : [])].sort();
+  for (const a of abilities) if (a.name === name) a.on = false; // healing knows the right moment, so it isn't used by itself as well
+}
+// </helpers>
+const helpersShown = () => Object.keys(HELPERS).filter(n => canHelp(HELPERS[n]));
 function drawAbilities() {
   $('abilities-on').checked = profile.priority.abilities;
-  const list = profile.abilities;
+  const list = profile.abilities, helpers = profile.magic.helpers, helping = helpersShown();
   const item = a => {
+    const helps = helping.includes(a.name), healing = helps && healingUses(helpers, a.name), on = a.on || healing;
     const check = (key, text, on = true) => el('label', {}, el('input', {type: 'checkbox', checked: a[key] === on, onchange: e => { if (e.target.checked) a[key] = on; else delete a[key]; changed(); }}), text);
     const tp = (key, text) => el('label', {}, text, el('input', {type: 'number', min: 0, max: 3000, step: 50, value: a[key] ?? '', placeholder: 'any', onchange: e => { if (+e.target.value) a[key] = num(+e.target.value, 0, 3000); else delete a[key]; changed(); }}), 'TP');
     const listed = list.includes(a), open = listed && a.on && openAbility === a.name;
     const edit = button(open ? 'Close' : 'Edit', `${open ? 'Close' : 'Edit'} ${a.name}`, () => { openAbility = open ? null : a.name; draw(); });
     const other = groupOf(a.name) === 'other', missing = isMissing(a), merit = MERITS.includes(a.name);
-    const bar = el('span', {className: 'tools'}, ...(a.on ? [edit] : []), ...(other ? [button('✕', `Remove ${a.name}`, () => { list.splice(list.indexOf(a), 1); changed(); })] : []));
+    const bar = el('span', {className: 'tools'}, ...(healing ? [button('Healing', `Go to ${a.name} on the Healing page`, () => openPlace({page: 'healing', at: 'helpers-on'}))] : []), ...(a.on ? [edit] : []), ...(other ? [button('✕', `Remove ${a.name}`, () => { list.splice(list.indexOf(a), 1); changed(); })] : []));
     // Your support job can't use it right now (too low, or a main-job-only merit), so it can't be turned on. One that's on can still go off.
-    const locked = missing && groupOf(a.name) === 'sub' && !a.on;
-    const onOff = el('input', {type: 'checkbox', className: 'switch', checked: a.on, disabled: locked, onchange: e => { a.on = e.target.checked; if (!listed) list.push(a); changed(); }});
+    const locked = missing && groupOf(a.name) === 'sub' && !on;
+    const onOff = el('input', {type: 'checkbox', className: 'switch', checked: on, disabled: locked, onchange: e => {
+      if (helps) switchHelper(helpers, list, a.name, e.target.checked, helping); else { a.on = e.target.checked; if (!listed) list.push(a); }
+      changed(); }});
     onOff.setAttribute('aria-label', `Use ${a.name}`);
     if (locked) onOff.title = `Your support job can't use ${a.name} right now`;
-    return el('li', {}, el('div', {className: 'line' + (a.on ? '' : ' off')},
+    const does = [...(healing ? [`Used by Healing. ${HELPERS[a.name].about}`] : []), ...(a.on ? [healing ? `Also used by itself, ${when(a)}` : when(a)] : [])].join('. ');
+    return el('li', {}, el('div', {className: 'line' + (on ? '' : ' off')},
       about(el('label', {}, onOff, el('span', {}, el('span', {className: 'name'}, a.name, ...(merit ? [el('span', {className: 'tag', textContent: 'Merit'})] : [])),
-        ...(missing && merit && groupOf(a.name) === 'main' ? [el('span', {className: 'when', textContent: 'Costs merit points'})] : missing && a.on ? [el('span', {className: 'when', textContent: 'On. Used once you have it.'})] : a.on ? [el('span', {className: 'when', textContent: when(a)})] : []))), a.name), bar),
+        ...(missing && merit && groupOf(a.name) === 'main' ? [el('span', {className: 'when', textContent: 'Costs merit points'})] : missing && on ? [el('span', {className: 'when', textContent: 'On. Used once you have it.'})] : on ? [el('span', {className: 'when', textContent: does})] : []))), a.name), bar),
       ...(open ? [el('div', {className: 'fields'}, tp('tp', 'Only at or above'), tp('max_tp', 'Only below'), ...(BELOW[a.name] ? [el('label', {}, `Only with ${BELOW[a.name][0]} below`, el('input', {type: 'number', min: 1, max: 99, value: a.below ?? BELOW[a.name][1], onchange: e => { if (+e.target.value) a.below = num(+e.target.value, 1, 99); else delete a.below; changed(); }}), '%')] : []),
         el('label', {}, 'Not on enemies below HP %', el('input', {type: 'number', min: 1, max: 99, value: a.enemy_hpp ?? '', placeholder: 'any', onchange: e => { if (+e.target.value) a.enemy_hpp = num(+e.target.value, 1, 99); else delete a.enemy_hpp; changed(); }})),
         el('label', {title: '15 is a good start for a long wait like Berserk'}, 'Only on enemies that last', el('input', {type: 'number', min: 1, max: 600, value: a.lasts ?? '', placeholder: 'any', onchange: e => { if (+e.target.value) a.lasts = num(+e.target.value, 1, 600); else delete a.lasts; changed(); }}), 'seconds'),
@@ -2064,7 +2079,7 @@ const ACTIVE = {
   combat: () => { const v = profile.move; return profile.priority.combat && (v.engage !== 'off' || v.run || v.side !== 'any' || v.face); },
   ws: () => profile.ws.on,
   chain: () => profile.ws.on && !profile.chain.off[weapon] && profile.chain.mode !== 'off',
-  abilities: () => profile.priority.abilities && profile.abilities.some(a => a.on && [profile.job, profile.sub].includes(ABILITY_JOB[a.name])),
+  abilities: () => profile.priority.abilities && (profile.abilities.some(a => a.on && [profile.job, profile.sub].includes(ABILITY_JOB[a.name])) || helpersShown().some(n => healingUses(profile.magic.helpers, n))),
   healing: () => { const m = profile.magic; return m.cures.on && can(CURE_JOBS) || Object.keys(HEALS).some(k => m[k].on && can(HEALS[k].jobs)) || m.removal.on && m.removal.list.some(x => x.on && can(REMOVALS.find(r => r.name === x.name).jobs))
     || m.raise.on && m.raise.list.some(canLearn) || profile.priority.abilities && m.helpers.on && m.helpers.list.some(n => canHelp(HELPERS[n])); },
   buffs: () => profile.magic.buffs.on && profile.magic.buffs.list.some(x => x.on && can(BUFFS[x.name].jobs)),
@@ -4744,11 +4759,13 @@ function drawMagic() {
     }
     return [el('div', {className: 'fields'}, el('div', {className: 'row'}, ...row))];
   };
-  const help = Object.keys(HELPERS).filter(n => canHelp(HELPERS[n]));
+  const help = helpersShown();
   $('helpers-card').hidden = !help.length; $('helpers-on').checked = m.helpers.on;
   $('helpers-off').hidden = !m.helpers.on || profile.priority.abilities;
   $('helpers').replaceChildren(...help.map(n => {
-    const on = m.helpers.list.includes(n), box = el('input', {type: 'checkbox', className: 'switch', checked: on, onchange: e => { m.helpers.list = Object.keys(HELPERS).filter(x => x === n ? e.target.checked : m.helpers.list.includes(x)); changed(); }});
+    const on = m.helpers.list.includes(n), box = el('input', {type: 'checkbox', className: 'switch', checked: on, onchange: e => {
+      if (m.helpers.on) switchHelper(m.helpers, profile.abilities, n, e.target.checked, help); else m.helpers.list = Object.keys(HELPERS).filter(x => x === n ? e.target.checked : m.helpers.list.includes(x));
+      changed(); }});
     box.setAttribute('aria-label', `Use ${n}`);
     return el('li', {}, el('div', {className: 'line' + (on ? '' : ' off')}, about(el('label', {}, box, el('span', {}, el('span', {className: 'name', textContent: n}), el('span', {className: 'when', textContent: HELPERS[n].about}))), n)), ...(on ? limits(n) : []));
   }));
@@ -4945,6 +4962,7 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
+    "Abilities page: the ones your healing uses, like Light Arts and Afflatus Solace, now show as on, with Used by Healing under them. Switch one here or on the Healing page and both change.",
     "Combat page: Route. Walk a path once and AutoPilot walks it again and again, fighting what it finds along the way, so it can cover more than one camp. Stay at the keyboard while it does.",
     "Abilities page: AutoPilot learns how long each enemy lasts, so Berserk isn't spent on one that dies in a few seconds. Under Edit, set Only on enemies that last to 15 seconds.",
     "Diary page: Farming runs shows each run in short. Kills and points an hour, how much of the time you waited between fights, and about what it made or cost in gil, with the keys you paid for.",
