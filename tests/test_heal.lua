@@ -382,3 +382,26 @@ test('Refresh: a full Sublimation is used up so Refresh can go back on', functio
     same(a and a.name, 'Sublimation', 'used')
     same(text, 'Using Sublimation for MP', 'said')
 end)
+
+test('status effects: the low ones are the same as in Silmaril, also in a profile saved before they were split', function()
+    local profiles = require('lib/profile')
+    local at = {}
+    for _, x in ipairs(profiles.magic({removal = {list = {{name = 'Dia, Bio and other damage', level = 'normal'}}}}).removal.list) do at[x.name] = x.level end
+    for _, name in ipairs({'Flash', 'Burn, Frost and the like', 'Requiem', 'Nocturne', 'Lowered stats'}) do same(at[name], 'low', name) end
+    for _, name in ipairs({'Dia, Bio and other damage', 'Bind and Weight', 'Max MP and TP Down'}) do same(at[name], 'normal', name) end
+end)
+
+test('status effects: Dia before Burn, and Burn waits when low is off', function()
+    begin()
+    party_effects({[BUDDY] = {128}, [PAL] = {134}}) -- Burn on Buddy, Dia on Pal
+    ap('status on')
+    same(wait_for('^/ma', 3), '/ma "Erase" <p2>', 'first')
+    begin()
+    party_effects({[BUDDY] = {128}, [PAL] = {}})
+    ap('status low off')
+    ap('status on')
+    local line = wait_for('^/ma', 3)
+    ap('status low on')
+    same(line, nil, 'with low off')
+    same(wait_for('^/ma', 3), '/ma "Erase" <p1>', 'with low on')
+end)

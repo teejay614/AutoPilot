@@ -180,6 +180,7 @@ on the Healing and Buffs pages, and all of them start off.
 - **Who to look after**: you, players in your party, trusts, and the rest of your alliance. This is for cures and removing status effects.
   Your own party goes first unless someone in the alliance is in danger. Curaga, Erase and buffs only work on your own party.
 - **Remove status effects**: Cursna, Stona, Paralyna, Erase and so on, in the order of the list. Sleep is woken with a cure.
+  They start in the same high, normal and low groups as Silmaril: Flash, Burn, Frost, Choke, Rasp, Shock, Drown, Requiem, Nocturne and lowered stats go last.
   If a spell doesn't help, it waits longer before each new try. Doom is always tried again.
 - **Raise**: raises players who are knocked out, in your party first and then the alliance, with the strongest spell you picked that is
   ready. Pick any of Arise, Raise III, Raise II and Raise. It gives people two minutes to accept before trying again, and leaves

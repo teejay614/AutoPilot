@@ -6,6 +6,7 @@ defaults.ORDER = {'food', 'medicine', 'cura', 'curaga', 'cures', 'waltz', 'blue'
 
 local function set(list) local t = {} for _, v in ipairs(list) do t[v] = true end return t end
 local HIGH = set({'Reraise', 'Doom', 'Curse', 'Petrification', 'Max HP Down'})
+local LOW_STATUS = set({'Flash', 'Burn, Frost and the like', 'Requiem', 'Nocturne', 'Lowered stats'}) -- status effects on you and your party
 local ORDERED = {'Haste', 'Refresh', 'Utsusemi', 'Reprisal', 'Protect', 'Shell'}
 local NORMAL_BUFFS = set(ORDERED)
 local LOW_BUFFS = {'Regen', 'Phalanx', 'Adloquium', 'Flurry', 'Animus Augeo', 'Animus Minuo', 'Blink', 'Klimaform', 'Aquaveil', 'Temper', 'Stoneskin', 'Auspice', 'Crusade'}
@@ -27,7 +28,7 @@ function defaults.level(name, kind)
     if kind == 'debuffs' then return DEBUFF_LEVEL[name] or 'normal' end
     if HIGH[name] then return 'high' end
     if kind == 'buffs' then return NORMAL_BUFFS[name] and 'normal' or 'low' end
-    return name == 'Lowered stats' and 'low' or 'normal'
+    return LOW_STATUS[name] and 'low' or 'normal'
 end
 
 -- Where a buff or debuff goes in its step: these first, the others keep their order.
