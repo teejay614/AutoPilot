@@ -137,6 +137,7 @@ test('per tick: a Refresh spell counts once you saw it land, a weaker one change
     same(line(), 'Per tick  HP +3  MP +7  TP +2', 'after a Refresh with no effect')
     buffs({}, 43)
     same(line(), 'Per tick  HP +3  MP +1  TP +2', 'after it ended')
+    play(20)
     buffs({43})
     same(line(), 'Per tick  HP +3  MP +1  TP +2   + Refresh', 'with one it did not see')
 end)
@@ -186,4 +187,30 @@ test('per tick: with all stats it stands in for Recovery, and it hides with the 
     for _, b in pairs(boxes) do seen = seen or b.text and b.text:find('Per tick', 1, true) end
     command('gs c stats')
     check(not seen, 'it shows while the stats are hidden')
+end)
+
+test('per tick: a piece that gives Regen or Refresh without saying how much is named', function()
+    play_as('RDM', 'BLM', {left_ring = 'Sheltered Ring', neck = 'Wiglen Gorget', head = 'Null Masque'})
+    same(line(), 'Per tick  HP +3  MP +1  TP +2   + Wiglen Gorget, Sheltered Ring', 'the line')
+    local id
+    for i, d in pairs(require('resources').item_descriptions) do
+        if type(d) == 'table' and d.en == 'MP+30\nLatent effect: Adds "Refresh" effect' then id = i end
+    end
+    play_as('RDM', 'BLM', {neck = require('resources').items[id].en})
+    same(line(), 'Per tick  HP +0  MP +0  TP +0', 'one that only works sometimes')
+end)
+
+test('per tick: a Refresh spell is still known after you zone, but not once it is really gone', function()
+    play_as('RDM', 'BLM', {})
+    end_cast(FRIEND, 'Refresh II', ME, 230, 43)
+    buffs({43})
+    same(line(), 'Per tick  HP +0  MP +6  TP +0', 'before')
+    buffs({}) -- the game tells no buffs for a moment while you zone
+    play(4)
+    buffs({43})
+    same(line(), 'Per tick  HP +0  MP +6  TP +0', 'after zoning')
+    buffs({})
+    play(20)
+    buffs({43})
+    same(line(), 'Per tick  HP +0  MP +0  TP +0   + Refresh', 'another one, much later')
 end)

@@ -66,7 +66,7 @@ local function read_stats(text, out, prefix)
 end
 
 local PET = {Pet = true, Avatar = true, Automaton = true, Wyvern = true, Luopan = true}
-local skipped -- collects the parts that only count now and then, like "Latent effect: ...", while a piece is read for them
+local skipped -- collects the parts that only count now and then, like "Latent effect: ...", while a piece is read for them. always = the rest of its text
 local function read_text(text, out)
     text = text:gsub('[\r\n]+', ' '):gsub('"', ''):gsub('％', '%%'):gsub('DEF:', 'DEF '):gsub('DMG:', 'DMG '):gsub('Delay:', 'Delay ')
     -- "Unity Ranking: Attack+10～15": count the low end, which everybody gets
@@ -82,7 +82,7 @@ local function read_text(text, out)
         if skipped then
             local whole = label:find('Latent') or label:find('In areas') -- a label of more than one word
             local starts = whole and s + whole - 1 or cut
-            if not live then table.insert(skipped, text:sub(from, starts - 1)) end
+            if not live then table.insert(skipped, text:sub(from, starts - 1)) elseif prefix == '' then skipped.always = skipped.always .. text:sub(from, starts - 1) end
             from = starts
         end
         if word == 'ear' or word == 'hand' then   -- "Right ear:" and "Main hand:" stats count when worn there
@@ -94,6 +94,7 @@ local function read_text(text, out)
         at = e + 1
     end
     if live then read_stats(text:sub(at), out, prefix) elseif skipped then table.insert(skipped, text:sub(from)) end
+    if live and skipped and prefix == '' then skipped.always = skipped.always .. text:sub(from) end
     return out
 end
 
@@ -1096,7 +1097,7 @@ function BIS.count_rounds(actions)
     if rounds.total >= 200 then rounds.total, rounds.double, rounds.triple = rounds.total / 2, rounds.double / 2, rounds.triple / 2 end -- so a change of gear shows
 end
 
--- What you heard give you HP, MP or TP each tick: {refresh = {name, amount, at = when, on = whether the buff was there since}}
+-- What you heard give you HP, MP or TP each tick: {refresh = {name, amount, at = when the buff was last there}}
 local giving = {}
 local function has_buff(id)
     for _, buff in pairs((windower.ffxi.get_player() or {}).buffs or {}) do if buff == id then return true end end
@@ -1125,11 +1126,11 @@ end
 function BIS.buff_tick(stat)
     local buff, from = D.tick_buffs[stat], giving[stat]
     if not has_buff(buff[1]) then
-        if from and (from.on or os.clock() - from.at > 5) then giving[stat] = nil end -- it ended, or never came
+        if from and os.clock() - from.at > 15 then giving[stat] = nil end -- it ended, or never came. Not at once: while you zone the game tells no buffs
         return
     end
     if not from then return buff[2] end
-    from.on = true
+    from.at = os.clock()
     return from[1], from[2]
 end
 
@@ -2001,7 +2002,7 @@ local not_counted = {}
 function BIS.not_counted(id)
     if not_counted[id] == nil then
         local entry = res.item_descriptions[id]
-        skipped = {}
+        skipped = {always = ''}
         read_text(entry and entry.en or '', {})
         local out = {}
         for _, part in ipairs(skipped) do
@@ -2011,6 +2012,20 @@ function BIS.not_counted(id)
         not_counted[id] = out[1] and table.concat(out, ' ') or effects(id).vague or false
     end
     return not_counted[id] or nil
+end
+
+-- Whether a piece always gives Regen, Refresh or Regain but its text doesn't say how much: 'Adds "Refresh" effect'. stats: what was read from it.
+local TICK_WORDS = {Regen = 'regen', Refresh = 'refresh', Regain = 'regain'}
+function BIS.hides_tick(id, stats)
+    local entry = res.item_descriptions[id]
+    skipped = {always = ''}
+    read_text(entry and entry.en or '', {})
+    local always = skipped.always
+    skipped = nil
+    for what in always:gmatch('Adds (.-) effect') do
+        for word, stat in pairs(TICK_WORDS) do if what:find(word, 1, true) and not stats[stat] then return true end end
+    end
+    return false
 end
 
 local job_get_sets = get_sets

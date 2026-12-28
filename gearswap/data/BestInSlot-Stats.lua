@@ -5,7 +5,7 @@ BestInSlot-Stats: a few lines in the gear box, under your modes, about what you 
   Haste      from Equip (cap 25%), Spell others cast on you (cap 43.75%) and your own JA (cap 25%),
              each coloured like Damage. JA only when you have some. With Dual Wield: worn and needed
   Per tick   the HP, MP and TP you get every 3 seconds, from gear, set bonuses, Auto Regen and Auto Refresh, and the Refresh spells
-             and drinks it saw you get. After a + the buffs that give more, but not how much. No MP on jobs without any
+             and drinks it saw you get. After a + the gear and buffs that give more, but not how much. No MP on jobs without any
   Hit        how often you hit the monster you fight: blue near the most there is (95%, 99% with a one-handed weapon), white below.
              A grey - before your first swing. Then Acc and Att, your accuracy and attack as the game counts them,
              asked as /checkparam does once your gear stays the same for a few seconds. Not again for a new buff alone,
@@ -57,7 +57,7 @@ local TRAITS = {regen = 'Auto Regen', refresh = 'Auto Refresh'}
 
 -- What you have on now, and where each amount comes from:
 -- total = {stat = number}, rows = {stat = {{name, amount, 'gear', 'set', 'trait' or 'buff'}}}, sometimes = {{name, what it has that is not counted}},
--- named = the buffs that give HP, MP or TP each tick, but nobody can tell how much
+-- named = the pieces and buffs that give HP, MP or TP each tick, but nobody can tell how much
 function BIS.worn()
     local equipment, w, pieces, families = windower.ffxi.get_items('equipment'), {total = {}, rows = {}, sometimes = {}, named = {}, key = ''}, {}, {}
     if type(equipment) ~= 'table' then return w end -- while you zone
@@ -73,8 +73,12 @@ function BIS.worn()
         local item = at and at > 0 and windower.ffxi.get_items(bag, at)
         if type(item) == 'table' and item.id and item.id > 0 and res.items[item.id] then
             local key = item.id .. ':' .. tostring(item.extdata)
-            read[key] = read[key] or BIS.read_copy(item, bag, at)
+            if not read[key] then
+                read[key] = BIS.read_copy(item, bag, at)
+                read[key].hides_tick = BIS.hides_tick(item.id, read[key].stats)
+            end
             local copy = read[key]
+            if copy.hides_tick then table.insert(w.named, copy.name) end
             for stat, value in pairs(copy.stats) do add(stat, copy.name, value, 'gear') end
             if copy.family then families[copy.family] = (families[copy.family] or 0) + 1 end
             local more = BIS.not_counted(item.id)
@@ -217,7 +221,7 @@ local function haste_line(total)
     return line
 end
 
--- "Per tick  HP +10  MP +4  TP +0   + Regen spell": what you get every 3 seconds, and the buffs that give more, but not how much
+-- "Per tick  HP +10  MP +4  TP +0   + Regen spell": what you get every 3 seconds, and the gear and buffs that give more, but not how much
 local function tick_line(w)
     local out = {}
     for _, x in ipairs({{'regen', 'HP'}, {'refresh', 'MP'}, {'regain', 'TP'}}) do
