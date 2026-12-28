@@ -134,6 +134,7 @@ local function sleeping(id, now)
     if asleep[id] and now - asleep[id] > SLEPT then asleep[id] = nil end
     return asleep[id] ~= nil
 end
+area.sleeping = sleeping
 
 ------------------------------------------------------------------ choosing
 

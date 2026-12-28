@@ -45,6 +45,13 @@ local function enemy_landed(a, c, now)
         mine.burst.bursts, mine.burst.burst_at = mine.slot or (mine.burst.bursts or 0) + 1, now
         note(BURSTED[message] and ('Magic burst: %s%s'):format(c.name, mine.debuff and '' or ', ' .. (hit.param or 0)) or c.name .. ' did not burst')
     end
+    if mine.charmed then -- lib/area.lua hears whether they fell asleep
+        if RESISTED[message] or IMMUNE[message] or NOTHING[message] then
+            note(who .. ' resisted ' .. c.name)
+            rest(c.key, now, 2, 15)
+        else shared.fails[c.key], shared.backoff[c.key] = nil, now + 2 end
+        return
+    end
     if mine.stops then
         if IMMUNE[message] then
             shared.immune[who] = shared.immune[who] or {}

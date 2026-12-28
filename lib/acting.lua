@@ -35,7 +35,8 @@ function acting.check_cast(now)
         local cure = shared.casting.action.cures
         if cure then acting.rest(shared.casting.key, now, 1, 6) else acting.rest(shared.casting.key, now, 3, 60) end -- somebody else who is hurt goes first
         shared.refused_casts = shared.refused_casts + 1
-        if shared.casting.action.enemy then shared.backoff['#enemy'] = now + math.min(30, 2 * shared.refused_casts) -- cures can go on
+        if shared.casting.action.charmed then -- only about this person, so the rest goes on
+        elseif shared.casting.action.enemy then shared.backoff['#enemy'] = now + math.min(30, 2 * shared.refused_casts) -- cures can go on
         elseif shared.refused_casts > 1 then -- probably not about this person
             shared.backoff['#magic'] = now + math.min(30, 3 * shared.refused_casts)
             if cure and shared.refused_casts > 3 then shared.backoff['#cure'] = now + math.min(6, shared.refused_casts - 2) end -- never long: people die

@@ -59,7 +59,7 @@ BUFFS['Boost-CHR']['status'] = [86, 125] # the game's spell list and buff list d
 BUFFS['Flurry']['status'] = [265, 581]
 BUFFS['Utsusemi']['status'] = [66, 444, 445, 446] # one for each number of shadows
 for name, b in BUFFS.items(): assert b['status'] and b['jobs'], name
-for r in REMOVALS: r['jobs'] = jobs_for([r['spell']])
+for r in REMOVALS: r['jobs'] = jobs_for(r.get('spells') or [r['spell']])
 cure_jobs = jobs_for(CURES)
 assert not [n for n in ACCESSION if n not in levels]
 for b in BUFFS.values():
@@ -125,7 +125,7 @@ def lua(v):
 def table(d): return '{\n' + ''.join(f'        [{lua(k)}] = {lua(v)},\n' for k, v in d.items()) + '    }'
 (root / 'lib' / 'spells.lua').write_text('-- Made by tools/make_site_data.py from tools/spells.py and the game\'s spell list.\nreturn {\n    buffs = '
     + table({n: {k: b[k] for k in ('spells', 'area', 'to', 'enemy', 'group', 'status', 'accession', 'any') if k in b} for n, b in sorted(BUFFS.items())})
-    + ',\n    removals = {\n' + ''.join(f"        {lua({k: r[k] for k in ('name', 'spell', 'status')})},\n" for r in REMOVALS)
+    + ',\n    removals = {\n' + ''.join(f"        {lua({k: r[k] for k in ('name', 'spell', 'spells', 'status') if k in r})},\n" for r in REMOVALS)
     + '    },\n    cures = ' + lua(CURES) + ',\n    curagas = ' + lua(CURAGAS)
     + ',\n    raises = ' + lua(RAISES) + ',\n    accession = ' + lua({n: True for n in sorted(ACCESSION)})
     + ',\n    debuffs = {\n' + ''.join(f"        {lua({'name': n, 'spells': d['spells'], 'status': d['status']})},\n" for n, d in DEBUFFS.items())

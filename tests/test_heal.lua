@@ -405,3 +405,41 @@ test('status effects: Dia before Burn, and Burn waits when low is off', function
     same(line, nil, 'with low off')
     same(wait_for('^/ma', 3), '/ma "Erase" <p1>', 'with low on')
 end)
+
+test('charm: a charmed player is put to sleep, left alone while asleep, and woken once it is over', function()
+    begin()
+    knows({'Cure', 'Sleep', 'Repose', 'Paralyna'})
+    ap('cure on')
+    ap('status on')
+    buddy.mob.charmed = true
+    health(buddy, 30)
+    party_effects({[BUDDY] = {14, 4}, [PAL] = {}})
+    same(wait_for('^/ma', 3), '/ma "Repose" <p1>', 'on a charmed player')
+    begin_cast(ME, 'Repose', BUDDY)
+    play(3)
+    end_cast(ME, 'Repose', BUDDY, 236, 2)
+    same(wait_for('^/ma', 12), nil, 'while asleep')
+    act(BUDDY, 1, 0, ME, {message = 1, param = 50}) -- awake again, and hits you
+    check(check(wait_for('^/ma', 5), 'nothing once awake'):find('<p1>'), 'somebody else')
+    play(5)
+    buddy.mob.charmed = false
+    party_effects({[BUDDY] = {2}, [PAL] = {}})
+    check(check(wait_for('"Cure', 20), 'not woken'):find('<p1>'), 'somebody else is woken')
+end)
+
+test('charm: not when it is switched off, and a resist is tried again', function()
+    begin()
+    knows({'Repose'})
+    ap('status on')
+    ap('status charm off')
+    buddy.mob.charmed = true
+    party_effects({[BUDDY] = {17}, [PAL] = {}})
+    same(wait_for('^/ma', 4), nil, 'with charm off')
+    ap('status charm on')
+    same(wait_for('^/ma', 3), '/ma "Repose" <p1>', 'with charm on')
+    begin_cast(ME, 'Repose', BUDDY)
+    play(2.5)
+    end_cast(ME, 'Repose', BUDDY, 85, 2)
+    same(wait_for('^/ma', 8), '/ma "Repose" <p1>', 'after a resist')
+    buddy.mob.charmed = false
+end)

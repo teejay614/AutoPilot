@@ -83,6 +83,7 @@ return {
         {["name"] = "Doom", ["spell"] = "Cursna", ["status"] = {15}},
         {["name"] = "Curse", ["spell"] = "Cursna", ["status"] = {9, 20, 30}},
         {["name"] = "Petrification", ["spell"] = "Stona", ["status"] = {7, 18}},
+        {["name"] = "Charm", ["spell"] = "Sleep", ["spells"] = {"Sleep II", "Repose", "Sleep", "Foe Lullaby II", "Foe Lullaby"}, ["status"] = {14, 17}},
         {["name"] = "Max HP Down", ["spell"] = "Erase", ["status"] = {144}},
         {["name"] = "Sleep", ["spell"] = "Cure", ["status"] = {2, 19, 193}},
         {["name"] = "Paralysis", ["spell"] = "Paralyna", ["status"] = {4}},

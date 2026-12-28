@@ -217,9 +217,11 @@ local function read_foe(s, now)
 end
 
 -- You and your party, for healing: who is here, how hurt they are and what is on them.
+-- Also returns the charmed players among them. They fight for the enemy, so they are only put to sleep.
 function snapshot.read_members(player, me, buffs, now)
     local profile = given.profile()
     local party, zone, out = windower.ffxi.get_party() or {}, windower.ffxi.get_info().zone, {}
+    local charmed = {}
     local places = {'p0', 'p1', 'p2', 'p3', 'p4', 'p5'}
     if profile.magic.who.alliance or profile.magic.raise.on and profile.magic.raise.alliance then
         for i = 10, 25 do if i < 16 or i > 19 then places[#places + 1] = 'a' .. i end end
@@ -229,20 +231,22 @@ function snapshot.read_members(player, me, buffs, now)
         local mob = i == 0 and me or m and m.mob
         -- Trusts are always in your area, and the game can flag them as charmed like a pet. Only a charmed player is left alone.
         local trust = i > 0 and place:sub(1, 1) == 'p' and mob and mob.is_npc == true
-        if m and mob and m.name and m.name ~= '' and (trust or not m.zone or m.zone == zone) and (i == 0 or mob.valid_target ~= false) and (trust or not mob.charmed) then
+        if m and mob and m.name and m.name ~= '' and (trust or not m.zone or m.zone == zone) and (i == 0 or mob.valid_target ~= false) and (trust or i > 0 or not mob.charmed) then
+            local list = mob.charmed and not trust and charmed or out
             local hp, hpp = m.hp or 0, m.hpp or 0
             if i == 0 then hp, hpp = player.vitals.hp or hp, player.vitals.hpp end
             if hp == 0 then hp = hpp * 20 end -- the game didn't say, so take 2000 as their full HP
             local most = i == 0 and player.vitals.max_hp or hpp > 0 and hp * 100 / hpp or 0
             if hpp == 0 then status.forget(mob.id) else shared.backoff['raise:' .. mob.id], shared.fails['raise:' .. mob.id] = nil, nil end -- back on their feet
-            out[#out + 1] = {target = i == 0 and '<me>' or '<' .. place .. '>', id = mob.id, name = m.name, me = i == 0, job = i == 0 and player.main_job or status.job(mob.id, m.name), trust = i > 0 and mob.is_npc == true,
+            list[#list + 1] = {target = i == 0 and '<me>' or '<' .. place .. '>', id = mob.id, name = m.name, me = i == 0, job = i == 0 and player.main_job or status.job(mob.id, m.name), trust = i > 0 and mob.is_npc == true,
                 ally = place:sub(1, 1) == 'a', -- in your alliance, but not in your own party
                 dead = hpp == 0 and (mob.hpp or 0) == 0, mpp = m.mpp or 0,
                 hpp = hpp, missing = math.max(0, most - hp), status = i == 0 and buffs or status.of(mob.id, now),
                 x = mob.x, y = mob.y, far = i == 0 and 0 or math.sqrt(mob.distance or 1e6)}
         end
     end
-    return out
+    for _, m in ipairs(charmed) do m.asleep = magic.has(m, magic.SLEEP) or require('lib/area').sleeping(m.id, now) end
+    return out, charmed
 end
 
 local function read_party(player)
@@ -392,7 +396,8 @@ function snapshot.take(now)
     s.pet_hpp = pet and (pet.hpp or 0) > 0 and pet.hpp or nil
     magic.roles.look(s, player, recasts, ja_by_name, pet, os.time())
     require('lib/auras').note(player.id, s.buffs, now) -- the game's list of your party leaves you out
-    s.members, s.waltzes = snapshot.read_members(player, me, s.buffs, now), magic.heal.waltzes(s, recasts, ja_by_name)
+    s.members, s.charmed = snapshot.read_members(player, me, s.buffs, now)
+    s.waltzes = magic.heal.waltzes(s, recasts, ja_by_name)
     for _, name in ipairs(profile.trusts.list) do
         local sp = trust_by_name[name]
         s.trusts[name] = {party_name = plain(sp.party_name), known = spells_known[sp.id], recast = (cast[sp.recast_id] or 0) / 60}
