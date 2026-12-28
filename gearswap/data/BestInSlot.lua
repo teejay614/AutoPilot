@@ -1115,14 +1115,14 @@ local function hear_tick(act)
         if target.id == player.id and not (hit and hit.message == 75) then -- 75: no effect, so what you have is stronger
             for stat, amount in pairs(gives) do
                 if spell or not has_buff(D.tick_buffs[stat][1]) then
-                    giving[stat] = {res[spell and 'spells' or 'items'][act.param].en, amount, at = os.clock()}
+                    giving[stat] = {res[spell and 'spells' or 'items'][act.param].en, amount, at = os.clock(), least = spell and true or nil}
                 end
             end
         end
     end
 end
 
--- What gives you this stat each tick as a buff: its name and amount. When the buff is on but nobody saw what gave it: its name alone.
+-- What gives you this stat each tick as a buff: its name, its amount, and whether it can be more, by the caster's gear. When the buff is on but nobody saw what gave it: its name alone.
 function BIS.buff_tick(stat)
     local buff, from = D.tick_buffs[stat], giving[stat]
     if not has_buff(buff[1]) then
@@ -1131,7 +1131,7 @@ function BIS.buff_tick(stat)
     end
     if not from then return buff[2] end
     from.at = os.clock()
-    return from[1], from[2]
+    return from[1], from[2], from.least
 end
 
 local HIT, MISS = {[1] = true, [67] = true, [352] = true, [353] = true, [576] = true, [577] = true}, {[15] = true, [63] = true, [354] = true}

@@ -2001,6 +2001,10 @@ local web_routes = {
         local answer, problem = require('lib/logbook').page(body)
         return answer and 200 or 400, answer and 'json' or 'txt', answer and json.encode(answer) or problem
     end,
+    ['GET /worn'] = function() -- what you are wearing, for the Gear page
+        local gear = require('lib/gearswap')
+        return 200, 'json', json.encode(require('lib/worn').state(gear.bis(), gear.state()))
+    end,
     ['GET /fit'] = function() return 200, 'json', json.encode(require('lib/gearfit').state()) end, -- the Gear page
     ['POST /fit'] = function(body)
         local problem
