@@ -169,8 +169,10 @@ function magic.cure(s, p)
     return nil, "Your jobs can't cast Cure"
 end
 
+local CRISIS = 3 -- this many in danger together: one Curaga does more than a cure for the worst of them
 -- Several hurt and close together: the spot that reaches the most of them. Curaga only works on your own party.
-function magic.curaga(s, p)
+-- only_crisis: nothing unless CRISIS or more of those it reaches are in danger.
+function magic.curaga(s, p, only_crisis)
     local c = p.magic.cures
     if not c.on or not c.group then return end
     local all, worst, in_danger = hurt(s, p)
@@ -190,6 +192,10 @@ function magic.curaga(s, p)
     end
     if not middle or stopped(s, in_danger > 0, '#cure') then return end -- magic.cure says why
     local danger, each = worst and how_bad(c, worst), total / #reached
+    local low = 0
+    for _, m in ipairs(reached) do if m.hpp < c.danger then low = low + 1 end end
+    local crisis = low >= CRISIS
+    if only_crisis and not crisis then return end
     -- Only one of them in danger: a cure for that one, then a Curaga that fits the others.
     if danger and in_danger < 2 and pick(s, spells.cures, c.skip, worst.missing, c.over, danger) then return end
     local name, power = pick(s, spells.curagas, c.skip, each, c.group_over, danger)
@@ -201,7 +207,9 @@ function magic.curaga(s, p)
     if not name then return end
     if danger then -- someone in danger comes first when Curaga would miss them or do too little
         local single, strong = pick(s, spells.cures, c.skip, worst.missing, c.over, danger)
-        if single and (not reached[worst.id] or power < worst.missing and power < strong) then return end
+        -- In a crisis Curaga goes anyway, unless it is so weak that the worst one needs the cure more.
+        local enough = crisis and power >= strong / 2
+        if single and not enough and (not reached[worst.id] or power < worst.missing and power < strong) then return end
     end
     local missing = {}
     for _, m in ipairs(reached) do missing[m.id] = m.missing end

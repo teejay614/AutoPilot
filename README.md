@@ -177,6 +177,8 @@ on the Healing and Buffs pages, and all of them start off.
 
 - **Cures**: anyone below 75% HP gets the smallest cure that does the job. Below 40% they are in danger: they go first and get the
   strongest cure they need. Curaga is used when 3 or more are below 80% and close enough together. You can change all of these numbers.
+  When 3 or more close together are in danger, Curaga goes before a cure for the worst one, even if you put Cures first on the Priorities page.
+  A Curaga that heals less than half as much as that cure waits.
 - **Who to look after**: you, players in your party, trusts, and the rest of your alliance. This is for cures and removing status effects.
   Your own party goes first unless someone in the alliance is in danger. Curaga, Erase and buffs only work on your own party.
 - **Remove status effects**: Cursna, Stona, Paralyna, Erase and so on, in the order of the list. Sleep is woken with a cure.

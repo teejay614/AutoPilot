@@ -263,7 +263,7 @@ function brain.decide(s, p)
         end
         local wake = magic.wake(s, p)
         if wake then return cast(wake) end
-        return cast(magic.cure(s, p))
+        return cast(magic.curaga(s, p, true) or magic.cure(s, p)) -- three in danger: Curaga, even when it comes later in the order
     end
     function groups.curaga()
         if ctx.held.healing then return end
