@@ -90,8 +90,11 @@ header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10p
 #sidebar { display: flex; flex-direction: column; gap: 14px; position: sticky; top: calc(var(--head, 60px) + 20px); max-height: calc(100vh - var(--head, 60px) - 36px); overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; }
 #sidebar > * { flex: none; margin: 0; }
 #menu { padding: 10px; display: flex; flex-direction: column; gap: 10px; }
-#menu > div { border: 1px solid var(--line); border-radius: 10px; background: var(--raised); padding: 8px 4px 4px; }
-#menu h2 { font-size: 15px; font-weight: 700; color: var(--text); padding: 0 10px; margin: 0 0 4px; }
+#menu > * { border: 1px solid var(--line); border-radius: 10px; background: var(--raised); padding: 4px; }
+#menu summary { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 7px; cursor: pointer; list-style: none; } #menu summary::-webkit-details-marker { display: none; }
+#menu summary::after { content: ""; width: 7px; height: 7px; margin-right: 4px; border: solid var(--dim); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .15s; } #menu details[open] > summary::after { transform: translateY(-2px) rotate(45deg); }
+#menu summary:hover { background: var(--panel); } #menu summary:focus-visible { outline-offset: -2px; } #menu details[open] > summary .dot { display: none; }
+#menu h2 { flex: 1; font-size: 15px; font-weight: 700; color: var(--text); padding: 0; margin: 0; }
 #menu li { display: flex; align-items: center; gap: 6px; padding-right: 6px; }
 #menu li input.switch { width: 30px; height: 18px; flex: none; }
 #menu li input.switch::before { width: 12px; height: 12px; }
@@ -314,7 +317,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
   .indent { margin-left: 0; }
   #steps li { grid-template-columns: 30px 1fr auto; gap: 6px 10px; } #steps li > :nth-child(3) { grid-column: 2; grid-row: 2; } #steps li > :nth-child(4) { grid-column: 2; grid-row: 3; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
 </style>
 </head>
 <body>
@@ -1093,7 +1096,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <p class="reset"><button data-reset="cures">Default</button></p>
       </section>
       <div id="heals"></div>
-      <section class="card">
+      <section class="card" id="who-card">
         <div class="head"><h2>Who to look after</h2><p class="note">For cures and removing status effects. Your own party goes before the alliance, unless someone is in danger. Curaga and Erase can't reach the alliance.</p></div>
         <div class="who">
           <label><input type="checkbox" class="switch" id="who-me"> Me</label>
@@ -1101,7 +1104,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           <label><input type="checkbox" class="switch" id="who-trusts"> Trusts</label>
           <label><input type="checkbox" class="switch" id="who-alliance"> Alliance</label>
         </div>
-        <ul class="options" style="margin-top:14px">
+        <ul class="options" id="who-heal" style="margin-top:14px">
           <li><label class="field">Heal these people first, below HP % <input type="number" id="cure-first-hpp" min="1" max="99"></label>
             <div class="who indent" id="cure-first"></div></li>
           <li id="cure-ally-row"><label class="field">Heal your alliance below HP % <input type="number" id="cure-ally" min="1" max="99"></label>
@@ -2159,8 +2162,15 @@ function flip(page, box) {
   real.checked = box.checked;
   real.dispatchEvent(new Event('change', {bubbles: true}));
 }
+// Each group folds by its name. This browser remembers which you opened or shut.
+const SHUT = ['World', 'Tools', 'Setup']; // to begin with
+let folds = {};
+try { folds = JSON.parse(localStorage.getItem('folds')) || {}; } catch {}
+if (typeof folds !== 'object') folds = {};
 for (const [group, pages] of Object.entries(MENU)) {
-  $('menu').append(el('div', {}, el('h2', {textContent: group}), el('ul', {}, ...Object.entries(pages).map(([page, name]) => {
+  const summary = el('summary', {}, el('h2', {textContent: group}), el('span', {className: 'dot', hidden: true}, el('span', {className: 'unseen', textContent: ', something in it is on'})));
+  summary.onclick = e => { folds[group] = !e.currentTarget.parentElement.open; try { localStorage.setItem('folds', JSON.stringify(folds)); } catch {} };
+  $('menu').append(el(group === 'Start' ? 'div' : 'details', {open: folds[group] ?? !SHUT.includes(group)}, ...(group === 'Start' ? [] : [summary]), el('ul', {}, ...Object.entries(pages).map(([page, name]) => {
     const b = el('button', {}, name, el('span', {className: 'dot', hidden: true}, el('span', {className: 'unseen', textContent: ', on'})));
     b.dataset.page = page;
     const sw = SWITCHES[page] && el('input', {type: 'checkbox', className: 'switch', onchange: e => flip(page, e.target)});
@@ -2206,6 +2216,12 @@ function drawMenu() {
     const sw = b.nextElementSibling;
     if (sw?.matches('input')) { sw.checked = switchedOn(page); sw.disabled = (page === 'fishing' || TOOLS[page]) ? !(live && game.job) : false; }
   }
+  for (const d of document.querySelectorAll('#menu details')) { // what is on inside, for when it is shut
+    const on = [...d.querySelectorAll('li:not([hidden]) button .dot:not([hidden])')], dot = d.querySelector('summary .dot');
+    dot.hidden = !on.length;
+    dot.classList.toggle('waiting', on.every(x => x.classList.contains('waiting')));
+    dot.lastChild.textContent = dot.classList.contains('waiting') ? ', something in it waits for Auto' : ', something in it is on';
+  }
   for (const o of $('menu-pick').options) { const text = o.closest('optgroup') && MENU[o.closest('optgroup').label][o.value] + (ACTIVE[o.value]?.() ? ' (on)' : ''); if (o.textContent !== text) o.textContent = text; }
   drawStart();
 }
@@ -2238,7 +2254,7 @@ function drawStart() {
 }
 function showPage(page, top) {
   for (const p of document.querySelectorAll('.page')) p.hidden = p.id !== 'panel-' + page;
-  for (const b of document.querySelectorAll('#menu button')) { if (b.dataset.page === page) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
+  for (const b of document.querySelectorAll('#menu button')) { if (b.dataset.page === page) { b.setAttribute('aria-current', 'page'); const group = b.closest('details'); if (group) group.open = true; } else b.removeAttribute('aria-current'); }
   $('menu-pick').value = page;
   if (page === 'news') sawNews();
   if (page === 'zone') loadZone();
@@ -3082,7 +3098,7 @@ function whyHidden(at) {
   if (last.id === 'face-row') return {why: 'Running to the enemy already keeps you facing it. Turn that off to choose this by itself', to: $('run').closest('label')};
   if (last.id === 'far-row') return {why: 'Turn off "Get close enough to hit" first', to: $('close').closest('label')};
   if (last.id === 'list-card' && !$('each-card').hidden) return {why: 'Set a burst to "From my own list below" first', to: $('each-card')};
-  if (['burst-card', 'each-card', 'list-card', 'debuffs-card', 'debuff-first', 'dispel-card', 'buffs-card', 'buff-first', 'raise-card', 'helpers-card'].includes(last.id)) return {why: `Your jobs, ${jobs()}, don't have this`, to: $('job')};
+  if (['cures-card', 'removal-card', 'who-card', 'burst-card', 'each-card', 'list-card', 'debuffs-card', 'debuff-first', 'dispel-card', 'buffs-card', 'buff-first', 'raise-card', 'helpers-card'].includes(last.id)) return {why: `Your jobs, ${jobs()}, don't have this`, to: $('job')};
   if (TOOLS[page] && !shown(TOOLS[page])) return {why: `Turn on ${pageName(page)} first`, to};
   return {why: 'Hidden by another choice here', to};
 }
@@ -4766,7 +4782,8 @@ function drawMagic() {
   $('curaga-more').hidden = !c.group; $('cure-group').closest('li').hidden = !can(CURAGA_JOBS);
   for (const k of ['me', 'players', 'trusts', 'alliance']) $('who-' + k).checked = m.who[k];
   const cures = can(CURE_JOBS), heals = Object.keys(HEALS).filter(k => can(HEALS[k].jobs));
-  $('cures-card').hidden = !cures && heals.length > 0; $('removal-card').hidden = !REMOVALS.some(r => can(r.jobs)) && !can(HEALS.waltz.jobs) && heals.length > 0;
+  const removes = REMOVALS.some(r => can(r.jobs)) || can(HEALS.waltz.jobs); // Dancers have Healing Waltz
+  $('cures-card').hidden = !cures; $('removal-card').hidden = !removes; $('who-heal').hidden = !cures && !heals.length; $('who-card').hidden = $('who-heal').hidden && !removes; // your choices in them stay as they are
   $('removal-waltz').checked = m.removal.waltz; $('removal-waltz-row').hidden = !can(HEALS.waltz.jobs);
   $('heals').replaceChildren(...heals.map(kind => {
     const k = HEALS[kind], x = m[kind], set = (key, value) => { profile.magic = magic({...m, [kind]: {...x, [key]: value}}); changed(); };
@@ -4779,7 +4796,7 @@ function drawMagic() {
         el('li', {}, box(k.several, 'group'), ...(x.group ? [el('div', {className: 'row indent'}, ...several)] : []))] : [el('li', {}, el('div', {className: 'row'}, ...several)), el('li', {}, box('Only with Afflatus Misery', 'misery'))])),
       el('p', {className: 'reset'}, resetButton(kind)));
   }));
-  $('healing-none').hidden = cures || heals.length > 0; $('healing-none').textContent = `${jobs()} has no cures. White Mage, Red Mage, Paladin, Scholar, Dancer and Blue Mage do, as main or support job.`;
+  $('healing-none').hidden = cures || heals.length > 0; $('healing-none').textContent = `${jobs()} has no cures${removes ? '' : " and can't remove status effects"}. White Mage, Red Mage, Paladin, Scholar, Dancer and Blue Mage have cures, as main or support job.`;
   $('removal-on').checked = m.removal.on;
   drawLevels('removal', m.removal, m.removal.list, 'status effects', x => {
     const def = REMOVALS.find(r => r.name === x.name), usable = can(def.jobs), waltz = byWaltz(def);
@@ -5069,6 +5086,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
+    "The menu on the left folds. Press a name like World or Tools to open or shut it. A dot means something inside is on, and a ring that it waits for Auto.",
+    "Healing page: it only shows what your jobs can do.",
     "Several profiles for one job. Make one for Sortie and one for Solo, and switch at the top of the page or with //ap profile and its name. Yours is now called Main.",
     "Healing page: Dancers can remove status effects with Healing Waltz. Switch on Remove status effects. Other jobs with Dancer as support job use it when no spell of theirs is ready.",
     "Abilities page: under Edit, When has a new choice, Only out of combat. The ability then waits until nobody in your party is fighting.",

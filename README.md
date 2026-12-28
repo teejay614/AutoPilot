@@ -869,7 +869,7 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 - **Auto sync** saves your edits about a second after you make them, and shows changes made with `//ap` commands.
   Turn it off to save only when you press Save profile.
 - Opening a file, a shared link, a starter, an example or an empty profile never replaces yours until you press Save profile.
-- **The menu** on the left groups the pages: Fighting, Magic, Support, World, Tools and Setup. In a narrow window it is a list at the top. Each page has a switch to turn it on or off
+- **The menu** on the left groups the pages: Fighting, Magic, Support, World, Tools and Setup. Press a name to open or shut its group. A dot next to a shut one means something inside is on, and a ring that it waits for Auto. In a narrow window it is a list at the top. Each page has a switch to turn it on or off
   without opening it, and a light: green when it's doing something now, a ring when it's on but waiting for you to turn Auto on.
   Fishing and the tools don't wait for Auto. Healing has several switches, so it has its light only.
 - **Skillchain** page: type the TP for each weaponskill right beside it. A blank box uses the grey number in it. In your own chain
