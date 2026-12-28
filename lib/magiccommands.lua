@@ -166,6 +166,15 @@ function C.buff(args, a2, cmd)
             if not x then return end
             x.level, x.on = a2, true
         end
+    elseif a2 == 'accession' and args[3] and args[3]:lower() == 'keep' then b.accession_keep = on_off(args[4] and args[4]:lower(), b.accession_keep)
+    elseif a2 == 'accession' and args[3] and args[3]:lower() == 'first' then -- this one gets a stratagem before the others
+        local x = buff(table.concat(args, ' ', 4))
+        if not x then return end
+        if not spells.buffs[x.name].accession then return say('Accession doesn\'t work on ' .. x.name) end
+        x.accession = true
+        for i, n in ipairs(b.accession) do if n == x.name then table.remove(b.accession, i) break end end
+        table.insert(b.accession, 1, x.name)
+    elseif a2 == 'accession' and (not args[3] or args[3]:lower() == 'list') then a2 = 'accession' -- only show them, below
     elseif a2 == 'fight' or a2 == 'first' or a2 == 'accession' then
         local name, state = name_and_state(args, 3)
         local x = buff(name)
@@ -198,6 +207,10 @@ function C.buff(args, a2, cmd)
     elseif a2 ~= 'list' then b.on = on_off(a2, b.on) end
     profile.magic = profiles.magic(profile.magic)
     b = profile.magic.buffs
+    if a2 == 'accession' then
+        say(('Accession, first to last: %s. %s'):format(#b.accession > 0 and table.concat(b.accession, ' > ') or 'nothing picked yet',
+            b.accession_keep and 'The last stratagem is kept for status effects and cures' or 'It may use your last stratagem'))
+    end
     local names = {}
     for _, x in ipairs(b.list) do
         if x.on then

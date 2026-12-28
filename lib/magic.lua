@@ -401,6 +401,50 @@ function magic.gathered(s, p, what, around)
 end
 
 magic.LEVELS = {'high', 'normal', 'low'}
+-- Is somebody else near this person without the buff? Then Accession is worth a stratagem.
+local function others_lack(s, m, def)
+    for _, x in ipairs(s.members) do
+        if x.id ~= m.id and x.hpp > 0 and not x.ally and apart(x, m) <= magic.AREA and not has(x, def.status) then return true end
+    end
+    return false
+end
+-- Your place for each buff you ticked Accession for: [name] = 1 for the first.
+local function ranks(b)
+    local out = {}
+    for i, n in ipairs(b.accession or {}) do out[n] = i end
+    return out
+end
+-- Puts the buffs with Accession in one step in the order you gave them. The others keep their places.
+local function by_rank(list, rank)
+    local at, ranked = {}, {}
+    for i, x in ipairs(list) do if x.on and x.accession and rank[x.name] then at[#at + 1], ranked[#ranked + 1] = i, x end end
+    table.sort(ranked, function(x, y) return rank[x.name] < rank[y.name] end)
+    for i, x in ipairs(ranked) do list[at[i]] = x end
+    return list
+end
+-- Does a buff higher on your Accession list need the stratagem? Ones with a party-wide version, like Protectra, never do.
+local function outranked(s, p, x, rank)
+    local b = p.magic.buffs
+    for _, y in ipairs(b.list) do
+        local def = spells.buffs[y.name]
+        local name = y.on and y.accession and rank[y.name] and rank[x.name] and rank[y.name] < rank[x.name] and b[y.level or 'normal'] ~= false
+            and (s.fighting or not y.fight) and not (def.area and best(s, def.area)) and best(s, def.spells)
+        if name and spells.accession[name] and s.mp >= s.spells[name].cost * 2 then
+            for _, m in ipairs(s.members) do
+                if m.hpp > 0 and not m.ally and m.far <= magic.REACH and wants(y, def, m) and not has(m, def.status) and ready(s, 'buff:' .. m.id .. ':' .. y.name)
+                    and others_lack(s, m, def) then return true end
+            end
+        end
+    end
+    return false
+end
+-- May this buff use a stratagem for Accession now?
+local function may_spread(s, p, x, rank)
+    if not can_spread(s, p) then return false end
+    if s.buffs[ACCESSION] then return true end -- it is on already
+    if p.magic.buffs.accession_keep and (s.charges or 0) < 2 then return false end -- the last one is for status effects and cures
+    return not outranked(s, p, x, rank)
+end
 function magic.buff(s, p, level) -- level: only these
     local b = p.magic.buffs
     if not b.on then return end
@@ -408,9 +452,11 @@ function magic.buff(s, p, level) -- level: only these
     if foe and (foe.far > magic.REACH or foe.hpp <= 0 or not ready(s, '#enemy') or has(foe, magic.SLEEP)) then foe = nil end
     local taken = {} -- taken: who already gets one of a kind, like Haste before Flurry
     local waiting -- a party-wide one waiting for the party to gather. The others still go.
-    local list = {}
+    local list, rank = {}, ranks(b)
     for _, l in ipairs(magic.LEVELS) do
-        if b[l] ~= false then for _, x in ipairs(b.list) do if (x.level or 'normal') == l then list[#list + 1] = x end end end
+        local step = {}
+        if b[l] ~= false then for _, x in ipairs(b.list) do if (x.level or 'normal') == l then step[#step + 1] = x end end end
+        for _, x in ipairs(by_rank(step, rank)) do list[#list + 1] = x end
     end
     for _, x in ipairs(list) do
         local def = spells.buffs[x.name]
@@ -450,11 +496,7 @@ function magic.buff(s, p, level) -- level: only these
                 elseif area and #close > 1 then
                     if usable(s, area) then return cast(area, s.members[1], 'buff:' .. s.members[1].id .. key, more) end
                 elseif usable(s, name) then
-                    if x.accession and spells.accession[name] and usable(s, name, 2) and can_spread(s, p) then
-                        for _, m in ipairs(s.members) do -- is there anyone near who would get it too?
-                            if m.id ~= need[1].id and m.hpp > 0 and not m.ally and apart(m, need[1]) <= magic.AREA and not has(m, def.status) then more.spread = true end
-                        end
-                    end
+                    if x.accession and spells.accession[name] and usable(s, name, 2) and others_lack(s, need[1], def) and may_spread(s, p, x, rank) then more.spread = true end
                     return cast(name, need[1], 'buff:' .. need[1].id .. key, more)
                 end
             end

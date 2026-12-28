@@ -1112,6 +1112,13 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <div id="buff-levels" class="levels"></div>
         <p class="reset"><button data-reset="buffs">Default</button></p>
       </section>
+      <section class="card" id="accession-card">
+        <div class="head"><h2>Accession first</h2><p class="note">The buffs you ticked Accession for. The one nearest the top gets your stratagems first. While it is still needed, the ones below are cast on one person at a time.</p></div>
+        <ol id="accession-order" class="list"></ol>
+        <p class="note" id="accession-empty">None yet. Press Edit on a buff below and tick Spread it to my party with Accession.</p>
+        <p class="note" id="accession-off" hidden>Accession is switched off under Abilities that help on the Healing page.</p>
+        <p style="margin:14px 0 0"><label><input type="checkbox" class="switch" id="accession-keep"> Keep my last stratagem for status effects and cures</label></p>
+      </section>
       <section class="card" id="buffs-card">
         <div class="head"><h2>Buffs</h2><label><input type="checkbox" class="switch" id="buffs-on"> Enable buffs</label>
           <p class="note">Cast again when they wear off, always the strongest version you have. Press Edit to choose who gets one. <span class="hint">Point at a name to see what it does.</span></p></div>
@@ -1571,6 +1578,11 @@ function roles(m) {
   };
 }
 // Healing and buffs. Same rules as profile.magic in lib/profile.lua.
+// The buffs Accession is ticked for, in the order they get a stratagem. New ones go last. lib/profile.lua does the same.
+function accessionOrder(b) {
+  const all = l => Array.isArray(l) ? l : [], ticked = all(b.list).filter(x => x && x.accession === true && Object.hasOwn(BUFFS, x.name) && BUFFS[x.name].accession).map(x => x.name);
+  return [...new Set([...all(b.accession).filter(n => ticked.includes(n)), ...ticked])];
+}
 function magic(raw) {
   const m = obj(raw), c = obj(m.cures), w = obj(m.who), r = obj(m.removal), b = obj(m.buffs), h = obj(m.helpers), up = obj(m.raise), mb = obj(m.burst), d = obj(m.debuffs), fill = (l, names) => { const first = once(); return [...list(l), ...names.map(name => ({name}))].filter(x => names.includes(x.name) && first(x.name)); }, people = l => { const first = once(); return (Array.isArray(l) ? l : []).map(whoText).filter(n => n && first(n.toLowerCase())).slice(0, MAX_NAMES); }, list = l => Array.isArray(l) ? l.map(obj) : [], once = () => { const seen = new Set(); return n => !seen.has(n) && !!seen.add(n); };
   const hpp = num(c.hpp, 1, 99, 75), firstRemoval = once(), firstBuff = once(), level = (x, kind) => isText(x.level) && Object.hasOwn(LEVELS, x.level) ? x.level : firstLevel(x.name, kind);
@@ -1591,7 +1603,7 @@ function magic(raw) {
       if (BUFFS[x.name].accession && x.accession === true) o.accession = true;
       if (BUFFS[x.name].to === 'one') Object.assign(o, {me: x.me !== false, everyone: x.everyone === true, names: people(x.names)});
       return o;
-    })},
+    }), accession: accessionOrder(b), accession_keep: b.accession_keep === true},
     ...roles(m),
     helpers: {on: h.on === true, list: Object.keys(HELPERS).filter(n => Array.isArray(h.list) && h.list.includes(n)), martyr: num(h.martyr, 1, 99, 30), devotion: num(h.devotion, 1, 99, 30), devotion_to: people(h.devotion_to)},
     burst: {on: mb.on === true, count: num(mb.count, 1, 6, 2), mpp: num(mb.mpp, 0, 99, 20), debuffs: mb.debuffs === true, each: burstEach(mb.each), by: burstBy(mb.by), list: fill(mb.list, Object.keys(NUKES)).map(x => ({name: x.name, on: x.on === true, skip: NUKES[x.name].filter(n => Array.isArray(x.skip) && x.skip.includes(n))}))},
@@ -4747,6 +4759,14 @@ function drawMagic() {
   $('buffs-missing').hidden = !missing.length; $('buffs-missing-list').replaceChildren(...kinds(missing));
   const used = b.filter(x => x.on && can(BUFFS[x.name].jobs));
   $('buff-first').hidden = !used.length;
+  const spread = m.buffs.accession = accessionOrder(m.buffs), ranked = spread.filter(n => used.some(x => x.name === n)); // the ticked ones your jobs can cast
+  const swap = (i, by) => { const x = spread.indexOf(ranked[i]), y = spread.indexOf(ranked[i + by]); [spread[x], spread[y]] = [spread[y], spread[x]]; changed(); };
+  $('accession-card').hidden = !can(HELPERS.Accession.jobs) || !used.some(x => BUFFS[x.name].accession);
+  $('accession-empty').hidden = ranked.length > 0; $('accession-off').hidden = !ranked.length || healingUses(m.helpers, 'Accession');
+  $('accession-keep').checked = m.buffs.accession_keep === true;
+  $('accession-order').replaceChildren(...ranked.map((n, i) => el('li', {}, el('span', {className: 'num', textContent: i + 1}), named(buffName(n)), el('span', {className: 'tools'},
+    button('↑', `Move ${n} up for Accession`, () => swap(i, -1), i === 0), button('↓', `Move ${n} down for Accession`, () => swap(i, 1), i === ranked.length - 1)))));
+  sortable('accession-order', spread, ranked);
   drawLevels('buff-levels', m.buffs, used, 'buffs', x => named(buffName(x.name)), level => emptyLevel(level, 'buffs', Object.keys(BUFFS), n => can(BUFFS[n].jobs), b));
 
   const limits = n => {
@@ -4900,6 +4920,7 @@ for (const k of ['up', 'down', 'seal', 'ebullience']) $('each-' + k).onchange = 
 for (const k in BURST_BY) $('by-' + k).onchange = e => { profile.magic.burst.by[k] = e.target.value; changed(); };
 $('each-copy').onclick = () => { const b = profile.magic.burst; b.each = burstEach(b.each.map(() => b.each[burstAt])); changed(); };
 $('burst-debuffs').onchange = e => { profile.magic.burst.debuffs = e.target.checked; changed(); };
+$('accession-keep').onchange = e => { profile.magic.buffs.accession_keep = e.target.checked; changed(); };
 for (const k of ['cures', 'removal', 'raise', 'buffs', 'helpers', 'burst', 'debuffs']) $(k + '-on').onchange = e => { profile.magic[k].on = e.target.checked; changed(); };
 for (const k of ['players', 'alliance', 'fight']) $('raise-' + k).onchange = e => { profile.magic.raise[k] = e.target.checked; changed(); };
 $('raise-mpp').onchange = e => { profile.magic.raise.mpp = num(e.target.value ? e.target.valueAsNumber : undefined, 0, 99, 30); changed(); };
@@ -4963,6 +4984,7 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
+    "Buffs page: Accession first. Put the buffs you spread with Accession in order, and the top one gets your stratagems first. You can keep the last one for status effects and cures.",
     "Abilities page: the ones your healing uses, like Light Arts and Afflatus Solace, now show as on, with Used by Healing under them. Switch one here or on the Healing page and both change.",
     "Combat page: Route. Walk a path once and AutoPilot walks it again and again, fighting what it finds along the way, so it can cover more than one camp. Stay at the keyboard while it does.",
     "Abilities page: AutoPilot learns how long each enemy lasts, so Berserk isn't spent on one that dies in a few seconds. Under Edit, set Only on enemies that last to 15 seconds.",
