@@ -1685,7 +1685,7 @@ function clean(raw) {
       for (const k of ['buff', 'tp', 'max_tp']) if (typeof a[k] === 'number') o[k] = num(a[k], 0, 3001);
       for (const k of ['below', 'enemy_hpp']) if (typeof a[k] === 'number') o[k] = num(a[k], 1, 99);
       if (typeof a.lasts === 'number') o.lasts = num(a.lasts, 1, 600);
-      if (a.when === 'always') o.when = 'always';
+      if (['always', 'calm'].includes(a.when)) o.when = a.when;
       if (a.timing === 'before_ws') o.timing = 'before_ws';
       for (const k of ['chain_only', 'fuel', 'enemy']) if (a[k] === true) o[k] = true;
       if (typeof a.behind === 'boolean') o.behind = a.behind;
@@ -1942,11 +1942,11 @@ function when(a) {
   if (a.lasts) t.push(`only on enemies that last ${a.lasts}+ seconds`);
   if (WAITS[a.name]) t.push(WAITS[a.name]);
   if (RUNE_FIRST.includes(a.name)) t.push('with a rune up');
-  if (a.timing) t.push('right before a weaponskill');
+  if (a.timing && a.when !== 'calm') t.push('right before a weaponskill');
   if (fromBehind(a)) t.push("when you're behind the enemy");
-  if (a.chain_only) t.push('only if the chain continues');
-  if (a.fuel) t.push('held until a long chain starts');
-  t.push(a.when === 'always' || ANYTIME.includes(a.name) ? 'in or out of combat' : 'in combat');
+  if (a.chain_only && a.when !== 'calm') t.push('only if the chain continues');
+  if (a.fuel && a.when !== 'calm') t.push('held until a long chain starts');
+  t.push(a.when === 'calm' ? 'only out of combat' : a.when === 'always' || ANYTIME.includes(a.name) ? 'in or out of combat' : 'in combat');
   return t.join(', ');
 }
 // <helpers> The abilities that help your magic are kept with your healing, but the Abilities page has a switch for them too. tests/helpers.js tries it.
@@ -1985,9 +1985,11 @@ function drawAbilities() {
       ...(open ? [el('div', {className: 'fields'}, tp('tp', 'Only at or above'), tp('max_tp', 'Only below'), ...(BELOW[a.name] ? [el('label', {}, `Only with ${BELOW[a.name][0]} below`, el('input', {type: 'number', min: 1, max: 99, value: a.below ?? BELOW[a.name][1], onchange: e => { if (+e.target.value) a.below = num(+e.target.value, 1, 99); else delete a.below; changed(); }}), '%')] : []),
         el('label', {}, 'Not on enemies below HP %', el('input', {type: 'number', min: 1, max: 99, value: a.enemy_hpp ?? '', placeholder: 'any', onchange: e => { if (+e.target.value) a.enemy_hpp = num(+e.target.value, 1, 99); else delete a.enemy_hpp; changed(); }})),
         el('label', {title: '15 is a good start for a long wait like Berserk'}, 'Only on enemies that last', el('input', {type: 'number', min: 1, max: 600, value: a.lasts ?? '', placeholder: 'any', onchange: e => { if (+e.target.value) a.lasts = num(+e.target.value, 1, 600); else delete a.lasts; changed(); }}), 'seconds'),
-        check('when', 'Also out of combat', 'always'),
-        check('timing', 'Right before a weaponskill', 'before_ws'),
-        el('label', {}, el('input', {type: 'checkbox', checked: fromBehind(a), onchange: e => { a.behind = e.target.checked; changed(); }}), "Only when you're behind the enemy"), check('chain_only', 'Only if the chain continues (2000+ TP)'), check('fuel', 'Hold until a 3+ step chain starts'), check('enemy', 'Used on the enemy'))] : []));
+        el('label', {}, 'When', el('select', {onchange: e => { if (e.target.value) a.when = e.target.value; else delete a.when; changed(); }},
+          ...[...(ANYTIME.includes(a.name) ? [] : [['', 'In combat']]), [ANYTIME.includes(a.name) ? '' : 'always', 'In or out of combat'], ['calm', 'Only out of combat']]
+            .map(([value, textContent]) => el('option', {value, textContent, selected: value === (a.when === 'always' && ANYTIME.includes(a.name) ? '' : a.when || '')})))),
+        ...(a.when === 'calm' ? [] : [check('timing', 'Right before a weaponskill', 'before_ws')]),
+        el('label', {}, el('input', {type: 'checkbox', checked: fromBehind(a), onchange: e => { a.behind = e.target.checked; changed(); }}), "Only when you're behind the enemy"), ...(a.when === 'calm' ? [] : [check('chain_only', 'Only if the chain continues (2000+ TP)'), check('fuel', 'Hold until a 3+ step chain starts')]), check('enemy', 'Used on the enemy'))] : []));
   };
   // Shown A to Z. The profile keeps its own order, because that decides which one goes first.
   const byName = (a, b) => a.localeCompare(b), {job, sub} = profile;
@@ -5047,6 +5049,7 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
+    "Abilities page: under Edit, When has a new choice, Only out of combat. The ability then waits until nobody in your party is fighting.",
     "Gear page: What you are wearing lists what your gear gives you right now, with the caps. Press a stat to see which piece gives it, and what set bonuses, traits and buffs add.",
     "Gear box in the game: Per tick shows the HP, MP and TP you get every 3 seconds from your gear, job traits, Refresh spells and drinks. Gear and buffs whose strength it can't know are named after a +. Set bonuses now count in your other stats there too.",
     "Buffs page: Accession first. Put the buffs you spread with Accession in order, and the top one gets your stratagems first. You can keep the last one for status effects and cures.",

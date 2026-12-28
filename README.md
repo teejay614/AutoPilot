@@ -65,6 +65,7 @@ common practice. The best choice depends on your gear: change what you like.
 
 - Strong or risky abilities start off, such as Mighty Strikes, Souleater, Sentinel, and anything that uses up an item.
 - Sneak Attack is only used from behind the enemy, or while you are hidden. From anywhere else the weaponskill goes without it. Each ability has this choice under Edit.
+- Each ability is used in fights, unless you pick another time beside "When" under Edit: in or out of combat, or only out of combat. Only out of combat means nobody in your party is fighting either.
 - To save an ability with a long wait for the next enemy, press Edit beside it and set "Not on enemies below HP %" to, say, 30. It is held while your enemy has less than that, and the box says why. It is off until you set it.
 - To save one for tougher enemies, set "Only on enemies that last" there to, say, 15 seconds. It is then held on an enemy that normally dies faster, and the box says so: "Berserk: Sinewy Matamata dies fast". It is off until you set it.
   - AutoPilot learns how long each enemy lasts by its name, from the time you fight it yourself. It takes the middle one of your last 5 fights, so new gear or another party shows after about 3 kills. It is kept for each character in `data/NAME_lasts.json`.
@@ -678,6 +679,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap area use cyclone` | Which one to use, for a weapon that has two |
 | `//ap ws use raging rush off` | Never pick this one. `on` allows it again |
 | `//ap ja berserk off` | Turn an ability off or `on` |
+| `//ap ja berserk calm` | Only use it out of combat. `always` uses it in and out of combat, `fight` goes back to fights |
 | `//ap ja on` or `off` | All abilities at once. Your choices are kept |
 | `//ap lasts` | How long the enemies you fought last, for abilities you [save for the ones that do](#starter-profiles) |
 | `//ap lasts sinewy matamata long` | Always use those abilities on it. `short` always saves them, `auto` goes by the time. Without a name it is your target |
