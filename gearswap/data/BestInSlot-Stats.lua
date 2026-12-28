@@ -56,16 +56,20 @@ local read = {} -- each piece as BIS.read_copy gives it, by item and augments, s
 local TRAITS = {regen = 'Auto Regen', refresh = 'Auto Refresh'}
 
 -- What you have on now, and where each amount comes from:
--- total = {stat = number}, rows = {stat = {{name, amount, 'gear', 'set', 'trait' or 'buff'}}}, sometimes = {{name, what it has that is not counted}},
+-- total = {stat = number}, rows = {stat = {{name, amount, 'gear', 'set', 'trait' or 'buff', true if it can be more}}}, sometimes = {{name, what it has that is not counted}},
 -- named = the pieces and buffs that give HP, MP or TP each tick, but nobody can tell how much
 function BIS.worn()
     local equipment, w, pieces, families = windower.ffxi.get_items('equipment'), {total = {}, rows = {}, sometimes = {}, named = {}, key = ''}, {}, {}
     if type(equipment) ~= 'table' then return w end -- while you zone
     local total = w.total
-    local function add(stat, name, value, kind)
+    local function add(stat, name, value, kind, least)
         if value == 0 or stat == 'right_only' then return end
         w.rows[stat] = w.rows[stat] or {}
-        table.insert(w.rows[stat], {name, value, kind})
+        if D.highest[stat] and total[stat] then -- only the best one works, so only that one is listed
+            if value > total[stat] then w.rows[stat] = {{name, value, kind, least}} end
+        else
+            table.insert(w.rows[stat], {name, value, kind, least})
+        end
         total[stat] = D.highest[stat] and math.max(total[stat] or 0, value) or (total[stat] or 0) + value
     end
     for _, slot in ipairs(SLOTS) do
@@ -92,8 +96,8 @@ function BIS.worn()
     for stat, name in pairs(TRAITS) do add(stat, name, BIS.trait_tick(stat), 'trait') end
     for _, buff in ipairs(D.tick_named) do if BIS.has_buff(buff[1]) then table.insert(w.named, buff[2]) end end
     for _, stat in ipairs({'refresh', 'regain'}) do
-        local name, amount = BIS.buff_tick(stat)
-        if amount then add(stat, name, amount, 'buff') elseif name then table.insert(w.named, name) end
+        local name, amount, least = BIS.buff_tick(stat)
+        if amount then add(stat, name, amount, 'buff', least) elseif name then table.insert(w.named, name) end
     end
     total.has_range = (equipment.range or 0) > 0
     total.main_id = equipment.main and equipment.main > 0 and (windower.ffxi.get_items(equipment.main_bag, equipment.main) or {}).id
@@ -178,6 +182,13 @@ local function cap_of(stat, total)
         return math.min(D.caps.bpd2, D.caps.bpd_both - math.min(total.bpd or 0, D.caps.bpd) - BIS.summoner_gifts()), 0
     end
     return D.caps[stat], trait
+end
+
+-- The same for the Gear page, with the caps the lines below have of their own: haste, and damage taken with plain DT in it
+function BIS.stat_cap(stat, total)
+    if stat == 'haste' then return D.haste.gear_cap, 0 end
+    if stat == 'pdt' or stat == 'mdt' then return 50, 0 end
+    return cap_of(stat, total)
 end
 
 -- "STP 30  DA 10": the stats you wear some of, in this order. Nothing when you wear none of them.

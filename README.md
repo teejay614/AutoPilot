@@ -887,6 +887,9 @@ After updating the addon itself, use `//lua reload AutoPilot`.
   It asks before anything is thrown away.
 - These three pages change the same lists as `//sellnpc auto`, `//aj` and `//tr`, save right away, and belong to your character, not to the profile.
 - **Gear** page: the modes of your job file, such as gear, weapon and Treasure Hunter. Buttons keep on what you are wearing, put your fishing rod on, use a Warp Ring or teleport ring, or read the job file again.
+  **What you are wearing**, at the top, lists what your gear gives you right now and changes with it: per tick, melee, ranged, magic, defence, other, STR to CHR, and your pet's.
+  Press a stat to see which pieces give it, and what set bonuses, your job and buffs add. It says the cap of each one that has a cap, and how much is too many. Nobody knows a cap for Regen, Refresh and Regain.
+  Gear and buffs whose strength it can't know are named, and what only works sometimes is listed below and not counted. It needs the built-in GearSwap.
   **Best sets from your gear** makes a set for each kind of action, see [below](#best-sets-from-your-gear).
   **Where your gear fits** below that has the answers of `//ap fit`, job by job, and saves your gear to a file.
 - **Find items** page: where something is on all your characters, what you have in more than one bag or on more than one character, using all of one item, and the spells you are missing. The answers are on the page instead of in chat.

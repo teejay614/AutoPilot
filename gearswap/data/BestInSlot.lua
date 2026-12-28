@@ -67,6 +67,17 @@ end
 
 local PET = {Pet = true, Avatar = true, Automaton = true, Wyvern = true, Luopan = true}
 local skipped -- collects the parts that only count now and then, like "Latent effect: ...", while a piece is read for them. always = the rest of its text
+-- Where a label of more than one word starts, like "Latent effect:" or "On Firesdays:". Only for showing it: the numbers don't need it.
+local LEADS = {'Latent', 'In areas', 'While ', 'Vs%. ', 'On %a+days?%s*$', 'Dusk to ', '%a+ weather%s*$', 'In %a+%s*$'}
+local function label_start(label)
+    local first
+    for _, lead in ipairs(LEADS) do
+        local at = label:find('%f[%a]' .. lead)
+        if at and (not first or at < first) then first = at end
+    end
+    return first
+end
+
 local function read_text(text, out)
     text = text:gsub('[\r\n]+', ' '):gsub('"', ''):gsub('％', '%%'):gsub('DEF:', 'DEF '):gsub('DMG:', 'DMG '):gsub('Delay:', 'Delay ')
     -- "Unity Ranking: Attack+10～15": count the low end, which everybody gets
@@ -80,7 +91,7 @@ local function read_text(text, out)
         local cut = e - #word
         if live then read_stats(text:sub(at, cut - 1), out, prefix) end
         if skipped then
-            local whole = label:find('Latent') or label:find('In areas') -- a label of more than one word
+            local whole = label_start(label)
             local starts = whole and s + whole - 1 or cut
             if not live then table.insert(skipped, text:sub(from, starts - 1)) elseif prefix == '' then skipped.always = skipped.always .. text:sub(from, starts - 1) end
             from = starts
@@ -1115,14 +1126,14 @@ local function hear_tick(act)
         if target.id == player.id and not (hit and hit.message == 75) then -- 75: no effect, so what you have is stronger
             for stat, amount in pairs(gives) do
                 if spell or not has_buff(D.tick_buffs[stat][1]) then
-                    giving[stat] = {res[spell and 'spells' or 'items'][act.param].en, amount, at = os.clock()}
+                    giving[stat] = {res[spell and 'spells' or 'items'][act.param].en, amount, at = os.clock(), least = spell and true or nil}
                 end
             end
         end
     end
 end
 
--- What gives you this stat each tick as a buff: its name and amount. When the buff is on but nobody saw what gave it: its name alone.
+-- What gives you this stat each tick as a buff: its name, its amount, and whether it can be more, by the caster's gear. When the buff is on but nobody saw what gave it: its name alone.
 function BIS.buff_tick(stat)
     local buff, from = D.tick_buffs[stat], giving[stat]
     if not has_buff(buff[1]) then
@@ -1131,7 +1142,7 @@ function BIS.buff_tick(stat)
     end
     if not from then return buff[2] end
     from.at = os.clock()
-    return from[1], from[2]
+    return from[1], from[2], from.least
 end
 
 local HIT, MISS = {[1] = true, [67] = true, [352] = true, [353] = true, [576] = true, [577] = true}, {[15] = true, [63] = true, [354] = true}
@@ -1997,6 +2008,17 @@ local function start(tries)
     later(BIS.refresh, 2.5)
 end
 
+-- The text without the numbers read_stats counts, and their names
+local function without_counted(text)
+    return (text:gsub('([^%d]-)(%s*[%+%-]?%d+%%?)', function(name)
+        for at in name:gmatch('()%S+') do
+            local stat = D.alias[(name:sub(at):lower():gsub('^[^%a]+', ''):gsub('[%s:]+$', ''))]
+            if stat then return name:sub(1, at - 1) end
+            if stat == false then return end
+        end
+    end):gsub('%s+', ' '):gsub('%s+$', ''))
+end
+
 -- What a piece has that is not in its numbers, as the game words it: what only works sometimes, or a phrase without a number. Nil if there is none.
 local not_counted = {}
 function BIS.not_counted(id)
@@ -2004,12 +2026,26 @@ function BIS.not_counted(id)
         local entry = res.item_descriptions[id]
         skipped = {always = ''}
         read_text(entry and entry.en or '', {})
-        local out = {}
+        local out, always = {}, skipped.always
+        local at = not D.hidden[res.items[id].en:lower()] and 1 -- the numbers of those are known, and counted
+        while at do -- each phrase that always works but has no number, up to its "effect"
+            local first
+            for _, word in ipairs(VAGUE) do
+                local s = always:find('%f[%a]' .. word, at)
+                if s and (not first or s < first) then first = s end
+            end
+            if not first then break end
+            local _, last = always:find(' effect%f[%A]', first)
+            out[#out + 1] = without_counted(always:sub(first, last or -1)) .. '.'
+            at = last and last + 1
+        end
+        local family = set_family(id)
+        local set_counts = family and family ~= 'boii' -- see BIS.set_bonus
         for _, part in ipairs(skipped) do
-            if not part:find('^Set:') and not part:find('^Enchantment:') and not part:find('^Dispense:') then out[#out + 1] = (part:gsub('%s+$', '')) end
+            if not (set_counts and part:find('^Set:')) and not part:find('^Enchantment:') and not part:find('^Dispense:') then out[#out + 1] = (part:gsub('%s+$', '')) end
         end
         skipped = nil
-        not_counted[id] = out[1] and table.concat(out, ' ') or effects(id).vague or false
+        not_counted[id] = out[1] and table.concat(out, ' ') or false
     end
     return not_counted[id] or nil
 end

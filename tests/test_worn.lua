@@ -214,3 +214,148 @@ test('per tick: a Refresh spell is still known after you zone, but not once it i
     buffs({43})
     same(line(), 'Per tick  HP +0  MP +0  TP +0   + Refresh', 'another one, much later')
 end)
+
+------------------------------------------------------------------ the Gear page
+
+local json = require('lib/json')
+local function page() -- what the page gets, and its stats by key
+    local status, text = browse('GET', '/worn')
+    same(status, 200, 'status')
+    local answer, by = json.decode(text), {}
+    for _, s in ipairs(answer.stats or {}) do by[s.key] = s end
+    return answer, by
+end
+
+test('page: a tick stat has its pieces and no cap', function()
+    play_as('WAR', 'SAM', {head = 'Null Masque'})
+    local _, by = page()
+    local r = check(by.refresh, 'no Refresh')
+    same(r.total, 1, 'total') same(r.unit, 'tick', 'unit') same(r.group, 'Per tick', 'group')
+    same(r.cap, nil, 'cap') same(r.state, 'none', 'state')
+    same(#r.rows, 1, 'rows') same(r.rows[1].name, 'Null Masque', 'the piece')
+    check(not by.th, 'a stat nothing gives is listed')
+end)
+
+test('page: damage taken adds the plain kind to both, and says when it is past the cap', function()
+    play_as('WAR', 'SAM', {head = 'Nyame Helm', left_ring = 'Defending Ring'})
+    local _, by = page()
+    same(by.pdt.total, 17, 'physical') same(by.mdt.total, 17, 'magic')
+    same(by.pdt.cap, 50, 'cap') same(by.pdt.state, 'under', 'state') same(by.pdt.sign, '-', 'sign')
+    same(by.dt, nil, 'plain damage taken on its own')
+    same(#by.pdt.rows, 2, 'rows')
+end)
+
+test('page: haste past the cap', function()
+    play_as('WAR', 'SAM', {head = 'Null Masque', body = 'Null Masque', hands = 'Null Masque'}) -- 10% each: the pretend game doesn't mind
+    local _, by = page()
+    same(by.haste.total, 30, 'total') same(by.haste.cap, 25, 'cap') same(by.haste.state, 'over', 'state')
+end)
+
+test("page: what your job has without gear is a row of its own: a Red Mage's Fast Cast", function()
+    play_as('RDM', 'BLM', {left_ear = 'Loquac. Earring'})
+    local _, by = page()
+    same(by.fc.total, 40, 'total') same(by.fc.cap, 80, 'cap')
+    same(#by.fc.rows, 2, 'rows')
+    same(by.fc.rows[2].name, 'Your job', 'where the rest is from') same(by.fc.rows[2].value, 38, 'how much')
+end)
+
+test('page: a Refresh spell can be more, a drink not, and the unknown buffs are named', function()
+    play_as('RDM', 'BLM', {})
+    end_cast(FRIEND, 'Refresh', ME, 230, 43)
+    buffs({43, 42})
+    local answer, by = page()
+    same(by.refresh.rows[1].least, true, 'or more')
+    same(answer.named[1], 'Regen spell', 'named')
+    play_as('RDM', 'BLM', {})
+    act(ME, 5, id_of('items', 'Yagudo Drink'), ME, {message = 375, param = 43})
+    buffs({43})
+    _, by = page()
+    same(by.refresh.rows[1].least, nil, 'or more, on a drink')
+end)
+
+test('page: every stat that can be read has a name', function()
+    play_as('WAR', 'SAM', {})
+    local names = require('lib/worn').names()
+    for word, stat in pairs(gearswap.bis().D.alias) do
+        if stat then
+            stat = stat:gsub('^%-', '')
+            check(names[stat], word .. ' has no name on the page')
+        end
+    end
+end)
+
+test('page: it says what to do without GearSwap, or with a job file that does not read gear', function()
+    same(require('lib/worn').state(nil, 'on').problem, "This job file doesn't read your gear. Add include('BestInSlot') as its last line.", 'another job file')
+    ap('gearswap off')
+    play(1)
+    same(page().problem, 'Your gear is only read while GearSwap is on. Switch it on under Settings.', 'GearSwap off')
+    ap('gearswap on')
+    play(4)
+    local _, text = browse('GET', '/state')
+    check(text:find('features[^\n]*\tworn'), 'the page is not told about it')
+end)
+
+-- What the page says a piece has but doesn't count
+local function uncounted(name)
+    play_as('WAR', 'SAM', {body = name})
+    for _, x in ipairs((page()).sometimes) do if x.name == name then return x.text end end
+    return nil
+end
+test('page: a piece with both keeps what it always does and what only works sometimes, in whole words', function()
+    same(uncounted('Unicorn Harness'), 'Adds Regen effect. Latent effect: VIT+6', 'both')
+end)
+
+test('page: what only works sometimes keeps the words that say when', function()
+    local when = {}
+    for i, d in pairs(require('resources').item_descriptions) do
+        local item = require('resources').items[i]
+        if type(d) == 'table' and item and item.slots then
+            for _, words in ipairs({'While', 'Vs%.', 'On %a+sday', 'Dusk to dawn', '%a+ weather'}) do
+                if not when[words] and d.en:find(words .. '[^\n:]*:[^:]*$') then when[words] = i end
+            end
+        end
+    end
+    play_as('WAR', 'SAM', {})
+    for words, id in pairs(when) do
+        local text = gearswap.bis().not_counted(id)
+        check(text and text:find(words), words .. ' is lost: ' .. tostring(text) .. ' of ' .. id)
+    end
+    check(next(when), 'found no such gear')
+end)
+
+test('page: of two pieces that make you run faster only the best one is listed, as only that one works', function()
+    local quick = {}
+    play_as('WAR', 'SAM', {feet = "Hermes' Sandals", left_ring = 'Shneddick Ring'})
+    local _, by = page()
+    local s = check(by.move, 'no speed')
+    same(#s.rows, 1, 'rows') same(s.rows[1].value, s.total, 'the row is the total')
+end)
+
+test('page: a number that is counted is not listed as not counted', function()
+    same(uncounted('Erilaz Galea +3'):match('^[^:]*'):find('duration'), nil, 'Erilaz Galea +3: ' .. uncounted('Erilaz Galea +3'))
+    play_as('WAR', 'SAM', {})
+    local bis, R, bad, looked = gearswap.bis(), require('resources'), {}, 0
+    for id, d in pairs(R.item_descriptions) do
+        local item = R.items[id]
+        local text = type(d) == 'table' and item and item.slots and bis.not_counted(id)
+        if text and not text:find(':') then -- a piece where all of the text always works
+            looked = looked + 1
+            for name in text:lower():gmatch('([^%d]-)%s*[%+%-]?%d+') do
+                name = name:gsub('^[^%a]+', '')
+                while name ~= '' do
+                    local stat = bis.D.alias[name] -- false: a name that is known, and left out on purpose
+                    if stat then bad[#bad + 1] = item.en .. ': ' .. text end
+                    if stat ~= nil then break end
+                    name = name:match('^%S+%s+(.+)$') or ''
+                end
+            end
+        end
+    end
+    check(looked > 100, 'looked at too few: ' .. looked)
+    same(#bad, 0, 'listed and counted, like ' .. tostring(bad[1]))
+end)
+
+test("page: a set bonus AutoPilot doesn't know is listed, one it counts is not", function()
+    check((uncounted("Ogier's Surcoat") or ''):find('Set: Adds Refresh effect', 1, true), "Ogier's: " .. tostring(uncounted("Ogier's Surcoat")))
+    check(not (uncounted('Flamma Korazin +2') or ''):find('Set:', 1, true), 'Flamma: ' .. tostring(uncounted('Flamma Korazin +2')))
+end)
