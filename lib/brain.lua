@@ -44,6 +44,7 @@ function brain.ability_state(a, s, p, ctx)
     if recast > 0 then return false, ('%d:%02d'):format(math.floor(recast / 60), math.floor(recast % 60)) end
     if s.backoff[a.name] and s.backoff[a.name] > s.now then return false, 'retrying' end
     if a.when == 'calm' and (s.engaged or s.fighting) then return false, 'ready (out of combat)' end -- also while your party fights
+    if a.when == 'calm' and s.buffs[magic.INVISIBLE] then return false, 'you are Invisible' end
     if a.when ~= 'always' and a.when ~= 'calm' and not s.engaged and not roles.ANYTIME[a.name] and not (roles.IN_FIGHTS[a.name] and s.fighting) then return false, 'ready (in combat)' end
     if a.tp and s.tp < a.tp then return false, 'at ' .. a.tp .. ' TP' end
     if a.max_tp and s.tp >= a.max_tp then return false, 'below ' .. a.max_tp .. ' TP' end
@@ -257,6 +258,7 @@ function brain.decide(s, p)
         end
         return action, ('Casting %s on %s%s'):format(action.name, action.who, (action.buff or action.role or action.debuff and not action.burst) and '' or ' (' .. action.why .. ')')
     end
+    local function waltz(action) return action, ('Using %s on %s (%s)'):format(action.name, action.who, action.why) end
     function groups.cures()
         if ctx.held.healing then return end
         if p.magic.cures.on then
@@ -276,7 +278,13 @@ function brain.decide(s, p)
     for group, level in pairs({removal_high = 'high', removal = 'normal', removal_low = 'low'}) do
         groups[group] = function()
             if ctx.held.healing then return end
-            return cast(magic.wake(s, p) or magic.remove(s, p, level))
+            local spell, why_not = magic.wake(s, p)
+            if not spell then spell, why_not = magic.remove(s, p, level) end
+            if spell then return cast(spell) end
+            if linking and level ~= 'high' then waiting = waiting or why_not return end -- the TP is for the weaponskill that closes the skillchain
+            local action, text = heal.cleanse(s, p, level)
+            waiting = waiting or why_not or text
+            if action then return waltz(action) end
         end
     end
     function groups.cura() if not ctx.held.healing then return cast(heal.choose(s, p, 'cura')) end end
@@ -285,7 +293,7 @@ function brain.decide(s, p)
         if ctx.held.healing then return end
         local action, why_not = heal.choose(s, p, 'waltz')
         waiting = waiting or why_not
-        if action then return action, ('Using %s on %s (%s)'):format(action.name, action.who, action.why) end
+        if action then return waltz(action) end
     end
     for group, level in pairs({buffs_high = 'high', buffs = 'normal', buffs_low = 'low'}) do
         groups[group] = function()

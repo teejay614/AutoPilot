@@ -191,7 +191,7 @@ function profile.magic(raw, dropped)
             ally_hpp = number(c.ally_hpp, 1, 99, hpp), first = people(c.first), first_hpp = number(c.first_hpp, 1, 99, 85), skip = skip,
             top = c.top == true, top_hpp = number(c.top_hpp, 1, 99, 92), top_mpp = number(c.top_mpp, 0, 99, 50)},
         who = {me = w.me ~= false, players = w.players ~= false, trusts = w.trusts ~= false, alliance = w.alliance ~= false},
-        removal = {on = r.on == true, high = r.high ~= false, normal = r.normal ~= false, low = r.low ~= false, list = json.list({})},
+        removal = {on = r.on == true, high = r.high ~= false, normal = r.normal ~= false, low = r.low ~= false, waltz = r.waltz ~= false, list = json.list({})}, -- waltz: Healing Waltz when no spell does it
         buffs = {on = b.on == true, high = b.high ~= false, normal = b.normal ~= false, low = b.low ~= false, mpp = number(b.mpp, 0, 99, 30), leave = b.leave ~= false, gather = number(b.gather, 1, 6, 3), list = json.list({}),
             accession = json.list({}), accession_keep = b.accession_keep == true},
         helpers = {on = h.on == true, list = json.list({}), martyr = number(h.martyr, 1, 99, 30), devotion = number(h.devotion, 1, 99, 30), devotion_to = people(h.devotion_to)},

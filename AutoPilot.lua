@@ -843,7 +843,8 @@ local function draw_boxes(s)
         if settings.show.party then
             local cures, list = {}, {}
             for _, r in ipairs(spells.removals) do
-                if s.spells[r.spell] then for _, b in ipairs(r.status) do cures[b] = true end end
+                local waltz = profile and profile.magic.removal.waltz and s.waltzes and s.waltzes['Healing Waltz'] and r.waltz
+                for _, b in ipairs(s.spells[r.spell] and r.status or waltz or {}) do cures[b] = true end
             end
             for _, m in ipairs(s.members) do
                 if not m.ally and m.hpp > 0 then list[#list + 1] = {name = m.me and 'You' or m.name, effects = track.party(m.status, cures, function(b) return require('lib/auras').has(m.id, b, now) end)} end
@@ -1286,7 +1287,7 @@ do
         if not a then return say('No ability called ' .. name .. ' in this profile') end
         if when and #args > 2 then
             a.when = when ~= '' and when or nil
-            say(a.name .. ' is used ' .. ({calm = 'only out of combat', always = 'in or out of combat', [''] = 'in combat'})[when] .. (a.on and '' or ', once you switch it on'))
+            say(a.name .. ' is used ' .. ({calm = 'only out of combat', always = 'in or out of combat', [''] = magic.roles.ANYTIME[a.name] and 'in or out of combat' or 'in combat'})[when] .. (a.on and '' or ', once you switch it on'))
             return save()
         end
         a.on = on_off(state, a.on)

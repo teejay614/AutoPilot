@@ -113,6 +113,11 @@ function C.status(args, a2, cmd)
     local profile, on = given.profile(), given.on()
     local r = profile.magic.removal
     local step = (a2 == 'high' or a2 == 'normal' or a2 == 'low') and a2
+    if a2 == 'waltz' then
+        r.waltz = on_off(args[3] and args[3]:lower(), r.waltz)
+        say('Healing Waltz for status effects ' .. (r.waltz and 'ON' or 'OFF'))
+        return save()
+    end
     if step and (not args[3] or args[3]:lower() == 'on' or args[3]:lower() == 'off') then r[step] = on_off(args[3] and args[3]:lower(), r[step])
     elseif step then
         local x = pick(r.list, table.concat(args, ' ', 3), function(v) return v.name end)

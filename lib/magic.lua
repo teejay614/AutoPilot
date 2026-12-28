@@ -98,6 +98,8 @@ local function patients(s, who)
     return out
 end
 
+magic.patients = patients
+
 -- Below which HP% someone is cured, and whether they are one of the people you want cured first.
 local function limit_for(c, m)
     for _, n in ipairs(c.first or {}) do if n:lower() == m.name:lower() then return c.first_hpp, true end end
@@ -563,7 +565,8 @@ end
 function magic.note(s, p)
     local m = p.magic
     if not (m.cures.on or m.cura.on or m.blue.on or m.removal.on or m.buffs.on or m.raise.on or m.debuffs.on or m.burst.on or m.songs.on or m.geo.on or m.dispel.on) then return '' end
-    if not next(s.spells) then return "Your jobs can't cast any of these spells right now." end
+    local waltz = m.removal.on and m.removal.waltz and s.waltzes and s.waltzes['Healing Waltz']
+    if not next(s.spells) then return waltz and '' or "Your jobs can't cast any of these spells right now." end
     if not s.on then return 'Waiting: Auto is off. Turn it on to start casting.' end
     if s.no_magic then return 'Waiting: ' .. s.no_magic .. '.' end
     if not ready(s, '#magic') then return 'The game is refusing spells, trying again soon.' end

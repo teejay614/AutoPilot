@@ -6,6 +6,7 @@
 --   buff      buff id it gives, so it is not used while already up
 --   tp        only use at or above this TP        max_tp  only use below this TP
 --   when      'always' = also outside combat, in town too. Leave out = only while engaged
+--             'calm' = only out of combat, once nobody in your party fights
 --   timing    'before_ws' = right before a weaponskill
 --   chain_only = only when another chain step follows and you have 2000+ TP
 --   fuel      = in 3+ step chain modes, hold it until the chain has started

@@ -58,30 +58,31 @@ BUFFS['Absorb-ACC'] = {'spells': ['Absorb-ACC'], 'to': 'me', 'enemy': True, 'sta
 BUFFS['Drain II'] = {'spells': ['Drain III', 'Drain II'], 'to': 'me', 'enemy': True, 'status': [88], 'any': True, 'about': 'Takes HP from your enemy, and can go over your maximum. Drain III too, if you have it'}
 
 # Status effects to remove, most urgent first. Only buff ids these spells can really take off: auras come straight back.
+# waltz: what Dancer's Healing Waltz takes off too. Not Doom, Petrification, songs or helix (BG Wiki, December 2026).
 REMOVALS = [
     {'name': 'Doom', 'spell': 'Cursna', 'status': [15]},
-    {'name': 'Curse', 'spell': 'Cursna', 'status': [9, 20, 30]},
+    {'name': 'Curse', 'spell': 'Cursna', 'status': [9, 20, 30], 'waltz': [9]},
     {'name': 'Petrification', 'spell': 'Stona', 'status': [7, 18]},
     # They fight for the enemy until it ends, so put them to sleep. Only spells for one, best first.
     {'name': 'Charm', 'spell': 'Sleep', 'spells': ['Sleep II', 'Repose', 'Sleep', 'Foe Lullaby II', 'Foe Lullaby'], 'status': [14, 17],
         'about': 'Puts them to sleep, as they fight for the enemy until it ends'},
-    {'name': 'Max HP Down', 'spell': 'Erase', 'status': [144]},
+    {'name': 'Max HP Down', 'spell': 'Erase', 'status': [144], 'waltz': [144]},
     {'name': 'Sleep', 'spell': 'Cure', 'status': [2, 19, 193], 'about': 'Wakes them with Cure, or Curaga for several'},
-    {'name': 'Paralysis', 'spell': 'Paralyna', 'status': [4]},
-    {'name': 'Silence', 'spell': 'Silena', 'status': [6]},
-    {'name': 'Slow and Elegy', 'spell': 'Erase', 'status': [13, 194]},
-    {'name': 'Poison', 'spell': 'Poisona', 'status': [3]},
-    {'name': 'Blindness', 'spell': 'Blindna', 'status': [5]},
-    {'name': 'Disease and Plague', 'spell': 'Viruna', 'status': [8, 31]},
-    {'name': 'Bind and Weight', 'spell': 'Erase', 'status': [11, 12]},
-    {'name': 'Addle', 'spell': 'Erase', 'status': [21]},
-    {'name': 'Dia, Bio and other damage', 'spell': 'Erase', 'status': [134, 135, 186]},
-    {'name': 'Max MP and TP Down', 'spell': 'Erase', 'status': [145, 189]},
-    {'name': 'Flash', 'spell': 'Erase', 'status': [156]},
-    {'name': 'Burn, Frost and the like', 'spell': 'Erase', 'status': [128, 129, 130, 131, 132, 133], 'about': 'Burn, Frost, Choke, Rasp, Shock and Drown'},
+    {'name': 'Paralysis', 'spell': 'Paralyna', 'status': [4], 'waltz': [4]},
+    {'name': 'Silence', 'spell': 'Silena', 'status': [6], 'waltz': [6]},
+    {'name': 'Slow and Elegy', 'spell': 'Erase', 'status': [13, 194], 'waltz': [13]},
+    {'name': 'Poison', 'spell': 'Poisona', 'status': [3], 'waltz': [3]},
+    {'name': 'Blindness', 'spell': 'Blindna', 'status': [5], 'waltz': [5]},
+    {'name': 'Disease and Plague', 'spell': 'Viruna', 'status': [8, 31], 'waltz': [8, 31]},
+    {'name': 'Bind and Weight', 'spell': 'Erase', 'status': [11, 12], 'waltz': [11, 12]},
+    {'name': 'Addle', 'spell': 'Erase', 'status': [21], 'waltz': [21]},
+    {'name': 'Dia, Bio and other damage', 'spell': 'Erase', 'status': [134, 135, 186], 'waltz': [134, 135]},
+    {'name': 'Max MP and TP Down', 'spell': 'Erase', 'status': [145, 189], 'waltz': [145, 189]},
+    {'name': 'Flash', 'spell': 'Erase', 'status': [156], 'waltz': [156]},
+    {'name': 'Burn, Frost and the like', 'spell': 'Erase', 'status': [128, 129, 130, 131, 132, 133], 'waltz': [128, 129, 130, 131, 132, 133], 'about': 'Burn, Frost, Choke, Rasp, Shock and Drown'},
     {'name': 'Requiem', 'spell': 'Erase', 'status': [192]},
     {'name': 'Nocturne', 'spell': 'Erase', 'status': [223]},
-    {'name': 'Lowered stats', 'spell': 'Erase', 'status': [136, 137, 138, 139, 140, 141, 142, 146, 147, 148, 149, 167, 174, 175, 404]},
+    {'name': 'Lowered stats', 'spell': 'Erase', 'status': [136, 137, 138, 139, 140, 141, 142, 146, 147, 148, 149, 167, 174, 175, 404], 'waltz': [136, 137, 138, 139, 140, 141, 142, 146, 147, 148, 149, 167, 174, 175, 404]},
 ]
 
 # Buffs a job in your party does better, so you leave them to it: a paladin's Protect is stronger with a shield,
