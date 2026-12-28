@@ -43,7 +43,7 @@ return {
     {'hold', 'stop doing things while you have Doom, low HP...', {'hold <effect> <what>  what: weaponskills, abilities, healing, buffs, fights or moving (again to undo)',
         'hold hp 30 <what>  the same, while your HP is below 30%', 'hold list  show what is held back'}},
     {'import', 'load profiles/JOB_SUB.json'},
-    {'ja', 'turn a job ability on or off', {'ja <name> [on|off]', 'ja [on|off]  all of them, your choices are kept'}},
+    {'ja', 'turn a job ability on or off', {'ja <name> [on|off]', 'ja <name> <fight|always|calm>  use it in fights, always, or only out of combat', 'ja [on|off]  all of them, your choices are kept'}},
     {'lasts', 'how long enemies last, for abilities you save for the ones that do', {'lasts  the latest ones', 'lasts <enemy>', 'lasts [enemy] long  always use them on it (no name = your target)',
         'lasts [enemy] short  always save them on it', 'lasts [enemy] auto  go by how long it lasts'}},
     {'log', 'write how long debuffs really last to a file', {'log [on|off]'}},

@@ -1280,8 +1280,15 @@ do
     commands.ja = function(args, a2, cmd)
         if not a2 or a2 == 'on' or a2 == 'off' then return commands.combat(args, a2, cmd) end
         local name, state = name_and_state(args, 2)
+        local when = ({calm = 'calm', always = 'always', fight = ''})[(args[#args] or ''):lower()]
+        if when and #args > 2 then name = table.concat(args, ' ', 2, #args - 1) end
         local a = pick(profile.abilities, name, function(x) return x.name end)
         if not a then return say('No ability called ' .. name .. ' in this profile') end
+        if when and #args > 2 then
+            a.when = when ~= '' and when or nil
+            say(a.name .. ' is used ' .. ({calm = 'only out of combat', always = 'in or out of combat', [''] = 'in combat'})[when] .. (a.on and '' or ', once you switch it on'))
+            return save()
+        end
         a.on = on_off(state, a.on)
         saved.abilities[a.name] = a.on
         say(a.name .. (a.on and ' ON' or ' OFF'))

@@ -940,3 +940,46 @@ test('when something breaks it stops running, turns Auto off and says so once', 
     check(type(running) == 'number', 'it does not go on after that')
     ap('run off')
 end)
+
+test('an ability can be only for out of combat', function()
+    local json = require('lib/json')
+    local function set(when) -- on the page, and read back from what was saved
+        local mine = json.decode(select(2, browse('GET', '/profile')))
+        for _, a in ipairs(mine.abilities) do if a.name == 'Berserk' then a.when, a.on, a.timing = when, true, when and 'before_ws' or nil end end -- "right before a weaponskill" can't be meant then
+        same(browse('POST', '/profile', json.encode(mine)), 200, 'saving')
+        become('WAR', 'SAM') -- loads it again
+        play(1)
+        ap('on')
+        for _, a in ipairs(json.decode(select(2, browse('GET', '/profile'))).abilities) do if a.name == 'Berserk' then same(a.when, when, 'after loading') end end
+        game.abilities, game.ability_recasts, game.player.buffs = ids_of('job_abilities', {'Berserk'}), {}, {}
+        clear()
+    end
+    begin()
+    set('calm')
+    fight(mob)
+    same(wait_for('^/ja', 4), nil, 'in a fight')
+    check(select(2, browse('GET', '/state')):find('ja\tBerserk\t1\tready %(out of combat%)'), 'the page does not say what it waits for')
+    stop_fighting()
+    game.mobs[5000] = nil
+    same(wait_for('^/ja', 4), '/ja "Berserk" <me>', 'after the fight')
+    ap('ja berserk always')
+    check(said('in or out of combat'), 'it does not say so')
+    ap('ja berserk calm')
+    check(said('only out of combat'), 'it does not say so')
+    set(nil)
+    game.ability_recasts = {}
+    same(wait_for('^/ja', 4), nil, 'the usual way, with no fight')
+end)
+
+test('an ability for out of combat waits while your party still fights, also one that is used at any time', function()
+    local roles, brain = require('lib/roles'), require('lib/brain')
+    local function state(name, when, engaged, fighting)
+        local s = {have = {[name] = true}, buffs = {}, recast = {}, backoff = {}, now = 100, tp = 0, engaged = engaged, fighting = fighting, reaches = {}, count = {}, player = {vitals = {}}, mpp = 5, hpp = 100}
+        return (brain.ability_state({name = name, on = true, when = when}, s, {priority = {}, abilities = {}}, {}))
+    end
+    check(roles.ANYTIME.Convert, 'Convert is not one of those')
+    same(state('Convert', 'calm', false, true), false, 'your party fights')
+    same(state('Convert', 'calm', true, true), false, 'you fight')
+    same(state('Convert', 'calm', false, false), true, 'nobody fights')
+    same(state('Convert', nil, true, true), true, 'without the choice')
+end)
