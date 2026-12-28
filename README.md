@@ -644,7 +644,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap overlay moves [on\|off]` | Box with the moves and spells enemies are starting |
 | `//ap overlay geo [on\|off]` | Box with your Indi spell and its time left, your luopan with its HP and distance, and who has your Entrust, each with the stat it changes. Only shows on Geomancer |
 | `//ap overlay countdown [on\|off]` | Timers: the time left on everything that is on you, and when your abilities and spells are ready again. Spells with a recast under 15 seconds are left out |
-| `//ap overlay party [on\|off]` | Box with the debuffs on your party and trusts |
+| `//ap overlay party [on\|off]` | Box with the debuffs on your party and trusts. `(aura)` after one means it seems to come from an enemy's aura, so it will be back if you remove it while they stand there. The game doesn't say, so it goes by a debuff turning up with no enemy move behind it. It can miss one when an enemy is using moves at the same time, and can't tell for trusts |
 | `//ap log on` or `off` | Write when each debuff lands and ends to `data/debuffs.tsv` on your PC, to check the countdowns: it wore off, was cast again or replaced, the enemy died, or a hit woke it up. Someone else's says `ran out` when its time is up, as the game never says it wore off. Resists are in it too, and spells that had no effect |
 | `//ap diary on` or `off` | Write down what you do, for the [Diary](#diary) page |
 | `//ap heallog on` or `off` | Write each cure, -na and raise you cast (who, their HP before, how much it healed, overheal, AutoPilot or by hand) and each party death to `data/heals.tsv` |

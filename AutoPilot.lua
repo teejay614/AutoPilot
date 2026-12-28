@@ -846,7 +846,7 @@ local function draw_boxes(s)
                 if s.spells[r.spell] then for _, b in ipairs(r.status) do cures[b] = true end end
             end
             for _, m in ipairs(s.members) do
-                if not m.ally and m.hpp > 0 then list[#list + 1] = {name = m.me and 'You' or m.name, effects = track.party(m.status, cures)} end
+                if not m.ally and m.hpp > 0 then list[#list + 1] = {name = m.me and 'You' or m.name, effects = track.party(m.status, cures, function(b) return require('lib/auras').has(m.id, b, now) end)} end
             end
             text.party = view.party(list)
         end
@@ -2038,7 +2038,7 @@ windower.register_event('load', function()
     require('lib/keys').sync(settings)
     web.start(require('socket'), settings.web_port, web_routes)
     local last = windower.packets.last_incoming(0x076) -- what your party has on right now
-    if last then status.packet(last) end
+    if last then status.packet(last, os.clock(), (windower.ffxi.get_player() or {}).id) end
     local member = windower.packets.last_incoming(0x0DD) -- the job of whoever the game told about last
     if member then status.member(member, res.jobs) end
     if windower.ffxi.get_player() then load_profile() end
@@ -2074,7 +2074,7 @@ local function action_message(data)
 end
 
 windower.register_event('incoming chunk', function(id, data, _, injected)
-    if id == 0x076 then status.packet(data)
+    if id == 0x076 then status.packet(data, os.clock(), (windower.ffxi.get_player() or {}).id)
     elseif id == 0x0DD then status.member(data, res.jobs)
     elseif id == 0x063 then magic.roles.timers(data, os.time())
     elseif id == 0x056 and not injected then -- your quest log
