@@ -864,6 +864,9 @@ After updating the addon itself, use `//lua reload AutoPilot`.
   Merit abilities are marked. With the game connected, the ones you can't use right now are in their own section below,
   and move up by themselves once you can. Level, master level and merits all count.
   "Which one goes first" sets the order they are used in.
+  - The ones that help your magic, like Light Arts and Afflatus Solace, say "Used by Healing". They have one switch, shown here and
+    under "Abilities that help" on the Healing page. Change it on either page and both change. If that part of Healing was off,
+    switching one on here turns it on with only that one.
 - **What does this do?** Point at the name of an ability, spell, weaponskill, medicine or food to read the game's own description.
   With a keyboard, Tab to its switch. On a touch screen, press the ? next to it.
 
