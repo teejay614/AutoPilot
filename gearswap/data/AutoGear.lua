@@ -78,6 +78,7 @@ Ammo = {Bullet = {}, Arrow = {}, Bolt = {}}
 ------------------------------------------------------------------ settings a job file can change
 
 Food = ''                   -- for //gs c food
+Subjob_Weapon = {}          -- the weapon mode to start on with a support job, like {DRG = 'Savage Blade'}. Any other starts on the one you set
 AutoItem = false            -- use Remedy and Holy Water by itself
 Idle_Ring = 'Shneddick Ring' -- on whenever you are not fighting, so you always walk fast. false = only while you move
 Idle_Ring_Slot = 'right_ring' -- or 'left_ring', if your right one is the one that keeps you alive
@@ -1068,6 +1069,16 @@ local function check_weapons()
     DualWield = can and table.contains(can.job_traits or {}, 18) or false
 end
 
+-- The weapon mode for your support job, from Subjob_Weapon. One you pick yourself stays until you change support job.
+local own_weapon, weapon_for
+local function subjob_weapon(sub)
+    own_weapon = own_weapon or state.WeaponMode.value -- what the job file starts on
+    if not next(Subjob_Weapon) or (player.sub_job_id or 0) == 0 or sub == weapon_for or state.WeaponMode.value == 'Fishing' then return end
+    weapon_for = sub
+    local pick = Subjob_Weapon[sub] or own_weapon
+    if not state.WeaponMode:set(pick) then say('No weapon mode called ' .. tostring(pick) .. ', which Subjob_Weapon has for ' .. sub) end
+end
+
 -- Your lockstyle set, a few seconds later: the game takes it off when you change jobs, and refuses a new one right away.
 local style, style_asked = nil, 0
 local function wear_style()
@@ -1084,6 +1095,8 @@ end
 
 function sub_job_change(new, old)
     wear_style()
+    subjob_weapon(new)
+    display_box_update()
     coroutine.schedule(function()
         check_weapons()
         equip_set_command()
@@ -1529,6 +1542,7 @@ enable('main', 'sub', 'range', 'ammo', 'head', 'neck', 'left_ear', 'right_ear', 
 coroutine.schedule(function() -- once the job file has set its modes
     if unloaded then return end
     check_weapons()
+    subjob_weapon(player.sub_job)
     display_box_update()
     report(true)
     equip_set_command()

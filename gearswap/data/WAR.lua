@@ -34,6 +34,9 @@ state.OffenseMode:set('DT')
 state.WeaponMode:options('Chango', 'Shining One', 'Savage Blade', 'Decimation', 'Axe', 'Club', 'Aeolian Edge', 'Ukonvasara', 'Great Sword', 'Unlocked')
 state.WeaponMode:set('Chango')
 
+--Weapon to start on with a support job. Any other support job starts on the one above
+Subjob_Weapon = { DRG = 'Savage Blade' }
+
 -- Initialize Player
 jobsetup(LockStylePallet, MacroBook, MacroSet)
 

@@ -1006,6 +1006,10 @@ A set with nothing in it gets no line. `//gs c info` also shows these lines in c
 If you carry a Shneddick Ring, it is on for every job whenever you are not fighting, so you always walk fast. The ring of your set goes on when you fight, cast or rest.
 To wear it only while you move, put `Idle_Ring = false` near the top of your job file, under `include('AutoGear')`. `Idle_Ring_Slot = 'left_ring'` puts it on the other hand, as on Ninja and Puppetmaster.
 
+Your weapon can follow your support job. Put a line like `Subjob_Weapon = { DRG = 'Savage Blade', SAM = 'Chango' }` near the top of your job file, under `include('AutoGear')`, with the names of your weapon modes.
+It picks that weapon when you change to the job or change support job. A support job that isn't in the list gets the weapon your job file starts on. One you pick yourself with F9 stays until you change support job.
+The Warrior file here starts on Savage Blade with Dragoon, and on Chango with any other.
+
 To run from a monster, `//gs c kite` keeps you fast and hard to kill until you turn it off, and your box says KITING. Put `/console gs c kite` in a macro to have it ready.
 It wears your `sets.Idle.DT` with the Shneddick Ring, or your `sets.Movement` if you don't carry the ring. Gear in `sets.Kiting` in your job file goes on top.
 Spells, abilities and weaponskills still change your gear for a moment.
