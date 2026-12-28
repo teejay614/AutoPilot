@@ -27,7 +27,8 @@ LEAVE = {'Dark Seal', 'Nether Void', 'Elemental Seal', 'Mana Wall', 'Cascade', '
 # These are set with songs, rolls and geomancy, not as abilities of their own.
 ELSEWHERE = {'Phantom Roll', 'Quick Draw', 'Crooked Cards', 'Full Circle', 'Ecliptic Attrition', 'Life Cycle', 'Blaze of Glory', 'Dematerialize', 'Radial Arcana', 'Double-Up', 'Snake Eye', 'Fold', 'Entrust',
     'Nightingale', 'Troubadour', 'Marcato', 'Clarion Call'}
-REMOVES = {'Slow': 'Slow and Elegy', 'Disease': 'Disease and Plague', 'Bind': 'Bind and Weight', 'Dia': 'Dia, Bio and other damage', 'Max MP Down': 'Max MP and TP Down', 'STR Down': 'Lowered stats'}
+REMOVES = {'Slow': 'Slow and Elegy', 'Disease': 'Disease and Plague', 'Bind': 'Bind and Weight', 'Dia': 'Dia, Bio and other damage', 'Max MP Down': 'Max MP and TP Down', 'STR Down': 'Lowered stats',
+    'Burn': 'Burn, Frost and the like'}
 BUFFS = {'STR': 'Boost-STR', 'DEX': 'Boost-DEX', 'VIT': 'Boost-VIT', 'AGI': 'Boost-AGI', 'INT': 'Boost-INT', 'MND': 'Boost-MND', 'CHR': 'Boost-CHR', 'Spike_Blaze': 'Blaze Spikes', 'Spike_Ice': 'Ice Spikes', 'Spike_Shock': 'Shock Spikes',
     'Spike_Dread': 'Dread Spikes', 'Storm_Aurora': 'Aurorastorm', 'Storm_Void': 'Voidstorm', 'Storm_Sand': 'Sandstorm', 'Storm_Rain': 'Rainstorm', 'Storm_Wind': 'Windstorm', 'Storm_Fire': 'Firestorm', 'Storm_Hail': 'Hailstorm', 'Storm_Thunder': 'Thunderstorm'}
 plain = lambda s: re.sub(r'[^a-z0-9]', '', s.lower())

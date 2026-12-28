@@ -4,7 +4,7 @@ import json, pathlib, re
 from ability_jobs import JOB_OF
 import descriptions
 from items import GIVES, MEDICINES, OPTIONS, STATUS
-from spells import ACCESSION, BUFFS, CURAGAS, CURES, DEBUFFS, DISPELS, GEO, HELPERS, NUKES, RAISES, REMOVALS, ROLLS, RUNES, SONG_KINDS
+from spells import ACCESSION, BETTER, BUFFS, CURAGAS, CURES, DEBUFFS, DISPELS, GEO, HELPERS, NUKES, RAISES, REMOVALS, ROLLS, RUNES, SONG_KINDS
 from trust_jobs import TRUST_JOBS
 root = pathlib.Path(__file__).resolve().parent.parent
 res = root.parent.parent / 'res'
@@ -132,6 +132,7 @@ def table(d): return '{\n' + ''.join(f'        [{lua(k)}] = {lua(v)},\n' for k, 
     + '    },\n    nukes = {\n' + ''.join(f"        {lua({'name': n, 'spells': v})},\n" for n, v in NUKES.items())
     + '    },\n    elements = ' + lua(elements)
     + ',\n    songs = ' + lua(songs) + ',\n    rolls = ' + lua({n: {k: x[k] for k in ('id', 'status', 'lucky', 'unlucky')} for n, x in rolls.items()})
-    + ',\n    geo = ' + lua({n: x['enemy'] for n, x in geo.items()}) + ',\n    runes = ' + lua(runes) + ',\n    dispels = ' + lua(DISPELS)
+    + ',\n    geo = ' + lua({n: x['enemy'] for n, x in geo.items()}) + ',\n    runes = ' + lua(runes)
+    + ',\n    -- Buffs a job in your party does better, so you leave them to it.\n    better = ' + lua(BETTER) + ',\n    dispels = ' + lua(DISPELS)
     + ',\n    helpers = ' + lua({n: h['buff'] for n, h in HELPERS.items()}) + ',\n}\n', encoding='utf8', newline='\n')
 print({k: len(v) for k, v in ws.items()}, len(ja), 'abilities', len(trusts), 'trusts', len(foods), 'foods', len(out), 'bytes')
