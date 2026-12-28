@@ -141,7 +141,7 @@ function get_sets()
 	sets.Precast = {}
 
 	-- Used for Magic Spells
-	sets.Precast.FastCast = { --~ FC+34 DT-44 HP+556 Haste+19
+	sets.Precast.FastCast = { --~ FC+35 DT-44 HP+458 HP%+10 Haste+19
 		goals = { ammo = "Sancus Sachet +1", head = { name = "Merlinic Hood", augments = { "\"Mag.Atk.Bns.\"+22", "\"Fast Cast\"+7", "STR+6" } }, hands = { name = "Merlinic Dastanas", augments = { "\"Mag.Atk.Bns.\"+26", "\"Fast Cast\"+7" } }, legs = { name = "Merlinic Shalwar", augments = { "Mag. Acc.+23", "\"Fast Cast\"+7", "VIT+3", "\"Mag.Atk.Bns.\"+13" } }, feet = { name = "Merlinic Crackows", augments = { "Mag. Acc.+12", "\"Fast Cast\"+7", "INT+9", "\"Mag.Atk.Bns.\"+8" } }, neck = "Voltsurge Torque", waist = "Embla Sash", right_ear = "Etiolation Earring", back = { name = "Campestres's Cape", augments = { "Pet: M.Acc.+20 Pet: M.Dmg.+20", "Pet: Magic Damage+10", "\"Fast Cast\"+10" } } },
 		ammo = "Crepuscular Pebble", --~ DT-3
 		head = "Bunzi's Hat", --~ FC+10 DT-7 Haste+6 HP+50
@@ -150,11 +150,11 @@ function get_sets()
 		legs = "Nyame Flanchard", --~ DT-8 HP+114 Haste+5
 		feet = "Nyame Sollerets", --~ DT-7 HP+68 Haste+3
 		neck = "Null Loop", --~ DT-5 HP+50
-		waist = "Regal Belt", --~ DT-3 HP+88
+		waist = "Plat. Mog. Belt", --~ HP%+10 DT-3
 		left_ear = "Malignance Earring", --~ FC+4
 		right_ear = "Loquac. Earring", --~ FC+2
 		left_ring = "Kishar Ring", --~ FC+4
-		right_ring = "Gelatinous Ring +1", --~ HP+10
+		right_ring = "Naji's Loop", --~ FC+1
 		back = "Solemnity Cape", --~ DT-4
 	}
 

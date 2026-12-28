@@ -284,21 +284,21 @@ function get_sets()
 	-- Used for Magic Spells
 	sets.Precast = {}
 
-	sets.Precast.FastCast = { --~ FC+10 DT-51 HP+515 Haste+43
+	sets.Precast.FastCast = { --~ FC+10 DT-50 HP+595 Haste+31 HP%+10
 		goals = { ammo = "Sapience Orb", head = { name = "Herculean Helm", augments = { "\"Mag.Atk.Bns.\"+21", "\"Fast Cast\"+6" } }, hands = { name = "Leyline Gloves", augments = { "Accuracy+15", "Mag. Acc.+15", "\"Mag.Atk.Bns.\"+15", "\"Fast Cast\"+3" } }, feet = { name = "Herculean Boots", augments = { "\"Fast Cast\"+6" } }, neck = "Voltsurge Torque", left_ear = "Etiolation Earring", left_ring = "Prolix Ring", right_ring = "Rahab Ring" },
 		ammo = "Crepuscular Pebble", --~ DT-3
-		head = { name = "Null Masque", priority = 5 }, --~ DT-10 Haste+10 HP+100
+		head = { name = "Null Masque", priority = 6 }, --~ DT-10 Haste+10 HP+100
 		body = { name = "Taeon Tabard", priority = 2 }, --~ FC+4 HP+59 Haste+4
-		hands = { name = "Nyame Gauntlets", priority = 4 }, --~ DT-7 HP+91 Haste+3
+		hands = { name = "Nyame Gauntlets", priority = 5 }, --~ DT-7 HP+91 Haste+3
 		legs = "Limbo Trousers", --~ FC+3 Haste+6 HP+47
 		feet = { name = "Nyame Sollerets", priority = 3 }, --~ DT-7 HP+68 Haste+3
 		neck = { name = "Null Loop", priority = 1 }, --~ DT-5 HP+50
-		waist = "Black Belt", --~ Haste+12
+		waist = "Plat. Mog. Belt", --~ HP%+10 DT-3
 		left_ear = "Loquac. Earring", --~ FC+2
-		right_ear = { name = "Alabaster Earring", priority = 6 }, --~ DT-5 HP+100 Haste+5
+		right_ear = { name = "Alabaster Earring", priority = 7 }, --~ DT-5 HP+100 Haste+5
 		left_ring = "Naji's Loop", --~ FC+1
 		right_ring = "Murky Ring", --~ DT-10
-		back = "Solemnity Cape", --~ DT-4
+		back = { name = "Anchoret's Mantle", priority = 4 }, --~ HP+80
 	}  -- FC 66
 
 	-- ============================================================================

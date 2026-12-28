@@ -244,7 +244,7 @@ function get_sets()
 	sets.Precast = {}
 
 	-- Used for Magic Spells
-	sets.Precast.FastCast = { --~ FC+10 DT-44 HP+535 Haste+31
+	sets.Precast.FastCast = { --~ FC+10 DT-49 HP+625 Haste+31 HP%+10
 		goals = { ammo = "Sapience Orb", head = { name = "Herculean Helm", augments = { "\"Mag.Atk.Bns.\"+21", "\"Fast Cast\"+6" } }, hands = { name = "Leyline Gloves", augments = { "Accuracy+15", "Mag. Acc.+15", "\"Mag.Atk.Bns.\"+15", "\"Fast Cast\"+3" } }, feet = { name = "Herculean Boots", augments = { "\"Fast Cast\"+6" } }, neck = "Voltsurge Torque", left_ear = "Etiolation Earring", right_ear = "Tuisto Earring", left_ring = "Prolix Ring" },
 		ammo = "Crepuscular Pebble", --~ DT-3
 		head = { name = "Null Masque", priority = 5 }, --~ DT-10 Haste+10 HP+100
@@ -253,11 +253,11 @@ function get_sets()
 		legs = "Limbo Trousers", --~ FC+3 Haste+6 HP+47
 		feet = { name = "Nyame Sollerets", priority = 3 }, --~ DT-7 HP+68 Haste+3
 		neck = { name = "Null Loop", priority = 1 }, --~ DT-5 HP+50
-		waist = "Plat. Mog. Belt", --~ DT-3 HP+10
+		waist = "Plat. Mog. Belt", --~ HP%+10 DT-3
 		left_ear = "Loquac. Earring", --~ FC+2
 		right_ear = { name = "Alabaster Earring", priority = 6 }, --~ DT-5 HP+100 Haste+5
 		left_ring = "Naji's Loop", --~ FC+1
-		right_ring = "Gelatinous Ring +1", --~ HP+10
+		right_ring = { name = "Moonlight Ring", priority = 7 }, --~ DT-5 HP+110
 		back = "Solemnity Cape", --~ DT-4
 	}  -- 51 -- Need cape for another 10%
 

@@ -341,7 +341,7 @@ function get_sets()
 
 	-- Used for Magic Spells
 
-	sets.Precast.FastCast = { --~ FC+41 DT-20 HP+393 Haste+26
+	sets.Precast.FastCast = { --~ FC+42 DT-20 HP+373 Haste+26 HP%+10
 		goals = { ammo = "Sapience Orb", head = "Rune. Bandeau +3", body = "Erilaz Surcoat +3", hands = { name = "Leyline Gloves", augments = { "Accuracy+15", "Mag. Acc.+15", "\"Mag.Atk.Bns.\"+15", "\"Fast Cast\"+3" } }, legs = { name = "Futhark Trousers +3", augments = { "Enhances \"Inspire\" effect" } }, feet = { name = "Carmine Greaves +1", augments = { "HP+80", "MP+80", "Phys. dmg. taken -4" } }, neck = "Voltsurge Torque", left_ear = "Tuisto Earring", right_ear = "Etiolation Earring", back = { name = "Ogma's cape", augments = { "HP+60", "Eva.+20 /Mag. Eva.+20", "HP+20", "\"Fast Cast\"+10", "Spell interruption rate down-10%" } } },
 		ammo = "Crepuscular Pebble", --~ DT-3
 		head = "Runeist Bandeau", --~ FC+10 Haste+7 HP+47
@@ -350,11 +350,11 @@ function get_sets()
 		legs = { name = "Agwu's Slops", priority = 1 }, --~ FC+7 Haste+5 HP+50
 		feet = "Agwu's Pigaches", --~ FC+4 Haste+3 HP+27
 		neck = { name = "Null Loop", priority = 2 }, --~ DT-5 HP+50
-		waist = "Plat. Mog. Belt", --~ DT-3 HP+10
+		waist = "Plat. Mog. Belt", --~ HP%+10 DT-3
 		left_ear = "Loquac. Earring", --~ FC+2
 		right_ear = { name = "Alabaster Earring", priority = 4 }, --~ DT-5 HP+100 Haste+5
 		left_ring = "Kishar Ring", --~ FC+4
-		right_ring = "Gelatinous Ring +1", --~ HP+10
+		right_ring = "Naji's Loop", --~ FC+1
 		back = "Solemnity Cape", --~ DT-4
 	}  --65 FC
 

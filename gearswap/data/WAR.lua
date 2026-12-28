@@ -345,7 +345,7 @@ function get_sets()
 	sets.Precast.Enhancing = {}
 
 	-- Used for Magic Spells
-	sets.Precast.FastCast = { --~ FC+14 DT-44 HP+1002 Haste+22
+	sets.Precast.FastCast = { --~ FC+14 DT-49 HP+1092 Haste+22 HP%+10
 		goals = { ammo = "Sapience Orb", body = "Sacro Breastplate", hands = { name = "Leyline Gloves", augments = { "Accuracy+15", "Mag. Acc.+15", "\"Mag.Atk.Bns.\"+15", "\"Fast Cast\"+3" } }, neck = "Voltsurge Torque", left_ear = "Etiolation Earring", left_ring = "Prolix Ring" },
 		ammo = "Crepuscular Pebble", --~ DT-3
 		head = "Sakpata's Helm", --~ FC+8 DT-7 HP+91 Haste+4
@@ -354,11 +354,11 @@ function get_sets()
 		legs = "Limbo Trousers", --~ FC+3 Haste+6 HP+47
 		feet = "Souveran Schuhs +1", --~ HP+227 Haste+3
 		neck = "Null Loop", --~ DT-5 HP+50
-		waist = "Plat. Mog. Belt", --~ DT-3 HP+10
+		waist = "Plat. Mog. Belt", --~ HP%+10 DT-3
 		left_ear = "Loquac. Earring", --~ FC+2
 		right_ear = "Alabaster Earring", --~ DT-5 HP+100 Haste+5
 		left_ring = "Naji's Loop", --~ FC+1
-		right_ring = "Gelatinous Ring +1", --~ HP+10
+		right_ring = "Moonlight Ring", --~ DT-5 HP+110
 		back = { name = "Cichol's Mantle", augments = { "STR+20", "Accuracy+20 Attack+20", "STR+10", "Weapon skill damage +10%", "Damage taken-5%" }, bag = "wardrobe7" }, --~ DT-5
 	}  --44%
 
