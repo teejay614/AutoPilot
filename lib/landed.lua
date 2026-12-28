@@ -147,6 +147,7 @@ function landed.action(a)
     require('lib/aggro').seen(a, os.clock())
     track.action(a, os.clock(), res, who)
     require('lib/area').seen(a, os.clock(), res, who)
+    require('lib/auras').action(a, os.clock(), who)
     if (a.category == 7 or a.category == 8) and profile and profile.react.on and a.actor_id ~= player.id then shared.last_tick = 0 end -- answer it right away
     local lasts = a.category == 4 and res.spells[a.param] and res.spells[a.param].duration
     if a.category == 4 or a.category == 3 or a.category == 11 or a.category == 1 or a.category == 6 or a.category == 14 or a.category == 5 then

@@ -1,5 +1,6 @@
 -- Remembers which status effects your party has. The game lists them for players, but says nothing about trusts or the alliance,
 -- so for those we note every "gains the effect of" and "wears off" that goes by.
+local auras = require('lib/auras')
 local status = {}
 
 local listed, heard = {}, {} -- by character id: what the game lists, and what we heard, {[buff id] = when to stop believing it}
@@ -29,7 +30,7 @@ function status.lingers(id, message, buff, till)
     heard[id][LINGERS[buff]] = nil -- only one of them at a time
 end
 
-function status.clear() listed, heard = {}, {} end
+function status.clear() listed, heard = {}, {} auras.clear() end
 function status.forget(id) heard[id] = nil end
 function status.heard(id, buff, till)
     heard[id] = heard[id] or {}
@@ -50,7 +51,7 @@ local function number(data, at, bytes)
     return n
 end
 -- Packet 0x076: up to five party members, 48 bytes each. A buff's number is one byte plus two bits from the mask before it.
-function status.packet(data)
+function status.packet(data, now, me)
     listed = {}
     for i = 0, 4 do
         local at = i * 48 + 5
@@ -63,8 +64,10 @@ function status.packet(data)
                 if buff ~= 255 and buff ~= 0 then buffs[buff] = true end
             end
             listed[id] = buffs
+            auras.note(id, buffs, now)
         end
     end
+    auras.only(listed, me)
 end
 
 -- Jobs in your party, for leaving a buff to a job that does it better (lib/magic.lua).
@@ -79,7 +82,9 @@ function status.job(id, name) return jobs[id] or TRUSTS[name] end
 
 -- One line of a battle message. lasts: how long that spell's effect lasts, if we know.
 function status.message(id, message, buff, now, lasts)
-    if GAINS[message] then status.heard(id, buff, now + (lasts or FORGET))
+    if GAINS[message] then
+        status.heard(id, buff, now + (lasts or FORGET))
+        auras.told(id, buff, now)
     elseif LOSES[message] and heard[id] then heard[id][buff] = nil end
 end
 
@@ -88,7 +93,10 @@ function status.action(a, now, lasts)
         for _, hit in ipairs(t.actions or {}) do
             if status.woke(hit.message, hit.param) and heard[t.id] then for _, b in ipairs(status.SLEEP) do heard[t.id][b] = nil end end
             status.message(t.id, hit.message, hit.param, now, lasts)
-            if hit.has_add_effect and EXTRA[hit.add_effect_message] then status.heard(t.id, hit.add_effect_param, now + FORGET) end
+            if hit.has_add_effect and EXTRA[hit.add_effect_message] then
+                status.heard(t.id, hit.add_effect_param, now + FORGET)
+                auras.told(t.id, hit.add_effect_param, now)
+            end
         end
     end
 end

@@ -395,6 +395,7 @@ function snapshot.take(now)
     local pet = windower.ffxi.get_mob_by_target('pet')
     s.pet_hpp = pet and (pet.hpp or 0) > 0 and pet.hpp or nil
     magic.roles.look(s, player, recasts, ja_by_name, pet, os.time())
+    require('lib/auras').note(player.id, s.buffs, now) -- the game's list of your party leaves you out
     s.members, s.charmed = snapshot.read_members(player, me, s.buffs, now)
     s.waltzes = magic.heal.waltzes(s, recasts, ja_by_name)
     for _, name in ipairs(profile.trusts.list) do

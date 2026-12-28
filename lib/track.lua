@@ -14,7 +14,7 @@ track.NAMES = {
     [144] = 'Max HP Down', [145] = 'Max MP Down', [146] = 'Accuracy Down', [147] = 'Attack Down', [148] = 'Evasion Down', [149] = 'Defense Down',
     [156] = 'Flash', [167] = 'Magic Def. Down', [168] = 'Inhibit TP', [174] = 'Magic Acc. Down', [175] = 'Magic Atk. Down', [177] = 'Encumbrance',
     [186] = 'Helix', [189] = 'Max TP Down', [192] = 'Requiem', [193] = 'Lullaby', [194] = 'Elegy', [217] = 'Threnody', [223] = 'Nocturne',
-    [404] = 'Magic Eva. Down', [473] = 'Muddle', [557] = 'Attack Down', [558] = 'Defense Down', [559] = 'Magic Atk. Down', [560] = 'Magic Def. Down',
+    [404] = 'Magic Eva. Down', [473] = 'Muddle', [540] = 'Poison', [557] = 'Attack Down', [558] = 'Defense Down', [559] = 'Magic Atk. Down', [560] = 'Magic Def. Down',
     [561] = 'Accuracy Down', [562] = 'Evasion Down', [563] = 'Magic Acc. Down', [564] = 'Magic Eva. Down', [565] = 'Slow', [566] = 'Paralysis', [567] = 'Weight',
     [597] = 'Inundation', [630] = 'Taint', [631] = 'Haunt',
 }
@@ -225,14 +225,20 @@ function track.moves(now)
     return out
 end
 
--- The debuffs in a list of effects, the dangerous ones first: {name, danger, cure = you can remove it}
-function track.party(effects, cures)
+-- The debuffs in a list of effects, the dangerous ones first: {name, danger, cure = you can remove it, aura = it comes from an aura}
+-- from_aura(buff) says if it does.
+function track.party(effects, cures, from_aura)
     local out, seen = {}, {}
     for buff in pairs(effects) do
         local name = track.NAMES[buff]
-        if name and not seen[name] then
-            seen[name] = true
-            out[#out + 1] = {name = name, danger = track.DANGER[buff], cure = cures[buff]}
+        if name then
+            local e = seen[name]
+            if not e then
+                e = {name = name}
+                seen[name], out[#out + 1] = e, e
+            end
+            e.danger, e.cure = e.danger or track.DANGER[buff], e.cure or cures[buff] -- some have two numbers, like Slow
+            e.aura = e.aura or from_aura and from_aura(buff)
         end
     end
     table.sort(out, function(a, b)
