@@ -146,7 +146,7 @@ function view.party(list)
     for _, m in ipairs(list) do
         if #m.effects > 0 then
             local names = {}
-            for _, e in ipairs(m.effects) do names[#names + 1] = paint(e.danger and 'bad' or e.cure and 'head' or 'dim', e.name) end
+            for _, e in ipairs(m.effects) do names[#names + 1] = paint(e.danger and 'bad' or e.cure and 'head' or 'dim', e.name .. (e.aura and ' (aura)' or '')) end
             L[#L + 1] = ('%-12s '):format(m.name:sub(1, 12)) .. table.concat(names, ', ')
         end
     end
@@ -227,7 +227,7 @@ view.SAMPLES = {
     moves = view.moves({{who = 'Enemy moves', name = 'Blizzard IV', element = 'Ice', on = 'you', me = true, left = 3}, {who = 'Goblin', name = 'Bomb Toss'}}),
     geo = view.geo({{kind = 'Indi', name = 'Indi-Fury', does = 'Attack +', on = 'you', left = 154}, {kind = 'Luopan', name = 'Geo-Frailty', does = 'Defense -', on = 'Test Crab', hpp = 72, far = 8}, {kind = 'Entrust', name = 'Indi-Haste', does = 'Attack speed +', on = 'Joachim', left = 41, about = true}}),
     countdown = view.countdown({buffs = {{name = 'Haste', left = 38}, {name = 'Protect', left = 1604}}, recasts = {{name = 'Provoke', left = 7}, {name = 'Berserk', left = 212}}}),
-    party = view.party({{name = 'You', effects = {{name = 'Silence', danger = true}, {name = 'Poison', cure = true}}}, {name = 'Joachim', effects = {{name = 'Defense Down'}}}}),
+    party = view.party({{name = 'You', effects = {{name = 'Silence', danger = true}, {name = 'Poison', cure = true}}}, {name = 'Joachim', effects = {{name = 'Bio', cure = true, aura = true}, {name = 'Defense Down'}}}}),
 }
 
 local function clean(v) return (tostring(v):gsub('[\t\r\n]', ' ')) end
