@@ -106,7 +106,7 @@ def js(name, value):
 out = js('WEAPONSKILLS', ws) + js('ABILITIES', ja) + js('ABILITY_JOB', job_of) + js('MERITS', merits) \
     + js('TRUSTS', trusts) + js('TRUST_JOBS', TRUST_JOBS) + js('MEDICINES', MEDICINES) + js('OPTIONS', OPTIONS) + js('STATUSES', list(STATUS)) + js('FOODS', foods) \
     + js('BUFFS', {n: {k: b[k] for k in ('to', 'enemy', 'group', 'jobs', 'names', 'about', 'accession') if k in b} for n, b in sorted(BUFFS.items())}) \
-    + js('REMOVALS', [{k: r[k] for k in ('name', 'spell', 'jobs', 'about') if k in r} for r in REMOVALS]) \
+    + js('REMOVALS', [{k: r[k] for k in ('name', 'spell', 'jobs', 'about') if k in r} | ({'waltz': True} if 'waltz' in r else {}) for r in REMOVALS]) \
     + js('HELPERS', {n: {k: h[k] for k in ('jobs', 'main', 'about') if k in h} for n, h in sorted(HELPERS.items())}) + js('CURE_JOBS', cure_jobs) + js('CURAGA_JOBS', jobs_for(CURAGAS)) + js('RAISES', RAISES) + js('LEARN', raises) + js('ELEMENTS', elements) \
     + js('DEBUFFS', {n: {k: d[k] for k in ('spells', 'about')} for n, d in DEBUFFS.items()}) + js('NUKES', NUKES) \
     + js('SONGS', {n: SONG_KINDS[b] for n, b in songs.items()}) + js('ROLLS', {n: {k: x[k] for k in ('lucky', 'unlucky', 'about')} for n, x in rolls.items()}) + js('GEO', geo) + js('RUNES', RUNES) + js('INFO', info)
@@ -125,7 +125,7 @@ def lua(v):
 def table(d): return '{\n' + ''.join(f'        [{lua(k)}] = {lua(v)},\n' for k, v in d.items()) + '    }'
 (root / 'lib' / 'spells.lua').write_text('-- Made by tools/make_site_data.py from tools/spells.py and the game\'s spell list.\nreturn {\n    buffs = '
     + table({n: {k: b[k] for k in ('spells', 'area', 'to', 'enemy', 'group', 'status', 'accession', 'any') if k in b} for n, b in sorted(BUFFS.items())})
-    + ',\n    removals = {\n' + ''.join(f"        {lua({k: r[k] for k in ('name', 'spell', 'spells', 'status') if k in r})},\n" for r in REMOVALS)
+    + ',\n    removals = {\n' + ''.join(f"        {lua({k: r[k] for k in ('name', 'spell', 'spells', 'status', 'waltz') if k in r})},\n" for r in REMOVALS)
     + '    },\n    cures = ' + lua(CURES) + ',\n    curagas = ' + lua(CURAGAS)
     + ',\n    raises = ' + lua(RAISES) + ',\n    accession = ' + lua({n: True for n in sorted(ACCESSION)})
     + ',\n    debuffs = {\n' + ''.join(f"        {lua({'name': n, 'spells': d['spells'], 'status': d['status']})},\n" for n, d in DEBUFFS.items())

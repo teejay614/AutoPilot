@@ -111,6 +111,7 @@ function acting.act(action, s)
         shared.attempt = {name = action.name, key = action.key, waltz = action, at = s.now, worked = function(x)
             local w = x.waltzes[action.name]
             if not w or w.recast <= 0 then return false end
+            if action.had then magic.heal.cleansed(action, x.now) end
             if action.removes then shared.backoff[action.key] = x.now + 3 end -- give the game a moment to show they are awake
             return true
         end}

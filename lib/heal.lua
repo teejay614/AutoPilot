@@ -1,12 +1,15 @@
 -- Waltzes, blue magic cures and Cura. Picks sizes the same way as lib/magic.lua does for Cure and Curaga. Plain Lua.
 -- s.waltzes[name] = {cost = TP, recast} for every waltz you have.
 local magic = require('lib/magic')
+local spells = require('lib/spells')
 local defaults = require('lib/defaults')
+local auras = require('lib/auras')
 local heal = {KINDS = defaults.HEALS}
 magic.heal = heal
 
 local SABER, TRANCE, CONTRA, MISERY, SEAL = 410, 376, 582, 418, 78
 local AREA_KEY = 'cure:area:'
+local CLEANSE = 'Healing Waltz' -- takes off one status effect
 
 -- How much one of these restores, until we have seen yours.
 function heal.normal(name)
@@ -33,7 +36,9 @@ end
 -- The waltzes you have, with what they cost now.
 function heal.waltzes(s, recasts, abilities)
     local out = {}
-    for _, name in ipairs(heal.names('waltz')) do
+    local names = heal.names('waltz')
+    names[#names + 1] = CLEANSE
+    for _, name in ipairs(names) do
         local ja = s.have[name] and abilities[name]
         if ja then out[name] = {cost = s.buffs[TRANCE] and 0 or ja.tp_cost or 0, recast = recasts[ja.recast_id] or 0} end
     end
@@ -76,6 +81,13 @@ local function act(K, name, m, who, key, more)
     return a
 end
 
+-- Why no waltz can go now, or nil.
+local function no_waltz(s, urgent)
+    if s.blocked then return 'you are ' .. s.blocked end
+    if s.buffs[SABER] then return 'Saber Dance stops waltzes' end
+    if s.buffs[magic.INVISIBLE] and not urgent and not s.fighting then return 'you are Invisible' end
+end
+
 -- What to heal with this kind, or nil and what it is waiting for.
 function heal.choose(s, p, kind)
     local K, c, cures = heal.KINDS[kind], p.magic[kind], p.magic.cures
@@ -105,12 +117,7 @@ function heal.choose(s, p, kind)
         return out
     end
     local function why_not(urgent)
-        if K.ja then
-            if s.blocked then return 'you are ' .. s.blocked end
-            if s.buffs[SABER] then return 'Saber Dance stops waltzes' end
-            if s.buffs[magic.INVISIBLE] and not urgent and not s.fighting then return 'you are Invisible' end
-            return
-        end
+        if K.ja then return no_waltz(s, urgent) end
         return magic.stopped(s, urgent, '#cure')
     end
 
@@ -166,6 +173,46 @@ function heal.choose(s, p, kind)
     if single then return act(K, single, worst, who, 'cure:' .. worst.id, {why = 'HP ' .. worst.hpp .. '%', cures = {[worst.id] = worst.missing}}) end
     if soon then return nil, 'Waiting for the right one for ' .. who end
     return nil, K.ja and ('No waltz ready for %s (TP %d)'):format(who, s.tp) or ('No blue cure ready for %s (MP %d)'):format(who, s.mp)
+end
+
+local cleansed = {} -- the last Healing Waltz on somebody that didn't help yet: [id] = {at, had = how many it could take off, tries}
+-- One went off. It takes off one effect, and the game picks which.
+function heal.cleansed(action, now)
+    local last = cleansed[action.on]
+    cleansed[action.on] = {at = now, had = action.had, tries = last and last.tries + 1 or 1}
+end
+
+-- Healing Waltz for a status effect of this level that you want removed, or nil and what it is waiting for. For when no spell of yours does it.
+function heal.cleanse(s, p, level)
+    local r, w = p.magic.removal, s.waltzes and s.waltzes[CLEANSE]
+    if not w or not r.on or not r.waltz or r[level] == false then return end
+    local rules, had = {}, {}
+    for _, rule in ipairs(spells.removals) do rules[rule.name] = rule.waltz end
+    local ill = {}
+    for _, m in ipairs(magic.patients(s, p.magic.who)) do
+        local n, on = 0, {} -- on = what can come off for good. One from an aura is back in a moment
+        for _, list in pairs(rules) do
+            for _, b in ipairs(list) do if m.status[b] and not auras.has(m.id, b, s.now) then n, on[b] = n + 1, true end end
+        end
+        local last = cleansed[m.id]
+        if last and (n < last.had or s.now - last.at > 120) then last, cleansed[m.id] = nil, nil end
+        local wait = last and s.now - last.at < math.min(60, 8 * last.tries) -- it took nothing off, so give it longer each time
+        if n > 0 and not m.ally and not wait and not held(s, m) then ill[#ill + 1], had[m] = m, {n = n, status = on} end
+    end
+    for _, row in ipairs(r.list) do
+        local rule = row.on and (row.level or 'normal') == level and rules[row.name]
+        for _, m in ipairs(rule and ill or {}) do
+            local key = 'remove:' .. m.id .. ':waltz' -- one for all their effects, as the game picks which comes off
+            if magic.has(had[m], rule) and magic.ready(s, key) and magic.ready(s, 'remove:' .. m.id .. ':' .. row.name) then
+                local who = m.me and 'you' or m.name
+                local why = no_waltz(s)
+                if why then return nil, ("Can't remove %s from %s, %s"):format(row.name, who, why) end
+                if w.cost > s.tp then return nil, ('Building TP for Healing Waltz on %s'):format(who) end
+                if w.recast > 0 then return end
+                return act({ja = true}, CLEANSE, m, s.buffs[CONTRA] and 'your party' or who, key, {why = row.name, on = m.id, had = had[m].n})
+            end
+        end
+    end
 end
 
 -- A waltz of ours went off: learn how much it heals. tried = the action.

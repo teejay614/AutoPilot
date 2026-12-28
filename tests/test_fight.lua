@@ -983,3 +983,17 @@ test('an ability for out of combat waits while your party still fights, also one
     same(state('Convert', 'calm', false, false), true, 'nobody fights')
     same(state('Convert', nil, true, true), true, 'without the choice')
 end)
+
+test('an ability for out of combat waits while you are Invisible', function()
+    begin()
+    stop_fighting()
+    game.mobs[5000] = nil
+    game.abilities, game.ability_recasts, game.player.buffs = ids_of('job_abilities', {'Berserk'}), {}, {69}
+    ap('ja berserk on')
+    ap('ja berserk calm')
+    clear()
+    same(wait_for('^/ja', 4), nil, 'while Invisible')
+    game.player.buffs = {}
+    same(wait_for('^/ja', 4), '/ja "Berserk" <me>', 'after it')
+    ap('ja berserk fight')
+end)

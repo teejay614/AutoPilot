@@ -537,3 +537,145 @@ test('Accession: the order is saved, only holds what is ticked, and new ones go 
     ap('buff accession list')
     check(said('nothing picked yet'), 'list')
 end)
+
+-- A Dancer with Healing Waltz, and Buddy with these status effects
+local function dancer(effects, abilities, aura)
+    begin()
+    become('DNC', 'WAR')
+    game.abilities = ids_of('job_abilities', abilities or {'Healing Waltz'})
+    game.ability_recasts, game.player.buffs = {}, {}
+    v.tp = 1000
+    ap('on')
+    ap('waltz off')
+    ap('status on')
+    ap('status slow on')
+    play(6)
+    if not aura then require('lib/auras').struck(BUDDY, game.clock) end -- an enemy's move did it. Out of nowhere, it would be an aura
+    party_effects({[BUDDY] = effects, [PAL] = {}})
+    clear()
+end
+local HEALING = require('resources').job_abilities[id_of('job_abilities', 'Healing Waltz')].recast_id
+
+test('Healing Waltz: a Dancer takes off what it can, and leaves what it can not', function()
+    for _, buff in ipairs({3, 4, 5, 6, 8, 9, 13, 31}) do
+        dancer({buff})
+        same(wait_for('^/ja', 3), '/ja "Healing Waltz" <p1>', 'for status ' .. buff)
+    end
+    for _, buff in ipairs({15, 7, 194, 192, 186}) do -- doom, petrification, songs, helix
+        dancer({buff})
+        same(wait_for('^/ja', 4), nil, 'for status ' .. buff)
+    end
+end)
+
+test('Healing Waltz: not with too little TP, in Saber Dance, or when you switch it off', function()
+    dancer({4})
+    v.tp = 199
+    clear()
+    same(wait_for('^/ja', 4), nil, 'at 199 TP')
+    v.tp = 200
+    game.player.buffs = {410}
+    same(wait_for('^/ja', 4), nil, 'in Saber Dance')
+    game.player.buffs = {}
+    ap('status waltz off')
+    same(wait_for('^/ja', 4), nil, 'switched off')
+    ap('status waltz on')
+    same(wait_for('^/ja', 4), '/ja "Healing Waltz" <p1>', 'on again')
+    dancer({4})
+    ap('status paralysis off')
+    same(wait_for('^/ja', 4), nil, 'an effect you leave alone')
+    ap('status paralysis on')
+end)
+
+test('Healing Waltz: one that takes nothing off waits longer before each new try', function()
+    dancer({4})
+    v.tp = 3000
+    local times = {}
+    for _ = 1, 3 do
+        game.ability_recasts = {}
+        check(wait_for('Healing Waltz', 60), 'no more tries')
+        times[#times + 1] = game.clock
+        game.ability_recasts[HEALING] = 8
+        play(1.5)
+    end
+    check(times[3] - times[2] > times[2] - times[1] + 5, ('waits: %.0f, then %.0f'):format(times[2] - times[1], times[3] - times[2]))
+    -- something else came off: it helped, so the next one goes at once
+    dancer({4, 3})
+    v.tp = 3000
+    check(wait_for('Healing Waltz', 4), 'no waltz')
+    game.ability_recasts[HEALING] = 8
+    play(1.5)
+    party_effects({[BUDDY] = {4}, [PAL] = {}})
+    game.ability_recasts = {}
+    clear()
+    check(wait_for('Healing Waltz', 5), 'it waits though the first one helped')
+end)
+
+test('Healing Waltz: with a spell for it, the spell goes', function()
+    begin()
+    game.abilities = ids_of('job_abilities', {'Healing Waltz'})
+    v.tp = 1000
+    ap('status on')
+    party_effects({[BUDDY] = {4}, [PAL] = {}})
+    clear()
+    same(wait_for('^/%a+ "[HP]', 4), '/ma "Paralyna" <p1>', 'typed')
+end)
+
+test('Healing Waltz: one from an aura is left alone, as it comes straight back', function()
+    dancer({3}, nil, true)
+    play(1.5) -- it takes a moment to tell
+    game.ability_recasts = {}
+    clear()
+    same(wait_for('Healing Waltz', 6), nil, 'for an aura')
+    require('lib/auras').struck(BUDDY, game.clock)
+    party_effects({[BUDDY] = {3, 4}, [PAL] = {}})
+    check(wait_for('Healing Waltz', 6), 'something else they have is not taken off')
+end)
+
+test('Healing Waltz: refused on yourself, it waits and does not go round your effects', function()
+    dancer({})
+    game.player.buffs = {3, 4, 5, 13}
+    game.ability_recasts = {}
+    clear()
+    local n = 0
+    for _ = 1, 60 do
+        play(.5)
+        for _, line in ipairs(typed) do if line:find('Healing Waltz') then n = n + 1 end end
+        clear()
+    end
+    check(n >= 1 and n <= 8, n .. ' tries in 30 seconds')
+    game.player.buffs = {}
+end)
+
+test('Healing Waltz: the page does not say these jobs can do nothing', function()
+    dancer({})
+    play(1)
+    local note = select(2, browse('GET', '/state')):match('\nmagicnote\t?([^\n]*)')
+    check(not note:find("can't cast"), note)
+    ap('status waltz off')
+    play(1)
+    note = select(2, browse('GET', '/state')):match('\nmagicnote\t?([^\n]*)')
+    ap('status waltz on')
+    check(note:find("can't cast"), 'it does not say so with the waltz off')
+end)
+
+test('Healing Waltz: it keeps the TP for a skillchain that is open, but not when it is urgent', function()
+    local function chance(buff)
+        dancer({})
+        wear('main', 'Tauret')
+        game.weapon_skills = ids_of('weapon_skills', {'Shark Bite', 'Evisceration', "Rudra's Storm"})
+        fight(mob)
+        v.tp = 0
+        play(1)
+        end_ws(BUDDY, 'Evisceration', mob.id)
+        play(3)
+        require('lib/auras').struck(BUDDY, game.clock)
+        party_effects({[BUDDY] = {buff}, [PAL] = {}})
+        v.tp = 1100
+        clear()
+        local first = wait_for('^/', 6)
+        stop_fighting()
+        return first
+    end
+    check((chance(4) or ''):find('^/ws'), 'Paralysis goes before the skillchain')
+    check((chance(9) or ''):find('Healing Waltz'), 'Curse waits for the skillchain')
+end)

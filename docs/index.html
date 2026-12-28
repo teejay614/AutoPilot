@@ -1098,6 +1098,8 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       <section class="card" id="removal-card">
         <div class="head"><h2>Remove status effects</h2><label><input type="checkbox" class="switch" id="removal-on"> Enable removing</label>
           <p class="note">High, normal and low each have their own place on the Priorities page. In a group, the one nearest the top goes first. If a spell doesn't help, it waits longer before each new try. Doom is always tried again.</p></div>
+        <div id="removal-waltz-row"><label><input type="checkbox" class="switch" id="removal-waltz"> Use Healing Waltz when no spell of yours is ready for it</label>
+          <p class="note indent">Costs 200 TP and works while you move. It takes off one effect, and the game picks which. It can't take off Doom, Petrification or songs like Elegy.</p></div>
         <div id="removal" class="levels"></div>
         <p class="reset"><button data-reset="removal">Default</button></p>
       </section>
@@ -1611,7 +1613,7 @@ function magic(raw) {
       return [kind, {on: x.on === true, group_hpp: num(x.group_hpp, 1, 99, k.group_hpp), group_count: num(x.group_count, 2, 6, 3), group_over: num(x.group_over, 0, 200, k.group_over), skip: [...(k.single || []), ...k.area].filter(n => Array.isArray(x.skip) && x.skip.includes(n)),
         ...(k.single ? {hpp: low, over: num(x.over, 0, 200, k.over), group: x.group === true, danger: Math.min(low, num(x.danger, 1, 99, 40))} : {misery: x.misery !== false})}];
     })),
-    removal: {on: r.on === true, high: r.high !== false, normal: r.normal !== false, low: r.low !== false, list: [...list(r.list), ...REMOVALS.map(x => ({name: x.name}))].filter(x => REMOVALS.some(y => y.name === x.name) && firstRemoval(x.name)).map(x => ({name: x.name, on: x.on !== false, level: level(x, 'removal')}))},
+    removal: {on: r.on === true, waltz: r.waltz !== false, high: r.high !== false, normal: r.normal !== false, low: r.low !== false, list: [...list(r.list), ...REMOVALS.map(x => ({name: x.name}))].filter(x => REMOVALS.some(y => y.name === x.name) && firstRemoval(x.name)).map(x => ({name: x.name, on: x.on !== false, level: level(x, 'removal')}))},
     buffs: {on: b.on === true, high: b.high !== false, normal: b.normal !== false, low: b.low !== false, mpp: num(b.mpp, 0, 99, 30), gather: num(b.gather, 1, 6, 3), list: list(b.list).filter(x => isText(x.name) && Object.hasOwn(BUFFS, x.name) && firstBuff(x.name)).map(x => {
       const o = {name: x.name, on: x.on === true};
       if (x.fight === true) o.fight = true;
@@ -2059,7 +2061,7 @@ const PLACES = {
   cures: {page: 'healing', at: 'cures-on', of: () => profile.magic.cures, about: () => !can(CURE_JOBS) ? "Your jobs can't cast Cure" : `Below ${profile.magic.cures.hpp}% HP${profile.magic.who.alliance ? `, alliance below ${profile.magic.cures.ally_hpp}%` : ''}${profile.magic.cures.first.length ? `, ${few(profile.magic.cures.first)} below ${profile.magic.cures.first_hpp}%` : ''}`},
   curaga: {page: 'healing', at: 'cure-group', of: () => profile.magic.cures, key: 'group', whole: 'on', about: () => can(CURAGA_JOBS) ? `When ${profile.magic.cures.group_count} in your party are below ${profile.magic.cures.group_hpp}% HP` : "Your jobs can't cast Curaga"},
 ...Object.fromEntries(Object.keys(LEVELS).map(level => [level === 'normal' ? 'removal' : 'removal_' + level, {page: 'healing', at: 'removal-on', of: () => profile.magic.removal, key: level, whole: 'on',
-    about: () => few(profile.magic.removal.list.filter(x => x.on && levelOf(x) === level && can(REMOVALS.find(r => r.name === x.name).jobs)).map(x => x.name))}])),
+    about: () => few(profile.magic.removal.list.filter(x => x.on && levelOf(x) === level && canRemove(REMOVALS.find(r => r.name === x.name))).map(x => x.name))}])),
   ...Object.fromEntries(Object.entries(HEALS).map(([kind, k]) => [kind, {page: 'healing', at: kind + '-on', of: () => profile.magic[kind], about: () => { const x = profile.magic[kind], several = `when ${x.group_count} near you are below ${x.group_hpp}% HP`;
     return !can(k.jobs) ? `Your jobs don't have ${k.single ? k.title.toLowerCase() : k.title}` : k.single ? `Below ${x.hpp}% HP${x.group ? `, and ${several}` : ''}` : several[0].toUpperCase() + several.slice(1) + (x.misery ? ', with Afflatus Misery' : ''); }}])),
   raise: {page: 'healing', at: 'raise-on', of: () => profile.magic.raise, about: () => RAISES.some(canLearn) ? few(profile.magic.raise.list.filter(canLearn)) : "Your jobs can't raise anyone"},
@@ -2088,7 +2090,7 @@ const PLACES = {
 const FITS = {
   cures: () => can(CURE_JOBS), topup: () => can(CURE_JOBS), curaga: () => can(CURAGA_JOBS),
   ...Object.fromEntries(Object.entries(HEALS).map(([kind, k]) => [kind, () => can(k.jobs)])),
-  ...Object.fromEntries(Object.keys(LEVELS).map(level => [level === 'normal' ? 'removal' : 'removal_' + level, () => profile.magic.removal.list.some(x => levelOf(x) === level && can(REMOVALS.find(r => r.name === x.name).jobs))])),
+  ...Object.fromEntries(Object.keys(LEVELS).map(level => [level === 'normal' ? 'removal' : 'removal_' + level, () => profile.magic.removal.list.some(x => levelOf(x) === level && canRemove(REMOVALS.find(r => r.name === x.name)))])),
   ...Object.fromEntries(Object.keys(LEVELS).map(level => [level === 'normal' ? 'buffs' : 'buffs_' + level, () => Object.values(BUFFS).some(b => can(b.jobs))])),
   raise: () => RAISES.some(canLearn), burst: () => Object.values(NUKES).some(spells => spells.some(canLearn)), ...Object.fromEntries(Object.keys(LEVELS).map(level => [level === 'normal' ? 'debuffs' : 'debuffs_' + level, () => profile.magic.debuffs.list.some(x => levelOf(x) === level && DEBUFFS[x.name].spells.some(canLearn))])), dispel: () => can(DISPEL_JOBS),
   songs: () => can(['BRD']), rolls: () => can(['COR']), geo: () => can(['GEO']), runes: () => can(['RUN']),
@@ -2111,7 +2113,7 @@ const ACTIVE = {
   ws: () => profile.ws.on,
   chain: () => profile.ws.on && !profile.chain.off[weapon] && profile.chain.mode !== 'off',
   abilities: () => profile.priority.abilities && (profile.abilities.some(a => a.on && [profile.job, profile.sub].includes(ABILITY_JOB[a.name])) || helpersShown().some(n => healingUses(profile.magic.helpers, n))),
-  healing: () => { const m = profile.magic; return m.cures.on && can(CURE_JOBS) || Object.keys(HEALS).some(k => m[k].on && can(HEALS[k].jobs)) || m.removal.on && m.removal.list.some(x => x.on && can(REMOVALS.find(r => r.name === x.name).jobs))
+  healing: () => { const m = profile.magic; return m.cures.on && can(CURE_JOBS) || Object.keys(HEALS).some(k => m[k].on && can(HEALS[k].jobs)) || m.removal.on && m.removal.list.some(x => x.on && canRemove(REMOVALS.find(r => r.name === x.name)))
     || m.raise.on && m.raise.list.some(canLearn) || profile.priority.abilities && m.helpers.on && m.helpers.list.some(n => canHelp(HELPERS[n])); },
   buffs: () => profile.magic.buffs.on && profile.magic.buffs.list.some(x => x.on && can(BUFFS[x.name].jobs)),
   bursts: () => { const b = profile.magic.burst; return b.on && b.each.slice(0, b.count).some(e => e.mode === 'list' ? b.list.some(x => x.on && NUKES[x.name].some(canLearn)) : burstSpells(e.type).length > 0); },
@@ -3014,7 +3016,7 @@ const ALSO = {
   // cards and settings
   auto: 'start stop on off toggle pause run begin', save: 'store', share: 'send friend discord', open: 'load import', download: 'export backup',
   'keys-card': 'hotkey keybind shortcut macro button bind', 'overlay-card': 'overlay hud window ui hide move box', 'overlay-place': 'move drag position', 'follow-card': 'multibox alt leader', 'pull-card': 'provoke voke ranged',
-  'camp-card': 'stay home spot return', 'route-card': 'path patrol roam wander whole zone loop waypoint walk record farm', engage: 'engage start fight assist target', assist: 'help follow tank', side: 'position behind back front', face: 'look turn', far: 'distance range yalms', 'removal-card': 'erase na cure ailment status silence paralysis poison',
+  'camp-card': 'stay home spot return', 'route-card': 'path patrol roam wander whole zone loop waypoint walk record farm', engage: 'engage start fight assist target', assist: 'help follow tank', side: 'position behind back front', face: 'look turn', far: 'distance range yalms', 'removal-card': 'erase na cure healing waltz cleanse ailment status silence paralysis poison',
   'raise-card': 'dead revive reraise ko', 'helpers-card': 'divine seal devotion', 'dispel-card': 'finale remove enemy buff', 'show-gear': 'equipviewer', 'show-gearswap': 'gs gear swap', 'show-skillchains': 'sc timer', 'show-scoreboard': 'dps damage parse parser meter',
   'show-battlemod': 'chat filter log spam', 'show-tparty': 'tp', 'show-pettp': 'avatar wyvern automaton luopan', 'show-omen': 'reisenjima', 'show-autora': 'ranged attack shoot bow gun distance true shot square shot', 'show-instals': 'linkshell ls', 'show-callout': 'sleep doom announce',
   'show-whereisdi': 'domain invasion di', 'show-shopprices': 'auction ah gil price', 'show-pouches': 'use all item', 'show-countdown': 'recast cooldown duration', 'low-on': 'defense dt safe emergency danger', 'zone-off': 'stop zoning',
@@ -4510,6 +4512,7 @@ function drawMedicine() {
 const canLearn = n => profile.job in LEARN[n] || LEARN[n][profile.sub] <= 59; // the highest a support job goes
 const canHelp = h => h.main ? h.jobs.includes(profile.job) : can(h.jobs);
 const can = jobs => jobs.includes(profile.job) || jobs.includes(profile.sub);
+const byWaltz = r => !!r.waltz && profile.magic.removal.waltz && can(HEALS.waltz.jobs), canRemove = r => can(r.jobs) || byWaltz(r); // r: one of REMOVALS
 // The spell your jobs really cast for a buff: Barwater on RDM, which can't learn Barwatera.
 const buffName = n => { const names = BUFFS[n].names || {}, others = Object.values(names).flat();
   return can(BUFFS[n].jobs.filter(j => !others.includes(j))) ? n : Object.keys(names).find(x => can(names[x])) || n; };
@@ -4748,7 +4751,8 @@ function drawMagic() {
   $('curaga-more').hidden = !c.group; $('cure-group').closest('li').hidden = !can(CURAGA_JOBS);
   for (const k of ['me', 'players', 'trusts', 'alliance']) $('who-' + k).checked = m.who[k];
   const cures = can(CURE_JOBS), heals = Object.keys(HEALS).filter(k => can(HEALS[k].jobs));
-  $('cures-card').hidden = !cures && heals.length > 0; $('removal-card').hidden = !REMOVALS.some(r => can(r.jobs)) && heals.length > 0;
+  $('cures-card').hidden = !cures && heals.length > 0; $('removal-card').hidden = !REMOVALS.some(r => can(r.jobs)) && !can(HEALS.waltz.jobs) && heals.length > 0;
+  $('removal-waltz').checked = m.removal.waltz; $('removal-waltz-row').hidden = !can(HEALS.waltz.jobs);
   $('heals').replaceChildren(...heals.map(kind => {
     const k = HEALS[kind], x = m[kind], set = (key, value) => { profile.magic = magic({...m, [kind]: {...x, [key]: value}}); changed(); };
     const field = (text, key, min, max) => { const e = el('input', {type: 'number', min, max, value: x[key], onchange: v => set(key, v.target.value ? v.target.valueAsNumber : undefined)}); e.setAttribute('aria-label', `${k.title}: ${text}`); return el('label', {className: 'field'}, text + ' ', e); };
@@ -4763,11 +4767,11 @@ function drawMagic() {
   $('healing-none').hidden = cures || heals.length > 0; $('healing-none').textContent = `${jobs()} has no cures. White Mage, Red Mage, Paladin, Scholar, Dancer and Blue Mage do, as main or support job.`;
   $('removal-on').checked = m.removal.on;
   drawLevels('removal', m.removal, m.removal.list, 'status effects', x => {
-    const def = REMOVALS.find(r => r.name === x.name), usable = can(def.jobs);
+    const def = REMOVALS.find(r => r.name === x.name), usable = can(def.jobs), waltz = byWaltz(def);
     const onOff = el('input', {type: 'checkbox', className: 'switch', checked: x.on, onchange: e => { x.on = e.target.checked; changed(); }});
     onOff.setAttribute('aria-label', `Remove ${x.name}`);
     return about(el('label', {className: x.on ? '' : 'off'}, onOff, el('span', {}, el('span', {className: 'name', textContent: x.name}),
-      el('span', {className: 'when', textContent: usable ? def.about || `With ${def.spell}` : `Your jobs don't have ${def.spell}`}))), def.spell);
+      el('span', {className: 'when', textContent: usable ? (def.about || `With ${def.spell}`) + (waltz ? ', or Healing Waltz' : '') : waltz ? 'With Healing Waltz' : `Your jobs don't have ${def.spell}`}))), def.spell);
   });
 
   const raises = RAISES.filter(canLearn);
@@ -4986,6 +4990,7 @@ for (const k in BURST_BY) $('by-' + k).onchange = e => { profile.magic.burst.by[
 $('each-copy').onclick = () => { const b = profile.magic.burst; b.each = burstEach(b.each.map(() => b.each[burstAt])); changed(); };
 $('burst-debuffs').onchange = e => { profile.magic.burst.debuffs = e.target.checked; changed(); };
 $('accession-keep').onchange = e => { profile.magic.buffs.accession_keep = e.target.checked; changed(); };
+$('removal-waltz').onchange = e => { profile.magic.removal.waltz = e.target.checked; changed(); };
 for (const k of ['cures', 'removal', 'raise', 'buffs', 'helpers', 'burst', 'debuffs']) $(k + '-on').onchange = e => { profile.magic[k].on = e.target.checked; changed(); };
 for (const k of ['players', 'alliance', 'fight']) $('raise-' + k).onchange = e => { profile.magic.raise[k] = e.target.checked; changed(); };
 $('raise-mpp').onchange = e => { profile.magic.raise.mpp = num(e.target.value ? e.target.valueAsNumber : undefined, 0, 99, 30); changed(); };
@@ -5049,6 +5054,7 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
+    "Healing page: Dancers can remove status effects with Healing Waltz. Switch on Remove status effects. Other jobs with Dancer as support job use it when no spell of theirs is ready.",
     "Abilities page: under Edit, When has a new choice, Only out of combat. The ability then waits until nobody in your party is fighting.",
     "Gear page: What you are wearing lists what your gear gives you right now, with the caps. Press a stat to see which piece gives it, and what set bonuses, traits and buffs add.",
     "Gear box in the game: Per tick shows the HP, MP and TP you get every 3 seconds from your gear, job traits, Refresh spells and drinks. Gear and buffs whose strength it can't know are named after a +. Set bonuses now count in your other stats there too.",

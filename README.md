@@ -183,6 +183,9 @@ on the Healing and Buffs pages, and all of them start off.
 - **Who to look after**: you, players in your party, trusts, and the rest of your alliance. This is for cures and removing status effects.
   Your own party goes first unless someone in the alliance is in danger. Curaga, Erase and buffs only work on your own party.
 - **Remove status effects**: Cursna, Stona, Paralyna, Erase and so on, in the order of the list. Sleep is woken with a cure.
+  A Dancer uses Healing Waltz, for 200 TP, and other jobs with Dancer as support job do when no spell of theirs is ready. It takes off one effect and the game picks which.
+  It can't take off Doom, Petrification, songs or helixes, and leaves what an aura puts on you, as that comes straight back.
+  While a skillchain is open it keeps your TP for that, unless the effect is under High. If nothing came off, it waits longer before each new try.
   They start in the same high, normal and low groups as Silmaril: Flash, Burn, Frost, Choke, Rasp, Shock, Drown, Requiem, Nocturne and lowered stats go last.
   - **Charm**: a charmed player fights for the enemy, and no spell takes it off. So they are put to sleep with Sleep II, Repose, Sleep or Foe Lullaby,
     and again if they wake up while still charmed. They get no cures or buffs until it is over. Then they are woken as usual, if you have a cure.
@@ -717,6 +720,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap cure group 3`, `cure group hp 80` | How many must be hurt, and below which HP% |
 | `//ap cure who trusts off` | Who to look after: `me`, `players`, `trusts` or `alliance`, `on` or `off` |
 | `//ap status on` or `off` | Remove status effects for you |
+| `//ap status waltz off` | Don't use Healing Waltz for them, or `on` |
 | `//ap status paralysis off` | Leave this one alone, or `on` to go back to removing it |
 | `//ap status first silence` | Remove this one before the others |
 | `//ap status list` | Show the list |
