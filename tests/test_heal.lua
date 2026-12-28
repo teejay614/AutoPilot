@@ -107,6 +107,40 @@ test('three hurt and close together get a Curaga', function()
     check(wait_for('^/ma "Curaga', 3), 'no Curaga')
 end)
 
+-- Three in danger, one of them nearly dead, as in the wipe to Zerde on 27 December 2026.
+local function collapse(order)
+    begin()
+    ap('cure on')
+    ap('cure group on')
+    ap('order ' .. order)
+    health(nil, 30)
+    health(buddy, 3)
+    health(pal, 25)
+end
+
+test('three in danger get a Curaga, even with one nearly dead and cures set to go first', function()
+    for _, order in ipairs({'curaga cures', 'cures curaga'}) do
+        collapse(order)
+        local line = check(wait_for('^/ma', 3), 'it does nothing with ' .. order)
+        check(line:find('"Curaga'), 'with ' .. order .. ' it typed ' .. line)
+    end
+end)
+
+test('but a cure for the worst one when only two are in danger, Curaga is off, or only a weak one is there', function()
+    collapse('cures curaga')
+    health(nil, 60)
+    check(check(wait_for('^/ma', 3), 'nothing with two in danger'):match('"Cure .*<p1>'), 'two in danger')
+    collapse('cures curaga')
+    ap('cure group off')
+    check(check(wait_for('^/ma', 3), 'nothing with Curaga off'):match('"Cure .*<p1>'), 'Curaga off')
+    ap('cure group on')
+    collapse('cures curaga')
+    for _, name in ipairs({'curaga ii', 'curaga iii', 'curaga iv'}) do ap('cure use ' .. name .. ' off') end
+    check(check(wait_for('^/ma', 3), 'nothing with a weak Curaga'):match('"Cure .*<p1>'), 'only Curaga I')
+    for _, name in ipairs({'curaga ii', 'curaga iii', 'curaga iv'}) do ap('cure use ' .. name .. ' on') end
+    ap('order curaga cures')
+end)
+
 test('no cures when off, silenced, without MP, while you run, or too far away', function()
     begin()
     health(buddy, 40)
