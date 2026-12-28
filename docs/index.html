@@ -250,6 +250,14 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
 .drag li { border-top: 1px solid var(--line); padding: 8px 0; cursor: grab; } .drag li:first-child { border-top: 0; } .drag li > :first-child { margin-right: auto; min-width: 0; } .drag li.listed { cursor: default; color: var(--dim); }
 .drag .name { display: block; font-weight: 550; } .drag .when { display: block; font-size: 13px; color: var(--dim); } .drag li > :nth-child(2) { margin-right: 0; } .drag .small { border-color: var(--line); }
 .columns.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 20px; } .columns.three .drag { max-height: 380px; }
+#worn-groups { columns: 320px 2; column-gap: 32px; margin-top: 14px; } #worn-groups section { break-inside: avoid; margin-bottom: 18px; } #worn-groups h3 { padding-bottom: 6px; }
+#worn-groups details { border-top: 1px solid var(--line); } #worn-groups summary { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 7px 0; cursor: pointer; list-style-position: inside; }
+#worn-groups summary::before { content: ""; width: 6px; height: 6px; margin: 7px 2px 0 1px; border: solid var(--dim); border-width: 0 2px 2px 0; transform: rotate(-45deg); flex: none; } #worn-groups details[open] summary::before { transform: rotate(45deg); }
+#worn-groups b { margin-left: auto; padding-left: 8px; font-variant-numeric: tabular-nums; } #worn-groups .cap { flex: 0 0 7.5em; margin-left: auto; text-align: right; font-size: 13px; color: var(--dim); }
+#worn-groups .at { color: var(--c-at); } #worn-groups .over { color: var(--c-over); }
+#worn-groups li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0 2px 21px; font-size: 14px; color: var(--dim); } #worn-groups li:last-child { padding-bottom: 9px; }
+#worn { --c-at: #1c62b5; --c-over: #a34700; } @media (prefers-color-scheme: dark) { #worn { --c-at: #82beff; --c-over: #ffa03c; } }
+#worn-other summary { cursor: pointer; width: fit-content; } #worn-other dt { font-weight: 600; margin-top: 10px; } #worn-other dd { margin: 0; color: var(--dim); font-size: 14px; }
 .choices { flex-basis: 100%; } .choices summary { cursor: pointer; width: fit-content; font-size: 14px; color: var(--accent); } .choices .fields { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 12px 24px; align-items: start; }
 .choices .fields > label:not(.field) { display: flex; align-items: flex-start; gap: 10px; } .choices .when { display: block; font-size: 13px; color: var(--dim); } .choices .wide { grid-column: 1 / -1; } .choices .wide .effects { margin-top: 8px; }
 .choices details { margin-top: 12px; } .choices details .fields { margin-top: 12px; } .choices .lines { margin: 6px 0 0; padding: 0; list-style: none; max-width: 420px; } .choices .lines li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1px solid var(--line); }
@@ -406,6 +414,14 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       </section>
     </div>
     <div class="page" id="panel-gear" hidden>
+      <section class="card" id="worn" hidden>
+        <div class="head"><h2>What you are wearing</h2></div>
+        <p class="note">What your gear gives you right now, with set bonuses, your job traits and the Refresh spells and drinks AutoPilot saw you get. Press a stat to see which piece gives it.</p>
+        <p class="note" id="worn-note" role="status" hidden></p>
+        <p class="note" id="worn-named" hidden></p>
+        <div id="worn-groups"></div>
+        <details id="worn-other" hidden><summary>On your gear, but not counted</summary><p class="note">What only works sometimes, or has no number the game tells.</p><dl></dl></details>
+      </section>
       <section class="card">
         <div class="head"><h2>Gear</h2><p class="note" id="gear-note"></p></div>
         <div id="tool-modes"></div>
@@ -2210,6 +2226,7 @@ function showPage(page, top) {
   if (page === 'zone') loadZone();
   if (LIST_PAGES.includes(page)) loadLists();
   if (TOOL_PAGES.includes(page)) loadTools();
+  if (page === 'gear') loadWorn();
   if (page === 'finder') loadUsable();
   if (page === 'fishing') loadBait();
   if (page === 'fishmarket') { drawMarket(); loadMarket(); loadFishPlaces(); }
@@ -2720,6 +2737,52 @@ $('seek-form').onsubmit = async e => {
 };
 // ---- where your gear fits
 let fit = null, fitTimer = 0;
+// What you are wearing. Only what changed is drawn again, so a stat you opened stays open and keeps the focus.
+const wornRows = {}, wornGroups = {};
+let wornDrawn = '';
+function wornCap(s) {
+  if (s.cap == null) return s.unit === 'tick' ? 'no known cap' : ''; // many others may have one that isn't known here, so it says nothing
+  const past = Math.round((s.total - s.cap) * 10) / 10;
+  return s.state === 'over' ? `cap ${s.cap}, ${past} over` : s.state === 'at' ? 'at the cap' : `cap ${s.cap}`;
+}
+function drawWorn(a) {
+  const text = JSON.stringify(a);
+  if (text === wornDrawn) return;
+  wornDrawn = text;
+  const stats = a.stats || [], named = a.named || [], other = a.sometimes || [];
+  $('worn-note').hidden = !a.problem && stats.length > 0;
+  $('worn-note').textContent = a.problem || 'Nothing you wear has a number AutoPilot can read.';
+  $('worn-named').hidden = !named.length;
+  $('worn-named').textContent = `On now, but nobody can tell how much it gives: ${named.join(', ')}.`;
+  $('worn-other').hidden = !other.length;
+  $('worn-other').querySelector('dl').replaceChildren(...other.flatMap(x => [el('dt', {textContent: x.name}), el('dd', {textContent: x.text})]));
+  const amount = (n, s) => (s.sign === '-' ? (n < 0 ? '+' : '-') + Math.abs(n) : (n > 0 ? '+' : '') + n) + (s.unit === '%' ? '%' : '');
+  const seen = new Set(), groups = new Set();
+  const last = {};
+  for (const s of stats) {
+    const g = wornGroups[s.group] ||= el('section', {}, el('h3', {textContent: s.group === 'Per tick' ? 'Per tick, every 3 seconds' : s.group}));
+    const row = wornRows[s.key] ||= el('details', {}, el('summary', {}, el('span'), el('b'), el('span', {className: 'cap'})), el('ul')), [name, total, cap] = row.firstChild.children;
+    seen.add(s.key); groups.add(s.group);
+    name.textContent = s.name;
+    total.textContent = amount(s.total, s); total.className = s.state;
+    cap.textContent = wornCap(s); cap.className = 'cap ' + s.state;
+    row.lastChild.replaceChildren(...s.rows.map(r => el('li', {}, el('span', {textContent: r.name}), el('span', {textContent: amount(r.value, s) + (r.least ? ' or more' : '')}))));
+    const after = last[s.group] || g.firstChild;
+    if (after.nextSibling !== row) after.after(row);
+    last[s.group] = row;
+  }
+  for (const key in wornRows) if (!seen.has(key)) wornRows[key].remove();
+  const box = $('worn-groups'), order = [...new Set(stats.map(s => s.group))].map(g => wornGroups[g]);
+  for (const g in wornGroups) if (!groups.has(g)) wornGroups[g].remove();
+  order.forEach((g, i) => { if (box.children[i] !== g) box.insertBefore(g, box.children[i] || null); });
+}
+async function loadWorn() {
+  $('worn').hidden = !live || !game.job || !game.features?.includes('worn');
+  if ($('worn').hidden) return;
+  let a;
+  try { const r = await fetch('worn'); if (!r.ok) throw Error(); a = await r.json(); } catch { a = {problem: "The game doesn't answer."}; }
+  drawWorn(a);
+}
 async function lookFit() {
   clearTimeout(fitTimer);
   let a;
@@ -2940,7 +3003,7 @@ function drawTools(all) {
 // Other words people use, by page or by the id of a card or setting. tests/search.js checks that each one exists.
 const ALSO = {
   // pages
-  combat: 'fight attack engage move movement', ws: 'ws weapon skill', chain: 'sc skill chain tp', abilities: 'ja job ability cooldown berserk', react: 'stun dodge gaze turn away tp move', gear: 'equipment armor sets gearswap augments',
+  combat: 'fight attack engage move movement', ws: 'ws weapon skill', chain: 'sc skill chain tp', abilities: 'ja job ability cooldown berserk', react: 'stun dodge gaze turn away tp move', gear: 'equipment armor sets gearswap augments', worn: 'regen refresh regain tick stats cap caps haste store tp double attack damage taken',
   healing: 'heal cure hp waltz curaga white mage whm', buffs: 'enhancing protect shell haste refresh regen phalanx', bursts: 'mb nuke elemental black mage blm magic damage', debuffs: 'enfeebling weaken dia slow paralyze',
   songs: 'brd bard sing march minuet', rolls: 'cor corsair double up quick draw', geo: 'geo geomancer indi luopan entrust bubble', runes: 'run rune fencer', trusts: 'npc party alter ego cipher summon',
   medicine: 'potion ether echo drops remedy item use', food: 'eat meal', fishing: 'fish rod', fishlog: 'history statistics stats', fishmarket: 'price auction ah gil money', crafting: 'recipe synth synthesis make how many ingredients crystal craft', craftmarket: 'price auction ah gil money profit recipe synth synthesis crafting woodworking smithing goldsmithing clothcraft leathercraft bonecraft alchemy cooking', trends: 'stock market price auction ah gil rising falling jump dip up down', clock: 'time moon day weather boat ship ferry airship guild',
@@ -4984,6 +5047,7 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
+    "Gear page: What you are wearing lists what your gear gives you right now, with the caps. Press a stat to see which piece gives it, and what set bonuses, traits and buffs add.",
     "Gear box in the game: Per tick shows the HP, MP and TP you get every 3 seconds from your gear, job traits, Refresh spells and drinks. Gear and buffs whose strength it can't know are named after a +. Set bonuses now count in your other stats there too.",
     "Buffs page: Accession first. Put the buffs you spread with Accession in order, and the top one gets your stratagems first. You can keep the last one for status effects and cures.",
     "Abilities page: the ones your healing uses, like Light Arts and Afflatus Solace, now show as on, with Used by Healing under them. Switch one here or on the Healing page and both change.",
@@ -5140,6 +5204,7 @@ async function poll() {
     drawStock();
     if (LIST_PAGES.some(p => !$('panel-' + p).hidden)) await loadLists();
     if (TOOL_PAGES.some(p => !$('panel-' + p).hidden)) await loadTools();
+    if (!$('panel-gear').hidden) await loadWorn();
     if (!$('panel-finder').hidden) await loadUsable();
     if (!$('panel-fishing').hidden) await loadBait();
     if (!$('panel-fishlog').hidden) await loadFishLog();
