@@ -294,3 +294,38 @@ test('page: it says what to do without GearSwap, or with a job file that does no
     local _, text = browse('GET', '/state')
     check(text:find('features[^\n]*\tworn'), 'the page is not told about it')
 end)
+
+-- What the page says a piece has but doesn't count
+local function uncounted(name)
+    play_as('WAR', 'SAM', {body = name})
+    for _, x in ipairs((page()).sometimes) do if x.name == name then return x.text end end
+end
+test('page: a piece with both keeps what it always does and what only works sometimes, in whole words', function()
+    same(uncounted('Unicorn Harness'), 'Adds Regen effect. Latent effect: VIT+6', 'both')
+end)
+
+test('page: what only works sometimes keeps the words that say when', function()
+    local when = {}
+    for i, d in pairs(require('resources').item_descriptions) do
+        local item = require('resources').items[i]
+        if type(d) == 'table' and item and item.slots then
+            for _, words in ipairs({'While', 'Vs%.', 'On %a+sday', 'Dusk to dawn', '%a+ weather'}) do
+                if not when[words] and d.en:find(words .. '[^\n:]*:[^:]*$') then when[words] = i end
+            end
+        end
+    end
+    play_as('WAR', 'SAM', {})
+    for words, id in pairs(when) do
+        local text = gearswap.bis().not_counted(id)
+        check(text and text:find(words), words .. ' is lost: ' .. tostring(text) .. ' of ' .. id)
+    end
+    check(next(when), 'found no such gear')
+end)
+
+test('page: of two pieces that make you run faster only the best one is listed, as only that one works', function()
+    local quick = {}
+    play_as('WAR', 'SAM', {feet = "Hermes' Sandals", left_ring = 'Shneddick Ring'})
+    local _, by = page()
+    local s = check(by.move, 'no speed')
+    same(#s.rows, 1, 'rows') same(s.rows[1].value, s.total, 'the row is the total')
+end)

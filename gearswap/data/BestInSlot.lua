@@ -67,6 +67,17 @@ end
 
 local PET = {Pet = true, Avatar = true, Automaton = true, Wyvern = true, Luopan = true}
 local skipped -- collects the parts that only count now and then, like "Latent effect: ...", while a piece is read for them. always = the rest of its text
+-- Where a label of more than one word starts, like "Latent effect:" or "On Firesdays:". Only for showing it: the numbers don't need it.
+local LEADS = {'Latent', 'In areas', 'While ', 'Vs%. ', 'On %a+days?%s*$', 'Dusk to ', '%a+ weather%s*$', 'In %a+%s*$'}
+local function label_start(label)
+    local first
+    for _, lead in ipairs(LEADS) do
+        local at = label:find('%f[%a]' .. lead)
+        if at and (not first or at < first) then first = at end
+    end
+    return first
+end
+
 local function read_text(text, out)
     text = text:gsub('[\r\n]+', ' '):gsub('"', ''):gsub('％', '%%'):gsub('DEF:', 'DEF '):gsub('DMG:', 'DMG '):gsub('Delay:', 'Delay ')
     -- "Unity Ranking: Attack+10～15": count the low end, which everybody gets
@@ -80,7 +91,7 @@ local function read_text(text, out)
         local cut = e - #word
         if live then read_stats(text:sub(at, cut - 1), out, prefix) end
         if skipped then
-            local whole = label:find('Latent') or label:find('In areas') -- a label of more than one word
+            local whole = label_start(label)
             local starts = whole and s + whole - 1 or cut
             if not live then table.insert(skipped, text:sub(from, starts - 1)) elseif prefix == '' then skipped.always = skipped.always .. text:sub(from, starts - 1) end
             from = starts
@@ -2004,12 +2015,24 @@ function BIS.not_counted(id)
         local entry = res.item_descriptions[id]
         skipped = {always = ''}
         read_text(entry and entry.en or '', {})
-        local out = {}
+        local out, always = {}, skipped.always
+        local at = not D.hidden[res.items[id].en:lower()] and 1 -- the numbers of those are known, and counted
+        while at do -- each phrase that always works but has no number, up to its "effect"
+            local first
+            for _, word in ipairs(VAGUE) do
+                local s = always:find('%f[%a]' .. word, at)
+                if s and (not first or s < first) then first = s end
+            end
+            if not first then break end
+            local _, last = always:find(' effect%f[%A]', first)
+            out[#out + 1] = always:sub(first, last or -1):gsub('%s+$', '') .. '.'
+            at = last and last + 1
+        end
         for _, part in ipairs(skipped) do
             if not part:find('^Set:') and not part:find('^Enchantment:') and not part:find('^Dispense:') then out[#out + 1] = (part:gsub('%s+$', '')) end
         end
         skipped = nil
-        not_counted[id] = out[1] and table.concat(out, ' ') or effects(id).vague or false
+        not_counted[id] = out[1] and table.concat(out, ' ') or false
     end
     return not_counted[id] or nil
 end

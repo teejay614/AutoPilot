@@ -2753,7 +2753,7 @@ function drawWorn(a) {
   $('worn-note').hidden = !a.problem && stats.length > 0;
   $('worn-note').textContent = a.problem || 'Nothing you wear has a number AutoPilot can read.';
   $('worn-named').hidden = !named.length;
-  $('worn-named').textContent = `On now, but nobody can tell how much it gives: ${named.join(', ')}.`;
+  $('worn-named').textContent = `These give more HP, MP or TP each tick, but AutoPilot can't know how much: ${named.join(', ')}.`;
   $('worn-other').hidden = !other.length;
   $('worn-other').querySelector('dl').replaceChildren(...other.flatMap(x => [el('dt', {textContent: x.name}), el('dd', {textContent: x.text})]));
   const amount = (n, s) => (s.sign === '-' ? (n < 0 ? '+' : '-') + Math.abs(n) : (n > 0 ? '+' : '') + n) + (s.unit === '%' ? '%' : '');

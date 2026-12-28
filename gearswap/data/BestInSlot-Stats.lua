@@ -65,7 +65,11 @@ function BIS.worn()
     local function add(stat, name, value, kind, least)
         if value == 0 or stat == 'right_only' then return end
         w.rows[stat] = w.rows[stat] or {}
-        table.insert(w.rows[stat], {name, value, kind, least})
+        if D.highest[stat] and total[stat] then -- only the best one works, so only that one is listed
+            if value > total[stat] then w.rows[stat] = {{name, value, kind, least}} end
+        else
+            table.insert(w.rows[stat], {name, value, kind, least})
+        end
         total[stat] = D.highest[stat] and math.max(total[stat] or 0, value) or (total[stat] or 0) + value
     end
     for _, slot in ipairs(SLOTS) do
