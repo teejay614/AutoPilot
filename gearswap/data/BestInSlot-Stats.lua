@@ -4,6 +4,8 @@ BestInSlot-Stats: a few lines in the gear box, under your modes, about what you 
              With all, also the DT, PDT and MDT it is made of
   Haste      from Equip (cap 25%), Spell others cast on you (cap 43.75%) and your own JA (cap 25%),
              each coloured like Damage. JA only when you have some. With Dual Wield: worn and needed
+  Per tick   the HP, MP and TP you get every 3 seconds, from gear, set bonuses, Auto Regen and Auto Refresh, and the Refresh spells
+             and drinks it saw you get. After a + the gear and buffs that give more, but not how much. No MP on jobs without any
   Hit        how often you hit the monster you fight: blue near the most there is (95%, 99% with a one-handed weapon), white below.
              A grey - before your first swing. Then Acc and Att, your accuracy and attack as the game counts them,
              asked as /checkparam does once your gear stays the same for a few seconds. Not again for a new buff alone,
@@ -15,13 +17,13 @@ BestInSlot-Stats: a few lines in the gear box, under your modes, about what you 
 With //gs c stats all, also:
   Accuracy, Attack, Defence: as the game counts them, also for your off hand and ranged weapon. Grey while it waits
   M.Acc      magic accuracy from gear and how many spells landed. On RDM, BLM, SCH and WHM: of your sets.Midcast.Enfeebling
-  M.Attack, M.Defence, Melee, Ranged, Casting, Recovery, Other: more from your gear, each line only when you wear some of it.
+  M.Attack, M.Defence, Melee, Ranged, Casting, Other: more from your gear, each line only when you wear some of it.
              Stats with a cap are coloured like DT: Fast Cast 80%, Snapshot 70%, Subtle Blow 50% (75% with SB II),
              Cure Potency 50%, Cure II 30%, Magic Burst 40%, Crit damage 100%, Treasure Hunter 8 on Thief and 4 on other jobs,
              counting the 3 a Thief has (2 as a sub job), SIRD 102% with your merits,
              Blood Pact delay 15 seconds and Blood Pact delay II 15 more (30 for both)
 //gs c stats   show or hide these lines
-//gs c stats all   all of them, or only Damage, Haste, Hit, Crit and Double again
+//gs c stats all   all of them, or only Damage, Haste, Per tick, Hit, Crit and Double again
 ]]
 
 local GS = gearswap
@@ -50,23 +52,53 @@ end
 
 ------------------------------------------------------------------ what you wear
 
-local read = {} -- the stats of each piece, by item and augments, so a piece is only read once
-local function worn_stats()
-    local equipment, total, pieces = windower.ffxi.get_items('equipment'), {}, {}
-    if type(equipment) ~= 'table' then return total, '' end
+local read = {} -- each piece as BIS.read_copy gives it, by item and augments, so a piece is only read once
+local TRAITS = {regen = 'Auto Regen', refresh = 'Auto Refresh'}
+
+-- What you have on now, and where each amount comes from:
+-- total = {stat = number}, rows = {stat = {{name, amount, 'gear', 'set', 'trait' or 'buff'}}}, sometimes = {{name, what it has that is not counted}},
+-- named = the pieces and buffs that give HP, MP or TP each tick, but nobody can tell how much
+function BIS.worn()
+    local equipment, w, pieces, families = windower.ffxi.get_items('equipment'), {total = {}, rows = {}, sometimes = {}, named = {}, key = ''}, {}, {}
+    if type(equipment) ~= 'table' then return w end -- while you zone
+    local total = w.total
+    local function add(stat, name, value, kind)
+        if value == 0 or stat == 'right_only' then return end
+        w.rows[stat] = w.rows[stat] or {}
+        table.insert(w.rows[stat], {name, value, kind})
+        total[stat] = D.highest[stat] and math.max(total[stat] or 0, value) or (total[stat] or 0) + value
+    end
     for _, slot in ipairs(SLOTS) do
         local at, bag = equipment[slot], equipment[slot .. '_bag']
         local item = at and at > 0 and windower.ffxi.get_items(bag, at)
         if type(item) == 'table' and item.id and item.id > 0 and res.items[item.id] then
             local key = item.id .. ':' .. tostring(item.extdata)
-            read[key] = read[key] or BIS.read_copy(item, bag, at).stats
-            for stat, value in pairs(read[key]) do total[stat] = (total[stat] or 0) + value end
+            if not read[key] then
+                read[key] = BIS.read_copy(item, bag, at)
+                read[key].hides_tick = BIS.hides_tick(item.id, read[key].stats)
+            end
+            local copy = read[key]
+            if copy.hides_tick then table.insert(w.named, copy.name) end
+            for stat, value in pairs(copy.stats) do add(stat, copy.name, value, 'gear') end
+            if copy.family then families[copy.family] = (families[copy.family] or 0) + 1 end
+            local more = BIS.not_counted(item.id)
+            if more then table.insert(w.sometimes, {copy.name, more}) end
             pieces[#pieces + 1] = key
         end
     end
+    for family, n in pairs(families) do
+        for stat, value in pairs(BIS.set_bonus(family, n)) do add(stat, family:gsub('^%l', string.upper) .. ' set', value, 'set') end
+    end
+    for stat, name in pairs(TRAITS) do add(stat, name, BIS.trait_tick(stat), 'trait') end
+    for _, buff in ipairs(D.tick_named) do if BIS.has_buff(buff[1]) then table.insert(w.named, buff[2]) end end
+    for _, stat in ipairs({'refresh', 'regain'}) do
+        local name, amount = BIS.buff_tick(stat)
+        if amount then add(stat, name, amount, 'buff') elseif name then table.insert(w.named, name) end
+    end
     total.has_range = (equipment.range or 0) > 0
     total.main_id = equipment.main and equipment.main > 0 and (windower.ffxi.get_items(equipment.main_bag, equipment.main) or {}).id
-    return total, table.concat(pieces, ',')
+    w.key = table.concat(pieces, ',')
+    return w
 end
 
 ------------------------------------------------------------------ /checkparam
@@ -189,6 +221,18 @@ local function haste_line(total)
     return line
 end
 
+-- "Per tick  HP +10  MP +4  TP +0   + Regen spell": what you get every 3 seconds, and the gear and buffs that give more, but not how much
+local function tick_line(w)
+    local out = {}
+    for _, x in ipairs({{'regen', 'HP'}, {'refresh', 'MP'}, {'regain', 'TP'}}) do
+        local value = w.total[x[1]] or 0
+        if x[1] ~= 'refresh' or ((windower.ffxi.get_player() or {}).vitals or {}).max_mp ~= 0 then
+            out[#out + 1] = paint(GREY, x[2] .. ' ') .. paint(value == 0 and GREY or WHITE, ('%+g'):format(round(value)))
+        end
+    end
+    return label('Per tick') .. table.concat(out, '  ') .. (#w.named > 0 and paint(GREY, '   + ' .. table.concat(w.named, ', ')) or '')
+end
+
 -- Accuracy, attack, defence and evasion, as /checkparam tells them
 local function param_lines(total)
     local p = STATS.param
@@ -281,28 +325,28 @@ local MELEE = {{'stp', 'STP'}, {'da', 'DA'}, {'ta', 'TA'}, {'qa', 'QA'}, {'crit'
     {'sb', 'SB'}, {'sb2', 'SB II'}}
 local CASTING = {{'fc', 'FC'}, {'cure', 'Cure'}, {'cure2', 'Cure II'}, {'cmp', 'Conserve MP'}, {'sird', 'SIRD'}, {'bpd', 'BP delay'}, {'bpd2', 'BP delay II'}}
 local RANGED = {{'snap', 'Snapshot'}, {'rapid', 'Rapid Shot'}}
-local RECOVERY = {{'regen', 'Regen'}, {'refresh', 'Refresh'}, {'regain', 'Regain'}}
 local OTHER = {{'th', 'TH'}, {'move', 'Speed'}}
 
 -- Once a second: reads your gear, asks /checkparam when it is time, and says whether the lines changed.
--- all: every line, not only DT, haste, hit, crit and double attack.
+-- all: every line, not only DT, haste, per tick, hit, crit and double attack.
 function BIS.stats_tick(now, all)
-    local total, key = worn_stats() -- only your gear: buffs come and go all fight, and asking each time is too often
+    local w = BIS.worn()
+    local total, key = w.total, w.key -- only your gear: buffs come and go all fight, and asking each time is too often
     if key ~= now_key then now_key, steady_since = key, now end
     if STATS.checked ~= now_key and now - steady_since >= 3 and now - last_ask >= 10 and ready_to_ask() then
         last_ask, asked_at = now, os.clock()
         ask_checkparam()
     end
-    local out = {dt_line(total, all), haste_line(total)}
+    local out = {dt_line(total, all), haste_line(total), tick_line(w)}
     if all then for _, line in ipairs(param_lines(total)) do out[#out + 1] = line end end
     local caster = CASTERS[player.main_job]
     local double = (not caster or BIS.rounds and BIS.rounds.total > 0) and double_line(total) or nil
     local more, count = {hit_line(total), crit_line(total), double}, 3
     if all then
         more = {more[1], more[2], double, not caster and macc_line(total) or nil, gear_line('M.Attack', total, MAGIC), gear_line('M.Defence', total, MAGIC_DEFENCE),
-            gear_line('Melee', total, MELEE), gear_line('Ranged', total, RANGED), gear_line('Casting', total, CASTING), gear_line('Recovery', total, RECOVERY),
+            gear_line('Melee', total, MELEE), gear_line('Ranged', total, RANGED), gear_line('Casting', total, CASTING),
             gear_line('Other', total, OTHER)}
-        count = 11
+        count = 10
     end
     for i = 1, count do if more[i] then out[#out + 1] = more[i] end end
     if caster then for _, line in ipairs(caster_lines(all)) do out[#out + 1] = line end end
@@ -315,5 +359,5 @@ function BIS.stat_lines() return STATS.lines end
 
 -- The Treasure Hunter you have on now: your gear, and what a Thief has without any
 function BIS.treasure_hunter()
-    return math.min((worn_stats().th or 0) + BIS.without_gear('th'), BIS.cap_for('th'))
+    return math.min((BIS.worn().total.th or 0) + BIS.without_gear('th'), BIS.cap_for('th'))
 end

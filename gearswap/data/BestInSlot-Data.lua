@@ -286,6 +286,24 @@ D.always = {
 -- What the job has without gear, so less gear reaches the cap (BG Wiki, Fast Cast).
 -- With job points and merits. Subtle Blow, Snapshot and Fast Cast: BG Wiki.
 D.trait = {RDM = {fc = 38}, RNG = {snap = 10}, COR = {snap = 10}, MNK = {sb = 35}, DNC = {sb = 32}, NIN = {sb = 27}}
+-- The HP and MP your job gives each tick, 3 seconds, by level: {level, amount}. Auto Regen and Auto Refresh on BG Wiki.
+-- A Blue Mage's depend on the spells it has set, so they are not here.
+D.tick_traits = {
+    regen = {WHM = {{25, 1}, {76, 2}}, RUN = {{35, 1}, {65, 2}, {95, 3}}},
+    refresh = {PLD = {{35, 1}}, SMN = {{25, 1}, {90, 2}}},
+}
+-- What a spell on you or a drink gives each tick (BG Wiki, Refresh and Regain). The caster's gear can make a spell stronger, never weaker.
+D.tick_spells = {[109] = 3, [473] = 6, [894] = 9, [662] = 3} -- Refresh, II, III and Battery Charge
+D.tick_items = {
+    [4422] = {refresh = 1}, [4423] = {refresh = 1}, [4425] = {refresh = 1}, [4442] = {refresh = 1}, -- Orange, Apple, Tomato and Pineapple Juice
+    [4441] = {refresh = 2}, [4424] = {refresh = 2}, [4558] = {refresh = 2}, [5932] = {refresh = 3}, -- Grape and Melon Juice, Yagudo Drink, Kitron Juice
+    [5393] = {regain = 30}, [5944] = {regain = 5}, -- Monarch's Drink, Frontier Soda
+}
+D.tick_buffs = {refresh = {43, 'Refresh'}, regain = {170, 'Regain'}} -- the buff those give, and its name for when nobody saw what gave it
+D.tick_named = { -- buffs that give some each tick, but how much depends on who gave them
+    {42, 'Regen spell'}, {539, 'Geo-Regen'}, {541, 'Geo-Refresh'}, {195, 'Paeon'}, {196, 'Ballad'}, {228, 'Embrava'},
+    {324, "Evoker's Roll"}, {328, "Dancer's Roll"}, {334, "Tactician's Roll"},
+}
 -- Only the highest piece counts for these, they don't add up
 D.highest = {geo = true, move = true}
 -- How a stat is written next to a piece

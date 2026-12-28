@@ -1018,7 +1018,7 @@ Put on a Warp Ring by hand, or anything else you use, and it stays on for a minu
 
 The box in the game shows each key and what it is set to. When you change one, it lists all the choices for a few seconds. Drag it where you like, or `//gs c display` to hide it.
 
-Under your modes, the box shows your **DT** (damage taken), **Haste**, **Hit** rate, **Crit** rate and **Double** attack rate. `//gs c stats all` shows the rest too, for when you build a set.
+Under your modes, the box shows your **DT** (damage taken), **Haste**, what you get **Per tick**, **Hit** rate, **Crit** rate and **Double** attack rate. `//gs c stats all` shows the rest too, for when you build a set.
 You don't need to watch the rest in a fight: with the automatic TP gear, GearSwap already wears more accuracy when you miss, and the Dual Wield your haste needs.
 The numbers are percentages, coloured as the game shows your skills: **white** under the cap, **blue** at it,
 and **orange** past it, where the rest does nothing.
@@ -1029,6 +1029,10 @@ Orange is not always a mistake. A piece can be worth wearing for its other stats
 - **Haste**: where your haste comes from, each counted apart: **Equip** (cap 25%), **Spell** others cast on you (cap 43.75%):
   Haste and Haste II, Bard Marches, Geo-Haste, Embrava, and Blue Magic such as Erratic Flutter, and **JA**, your own abilities such as Hasso and Samba (cap 25%), only when you have one on.
   Each is coloured as above. With Dual Wield, also how much you wear and how much you need.
+- **Per tick**: the HP, MP and TP you get every 3 seconds, like `HP +10  MP +4  TP +0`. It counts your gear (Regen, Refresh and Regain), set bonuses, Auto Regen and Auto Refresh of your main and support job,
+  and the Refresh spells and drinks like Yagudo Drink that AutoPilot saw you get. A Refresh spell counts at its plain amount: the caster's gear can make it stronger.
+  After a `+` it names what gives more when it can't know how much: gear that only says `Adds "Refresh" effect` without a number, Regen spells, Ballad, Paeon, Embrava, Geomancy, and the rolls of Evoker, Dancer and Tactician. A Refresh that was already on when AutoPilot loaded is named too.
+  What takes HP or MP, like poison or an avatar, isn't subtracted. Auto Refresh and Auto Regen of a Blue Mage aren't counted, as they depend on the spells you set. There is no cap that anybody knows of.
 - **Accuracy**, **Attack** and **Defence** (with evasion), with `all`: as the game counts them, with your food and buffs, also for your off hand and ranged weapon when you have one.
 - **Hit**: how often you hit the monster you are fighting. Blue means you have enough accuracy: near 99%, the most with a one-handed weapon, or 95% with a two-handed one.
   White below that. It can't go past the cap, so it is never orange. Grey for the first few swings, and a grey `-` before you swing at this monster.
@@ -1042,15 +1046,15 @@ Orange is not always a mistake. A piece can be worth wearing for its other stats
   It counts on every monster, each hand apart, and shows **Triple** once you had one. Grey for the first 20 attacks.
   An attack that starts with a miss isn't counted, as Zanshin swings again after a miss and looks the same. A swing that kills ends the attack, so the rate comes out a little low on weak monsters.
 - **M.Acc**, with `all`: magic accuracy from your gear, and how many of your spells on this monster landed. Magic accuracy has no cap: what you need depends on the monster.
-- **M.Attack**, **M.Defence**, **Melee**, **Ranged**, **Casting**, **Recovery** and **Other**, with `all`: more from your gear, such as magic attack bonus and magic damage, magic evasion,
-  Store TP, double attack, critical hit rate, PDL, Subtle Blow, Snapshot, Fast Cast, Cure Potency, Regen, Refresh, Treasure Hunter and movement speed.
+- **M.Attack**, **M.Defence**, **Melee**, **Ranged**, **Casting** and **Other**, with `all`: more from your gear, such as magic attack bonus and magic damage, magic evasion,
+  Store TP, double attack, critical hit rate, PDL, Subtle Blow, Snapshot, Fast Cast, Cure Potency, Treasure Hunter and movement speed. Set bonuses count in all of these.
   Each line shows only when you wear some of it. The ones with a cap are coloured as above (numbers from BG Wiki):
   Fast Cast 80%, Snapshot 70%, Subtle Blow 50% and Subtle Blow II 50% (75% for both), Cure Potency 50% and Cure Potency II 30% on top,
   Magic Burst 40% (Magic Burst II has none), critical hit damage 100%, Treasure Hunter 8 on Thief and 4 on other jobs,
   spell interruption down 102% (your merits count, Aquaveil is apart), and Blood Pact delay 15 seconds, with 15 more from Blood Pact delay II (30 for both).
   Fast Cast, Snapshot and Subtle Blow count what your job has without gear, so a Red Mage's Fast Cast starts at 38.
   Treasure Hunter counts the 3 a Thief has without gear, or 2 with Thief as your sub job.
-  Store TP, double, triple and quadruple attack, critical hit rate, weapon skill damage, Conserve MP, Regen and Refresh have no cap, so they stay white.
+  Store TP, double, triple and quadruple attack, critical hit rate, weapon skill damage and Conserve MP have no cap, so they stay white.
 
 On Red Mage, Black Mage, Scholar and White Mage, `all` also shows **M.Acc** for your debuff set (`sets.Midcast.Enfeebling`), whatever you wear right now.
 It is a plain number with no cap: what you need depends on the monster.

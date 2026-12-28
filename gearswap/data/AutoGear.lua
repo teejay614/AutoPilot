@@ -22,7 +22,7 @@ Commands:
   //gs c fish                      put your fishing rod on, on any job, or take it off again
   //gs c rod [name|best]           which rod that is. best = the best one you carry
   //gs c food, temps, display, info
-  //gs c stats                     show or hide your DT, haste and hit rate under your modes (with BestInSlot)
+  //gs c stats                     show or hide your DT, haste, ticks and hit rate under your modes (with BestInSlot)
   //gs c stats all                 also accuracy, attack, defence and the rest of your gear stats, or back to the short list
 ]]
 
