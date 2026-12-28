@@ -248,6 +248,8 @@ end
 
 -- The sets of the job file that is loaded, so a test can give it one
 function gearswap.sets() return on and on.env.user_env and on.env.user_env.sets end
+-- What the loaded job file knows about your gear, if it includes BestInSlot
+function gearswap.bis() return on and on.env.user_env and on.env.user_env.BIS end
 function gearswap.state() return on and 'on' or problem or waiting and 'starting' or 'off' end
 function gearswap.retry() problem = nil end
 gearswap.folder = folder

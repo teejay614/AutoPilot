@@ -66,11 +66,12 @@ local function read_stats(text, out, prefix)
 end
 
 local PET = {Pet = true, Avatar = true, Automaton = true, Wyvern = true, Luopan = true}
+local skipped -- collects the parts that only count now and then, like "Latent effect: ...", while a piece is read for them
 local function read_text(text, out)
     text = text:gsub('[\r\n]+', ' '):gsub('"', ''):gsub('％', '%%'):gsub('DEF:', 'DEF '):gsub('DMG:', 'DMG '):gsub('Delay:', 'Delay ')
     -- "Unity Ranking: Attack+10～15": count the low end, which everybody gets
     text = text:gsub('Unity Ranking:', ''):gsub('～%d+', '')
-    local prefix, live, at = '', true, 1
+    local prefix, live, at, from = '', true, 1, 1 -- from: where the part we are in starts, with its label
     while true do
         local s, e, label = text:find('([%a][%a%(%)]*[^:%d]-):', at)
         if not s then break end
@@ -78,6 +79,12 @@ local function read_text(text, out)
         local word = label:match('(%a+)%s*$') or label:match('(%a+)%s*%b()%s*$') or ''
         local cut = e - #word
         if live then read_stats(text:sub(at, cut - 1), out, prefix) end
+        if skipped then
+            local whole = label:find('Latent') or label:find('In areas') -- a label of more than one word
+            local starts = whole and s + whole - 1 or cut
+            if not live then table.insert(skipped, text:sub(from, starts - 1)) end
+            from = starts
+        end
         if word == 'ear' or word == 'hand' then   -- "Right ear:" and "Main hand:" stats count when worn there
             live, prefix = true, ''
             if label:find('Right ear%s*$') then out.right_only = 1 end
@@ -86,7 +93,7 @@ local function read_text(text, out)
         end
         at = e + 1
     end
-    if live then read_stats(text:sub(at), out, prefix) end
+    if live then read_stats(text:sub(at), out, prefix) elseif skipped then table.insert(skipped, text:sub(from)) end
     return out
 end
 
@@ -195,6 +202,17 @@ function BIS.without_gear(stat)
     if stat == 'sird' then return ((player.merits or {}).spell_interruption_rate or 0) * 2 end
     if stat == 'bpd2' then return BIS.summoner_gifts() end -- all of it stops at 30: 15 from the first kind, and these come off the second
     return (D.trait[player.main_job] or {})[stat] or 0
+end
+
+-- The HP ('regen') or MP ('refresh') your job traits give each tick. Main and support job don't add up: the best one counts.
+function BIS.trait_tick(stat)
+    local best = 0
+    for _, job in ipairs({{player.main_job, player.main_job_level}, {player.sub_job or 'NONE', player.sub_job_level}}) do
+        for _, step in ipairs((D.tick_traits[stat] or {})[job[1]] or {}) do
+            if (job[2] or 0) >= step[1] then best = math.max(best, step[2]) end
+        end
+    end
+    return best
 end
 
 -- The cap of a stat on your job: Treasure Hunter is 8 on Thief
@@ -318,6 +336,20 @@ end
 ------------------------------------------------------------------------------------------------------------
 -- Scoring a whole set, with caps and set bonuses
 ------------------------------------------------------------------------------------------------------------
+local bonuses = {} -- each is asked for again and again while sets are made
+-- What n pieces of a set family give on top: {stat = value}. Boii has none here: its bonus is a chance, see score_set
+function BIS.set_bonus(family, n)
+    local key = family .. math.min(n, 5)
+    if not bonuses[key] then
+        local out = {}
+        for stat, step in pairs(n >= 2 and (family == 'artifact' and D.artifact_bonus or D.set_bonus[family]) or {}) do
+            out[stat] = type(step) == 'table' and step[math.min(n - 1, 4)] or type(step) == 'number' and step * math.min(n - 1, 4) or nil
+        end
+        bonuses[key] = out
+    end
+    return bonuses[key]
+end
+
 local function score_set(worn, sc)
     local total, families_worn = {}, {}
     for _, copy in pairs(worn) do
@@ -331,9 +363,7 @@ local function score_set(worn, sc)
             if family == 'boii' then
                 total.da = (total.da or 0) + math.min(n, 5) / 3
             else
-                for stat, step in pairs(family == 'artifact' and D.artifact_bonus or D.set_bonus[family]) do
-                    total[stat] = (total[stat] or 0) + (type(step) == 'table' and step[math.min(n - 1, 4)] or type(step) == 'number' and step * math.min(n - 1, 4))
-                end
+                for stat, value in pairs(BIS.set_bonus(family, n)) do total[stat] = (total[stat] or 0) + value end
             end
         end
     end
@@ -1066,10 +1096,48 @@ function BIS.count_rounds(actions)
     if rounds.total >= 200 then rounds.total, rounds.double, rounds.triple = rounds.total / 2, rounds.double / 2, rounds.triple / 2 end -- so a change of gear shows
 end
 
+-- What you heard give you HP, MP or TP each tick: {refresh = {name, amount, at = when, on = whether the buff was there since}}
+local giving = {}
+local function has_buff(id)
+    for _, buff in pairs((windower.ffxi.get_player() or {}).buffs or {}) do if buff == id then return true end end
+    return false
+end
+BIS.has_buff = has_buff
+
+-- Remembers a spell that landed on you, or a drink you took. A drink does nothing while you have the buff from something else.
+local function hear_tick(act)
+    local spell = act.category == 4 and D.tick_spells[act.param]
+    local gives = spell and {refresh = spell} or act.category == 5 and D.tick_items[act.param]
+    if not gives then return end
+    for _, target in pairs(act.targets or {}) do
+        local hit = target.actions and target.actions[1]
+        if target.id == player.id and not (hit and hit.message == 75) then -- 75: no effect, so what you have is stronger
+            for stat, amount in pairs(gives) do
+                if spell or not has_buff(D.tick_buffs[stat][1]) then
+                    giving[stat] = {res[spell and 'spells' or 'items'][act.param].en, amount, at = os.clock()}
+                end
+            end
+        end
+    end
+end
+
+-- What gives you this stat each tick as a buff: its name and amount. When the buff is on but nobody saw what gave it: its name alone.
+function BIS.buff_tick(stat)
+    local buff, from = D.tick_buffs[stat], giving[stat]
+    if not has_buff(buff[1]) then
+        if from and (from.on or os.clock() - from.at > 5) then giving[stat] = nil end -- it ended, or never came
+        return
+    end
+    if not from then return buff[2] end
+    from.on = true
+    return from[1], from[2]
+end
+
 local HIT, MISS = {[1] = true, [67] = true, [352] = true, [353] = true, [576] = true, [577] = true}, {[15] = true, [63] = true, [354] = true}
 local CRIT = {[67] = true, [353] = true}
 function BIS.on_action(act)
     if not act or not player then return end
+    hear_tick(act)
     if act.actor_id == player.id and (act.category == 1 or act.category == 2) then
         for _, target in pairs(act.targets or {}) do
             local hit, total, crit = 0, 0, 0
@@ -1926,6 +1994,23 @@ local function start(tries)
         return
     end
     later(BIS.refresh, 2.5)
+end
+
+-- What a piece has that is not in its numbers, as the game words it: what only works sometimes, or a phrase without a number. Nil if there is none.
+local not_counted = {}
+function BIS.not_counted(id)
+    if not_counted[id] == nil then
+        local entry = res.item_descriptions[id]
+        skipped = {}
+        read_text(entry and entry.en or '', {})
+        local out = {}
+        for _, part in ipairs(skipped) do
+            if not part:find('^Set:') and not part:find('^Enchantment:') and not part:find('^Dispense:') then out[#out + 1] = (part:gsub('%s+$', '')) end
+        end
+        skipped = nil
+        not_counted[id] = out[1] and table.concat(out, ' ') or effects(id).vague or false
+    end
+    return not_counted[id] or nil
 end
 
 local job_get_sets = get_sets
