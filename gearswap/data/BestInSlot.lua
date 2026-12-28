@@ -2008,6 +2008,17 @@ local function start(tries)
     later(BIS.refresh, 2.5)
 end
 
+-- The text without the numbers read_stats counts, and their names
+local function without_counted(text)
+    return (text:gsub('([^%d]-)(%s*[%+%-]?%d+%%?)', function(name)
+        for at in name:gmatch('()%S+') do
+            local stat = D.alias[(name:sub(at):lower():gsub('^[^%a]+', ''):gsub('[%s:]+$', ''))]
+            if stat then return name:sub(1, at - 1) end
+            if stat == false then return end
+        end
+    end):gsub('%s+', ' '):gsub('%s+$', ''))
+end
+
 -- What a piece has that is not in its numbers, as the game words it: what only works sometimes, or a phrase without a number. Nil if there is none.
 local not_counted = {}
 function BIS.not_counted(id)
@@ -2025,11 +2036,13 @@ function BIS.not_counted(id)
             end
             if not first then break end
             local _, last = always:find(' effect%f[%A]', first)
-            out[#out + 1] = always:sub(first, last or -1):gsub('%s+$', '') .. '.'
+            out[#out + 1] = without_counted(always:sub(first, last or -1)) .. '.'
             at = last and last + 1
         end
+        local family = set_family(id)
+        local set_counts = family and family ~= 'boii' -- see BIS.set_bonus
         for _, part in ipairs(skipped) do
-            if not part:find('^Set:') and not part:find('^Enchantment:') and not part:find('^Dispense:') then out[#out + 1] = (part:gsub('%s+$', '')) end
+            if not (set_counts and part:find('^Set:')) and not part:find('^Enchantment:') and not part:find('^Dispense:') then out[#out + 1] = (part:gsub('%s+$', '')) end
         end
         skipped = nil
         not_counted[id] = out[1] and table.concat(out, ' ') or false

@@ -299,6 +299,7 @@ end)
 local function uncounted(name)
     play_as('WAR', 'SAM', {body = name})
     for _, x in ipairs((page()).sometimes) do if x.name == name then return x.text end end
+    return nil
 end
 test('page: a piece with both keeps what it always does and what only works sometimes, in whole words', function()
     same(uncounted('Unicorn Harness'), 'Adds Regen effect. Latent effect: VIT+6', 'both')
@@ -328,4 +329,33 @@ test('page: of two pieces that make you run faster only the best one is listed, 
     local _, by = page()
     local s = check(by.move, 'no speed')
     same(#s.rows, 1, 'rows') same(s.rows[1].value, s.total, 'the row is the total')
+end)
+
+test('page: a number that is counted is not listed as not counted', function()
+    same(uncounted('Erilaz Galea +3'):match('^[^:]*'):find('duration'), nil, 'Erilaz Galea +3: ' .. uncounted('Erilaz Galea +3'))
+    play_as('WAR', 'SAM', {})
+    local bis, R, bad, looked = gearswap.bis(), require('resources'), {}, 0
+    for id, d in pairs(R.item_descriptions) do
+        local item = R.items[id]
+        local text = type(d) == 'table' and item and item.slots and bis.not_counted(id)
+        if text and not text:find(':') then -- a piece where all of the text always works
+            looked = looked + 1
+            for name in text:lower():gmatch('([^%d]-)%s*[%+%-]?%d+') do
+                name = name:gsub('^[^%a]+', '')
+                while name ~= '' do
+                    local stat = bis.D.alias[name] -- false: a name that is known, and left out on purpose
+                    if stat then bad[#bad + 1] = item.en .. ': ' .. text end
+                    if stat ~= nil then break end
+                    name = name:match('^%S+%s+(.+)$') or ''
+                end
+            end
+        end
+    end
+    check(looked > 100, 'looked at too few: ' .. looked)
+    same(#bad, 0, 'listed and counted, like ' .. tostring(bad[1]))
+end)
+
+test("page: a set bonus AutoPilot doesn't know is listed, one it counts is not", function()
+    check((uncounted("Ogier's Surcoat") or ''):find('Set: Adds Refresh effect', 1, true), "Ogier's: " .. tostring(uncounted("Ogier's Surcoat")))
+    check(not (uncounted('Flamma Korazin +2') or ''):find('Set:', 1, true), 'Flamma: ' .. tostring(uncounted('Flamma Korazin +2')))
 end)

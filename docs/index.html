@@ -253,7 +253,7 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
 #worn-groups { columns: 320px 2; column-gap: 32px; margin-top: 14px; } #worn-groups section { break-inside: avoid; margin-bottom: 18px; } #worn-groups h3 { padding-bottom: 6px; }
 #worn-groups details { border-top: 1px solid var(--line); } #worn-groups summary { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 7px 0; cursor: pointer; list-style-position: inside; }
 #worn-groups summary::before { content: ""; width: 6px; height: 6px; margin: 7px 2px 0 1px; border: solid var(--dim); border-width: 0 2px 2px 0; transform: rotate(-45deg); flex: none; } #worn-groups details[open] summary::before { transform: rotate(45deg); }
-#worn-groups b { margin-left: auto; padding-left: 8px; font-variant-numeric: tabular-nums; } #worn-groups .cap { flex: 0 0 7.5em; margin-left: auto; text-align: right; font-size: 13px; color: var(--dim); }
+#worn-groups summary span:first-child { flex: 1 1 auto; } #worn-groups b { margin-left: auto; padding-left: 8px; font-variant-numeric: tabular-nums; } #worn-groups .cap { flex: 0 0 7.5em; margin-left: auto; text-align: right; font-size: 13px; color: var(--dim); }
 #worn-groups .at { color: var(--c-at); } #worn-groups .over { color: var(--c-over); }
 #worn-groups li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0 2px 21px; font-size: 14px; color: var(--dim); } #worn-groups li:last-child { padding-bottom: 9px; }
 #worn { --c-at: #1c62b5; --c-over: #a34700; } @media (prefers-color-scheme: dark) { #worn { --c-at: #82beff; --c-over: #ffa03c; } }
@@ -2757,12 +2757,13 @@ function drawWorn(a) {
   $('worn-other').hidden = !other.length;
   $('worn-other').querySelector('dl').replaceChildren(...other.flatMap(x => [el('dt', {textContent: x.name}), el('dd', {textContent: x.text})]));
   const amount = (n, s) => (s.sign === '-' ? (n < 0 ? '+' : '-') + Math.abs(n) : (n > 0 ? '+' : '') + n) + (s.unit === '%' ? '%' : '');
-  const seen = new Set(), groups = new Set();
+  const seen = new Set(stats.map(s => s.key)), groups = new Set();
+  for (const key in wornRows) if (!seen.has(key)) wornRows[key].remove(); // first, as moving a row takes the focus from it
   const last = {};
   for (const s of stats) {
     const g = wornGroups[s.group] ||= el('section', {}, el('h3', {textContent: s.group === 'Per tick' ? 'Per tick, every 3 seconds' : s.group}));
     const row = wornRows[s.key] ||= el('details', {}, el('summary', {}, el('span'), el('b'), el('span', {className: 'cap'})), el('ul')), [name, total, cap] = row.firstChild.children;
-    seen.add(s.key); groups.add(s.group);
+    groups.add(s.group);
     name.textContent = s.name;
     total.textContent = amount(s.total, s); total.className = s.state;
     cap.textContent = wornCap(s); cap.className = 'cap ' + s.state;
@@ -2771,7 +2772,6 @@ function drawWorn(a) {
     if (after.nextSibling !== row) after.after(row);
     last[s.group] = row;
   }
-  for (const key in wornRows) if (!seen.has(key)) wornRows[key].remove();
   const box = $('worn-groups'), order = [...new Set(stats.map(s => s.group))].map(g => wornGroups[g]);
   for (const g in wornGroups) if (!groups.has(g)) wornGroups[g].remove();
   order.forEach((g, i) => { if (box.children[i] !== g) box.insertBefore(g, box.children[i] || null); });
@@ -5252,7 +5252,7 @@ function showGame(g, message) {
   $('auto').textContent = g && game.on ? 'Auto is ON' : 'Auto is OFF';
   $('auto').className = g && game.on ? 'on' : '';
   $('emblem').classList.toggle('on', !!(g && game.on));
-  if (!g) { game = {}; drawFishing(); drawFishNote(); drawFishLog(); market = null; drawMarket(); craft = null; craftAt = 0; drawCraft(); trends = null; trendsAt = 0; drawTrends(); contest = null; contestAt = 0; drawClock(); duties = null; dutiesAt = 0; drawDuties(); besieged = null; besiegedAt = 0; drawBesieged(); drawLogbook(); journal = null; journalAt = 0; drawJournal(); lists = null; drawLists(); drawTools([]); if (zoneOpen()) drawZone(); }
+  if (!g) { game = {}; $('worn').hidden = true; drawFishing(); drawFishNote(); drawFishLog(); market = null; drawMarket(); craft = null; craftAt = 0; drawCraft(); trends = null; trendsAt = 0; drawTrends(); contest = null; contestAt = 0; drawClock(); duties = null; dutiesAt = 0; drawDuties(); besieged = null; besiegedAt = 0; drawBesieged(); drawLogbook(); journal = null; journalAt = 0; drawJournal(); lists = null; drawLists(); drawTools([]); if (zoneOpen()) drawZone(); }
   $('shows-card').hidden = !game.shows?.length;
   $('tools-card').hidden = !game.shows?.some(([key]) => key === 'omen'); // an older addon doesn't have them
   for (const [key, on] of game.shows || []) if ($('show-' + key)) $('show-' + key).checked = on;
