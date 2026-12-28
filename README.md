@@ -848,10 +848,13 @@ or `//ap help trust` for everything about trusts.
 
 | Profiles | |
 |---|---|
-| `//ap export` | Write `exports/JOB_SUB.json` to share |
+| `//ap export` | Write `exports/JOB_SUB.json` to share. With one of your [other profiles](#several-profiles-for-one-job) in use, its name is in the file name too |
 | `//ap export all` | Write `exports/NAME_gear.json`: all your gear with its stats, see [Where your gear fits](#where-your-gear-fits) |
 | `//ap logs`, `//ap logs 3`, `//ap logs save` | The [log](#logs): its level, change it (1 to 4), or write it to `exports/NAME_log.txt` |
-| `//ap import` | Load `profiles/JOB_SUB.json` |
+| `//ap profile` | The profiles you have for this job. See [Several profiles for one job](#several-profiles-for-one-job) |
+| `//ap profile sortie`, `//ap profile main`, `//ap profile next` | Switch to it, to the first one, or to the next, for a macro |
+| `//ap profile new Sortie` | Copy the one in use and switch to the copy. `rename` and `delete` work the same way |
+| `//ap import` | Load `profiles/JOB_SUB.json`, into Main if you have several |
 | `//ap reload` | Read the profile again after editing a file |
 
 After updating the addon itself, use `//lua reload AutoPilot`.
@@ -906,15 +909,26 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 - **Order**: drag a row to move it in its list, or use its arrows. On a touch screen, drag it by its number.
 - **Back** in your browser returns to the page you were on before.
 
+## Several profiles for one job
+
+You can keep more than one profile for each job and support job, for different content. The one you have now is called **Main**.
+
+- Type `//ap profile new Sortie`, or press **Profiles** at the top of the page. The new one starts as a copy of the one in use, and AutoPilot switches to it.
+- What you change, on the page or with a command, goes to the one in use. The others stay as they are.
+- Switch with the menu at the top of the page or `//ap profile sortie`. In a macro: `/console ap profile sortie`. Auto stays on or off as it was.
+- AutoPilot remembers the one in use for each job and support job. The box in game shows its name, unless it is Main.
+- `//ap profile delete Sortie` moves its file to `backup/profiles`, so you can get it back. A `.lua` file beside it holds what you changed with commands. Main always stays.
+- Opened someone's file or link? Give it a name under **Profiles** and press **Create**, and it becomes a profile of its own.
+
 ## Sharing profiles
 
 A profile is one `.json` file. Your own name isn't in it, but names you picked are, such as who gets Haste or who you assist. It is only data, so loading one can't run code,
 and any name the game doesn't know is skipped.
 
 - From Silmaril: `python tools/silmaril.py C:/Games/Settings C:/Games/Windower/addons/AutoPilot/profiles` turns its job setups into profiles. Ones you already have are left alone.
-- Share: press Copy share link, or Download for a file. `//ap export` also writes the file.
+- Share: press **Profiles** at the top of the page, then Copy share link, or Download for a file. `//ap export` also writes the file.
   The whole profile is inside the link, so nothing is uploaded and the link never expires.
-- Use someone's: press Open file on the page, then Save profile.
+- Use someone's: press **Profiles**, then Open file. Give it a name and press Create to keep it next to your own, or close the window and press Save profile to replace the one in use.
   Or save it as `profiles/WAR_SAM.json` (your own job and sub) and type `//ap import`
 - Try a real one: the buttons under **Examples** in Settings load the profiles in the `examples/` folder, which people play with themselves.
   They are only copies to start from. The game never reads that folder, so updating it can't change your setup.
@@ -963,7 +977,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `profiles/JOB.lua`: the starter profile of each job. Made by `tools/starters.py`, which also makes `docs/examples.js` for the page.
 - `profiles/default.lua`: explains the settings in these files. Only used if a job's file is gone.
   If you write one by hand and a part is missing, AutoPilot says which in chat and uses the next one it finds: `JOB_SUB.lua`, `JOB.lua`, then `default.lua`.
-- `profiles/JOB_SUB.json`: your edited profile, used instead of the `.lua` one.
+- `profiles/JOB_SUB.json`: your edited profile, used instead of the `.lua` one. `profiles/JOB_SUB@NAME.json` are the others you made for that job.
 - `examples/JOB_SUB.json`: profiles people share. `tools/examples.py` copies yours there and adds them to the page.
 - `examples/settings/`: settings of the built-in addons people play with, laid out like `data/`. Copy a file into `data/` to use it.
 - `data/`: your remembered choices, and your fishing picks. Delete a character's file to go back to the profile.

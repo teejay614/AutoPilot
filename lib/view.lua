@@ -39,7 +39,7 @@ local GROUPS = {songs = 'Songs', rolls = 'Rolls', geo = 'Geomancy', runes = 'Run
 
 -- What the game box shows: 'small' is what it is doing, 'full' adds what is on in your order and the chain, 'timers' adds job abilities.
 function view.overlay(d, size)
-    local L = {paint('head', 'AutoPilot ') .. (d.on and paint('good', 'ON') or paint('bad', 'OFF') .. paint('dim', '  //ap on to start')) .. ((d.hunter or '') ~= '' and paint('head', '  TH ' .. d.hunter) or '')}
+    local L = {paint('head', 'AutoPilot ') .. (d.on and paint('good', 'ON') or paint('bad', 'OFF') .. paint('dim', '  //ap on to start')) .. ((d.setup or '') ~= '' and paint('info', '  ' .. d.setup) or '') .. ((d.hunter or '') ~= '' and paint('head', '  TH ' .. d.hunter) or '')}
     local last = d.log and d.log[#d.log]
     if d.fishing and d.fishing.on then L[#L + 1] = paint('info', d.fishing.line)
     elseif d.on then
@@ -274,8 +274,9 @@ function view.message(d)
     L[#L + 1] = row('route', unpack(d.route or {})) -- the route you walk or record, see route.brief
     L[#L + 1] = row('pulls', unpack(d.pulls or {})) -- what you could pull with on these jobs
     for _, m in ipairs(d.near) do L[#L + 1] = row('near', m.id, m.name, m.yalms) end -- enemies around you, to pick from
-    L[#L + 1] = row('features', 'each_burst', 'boxes', 'food', 'wait', 'elemental', 'react', 'roles', 'lists', 'pull', 'route', 'tools', 'own', 'fit', 'best', 'bait', 'fishmarket', 'craftmarket', 'crafting', 'craft', 'met', 'mobid', 'lasts', 'diary', 'runprices', 'trends', 'pricehistory', 'contest', 'duties', 'journal', 'besieged', 'logbook', 'worn') -- what this version can do, for the page
+    L[#L + 1] = row('features', 'each_burst', 'boxes', 'food', 'wait', 'elemental', 'react', 'roles', 'lists', 'pull', 'route', 'tools', 'own', 'fit', 'best', 'bait', 'fishmarket', 'craftmarket', 'crafting', 'craft', 'met', 'mobid', 'lasts', 'diary', 'runprices', 'trends', 'pricehistory', 'contest', 'duties', 'journal', 'besieged', 'logbook', 'worn', 'setups') -- what this version can do, for the page
     L[#L + 1] = row('overlay', d.overlay, d.show.foe and 1 or 0, d.show.moves and 1 or 0, d.show.party and 1 or 0, d.placing and 1 or 0, d.show.plan and 1 or 0, d.show.geo and 1 or 0, d.show.countdown and 1 or 0)
+    L[#L + 1] = row('setups', d.setup or '', unpack(d.setups or {})) -- the profile in use, '' for Main, and the others there are for this job
     L[#L + 1] = row('rev', d.rev) -- goes up whenever the profile changes, so the page knows to read it again
     L[#L + 1] = row('opts', d.chase and 1 or 0, d.low_hp and 1 or 0, d.low_hp_at)
     for _, r in ipairs(view.steps(d)) do L[#L + 1] = row('step', r.name, r.result, r.who or '', r.state) end

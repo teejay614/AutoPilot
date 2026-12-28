@@ -20,7 +20,7 @@ def without_players(v):
     return {k: [] if k in PEOPLE and isinstance(x, list) else '' if k in PEOPLE and isinstance(x, str) else without_players(x) for k, x in v.items()}
 
 
-found = {f.stem: f for f in sorted(source.glob('*.json'))}
+found = {f.stem: f for f in sorted(source.glob('*.json')) if '@' not in f.stem} # not the extra ones, like WAR_SAM@Sortie
 for name in wanted:
     if name not in found: sys.exit(f'No {name}.json in {source}')
 if not found: sys.exit(f'No saved profiles in {source}')

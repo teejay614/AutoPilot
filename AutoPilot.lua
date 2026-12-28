@@ -247,8 +247,8 @@ for _, name in ipairs(items.foods) do known.items[name] = true end
 ------------------------------------------------------------------ profiles and remembered choices
 
 local function state_file()
-    local p = windower.ffxi.get_player()
-    return windower.addon_path .. 'data/' .. p.name .. '_' .. p.main_job .. '_' .. (p.sub_job or 'NONE') .. '.lua'
+    local p, setups = windower.ffxi.get_player(), require('lib/setups')
+    return setups.changes(p, setups.current(p))
 end
 
 local function save()
@@ -289,7 +289,11 @@ local function load_profile(quiet)
     saved = {abilities = {}, skills = {}, custom = {}}
     shared.backoff, shared.fails, shared.attempt, shared.refused, shared.refusals, shared.custom_pos = {}, {}, nil, {}, {}, 1
     profile = nil
-    for _, name in ipairs({p.main_job .. '_' .. (p.sub_job or 'NONE'), p.main_job, 'default'}) do
+    local setups, names = require('lib/setups'), {p.main_job .. '_' .. (p.sub_job or 'NONE'), p.main_job, 'default'}
+    setups.check(p)
+    if setups.current(p) then table.insert(names, 1, setups.file(p)) end
+    setups.loaded = nil
+    for _, name in ipairs(names) do
         -- A profile saved by the web page (.json) wins over the built-in one (.lua).
         local path = windower.addon_path .. 'profiles/' .. name
         local f = io.open(path .. '.json', 'rb')
@@ -299,7 +303,7 @@ local function load_profile(quiet)
             local result
             if raw then result, err = profiles.clean(raw, known) end
             if result then
-                profile, profile_name = result, name .. ' (your edits)'
+                profile, profile_name, setups.loaded = result, name .. ' (your edits)', name
                 if #err > 0 then say('Skipped, not in this game: ' .. table.concat(err, ', ')) end
                 break
             end
@@ -400,7 +404,8 @@ local function export_text()
 end
 
 -- Save an edited profile for the current job and use it. Returns true, or false and a message.
-local function import_text(text)
+-- `into` is which of your profiles to save it to, '' for Main. Without it, the file says so.
+local function import_text(text, into)
     local raw, err = json.decode(text)
     if raw == nil then return false, err end
     local clean, dropped = profiles.clean(raw, known)
@@ -410,17 +415,26 @@ local function import_text(text)
     if clean.job ~= p.main_job or clean.sub ~= sub then
         return false, ('This profile is for %s/%s, but you are %s/%s'):format(clean.job or '?', clean.sub or '?', p.main_job, sub)
     end
-    local files, path = require('lib/files'), windower.addon_path .. 'profiles/' .. p.main_job .. '_' .. sub .. '.json'
+    local files, path, changes, in_use = require('lib/files'), require('lib/setups').target(p, into or raw.setup)
+    if not path then return false, 'There is no profile called ' .. tostring(raw.setup) .. ' any more' end
     files.read_json(path) -- keeps a copy of a damaged one
     if not files.write(path, profiles.encode(clean, p.main_job, sub)) then return false, 'Could not write the profile file' end
-    os.remove(state_file()) -- the new profile already holds every choice
+    os.remove(changes) -- the new profile already holds every choice
+    local text_back = #dropped > 0 and ('Saved. Skipped, not in this game: ' .. table.concat(dropped, ', ')) or 'Saved'
+    if not in_use then return true, text_back end -- you switched to another one while the page was saving
     -- The page saves as you edit, so keep what was learned about the game, and your place in a chain you didn't change.
     local learned, counts, pos, order = shared.refused, shared.refusals, shared.custom_pos, json.encode({profile.chain.mode, profile.chain.custom})
     load_profile(true)
     shared.refused, shared.refusals = learned, counts
     if profile and json.encode({profile.chain.mode, profile.chain.custom}) == order then shared.custom_pos = pos end
-    return profile ~= nil, #dropped > 0 and ('Saved. Skipped, not in this game: ' .. table.concat(dropped, ', ')) or 'Saved'
+    return profile ~= nil, text_back
 end
+
+require('lib/setups').setup({say = say, text = function() return export_text() end, load = function()
+    local learned, counts = shared.refused, shared.refusals -- what was learned about the game is the same in every profile
+    load_profile(true)
+    shared.refused, shared.refusals = learned, counts
+end})
 
 ------------------------------------------------------------------ fishing
 
@@ -785,7 +799,7 @@ end
 local function describe(s, text, ctx)
     local d = {on = on, name = s.player.name, job = s.player.main_job .. '/' .. (s.player.sub_job or '-'), tp = s.tp, hpp = s.hpp,
         engaged = s.engaged, target = s.target and s.target.name or '', target_hpp = s.target and s.target.hpp or 0, note = text, ctx = ctx,
-        rev = rev, weapon = s.weapon, gear = gear.offense, gear_weapon = gear.weapon, gear_linked = gear.linked,
+        rev = rev, setup = require('lib/setups').current(s.player) or '', setups = require('lib/setups').list(s.player), weapon = s.weapon, gear = gear.offense, gear_weapon = gear.weapon, gear_linked = gear.linked,
         mpp = (s.player.vitals.max_mp or 0) > 0 and s.mpp or nil,
         offense_modes = gear.offense_modes, weapon_modes = gear.weapon_modes,
         heals = magic.heal.have(s), castable = magic.castable(s), curaga = magic.best(s, {'Curaga', 'Curaga II', 'Curaga III', 'Curaga IV', 'Curaga V'}) ~= nil, members = s.members, slots = s.party.slots, leader_id = s.party.leader_id, magic_note = magic.note(s, profile),
@@ -1444,8 +1458,7 @@ do
             local problem = require('lib/gearfit').export(say)
             return problem and say(problem)
         end
-        local p = windower.ffxi.get_player()
-        local name = p.main_job .. '_' .. (p.sub_job or 'NONE') .. '.json'
+        local name = require('lib/setups').file(windower.ffxi.get_player()) .. '.json'
         windower.create_dir(windower.addon_path .. 'exports')
         local f = io.open(windower.addon_path .. 'exports/' .. name, 'wb')
         if not f then return say('Could not write the file') end
@@ -1454,14 +1467,14 @@ do
         return say('Saved AutoPilot/exports/' .. name)
     end
     commands.import = function(args, a2, cmd)
-        local p = windower.ffxi.get_player()
-        local name = p.main_job .. '_' .. (p.sub_job or 'NONE') .. '.json'
+        local now = require('lib/setups').file(windower.ffxi.get_player())
+        local name = now:match('^[^@]+') .. '.json'
         local f = io.open(windower.addon_path .. 'profiles/' .. name, 'rb')
         if not f then return say('Put the file at AutoPilot/profiles/' .. name .. ' first') end
         local text = f:read('*a')
         f:close()
-        local _, message = import_text(text)
-        return say(message)
+        local ok, message = import_text(text, '')
+        return say(message .. (ok and now:find('@') and '. It is in Main. Type //ap profile main to use it' or ''))
     end
     commands.gear = function(args, a2, cmd)
         if not a2 then
@@ -1752,6 +1765,8 @@ do
         if set_overlay(a2, args[3] and args[3]:lower()) then return end
         return say('Unknown command. Type //ap help')
     end
+    commands.profile = function(args) require('lib/setups').command(args) end
+    commands.profiles = commands.profile
     commands.reload = function(args, a2, cmd)
         load_profile()
         return say(profile and ('Profile ' .. profile_name .. ' loaded') or 'No profile loaded')
@@ -1830,10 +1845,20 @@ local web_routes = {
     end,
     ['GET /profile'] = function()
         if not profile then return 404, 'txt', 'Log in first' end
-        return 200, 'json', export_text()
+        local name = json.encode(require('lib/setups').current(windower.ffxi.get_player()) or '')
+        return 200, 'json', '{"setup": ' .. name .. ', ' .. export_text():match('^%s*{(.*)$') -- which one it is, so it is saved to the same one
+    end,
+    ['POST /setup'] = function(body) -- 'use', 'new', 'rename' or 'delete', and a name
+        if not profile then return 400, 'txt', 'Log in first' end
+        local ok, text = require('lib/setups').ask(body:match('^(%l+)\t?([^\t\n]*)$'))
+        return ok and 200 or 400, 'txt', text
     end,
     ['POST /profile'] = function(body)
         if not profile then return 400, 'txt', 'Log in first' end
+        local setups, raw = require('lib/setups'), json.decode(body)
+        if type(raw) == 'table' and raw.setup == nil and setups.current(windower.ffxi.get_player()) then
+            return 400, 'txt', 'this page is from before you had several profiles. Reload it first'
+        end
         local ok, message = import_text(body)
         return ok and 200 or 400, 'txt', message
     end,
