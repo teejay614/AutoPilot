@@ -299,6 +299,37 @@ test('your lockstyle set goes on when the job file loads, and again when only yo
     if #errors > 0 then error(errors[1]) end
 end)
 
+test('the weapon mode follows your support job, and one you pick yourself stays until you change it', function()
+    local function support(job, id, level) -- as the game tells it, in the character packet
+        local p = game.player
+        p.sub_job, p.sub_job_id = job, id
+        clear()
+        local packet = string.char(0x61, 0x38, 0, 0) .. ('\0'):rep(8) .. string.char(p.main_job_id, 99, id, level) .. ('\0'):rep(96)
+        fire('incoming chunk', 0x061, packet, packet, false, false)
+        play(3)
+    end
+    ap('gearswap off')
+    play(1)
+    become('WAR', 'DRG')
+    ap('gearswap on')
+    play(6)
+    check(ordered('ap gs DT,Savage Blade$'), 'Dragoon does not start on Savage Blade')
+    support('SAM', 12, 49)
+    check(ordered('ap gs DT,Chango$'), 'Samurai does not go back to the weapon of the job file')
+    support('DRG', 14, 49)
+    check(ordered('ap gs DT,Savage Blade$'), 'not Savage Blade after a change to Dragoon')
+    command('gs c weapon Club')
+    play(1)
+    check(ordered('ap gs DT,Club$'), 'you can not pick another')
+    support('NONE', 0, 0)
+    check(not ordered('ap gs DT,'), 'a place without support jobs changes your weapon')
+    support('DRG', 14, 49)
+    check(not ordered('ap gs DT,'), 'the same support job back again changes your weapon')
+    support('SAM', 12, 49)
+    check(ordered('ap gs DT,Chango$'), 'your own pick stays on with another support job')
+    if #errors > 0 then error(errors[1]) end
+end)
+
 test('the line about your gear, on the Logs page and not in chat: nothing for an empty set, and "set JA.Berserk <me>" for the one named after it', function()
     ap('gearswap off')
     play(1)
