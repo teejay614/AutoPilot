@@ -1,4 +1,4 @@
-# Runs the tests on every pull request. One by the owner of the repository merges by itself when they pass.
+# Runs the tests on every pull request. One by the owner of the repository merges by itself when they pass, and then gets its own release.
 name: Tests
 on:
   pull_request:
@@ -16,6 +16,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {path: AutoPilot, persist-credentials: false}
+      # First, as it takes a second: two pull requests can't have the same version. Somebody else's gets its number from the owner.
+      - name: Check that the version goes up
+        if: github.event.pull_request.user.login == github.repository_owner
+        working-directory: AutoPilot
+        run: python tools/release.py check
       # Windower's own libraries and item lists, always the same version, so a change there can't break a pull request here.
       - uses: actions/checkout@v4
         with:
@@ -47,6 +52,9 @@ jobs:
       - name: Check the weekly look at the addons
         working-directory: AutoPilot
         run: python tests/upstream.py
+      - name: Check how releases are made
+        working-directory: AutoPilot
+        run: python tests/release.py
 
   merge:
     needs: test
@@ -67,8 +75,38 @@ jobs:
       PR: ${{ github.event.pull_request.number }}
       HEAD: ${{ github.event.pull_request.head.sha }}
     steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Check that no other pull request took the version while the tests ran
+        run: python3 tools/release.py check
       - name: Merge what was tested
         run: gh pr merge "$PR" --merge --match-head-commit "$HEAD"
       # A merge by GitHub itself doesn't update the web page, so ask for it.
       - name: Update the editor on the web
+        continue-on-error: true # it is merged by now, so the release goes on
         run: gh api -X POST "repos/$GH_REPO/pages/builds"
+
+  # In here, and not a workflow of its own: a merge made with this token starts no other workflow.
+  release:
+    needs: merge
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Find the merge
+        id: merge
+        run: |
+          commit=$(gh pr view "$PR" --json mergeCommit --jq '.mergeCommit.oid // empty')
+          test -n "$commit"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.merge.outputs.commit }}
+          persist-credentials: false
+      - name: Make the release
+        run: python3 tools/release.py make
