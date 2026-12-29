@@ -309,21 +309,45 @@ test('an idle set reaches the damage taken cap with the Shneddick Ring on, as th
         for _, r in ipairs(report.jobs[1].rows) do
             for _, s in ipairs(r.sets) do
                 if s.name == 'Idle' or s.name == 'Idle.Resting' then
-                    out[s.name] = {pdt = r.pdt, was = s.was_pdt}
+                    out[s.name] = {pdt = r.pdt, was = s.was_pdt, row = r}
                     for _, g in ipairs(r.gear) do out[s.name][g.slot] = g.name end
                 end
             end
         end
         return out
     end
+    put('safe2', 62, 'Stikini Ring +1')
     local with = best()
+    game.items.safe2[62] = nil
     put('wardrobe3', 1, 'Bronze Cap')
     local without = best()
     game.items.wardrobe3 = {}
-    same(with.Idle.right_ring, nil, 'a ring you never get to wear there')
+    local own = with.Idle.right_ring -- goes on when you rest or cast
+    check(own and own ~= 'Shneddick Ring' and own ~= with.Idle.left_ring, 'the ring under it: ' .. tostring(own))
+    for _, what in ipairs({'fetch', 'get'}) do
+        for _, x in ipairs(with.Idle.row[what] or {}) do check(x.slot ~= 'right_ring', x.name .. ' would never be on: ' .. what) end
+    end
+    for _, x in ipairs(with.Idle.row.ideal and with.Idle.row.ideal.gear or {}) do check(x.slot ~= 'right_ring', x.name .. ' in the best there is') end
     same(with.Idle.pdt, 50, 'damage taken with the ring on')
     check(with['Idle.Resting'].right_ring, 'no second ring while you rest')
     check(without.Idle.right_ring, 'no second ring without the Shneddick Ring')
+end)
+
+test('a piece an idle set waits for does not go on when the cap is lost by it with the Shneddick Ring on', function()
+    local bag = game.items.wardrobe4
+    game.items.wardrobe4 = {}
+    for at, name in ipairs({'Shneddick Ring', 'Murky Ring', 'Defending Ring', 'Alabaster Earring', 'Odnowa Earring +1', 'Crepuscular Pebble', 'Null Masque', "Gleti's Cuirass",
+        'Nyame Gauntlets', "Gleti's Breeches", 'Nyame Sollerets', 'Null Belt', 'Solemnity Cape', 'Loricate Torque +1', 'Stikini Ring +1'}) do put('wardrobe4', at, name) end
+    game.player.jobs.BLU = 99
+    local report
+    check(not fit.start('BLU', function(r) report = r end, error, true))
+    wait_till_done()
+    game.items.wardrobe4 = bag
+    local found
+    for _, r in ipairs(report.jobs[1].rows) do
+        for _, s in ipairs(r.sets) do if s.name == 'Idle' then found = true check(s.was_mdt >= 50, 'magic damage taken is only -' .. tostring(s.was_mdt) .. '%') end end
+    end
+    check(found, 'no Idle set')
 end)
 
 test('running gear is one piece, and leaves the damage taken of the idle set alone', function()

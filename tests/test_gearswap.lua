@@ -38,6 +38,37 @@ test('it puts on what the job file says', function()
     check(put_on[1], 'it sent no equipment to the game')
 end)
 
+test('with the Shneddick Ring your feet stay in their damage taken gear when you run', function()
+    ap('gearswap off')
+    play(1)
+    local function put(bag, at, name) game.items[bag][at] = {id = id_of('items', name), count = 1, status = 0, slot = at, bazaar = 0} end
+    put('wardrobe6', 5, 'Geo. Sandals +4')
+    put('wardrobe6', 6, 'Azimuth Gaiters +2')
+    local at -- what is on your feet (8): its place in the bag. Nothing is sent when it is on already
+    local function runs_in()
+        become('GEO', 'NIN')
+        clear()
+        ap('gearswap on')
+        play(8)
+        for _ = 1, 6 do
+            game.mobs[ME].x = game.mobs[ME].x + 0.6
+            play(0.1)
+        end
+        for _, p in ipairs(packets_sent) do
+            if p.id == 0x050 and p.data:byte(6) == 8 then at = p.data:byte(5) end
+            if p.id == 0x051 then for k = 9, #p.data - 3, 4 do if p.data:byte(k) > 0 and p.data:byte(k + 1) == 8 then at = p.data:byte(k) end end end
+        end
+        ap('gearswap off')
+        play(1)
+        return at
+    end
+    same(runs_in(), 5, 'without the ring it runs in the sandals')
+    put('wardrobe6', 4, 'Shneddick Ring')
+    local with = runs_in()
+    for at = 4, 6 do game.items.wardrobe6[at] = {id = 0, count = 0, status = 0, slot = at, bazaar = 0} end
+    same(with, 6, 'with the ring')
+end)
+
 test('the Shneddick Ring is on while you do not fight, on every job, and your own ring goes on when you do', function()
     ap('gearswap off')
     play(1)
