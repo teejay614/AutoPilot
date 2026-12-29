@@ -294,6 +294,8 @@ test('the GearSwap set that is most like it', function()
     local sets = {Idle = {head = 'Bronze Cap', body = 'Bronze Harness', main = 'Naegling'},
         WS = {head = 'Brass Cap', main = 'Naegling', body = 'Bronze Cap', back = 'Bronze Cap', ['Savage Blade'] = {head = 'Brass Cap', body = 'Bronze Harness', main = 'Naegling'}}}
     sets.Idle.again = sets -- one that has itself in it
+    sets.Jig = {head = 'Bronze Cap', body = 'Bronze Harness', main = 'Naegling'} -- made from the idle set, with a shorter name
+    sets.Aa = {['One For All'] = sets.Idle} -- the idle set itself, under another name
     gearswap.sets = function() return sets end
     put_on('main', 3) put_on('body', 4) put_on('head', 2) put_on('back', 7)
     local mob = meet()

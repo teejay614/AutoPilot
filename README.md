@@ -1241,6 +1241,8 @@ For each spell, ability and weaponskill, the [Logs](#logs) page has a line that 
 When the set isn't named after what you used, the name is added at the end: `set Midcast.Cure Cirem (Cure IV)`.
 A set with nothing in it gets no line. `//gs c info` also shows these lines in chat, and again to stop that.
 
+Jumps are hits, so they are done in your fighting gear (`sets.OffenseMode`), also on jobs with Dragoon as their support job. A set of their own, like `sets.JA["Jump"]`, goes on top.
+
 If you carry a Shneddick Ring, it is on for every job whenever you are not fighting, so you always walk fast. The ring of your set goes on when you fight, cast or rest.
 To wear it only while you move, put `Idle_Ring = false` near the top of your job file, under `include('AutoGear')`. `Idle_Ring_Slot = 'left_ring'` puts it on the other hand, as on Ninja and Puppetmaster.
 
