@@ -573,6 +573,23 @@ test('it runs straight at the enemy, and gives up when it gets no closer', funct
     ap('run off')
 end)
 
+test("the box says why it leaves an enemy it can't reach", function()
+    begin()
+    far(mob, 12)
+    ap('run on')
+    ap('fight any')
+    fight(mob)
+    local why
+    for _ = 1, 400 do -- it runs, but gets nowhere
+        play(0.1)
+        for _, b in pairs(boxes) do why = why or b.text and b.text:find("Can't reach Test Crab, looking for another enemy", 1, true) end
+    end
+    check(did('^/attack off'), 'it does not leave it')
+    check(why, 'the box does not say why')
+    ap('fight off')
+    ap('run off')
+end)
+
 test('running to the enemy also keeps you facing it, and without either it leaves you be', function()
     local turned
     local turn = windower.ffxi.turn

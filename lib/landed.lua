@@ -206,9 +206,11 @@ function landed.action(a)
         elseif a.category == 3 then
             shared.busy_until, shared.busy_text = os.clock() + 1.8, 'Using ' .. move_name(a)
         elseif a.category == 6 or a.category == 14 or a.category == 15 then
-            shared.busy_until = os.clock() + 0.9
             local tried, ja = magic.heal.tried, res.job_abilities[a.param]
-            if ja and not (shared.busy_text or ''):find('Using ' .. ja.en, 1, true) then shared.busy_text = 'Using ' .. ja.en end
+            local name, text = ja and ja.en or 'an ability', now < shared.busy_until and shared.busy_text or ''
+            -- What we sent says more, like "Using Curing Waltz on Buddy" or "Pulling Test Crab with Provoke"
+            if text:sub(-#name) ~= name and not text:find(name .. ' on ', 1, true) then shared.busy_text = 'Using ' .. name end
+            shared.busy_until = now + 0.9
             local roll = a.category == 6 and ja and ja.type == 'CorsairRoll' and magic.roles.rolling(a.param, a.targets[1].actions and a.targets[1].actions[1] and a.targets[1].actions[1].param or 0, now)
             if roll then note(roll.total > 11 and roll.name .. ' went bust' or ('%s is at %d%s'):format(roll.name, roll.total, (roll.total == 11 or spells.rolls[roll.name].lucky == roll.total) and ', lucky' or '')) end
             if tried and ja and ja.en == tried.name then
