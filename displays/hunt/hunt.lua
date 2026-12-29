@@ -29,13 +29,14 @@ local owner, state, have, told -- whose they are, see lib/hunt.lua, and what is 
 local read_at = 0              -- when to read your bags next, or nil when nothing changed
 local loading = false          -- between two areas your bags look empty
 local looked = 0
+local claims = {}              -- [id] = whether your party had the claim of an NM when you last saw it
 
 local function say(text) windower.add_to_chat(207, 'Hunt: ' .. text) end
 local function path() return autopilot.data .. owner .. '_hunt.json' end
-local function save() files.write(path(), json.encode({died = state.died, sold = state.sold, had = state.had, skip = state.skip})) end
+local function save() files.write(path(), json.encode({died = state.died, sold = state.sold, had = state.had, skip = state.skip, kills = state.kills})) end
 
 local function open(name)
-    owner, have, told, read_at = name, nil, {}, os.clock()
+    owner, have, told, read_at, claims = name, nil, {}, os.clock(), {}
     state = hunt.state(files.read_json(path()))
 end
 
@@ -44,15 +45,41 @@ local function way(far, me, m)
     return ('%d yalms %s'):format(math.floor(far + 0.5), WINDS[math.floor(math.atan2(m.y - me.y, m.x - me.x) / (math.pi / 4) + 0.5) % 8])
 end
 
+-- The ids of your party and its pets: {[id] = true}
+local function ours()
+    local ids, party = {}, windower.ffxi.get_party() or {}
+    for i = 0, 5 do
+        local mob = party['p' .. i] and party['p' .. i].mob
+        if mob then
+            ids[mob.id] = true
+            local pet = mob.pet_index and windower.ffxi.get_mob_by_index(mob.pet_index)
+            if pet then ids[pet.id] = true end
+        end
+    end
+    return ids
+end
+
+-- Whether your party killed it: it gave the last hit, or had the claim.
+local function by_us(id, killer)
+    local ids, m = ours(), windower.ffxi.get_mob_by_id(id)
+    local claim = m and m.claim_id and m.claim_id ~= 0 and m.claim_id or nil
+    if ids[killer] then return true end
+    if claim then return ids[claim] == true end
+    return claims[id] == true
+end
+
 -- The NMs and placeholders around you: {[id] = '23 yalms NE'}. By name too, as the game keeps old things in its list.
 local function around(zone)
     local near, me = {}, windower.ffxi.get_mob_by_target('me')
+    local ids
     if not me then return near end
     for _, nm in ipairs(hunt.LIST) do
         if nm.zone == zone then
             for id, name in pairs({[nm.id] = nm.name, [nm.id - 1] = nm.placeholder}) do
                 local m = windower.ffxi.get_mob_by_id(id)
                 if m and m.name == name and m.valid_target and m.hpp > 0 and m.status ~= 2 and m.status ~= 3 then
+                    ids = ids or ours()
+                    claims[id] = ids[m.claim_id] == true -- a new one starts without a claim
                     local far = math.sqrt((m.x - me.x) ^ 2 + (m.y - me.y) ^ 2 + (m.z - me.z) ^ 2)
                     if far <= SIGHT then near[id] = way(far, me, m) end
                 end
@@ -155,7 +182,9 @@ windower.register_event('incoming chunk', function(id, data, _, injected)
         local message = (data:byte(0x19) + data:byte(0x1A) * 256) % 32768
         if message ~= 6 and message ~= 20 and message ~= 97 then return end
         local target = data:byte(9) + data:byte(10) * 256 + data:byte(11) * 65536 + data:byte(12) * 16777216
-        if hunt.died(state, target, os.time()) then save() end
+        local actor = data:byte(5) + data:byte(6) * 256 + data:byte(7) * 65536 + data:byte(8) * 16777216
+        if hunt.died(state, target, os.time(), hunt.is(target) and by_us(target, message == 6 and actor or 0)) then save() end
+        claims[target] = nil
     end
 end)
 
@@ -173,10 +202,12 @@ windower.register_event('addon command', function(what, ...)
     elseif what == 'help' then
         say('//hunt lists what you miss and where to get it. //hunt box and //hunt tell turn the box and the lines in chat on or off')
         say('//hunt got <name> counts something as yours, like //hunt got regen. //hunt miss <name> puts it back')
+        say('//hunt kills says how often you killed each NM you hunt, and when')
         say('//hunt skip slime leaves an NM out of your hunt. //hunt add slime puts it back. //hunt none and //hunt all do it for every NM of the area you are in')
-    elseif what and not ({got = true, miss = true, add = true, skip = true, all = true, none = true})[what] then say('there is no //hunt ' .. what .. '. Try //hunt help')
+    elseif what and not ({got = true, miss = true, add = true, skip = true, all = true, none = true, kills = true})[what] then say('there is no //hunt ' .. what .. '. Try //hunt help')
     elseif not ready() then say('your bags are still loading. Try again in a moment')
     elseif not what then for _, line in ipairs(hunt.list(context())) do say(line) end
+    elseif what == 'kills' then for _, line in ipairs(hunt.kills(context())) do say(line) end
     elseif what == 'all' or what == 'none' then
         local ctx = context()
         if choose(ctx.zone, nil, what == 'all') then say(('%s: you hunt %s'):format(ctx.area, what == 'all' and 'all NMs' or 'none of the NMs'))
