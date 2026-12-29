@@ -1155,13 +1155,13 @@ and **orange** past it, where the rest does nothing.
 Orange is not always a mistake. A piece can be worth wearing for its other stats when some of its haste or damage taken is wasted: Lehko's Ring still gives its Store TP and critical hits.
 `//ap best` counts nothing past the cap, so a set it makes can still be orange. Then it found nothing better among your gear.
 
-- **DT**: physical (PDT) and magic (MDT) damage taken from your gear, each with plain DT in it. The cap is 50%. With `all`, also the plain DT, PDT and MDT it is made of. `+ Shell spell` when you have Shell on: it cuts magic damage again, on top of the MDT from your gear.
+- **DT**: physical (PDT) and magic (MDT) damage taken from your gear, each with plain DT in it. The cap is 50%. With `all`, also the plain DT, PDT and MDT it is made of, and `Shell on: magic hurts less` while you have Shell: it cuts magic damage again, on top of the MDT from your gear. The game doesn't tell how strong your Shell is, so there is no number for it.
 - **Haste**: where your haste comes from, each counted apart: **Equip** (cap 25%), **Spell** others cast on you (cap 43.75%):
   Haste and Haste II, Bard Marches, Geo-Haste, Embrava, and Blue Magic such as Erratic Flutter, and **JA**, your own abilities such as Hasso and Samba (cap 25%), only when you have one on.
   Each is coloured as above. With Dual Wield, also how much you wear and how much you need.
 - **Per tick**: the HP, MP and TP you get every 3 seconds, like `HP +10  MP +4  TP +0`. It counts your gear (Regen, Refresh and Regain), set bonuses, Auto Regen and Auto Refresh of your main and support job,
   and the Refresh spells and drinks like Yagudo Drink that AutoPilot saw you get. A Refresh spell counts at its plain amount: the caster's gear can make it stronger.
-  After a `+` it names what gives more when it can't know how much: gear that only says `Adds "Refresh" effect` without a number, Regen spells, Ballad, Paeon, Embrava, Geomancy, and the rolls of Evoker, Dancer and Tactician. A Refresh that was already on when AutoPilot loaded is named too.
+  After `more from` it names what gives more when it can't know how much: gear that only says `Adds "Refresh" effect` without a number, Regen spells, Ballad, Paeon, Embrava, Geomancy, and the rolls of Evoker, Dancer and Tactician. A Refresh that was already on when AutoPilot loaded is named too.
   What takes HP or MP, like poison or an avatar, isn't subtracted. Auto Refresh and Auto Regen of a Blue Mage aren't counted, as they depend on the spells you set. There is no cap that anybody knows of.
 - **Accuracy**, **Attack** and **Defence** (with evasion), with `all`: as the game counts them, with your food and buffs, also for your off hand and ranged weapon when you have one.
 - **Hit**: how often you hit the monster you are fighting. Blue means you have enough accuracy: near 99%, the most with a one-handed weapon, or 95% with a two-handed one.

@@ -150,18 +150,18 @@ test('per tick: a Refresh spell counts once you saw it land, a weaker one change
     same(line(), 'Per tick  HP +3  MP +1  TP +2', 'after it ended')
     play(20)
     buffs({43})
-    same(line(), 'Per tick  HP +3  MP +1  TP +2   + Refresh', 'with one it did not see')
+    same(line(), 'Per tick  HP +3  MP +1  TP +2   more from Refresh', 'with one it did not see')
 end)
 
 test('per tick: Refresh on somebody else is not yours', function()
     play_as('RDM', 'BLM', {}, {43})
     end_cast(ME, 'Refresh III', FRIEND, 230, 43)
-    same(line(), 'Per tick  HP +0  MP +0  TP +0   + Refresh', 'the line')
+    same(line(), 'Per tick  HP +0  MP +0  TP +0   more from Refresh', 'the line')
 end)
 
 test('per tick: a buff whose strength nobody can know is named', function()
     play_as('WAR', 'SAM', {}, {42, 196})
-    same(line(), 'Per tick  HP +0  MP +0  TP +0   + Regen spell, Ballad', 'the line')
+    same(line(), 'Per tick  HP +0  MP +0  TP +0   more from Regen, Ballad', 'the line')
 end)
 
 test("per tick: Monarch's Drink gives TP, and a drink does not replace a Refresh spell", function()
@@ -185,6 +185,21 @@ test('per tick: no MP on a job without any', function()
     same(got, 'Per tick  HP +3  TP +2', 'the line')
 end)
 
+test('damage taken: Shell is only told with all stats, in words that say what it does', function()
+    local function damage() return select(2, line()):match('DT  [^\n]*') end
+    play_as('WAR', 'SAM', {neck = 'Loricate Torque +1'}, {41})
+    same(damage(), 'DT        PDT 6%  MDT 6%', 'the short list')
+    command('gs c stats all')
+    local on = damage()
+    command('gs c stats all')
+    play_as('WAR', 'SAM', {neck = 'Loricate Torque +1'})
+    command('gs c stats all')
+    local off = damage()
+    command('gs c stats all')
+    same(on, 'DT        PDT 6%  MDT 6%   from DT 6   Shell on: magic hurts less', 'all, with Shell')
+    same(off, 'DT        PDT 6%  MDT 6%   from DT 6', 'all, without Shell')
+end)
+
 test('per tick: with all stats it stands in for Recovery, and it hides with the rest', function()
     play_as('WAR', 'SAM', {head = 'Null Masque'})
     command('gs c stats all')
@@ -202,7 +217,7 @@ end)
 
 test('per tick: a piece that gives Regen or Refresh without saying how much is named', function()
     play_as('RDM', 'BLM', {left_ring = 'Sheltered Ring', neck = 'Wiglen Gorget', head = 'Null Masque'})
-    same(line(), 'Per tick  HP +3  MP +1  TP +2   + Wiglen Gorget, Sheltered Ring', 'the line')
+    same(line(), 'Per tick  HP +3  MP +1  TP +2   more from Wiglen Gorget, Sheltered Ring', 'the line')
     local id
     for i, d in pairs(require('resources').item_descriptions) do
         if type(d) == 'table' and d.en == 'MP+30\nLatent effect: Adds "Refresh" effect' then id = i end
@@ -223,7 +238,7 @@ test('per tick: a Refresh spell is still known after you zone, but not once it i
     buffs({})
     play(20)
     buffs({43})
-    same(line(), 'Per tick  HP +0  MP +0  TP +0   + Refresh', 'another one, much later')
+    same(line(), 'Per tick  HP +0  MP +0  TP +0   more from Refresh', 'another one, much later')
 end)
 
 ------------------------------------------------------------------ the Gear page
@@ -276,7 +291,7 @@ test('page: a Refresh spell can be more, a drink not, and the unknown buffs are 
     buffs({43, 42})
     local answer, by = page()
     same(by.refresh.rows[1].least, true, 'or more')
-    same(answer.named[1], 'Regen spell', 'named')
+    same(answer.named[1], 'Regen', 'named')
     play_as('RDM', 'BLM', {})
     act(ME, 5, id_of('items', 'Yagudo Drink'), ME, {message = 375, param = 43})
     buffs({43})
