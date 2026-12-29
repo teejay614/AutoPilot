@@ -562,6 +562,25 @@ The Besieged page shows the level of the Mamool Ja Savages, the Troll Mercenarie
 **Assaults:** the page shows all 50, which ones you finished and the rank each one needs. Each name opens its page on BG Wiki. `//ap assault` says it in chat, and you get a line when you finish a new one.
 The game sends this each time you change zones, so change zones once on each character. Nyzul Isle isn't in it.
 
+### Hunt helper
+
+The Adoulin areas have 24 NMs that leave a Treasure Box or a Treasure Chest with armour and Celestites. A box in game keeps track of them for you.
+
+- It shows the NMs in your area that have something you miss: where they are, what you miss, and when they can be back. Green is near you, yellow is due.
+- Some NMs come back about 17 to 20 minutes after they die. The others take the place of one certain enemy, their placeholder, which is back 3 minutes after you kill it.
+- Timers go on when you change area, log out or restart. The ones from other areas are under Elsewhere.
+- After a kill it counts down the 3 minutes the box or chest stays.
+- It shows whether you have an Orvail Box Key and an Orvail Chest Key, and when Shabi in Western Adoulin sells you the next one.
+- You get a line in chat when an NM you need is near you, when it can be back, and when a chest has a minute left. `//hunt tell` stops that.
+- `//hunt` lists everything you still miss and where to get it, the area with the most first. For a placeholder it gives its number too, as other enemies there have the same name.
+- What you have comes from your bags. It remembers each Celestite it has seen there, so it still counts after you trade it to Syndella. For one you traded before, type `//hunt got regen`. `//hunt miss regen` puts it back.
+
+The box is only there while you hunt: where there is something you miss, in Western Adoulin, and while a timer runs. Drag it to move it, or turn it off with `//hunt box`.
+
+It has limits. AutoPilot only sees an NM within about 50 yalms, and a timer is wrong if somebody else kills the NM while you are away.
+The times and places are from players' reports on [wiki.ffo.jp](https://wiki.ffo.jp), and most of the placeholders are a good guess. It doesn't know what you did on another PC.
+It only tells you things: it doesn't move, fight, buy keys or open chests.
+
 ## Displays
 
 AutoPilot comes with seven well known addons, so you don't need them separately. Equipment, Distance, Party TP and Pet start on and the others off. Change that under Settings on the page or with `//ap show`.
@@ -603,6 +622,7 @@ Change that under Settings on the page or with `//ap show <name>`. `//ap tools` 
 | Whereisdi: where Domain Invasion is on your server, from [whereisdi.com](https://whereisdi.com) | on by itself | `//di`, `//di mireu` (when Mireu was last beaten), `//di show` and `//di hide` for a box, `//di chat` for a line in chat when it moves, `//di send` |
 | Shop prices: what the item you pick in an NPC's shop goes for on the auction house, from [FFXIAH](https://www.ffxiah.com) | on by itself | `//shop`, `//shop again`, `//shop stacks`, `//shop bag`, `//shop help` |
 | [Limbus](#limbus-and-assaults): where the ??? and the roaming NMs are in Temenos and Apollyon | on by itself | `//limbus`, `//limbus copy`, `//limbus box`, `//limbus tell` |
+| [Hunt helper](#hunt-helper): when the Adoulin NMs with a Treasure Box or Chest can be back, your keys and what you still miss | on by itself | `//hunt`, `//hunt got <name>`, `//hunt miss <name>`, `//hunt box`, `//hunt tell` |
 
 - Sold items are gone. With `//sellnpc auto on`, everything on that list is sold each time you open a shop. `//sellnpc auto list` shows it.
 - RollTracker stops your first Double-Up on a lucky roll, and your first Fold without a bust. Do it again if you mean it.
@@ -666,7 +686,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap besieged log`, `//ap besieged off` or `on` | The last 10 changes, or stop or start the lines in chat |
 | `//ap assault` | How many [assaults](#limbus-and-assaults) you finished, and which are left |
 | `//ap assault lebros` | All ten of one area, with the rank each one needs |
-| `//ap show omen`, `autojoin`, `autora`, `rolltracker`, `instals`, `sellnpc`, `dupefind`, `findall`, `pouches`, `spellcheck`, `treasury`, `whereisdi`, `shopprices`, `limbus` | Turn a tool on or off |
+| `//ap show omen`, `autojoin`, `autora`, `rolltracker`, `instals`, `sellnpc`, `dupefind`, `findall`, `pouches`, `spellcheck`, `treasury`, `whereisdi`, `shopprices`, `limbus`, `hunt` | Turn a tool on or off |
 | `//ap scoreboard reset`, `//ap equipviewer size 32` | The displays' own commands, once they are on. `//sb`, `//ev` and `//sc` do the same |
 | `//ap show list` | Which displays are on |
 | `//ap callout on` or `off` | Say in party chat when you are asleep, petrified, doomed and so on. `callout add paralysis`, `callout remove sleep`, `callout list`, `callout reset` |
