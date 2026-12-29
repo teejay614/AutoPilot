@@ -846,6 +846,36 @@ test('it runs until the enemy is in reach of the pull', function()
     same(running, false, 'still running while it pulls')
 end)
 
+test('it runs into reach while the pull recharges, and pulls once it is ready', function()
+    local m = pull_setup(22)
+    game.ability_recasts[5] = 20 -- Provoke, used on the last enemy
+    play(2.5)
+    check(type(running) == 'number', 'it stands still until the pull is ready')
+    far(m, 12)
+    same(wait_for('^/', 3), nil, 'typed while it recharges')
+    same(running, false, 'still running once in reach')
+    same(wait_for_attack(1), nil, 'attacked without pulling')
+    game.ability_recasts[5] = 0
+    same(wait_for('^/ja', 3), '/ja "Provoke" <t>', 'typed once ready')
+    claim(m)
+    ap('pull off')
+end)
+
+test('with a camp, it stays there while the pull recharges', function()
+    local m = pull_setup(22)
+    ap('camp on')
+    ap('camp here')
+    game.ability_recasts[5] = 20 -- Provoke
+    play(2.5)
+    same(running, false, 'it left the camp before it could pull')
+    game.ability_recasts[5] = 0
+    play(1)
+    check(type(running) == 'number', 'it does not run once the pull is ready')
+    claim(m)
+    ap('camp off')
+    ap('pull off')
+end)
+
 test('the next one on your list when the first is not ready', function()
     local m = pull_setup(12)
     game.ability_recasts[5] = 30 -- Provoke
