@@ -236,7 +236,9 @@ button.move { background: none; border: 0; padding: 4px 6px; margin: -4px -6px; 
 @media (max-width: 600px) { :is(#zone-cards, #hunt-areas) li[data-nm] { flex-wrap: wrap; } :is(#zone-cards, #hunt-areas) li[data-nm] .now { order: 1; flex-basis: 100%; text-align: left; } }
 :is(#zone-cards, #hunt-areas) .tag.bad { color: var(--bad); background: none; border: 1px solid; } :is(#zone-cards, #hunt-areas) .tag.unsure { color: var(--dim); background: var(--raised); } :is(#zone-cards, #hunt-areas) .tag.good { color: var(--good); background: var(--good-soft); }
 #look-near button { border-color: var(--line); } :is(#zone-cards, #hunt-areas) .keep button { border-color: var(--line); color: var(--text); } :is(#zone-cards, #hunt-areas) .keep:empty { display: none; }
-:is(#zone-cards, #hunt-areas) summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; } :is(#zone-cards, #hunt-areas) summary::-webkit-details-marker { display: none; } :is(#zone-cards, #hunt-areas) summary h2 { margin: 0; } :is(#zone-cards, #hunt-areas) details .note { margin: 6px 0 14px; } :is(#zone-cards, #hunt-areas) details[open] summary:not(:has(+ .note)) { margin-bottom: 14px; } #hunt-kills-card { margin-top: 16px; } #hunt-kills-card .wide { overflow-x: auto; } #hunt-kills :is(th, td) { text-align: left; } #hunt-kills .due { color: var(--accent); } #hunt-kills .near { color: var(--good); } #hunt-areas h2 { font-size: 16px; } #hunt-areas summary { flex-wrap: wrap; gap: 4px 10px; } #hunt-areas .tag { margin: 0; white-space: nowrap; } #hunt-areas label { display: inline-flex; align-items: center; gap: 10px; } #hunt-areas .all { display: flex; gap: 8px; margin: 10px 0 12px; } #hunt-areas .all button { border-color: var(--line); } #hunt-areas li .when { margin-top: 2px; } #hunt-areas li .when b { font-weight: 600; color: var(--text); } #hunt-areas li.off :is(.name, .now) { color: var(--dim); font-weight: normal; }
+:is(#zone-cards, #hunt-areas) summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; } :is(#zone-cards, #hunt-areas) summary::-webkit-details-marker { display: none; } :is(#zone-cards, #hunt-areas) summary h2 { margin: 0; } :is(#zone-cards, #hunt-areas) details .note { margin: 6px 0 14px; } :is(#zone-cards, #hunt-areas) details[open] summary:not(:has(+ .note)) { margin-bottom: 14px; } #hunt-kills-card { margin-top: 16px; } #hunt-kills-card .wide { overflow-x: auto; } #hunt-kills :is(th, td) { text-align: left; } #hunt-kills .due { color: var(--accent); } #hunt-kills .near { color: var(--good); } #hunt-areas h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--text); } #hunt-areas summary { flex-wrap: wrap; gap: 4px 10px; } #hunt-areas .tag { margin: 0; white-space: nowrap; } #hunt-areas .all { display: flex; gap: 8px; margin: 10px 0 12px; } #hunt-areas .all button { border-color: var(--line); } #hunt-areas li .when { margin-top: 2px; } #hunt-areas li .when b { font-weight: 600; color: var(--text); }
+#hunt-areas { display: grid; gap: 16px; } #hunt-areas > .card { margin: 0; min-width: 0; } #hunt-count { margin: 12px 0; } #hunt-tree > details { border-top: 1px solid var(--line); } #hunt-tree details details { margin-left: 14px; } #hunt-tree summary { min-height: 40px; } #hunt-tree summary h3 { flex: 0 1 auto; } #hunt-tree summary .level { margin-left: auto; font-size: 13px; } #hunt-tree > details > summary h3 { font-size: 17px; } #hunt-tree details[open] > summary { margin-bottom: 0; } #hunt-tree ul { margin: 0 0 14px 14px; } #hunt-tree .all { margin: 4px 0 8px 14px; }
+#hunt-areas .star { font-size: 20px; line-height: 1; padding: 0; width: 40px; min-height: 40px; flex: none; background: none; border-color: transparent; color: var(--dim); } #hunt-areas .star[aria-pressed=true] { color: var(--accent); } #hunt-areas .star:hover { border-color: var(--line); }
 #ability-order { max-width: 460px; margin-top: 8px; }
 .options li { padding: 12px 0; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .options li:first-child { border-top: 0; padding-top: 0; }
@@ -1106,15 +1108,35 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
 
     <div class="page" id="panel-hunts" hidden>
       <section class="card">
-        <div class="head"><h2>Hunts</h2><p class="note">The Adoulin NMs that leave a Treasure Box or Treasure Chest. Switch off the ones you don't care about, and the hunt box in the game and its lines in chat leave them out. It is remembered for each character.</p></div>
+        <div class="head"><h2>Hunts</h2><p class="note">The notorious monsters of every zone. Press the star of the ones you hunt. Only those favourites are in the hunt box in the game, in its lines in chat and in //hunt. They are remembered for each character.</p></div>
         <p class="note" id="hunts-note" role="status" hidden></p>
       </section>
-      <section class="card" id="hunt-kills-card" hidden>
-        <div class="head"><h2>Kills and timers</h2><p class="note">The NMs you hunt that died while AutoPilot was near, the latest first. Your kills are the ones by you or your party. If somebody else kills one while you are away, its timer is wrong.</p></div>
-        <p class="note" id="hunt-kills-none">None yet. AutoPilot notes them by itself.</p>
-        <div class="wide"><table class="found-table" id="hunt-kills"></table></div>
-      </section>
-      <div id="hunt-areas"></div>
+      <div id="hunt-areas" hidden>
+        <section class="card" id="hunt-favs"></section>
+        <section class="card" id="hunt-kills-card">
+          <div class="head"><h2>Kills and timers</h2><p class="note">Your favourites that died while AutoPilot was near, the latest first. Your kills are the ones by you or your party. If somebody else kills one while you are away, its timer is wrong.</p></div>
+          <p class="note" id="hunt-kills-none">None yet. AutoPilot notes them by itself.</p>
+          <div class="wide"><table class="found-table" id="hunt-kills" style="min-width:620px"></table></div>
+        </section>
+        <section class="card">
+          <div class="head"><h2>All NMs</h2></div>
+          <div class="row">
+            <label class="field">Find <input type="search" id="hunt-find" placeholder="NM, zone or region" autocomplete="off"></label>
+            <label class="field">Show <select id="hunt-kind">
+              <option value="">Every NM</option>
+              <option value="own">Pops on its own</option>
+              <option value="holder">From a placeholder</option>
+              <option value="item">From a trade or key item</option>
+              <option value="quest">Quest or mission</option>
+              <option value="other">Another way</option>
+              <option value="unknown">Not known how</option>
+            </select></label>
+          </div>
+          <p class="note" id="hunt-count" role="status"></p>
+          <div id="hunt-tree"></div>
+          <p class="note">What each NM does comes from players: <a href="https://www.bg-wiki.com" target="_blank" rel="noopener noreferrer">BG Wiki</a> and <a href="https://github.com/LandSandBoat/server" target="_blank" rel="noopener noreferrer">LandSandBoat</a>, December 2026. Some of it may be wrong or missing. For most battlefields, Campaign, Assault, Limbus, Salvage and other events there is little or nothing here.</p>
+        </section>
+      </div>
     </div>
 
     <div class="page" id="panel-zone" hidden>
@@ -1515,7 +1537,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
                 <li><label><input type="checkbox" class="switch" id="show-omen"> Omen</label> <span class="note">Your objectives in Omen, with the time left and the count. It only shows in there. //omen hides or shows it</span></li>
                 <li><label><input type="checkbox" class="switch" id="show-limbus"> Limbus</label> <span class="note">Tells you when a ??? or a roaming NM is near you in Temenos or Apollyon, and on which floor. The list is on the <button type="button" class="link" data-go="duties">Limbus and assaults page</button>, or type //limbus</span></li>
                 <li><label><input type="checkbox" class="switch" id="show-whereisdi"> Whereisdi</label> <span class="note">Where Domain Invasion is on your server, from whereisdi.com. Type //di. It also tells the site where DI is when you see it, to help other players</span></li>
-                <li><label><input type="checkbox" class="switch" id="show-hunt"> Hunt helper</label> <span class="note">For the Adoulin NMs that leave a Treasure Box or Treasure Chest: when each one can be back, its placeholder, your keys, and the armour and Celestites you still miss. Type //hunt for the whole list. Pick which ones you want on the <button type="button" class="link" data-go="hunts">Hunts page</button></span></li>
+                <li><label><input type="checkbox" class="switch" id="show-hunt"> Hunt helper</label> <span class="note">For your favourite NMs: when each one can be back and its placeholder, and for the Adoulin ones your keys, and the armour and Celestites you still miss. Type //hunt for the whole list. Pick your favourites on the <button type="button" class="link" data-go="hunts">Hunts page</button></span></li>
               </ul>
             </details>
           </li><!-- /part -->
@@ -3347,7 +3369,7 @@ const ALSO = {
   healing: 'heal cure hp waltz curaga white mage whm', buffs: 'enhancing protect shell haste refresh regen phalanx', bursts: 'mb nuke elemental black mage blm magic damage', debuffs: 'enfeebling weaken dia slow paralyze',
   songs: 'brd bard sing march minuet', rolls: 'cor corsair double up quick draw', geo: 'geo geomancer indi luopan entrust bubble', runes: 'run rune fencer', trusts: 'npc party alter ego cipher summon preset every job role',
   medicine: 'potion ether echo drops remedy item use', food: 'eat meal', fishing: 'fish rod', fishlog: 'history statistics stats', fishmarket: 'price auction ah gil money', crafting: 'recipe synth synthesis make how many ingredients crystal craft', craftmarket: 'price auction ah gil money profit recipe synth synthesis crafting woodworking smithing goldsmithing clothcraft leathercraft bonecraft alchemy cooking', trends: 'stock market price auction ah gil rising falling jump dip up down', watch: 'watcher watchlist alert notify wanted buy bazaar price auction ah gil ffxiah', clock: 'time moon day weather boat ship ferry airship guild',
-  journal: 'story progress storyline', duties: 'temenos apollyon nyzul salvage', diary: 'history log play kills gil items statistics stats day transactions farming run runs profit keys per hour', besieged: 'al zahbi whitegate mamool ja troll undead swarm astral candescence level', zone: 'map area monsters nm drops wiki', hunts: 'hunt helper nm treasure box chest adoulin celestite placeholder timer choose', selling: 'auto sell npc vendor shop gil junk', treasure: 'loot lot pass drop pool treasury', invites: 'join accept autojoin whitelist blacklist',
+  journal: 'story progress storyline', duties: 'temenos apollyon nyzul salvage', diary: 'history log play kills gil items statistics stats day transactions farming run runs profit keys per hour', besieged: 'al zahbi whitegate mamool ja troll undead swarm astral candescence level', zone: 'map area monsters nm drops wiki', hunts: 'hunt helper nm nms notorious monster boss favourite star respawn window lottery treasure box chest adoulin celestite placeholder timer choose', selling: 'auto sell npc vendor shop gil junk', treasure: 'loot lot pass drop pool treasury', invites: 'join accept autojoin whitelist blacklist',
   finder: 'findall bag inventory storage slip mog search where porter furniture dupe npc seals crests shami monisette rem chapter crystals', priorities: 'order first importance', settings: 'options preferences configure setup', logbook: 'log debug debugging trace packets events commands error problem export level', news: 'changes update version patch notes',
   // cards and settings
   auto: 'start stop on off toggle pause run begin', save: 'store', share: 'send friend discord', open: 'load import', download: 'export backup',
@@ -4264,75 +4286,202 @@ function drawBesieged() {
   fillTable('besieged-armies', ['Army', 'Level', 'Doing', 'Forces', 'Mirrors'], besieged.armies.map(a => [a.name, String(a.level), [a.doing[0].toUpperCase() + a.doing.slice(1), a.loud ? 'bad' : ''], String(a.forces), String(a.mirrors)]));
   fillTable('besieged-log', ['When', 'What'], besieged.log.map(x => [[when(x.time), 'dim'], x.text]));
 }
-// ---- the Hunts page: which NMs the hunt helper shows, area by area. The addon keeps the choice, see lib/hunt.lua
-let hunts = null, huntsDrawn = '';
+// ---- the Hunts page: every NM there is, and your favourites. The addon keeps the favourites, see lib/hunt.lua, and has the list, see lib/nms.lua
+// <hunts> tests/hunts.js runs this part by itself, so nothing in it may need the page.
+const HUNT_KINDS = {own: 'Pops on its own', holder: 'Placeholder', item: 'Trade or key item', quest: 'Quest or mission', other: 'Another way', unknown: 'Not known how'};
+// The list as the addon sends it: a zone is @number|name|region|expansion, and its NMs are on the lines after it.
+function readHunts(text) {
+  const zones = [];
+  for (const line of text.split('\n')) {
+    const x = line.trimEnd().split('|');
+    if (line[0] === '@') zones.push({zone: +x[0].slice(1), name: x[1], region: x[2], expansion: x[3], nms: []});
+    else if (x.length > 1) {
+      const z = zones.at(-1), [from, till] = x[4].split('-').map(Number);
+      z.nms.push({name: x[0], key: `${z.zone}/${x[0]}`, zone: z.zone, area: z.name, kind: x[1] || 'unknown', ids: x[2] ? x[2].split(' ') : [], at: x[3], from, till, holder: x[5],
+        holders: x[6] ? x[6].split(' ') : [], detail: x[7], shared: x[8].includes('s'), ours: x[8].includes('o'), drops: x[9]});
+    }
+  }
+  return zones;
+}
+// The zones and NMs to show. A word for an expansion, region or zone shows all of it, a word for an NM only that one. kind: '' for all.
+function findHunts(zones, text, kind) {
+  const flat = x => x.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, ''), want = flat(text).trim();
+  return zones.map(z => {
+    const place = !want || [z.name, z.region, z.expansion].some(x => flat(x).includes(want));
+    return {...z, nms: z.nms.filter(m => (!kind || m.kind === kind) && (place || flat(m.name).includes(want)))};
+  }).filter(z => z.nms.length);
+}
+// [[expansion, [[region, [zones]]]]] in the order of the list
+function groupHunts(zones) {
+  const out = new Map();
+  for (const z of zones) {
+    if (!out.has(z.expansion)) out.set(z.expansion, new Map());
+    const regions = out.get(z.expansion);
+    if (!regions.has(z.region)) regions.set(z.region, []);
+    regions.get(z.region).push(z);
+  }
+  return [...out].map(([name, regions]) => [name, [...regions]]);
+}
+const huntSpan = (from, till) => { // minutes, in words
+  const [size, unit] = from >= 2880 ? [1440, 'day'] : from >= 120 || till > 120 && from >= 60 ? [60, 'hour'] : [1, 'minute'], n = x => +(x / size).toFixed(1);
+  return (n(from) === n(till) ? n(from) : `${n(from)} to ${n(till)}`) + ` ${unit}${n(till) === 1 ? '' : 's'}`;
+};
+// What is known about an NM, line by line. Where nobody knows it says so.
+function huntFacts(m) {
+  const out = ['Where: ' + (m.at || 'not known')], when = m.detail ? ' ' + m.detail : '', numbers = m.holders.length ? ` (${m.holders.slice(0, 6).join(', ')}${m.holders.length > 6 ? ' and more' : ''})` : '';
+  if (m.kind === 'own') {
+    if (when) out.push('Pops on its own' + when);
+    out.push(!m.from ? 'Comes back: time not known' : `Comes back about ${huntSpan(m.from, m.till)} after it dies` + (m.ids.length > 1 ? '. There are several, so it has no timer' : m.shared ? ', but it has no timer' : ''));
+  } else if (m.kind === 'holder') {
+    out.push(`Placeholder: ${m.holder || 'not known which'}${numbers}${when}`);
+    out.push(m.from ? `Comes again: not in the first ${huntSpan(m.from, m.from)} after it died` + (m.ids.length > 1 ? '. There are several, so it has no timer' : '') : 'Comes again: how soon is not known');
+  } else if (m.kind === 'item') out.push('You make it appear' + (m.detail ? ': ' + m.detail : '. What it takes is not known'));
+  else if (m.kind === 'quest') out.push('For a quest or mission' + (m.detail ? ': ' + m.detail : ''));
+  else if (m.kind === 'other') out.push('Appears: ' + (m.detail || 'in a way of its own. See its page on BG Wiki'));
+  else out.push('How it appears: not known');
+  if (m.shared) out.push('It shares its place with another NM, so that one can come instead');
+  out.push('Drops: ' + (m.drops || 'not known'));
+  return out;
+}
+// </hunts>
+const HUNT_OPEN = 150; // a search that finds more NMs than this leaves the zones folded
+let hunts = null, huntsDrawn = '', huntZones = null, huntText = '', huntKind = '';
 async function loadHunts() {
-  if (!live || !game.job || !game.features?.includes('hunts')) return;
-  try { const r = await fetch('hunts'); if (r.ok) hunts = await r.json(); } catch { }
+  if (!live || !game.job || !game.features?.includes('nmlist')) return;
+  try {
+    if (!huntZones) { const r = await fetch('nmlist'); if (r.ok) huntZones = readHunts(await r.text()); }
+    const r = await fetch('hunts'); if (r.ok) hunts = await r.json();
+  } catch { }
   drawHunts();
 }
-// name: an NM, or undefined for the whole area
+// name: an NM, or undefined for the whole area. Without an area it takes out every favourite.
 async function chooseHunt(zone, name, on) {
   try { hunts = JSON.parse(await post('hunts', JSON.stringify({zone, name, on}))); } catch (e) { status(e.message + '.', 'bad'); }
-  huntsDrawn = ''; // also when it did not work: the switch goes back
+  huntsDrawn = ''; // also when it did not work: the star goes back
   drawHunts();
+}
+$('hunt-find').oninput = e => { huntText = e.target.value; huntFolds = {}; drawHunts(); };
+$('hunt-kind').onchange = e => { huntKind = e.target.value; huntFolds = {}; drawHunts(); };
+// The news of each NM by its key: the timers, your kills, and for the Adoulin ones what you miss.
+function huntNews() {
+  const news = new Map(hunts.rows.map(r => [r.key, r]));
+  for (const a of hunts.areas) for (const m of a.nms) news.set(`${a.zone}/${m.name}`, m);
+  return news;
 }
 function drawHunts() {
   if ($('panel-hunts').hidden) return;
-  const why = !live ? 'Type //ap ui in game to see this.' : !game.job ? 'Log in to a character to see this.' : !game.features?.includes('hunts') ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.'
-    : !hunts ? 'Looking\u2026' : !hunts.on ? 'Hunt helper is off. Switch it on under World in Config.' : !hunts.areas ? 'Your character is still loading.' : '';
+  const why = !live ? 'Type //ap ui in game to see this.' : !game.job ? 'Log in to a character to see this.' : !game.features?.includes('nmlist') ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.'
+    : hunts && !hunts.on ? 'Hunt helper is off. Switch it on under World in Config.' : !hunts || !huntZones ? 'Looking\u2026' : !hunts.areas ? 'Your character is still loading.' : '';
   if ($('hunts-note').textContent !== why) $('hunts-note').textContent = why;
   $('hunts-note').hidden = !why;
-  const areas = why ? [] : [...hunts.areas].sort((a, b) => (b.zone === hunts.here) - (a.zone === hunts.here)), box = $('hunt-areas');
+  const box = $('hunt-areas');
+  box.hidden = !!why;
+  if (why) { huntsDrawn = ''; return; }
+  const news = huntNews(), keys = new Set(hunts.fav), isFav = m => keys.has(m.ours ? news.get(m.key)?.key : m.key);
+  const favs = huntZones.flatMap(z => z.nms.filter(isFav)).sort((a, b) => (b.zone === hunts.here) - (a.zone === hunts.here));
   // Drawn again only when more than the timers changed, so nothing you are pressing goes away.
-  const now = JSON.stringify([hunts?.here, areas], (key, value) => key === 'words' || key === 'colour' ? undefined : value);
+  const now = JSON.stringify([hunts, huntText, huntKind], (key, value) => key === 'words' || key === 'colour' ? undefined : value);
   if (now !== huntsDrawn) {
     huntsDrawn = now;
     const held = box.contains(document.activeElement) && document.activeElement.dataset.key;
-    box.replaceChildren(...areas.map(huntArea));
+    drawHuntFavs(favs, news);
+    drawHuntTree(news, isFav);
     if (held) [...box.querySelectorAll('[data-key]')].find(x => x.dataset.key === held)?.focus();
   }
-  $('hunt-kills-card').hidden = !!why;
-  const died = areas.flatMap(a => a.nms.filter(m => m.on && (m.killed || m.count)).map(m => ({...m, area: a.name}))).sort((a, b) => (b.killed || b.kills[0]) - (a.killed || a.kills[0]));
+  const died = favs.map(m => ({...news.get(m.key), name: m.name, area: m.area, kind: m.kind})).filter(m => m.killed || m.count).sort((a, b) => (b.killed || b.kills[0]) - (a.killed || a.kills[0]));
   $('hunt-kills-none').hidden = died.length > 0; $('hunt-kills').hidden = !died.length;
   fillTable('hunt-kills', ['NM', 'Area', 'Last died', 'Can be back', 'Right now', 'Your kills'], died.map(m => [m.name, [m.area, 'dim'], `${huntTime(m.killed || m.kills[0])}, ${agoText(m.killed || m.kills[0])}`, huntBack(m), [m.words, m.colour === 'wait' ? 'dim' : m.colour], String(m.count)]));
+  huntsNow(news);
+}
+// Only the lines about right now.
+function huntsNow(news) {
+  const box = $('hunt-areas');
   for (const x of box.querySelectorAll('[data-ago]')) { const text = agoText(+x.dataset.ago); if (x.textContent !== text) x.textContent = text; }
-  const nms = new Map(areas.flatMap(a => a.nms).map(m => [m.name, m]));
   for (const li of box.querySelectorAll('[data-nm]')) {
-    const m = nms.get(li.dataset.nm), tag = li.querySelector('.now');
-    if (tag.textContent !== m.words) tag.textContent = m.words;
-    tag.className = 'now ' + m.colour;
+    const m = news.get(li.dataset.nm), tag = li.querySelector('.now');
+    if (tag.textContent !== (m?.words || '')) tag.textContent = m?.words || '';
+    tag.className = 'now ' + (m?.colour || '');
   }
 }
 const huntTime = t => new Date(t * 1000).toLocaleString([], {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'});
 // When an NM can be back, by the clock. Nothing is made up: some have no known time.
 function huntBack(m) {
-  const clock = t => new Date(t * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
-  return m.till ? `${clock(m.from)} to ${clock(m.till)}` : m.from ? `from ${clock(m.from)}` : m.back.includes('Nobody knows') ? 'time not known' : '\u2013';
+  const day = m.till - m.killed > 86400 || m.from - m.killed > 43200, clock = t => day ? huntTime(t) : new Date(t * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+  if (m.from) return m.till && m.till !== m.from ? `${clock(m.from)} to ${clock(m.till)}` : `from ${clock(m.from)}`;
+  return m.words === 'time not known' || m.words.startsWith('died ') || m.back?.includes('Nobody knows') ? 'time not known' : '\u2013';
 }
-function huntArea(a) {
-  const here = a.zone === hunts.here, on = a.nms.filter(m => m.on).length, missing = new Set(a.nms.flatMap(m => m.gives.filter(g => g.have === false).map(g => g.name))).size;
-  const known = a.nms.every(m => m.gives.every(g => g.have !== undefined)), key = 'hunt:' + a.zone;
-  const summary = foldBy(key, el('summary', {}, el('h2', {textContent: a.name}), ...(here ? [el('span', {className: 'tag', textContent: 'You are here'})] : []),
-    el('span', {className: 'level', textContent: `${on} of ${a.nms.length} hunted` + (known ? missing ? `, you miss ${missing}` : ', you have everything' : '')})));
+function huntStar(m, on, where) {
+  const b = el('button', {className: 'star', textContent: on ? '\u2605' : '\u2606', title: on ? 'Take it out of your favourites' : 'Add it to your favourites', onclick: () => chooseHunt(m.zone, m.name, !on)});
+  b.setAttribute('aria-label', `${m.name} in ${m.area}, favourite`);
+  b.setAttribute('aria-pressed', on);
+  b.dataset.key = where + m.key;
+  return b;
+}
+const huntLine = (...text) => el('span', {className: 'when'}, ...text);
+// A group that folds. fill makes what is in it, the first time it is open. While you search, folding is only remembered until you look for something else.
+let huntFolds = {};
+function huntFold(key, title, level, open, fill, here) {
+  const summary = el('summary', {}, el('h3', {textContent: title}), ...(here ? [el('span', {className: 'tag', textContent: 'You are here'})] : []), el('span', {className: 'level', textContent: level}));
   summary.dataset.key = key;
-  const all = (text, label, yes, off) => { const b = button(text, label, () => chooseHunt(a.zone, undefined, yes), off); b.dataset.key = key + text; return b; };
-  return el('section', {className: 'card'}, el('details', {open: isOpen(key, here)}, summary,
-    el('div', {className: 'all'}, all('Hunt all', `Hunt every NM in ${a.name}`, true, on === a.nms.length), all('Hunt none', `Hunt no NM in ${a.name}`, false, !on)),
-    el('ul', {}, ...a.nms.map(m => huntRow(a, m)))));
+  if (!huntText.trim()) { foldBy(key, summary); open = isOpen(key, open); } else open = huntFolds[key] ?? open;
+  const box = el('details', {open}, summary);
+  let filled = false;
+  const show = () => { if (box.open && !filled) { filled = true; box.append(...fill()); return true; } };
+  show();
+  if (huntText.trim()) summary.onclick = () => { huntFolds[key] = !box.open; }; // it folds right after this
+  box.ontoggle = () => { if (show()) huntsNow(huntNews()); };
+  return box;
 }
-function huntRow(a, m) {
+const huntCount = (list, isFav) => { const n = list.length, f = list.filter(isFav).length; return `${n} NM${n === 1 ? '' : 's'}` + (f ? `, ${f} favourite${f === 1 ? '' : 's'}` : ''); };
+function drawHuntFavs(favs, news) {
+  const key = 'hunt:favourites', summary = foldBy(key, el('summary', {}, el('h2', {textContent: 'Favourites'}), el('span', {className: 'level', textContent: favs.length})));
+  summary.dataset.key = key;
+  const clear = button('Take all out', 'Take every NM out of your favourites', () => { if (confirm(`Take all ${favs.length} NMs out of your favourites? Their kills and timers stay.`)) chooseHunt(undefined, undefined, false); });
+  clear.dataset.key = key + 'clear';
+  $('hunt-favs').replaceChildren(el('details', {open: isOpen(key, true)}, summary, ...(favs.length ? [
+    el('p', {className: 'note', textContent: 'These are in the hunt box when you are in their zone. The Adoulin NMs with a Treasure Box or Chest are here until you take them out.'}),
+    el('div', {className: 'all'}, clear),
+    el('ul', {}, ...favs.map(m => {
+      const miss = news.get(m.key)?.gives?.filter(g => g.have === false).map(g => g.name).join(', ');
+      const li = el('li', {}, el('div', {}, el('span', {className: 'name', textContent: m.name}), huntLine(m.area + (m.at ? `, ${m.at}` : '')), ...(miss ? [huntLine('You still miss: ' + miss)] : [])),
+        el('span', {className: 'now'}), huntStar(m, true, 'fav:'));
+      li.dataset.nm = m.key;
+      return li;
+    }))] : [el('p', {className: 'note', textContent: 'None yet, so the hunt box stays away. Press the star of an NM below.'})])));
+}
+function drawHuntTree(news, isFav) {
+  const text = huntText.trim(), found = findHunts(huntZones, text, huntKind), total = found.reduce((n, z) => n + z.nms.length, 0), here = z => z.zone === hunts.here;
+  const count = !total ? `Nothing found${text ? ` for "${text}"` : ''}${huntKind ? `, with only: ${HUNT_KINDS[huntKind]}` : ''}.` : `${total} NM${total === 1 ? '' : 's'} in ${found.length} zone${found.length === 1 ? '' : 's'}.`;
+  if ($('hunt-count').textContent !== count) $('hunt-count').textContent = count;
+  const all = zones => zones.flatMap(z => z.nms), zone = z => huntFold('hunt:' + z.zone, z.name, huntCount(z.nms, isFav), text ? total <= HUNT_OPEN : here(z), () => {
+    const few = z.nms.length < (huntZones.find(x => x.zone === z.zone)?.nms.length || 0), on = z.nms.filter(isFav).length;
+    const set = (words, label, yes, off) => { const b = button(words, label, () => chooseHunt(z.zone, undefined, yes), off); b.dataset.key = 'hunt:' + z.zone + words; return b; };
+    return [...(few ? [] : [el('div', {className: 'all'}, set('Add all', `Make every NM in ${z.name} a favourite`, true, on === z.nms.length), set('Take all out', `Take every NM in ${z.name} out of your favourites`, false, !on))]),
+      el('ul', {}, ...z.nms.map(m => huntRow(m, news.get(m.key), isFav(m))))];
+  }, here(z));
+  $('hunt-tree').replaceChildren(...groupHunts(found).map(([name, regions]) => {
+    const zones = regions.flatMap(r => r[1]);
+    return huntFold('hunt:x:' + name, name, huntCount(all(zones), isFav), !!text || zones.some(here), () => regions.flatMap(([region, zones]) => region
+      ? [huntFold('hunt:r:' + name + region, region, huntCount(all(zones), isFav), !!text || zones.some(here), () => zones.map(zone))] : zones.map(zone)));
+  }));
+}
+// news: what the addon said about it, or nothing. The Adoulin ones have more there than the list knows.
+function huntRow(m, news, on) {
   const since = t => { const x = el('span', {textContent: agoText(t)}); x.dataset.ago = t; return x; };
-  const line = (...text) => el('span', {className: 'when'}, ...text), names = have => m.gives.filter(g => g.have === have).map(g => g.name).join(', '), miss = names(false), got = names(true);
-  const box = el('input', {type: 'checkbox', className: 'switch', checked: m.on, onchange: e => chooseHunt(a.zone, m.name, e.target.checked)});
-  box.dataset.key = 'nm:' + m.name;
-  const li = el('li', {className: m.on ? '' : 'off'}, el('div', {}, el('label', {}, box, el('span', {className: 'name', textContent: m.name})),
-    line('Where: ' + m.at), line('Comes back ' + m.back),
-    ...(miss || got ? [...(miss ? [line(el('b', {textContent: 'You still miss: '}), miss)] : [line('You have everything it gives')]), ...(miss && got ? [line('You have: ' + got)] : [])] : [line('Gives: ' + m.gives.map(g => g.name).join(', '))]),
-    line('Leaves a ' + m.chest), ...(m.advice ? [line(m.advice)] : []),
-    ...(m.count ? [line(el('b', {textContent: `You killed it ${m.count === 1 ? 'once' : m.count + ' times'}: `}), m.kills.slice(0, 5).map(huntTime).join('; ') + (m.count > 5 ? ' and before' : ''), ' (last ', since(m.kills[0]), ')')] : []),
-    ...(m.killed && m.killed !== m.kills[0] ? [line(`AutoPilot last saw it die: ${huntTime(m.killed)} (`, since(m.killed), ')')] : [])), el('span', {className: 'now'}));
-  li.dataset.nm = m.name;
+  const lines = [];
+  if (m.ours && news) {
+    const names = have => news.gives.filter(g => g.have === have).map(g => g.name).join(', '), miss = names(false), got = names(true);
+    lines.push(huntLine('Where: ' + news.at), huntLine('Comes back ' + news.back));
+    if (miss) lines.push(huntLine(el('b', {textContent: 'You still miss: '}), miss));
+    if (got) lines.push(huntLine(miss ? 'You have: ' + got : 'You have everything it gives'));
+    if (!miss && !got) lines.push(huntLine('Gives: ' + news.gives.map(g => g.name).join(', ')));
+    lines.push(huntLine('Leaves a ' + news.chest), ...(news.advice ? [huntLine(news.advice)] : []));
+  } else lines.push(...huntFacts(m).map(x => huntLine(x)));
+  if (news?.count) lines.push(huntLine(el('b', {textContent: `You killed it ${news.count === 1 ? 'once' : news.count + ' times'}: `}), news.kills.slice(0, 5).map(huntTime).join('; ') + (news.count > 5 ? ' and before' : ''), ' (last ', since(news.kills[0]), ')'));
+  if (news?.killed && news.killed !== news.kills[0]) lines.push(huntLine(`AutoPilot last saw it die: ${huntTime(news.killed)} (`, since(news.killed), ')'));
+  const li = el('li', {}, el('div', {}, el('span', {className: 'name', textContent: m.name}), ' ', el('span', {className: 'tag ' + (m.kind === 'own' ? 'good' : 'unsure'), textContent: HUNT_KINDS[m.kind]}), ...lines),
+    el('span', {className: 'now'}), huntStar(m, on, 'nm:'));
+  li.dataset.nm = m.key;
   return li;
 }
 // ---- the diary: a day of what you did. The addon writes it, see lib/diary.lua
@@ -4983,7 +5132,7 @@ function drawZone() {
   };
   const nmCard = card('NMs', bosses, nm, 'Notorious monsters. Most are not around all the time, and the game only shows AutoPilot what is within about 50 yalms.', false, 'Bosses');
   nmCard[0]?.querySelector('ul').before(el('p', {className: 'note hunt-off', hidden: true, textContent: 'Hunt helper is off, so there are no timers here. Switch it on under World in Config.'}));
-  if (nmsHere()?.hunting && game.features?.includes('hunts')) nmCard[0]?.querySelector('ul').before(el('p', {}, button('Choose what to hunt', 'Choose which of these NMs the hunt box shows', () => goPage('hunts'))));
+  if (nmsHere()?.hunting && game.features?.includes('nmlist')) nmCard[0]?.querySelector('ul').before(el('p', {}, button('Choose what to hunt', 'Choose which NMs the hunt box shows', () => goPage('hunts'))));
   const cards = !full ? nmCard : [
     ...nmCard,
     ...card('Fish', z.fish, f => { const li = line(wiki(f.name, f.name), [f.where], ...prices(f.name)); li.dataset.fish = f.name; li.append(el('span', {className: 'level', textContent: f.cap ? 'Skill ' + f.cap : ''}), el('span', {className: 'keep'})); return li; }, 'The skill is where it stops raising yours.'),
@@ -5616,6 +5765,7 @@ const NEWS = [
     "Trusts once for every job: a preset, like two geomancers, two bards and a tank, that every job without a list of its own calls. Switch it on and change it on the Trusts page. In game: //ap trust preset on.",
     "Egbesu, Slate and Olorun armour: the set bonus now counts when best sets are picked, and on the Gear page. Ruwa, Nero, Nzame, Rayless and Caligo have no known numbers yet.",
     "The box in game has one line for what you are doing, like Using Savage Blade, and keeps the name up until the move is over. The line with the last thing and its time is gone. The page still lists what it did, under What it did.",
+    "Hunts page: the NMs of every zone, not only Adoulin. They are grouped by expansion, region and zone, and you can fold and search them, or show only the ones that pop on their own. Press the star of the ones you hunt: only those favourites are in the hunt box in the game, its chat lines and //hunt. You start with the Adoulin NMs you had.",
     "Several enemies on you: weaponskills that hit them all now start by themselves, when they take more HP off them than your usual one. The switch is on the Weaponskills page. In game: //ap area off.",
     "Config page, under Setup: choose what you use. Switch off fishing, prices, the boxes on screen or any other part, or start from Just fishing. A part that is off does nothing in the game and its pages leave the menu. In game: //ap use fishing off. The switches of the displays and tools moved here from Settings.",
     "Weaponskills page: how much HP enemies had left when you used a weaponskill, and how much of the damage was wasted. The Diary says it for each one.",

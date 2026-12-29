@@ -33,7 +33,7 @@ local claims = {}              -- [id] = whether your party had the claim of an 
 
 local function say(text) windower.add_to_chat(207, 'Hunt: ' .. text) end
 local function path() return autopilot.data .. owner .. '_hunt.json' end
-local function save() files.write(path(), json.encode({died = state.died, sold = state.sold, had = state.had, skip = state.skip, kills = state.kills})) end
+local function save() files.write(path(), json.encode({died = state.died, sold = state.sold, had = state.had, fav = state.fav, kills = state.kills})) end
 
 local function open(name)
     owner, have, told, read_at, claims = name, nil, {}, os.clock(), {}
@@ -73,18 +73,19 @@ local function around(zone)
     local near, me = {}, windower.ffxi.get_mob_by_target('me')
     local ids
     if not me then return near end
-    for _, nm in ipairs(hunt.LIST) do
-        if nm.zone == zone then
-            for id, name in pairs({[nm.id] = nm.name, [nm.id - 1] = nm.placeholder}) do
-                local m = windower.ffxi.get_mob_by_id(id)
-                if m and m.name == name and m.valid_target and m.hpp > 0 and m.status ~= 2 and m.status ~= 3 then
-                    ids = ids or ours()
-                    claims[id] = ids[m.claim_id] == true -- a new one starts without a claim
-                    local far = math.sqrt((m.x - me.x) ^ 2 + (m.y - me.y) ^ 2 + (m.z - me.z) ^ 2)
-                    if far <= SIGHT then near[id] = way(far, me, m) end
-                end
-            end
+    local function look(id, names) -- names: one, or several with a comma between them
+        local m = windower.ffxi.get_mob_by_id(id)
+        if m and names and (', ' .. names .. ', '):find(', ' .. m.name .. ', ', 1, true) and m.valid_target and m.hpp > 0 and m.status ~= 2 and m.status ~= 3 then
+            ids = ids or ours()
+            claims[id] = ids[m.claim_id] == true -- a new one starts without a claim
+            local far = math.sqrt((m.x - me.x) ^ 2 + (m.y - me.y) ^ 2 + (m.z - me.z) ^ 2)
+            if far <= SIGHT then near[id] = way(far, me, m) end
         end
+    end
+    for _, nm in ipairs(state and hunt.watched(state, zone) or {}) do
+        for _, id in ipairs(nm.ids or {nm.id}) do look(id, nm.name) end
+        if nm.id and nm.placeholder then look(nm.id - 1, nm.placeholder) end
+        for _, id in ipairs(nm.holders or {}) do look(id, nm.placeholder) end
     end
     return near
 end
@@ -147,13 +148,15 @@ function nms_here()
     return state and hunt.here(context()) or nil
 end
 
--- For the Hunts page: every NM and whether you hunt it. nil when it doesn't know yet who you are.
+-- For the Hunts page: the Adoulin areas, the keys of your favourites, and the news of the others. Nothing when it doesn't know yet who you are.
 function hunts()
     ready()
-    return state and hunt.areas(context()) or nil
+    if not state then return end
+    local ctx = context()
+    return hunt.areas(ctx), hunt.favourites(state), hunt.others(ctx)
 end
 
--- What you pressed there. Returns whether it worked. name: of the NM, or nil for the whole area.
+-- What you pressed there. Returns whether it worked. name: of the NM, or nil for the whole area. Without an area it takes out all your favourites.
 function choose(zone, name, on)
     ready()
     if not state or not hunt.choose(state, zone, name, on) then return false end
@@ -183,7 +186,8 @@ windower.register_event('incoming chunk', function(id, data, _, injected)
         if message ~= 6 and message ~= 20 and message ~= 97 then return end
         local target = data:byte(9) + data:byte(10) * 256 + data:byte(11) * 65536 + data:byte(12) * 16777216
         local actor = data:byte(5) + data:byte(6) * 256 + data:byte(7) * 65536 + data:byte(8) * 16777216
-        if hunt.died(state, target, os.time(), hunt.is(target) and by_us(target, message == 6 and actor or 0)) then save() end
+        local mob = windower.ffxi.get_mob_by_id(target)
+        if hunt.died(state, target, os.time(), hunt.is(target) and by_us(target, message == 6 and actor or 0), mob and mob.name) then save() end
         claims[target] = nil
     end
 end)
@@ -202,16 +206,16 @@ windower.register_event('addon command', function(what, ...)
     elseif what == 'help' then
         say('//hunt lists what you miss and where to get it. //hunt box and //hunt tell turn the box and the lines in chat on or off')
         say('//hunt got <name> counts something as yours, like //hunt got regen. //hunt miss <name> puts it back')
-        say('//hunt kills says how often you killed each NM you hunt, and when')
-        say('//hunt skip slime leaves an NM out of your hunt. //hunt add slime puts it back. //hunt none and //hunt all do it for every NM of the area you are in')
+        say('//hunt kills says how often you killed each of your favourites, and when')
+        say('Only your favourites are in the box. //hunt add emperor makes an NM one, //hunt skip emperor takes it out. //hunt all and //hunt none do it for every NM of your area')
     elseif what and not ({got = true, miss = true, add = true, skip = true, all = true, none = true, kills = true})[what] then say('there is no //hunt ' .. what .. '. Try //hunt help')
     elseif not ready() then say('your bags are still loading. Try again in a moment')
     elseif not what then for _, line in ipairs(hunt.list(context())) do say(line) end
     elseif what == 'kills' then for _, line in ipairs(hunt.kills(context())) do say(line) end
     elseif what == 'all' or what == 'none' then
         local ctx = context()
-        if choose(ctx.zone, nil, what == 'all') then say(('%s: you hunt %s'):format(ctx.area, what == 'all' and 'all NMs' or 'none of the NMs'))
-        else say('there are no NMs of the hunt helper here') end
+        if choose(ctx.zone, nil, what == 'all') then say(('%s: %s'):format(ctx.area, what == 'all' and 'all NMs are favourites' or 'no NM is a favourite'))
+        else say('there are no known NMs here') end
     elseif text == '' and (what == 'add' or what == 'skip') then say(('like this: //hunt %s slime'):format(what))
     elseif what == 'add' or what == 'skip' then
         local changed, words = hunt.pick(context(), text, what == 'add')

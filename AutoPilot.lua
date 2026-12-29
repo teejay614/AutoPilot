@@ -1934,7 +1934,8 @@ local web_routes = {
             d.on and d.env.nms_here() or nil, d.on == true))
     end,
     ['GET /hunts'] = function() return 200, 'json', json.encode(require('lib/huntpage').state(displays.find('hunt'), windower.ffxi.get_info().zone)) end,
-    ['POST /hunts'] = function(body) -- which NMs you hunt: an area, an NM of it or nothing for all, and on or off
+    ['GET /nmlist'] = function() return 200, 'txt', require('lib/nms') end, -- every NM there is, for the Hunts page. It asks once
+    ['POST /hunts'] = function(body) -- your favourite NMs: an area, an NM of it or nothing for all, and on or off
         local problem = require('lib/huntpage').change(displays.find('hunt'), json.decode(body))
         if problem then return 400, 'txt', problem end
         return 200, 'json', json.encode(require('lib/huntpage').state(displays.find('hunt'), windower.ffxi.get_info().zone))

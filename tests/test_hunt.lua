@@ -25,6 +25,11 @@ local function ctx(more)
     for k, v in pairs(more or {}) do c[k] = v end
     return c
 end
+local function favourites(s)
+    local n = 0
+    for _ in pairs(s.fav) do n = n + 1 end
+    return n
+end
 local function text(c)
     local lines = hunt.box(c)
     if not lines then return end
@@ -300,7 +305,7 @@ end)
 
 ------------------------------------------------------------------ choosing what to hunt
 
-test('only the NMs you chose are in the box, and no choice shows them all', function()
+test('only your favourites are in the box, and without a choice all the Adoulin ones are', function()
     local c = ctx({zone = FORET, area = 'Foret de Hennetiel'})
     check(text(c):find('Ironshell Craklaw') and text(c):find('Spellward Orobon'), 'no choice: ' .. text(c))
     check(hunt.choose(c.state, FORET, 'Spellward Orobon', false), 'the choice')
@@ -318,7 +323,7 @@ test('none chosen shows none there, and other areas keep their own choice', func
     c.zone, c.area = RALA, 'Rala Waterways'
     hunt.choose(c.state, RALA, nil, true)
     check(text(c):find('Stoneskin Slime') and text(c):find('Resilient Slug'), 'all again')
-    same(next(c.state.skip), nil, 'nothing is left to remember')
+    check(c.state.fav[tostring(SLIME.id)] and c.state.fav[tostring(SLUG.id)], 'both are favourites')
 end)
 
 test('one you left out says nothing: no timer elsewhere, no chest and no lines in chat', function()
@@ -350,13 +355,13 @@ test('choosing something that is not there changes nothing', function()
     same(hunt.choose(s, RALA, 'Runic Worm', false), false, 'an NM of another area')
     same(hunt.choose(s, 230, nil, false), false, 'an area without them')
     same(hunt.choose(s, 'x', nil, false), false, 'no area')
-    same(next(s.skip), nil, 'nothing')
+    same(favourites(s), 24, 'nothing')
 end)
 
 test('a damaged choice in the file is left out, and the good ones stay', function()
     for _, raw in ipairs({{skip = 'x'}, {skip = {'a', 'b'}}, {skip = {[tostring(SLIME.id)] = 'yes'}}, {skip = {x = true}}, {skip = {['12'] = true}}}) do
         local c = ctx({state = hunt.state(raw)})
-        same(next(c.state.skip), nil, 'left out')
+        same(favourites(c.state), 24, 'left out')
         check(text(c):find('Stoneskin Slime'), 'all are there')
     end
     local c = ctx({state = hunt.state({skip = {[tostring(SLIME.id)] = true, [tostring(SLUG.id)] = 5}})})
@@ -368,9 +373,9 @@ test('//hunt lists only what you hunt', function()
     hunt.choose(c.state, RALA, 'Resilient Slug', false)
     local all = table.concat(hunt.list(c), '|')
     check(not all:find('Resilient Slug') and all:find('Stoneskin Slime'), 'the list')
-    check(all:find('1 of the NMs is not in your hunt'), 'it says so: ' .. all)
+    check(all:find('1 of the 24 Adoulin NMs is not in your favourites'), 'it says so: ' .. all)
     for zone in pairs(hunt.AREAS) do hunt.choose(c.state, zone, nil, false) end
-    same(table.concat(hunt.list(c), '|'), 'You left out all 24 NMs. //hunt add <name> puts one back', 'none')
+    same(table.concat(hunt.list(c), '|'), 'You have no favourites. The Hunts page has every NM, or type //hunt add <name>', 'none')
     c = ctx({have = all_yours()})
     hunt.choose(c.state, RALA, 'Resilient Slug', false)
     check(hunt.list(c)[1]:find('You have everything'), 'nothing left')
@@ -382,10 +387,10 @@ test('//hunt add and //hunt skip find an NM by part of its name', function()
     check(changed and words:find('Stoneskin Slime') and words:find('Rala Waterways'), words)
     changed, words = hunt.pick(c, 'spellward', false)
     check(not changed and words:find('Spellward Orobon') and words:find('Spellward Ameretat'), words)
-    changed, words = hunt.pick(c, 'fafnir', false)
-    check(not changed and words:find('fafnir'), words)
+    changed, words = hunt.pick(c, 'chocobo', false)
+    check(not changed and words:find('chocobo'), words)
     check(hunt.pick(c, ' STONESKIN SLIME ', true), 'put back')
-    same(next(c.state.skip), nil, 'nothing left out')
+    same(favourites(c.state), 24, 'nothing left out')
 end)
 
 test('the Hunts page: every area, with what is known about each NM', function()
@@ -495,6 +500,233 @@ test('//hunt kills: your tally and when it was', function()
     check(not table.concat(hunt.kills(c), '|'):find('Slime'), 'only what you hunt')
 end)
 
+------------------------------------------------------------------ the NMs of every zone
+
+local nmlist = require('lib/nmlist')
+local DUNES, TOMB = 103, 190
+local DUNES_AT, TOMB_AT = 0x1000000 + DUNES * 4096, 0x1000000 + TOMB * 4096
+local EVERY = table.concat({'@103|Valkurm Dunes|Zulkheim|Original areas',
+    'Valkurm Emperor|holder|14E|E/F-8/9||Damselfly|14A|||Empress Hairpin',
+    'Golden Bat|holder|1CC|B-8|60-60|Giant Bat|1CA|||Night Cape',
+    'Doman|quest|1D0|B-7||||Yomi Okuri||',
+    'Beach Boss|item|1D1||||||Honey||', -- one field too many is no problem
+    'Old Slime|own|1D2|||||||',
+    '@190|King Ranperre\'s Tomb|Ronfaure|Original areas',
+    'Vrtra|own|010|H-9|4320-7200|||||',
+    'Gwyllgi|own|011|G-8|60-120|||in fog||',
+    'Crypt Trio|own|012 013 014|G-9|60-60|||||',
+    'Old Slime|own||||||||',
+    '@258|Rala Waterways|The Adoulin Islands|Seekers of Adoulin',
+    'Stoneskin Slime|own|025|D-8/D-9|17-20||||o|', ''}, '\n')
+
+local function dunes(more)
+    local c = ctx({zone = DUNES, area = 'Valkurm Dunes'})
+    for k, v in pairs(more or {}) do c[k] = v end
+    return c
+end
+
+test('the real list: every zone with NMs, by the names the game has, and nothing twice', function()
+    nmlist.read()
+    local n, zones, kinds, ours = 0, 0, {own = true, holder = true, item = true, quest = true, other = true}, 0
+    for _, zone in ipairs(nmlist.zones()) do
+        local seen, ids = {}, {}
+        zones = zones + 1
+        for _, nm in ipairs(nmlist.zone(zone)) do
+            n = n + 1
+            same(nm.area, res.zones[zone].en, 'the zone of ' .. nm.name)
+            check(not seen[nm.name], nm.key .. ' is there twice')
+            check(nm.kind == nil or kinds[nm.kind], nm.key .. ' has a strange kind')
+            check(not nm.from or nm.from > 0 and nm.till >= nm.from, nm.key .. ' has a strange time')
+            seen[nm.name] = true
+            for _, id in ipairs(nm.ids) do
+                check(not ids[id], nm.key .. ' shares its number')
+                ids[id] = true
+            end
+            if nm.ours then ours = ours + 1 end
+        end
+    end
+    check(n > 2000 and zones > 150, n .. ' NMs in ' .. zones .. ' zones')
+    same(ours, 24, 'the ones the hunt helper had')
+    for _, nm in ipairs(hunt.LIST) do
+        local found = nmlist.by_id(nm.id)
+        same(found and found.name, nm.name, 'the number of ' .. nm.name)
+        check(found.ours, nm.name .. ' is not marked')
+    end
+    local emperor = nmlist.get('103/Valkurm Emperor')
+    same(emperor.kind, 'holder', 'how it appears')
+    same(emperor.placeholder, 'Damselfly', 'its placeholder')
+    nmlist.read(EVERY)
+end)
+
+test('without a choice your favourites are the Adoulin NMs, less the ones you had left out', function()
+    same(favourites(hunt.state()), 24, 'somebody new')
+    same(favourites(hunt.state({died = {}, had = {}})), 24, 'an older file without a choice')
+    local s = hunt.state({skip = {[tostring(SLIME.id)] = true}, died = {[tostring(SLIME.id)] = NOW}})
+    same(favourites(s), 23, 'one was left out')
+    same(s.fav[tostring(SLIME.id)], nil, 'that one')
+    same(s.died[tostring(SLIME.id)], NOW, 'its timer stays')
+    same(favourites(hunt.state({fav = {}, skip = {}})), 0, 'you took them all out')
+    s = hunt.state({fav = {[tostring(SLUG.id)] = true, ['103/Golden Bat'] = true, x = true, ['12'] = true, ['103/Doman'] = 'yes'}})
+    same(favourites(s), 2, 'only good ones are read back')
+    check(s.fav[tostring(SLUG.id)] and s.fav['103/Golden Bat'], 'those')
+end)
+
+test('nothing but your favourites reaches the box, the chat or //hunt', function()
+    local c, told = dunes({near = {[DUNES_AT + 0x14E] = '12 yalms N'}}), {}
+    same(text(c), nil, 'no favourite here')
+    same(#hunt.news(c, told), 0, 'chat')
+    check(not table.concat(hunt.list(c), '|'):find('Valkurm'), 'the list')
+    check(hunt.choose(c.state, DUNES, 'Valkurm Emperor', true), 'add')
+    same(text(c), 'Hunt: Valkurm Dunes\n Valkurm Emperor  E/F-8/9  here, 12 yalms N', 'the box')
+    same(hunt.news(c, told)[1], 'Valkurm Emperor is here, 12 yalms N.', 'chat')
+    check(table.concat(hunt.list(c), '|'):find('Valkurm Dunes: Valkurm Emperor %(E/F%-8/9%): from its placeholder, Damselfly 14A'), table.concat(hunt.list(c), '|'))
+    hunt.choose(c.state, DUNES, 'Valkurm Emperor', false)
+    same(text(c), nil, 'taken out')
+    same(hunt.choose(c.state, DUNES, 'Vrtra', true), false, 'not in that zone')
+    same(hunt.choose(c.state, DUNES, 'Constructor', true), false, 'no such NM')
+end)
+
+test('the words for each kind, and no time where none is known', function()
+    local c = dunes()
+    local function words(zone, name) return (hunt.status(nmlist.get(zone .. '/' .. name), c)) end
+    same(words(DUNES, 'Valkurm Emperor'), 'kill the placeholder', 'a placeholder')
+    c.near = {[DUNES_AT + 0x14A] = '8 yalms E'}
+    same(words(DUNES, 'Valkurm Emperor'), 'placeholder here, 8 yalms E', 'near you')
+    c.near = {}
+    same(words(DUNES, 'Doman'), 'for a quest or mission', 'a quest')
+    same(words(DUNES, 'Beach Boss'), 'you make it appear', 'an item')
+    same(words(DUNES, 'Old Slime'), 'time not known', 'nobody knows')
+    hunt.died(c.state, DUNES_AT + 0x1D2, NOW - 125, true)
+    same(words(DUNES, 'Old Slime'), 'died 2 min ago', 'it died, and nobody knows when it is back')
+    hunt.died(c.state, DUNES_AT + 0x1CC, NOW - 600, true)
+    same(words(DUNES, 'Golden Bat'), 'can come again in 50:00', 'its wait')
+    hunt.died(c.state, TOMB_AT + 0x10, NOW - 3600, true)
+    same(words(TOMB, 'Vrtra'), 'back in about 71 h 00 min', 'days')
+    c.date = NOW + 100 * 3600
+    same(words(TOMB, 'Vrtra'), 'any time now', 'in its window')
+    c.date = NOW + 119.5 * 3600
+    same(words(TOMB, 'Vrtra'), 'should be up', 'after it')
+    c.date = NOW + 200 * 3600
+    same(words(TOMB, 'Vrtra'), 'time not known', 'long after')
+    c.date = NOW
+    hunt.died(c.state, TOMB_AT + 0x13, NOW - 60, true)
+    same(words(TOMB, 'Crypt Trio'), 'died 1 min ago', 'one of three says nothing about the others')
+end)
+
+test('its timer is under Elsewhere from an hour before it can be back', function()
+    local c = dunes({zone = 230, area = "Southern San d'Oria"})
+    hunt.choose(c.state, TOMB, 'Vrtra', true)
+    hunt.died(c.state, TOMB_AT + 0x10, NOW, true)
+    same(text(c), nil, 'three days before')
+    c.date = NOW + 71.5 * 3600
+    same(text(c), "Hunt: Southern San d'Oria\nElsewhere\n Vrtra  King Ranperre's Tomb  back in about 30:00", 'nearly')
+    c.date = NOW + 72 * 3600 + 5
+    same(hunt.news(c, {})[1], "Vrtra can be back any time now, in King Ranperre's Tomb (H-9).", 'chat')
+    c.date = NOW + 125 * 3600
+    same(text(c), nil, 'long after')
+end)
+
+test('kills go by number and name, so ordinary enemies and namesakes never count', function()
+    local s = hunt.state()
+    same(hunt.died(s, DUNES_AT + 0x14E, NOW, true, 'Damselfly'), false, 'the game has another name for that number')
+    same(hunt.died(s, DUNES_AT + 0x100, NOW, true, 'Valkurm Emperor'), false, 'another number')
+    same(hunt.died(s, DUNES_AT + 0x14A, NOW, true, 'Damselfly'), false, 'a placeholder needs no note')
+    same(next(s.died), nil, 'nothing noted')
+    same(hunt.died(s, DUNES_AT + 0x1D2, NOW, true, 'Old Slime'), true, 'the real one')
+    same(s.kills['103/Old Slime'].count, 1, 'counted')
+    same(s.kills['190/Old Slime'], nil, 'not for its namesake')
+    hunt.died(s, TOMB_AT + 0x12, NOW, true)
+    hunt.died(s, TOMB_AT + 0x12, NOW + 1, true)
+    hunt.died(s, TOMB_AT + 0x13, NOW + 2, true)
+    same(s.kills['190/Crypt Trio'].count, 2, 'two of three, one said twice')
+    same(hunt.is(DUNES_AT + 0x1D2), true, 'is an NM')
+    same(hunt.is(DUNES_AT + 0x14A), false, 'is a placeholder')
+    s = hunt.state({kills = s.kills, died = s.died, fav = s.fav})
+    same(s.kills['190/Crypt Trio'].count, 2, 'read back')
+    same(s.died['103/Old Slime'], NOW, 'its death too')
+end)
+
+test('a zone full of favourites does not fill your screen', function()
+    local rows = {'@103|Valkurm Dunes||'}
+    for i = 1, 40 do rows[#rows + 1] = ('Beast %02d|own|%03X|||||||'):format(i, i) end
+    nmlist.read(table.concat(rows, '\n') .. '\n')
+    local c = dunes({near = {[DUNES_AT + 40] = '9 yalms S'}})
+    hunt.choose(c.state, DUNES, nil, true)
+    local lines = hunt.box(c)
+    same(#lines, 17, 'lines')
+    check(lines[2][1]:find('Beast 40'), 'what is near you comes first: ' .. lines[2][1])
+    same(lines[17][1], ' and 25 more', 'the rest')
+    nmlist.read(EVERY)
+end)
+
+test('//hunt add finds an NM anywhere, and //hunt skip looks at your favourites', function()
+    local c = dunes()
+    local ok, words = hunt.pick(c, 'emperor', true)
+    check(ok and words:find('Valkurm Emperor in Valkurm Dunes is now a favourite'), words)
+    ok, words = hunt.pick(c, 'old slime', true)
+    check(ok and words:find('Valkurm Dunes'), 'the one where you are: ' .. words)
+    c.zone = 230
+    hunt.choose(c.state, DUNES, 'Old Slime', false)
+    ok, words = hunt.pick(c, 'old slime', true)
+    check(not ok and words:find('Old Slime %(Valkurm Dunes%)') and words:find("Old Slime %(King Ranperre's Tomb%)"), 'it asks which: ' .. words)
+    hunt.choose(c.state, TOMB, 'Old Slime', true)
+    ok, words = hunt.pick(c, 'old', false)
+    check(ok and words:find("King Ranperre's Tomb is no longer a favourite"), words)
+    hunt.choose(c.state, RALA, 'Stoneskin Slime', false)
+    ok, words = hunt.pick(c, 'slime', true)
+    check(ok and words:find('Stoneskin Slime'), 'one of the Adoulin ones you had left out: ' .. words)
+end)
+
+test('//hunt skip takes out the one where you are when two favourites share a name', function()
+    local c = dunes({zone = TOMB})
+    hunt.choose(c.state, DUNES, 'Old Slime', true)
+    hunt.choose(c.state, TOMB, 'Old Slime', true)
+    c.zone = 230
+    local ok, words = hunt.pick(c, 'old slime', false)
+    check(not ok and words:find('Which one'), 'somewhere else it asks: ' .. words)
+    c.zone = TOMB
+    ok, words = hunt.pick(c, 'old', false)
+    check(ok and words:find("King Ranperre's Tomb is no longer"), words)
+    same(c.state.fav['103/Old Slime'], true, 'the other one stays')
+end)
+
+test('no countdown where another one can come: a shared timer, or several with a placeholder', function()
+    nmlist.read('@103|Valkurm Dunes||\nEba|own|001||480-720||||s|\nTwo Kings|holder|002 003||60-60|Orc|004|||\nLone King|holder|005||60-60|Orc|006|||\n')
+    local c = dunes()
+    hunt.choose(c.state, DUNES, nil, true)
+    for _, n in ipairs({1, 2, 5}) do hunt.died(c.state, DUNES_AT + n, NOW - 600, true) end
+    local function words(name) return (hunt.status(nmlist.get('103/' .. name), c)) end
+    same(words('Eba'), 'died 10 min ago', 'it shares its timer')
+    same(words('Two Kings'), 'kill the placeholder', 'there are two')
+    same(words('Lone King'), 'can come again in 50:00', 'only one')
+    c.date = NOW + 9 * 3600
+    same(#hunt.news(c, {}), 0, 'nothing in chat about when')
+    nmlist.read(EVERY)
+end)
+
+test('the Hunts page gets your favourites, and news only of the ones that need it', function()
+    local c = dunes()
+    same(#hunt.others(c), 0, 'nothing yet')
+    hunt.choose(c.state, DUNES, 'Golden Bat', true)
+    hunt.died(c.state, DUNES_AT + 0x1CC, NOW - 600, true)
+    hunt.died(c.state, DUNES_AT + 0x1D2, NOW - 60, false)
+    local rows = hunt.others(c)
+    same(#rows, 2, 'a favourite, and one that died')
+    same(rows[1].key, '103/Golden Bat', 'the key')
+    same(rows[1].words, 'can come again in 50:00', 'the timer')
+    same(rows[1].from, NOW + 3000, 'when')
+    same(rows[1].till, nil, 'then it is up to the placeholder')
+    same(rows[1].count, 1, 'your kill')
+    same(rows[2].count, 0, 'not yours')
+    local keys = hunt.favourites(c.state)
+    same(#keys, 25, 'favourites')
+    same(keys[25], '103/Golden Bat', 'the new one')
+    check(hunt.choose(c.state, nil, nil, false), 'all out')
+    same(#hunt.favourites(c.state), 0, 'none left')
+    same(hunt.choose(c.state, nil, nil, true), false, 'all in is too much')
+end)
+
+nmlist.read()
 start_addon()
 local displays, json = require('lib/displays'), require('lib/json')
 local FILE = windower.addon_path .. 'data/Tester_hunt.json'
@@ -732,7 +964,7 @@ test('the same with //hunt', function()
     clear()
     command('hunt none')
     play(1)
-    check(said('no NMs of the hunt helper here'), 'in town')
+    check(said('there are no known NMs here'), 'in town')
 end)
 
 test('it tells your kill and your party\'s from somebody else\'s, and keeps them after a restart', function()
@@ -768,4 +1000,43 @@ test('it tells your kill and your party\'s from somebody else\'s, and keeps them
     command('hunt kills')
     play(1)
     check(said('Runic Worm: 2 kills'), 'the command')
+end)
+
+test('any NM on the page can be a favourite, and it stays one after a restart', function()
+    local EMPEROR = nmlist.get('103/Valkurm Emperor')
+    local function choose(t) return browse('POST', '/hunts', json.encode(t)) end
+    local status, list = browse('GET', '/nmlist')
+    same(status, 200, 'the list')
+    check(list:find('@103|Valkurm Dunes|', 1, true), 'has the zones')
+    go(103)
+    add_mob({id = EMPEROR.ids[1], name = 'Valkurm Emperor', x = 10, y = 0})
+    command('hunt tell') -- off since the test of the commands
+    clear()
+    play(2)
+    same(box(), nil, 'not a favourite')
+    check(not said('Valkurm Emperor'), 'chat says nothing')
+    local body
+    status, body = choose({zone = 103, name = 'Valkurm Emperor', on = true})
+    same(status, 200, body)
+    check(table.concat(json.decode(body).fav, ','):find('103/Valkurm Emperor', 1, true), 'on the page')
+    play(2)
+    check(tostring((box())):find('Valkurm Emperor .* here, 10 yalms E'), tostring((box())))
+    check(said('Valkurm Emperor is here'), 'in chat')
+    ap('show hunt off')
+    play(1)
+    ap('show hunt on')
+    play(3)
+    check(tostring((box())):find('Valkurm Emperor'), 'after a restart')
+    game.mobs[EMPEROR.ids[1]].name = 'Damselfly'
+    die(EMPEROR.ids[1])
+    play(1)
+    same(json.decode(read_file(FILE)).died['103/Valkurm Emperor'], nil, 'another name under that number')
+    game.mobs[EMPEROR.ids[1]].name = 'Valkurm Emperor'
+    die(EMPEROR.ids[1])
+    play(1)
+    check(json.decode(read_file(FILE)).died['103/Valkurm Emperor'], 'the real one')
+    local a = json.decode(select(2, browse('GET', '/nms')))
+    same(a.hunting, true, 'the Zone page offers the choice there')
+    same(choose({on = true}), 400, 'every NM of the game')
+    same(choose({zone = 103, name = 'Valkurm Emperor', on = false}), 200, 'out again')
 end)
