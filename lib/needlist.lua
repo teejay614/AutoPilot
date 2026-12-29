@@ -293,11 +293,12 @@ local function tell(job)
     for _, line in ipairs(needlist.lines(list)) do given.say(line) end
 end
 
--- Starts making the list of a job. asked: you pressed something, so it goes faster. Returns why not
+local hurry = false -- you asked for the one being made, so it goes faster and also while you fight
+-- Starts making the list of a job. Returns why not
 local function make(job, asked)
     local gearfit = require('lib/gearfit')
     local name, sign = whose(), gearfit.sign(id_of(job))
-    local function calm() return asked or not fighting() end
+    local function calm() return hurry or not fighting(), hurry end
     local why = gearfit.start(job, function(found)
         making = nil
         if whose() ~= name then return end
@@ -312,7 +313,7 @@ local function make(job, asked)
         problem[job] = what
         if wanted and wanted.job == job then wanted.from = given.now() + WAIT.retry end -- stopped for something you asked for: later
     end, 'need', calm)
-    if not why then making = job end
+    if not why then making, hurry = job, asked or false end
     return why
 end
 
@@ -379,10 +380,13 @@ end
 
 -- Makes it now, whether it is there or not. show() is called at the end. Returns why it can't
 function needlist.ask(job, show)
-    if making and making == job and not show then return end
     problem[job] = nil
-    local why = make(job, true)
-    if why or not show then return why end
+    if making == job then hurry = true
+    else
+        local why = make(job, true)
+        if why then return why end
+    end
+    if not show then return end
     local function wait()
         if making == job then return coroutine.schedule(wait, .5) end
         if me() then show() end
@@ -410,8 +414,8 @@ function needlist.page(ask)
     end
     local why
     local found = answer_for(job)
-    local old = found and found.sign ~= require('lib/gearfit').sign(id_of(job)) or nil
-    if ask.make or not found and not problem[job] then why = needlist.ask(job) end
+    local old = found and not making and found.sign ~= require('lib/gearfit').sign(id_of(job)) or nil
+    if ask.make or not found and not problem[job] and making ~= job then why = needlist.ask(job) end
     local list = needlist.list(job)
     local out = {job = job, on = given.loud(), making = making, old = old, problem = why or problem[job], few = list and needlist.few(list)}
     if list then

@@ -518,7 +518,7 @@ local function stop_run() -- the one that is busy. A quiet one says so to the ne
 end
 
 -- Starts it. only is a job like WAR, or nil for all. done(report) or failed(problem) is called later. best: make sets, not the fit report, and 'use' when they go straight into the job files.
--- calm: a function, for the need list. Then it goes slower, and waits while calm() says no.
+-- calm: a function, for the need list. It says whether it may go on now, and whether you wait for it. If not, it goes slower.
 -- Returns why it can't start.
 function gearfit.start(only, done, failed, best, calm)
     local me = windower.ffxi.get_player()
@@ -543,8 +543,10 @@ function gearfit.start(only, done, failed, best, calm)
     local work = coroutine.create(best == 'need' and find_needs or best and find_best or check)
     local function step()
         if run ~= mine then return end
-        if calm and not calm() then return coroutine.schedule(step, 1) end
-        local till = os.clock() + (calm and QUIET_BUDGET or BUDGET)
+        local go, quick = true, not calm
+        if calm then go, quick = calm() end
+        if not go then return coroutine.schedule(step, 1) end
+        local till = os.clock() + (quick and BUDGET or QUIET_BUDGET)
         repeat
             local ok, result = coroutine.resume(work, jobs, coroutine.yield)
             if not ok then

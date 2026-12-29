@@ -92,6 +92,21 @@ test('a section a job has no use for is not there, and neither are weapon skills
     same(select(4, Need.wants('RDM', 'Weapon skill', 'Swift Blade', 3, sword)), true, 'one few people use')
 end)
 
+test('the rewards you can only have one of are under the names the game uses, or it asks for a second one', function()
+    local text = read_file(windower.addon_path .. 'gearswap/data/BestInSlot-Data.lua'):match('D%.one_of = {}(.-)D%.one_of%[name%]')
+    local real, n = {}, 0
+    for _, item in pairs(require('resources').items) do if type(item) == 'table' and item.en then real[item.en] = true end end
+    local function look(name)
+        if not name:find(' Ring') then return end
+        n = n + 1
+        check(real[name], 'no such item: ' .. name)
+    end
+    for _, quote in ipairs({'"', "'"}) do
+        text = text:gsub(quote .. '([^' .. quote .. ']+)' .. quote, function(name) look(name) return '' end)
+    end
+    check(n > 25, 'only ' .. n .. ' names read')
+end)
+
 -- A little world: each piece has points, and dt that must stay at 50
 local function look(goals, worn, choices)
     local tools = {pairs = {}, slot_id = {head = 4, body = 5, ring = 13}, one_of = {}, rare = function() return true end, fits = function() return true end, key = function(c) return c.name end,

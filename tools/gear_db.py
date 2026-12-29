@@ -135,12 +135,13 @@ def top_rank(text):
 
 
 FROM = [  # what the page says, and what to call it. The first that fits
-    (r'Voracious Resurgence', 'The Voracious Resurgence'), (r'Ygnas Directive', 'Seekers of Adoulin'), (r'Domain Points', 'Domain Invasion'), (r'Walk of Echoes', 'Walk of Echoes'),
+    (r'Voracious Resurgence', 'The Voracious Resurgence'), (r'Ygnas Directive|The Light Within', 'Seekers of Adoulin'), (r'Domain Points', 'Domain Invasion'), (r'Walk of Echoes', 'Walk of Echoes'),
     (r'Dynamis - [^\n]+ \(D\)', 'Dynamis Divergence'),
     (r'Information on|Sheol|Odyssey', 'Odyssey'), (r'Sortie|Gallimaufry', 'Sortie'), (r'Dynamis - Divergence|Dynamis-D\b', 'Dynamis Divergence'), (r'\bOmen\b', 'Omen'),
     (r'Ambuscade|Hallmarks', 'Ambuscade'), (r'Limbus|Temenos|Apollyon', 'Limbus'), (r'Unity|Wanted', 'Unity Wanted'), (r'Vagary', 'Vagary'), (r'Geas Fete|Escha|Reisenjima', 'Geas Fete'),
     (r'Master Trial', 'Master Trial'), (r'High-Tier|HTB|★|\(Very Difficult\)', 'High-Tier Battlefield'), (r'Sinister Reign', 'Sinister Reign'), (r'Delve', 'Delve'), (r'Skirmish', 'Skirmish'),
-    (r'Incursion', 'Incursion'), (r'Wildskeeper|Reive', 'Reives'), (r'Abyssea', 'Abyssea'), (r'Records of Eminence|Sparks|Deeds', 'Records of Eminence'), (r'Login|Mog Pell|Kupon', 'Campaigns')]
+    (r'Incursion', 'Incursion'), (r'Wildskeeper|Reive', 'Reives'), (r'Abyssea', 'Abyssea'), (r'Records of Eminence|Sparks|Deeds', 'Records of Eminence'), (r'Login|Mog Pell|Kupon', 'Campaigns'),
+    (r'A\.M\.A\.N\. Trove', 'A.M.A.N. Trove'), (r'Orvail Chest Key', 'Adoulin monsters with a chest')]
 FAMILIES = [  # by the full name, for the sets everybody knows, so their pages don't have to be read
     (r"^(nyame|sakpata's|gleti's|bunzi's|mpaca's|agwu's|ikenga's) ", 'Odyssey'), (r'^(adhemar|kaykaus|amalric|argosy|souveran|lustratio|apogee|carmine|emicho|rao|ryuo) ', 'Abjuration, crafted'),
     (r"^(flamma|ayanmo|mummu|mallquis|tali'ah|meghanada|hizamaru|jhakri|inyanga|sulevia's) ", 'Ambuscade')]

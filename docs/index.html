@@ -279,6 +279,10 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
 #panel-treasure .small { border-color: var(--line); }
 .found-table { width: 100%; border-collapse: collapse; margin-top: 12px; } .found-table th { text-align: left; font-size: 13px; font-weight: 600; color: var(--dim); } .found-table :is(th, td) { padding: 6px 12px 6px 0; border-top: 1px solid var(--line); } .found-table tr:first-child th { border-top: 0; } .found-table :is(th, td):last-child { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; }
 #fit-found th:last-child, #fit-found td:last-child { text-align: left; }
+#needs-found h3 { margin: 18px 0 0; } #needs-found details { border-top: 1px solid var(--line); } #needs-found summary { padding: 9px 0; cursor: pointer; font-weight: 600; } #needs-found details > .note { margin: 0 0 10px; }
+.need-list { list-style: none; margin: 6px 0 14px; padding: 0; } .need-list li { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 10px 0; border-top: 1px solid var(--line); }
+.need-list div:first-child { flex: 1 1 300px; min-width: 0; overflow-wrap: anywhere; } .need-list p { margin: 2px 0 0; } .need-list .how { color: var(--dim); font-size: 14px; } .need-list .for { color: var(--dim); font-weight: 400; }
+.need-list .does { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .scroll { max-height: 460px; overflow: auto; scrollbar-width: thin; } .names { columns: 220px; margin-top: 12px; } .names li { padding: 3px 0; break-inside: avoid; }
 .drag.over { border-color: var(--accent); background: var(--accent-soft); } .drag li.lifted { opacity: .4; }
 #trust-note, #fish-note { background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
@@ -446,6 +450,16 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       <section class="card">
         <div class="head"><h2>Gear</h2><p class="note" id="gear-note"></p></div>
         <div id="tool-modes"></div>
+      </section>
+      <section class="card" id="needs" hidden>
+        <div class="head">
+          <h2>Gear to go for</h2>
+          <label><input type="checkbox" class="switch" id="needs-loud"> Say it when I change jobs</label>
+        </div>
+        <p class="note">The items that would help a job the most, best first, by what the job does. It looks at what you own, also in your other bags. The gains are estimates from the stats on the gear, at its top rank and augments, and not a damage test.</p>
+        <div class="row" style="align-items: center; margin-top: 12px"><label>Job <select id="needs-job"></select></label><button id="needs-go">Check again</button></div>
+        <p class="note" id="needs-note" role="status" style="margin-top: 12px"></p>
+        <div id="needs-found"></div>
       </section>
       <section class="card" id="fit">
         <div class="head"><h2>Where your gear fits</h2></div>
@@ -3174,6 +3188,56 @@ function drawBest() {
   $('best-found').replaceChildren(tableOf(['Slot', 'Wear', 'What it brings', 'Instead of'], r.gear.map(g => [g.slot.replace('_', ' '), g.name, g.stats, g.now || ''])));
 }
 $('best-row').onchange = () => drawBest();
+// ---- the need list: what to go for, by job and section
+let needsTimer = 0, needsFor = '', needsDrawn = '';
+$('needs-job').replaceChildren(...JOBS.map(j => el('option', {value: j, textContent: j})));
+function needRow(x, i, first) {
+  const change = (word, text, label) => button(text, `${label}: ${x.name}`, () => lookNeeds({[word]: x.key}));
+  return el('li', {}, el('div', {}, el('b', {textContent: `${i + 1}. ${x.name}`}), ...(first ? [el('span', {className: 'for', textContent: `  ${x.section}`})] : []),
+    el('p', {textContent: `${x.reason}.`}), ...(x.reason.includes(x.stats) ? [] : [el('p', {className: 'how', textContent: x.stats})]),
+    el('p', {className: 'how', textContent: `${x.how}.${x.with ? ` To keep your damage taken or haste, wear ${x.with} with it.` : ''}${x.look ? ` ${x.look}.` : ''}`.replaceAll('..', '.')})),
+    el('div', {className: 'does'}, change('skip', 'Not interested', 'Not interested on this job'), change('have', 'I have it', 'I have it')));
+}
+function drawNeeds(a) {
+  const {first = [], sections = [], away = [], weapons = [], odd = [], hidden = []} = a, text = JSON.stringify([a.job, a.made, a.few, first, sections, away, weapons, odd, hidden]);
+  if (text === needsDrawn) return;
+  needsDrawn = text;
+  const box = $('needs-found'), open = new Set([...box.querySelectorAll('details[open]')].map(d => d.dataset.name));
+  const part = (name, count, ...inside) => { const d = el('details', {open: open.has(name)}, el('summary', {textContent: `${name} (${count})`}), ...inside); d.dataset.name = name; return d; };
+  if (!a.made) return box.replaceChildren();
+  box.replaceChildren(el('h3', {textContent: 'Go for these first'}), ...(a.few ? [el('p', {className: 'note', textContent: `${a.few}.`})] : []), el('ol', {className: 'need-list'}, ...first.map((x, i) => needRow(x, i, true))),
+    ...sections.map(s => part(s.name, s.items.length, s.items.length ? el('ol', {className: 'need-list'}, ...s.items.map((x, i) => needRow(x, i))) : el('p', {className: 'note', textContent: 'Nothing that would help much.'}))),
+    ...(away.length ? [part('You have these: move them to a wardrobe', away.length, el('ul', {className: 'need-list'}, ...away.map(x => el('li', {}, el('div', {}, el('b', {textContent: x.name}), el('p', {textContent: `${x.reason}.`}), el('p', {className: 'how', textContent: `In your ${bagName(x.where)}.`}))))))] : []),
+    ...(weapons.length ? [part("Weapons, shields and instruments your job file names and you don't have", weapons.length, el('p', {className: 'note', textContent: `These are not scored: ${weapons.join(', ')}.`}))] : []),
+    ...(odd.length ? [part('Names in the job file that are not real items', odd.length, el('p', {className: 'note', textContent: `Maybe typing mistakes: ${odd.join(', ')}.`}))] : []),
+    ...(hidden.length ? [part('Left out', hidden.length, el('ul', {className: 'need-list'}, ...hidden.map(x => el('li', {}, el('div', {}, el('b', {textContent: x.name}), el('p', {className: 'how', textContent: `${x.why === 'skip' ? 'Not interested' : 'You have it'}.${x.augments ? ` With ${x.augments.join(', ')}.` : ''}`})),
+      el('div', {className: 'does'}, button('Put back', `Put back: ${x.name}`, () => lookNeeds({back: x.key}))))))) ] : []));
+}
+async function lookNeeds(change = {}) {
+  clearTimeout(needsTimer);
+  const job = $('needs-job').value, note = $('needs-note');
+  let a;
+  try { a = JSON.parse(await post('needs', JSON.stringify({job, ...change}))); } catch (e) { note.textContent = `That didn't work: ${e.message}.`; return; }
+  if (job !== $('needs-job').value) return; // you picked another one meanwhile
+  const busy = a.making === job;
+  $('needs-go').disabled = busy;
+  $('needs-loud').checked = a.on;
+  note.textContent = [busy ? `Making the list for ${job}. It takes a minute or two, and you can go on playing.` : a.problem && `That didn't work: ${a.problem}.`, a.made && `Made ${a.made}.`,
+    a.old && !busy && 'Your gear or job file changed since. Press Check again.'].filter(Boolean).join(' ');
+  drawNeeds(a);
+  if (busy) needsTimer = setTimeout(lookNeeds, 1500);
+}
+function openNeeds() { // each time you come to the page, or change job or character
+  $('needs').hidden = !live || !game.job || !game.features?.includes('needs');
+  const who = $('needs').hidden ? '' : `${game.name} ${game.job}`;
+  if (who === needsFor) return;
+  if (who && JOBS.includes(game.job)) $('needs-job').value = game.job;
+  needsFor = who;
+  if (who) return lookNeeds();
+}
+$('needs-job').onchange = () => lookNeeds();
+$('needs-go').onclick = () => lookNeeds({make: true});
+$('needs-loud').onchange = e => lookNeeds({loud: e.target.checked});
 $('best-go').onclick = async () => { $('best-go').disabled = bestAsked = true; try { await post('fit', 'best ' + $('best-job').value); } catch (e) { $('best-note').textContent = e.message; $('best-go').disabled = false; return; } lookFit(); };
 for (const [id, word] of [['best-use', 'use'], ['best-undo', 'undo']]) $(id).onclick = async () => {
   $('best-used').textContent = ''; bestAsked = true;
@@ -3343,7 +3407,7 @@ function drawTools(all) {
 // Other words people use, by page or by the id of a card or setting. tests/search.js checks that each one exists.
 const ALSO = {
   // pages
-  combat: 'fight attack engage move movement', ws: 'ws weapon skill', chain: 'sc skill chain tp', abilities: 'ja job ability cooldown berserk', react: 'stun dodge gaze turn away tp move', gear: 'equipment armor sets gearswap augments', worn: 'regen refresh regain tick stats cap caps haste store tp double attack damage taken',
+  combat: 'fight attack engage move movement', needs: 'wishlist need list upgrade upgrades best next goals missing item to get bis', ws: 'ws weapon skill', chain: 'sc skill chain tp', abilities: 'ja job ability cooldown berserk', react: 'stun dodge gaze turn away tp move', gear: 'equipment armor sets gearswap augments', worn: 'regen refresh regain tick stats cap caps haste store tp double attack damage taken',
   healing: 'heal cure hp waltz curaga white mage whm', buffs: 'enhancing protect shell haste refresh regen phalanx', bursts: 'mb nuke elemental black mage blm magic damage', debuffs: 'enfeebling weaken dia slow paralyze',
   songs: 'brd bard sing march minuet', rolls: 'cor corsair double up quick draw', geo: 'geo geomancer indi luopan entrust bubble', runes: 'run rune fencer', trusts: 'npc party alter ego cipher summon preset every job role',
   medicine: 'potion ether echo drops remedy item use', food: 'eat meal', fishing: 'fish rod', fishlog: 'history statistics stats', fishmarket: 'price auction ah gil money', crafting: 'recipe synth synthesis make how many ingredients crystal craft', craftmarket: 'price auction ah gil money profit recipe synth synthesis crafting woodworking smithing goldsmithing clothcraft leathercraft bonecraft alchemy cooking', trends: 'stock market price auction ah gil rising falling jump dip up down', watch: 'watcher watchlist alert notify wanted buy bazaar price auction ah gil ffxiah', clock: 'time moon day weather boat ship ferry airship guild',
@@ -3389,7 +3453,7 @@ function searchRank(typed, things, most = 12) {
 // </search>
 const pageName = page => Object.values(MENU).map(pages => pages[page]).find(Boolean);
 const ownText = node => [...node.childNodes].map(n => n.nodeType === 3 ? n.textContent : n.matches?.('select, input, button, .when, .note, ul, .row, .unseen') ? '' : ownText(n)).join(' ').replace(/\s+/g, ' ').trim();
-const NEEDS_GAME = '#fit, #follow-card, #route-card, #keys-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-journal, #panel-duties, #panel-besieged, #panel-hunts, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
+const NEEDS_GAME = '#fit, #needs, #follow-card, #route-card, #keys-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-journal, #panel-duties, #panel-besieged, #panel-hunts, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
 // Why you can't see something right now, and the nearest place to go instead. Nothing when it is there to see.
 function whyHidden(at) {
   const panel = at.closest('.page'), page = panel?.id.slice(6), on = live && !!game.job;
@@ -5609,6 +5673,7 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
+    "Need list: change to a job and AutoPilot says the 5 items that would help it most, each with what it does better and how to get it. The Gear page has all of them, by what the job does: hitting, weaponskills, healing, casting and more. Press Not interested or I have it, and the next best comes up. It takes the place of the wishlist. In game: //ap needs.",
     "Gear box in the game: '+ Shell spell' is gone from the damage taken line. With //gs c stats all it now says 'Shell on: magic hurts less'.",
     "Gear for citizens of one nation, like the Elite Royal Collar, Rep. Plat. Medal and Sibyl Scarf: that part counts when it is your nation, in the gear box, on the Gear page and when gear is picked. When it isn't, it is no longer listed.",
     "Idle gear: the job files give Regain on every job, and hold the 50% cap on damage taken with the Shneddick Ring on. White Mage and Scholar have new idle sets. //ap best and //ap fit count that ring too.",
@@ -5799,7 +5864,7 @@ async function poll() {
     if (LIST_PAGES.some(p => !$('panel-' + p).hidden)) await loadLists();
     if (TOOL_PAGES.some(p => !$('panel-' + p).hidden)) await loadTools();
     if (!$('panel-trusts').hidden) await loadPresets();
-    if (!$('panel-gear').hidden) await loadWorn();
+    if (!$('panel-gear').hidden) { await loadWorn(); await openNeeds(); } else { needsFor = ''; clearTimeout(needsTimer); }
     if (!$('panel-finder').hidden) await loadUsable();
     if (!$('panel-fishing').hidden) await loadBait();
     if (!$('panel-fishlog').hidden) await loadFishLog();

@@ -961,6 +961,9 @@ or `//ap help trust` for everything about trusts.
 | `//ap gear DT`, `//ap weapon Chango` | Change your GearSwap modes (see [Changing your gear](#changing-your-gear)) |
 | `//ap gearswap on` or `off` | Change your gear for you, without the GearSwap addon |
 | `//ap gs` | Your gear modes and keys. `//ap gs warp`, `//ap gs use <item>`, `//ap gs sets cure` and `//ap gs reload` are the same as with `//gs c` and `//gs` |
+| `//ap needs`, `//ap needs war` | The 5 items that would help this job the most, see [Gear to go for](#gear-to-go-for) |
+| `//ap needs full` | The whole list in a file, by what the job does |
+| `//ap needs off`, `//ap needs on` | Whether it says the list once after you change jobs |
 | `//ap best`, `//ap best war` | Make the best set you can for each kind of action, and list what to get next, see [Best sets from your gear](#best-sets-from-your-gear) |
 | `//ap best use war`, `//ap best use all` | Put those sets in your job file. It saves the old file first |
 | `//ap best undo war` | Put the old job file back |
@@ -1023,6 +1026,7 @@ After updating the addon itself, use `//lua reload AutoPilot`.
   Gear and buffs whose strength it can't know are named, and what only works sometimes is listed below and not counted. It needs the built-in GearSwap.
   What a piece gives only to citizens of San d'Oria, Bastok or Windurst counts if that is your nation, and is left out if it isn't.
   **Best sets from your gear** makes a set for each kind of action, see [below](#best-sets-from-your-gear).
+  **Gear to go for** has your need list: what would help a job the most, see [Gear to go for](#gear-to-go-for).
   **Where your gear fits** below that has the answers of `//ap fit`, job by job, and saves your gear to a file.
 - **Find items** page: where something is on all your characters, what you have in more than one bag or on more than one character, using all of one item, and the spells you are missing. The answers are on the page instead of in chat.
 - **Choices** on the Config page, after pressing Choose: under each display and tool that is on, its own settings, such as the size and color of the text, what Battlemod shortens and leaves out, which enemies the scoreboard counts, what dupefind ignores, where AutoRA shoots from and what stops it,
@@ -1143,7 +1147,7 @@ You don't need the separate GearSwap addon. It starts switched on, and if you ha
 | | `//gs c use <item>` | Put on an enchanted item and use it. Also `warp`, `holla`, `dem`, `mea` and `cp` |
 | | `//gs c fish` | Put your fishing rod on, on any job, or take it off again |
 | | `//gs c rod <name>` | Which rod that is, on every job. `best` is the best one you carry, and no name shows what is picked |
-| | `//gs c wishlist` | Gear to go for on this job |
+| | `//gs c needs` | Gear to go for on this job, the same as `//ap needs`. `//gs c wishlist` does it too |
 | | `//gs c stats` | Show or hide your stats in the box |
 | | `//gs c stats all` | All your stats in the box, or only DT, haste, hit, crit and double attack again |
 
@@ -1223,8 +1227,36 @@ These lines come with `BestInSlot.lua`. `//gs c stats` hides them.
 Hold Shift with F9 to F12 to go back one. With the Ctrl+F11 and Ctrl+F12 modes, hold Alt instead of Ctrl.
 
 `BestInSlot.lua` fills those sets from the gear you own, with BG Wiki's and the game's own numbers. It counts set bonuses, and while you fight it changes to more attack once
-your haste and accuracy are enough. Each time you change jobs it shows the gear you are missing for a while. Both files explain themselves at the top.
+your haste and accuracy are enough. What to go for next is in the [need list](#gear-to-go-for). Both files explain themselves at the top.
 The set bonuses of the Adoulin armour from 2026 are in it for Egbesu, Slate and Olorun. Ruwa, Nero, Nzame, Rayless and Caligo have one too, but BG Wiki has no numbers for it yet, so it isn't counted.
+
+### Gear to go for
+
+Change to a job, and AutoPilot says the 5 items that would help that job the most, best first. The first time that takes a few minutes, and after that it is there at once. This is your need list. For example:
+
+    1. Clr. Torque +2 (Healing). Cure: about +5.2% over your Cleric's Torque. Can be bought, or made from your Cleric's Torque, from Dynamis Divergence.
+    2. Embla Sash (Enhancing). Enhancing: about +6.2% over your Plat. Mog. Belt. From Domain Invasion.
+
+It says this once for each job until you log out or reload AutoPilot, and never while you fight. `//ap needs off` or the switch on the Gear page stops it. `//ap needs` always shows it.
+
+**Gear to go for** on the Gear page has the whole list for any of your jobs. `//ap needs full` writes it to `exports/NAME_JOB_need_list.txt`.
+
+- **By what the job does**: hitting, weaponskills, shooting, pet, healing, magic damage, enfeebling, enhancing, songs, geomancy, casting speed, staying alive and idle. A job only has the ones it uses.
+- **The first 5 take turns.** 4% more healing is not the same as 4% more damage, so these are not put in one ranking. What matters most to the job has more turns:
+  a White Mage gets healing first, then enhancing and casting speed.
+- **What it gains** is about how much more damage, healing or shorter casting that one piece gives in the set it helps the most, over what you have now. For idle and staying alive it only says which stats you win.
+  An item that helps many of the job's sets goes before one that helps a single set.
+- **What it costs you is counted.** Damage taken and haste stay at the cap they are at now, and anything past a cap (Fast Cast, Cure Potency and so on) counts for nothing.
+- **What it takes to get**: where it comes from, or that this is not known here, whether it can be bought, whether it is an upgrade of a piece you have, whether you have it and it only misses its rank or augments, and whether it is a long project.
+- **You have it already, but not in a wardrobe or your inventory**: those are in a list of their own. An item to get has to beat them.
+- **Not interested** leaves an item out for that job, and **I have it** for all jobs. The next best takes its place. **Put back**, under Left out, brings it back.
+- When fewer than 5 items would really help, it says so and doesn't fill up the list.
+- **Look first** means that the piece you have now does something that has no number, so look at that yourself.
+
+It makes the list a little at a time, so the game goes on, and waits while you fight. The answer is kept in `data/needs`. When your gear or your job file changes, it is made again.
+
+It is an estimate from the stats on the gear at its top rank and augments, not a damage test. Weapons, shields and instruments are not scored: the ones your job file names and you don't have are at the end of the list.
+Which sections a job has, how much each counts and which weaponskills it looks at are in `gearswap/data/BestInSlot-Need.lua`.
 
 ### Best sets from your gear
 
@@ -1269,7 +1301,7 @@ None of this needs the internet. The stats are Windower's own, and `gearswap/dat
 - `//ap best undo war`, or **Undo** on the Gear page, puts the old file back. Do it again to go back one more. The file you had until then is saved too.
 - `//ap gs reload` uses the file that is there now, if you are on that job.
 - Only sets that get at least 2% better or closer to the damage taken cap are changed. Weapons and everything else in the file stay, and so do sets with a purpose a score doesn't know, like Refresh, songs and pets.
-- Gear your file names that you don't have yet moves to the set's `goals`, so it stays on your wishlist.
+- Gear your file names that you don't have yet moves to the set's `goals`, so you wear it as soon as you have it.
 - It knows the set names of the job files that come with AutoPilot, like `sets.OffenseMode.TP` and `sets.WS`. In your own file, sets with other names stay as they are.
 
 The weights are in `BestInSlot-Data.lua`. Those for hitting and weapon skills come from `tools/weights.py`, which works out what one point of each stat adds, with BG Wiki's damage formulas. The others are judgement calls.
@@ -1277,7 +1309,7 @@ Without the game, `python tools/best_sets.py exports/NAME_gear.json WAR` does th
 `python tools/job_files.py exports/NAME_gear.json WAR` writes them into the job file, for the sets that get at least 2% better or closer to the damage taken cap.
 Weapons stay, and so do sets with a purpose a score doesn't know, like Refresh, songs and pets.
 
-**Goals**: gear a set named that you don't own yet moves to `goals = { body = "..." }` in that set. It stays on your wishlist (`//gs c wishlist`), and you wear it once you own it, if the set gets better by it without losing damage taken or haste.
+**Goals**: gear a set named that you don't own yet moves to `goals = { body = "..." }` in that set. You wear it once you own it, if the set gets better by it without losing damage taken or haste.
 
 ### Where your gear fits
 
