@@ -1,12 +1,15 @@
 -- The hunt helper: the NMs in the Adoulin areas that leave a Treasure Box or a Treasure Chest. When they can be back, which enemy is their placeholder,
 -- what you still miss from them, and your keys. This only decides what to say: displays/hunt/hunt.lua reads the game and shows it.
 -- The names and numbers are from the game's own files. The places, the times and what each one gives are what players wrote on wiki.ffo.jp.
+local json = require('lib/json')
 local hunt = {ADOULIN = 256, BOX_KEY = 1065, CHEST_KEY = 1066, CHEST = 180} -- where Shabi sells the keys, the keys, and seconds a box or chest stays
 
 local AGAIN, SURE = 17 * 60, 20 * 60   -- a timed NM can be back after the first, and should be after the second
 local PLACEHOLDER = 180                -- seconds until a placeholder is back
 local FORGET = 3 * 3600                -- a timed NM that died longer ago: anything can have happened since
 local SEEN = 30 * 60                   -- one you saw alive should still be up this long
+local SAME = 60                        -- seconds in which a second message is about the same kill
+local TIMES = 10                       -- kill times to keep for each NM. The count goes on
 local BODY = 10                        -- seconds a dead one still lies there
 local AWAY = 300                       -- out of sight this long, and it is worth saying again that it is here
 local DAY = 24 * 60                    -- minutes in Vana'diel. Each takes 2.4 seconds
@@ -59,11 +62,12 @@ end
 
 ------------------------------------------------------------------ what it remembers
 
--- From what was in the file, whatever that was. died and sold: [id] = date, had: [item id] = true, skip: [id] = true for the NMs you left out.
+-- From what was in the file, whatever that was. died and sold: [id] = date, had: [item id] = true, skip: [id] = true for the NMs you left out,
+-- kills: [id] = {count, times = the last ones, the newest first} for the NMs you or your party killed.
 -- seen is only kept until you reload.
 function hunt.state(raw)
     raw = type(raw) == 'table' and raw or {}
-    local s = {died = {}, sold = {}, had = {}, skip = {}, seen = {}}
+    local s = {died = {}, sold = {}, had = {}, skip = {}, kills = {}, seen = {}}
     for _, part in ipairs({'died', 'sold', 'had'}) do
         for id, v in pairs(type(raw[part]) == 'table' and raw[part] or {}) do
             if type(id) == 'string' and tonumber(id) and type(v) == (part == 'had' and 'boolean' or 'number') then s[part][id] = v end
@@ -72,6 +76,13 @@ function hunt.state(raw)
     for id, v in pairs(type(raw.skip) == 'table' and raw.skip or {}) do
         local nm = type(id) == 'string' and v == true and who[tonumber(id)]
         if nm and id == tostring(nm.id) then s.skip[id] = true end
+    end
+    for id, v in pairs(type(raw.kills) == 'table' and raw.kills or {}) do
+        local nm, times = type(id) == 'string' and who[tonumber(id)], {}
+        for _, t in ipairs(type(v) == 'table' and type(v.times) == 'table' and v.times or {}) do
+            if type(t) == 'number' and #times < TIMES then times[#times + 1] = t end
+        end
+        if nm and id == tostring(nm.id) and #times > 0 then s.kills[id] = {count = math.max(type(v.count) == 'number' and v.count or 0, #times), times = times} end
     end
     return s
 end
@@ -88,9 +99,22 @@ function hunt.choose(state, zone, name, on)
     return found
 end
 
--- Something died. True if it was one of the NMs or a placeholder.
-function hunt.died(state, id, date)
-    if not who[id] then return false end
+-- Whether it is one of the NMs, by its id.
+function hunt.is(id) return who[id] ~= nil and who[id].id == id end
+
+-- Something died. ours: you or your party killed it. True if it was one of the NMs or a placeholder.
+function hunt.died(state, id, date, ours)
+    local nm, key = who[id], tostring(id)
+    if not nm then return false end
+    if ours and id == nm.id then
+        local k = state.kills[key] or {count = 0, times = {}}
+        if not k.times[1] or math.abs(date - k.times[1]) >= SAME then
+            k.count = k.count + 1
+            table.insert(k.times, 1, date)
+            k.times[TIMES + 1] = nil
+            state.kills[key] = k
+        end
+    end
     state.died[tostring(id)] = date
     return true
 end
@@ -319,11 +343,47 @@ end
 local function comes_back(nm)
     if not nm.placeholder then return ('about %d to %d minutes after it dies'):format(AGAIN / 60, SURE / 60) end
     return ('sometimes when you kill its placeholder, %s %03X%s'):format(nm.placeholder, (nm.id - 1) % 4096,
-        nm.wait and (', but not in the first %d minutes after it died'):format(nm.wait) or '')
+        nm.wait and (', but not in the first %d minutes after it died'):format(nm.wait) or '. Nobody knows how soon after it died')
+end
+
+-- When an NM can be back: the first and the last moment. Nothing when that isn't known, or no longer means anything.
+-- One with a placeholder has only a first moment: after that it depends on the placeholder.
+local function window(nm, ctx)
+    local age, died = since(nm.id, ctx), ctx.state.died[tostring(nm.id)]
+    if not age then return end
+    if nm.wait then return age < nm.wait * 60 and died + nm.wait * 60 or nil end
+    if not nm.placeholder and age < SURE then return died + AGAIN, died + SURE end
+end
+
+local function ago(seconds)
+    local m = math.floor(math.max(0, seconds) / 60)
+    if m < 60 then return m .. ' min ago' end
+    if m < 1440 then return math.floor(m / 60) .. ' h ago' end
+    return m < 2880 and '1 day ago' or math.floor(m / 1440) .. ' days ago'
+end
+
+-- The lines of //hunt kills: your kills of the NMs you hunt and when the last one was, the latest first.
+function hunt.kills(ctx)
+    local rows, out = {}, {}
+    for i, nm in ipairs(hunt.LIST) do
+        local k, died = ctx.state.kills[tostring(nm.id)], ctx.state.died[tostring(nm.id)]
+        local last = k and k.times[1] or died
+        if last and hunted(nm, ctx) then
+            local words = k and ('%d %s, the last'):format(k.count, k.count == 1 and 'kill' or 'kills') or 'no kills. AutoPilot saw it die'
+            rows[#rows + 1] = {last, i, ('%s: %s on %s (%s)'):format(nm.name, words, os.date('%d %b at %H:%M', last), ago(ctx.date - last))}
+        end
+    end
+    if #rows == 0 then return {'You have killed none of the NMs you hunt since AutoPilot started counting'} end
+    table.sort(rows, function(a, b)
+        if a[1] ~= b[1] then return a[1] > b[1] end
+        return a[2] < b[2]
+    end)
+    for i, r in ipairs(rows) do out[i] = r[3] end
+    return out
 end
 
 -- For the Hunts page: every area with its NMs, what is known about them and whether you hunt them.
--- gives has no have until your bags were read.
+-- gives has no have until your bags were read. killed: when it last died, whoever did it. count and kills: only your own.
 function hunt.areas(ctx)
     local areas = {}
     for _, nm in ipairs(hunt.LIST) do
@@ -334,7 +394,13 @@ function hunt.areas(ctx)
         end
         local words, colour = hunt.status(nm, ctx)
         local r = {name = nm.name, at = nm.at, back = comes_back(nm), advice = nm.advice, chest = nm.chest, on = hunted(nm, ctx), words = words, colour = colour,
-            killed = ctx.state.died[tostring(nm.id)], gives = {}}
+            killed = ctx.state.died[tostring(nm.id)], count = 0, kills = json.list({}), gives = {}}
+        r.from, r.till = window(nm, ctx)
+        local k = ctx.state.kills[tostring(nm.id)]
+        if k then
+            r.count = k.count
+            for i, t in ipairs(k.times) do r.kills[i] = t end
+        end
         for i, id in ipairs({nm.pieces[1], nm.pieces[2], nm.stone}) do
             r.gives[i] = {name = ctx.name(id)}
             if ctx.have then r.gives[i].have = yours(id, ctx) == true end
