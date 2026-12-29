@@ -37,6 +37,9 @@ test('a claim and a kill count, and the body is not a new enemy', function()
     same(r.killed, 1, 'killed') same(r.claimed, 1, 'claimed') same(r.targeted, 1, 'targeted')
     game.mobs[crab.id] = nil
     stop_fighting()
+    local nms = json.decode(select(2, browse('GET', '/nms')))
+    check(math.abs(nms.killed['Perfidious Crab'] - os.time()) < 60, 'when you last killed it, for the Zone page')
+    same(r.killed_at, nms.killed['Perfidious Crab'], 'the same time')
 end)
 
 test("somebody else's kill does not count", function()

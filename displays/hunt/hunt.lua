@@ -114,6 +114,12 @@ end
 
 function redraw() draw(ready() and context()) end
 
+-- For the Zone page, see lib/zonenms.lua. nil when it doesn't know yet who you are.
+function nms_here()
+    ready()
+    return state and hunt.here(context()) or nil
+end
+
 windower.register_event('prerender', function()
     local now = os.clock()
     if now - looked < 1 then return end

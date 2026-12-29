@@ -41,6 +41,45 @@ local function all_yours()
     return t
 end
 
+-- What the Zone page gets for one NM
+local function row(nm, c)
+    for _, r in ipairs(hunt.here(c)) do if r.name == nm.name then return r end end
+end
+
+test('the Zone page: the NMs of your zone, in the words of the box', function()
+    local c = ctx({near = {[SLUG.id - 1] = '12 yalms N'}, have = have(24317)})
+    c.state.died[tostring(SLIME.id)] = NOW - 650
+    same(#hunt.here(c), 2, 'NMs in Rala')
+    for _, nm in ipairs({SLIME, SLUG}) do
+        local words, colour = hunt.status(nm, c)
+        local r = row(nm, c)
+        same(r.words, words, 'the words of ' .. nm.name)
+        same(r.colour, colour, 'the colour of ' .. nm.name)
+        same(table.concat(r.missing, ', '), table.concat(hunt.missing(nm, c), ', '), 'what you miss from ' .. nm.name)
+    end
+    same(row(SLIME, c).at, 'D-8/D-9', 'the place')
+    same(row(SLIME, c).placeholder, nil, 'no placeholder')
+    same(row(SLUG, c).placeholder, 'New Moon Bats', 'the placeholder')
+end)
+
+test('the Zone page: one you are done with keeps its timer, and nothing is missing until your bags are read', function()
+    local c = ctx({have = all_yours()})
+    c.state.died[tostring(SLIME.id)] = NOW - 60
+    same(#row(SLIME, c).missing, 0, 'missing')
+    check(row(SLIME, c).words:find('back in about'), 'the timer')
+    c.have = nil
+    same(row(SLIME, c).missing, nil, 'before your bags are read')
+    check(row(SLIME, c).words:find('back in about'), 'the timer before that')
+end)
+
+test('the Zone page: without the hunt helper only the names and places, and nothing elsewhere', function()
+    local list = hunt.places(RALA)
+    same(#list, 2, 'NMs')
+    same(list[1].at, 'D-8/D-9', 'the place')
+    same(list[1].words, nil, 'no timer')
+    same(#hunt.places(230), 0, 'elsewhere')
+end)
+
 ------------------------------------------------------------------ the list
 
 test('the list has 24 NMs, all 40 pieces and 13 Celestites, by the names the game has', function()
@@ -402,4 +441,41 @@ test('another character has its own file, and a damaged file starts empty', func
     check(other.died[tostring(SLUG.id)] and not other.died[tostring(SLIME.id)], 'the file of the other')
     check(first.died[tostring(SLIME.id)] and not first.died[tostring(SLUG.id)], 'the file of the first')
     game.player.name = 'Tester'
+end)
+
+test('the Zone page asks for the NMs around you', function()
+    local function ask()
+        local status, body = browse('GET', '/nms')
+        same(status, 200, 'the answer')
+        return json.decode(body)
+    end
+    local function find(a, name) for _, r in ipairs(a.rows) do if r.name == name then return r end end end
+    game.mobs[SLIME.id] = nil
+    go(RALA)
+    local nm = add_mob({id = SLIME.id, name = 'Stoneskin Slime', x = 20, y = 0, distance = 400})
+    play(2)
+    local a = ask()
+    same(a.zone, 'Rala Waterways', 'the zone')
+    same(a.hunt, true, 'the hunt helper is on')
+    same(find(a, 'Stoneskin Slime').words, 'here, 20 yalms E', 'near you')
+    check(#find(a, 'Stoneskin Slime').missing > 0, 'what you miss')
+    same(a.near['Stoneskin Slime'], 20, 'near you, for any enemy')
+
+    ap('show hunt off')
+    play(1)
+    a = ask()
+    same(a.hunt, false, 'switched off')
+    same(a.hunting, true, 'but there could be timers here')
+    same(find(a, 'Stoneskin Slime').words, nil, 'no timer')
+    same(find(a, 'Stoneskin Slime').at, 'D-8/D-9', 'still its place')
+    same(a.near['Stoneskin Slime'], 20, 'still near you')
+
+    nm.hpp = 0
+    same(ask().near['Stoneskin Slime'], nil, 'a dead one is not near you')
+    game.mobs[nm.id] = nil
+    ap('show hunt on')
+    go(230)
+    a = ask()
+    same(#a.rows, 0, 'no NMs of the hunt helper in town')
+    same(a.hunting, false, 'and no timers to switch on')
 end)

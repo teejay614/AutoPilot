@@ -23,5 +23,6 @@ const full = load({full: true});
 press(full, 'zone:Fish', {open: true});
 assert(!full.isOpen('zone:Fish', true), 'It folds too when the browser has no room to remember');
 
-assert(/el\('details', \{open: isOpen\('zone:' \+ title, !shut\)\}, summary/.test(html), 'The sections of the Zone page start as you left them');
+assert(/el\('details', \{open: isOpen\('zone:' \+ key, !shut\)\}, summary/.test(html), 'The sections of the Zone page start as you left them');
+assert(/card\('NMs', [^\n]*, false, 'Bosses'\)/.test(html), 'NMs folds as you left it when it was called Bosses');
 console.log('What you fold stays folded');
