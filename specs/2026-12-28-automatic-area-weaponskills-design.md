@@ -1,6 +1,6 @@
 # Automatic area weaponskills: the design
 
-Status: waiting for the owner's approval.
+Status: approved by the owner on 28 December 2026.
 
 ## What it is for
 
@@ -22,8 +22,6 @@ WAR/DRG with a sword, 28 December 2026, 22:15 to 22:17. Five Pewter Diremites an
 2. On by itself, always from 3 enemies. Quick to build, but slower on tough groups.
 3. Stay off, and say once that it is there. The smallest change, but the player still has to switch it on.
 
-The owner picked the approach only. Everything below is a proposal until they approve it.
-
 ## How it chooses
 
 When enough enemies are close, it adds up what each weaponskill would really take off:
@@ -43,6 +41,7 @@ Where the numbers come from:
 
 - **What a weaponskill does:** the middle one of its last 5 on that kind of enemy, or on any enemy if it is new. Each enemy an area one hits counts as one.
 - **HP left:** worked out in the fight, from the damage done and how far the HP% dropped. For one that was barely touched, it takes the full HP of others with the same name, from this fight or earlier kills.
+  A tough one hardly loses any %, so there the damage so far can show that it has more HP than a weaponskill does.
 - **When a number is missing, it goes by how many enemies there are.** So it uses the area one from 3 enemies until it knows better, which is also how it learns.
 
 ## What you see
@@ -81,6 +80,7 @@ The number stays 3 and now means "from this many, compare them". Setting it to 2
 ## Together with weaponskill overkill
 
 - **Its first pull request, the log, comes before this.** It brings the HP left and what each weaponskill does. This reads them and keeps no numbers of its own.
+- Its log is merged, without what each weaponskill does, so this adds that to `lib/overkill.lua`.
 - This needs three things from it: every enemy an area weaponskill hit is remembered, not only the first. The middle of the last 5 can be asked for, as well as the lowest.
   And the full HP learned for a name can be asked for.
 - Its setting, "Save TP on nearly dead enemies", can come before or after. The area choice is made first. Saving TP is only asked when the weaponskill is for one enemy.
@@ -88,7 +88,7 @@ The number stays 3 and now means "from this many, compare them". Setting it to 2
 
 ## How it is built
 
-- `lib/area.lua`: `area.choose` does the safety checks as now, then compares. The numbers are handed to it, so it never calls the game.
+- `lib/area.lua`: `area.choose` does the safety checks as now, then compares. It asks `lib/overkill.lua` for the numbers, and never calls the game.
 - The usual weaponskill is the one `brain.plan` was going to use next.
 - A profile's `area` gets a mark that it was saved after this change. Without the mark, `on` becomes true once. The page's `areaSet` does the same.
 - Whether the chat line was said is kept in the settings.
