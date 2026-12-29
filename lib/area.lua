@@ -3,6 +3,7 @@
 local status = require('lib/status')
 local track = require('lib/track')
 local magic = require('lib/magic')
+local overkill = require('lib/overkill')
 local area = {}
 
 -- All of these spread from the enemy you use them on, in a circle.
@@ -18,7 +19,7 @@ area.LIST = {
     Scythe = {{name = 'Spinning Scythe', sure = 4, most = 6}},
     Staff = {{name = 'Cataclysm', sure = 8, most = 10}, {name = 'Earth Crusher', sure = 8, most = 10}},
 }
-area.COUNT = 3 -- with two enemies a strong weaponskill on one does about as much
+area.COUNT = 3 -- from this many it compares. With two, a strong weaponskill on one mostly does about as much
 local ROOM = 1 -- yalms more to stay clear of an enemy it must not hit: they move, and where they are is up to half a second old
 local NEAR = 20 -- yalms: a sleep spell on an enemy further away than this has nothing to do with your fight
 local AFTER = 4 -- seconds to wait after a sleep spell went off, as whoever cast it may still be at it
@@ -35,11 +36,12 @@ for _, b in ipairs(status.SLEEP) do SLEEP[b] = true end
 
 ------------------------------------------------------------------ your choices
 
--- Off until you switch it on. pick[weapon type] = the one to use, when there is more than one.
+-- On until you switch it off. pick[weapon type] = the one to use, when there is more than one.
+-- auto: saved since it compares the two and starts on by itself. Without it, off may only mean that nobody ever touched it, so it goes on once.
 function area.settings(raw)
     raw = type(raw) == 'table' and raw or {}
     local n = type(raw.count) == 'number' and raw.count == raw.count and math.floor(raw.count + 0.5) or area.COUNT
-    local out = {on = raw.on == true, count = math.max(2, math.min(10, n)), pick = {}}
+    local out = {on = raw.on ~= false or raw.auto ~= true, auto = true, count = math.max(2, math.min(10, n)), pick = {}}
     for skill, name in pairs(type(raw.pick) == 'table' and raw.pick or {}) do
         local w = type(name) == 'string' and NAMES[name:lower()]
         if w and w.skill == skill then out.pick[skill] = w.name end
@@ -52,7 +54,7 @@ function area.command(args, p, say)
     local c, what = p.area, args[2] and args[2]:lower()
     local function tell() say(('Area weaponskills %s, from %d enemies'):format(c.on and 'ON' or 'OFF', c.count)) end
     if tonumber(what) then
-        p.area = area.settings({on = c.on, count = tonumber(what), pick = c.pick})
+        p.area = area.settings({on = c.on, auto = true, count = tonumber(what), pick = c.pick})
         c = p.area
     elseif what == 'use' then
         local typed = table.concat(args, ' ', 3):lower()
@@ -157,18 +159,38 @@ local function left_by_area(chain, s)
     return last and OWN[last.name] and last.who == s.me.name or false
 end
 
+local function about(n)
+    local text, k = tostring(n < 1000 and math.floor(n + 0.5) or math.floor(n / 100 + 0.5) * 100), nil
+    repeat text, k = text:gsub('^(%d+)(%d%d%d)', '%1,%2') until k == 0
+    return text
+end
+
+-- How much HP the area one takes off these enemies together, and how much your usual one takes off your target. Nil when a number is missing.
+local function compare(name, usual, t, hit)
+    local sum = 0
+    for _, m in ipairs(hit) do
+        local does = overkill.does(name, m.name)
+        local loses = does and overkill.takes(m.id, m.name, does)
+        if not loses then return end
+        sum = sum + loses
+    end
+    local does = overkill.does(usual, t.name)
+    local loses = does and overkill.takes(t.id, t.name, does)
+    if loses then return sum, loses end
+end
+
 -- Which area weaponskill to use, and why. Or nil, and why not when there are enough enemies for one.
 function area.choose(s, p, ctx)
     local c, t = p.area, s.target
     if not c or not c.on or not s.engaged or not t then return end
     local w = area.pick(c, s.weapon_skill, s.all_ws)
     if not w then return end
-    local count, slept, stranger = 0, false, false
+    local hit, slept, stranger = {}, false, false
     for _, m in ipairs(s.enemies or {}) do
         local now_on = m.id == t.id and t or m -- your target is read again each time, the others twice a second
         local gap, high = magic.apart(t, now_on), (t.z or 0) - (now_on.z or 0)
         local fights = m.id == t.id or s.party.ids[m.claim_id] or m.hitting_us
-        if fights and math.sqrt(gap * gap + high * high) <= w.sure then count = count + 1 end
+        if fights and math.sqrt(gap * gap + high * high) <= w.sure then hit[#hit + 1] = now_on end
         -- To be safe, what it must not hit is measured from the edge of the bodies, and from you as well.
         local far = math.min(gap - (t.model_size or 0), magic.apart(s.me, now_on) - (s.me.model_size or 0)) - (now_on.model_size or 0)
         if far <= w.most + ROOM and not s.party.ids[m.id] then
@@ -176,7 +198,7 @@ function area.choose(s, p, ctx)
             if not fights and (m.claim_id or 0) == 0 then stranger = stranger or m.name end -- one that others fight can't be pulled
         end
     end
-    if count < c.count then return end
+    if #hit < c.count then return end
     for name, buff in pairs(area.FOR_ONE) do if s.buffs[buff] then return nil, name .. ' is for one enemy' end end
     if ctx.live and not left_by_area(ctx.live, s) then return nil, 'finishing the skillchain first' end
     if slept then return nil, 'an enemy is asleep' end
@@ -189,7 +211,11 @@ function area.choose(s, p, ctx)
         end
     end
     if stranger then return nil, stranger .. ' is close and not in the fight' end
-    return w.name, count .. ' enemies close, nobody asleep'
+    local all, one = nil, nil
+    if ctx.path[1] then all, one = compare(w.name, ctx.path[1].name, t, hit) end
+    if not all then return w.name, #hit .. ' enemies close, nobody asleep' end
+    if all <= one then return nil, ('%d enemies, but about %s against %s'):format(#hit, about(one), about(all)) end
+    return w.name, ('%d enemies, about %s against %s'):format(#hit, about(all), about(one))
 end
 
 -- Puts it in the plan brain made, in place of the weaponskill there. A plan of its own starts again after it.
