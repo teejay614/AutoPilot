@@ -1423,6 +1423,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           <li><label><input type="checkbox" class="switch" id="show-whereisdi"> Whereisdi</label> <span class="note">Where Domain Invasion is on your server, from whereisdi.com. Type //di. It also tells the site where DI is when you see it, to help other players</span></li>
           <li><label><input type="checkbox" class="switch" id="show-shopprices"> Shop prices</label> <span class="note">One box at an NPC's shop for the item you pick, to buy or to sell: what it goes for on your server's auction house, for one and for a stack, how fast it sells, and whether the auction house or the NPC pays more. The prices come from FFXIAH. Type //shop to hide the box, or to see the last shop again</span></li>
           <li><label><input type="checkbox" class="switch" id="show-limbus"> Limbus</label> <span class="note">Tells you when a ??? or a roaming NM is near you in Temenos or Apollyon, and on which floor. The list is on the <button type="button" class="link" data-go="duties">Limbus and assaults page</button>, or type //limbus</span></li>
+          <li><label><input type="checkbox" class="switch" id="show-hunt"> Hunt helper</label> <span class="note">For the Adoulin NMs that leave a Treasure Box or Treasure Chest: when each one can be back, its placeholder, your keys, and the armour and Celestites you still miss. Type //hunt for the whole list</span></li>
         </ul>
       </section>
       <section class="card">
@@ -5445,7 +5446,7 @@ async function post(path, body) {
 }
 $('camp-here').onclick = () => post('camp', '').then(() => { status('Camp set where you are.', 'good'); return poll(); }, e => status(e.message, 'bad'));
 $('fish-go').onclick = () => post('fish', game.fishing?.on ? 'off' : 'on').then(poll, e => status(e.message + '.', 'bad'));
-for (const key of ['gearswap', 'gear', 'skillchains', 'scoreboard', 'distance', 'tparty', 'pettp', 'battlemod', 'omen', 'autojoin', 'autora', 'rolltracker', 'instals', 'sellnpc', 'dupefind', 'findall', 'pouches', 'spellcheck', 'treasury', 'whereisdi', 'shopprices', 'limbus', 'callout'])
+for (const key of ['gearswap', 'gear', 'skillchains', 'scoreboard', 'distance', 'tparty', 'pettp', 'battlemod', 'omen', 'autojoin', 'autora', 'rolltracker', 'instals', 'sellnpc', 'dupefind', 'findall', 'pouches', 'spellcheck', 'treasury', 'whereisdi', 'shopprices', 'limbus', 'hunt', 'callout'])
   $('show-' + key).onchange = e => post('show', key + (e.target.checked ? ' on' : ' off')).then(poll, err => { status(err.message, 'bad'); return poll(); });
 const setOverlay = text => post('overlay', text).then(poll, e => { status(e.message, 'bad'); drawOverlay(); });
 function drawOverlay() {

@@ -1,0 +1,405 @@
+-- The hunt helper: respawn times, placeholders, keys and what you still miss from the Adoulin NMs.
+local real_time, real_info = os.time, windower.ffxi.get_info
+local minute = 600 -- of the day in Vana'diel
+os.time = function(t) return t and real_time(t) or 1798000000 + math.floor(game.clock) end
+windower.ffxi.get_info = function()
+    local info = real_info()
+    info.time = minute
+    return info
+end
+
+local hunt = require('lib/hunt')
+local RALA, FORET, DHO, ADOULIN = 258, 262, 272, 256
+local by_name, res = {}, require('resources')
+for _, nm in ipairs(hunt.LIST) do by_name[nm.name] = nm end
+local SLIME, SLUG, WORM = by_name['Stoneskin Slime'], by_name['Resilient Slug'], by_name['Runic Worm']
+local DULLAHAN, CRAKLAW = by_name['Duskblade Dullahan'], by_name['Ironshell Craklaw']
+local NOW = 1798000000
+local function have(...)
+    local t = {}
+    for _, id in ipairs({...}) do t[id] = true end
+    return t
+end
+local function ctx(more)
+    local c = {zone = RALA, area = 'Rala Waterways', state = hunt.state(), have = {}, near = {}, date = NOW, elsewhere = true, name = function(id) return res.items[id].en end}
+    for k, v in pairs(more or {}) do c[k] = v end
+    return c
+end
+local function text(c)
+    local lines = hunt.box(c)
+    if not lines then return end
+    local t = {}
+    for i, l in ipairs(lines) do t[i] = l[1] end
+    return table.concat(t, '\n')
+end
+local function all_yours()
+    local t = {}
+    for _, nm in ipairs(hunt.LIST) do
+        for _, id in ipairs(nm.pieces) do t[id] = true end
+        t[nm.stone] = true
+    end
+    return t
+end
+
+------------------------------------------------------------------ the list
+
+test('the list has 24 NMs, all 40 pieces and 13 Celestites, by the names the game has', function()
+    same(#hunt.LIST, 24, 'NMs')
+    local pieces, stones, n, s = {}, {}, 0, 0
+    for _, nm in ipairs(hunt.LIST) do
+        same(res.zones[nm.zone].en, nm.area, 'the area of ' .. nm.name)
+        same(math.floor((nm.id - 0x1000000) / 4096), nm.zone, 'the area in the id of ' .. nm.name)
+        for _, id in ipairs(nm.pieces) do if not pieces[id] then pieces[id], n = true, n + 1 end end
+        check(res.items[nm.stone].en:find('^Celestite'), 'the Celestite of ' .. nm.name)
+        if not stones[nm.stone] then stones[nm.stone], s = true, s + 1 end
+    end
+    for id = 24308, 24347 do check(pieces[id], 'nobody has ' .. id) end
+    same(n, 40, 'pieces')
+    same(s, 13, 'Celestites')
+end)
+
+------------------------------------------------------------------ how long
+
+local function after(nm, seconds, id) -- what it says so long after a death
+    local c = ctx({zone = nm.zone})
+    hunt.died(c.state, id or nm.id, NOW - seconds)
+    return (hunt.status(nm, c))
+end
+
+test('a timed NM: what it says after it dies', function()
+    same(hunt.status(SLIME, ctx()), 'time not known', 'never seen')
+    same(after(SLIME, 0), 'back in about 17:00', 'right away')
+    same(after(SLIME, 650), 'back in about 6:10', 'later')
+    same(after(SLIME, 1019), 'back in about 0:01', 'the last second')
+    same(after(SLIME, 1020), 'any time now', 'after 17 minutes')
+    same(after(SLIME, 1199), 'any time now', 'just before 20')
+    same(after(SLIME, 1200), 'should be up', 'after 20')
+    same(after(SLIME, 3 * 3600), 'time not known', 'after 3 hours')
+end)
+
+test('an NM with a placeholder: only the right one counts', function()
+    same(hunt.status(SLUG, ctx()), 'kill the placeholder', 'never seen')
+    same(after(SLUG, 100, SLUG.id - 1), 'placeholder back in 1:20', 'the placeholder died')
+    same(after(SLUG, 180, SLUG.id - 1), 'kill the placeholder', 'after 3 minutes')
+    same(hunt.died(hunt.state(), SLUG.id - 2, NOW), false, 'other New Moon Bats')
+    same(hunt.died(hunt.state(), SLIME.id - 1, NOW), false, 'the one before a timed NM')
+    same(after(SLUG, 720), 'can come again in 18:00', 'a December NM died')
+    same(after(SLUG, 1800), 'kill the placeholder', 'after 30 minutes')
+    same(after(DULLAHAN, 1800), 'can come again in 15:00', 'Dullahan takes 45')
+    same(after(CRAKLAW, 60), 'kill the placeholder', 'an August NM has no wait')
+end)
+
+test('what is near you goes first, but not a body', function()
+    local c = ctx({near = {[SLUG.id - 1] = '12 yalms N'}})
+    same(hunt.status(SLUG, c), 'placeholder here, 12 yalms N', 'the placeholder')
+    c.near[SLUG.id] = '23 yalms NE'
+    local words, colour = hunt.status(SLUG, c)
+    same(words .. ' ' .. colour, 'here, 23 yalms NE near', 'the NM')
+    hunt.died(c.state, SLUG.id, NOW - 5)
+    c.near[SLUG.id - 1] = nil
+    same(hunt.status(SLUG, c), 'can come again in 29:55', 'its body')
+end)
+
+test('one you saw and walked away from should still be up', function()
+    local c = ctx({near = {[SLIME.id] = '23 yalms NE'}})
+    hunt.died(c.state, SLIME.id, NOW - 1100)
+    hunt.look(c)
+    c.near, c.date = {}, NOW + 60
+    same(hunt.status(SLIME, c), 'should be up', 'a minute later')
+    c.state.seen, c.date = c.state.seen, NOW + 4 * 3600
+    same(hunt.status(SLIME, c), 'time not known', 'hours later')
+end)
+
+------------------------------------------------------------------ the box
+
+test('the box shows what you miss here, timers elsewhere, and your keys', function()
+    local c = ctx({near = {[SLIME.id] = '23 yalms NE'}, have = have(24317, 1065)})
+    hunt.died(c.state, SLUG.id - 1, NOW - 100)
+    hunt.died(c.state, WORM.id, NOW - 650)
+    c.state.sold['1066'] = NOW + 860
+    same(text(c), table.concat({
+        'Hunt: Rala Waterways',
+        ' Stoneskin Slime  D-8/D-9  here, 23 yalms NE',
+        '   Caligo Boots, Celestite (Conceal)',
+        ' Resilient Slug   L-6/L-7  placeholder back in 1:20',
+        '   Rayless Socks, Celestite (Inhibit)',
+        'Elsewhere',
+        ' Runic Worm  Dho Gates  back in about 6:10',
+        'Keys  Box yes, Chest no (sold again in 14:20)'}, '\n'), 'the box')
+    c.elsewhere = false
+    check(not text(c):find('Elsewhere'), 'elsewhere is off')
+end)
+
+test('an NM with nothing left for you is not in it, but its chest is', function()
+    local mine = all_yours()
+    local c = ctx({have = mine})
+    same(text(c), nil, 'nothing to get here')
+    hunt.died(c.state, SLIME.id, NOW - 19)
+    check(text(c):find('^Hunt: Rala Waterways\nTreasure Chest  2:41 left\nKeys'), 'the chest: ' .. tostring(text(c)))
+    c.date = NOW + 161
+    same(text(c), nil, 'the chest is gone')
+    local f = ctx({zone = FORET, area = 'Foret de Hennetiel', have = mine})
+    hunt.died(f.state, CRAKLAW.id, NOW)
+    check(text(f):find('Treasure Box  3:00 left'), 'an August NM leaves a box')
+end)
+
+test('outside the hunting areas it only shows while a timer runs, and where the keys are sold', function()
+    local c = ctx({zone = 230, area = "Southern San d'Oria"})
+    same(text(c), nil, 'in a town')
+    hunt.died(c.state, SLIME.id, NOW - 1799)
+    check(text(c):find('Elsewhere\n Stoneskin Slime  Rala Waterways  should be up'), tostring(text(c)))
+    c.date = NOW + 1
+    same(text(c), nil, 'after 30 minutes')
+    hunt.died(c.state, SLUG.id, NOW - 2399)
+    c.date = NOW
+    check(text(c):find('Resilient Slug'), 'with a placeholder, 10 minutes longer than its wait')
+    c.date = NOW + 1
+    same(text(c), nil, 'after that')
+    same(text(ctx({zone = ADOULIN, area = 'Western Adoulin'})), 'Hunt: Western Adoulin\nKeys  Box no, Chest no', 'where the keys are sold')
+    same(text(ctx({zone = ADOULIN, area = 'Western Adoulin', have = all_yours()})), nil, 'when you miss nothing')
+end)
+
+------------------------------------------------------------------ keys and Celestites
+
+test('a key you buy is sold again after midnight in Vana\'diel', function()
+    local c = ctx({zone = ADOULIN, have = have(1066)})
+    check(hunt.bags(c, {}, 1200), 'not noted')
+    same(c.state.sold['1066'], NOW + 576, 'four hours in Vana\'diel')
+    c.have = {}
+    check(text(c):find('Chest no %(sold again in 9:36%)'), text(c))
+    c.date = NOW + 576
+    check(text(c):find('Chest no$'), text(c))
+    local d = ctx({zone = ADOULIN, have = have(1065, 1066)})
+    same(hunt.bags(d, nil, 1200), false, 'the first look at your bags')
+    d.zone = RALA
+    same(hunt.bags(d, {}, 1200), false, 'a key from somewhere else')
+end)
+
+test('a Celestite still counts after you trade it, and you can say so yourself', function()
+    local c = ctx({have = have(30746)})
+    check(hunt.bags(c, nil, 0), 'not noted')
+    c.have = {}
+    same(table.concat(hunt.missing(SLIME, c), ', '), 'Nero Leggings, Caligo Boots', 'after the trade')
+    local changed, words = hunt.mark(c, 'Inhibit', true)
+    same(changed, true, 'got inhibit')
+    check(words:find('Celestite %(Inhibit%)'), words)
+    same(#hunt.missing(SLUG, c), 2, 'missing after got')
+    hunt.mark(c, 'celestite (inhibit)', false)
+    same(#hunt.missing(SLUG, c), 3, 'missing after miss')
+    changed, words = hunt.mark(c, 'slate', true)
+    check(not changed and words:find('Which one') and words:find('Slate Mitts'), words)
+    changed, words = hunt.mark(c, 'excalibur', true)
+    check(not changed and words:find('excalibur'), words)
+    c.have = have(24327)
+    changed, words = hunt.mark(c, 'caligo boots', false)
+    check(not changed and words:find('in your bags'), words)
+end)
+
+test('a state from a damaged or strange file is clean', function()
+    for _, raw in ipairs({{}, 'text', 5, {died = 5, sold = 'x', had = {1, 2}}, {died = {x = 'y', ['5'] = {}}}}) do
+        local s = hunt.state(raw)
+        same(type(s.died) .. type(s.sold) .. type(s.had) .. type(s.seen), 'tabletabletabletable', 'parts')
+        same(next(s.died), nil, 'deaths')
+        check(text(ctx({state = s})), 'no box')
+    end
+end)
+
+------------------------------------------------------------------ chat
+
+test('chat: here once, back once, and the last minute of a chest', function()
+    local c, told = ctx({near = {[SLIME.id] = '23 yalms NE'}}), {}
+    same(table.concat(hunt.news(c, told), '|'), 'Stoneskin Slime is here, 23 yalms NE.', 'here')
+    for i = 1, 5 do -- it walks in and out of sight
+        c.date = NOW + i * 20
+        c.near = i % 2 == 0 and {[SLIME.id] = '40 yalms N'} or {}
+        same(#hunt.news(c, told), 0, 'said again')
+    end
+    local died = c.date + 1
+    hunt.died(c.state, SLIME.id, died)
+    c.near = {[SLIME.id] = '3 yalms N'} -- its body
+    c.date = died + 2
+    same(#hunt.news(c, told), 0, 'its body')
+    c.near, c.date = {}, died + 119
+    same(#hunt.news(c, told), 0, 'too early for the chest')
+    c.date = died + 121
+    same(table.concat(hunt.news(c, told), '|'), 'the Treasure Chest goes away in 1 minute.', 'the chest')
+    same(#hunt.news(c, told), 0, 'the chest again')
+    c.zone, c.date = 230, died + 1020
+    same(table.concat(hunt.news(c, told), '|'), 'Stoneskin Slime can be back any time now, in Rala Waterways (D-8/D-9).', 'back')
+    same(#hunt.news(c, told), 0, 'back again')
+    c.zone, c.near, c.date = RALA, {[SLIME.id] = '9 yalms S'}, died + 1100
+    same(#hunt.news(c, told), 1, 'the next one is here')
+end)
+
+test('chat: nothing about old kills, a chest you used a key on, or an NM you are done with', function()
+    local c = ctx()
+    hunt.died(c.state, SLIME.id, NOW - 86400)
+    same(#hunt.news(c, {}), 0, 'a kill from yesterday')
+    c = ctx()
+    hunt.died(c.state, SLIME.id, NOW - 130)
+    same(#hunt.news(c, {used = NOW - 100}), 0, 'after your key')
+    c = ctx({have = all_yours(), near = {[SLIME.id] = '9 yalms S'}})
+    same(#hunt.news(c, {}), 0, 'an NM you are done with')
+end)
+
+test('the list: the area with the most to get first, with advice', function()
+    local lines = hunt.list(ctx())
+    same(lines[1], 'You miss 40 pieces and 13 Celestites.', 'the first line')
+    local all = table.concat(lines, '\n')
+    check(all:find('Holy Water', 1, true) and all:find('Reraise', 1, true) and all:find("stones you can't target", 1, true), 'the advice')
+    check(all:find('placeholder New Moon Bats 056', 1, true), all)
+    local c = ctx({have = all_yours()})
+    c.have[24313], c.have[24335], c.have[24343] = nil, nil, nil
+    lines = hunt.list(c)
+    same(lines[1], 'You miss 3 pieces and 0 Celestites.', 'three left')
+    check(lines[2]:find('^Dho Gates: Runic Worm'), lines[2])
+    same(#lines, 4, 'lines')
+    same(table.concat(hunt.list(ctx({have = all_yours()})), '|'), 'You have everything these NMs give.', 'nothing left')
+end)
+
+------------------------------------------------------------------ in the pretend game
+
+start_addon()
+local displays, json = require('lib/displays'), require('lib/json')
+local FILE = windower.addon_path .. 'data/Tester_hunt.json'
+local function box() for _, b in pairs(boxes) do if b.shown and b.text and b.text:find('Hunt: ', 1, true) then return (b.text:gsub('\\cs%b()', ''):gsub('\\cr', '')) end end end
+local function go(zone)
+    fire('incoming chunk', 0x00B, ('\0'):rep(40), '', false, false)
+    game.zone = zone
+    fire('zone change', zone, 0)
+    fire('incoming chunk', 0x01D, ('\0'):rep(40), '', false, false)
+    play(12)
+end
+local function die(id, message)
+    local data = bytes(0, 4) .. bytes(ME, 4) .. bytes(id, 4) .. bytes(0, 12) .. bytes(message or 6, 2) .. bytes(0, 2)
+    fire('incoming chunk', 0x029, data, data, false, false)
+end
+local function put(at, id) game.items.inventory[at] = {id = id or 0, count = id and 1 or 0, status = 0, slot = at, bazaar = 0} end
+local function changed()
+    fire('incoming chunk', 0x020, ('\0'):rep(40), '', false, false)
+    play(3)
+end
+
+test('it starts on, and stays hidden outside a hunt', function()
+    same(displays.find('hunt').on, true, 'on')
+    same(box(), nil, 'the box')
+end)
+
+test('an NM near you, its death and its chest', function()
+    go(RALA)
+    check(box():find('Stoneskin Slime  D%-8/D%-9  time not known'), box())
+    local nm = add_mob({id = SLIME.id, name = 'Stoneskin Slime', x = 10, y = 0})
+    clear()
+    play(2)
+    check(box():find('here, 10 yalms E'), box())
+    check(said('Hunt: Stoneskin Slime is here, 10 yalms E%.'), 'not said')
+    die(SLIME.id, 20) -- somebody else's
+    play(2)
+    check(box():find('Treasure Chest  2:5%d left'), box())
+    check(box():find('back in about 16:5%d'), box())
+    game.mobs[nm.id] = nil
+    clear()
+    play(130)
+    check(said('the Treasure Chest goes away in 1 minute'), 'the chest is not said')
+end)
+
+test('something else with that number is not the NM', function()
+    add_mob({id = SLUG.id, name = 'Something', x = 10, y = 0})
+    add_mob({id = SLUG.id - 1, name = 'New Moon Bats', x = 0, y = 12})
+    play(2)
+    check(box():find('placeholder here, 12 yalms N'), box())
+    game.mobs[SLUG.id], game.mobs[SLUG.id - 1] = nil, nil
+end)
+
+test('the timer goes on in another area and after a restart', function()
+    go(230)
+    check(box():find('Elsewhere\n Stoneskin Slime  Rala Waterways  back in about'), tostring(box()))
+    ap('show hunt off')
+    play(1)
+    same(box(), nil, 'switched off')
+    ap('show hunt on')
+    play(2)
+    check(box():find('back in about'), 'after a restart: ' .. tostring(box()))
+    same(json.decode(read_file(FILE)).died[tostring(SLIME.id)] ~= nil, true, 'saved')
+end)
+
+test('bags that are empty while you change area cost you nothing', function()
+    put(5, 24327)
+    put(6, 1066)
+    changed()
+    fire('incoming chunk', 0x00B, ('\0'):rep(40), '', false, false)
+    local real = game.items.inventory
+    game.items.inventory = {{id = 4096, count = 1, status = 0, slot = 1}, max = 80, count = 1, enabled = true} -- the keys aren't there yet
+    game.zone = ADOULIN
+    fire('zone change', ADOULIN, 0)
+    fire('incoming chunk', 0x020, ('\0'):rep(40), '', false, false)
+    play(4)
+    game.items.inventory = real
+    fire('incoming chunk', 0x01D, ('\0'):rep(40), '', false, false)
+    play(12)
+    check(box():find('Chest yes'), box())
+    same(json.decode(read_file(FILE)).sold['1066'], nil, 'it looks newly bought')
+end)
+
+test('buying a key and using it', function()
+    put(7, 1065)
+    changed()
+    check(box():find('Box yes'), box())
+    put(7)
+    changed()
+    check(box():find('Box no %(sold again in 33:%d%d%)'), box()) -- at 10:00 there
+end)
+
+test('the commands', function()
+    clear()
+    command('hunt')
+    play(0.5)
+    check(said('Hunt: You miss 39 pieces and 13 Celestites'), 'the list')
+    command('hunt got regen')
+    play(0.5)
+    check(said('Celestite %(Regen%)'), 'got')
+    clear()
+    command('hunt')
+    play(0.5)
+    check(said('12 Celestites'), 'after got')
+    command('hunt miss regen')
+    command('hunt got')
+    command('hunt nonsense')
+    command('hunt help')
+    play(0.5)
+    check(said('//hunt got <name>') and said('no //hunt nonsense'), 'help')
+    command('hunt box')
+    play(2)
+    same(box(), nil, 'the box is off')
+    command('hunt box')
+    command('hunt tell')
+    play(1)
+    clear()
+    go(RALA)
+    add_mob({id = SLIME.id, name = 'Stoneskin Slime', x = 10, y = 0})
+    play(2)
+    check(box() and not said('is here'), 'said with the lines off')
+end)
+
+test('the choices on the page work', function()
+    local d = displays.find('hunt')
+    same(d.env.settings.show, true, 'show')
+    local status = browse('POST', '/tool', json.encode({key = 'hunt', id = 'elsewhere', value = false}))
+    same(status, 200, 'the answer')
+    same(d.env.settings.elsewhere, false, 'elsewhere')
+end)
+
+test('another character has its own file, and a damaged file starts empty', function()
+    local f = io.open(windower.addon_path .. 'data/Other_hunt.json', 'w')
+    f:write('{"died": {')
+    f:close()
+    game.player.name = 'Other'
+    play(3)
+    check(said('Other_hunt.json could not be read'), 'the damaged file')
+    die(SLUG.id)
+    play(2)
+    local other, first = json.decode(read_file(windower.addon_path .. 'data/Other_hunt.json')), json.decode(read_file(FILE))
+    check(other.died[tostring(SLUG.id)] and not other.died[tostring(SLIME.id)], 'the file of the other')
+    check(first.died[tostring(SLIME.id)] and not first.died[tostring(SLUG.id)], 'the file of the first')
+    game.player.name = 'Tester'
+end)
