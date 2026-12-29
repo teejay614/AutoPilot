@@ -1,6 +1,6 @@
 # Config: choose what you use
 
-Status: waiting for the owner's approval. Nothing is built.
+Status: approved by the owner on 28 December 2026. Nothing is built yet.
 
 ## What it is for
 
@@ -13,7 +13,7 @@ Config is one page where you choose the parts you use. Everything else stays out
 - One page of parts to switch on or off, with ready-made picks. It is a config page, so it is called Config.
 - It stays one addon that does everything, where each person chooses what they want.
 
-The parts, the picks, the words and the rules below are proposals.
+The parts, the picks, the words and the rules below were proposals, and the owner approved them as a whole.
 
 ## Approaches
 
