@@ -2487,7 +2487,7 @@ function drawOverkill() {
   const {count, hpp, kills, wasted} = overkill;
   $('overkill-title').textContent = count === 1 ? 'Your last weaponskill' : count ? `Your last ${count} weaponskills` : 'Your last weaponskills';
   $('overkill-text').textContent = !count ? 'Nothing yet. It fills up as you play.'
-    : `Used at ${hpp}% HP${count > 1 ? ' on average' : ''}.` + (kills ? ` ${kills} of them killed` + (wasted == null ? '.' : `, and about ${wasted}% of the damage of those was more than needed.`) : '');
+    : `Used at ${hpp}% HP${count > 1 ? ' on average' : ''}.` + (kills ? (count > 1 ? ` ${kills} of them killed` : ' It killed') + (wasted == null ? '.' : `, and about ${wasted}% of the damage of those was more than needed.`) : '');
 }
 // Enemies you met earlier, also in other zones and on other days.
 function drawMet() {
