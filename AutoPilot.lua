@@ -566,6 +566,7 @@ end
 
 -- TP that isn't spent means the game refused the weaponskill, nearly always for being too far. Get closer before the next one.
 local function check_ws(s)
+    local profile = switches.parts.profile(profile)
     if not shared.ws_try or s.now - shared.ws_try.at < 2.5 then return end
     local refused_it = s.engaged and s.target.id == shared.ws_try.id and s.tp >= shared.ws_try.tp
     if refused_it and profile.move.run and profile.move.close then
@@ -2145,6 +2146,10 @@ do
             if skillup.busy() then say(skillup.command({'skillup', 'stop'}, os.clock())) end
         end,
         pacts = function() require('lib/pact').stop() end,
+        pulling = function()
+            pulling.to, pulling.pulled = nil, nil
+            if shared.attempt and shared.attempt.pull then shared.attempt = nil end -- or it would go closer for another try
+        end,
         following = function()
             follow.stop()
             acting.stop_running()
@@ -2168,10 +2173,11 @@ do
             end,
             routes = given_up.routes, skillups = given_up.skillups, pacts = given_up.pacts, following = given_up.following,
             combat = function()
-                pulling.to, shared.homeward = nil, nil
+                given_up.pulling()
+                shared.homeward = nil
                 acting.stop_running()
             end,
-            pulling = function() pulling.to, pulling.pulled = nil, nil end,
+            pulling = given_up.pulling,
             camp = function() shared.camp, shared.homeward = nil, nil end,
             gear = function()
                 require('lib/gearfit').stop() -- a search that is going on

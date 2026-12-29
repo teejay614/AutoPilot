@@ -4,8 +4,8 @@ const read = name => fs.readFileSync(path.join(__dirname, '..', ...name.split('/
 const html = read('docs/index.html'), lua = read('lib/parts.lua');
 const part = html.match(/\/\/ <config>[^\n]*\n([\s\S]*?)\/\/ <\/config>/);
 assert(part, 'The parts are not between // <config> and // </config>');
-const names = 'PARTS, FEATURES, PICKS, ALWAYS, partOf, partIsOff, pageIsOff, pickOf, countOn, offOn, findFeatures';
-const {PARTS, FEATURES, PICKS, ALWAYS, partOf, partIsOff, pageIsOff, pickOf, countOn, offOn, findFeatures} = new Function(`${part[1]}; return {${names}};`)();
+const names = 'PARTS, FEATURES, PICKS, ALWAYS, partOf, partIsOff, pageIsOff, pickOf, countOn, offOn, findFeatures, knowsAll';
+const {PARTS, FEATURES, PICKS, ALWAYS, partOf, partIsOff, pageIsOff, pickOf, countOn, offOn, findFeatures, knowsAll} = new Function(`${part[1]}; return {${names}};`)();
 const MENU = new Function(html.match(/\nconst MENU = \{[\s\S]*?\n\};/)[0] + '; return MENU;')();
 
 // The same parts, names, switches and picks as the addon.
@@ -80,6 +80,10 @@ assert.deepStrictEqual(off('ws', all, uses('weaponskills', 'areaws')).slice(2), 
 assert.deepStrictEqual(off('healing', all, uses('healing')), [undefined, 'healing', true]);
 assert.deepStrictEqual(FEATURES.filter(f => f.head).map(f => f.head), ['Magic', 'Support'], 'the headings in Fighting');
 assert.strictEqual(found('omen'), 'omen'); assert.strictEqual(found('trust'), 'trusts'); assert.strictEqual(found('smn'), 'pacts skillups'); assert.strictEqual(found('WATCH list'), 'watch'); assert.strictEqual(found('gs'), 'gearswap');
+
+// An addon from before one of these switches: then none of them counts, as a word may have meant something else.
+const older = uses(); delete older.chainbox;
+assert.strictEqual(knowsAll(older), null); assert.strictEqual(knowsAll({}), null); assert.deepStrictEqual(knowsAll(uses('omen')), uses('omen'));
 assert.strictEqual(found("vana'diel"), 'clock'); assert.strictEqual(found('vanadiel'), 'clock'); assert.strictEqual(found('xyz'), '');
 assert.strictEqual(found('ffxiah'), 'fishmarket craftmarket shopprices trends watch'); assert.strictEqual(found('dps'), 'scoreboard');
 console.log('The Config page and the addon agree about the parts and features');

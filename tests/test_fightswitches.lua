@@ -13,10 +13,10 @@ local function fresh(off, away)
 end
 local function busy() -- a profile with everything on
     return {ws = {on = true, tp = 1000}, area = {on = true}, chain = {mode = '3', off = {}}, abilities = {{name = 'Berserk', on = true}},
-        react = {on = true, rules = {}}, priority = {abilities = true, combat = true, order = {}, hold = {}},
+        react = {on = true, ws = true, rules = {}}, priority = {abilities = true, combat = true, order = {}, hold = {}},
         move = {engage = 'any', run = true, face = true, side = 'behind', camp = true, camp_back = true, pull = {on = true, with = {'Provoke'}}, enemies = {}},
         trusts = {on = true, list = {'Valaineral'}}, medicine = {on = true, food = true, rules = {}},
-        magic = {cures = {on = true}, raise = {on = true}, removal = {on = true}, cura = {on = true}, waltz = {on = true}, blue = {on = true}, helpers = {on = true, list = {}},
+        magic = {cures = {on = true}, raise = {on = true}, removal = {on = true}, cura = {on = true}, waltz = {on = true}, blue = {on = true}, helpers = {on = true, list = {'Divine Seal', 'Light Arts', 'Accession'}},
             buffs = {on = true}, burst = {on = true, debuffs = true}, debuffs = {on = true}, dispel = {on = true}, songs = {on = true}, rolls = {on = true}, geo = {on = true}, runes = {on = true}, who = {me = true}}}
 end
 
@@ -35,8 +35,8 @@ test('nothing off: the profile itself decides, and nothing is copied', function(
 end)
 
 test('one off: only that is off in the copy, and your profile is never changed', function()
-    local OFF = {weaponskills = {'ws.on'}, areaws = {'area.on'}, react = {'react.on'}, pulling = {'move.pull.on'}, camp = {'move.camp', 'move.camp_back'},
-        healing = {'magic.cures.on', 'magic.raise.on', 'magic.removal.on', 'magic.cura.on', 'magic.waltz.on', 'magic.blue.on', 'magic.helpers.on'},
+    local OFF = {weaponskills = {'ws.on', 'react.ws'}, areaws = {'area.on'}, react = {'react.on'}, pulling = {'move.pull.on'}, camp = {'move.camp', 'move.camp_back'},
+        healing = {'magic.cures.on', 'magic.raise.on', 'magic.removal.on', 'magic.cura.on', 'magic.waltz.on', 'magic.blue.on'},
         buffs = {'magic.buffs.on'}, bursts = {'magic.burst.on'}, debuffs = {'magic.debuffs.on', 'magic.dispel.on', 'magic.burst.debuffs'},
         songs = {'magic.songs.on'}, rolls = {'magic.rolls.on'}, geo = {'magic.geo.on'}, runes = {'magic.runes.on'},
         trusts = {'trusts.on'}, medicine = {'medicine.on'}, food = {'medicine.food'}}
@@ -59,6 +59,15 @@ test('one off: only that is off in the copy, and your profile is never changed',
     same(copy.move.engage, 'off', 'attacking') same(copy.move.run, false, 'running') same(copy.move.face, false, 'facing') same(copy.move.side, 'any', 'the side')
     same(copy.priority.combat, true, 'following is held by this one, so it stays')
     same(copy.move.camp or copy.move.pull.on, false, 'camp and pulling go with it')
+    fresh('healing')
+    copy = parts.profile(busy())
+    same(table.concat(copy.magic.helpers.list, ', '), 'Light Arts, Accession', 'the abilities that help your buffs stay') same(copy.magic.helpers.on, true, 'and work')
+    fresh('healing,buffs,bursts,debuffs')
+    same(parts.profile(busy()).magic.helpers.on, false, 'with nothing left to help')
+    fresh('combat')
+    local held = busy()
+    held.priority.combat = false
+    same(parts.profile(held).priority.combat, true, 'a job with combat off can still follow') same(held.priority.combat, false, 'its own switch')
     fresh('trusts')
     same(parts.profile(busy()).trusts.from, 'own', 'nor the ones of a preset')
 end)
@@ -178,6 +187,37 @@ test('Starting fights and moving off: it attacks nothing, and still follows', fu
     same(mine().move.engage, 'any', 'what this job attacks')
     ap('use combat on') ap('use following on')
     ap('fight off') ap('run off')
+end)
+
+test('Starting fights off: a refused weaponskill is tried again, as it cannot get closer', function()
+    begin()
+    ap('run on')
+    ap('use combat off')
+    fight(mob)
+    v.tp = 3000
+    play(30)
+    local n = 0
+    for _, x in ipairs(typed) do if x:find('^/ws') then n = n + 1 end end
+    check(n > 3, 'it only tried ' .. n .. ' times')
+    ap('use combat on') ap('run off')
+end)
+
+test('Pulling or Starting fights off just after a pull: it does not run there', function()
+    for _, key in ipairs({'pulling', 'combat'}) do
+        begin()
+        game.abilities, game.mobs[5000] = ids_of('job_abilities', {'Provoke'}), nil
+        add_mob({id = 5001, name = 'Pull Crab', far = 14})
+        ap('fight any') ap('range 25') ap('pull add provoke')
+        clear()
+        play(1)
+        game.target = 5001 -- the game does what the packet says
+        check(wait_for('^/ja "Provoke"', 6), 'no pull with ' .. key)
+        ap('use ' .. key .. ' off')
+        for _ = 1, 40 do play(0.1) check(type(running) ~= 'number', 'it runs with ' .. key .. ' off') end
+        ap('use ' .. key .. ' on')
+        ap('pull clear') ap('pull off') ap('fight off')
+        game.mobs[5001] = nil
+    end
 end)
 
 test('Camp off: it lets go of the camp', function()

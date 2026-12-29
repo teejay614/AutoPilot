@@ -133,12 +133,15 @@ function parts.chosen() return not (given.file and given.file().parts_chosen == 
 ------------------------------------------------------------------ what is on
 
 -- What is off, {[key] = true}. Only words it knows count, so a missing or damaged choice leaves everything on.
-local function off()
-    local file, t = given.file and given.file() or {}, {}
-    if type(file.parts_off) == 'string' then
-        for word in file.parts_off:gmatch('%l+') do if by_key[word] then t[word] = true end end
+local parts_text, parts_away -- it is asked for many times a second, so it is only read again when it changed
+local function off() -- only to look at
+    local text = given.file and given.file().parts_off
+    if type(text) ~= 'string' then text = '' end
+    if text ~= parts_text then
+        parts_text, parts_away = text, {}
+        for word in text:gmatch('%l+') do if by_key[word] then parts_away[word] = true end end
     end
-    return t
+    return parts_away
 end
 
 function parts.on(key) return not off()[key] end
@@ -181,17 +184,25 @@ end
 
 -- What to change in a profile when a feature is off. Each job has a switch of its own for these, and that one is never touched.
 -- Where in the profile, and what to put there.
+-- A function gets what is there now, and gives what to put there.
+local HEALS_ONLY = {['Afflatus Solace'] = true, Devotion = true, ['Divine Caress'] = true, ['Divine Seal'] = true, Martyr = true}
+local function not_healing(list) -- Light Arts, Accession and the others help your buffs too
+    local out = {}
+    for _, name in ipairs(list or {}) do if not HEALS_ONLY[name] then out[#out + 1] = name end end
+    return out
+end
 local COPY = {
-    weaponskills = {{'ws', 'on', false}},
+    weaponskills = {{'ws', 'on', false}, {'react', 'ws', false}},
     areaws = {{'area', 'on', false}},
     skillchains = {{'chain', 'mode', 'off'}},
     abilities = {{'abilities', {}}}, -- only your list: rolls, runes and waltzes are abilities too
     react = {{'react', 'on', false}},
-    combat = {{'move', 'engage', 'off'}, {'move', 'run', false}, {'move', 'face', false}, {'move', 'side', 'any'}}, -- not priority.combat, as that stops following too
+    combat = {{'move', 'engage', 'off'}, {'move', 'run', false}, {'move', 'face', false}, {'move', 'side', 'any'},
+        {'priority', 'combat', true}}, -- off, that one stops following too
     pulling = {{'move', 'pull', 'on', false}},
     camp = {{'move', 'camp', false}, {'move', 'camp_back', false}},
     healing = {{'magic', 'cures', 'on', false}, {'magic', 'raise', 'on', false}, {'magic', 'removal', 'on', false}, {'magic', 'cura', 'on', false},
-        {'magic', 'waltz', 'on', false}, {'magic', 'blue', 'on', false}, {'magic', 'helpers', 'on', false}},
+        {'magic', 'waltz', 'on', false}, {'magic', 'blue', 'on', false}, {'magic', 'helpers', 'list', not_healing}},
     buffs = {{'magic', 'buffs', 'on', false}},
     bursts = {{'magic', 'burst', 'on', false}},
     debuffs = {{'magic', 'debuffs', 'on', false}, {'magic', 'dispel', 'on', false}, {'magic', 'burst', 'debuffs', false}},
@@ -227,9 +238,15 @@ function parts.profile(p)
                     t[change[i]] = own(t[change[i]])
                     t = t[change[i]]
                 end
-                if t then t[change[n - 1]] = change[n] end
+                local key, value = change[n - 1], change[n]
+                if t and type(value) == 'function' then value = value(t[key]) end
+                if t then t[key] = value end
             end
         end
+    end
+    local away = out.away
+    if away and away.healing and away.buffs and away.bursts and away.debuffs and out.magic and out.magic.helpers then -- nothing left for them to help
+        out.magic.helpers.on = false
     end
     return out
 end

@@ -70,7 +70,7 @@ AutoPilot has nine parts with 69 features in them, and you can switch off what y
 - A feature that is off does nothing: no box, no lines in chat, and it reads and writes nothing. What you saved, like your watch list, is kept. What happens in the game meanwhile, like a Besieged, it doesn't know about later.
 - Its page says that it is off and has a button to turn it on. In the menu it is grey. A link or a search still opens the page, also when the whole part is off.
 - In Fighting there are two switches for most things. The one here says whether you use it at all, on any job. The one on its own page, like Weaponskills or Trusts, says whether this job does. It is only done when both are on, and Config never changes the one of a job.
-- Pulling, Camp and Routes need Starting fights and moving. Following doesn't. The abilities that help your magic, like Light Arts, go with Healing. Rolls, runes and Waltzes don't stop with Abilities.
+- Pulling, Camp and Routes need Starting fights and moving. Following doesn't. Healing off also stops abilities like Divine Seal. Light Arts and Accession go on while you use Buffs, Magic bursts or Debuffs. Rolls, runes and Waltzes don't stop with Abilities.
 - `//ap use skillchains off` is about making skillchains. The box that shows them is `//ap use skillchain box off`.
 - In game: `//ap use fishing on` or `off`, `//ap use watch list off`, `//ap use just fishing` and `//ap use everything`. `//ap use` says what is on, and what is off inside. The names are those on the page.
 - Everything switches all nine parts on. A feature that you switched off yourself stays off.

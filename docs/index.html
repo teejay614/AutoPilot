@@ -2303,14 +2303,14 @@ const PARTS = {
 const FEATURES = [
   {key: 'weaponskills', name: 'Weaponskills', part: 'fighting', are: true, page: 'ws', at: ['ws-card', 'spam-card', 'pick-card', 'area-card', 'overkill-card'], words: 'ws tp upheaval',
     line: 'Uses your weaponskills when you have the TP.',
-    more: 'Whether it does that on this job, and at how much TP, is on the Weaponskills page. Off here is off for every job.'},
+    more: 'Whether it does that on this job, and at how much TP, is on the Weaponskills page. Off here is off for every job, and Reactions doesn't stun with one either.'},
   {key: 'areaws', name: 'Area weaponskills', part: 'fighting', are: true, page: 'ws', at: ['area-card'], words: 'aoe several cleave',
     line: 'Picks one that hits them all when several enemies are on you.'},
   {key: 'skillchains', name: 'Skillchains', part: 'fighting', are: true, page: 'chain', words: 'sc renkei chain light darkness',
     line: 'Makes and closes skillchains.'},
   {key: 'abilities', name: 'Abilities', part: 'fighting', are: true, page: 'abilities', words: 'ja job ability berserk provoke',
     line: 'Uses your job abilities when they are ready.',
-    more: 'The ones on the Abilities page. Those that help your magic, like Light Arts, go with Healing, and rolls and runes have their own switch.'},
+    more: 'The ones on the Abilities page. Those that help your magic, like Light Arts, go with your magic, and rolls and runes have their own switch.'},
   {key: 'react', name: 'Reactions', part: 'fighting', are: true, page: 'react', words: 'stun turn away gaze interrupt',
     line: 'Stuns or turns away when an enemy starts a move you picked.'},
   {key: 'combat', name: 'Starting fights and moving', part: 'fighting', page: 'combat', at: ['fight-card', 'pull-card', 'stand-card', 'camp-card', 'route-card', 'enemies-card'], words: 'attack engage run chase position behind assist',
@@ -2332,7 +2332,7 @@ const FEATURES = [
     more: 'It is in data/damage. Compare your outfits, on the <button type="button" class="link" data-go="ws">Weaponskills page</button>, shows the averages. Each character has its own switch for this one.'},
   {key: 'healing', name: 'Healing', part: 'fighting', head: 'Magic', page: 'healing', words: 'cure curaga raise waltz erase na status whm',
     line: 'Cures, raises and removes ailments.',
-    more: 'Everything on the Healing page, also Waltzes, blue magic, and the abilities that help, like Light Arts.'},
+    more: 'Also Waltzes, blue magic cures, and abilities like Divine Seal. Light Arts and Accession go on while you use Buffs, Magic bursts or Debuffs.'},
   {key: 'buffs', name: 'Buffs', part: 'fighting', are: true, page: 'buffs', words: 'haste protect shell refresh enhancing',
     line: 'Keeps the buffs you picked on you and your party.'},
   {key: 'bursts', name: 'Magic bursts', part: 'fighting', are: true, page: 'bursts', words: 'mb nuke burst blm',
@@ -2487,6 +2487,8 @@ const pickOf = on => on ? PICKS.find(([, , keys]) => Object.keys(PARTS).every(ke
 const inside = part => FEATURES.filter(f => f.part === part);
 const countOn = (part, uses) => `${inside(part).filter(f => uses[f.key]).length} of ${inside(part).length} on`;
 // uses: {omen: true, ...} from the game, or null while there is none, or an older addon. Then nothing says it is off.
+// An addon from before one of these features doesn't know its switch, and may mean something else by the word. Then it has to be loaded again first.
+const knowsAll = uses => uses && FEATURES.every(f => f.key in uses) ? uses : null;
 // What is off on a page: the features, and whether that is all there is on it. A part that is off comes first.
 function offOn(page, on, uses) {
   const part = partOf(page), here = FEATURES.filter(f => f.page === page), off = uses ? here.filter(f => uses[f.key] === false) : [];
@@ -6239,7 +6241,7 @@ async function poll() {
       fishing: {on: find('fishing')[1] === '1', line: find('fishing')[2], today: find('fishing')[3], rev: find('fishing')[4], skill: find('fishing')[5], log: find('fishing')[6], ups: rows.filter(x => x[0] === 'skillup').map(x => ({time: x[1], amount: x[2], what: x[3]}))},
       chosen: find('chosen')[1] !== '0', replace: find('replace')[1] && find('replace')[1] === '1',
       parts: rows.some(x => x[0] === 'part') ? Object.fromEntries(rows.filter(x => x[0] === 'part').map(x => [x[1], x[2] === '1'])) : null,
-      uses: rows.some(x => x[0] === 'use') ? Object.fromEntries(rows.filter(x => x[0] === 'use').map(x => [x[1], x[2] === '1'])) : null,
+      uses: knowsAll(Object.fromEntries(rows.filter(x => x[0] === 'use').map(x => [x[1], x[2] === '1']))),
       shows: rows.filter(x => x[0] === 'show').map(x => [x[1], x[2] === '1']),
       zone: find('zone')[1] || (game.name === name && game.zone) || '', // empty while you zone
       camp: find('camp')[1], route: find('route').slice(1), near: rows.filter(x => x[0] === 'near').map(x => ({id: x[1], name: x[2], yalms: x[3]})),
