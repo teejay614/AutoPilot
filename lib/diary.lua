@@ -491,26 +491,24 @@ function diary.read(name, ask, is_on)
 end
 
 -- What the page asks: 'on', 'off', 'clear all', 'clear DATE', or what read() takes. Returns the answer, or nil and a problem.
-function diary.page(body, me, settings, save)
+function diary.page(body, me)
     if not me then return nil, 'Log in to a character first' end
     if body == 'on' or body == 'off' then
-        if body == 'off' then diary.stop('Diary off') end
-        settings.diary = body == 'on'
-        save()
+        require('lib/everyjob').set('diary', body == 'on')
     elseif body:find('^clear ') then
         local what = body:match('^clear (all)$') or body:match('^clear (%d%d%d%d%-%d%d%-%d%d)$')
         if not what then return nil, 'Clear a day or all' end
         if diary.clear(me.name, what) == 0 then return nil, 'There is nothing to clear' end
     end
-    return diary.read(me.name, body, settings.diary)
+    return diary.read(me.name, body, require('lib/everyjob').on('diary'))
 end
 
--- Starts listening to the game. settings.diary turns it on and off. is_on: a function that says whether Auto is on.
-function diary.listen(settings, is_on)
+-- Starts listening to the game. Its switch is in lib/everyjob.lua. is_on: a function that says whether Auto is on.
+function diary.listen(is_on)
     local wrong = {}
     local function on(event, fn)
         windower.register_event(event, function(...)
-            if not settings.diary then return diary.stop('Diary off') end
+            if not require('lib/everyjob').on('diary') then return diary.stop('Diary off') end
             local ok, problem = pcall(fn, ...) -- a diary must never stop anything, but a mistake in it goes on the Logs page, once
             if not ok and not wrong[problem] then
                 wrong[problem] = true

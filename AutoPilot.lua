@@ -84,6 +84,8 @@ local switches = {new = not windower.file_exists(windower.addon_path .. 'data/sw
 switches.file = config.load('data/switches.xml', {show = table.copy(settings.show), gearswap = settings.gearswap, gearswap_chosen = false, callout = settings.callout, callout_list = settings.callout_list, original = settings.original,
     parts_off = switches.parts.at_first(), -- the parts you don't use, like fishing,crafting: see lib/parts.lua
     parts_chosen = switches.parts.at_first() == '', -- false for somebody new, until they chose what they use
+    every_job = '', -- the settings you chose for every job, like zoneoff=on,diary=off: see lib/everyjob.lua
+    every_low = '', -- the low HP gear, once you chose it for every job, like below=50,until=80,mode=DT
     features_off = '', -- the features inside them you don't use, for those without a switch of their own
     took_features = false, -- what used to stop with another switch was switched off by itself, once: see parts.upgrade
     replace_addons = ''}) -- on or off, for all your characters. Empty until the first one logs in: see replaced.keep
@@ -688,7 +690,7 @@ local function camp_here()
 end
 
 local function low_hp_gear(s)
-    local r = profile.low_hp
+    local r = require('lib/everyjob').low_hp()
     if not on or not r.on or not gear.linked then return end
     if not gear.before_low and s.hpp > 0 and s.hpp < r.hpp and gear.offense ~= r.mode then
         gear.before_low = gear.offense
@@ -743,14 +745,14 @@ function track.party_hp(player)
 end
 function track.healed(a, player, auto)
     local heallog = require('lib/heallog')
-    if not settings.heal_log or a.actor_id ~= player.id or not heallog.counts(a, res) then return end
+    if not require('lib/everyjob').on('heallog') or a.actor_id ~= player.id or not heallog.counts(a, res) then return end
     heallog.action(a, res, track.party_hp(player), auto, player.main_job .. '/' .. (player.sub_job or ''), player.vitals.mpp)
 end
 
 -- Writes how long each debuff really lasted, to check the countdown against. One line per event, and it starts over at 2 MB.
 local LOG_HEAD = 'time\tevent\tenemy\tenemy id\tdebuff\tspell\tcast by\tyours\texpected seconds\tlasted seconds\tjob\n'
 function track.log(event, id, _, d, lasted)
-    if not settings.debuff_log then return end
+    if not require('lib/everyjob').on('debufflog') then return end
     local path = windower.addon_path .. 'data/debuffs.tsv'
     local f = io.open(path, 'ab')
     if not f then return end
@@ -837,9 +839,9 @@ local function describe(s, text, ctx)
         heals = magic.heal.have(s), castable = magic.castable(s), curaga = magic.best(s, {'Curaga', 'Curaga II', 'Curaga III', 'Curaga IV', 'Curaga V'}) ~= nil, members = s.members, slots = s.party.slots, leader_id = s.party.leader_id, magic_note = magic.note(s, profile),
         ws_on = profile.ws.on, ws_tp = profile.ws.tp, mode = ctx.mode or profile.chain.mode, start_tp = profile.chain.start_tp,
         custom_note = s.custom_note, weapon_skill = s.weapon_skill, ranged_skill = s.ranged_skill,
-        overlay = settings.overlay, show = settings.show, displays = displays.KEYS, gearswap = settings.gearswap, callout = settings.callout, placing = placing,
+        overlay = require('lib/everyjob').box(), every = require('lib/everyjob').rows(), every_low = require('lib/everyjob').low_hp(), show = settings.show, displays = displays.KEYS, gearswap = settings.gearswap, callout = settings.callout, placing = placing,
         near = {}, trusts = {}, trust_party = s.trust_party, trust_note = support.trust_note(s, profile), medicine = {}, party = s.trusts_out,
-        chase = profile.move.run, low_hp = profile.low_hp.on, low_hp_at = profile.low_hp.hpp, log = log, abilities = {}, have = {}, weaponskills = {}, window = ''}
+        chase = profile.move.run, low_hp = require('lib/everyjob').low_hp().on, low_hp_at = require('lib/everyjob').low_hp().hpp, log = log, abilities = {}, have = {}, weaponskills = {}, window = ''}
     if ctx.live then
         local wait = ctx.live.open_at - s.now
         d.window = wait > 0 and ('opens in %.1fs'):format(wait) or ('closes in %.1fs'):format(math.max(0, ctx.live.close_at - s.now))
@@ -966,7 +968,7 @@ local function draw()
         switches.save()
         if settings.gearswap and switches.parts.on('gear') then note('GearSwap is built in and on now, with the job files in AutoPilot/gearswap/data. //ap gearswap off goes back to the separate addon') end
     end
-    if settings.overlay == 'off' or not data or not (data.fights or placing or rod.on or data.craft.on) then -- without Fighting, only for what you asked for
+    if require('lib/everyjob').box() == 'off' or not data or not (data.fights or placing or rod.on or data.craft.on) then -- without Fighting, only for what you asked for
         box:hide()
         return
     end
@@ -976,7 +978,7 @@ local function draw()
         data.fishing.about = ('%s%s. %d of 200 today'):format(table.concat(f, ', ', 1, math.min(3, #f)), #f > 3 and ' and ' .. #f - 3 .. ' more' or '', data.fishing.today)
         data.fishing.bait = fisher.bait_left(rod)
     end
-    box:text(view.overlay(data, settings.overlay))
+    box:text(view.overlay(data, require('lib/everyjob').box()))
     box:show()
 end
 
@@ -1091,7 +1093,11 @@ local function set_overlay(what, state, quiet)
         placing = on_off(state, placing)
         if not quiet then say(placing and 'Drag the boxes where you want them, then type //ap overlay move again' or 'Boxes placed') end
         return true
-    elseif OVERLAYS[what] then settings.overlay = what
+    elseif OVERLAYS[what] then
+        local every = require('lib/everyjob')
+        local there = every.on('mainbox')
+        if what ~= 'off' then settings.overlay = what end
+        if there ~= (what ~= 'off') then every.set('mainbox', what ~= 'off') end
     elseif BOX_NAMES[what] then
         settings.show[what] = on_off(state, settings.show[what])
         if not quiet then say(BOX_NAMES[what] .. (settings.show[what] and ' ON' or ' OFF')) end
@@ -1774,33 +1780,33 @@ do
     end
     commands.reactions = commands.react
     commands.heallog = function(args, a2, cmd)
-        settings.heal_log = on_off(a2, settings.heal_log)
-        switches.save()
-        return say('Heal log ' .. (settings.heal_log and 'ON, in data/heals.tsv' or 'OFF'))
+        local every = require('lib/everyjob')
+        every.set('heallog', on_off(a2, every.on('heallog')))
+        return say('Heal log ' .. (every.on('heallog') and 'ON, in data/heals.tsv' or 'OFF') .. ', for all your characters')
     end
     commands.damagelog = function(args) require('lib/damagelog').command(args, say) end
     commands.diary = function(args, a2)
-        if a2 == 'on' or a2 == 'off' then require('lib/diary').page(a2, windower.ffxi.get_player() or {name = ''}, settings, switches.save) end
-        return say('Diary ' .. (settings.diary and 'ON, see the Diary page in //ap ui' or 'OFF'))
+        if a2 == 'on' or a2 == 'off' then require('lib/diary').page(a2, windower.ffxi.get_player() or {name = ''}) end
+        return say('Diary ' .. (require('lib/everyjob').on('diary') and 'ON, see the Diary page in //ap ui' or 'OFF'))
     end
     commands.yourturn = function(args, a2)
         require('lib/yours').switch(on_off(a2, settings.your_turn), os.clock())
         return say('What you press by hand goes first ' .. (settings.your_turn and 'ON' or 'OFF'))
     end
     commands.log = function(args, a2, cmd)
-        settings.debuff_log = on_off(a2, settings.debuff_log)
-        switches.save()
-        return say('Debuff log ' .. (settings.debuff_log and 'ON, in data/debuffs.tsv' or 'OFF'))
+        local every = require('lib/everyjob')
+        every.set('debufflog', on_off(a2, every.on('debufflog')))
+        return say('Debuff log ' .. (every.on('debufflog') and 'ON, in data/debuffs.tsv' or 'OFF') .. ', for all your characters')
     end
     commands.zone = function(args, a2, cmd)
-        profile.zone_off = on_off(a2, profile.zone_off ~= false)
-        say(profile.zone_off and 'Auto turns off when you zone' or 'Auto stays on when you zone')
-        save()
+        local every = require('lib/everyjob')
+        every.set('zoneoff', on_off(a2, every.on('zoneoff')))
+        return say((every.on('zoneoff') and 'Auto turns off when you zone' or 'Auto stays on when you zone') .. ', on every job')
     end
     commands.lowhp = function(args, a2, cmd)
-        profile.low_hp.on = on_off(a2, profile.low_hp.on)
-        say('Safer gear when hurt ' .. (profile.low_hp.on and 'ON' or 'OFF'))
-        save()
+        local every = require('lib/everyjob')
+        every.set('lowhp', on_off(a2, every.on('lowhp')))
+        return say('Low HP gear ' .. (every.on('lowhp') and 'ON' or 'OFF') .. ', on every job')
     end
     commands.overlay = function(args, a2, cmd)
         if set_overlay(a2, args[3] and args[3]:lower()) then return end
@@ -1955,8 +1961,12 @@ local web_routes = {
     ['POST /craftmarket'] = function(body) -- a craft and a part of it, and 'read' or 'stop', or nothing to only look
         return 200, 'json', json.encode(require('lib/craftmarket').state(body, windower.ffxi.get_player(), windower.ffxi.get_key_items(), res))
     end,
+    ['POST /every'] = function(body) -- the settings for every job, on the Config page
+        local text, problem = require('lib/everyjob').ask(body)
+        return text and 200 or 400, 'txt', text or problem
+    end,
     ['POST /diary'] = function(body) -- the Diary page
-        local text, problem = require('lib/diary').page(body, windower.ffxi.get_player(), settings, switches.save)
+        local text, problem = require('lib/diary').page(body, windower.ffxi.get_player())
         return text and 200 or 400, 'txt', text or problem
     end,
     ['POST /runprices'] = function(body) -- what the things from your farming runs go for, for the Diary page
@@ -2238,10 +2248,21 @@ do
         }})
 end
 switches.parts.upgrade()
+require('lib/everyjob').setup({file = function() return switches.file end, settings = settings, profile = function() return profile end, save = function() switches.save() end,
+    send = function(text) windower.send_ipc_message(text) end,
+    stop = {
+        lowhp = function() -- your own gear again, if the safer one is on
+            if gear.before_low and (gear.offense or ''):lower() == require('lib/everyjob').low_hp().mode:lower() then -- not if you chose another since
+                windower.send_command('gs c offensemode ' .. gear.before_low)
+            end
+            gear.before_low = nil
+        end,
+        diary = function() require('lib/diary').stop('Diary off') end,
+    }})
 
 require('lib/options').setup({settings = settings, save = function() switches.save() end, gear = gear, run = function(...) handle({...}) end, tracing = function() return rod.trace ~= nil end})
 windower.register_event('login', function() require('lib/keys').sync(settings) end)
-require('lib/diary').listen(settings, function() return on end)
+require('lib/diary').listen(function() return on end)
 require('lib/damagelog').listen({settings = settings, save = function() switches.save() end})
 windower.register_event('load', function()
     require('lib/updated').start(windower.addon_path, windower.get_dir, require('lib/files').read)
@@ -2287,7 +2308,7 @@ local function action_message(data)
     status.message(target, message, param, os.clock())
     track.message(target, message, param, os.clock(), res, who)
     require('lib/area').message(target, message, param, os.clock())
-    if settings.heal_log and me then require('lib/heallog').message(target, message, track.party_hp(me), me.main_job .. '/' .. (me.sub_job or ''), me.vitals.mpp) end
+    if me and require('lib/everyjob').on('heallog') then require('lib/heallog').message(target, message, track.party_hp(me), me.main_job .. '/' .. (me.sub_job or ''), me.vitals.mpp) end
     if message == 6 or message == 20 or message == 97 then -- it died, and its number is used again
         acting.died(target)
         status.forget(target)
@@ -2324,6 +2345,7 @@ end)
 
 -- Your characters in other game windows: one walked into a zone line, or asks to be followed.
 windower.register_event('ipc message', function(msg)
+    if require('lib/everyjob').hear(msg) then return end
     local text = switches.parts.uses('following') and follow.ipc(msg, os.clock())
     if text then say(text) end
 end)
@@ -2360,7 +2382,7 @@ windower.register_event('zone change', function()
     follow.zoned()
     require('lib/route').zoned()
     acting.stop_running()
-    if profile and profile.zone_off ~= false then set_on(false, 'you zoned') end
+    if profile and require('lib/everyjob').on('zoneoff') then set_on(false, 'you zoned') end
 end)
 
 windower.register_event('logout', function()

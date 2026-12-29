@@ -20,7 +20,7 @@ That is all. To load it every time, add `lua load AutoPilot` to the end of `Wind
 
 Good to know:
 
-- **Auto always starts off.** It also turns off when you zone, change jobs or log out, and in towns it only buffs, so you can buff up before you head out. "Turn Auto off when I zone" is under Settings.
+- **Auto always starts off.** It also turns off when you zone, change jobs or log out, and in towns it only buffs, so you can buff up before you head out. "Turn Auto off when I zone" is on the Config page, under The same for every job.
 - **It only starts fights if you ask it to**, on the Combat page. Until then you pick the enemy.
 - **Your gear:** AutoPilot changes it too, and the job files it comes with name their author's gear. Put your own in `gearswap/data/` as [explained below](#changing-your-gear), or type `//ap gearswap off` to keep using the GearSwap addon you have.
 - **Looking for something?** Type it in the search box at the top of the page. In the game, `//ap help` lists the commands.
@@ -77,6 +77,24 @@ AutoPilot has nine parts with 70 features in them, and you can switch off what y
 - Your choice is the same for all your characters, except for the damage log, which each of them has its own switch for. If you had AutoPilot already, everything is on until you change it. If it is new to you, everything is off until you choose.
 - The fish market and the craft market still read their prices with Prices off. When both of them, Shop prices, Market trends and the watch list are off, AutoPilot asks FFXIAH for nothing.
 
+### The same for every job
+
+Under the parts, the Config page has the settings you only want to set once:
+
+| Setting | What it does |
+|---|---|
+| **Turn Auto off when I zone** | You turn it on again yourself in the new zone |
+| **Low HP gear** | Changes to safer gear when your HP is low: below which HP%, to which gear mode, and until which HP% |
+| **Main box** | Shows in the game what AutoPilot is doing. What it shows is under Settings |
+| **Diary** | Writes down what you do each day |
+| **Healing log**, **Debuff log** | Write down your cures and raises, and how long debuffs last |
+| **Enemy records** | Learns how long enemies last and how much HP they have, to save abilities for the ones that last and to pick area weaponskills. Off, area weaponskills go by how many enemies there are, and what you chose for an enemy yourself still counts |
+
+- They count on every job and for all your characters. Everything else in a profile stays with the job.
+- The first two used to be kept for each job, and the others for each character. Each keeps what it had until you change it, and the card says which those are. **Use these everywhere** takes over all of them at once, as they are on the job you are on.
+- With several game windows open, the others take over what you change.
+- It doesn't matter where you change one. `//ap use diary off`, `//ap diary off` and the switch on the Diary page are the same switch.
+
 ## Addons it replaces
 
 AutoPilot does the work of Silmaril, GearSwap, equipviewer, scoreboard, Skillchains, battlemod, DistancePlus, TParty, PetTP, Debuffed, dbTracker and tTracker,
@@ -102,7 +120,7 @@ common practice. The best choice depends on your gear: change what you like.
 - Each ability is used in fights, unless you pick another time beside "When" under Edit: in or out of combat, or only out of combat. Only out of combat means nobody in your party is fighting either.
 - To save an ability with a long wait for the next enemy, press Edit beside it and set "Not on enemies below HP %" to, say, 30. It is held while your enemy has less than that, and the box says why. It is off until you set it.
 - To save one for tougher enemies, set "Only on enemies that last" there to, say, 15 seconds. It is then held on an enemy that normally dies faster, and the box says so: "Berserk: Sinewy Matamata dies fast". It is off until you set it.
-  - AutoPilot learns how long each enemy lasts by its name, from the time you fight it yourself. It takes the middle one of your last 5 fights, so new gear or another party shows after about 3 kills. It is kept for each character in `data/NAME_lasts.json`.
+  - AutoPilot learns how long each enemy lasts by its name, from the time you fight it yourself. It takes the middle one of your last 5 fights, so new gear or another party shows after about 3 kills. It is kept for each character in `data/NAME_lasts.json`. Enemy records on the Config page switches it off.
   - An enemy it doesn't know yet gets the ability, as it may be a tough one. One kill later it knows.
   - With several enemies on you, their times are added up, so a group of quick ones can still get your Berserk. If one takes longer than usual and still has half its HP, it gets the ability too.
   - To choose for an enemy yourself, use "How long enemies last" on the Abilities page, or `//ap lasts`.
@@ -117,7 +135,7 @@ With several enemies on you, AutoPilot uses a weaponskill that hits them all, li
 - It compares them from 3 enemies. `//ap area 2` changes that.
 - Only the HP they have left counts. Four enemies with 9,000 HP lose about 14,800 to a Fell Cleave that does 3,700 to each, and at most 9,000 to any weaponskill on one. Three with 100,000 HP lose more to an Upheaval of 18,000.
 - What a weaponskill does is the middle of its last 5 on that kind of enemy, or on any if it is new. It is kept in `data/NAME_overkill.json`. The HP they have left is an estimate, from the damage so far and from earlier kills.
-- Until it has seen enough of both, it goes by how many enemies there are. So a new kind of tough enemy may get an area weaponskill or two first.
+- Until it has seen enough of both, it goes by how many enemies there are. So a new kind of tough enemy may get an area weaponskill or two first. With Enemy records off, on the Config page, it always goes by that.
 - An enemy counts when it is fighting you or your party and stands close enough to your target to be hit at any TP.
 - It stays with your usual weaponskill while an enemy close by is asleep, or while anyone near you is casting sleep or just did. That goes for spells, songs, blue magic and avatars, from trusts and strangers too.
 - It also stays with one enemy when an enemy that isn't in the fight is close, as the area could pull it.
@@ -790,10 +808,10 @@ or `//ap help trust` for everything about trusts.
 | `//ap on`, `off`, `toggle` | Start or stop Auto |
 | `//ap yourturn on` or `off` | What you press by hand [goes first](#your-turn), and then Auto carries on |
 | `//ap use` | Which [parts](#choosing-what-you-use) are on. `//ap use fishing on` or `off` switches one, `//ap use omen off` a single feature, `//ap use just fishing` leaves only that on, and `//ap use everything` switches all on |
-| `//ap zone on` or `off` | Whether Auto turns off when you zone |
+| `//ap zone on` or `off` | Whether Auto turns off when you zone, on every job |
 | `//ap ui` | Open the editor in your browser. If it is open already, it tells you so instead of opening another |
 | `//ap ui new` | Open one more anyway |
-| `//ap overlay full`, `small`, `off` | In-game display. `full` shows what it is doing now, by name, like `Using Savage Blade`, or what it waits for. Below that, only what is switched on, in its order, with anything held back in red, and the chain in progress. `small` is just what it is doing, `off` is nothing |
+| `//ap overlay full`, `small`, `off` | In-game display. `full` shows what it is doing now, by name, like `Using Savage Blade`, or what it waits for. Below that, only what is switched on, in its order, with anything held back in red, and the chain in progress. `small` is just what it is doing, `off` is nothing, for all your characters |
 | | Both show `TH 6` next to ON when the game says Treasure Hunter went up on your target. So does the page. The game doesn't say what it starts at |
 | `//ap show gear`, `skillchains`, `scoreboard`, `distance`, `tparty`, `pettp`, `battlemod`, `all` | Turn a [display](#displays) on or off. Add `on` or `off` to be exact. `all` leaves battlemod and the tools as they are |
 | `//ap tools` | Which [tools](#tools) are on |
@@ -816,12 +834,12 @@ or `//ap help trust` for everything about trusts.
 | `//ap overlay geo [on\|off]` | Box with your Indi spell and its time left, your luopan with its HP and distance, and who has your Entrust, each with the stat it changes. Only shows on Geomancer |
 | `//ap overlay countdown [on\|off]` | Timers: the time left on everything that is on you, and when your abilities and spells are ready again. Spells with a recast under 15 seconds are left out |
 | `//ap overlay party [on\|off]` | Box with the debuffs on your party and trusts. `(aura)` after one means it seems to come from an enemy's aura, so it will be back if you remove it while they stand there. The game doesn't say, so it goes by a debuff turning up with no enemy move behind it. It can miss one when an enemy is using moves at the same time, and can't tell for trusts |
-| `//ap log on` or `off` | Write when each debuff lands and ends to `data/debuffs.tsv` on your PC, to check the countdowns: it wore off, was cast again or replaced, the enemy died, or a hit woke it up. Someone else's says `ran out` when its time is up, as the game never says it wore off. Resists are in it too, and spells that had no effect |
+| `//ap log on` or `off` | Write when each debuff lands and ends to `data/debuffs.tsv` on your PC, to check the countdowns: it wore off, was cast again or replaced, the enemy died, or a hit woke it up. Someone else's says `ran out` when its time is up, as the game never says it wore off. Resists are in it too, and spells that had no effect. For all your characters |
 | `//ap diary on` or `off` | Write down what you do, for the [Diary](#diary) page |
 | `//ap damagelog on` or `off` | Write down the damage you do and what you wore for it: the [Damage log](#damage-log) |
 | `//ap damagelog` | How much is in it, and the averages of what you used most on this job |
 | `//ap damagelog savage blade` | Compare the outfits you used one with |
-| `//ap heallog on` or `off` | Write each cure, -na and raise you cast (who, their HP before, how much it healed, overheal, AutoPilot or by hand) and each party death to `data/heals.tsv` |
+| `//ap heallog on` or `off` | Write each cure, -na and raise you cast (who, their HP before, how much it healed, overheal, AutoPilot or by hand) and each party death to `data/heals.tsv`. For all your characters |
 | `//ap overlay plan [on\|off]` | What is switched on in a box of its own, instead of in the main box |
 | `//ap overlay move` | Show examples in the boxes so you can drag them. Again when you are done |
 
@@ -1014,7 +1032,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap best use war`, `//ap best use all` | Put those sets in your job file. It saves the old file first |
 | `//ap best undo war` | Put the old job file back |
 | `//ap fit`, `//ap fit war` | Where your gear fits best, over all your job files or one job, see [Where your gear fits](#where-your-gear-fits) |
-| `//ap lowhp on` or `off` | Switch to safer gear when HP is low |
+| `//ap lowhp on` or `off` | Switch to safer gear when HP is low, on every job. Off also puts your own gear mode back |
 
 | Profiles | |
 |---|---|
@@ -1078,7 +1096,7 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 - **Choices** on the Config page, after pressing Choose: under each display and tool that is on, its own settings, such as the size and color of the text, what Battlemod shortens and leaves out, which enemies the scoreboard counts, what dupefind ignores, where AutoRA shoots from and what stops it,
   and which ailments are said in party chat. Buttons do the rest, like starting the scoreboard again or asking where Domain Invasion is. They work right away and are saved for this character.
 - **Keys** on the Settings page: pick a key to start and stop Auto, and one to open this page. They start as none.
-- **Finding a problem** on the Settings page: write down how long debuffs last or what happens while you fish, for when something goes wrong.
+- **Finding a problem** on the Settings page: write down what happens while you fish, for when something goes wrong. The healing log and the debuff log are on the Config page.
 - **Order**: drag a row to move it in its list, or use its arrows. On a touch screen, drag it by its number.
 - **Back** in your browser returns to the page you were on before.
 
@@ -1112,12 +1130,12 @@ and any name the game doesn't know is skipped.
 
 ## Diary
 
-The Diary page has what you do in game, a page for each day, with the day in short on top. It is on from the start, and the switch on the page or `//ap diary off` stops it.
+The Diary page has what you do in game, a page for each day, with the day in short on top. It is on from the start, and the switch on the page or `//ap diary off` stops it, for all your characters.
 
 - Fights are one line each: how long, your damage, hits, double attacks and weaponskills, and what it did to you. Your double attack rate for the day is on top. Weaponskills, spells and abilities you use have their own line, and so do enemy moves that hit you. Jumps count as abilities, not weaponskills.
 - A weaponskill's line says how much HP the enemy had, like `at 10% HP`. If it killed, the line of the fight says about how much HP was left and how much damage was wasted.
   The game only gives an enemy's HP in %, so AutoPilot works out the rest from the damage everyone did. One that dies from full HP says nothing about waste until you have killed that kind more slowly.
-  Your average over the last 50 is on the Weaponskills page. It counts with the diary off too, and is kept in `data/NAME_overkill.json`.
+  Your average over the last 50 is on the Weaponskills page. It counts with the diary off too, but not with Enemy records off, and is kept in `data/NAME_overkill.json`.
 - What you get, buy, sell, trade, craft, fish up or throw away, and the gil that came or went with it. Things you use up bit by bit, like arrows and bait, are one line once you stop.
 - Farming runs has a row for each run: kills and points an hour, how much of the time you waited between fights, and about what it made or cost in gil. Click one for the details.
   A run is three or more enemies defeated in one zone, without leaving it and without a break of over 10 minutes. It works for earlier days too.

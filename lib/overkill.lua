@@ -4,6 +4,7 @@
 -- Kept for each character in data/NAME_overkill.json. lib/landed.lua and lib/snapshot.lua tell it what happens.
 local json = require('lib/json')
 local files = require('lib/files')
+local every = require('lib/everyjob')
 local res = require('resources')
 local overkill = {COUNT = 50, MOST = 500, KILLS = 5} -- weaponskills for the page, kinds of enemy to keep, and the latest kills (and hits of a weaponskill) of each that count
 
@@ -85,7 +86,7 @@ local function middle(list)
 end
 
 -- About how much HP this kind has at 100%, from the latest kills.
-local function usual(name) return known[name:lower()] and middle(known[name:lower()].hp) end
+local function usual(name) return every.on('records') and known[name:lower()] and middle(known[name:lower()].hp) end
 
 local function add(list, n)
     table.insert(list, 1, math.floor(n + 0.5))
@@ -143,6 +144,7 @@ end
 
 -- What one weaponskill of yours usually does to one enemy of this name, or to any if it is new. Or nil.
 function overkill.does(ws, name)
+    if not every.on('records') then return end
     local row = known[name:lower()]
     return row and middle(row.ws[ws]) or middle(any[ws])
 end
@@ -189,12 +191,12 @@ function overkill.seen(a, me)
         local f = (damage > 0 or mine) and hurt(t.id)
         if f then
             local row
-            if mine and i == 1 then -- an area one counts once, with the enemy you aimed at
+            if mine and i == 1 and every.on('records') then -- an area one counts once, with the enemy you aimed at
                 row = {hpp = seen[t.id], damage = damage}
                 used[#used + 1], changed = row, true
                 if #used > overkill.COUNT then table.remove(used, 1) end
             end
-            if mine then
+            if mine and every.on('records') then
                 local ws, own = res.weapon_skills[a.param].en, kind(f.name).ws
                 own[ws], any[ws] = own[ws] or json.list({}), any[ws] or json.list({})
                 add(own[ws], o.damage) add(any[ws], o.damage) -- without the skillchain
@@ -222,7 +224,7 @@ function overkill.died(id)
     local lost = f.from - (seen[id] or f.from)
     if lost >= ENOUGH then
         local before = f.dealt - f.blow -- the last hit did more than it had left
-        if before > 0 then add(kind(f.name).hp, before * 100 / lost) end
+        if before > 0 and every.on('records') then add(kind(f.name).hp, before * 100 / lost) end
     end
     if w then
         local wasted = w.left and math.max(0, w.damage - w.left)

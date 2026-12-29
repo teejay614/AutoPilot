@@ -2,6 +2,7 @@
 -- Kept for each character in data/NAME_lasts.json. lib/snapshot.lua tells it what you fight, and lib/roles.lua asks lasts.saved.
 local json = require('lib/json')
 local files = require('lib/files')
+local every = require('lib/everyjob')
 local lasts = {MOST = 500, FIGHTS = 5} -- kinds of enemy to keep, and the latest fights of each that count, so new gear or another party shows soon
 
 local WAIT = 30  -- seconds between two saves
@@ -67,7 +68,8 @@ end
 -- and neither does an enemy that waits its turn.
 function lasts.look(s)
     if s.player.name ~= owner then open(s.player.name) end
-    local t = s.engaged and s.target
+    if not every.on('records') then fights, aim = {}, {} end
+    local t = every.on('records') and s.engaged and s.target
     if t then
         local f = fights[t.id]
         if not f or t.hpp >= f.from then
@@ -104,7 +106,7 @@ function lasts.saved(a, s, foe)
     local row = a.lasts and foe and foe.name and known[foe.name:lower()]
     if not row or row.choice == 'use' then return end
     if row.choice == 'save' then return 'you save it on ' .. row.name end
-    local total = usual(row)
+    local total = every.on('records') and usual(row)
     if not total then return end
     local f = fights[foe.id]
     if f and f.spent >= a.lasts and foe.hpp >= 50 then return end -- this one takes longer than usual, and has half to go
