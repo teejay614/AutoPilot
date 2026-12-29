@@ -13,7 +13,8 @@ _addon.commands = {'hunt'}
 
 local SIGHT = 50      -- yalms. Farther than this, what the game says about something can be old
 local MOVED = 10      -- seconds after a change of area until your bags are sure to be all there
-local COLOURS = {near = '130,255,130', due = '255,200,90', wait = '150,150,150'}
+local COLOURS = {near = '130,255,130', square = '130,200,255', due = '255,200,90', wait = '150,150,150', have = '110,205,110', miss = '150,150,150'}
+local DROPS = {close = 'only of the NM you are close to', all = 'of all your favourites here', none = 'not in the box'}
 local BAGS = {'inventory', 'safe', 'safe2', 'storage', 'locker', 'satchel', 'sack', 'case'}
 for i = 1, 8 do BAGS[#BAGS + 1] = 'wardrobe' .. (i > 1 and i or '') end
 
@@ -21,11 +22,13 @@ settings = config.load({
     show = true,      -- the box
     tell = true,      -- say it in chat
     elsewhere = true, -- timers from other areas in the box
+    drops = 'close',  -- whose drops are in the box: close, all or none
     box = {pos = {x = 560, y = 400}, text = {font = 'Consolas', size = 10}, bg = {alpha = 190}, padding = 6, flags = {draggable = true}},
 })
 box = texts.new('', settings.box, settings)
 
 local owner, state, have, told -- whose they are, see lib/hunt.lua, and what is in your bags: [item id] = true, or nil until they were read
+local names                    -- the same by name, with what is on your storage slips, see hunt.names
 local read_at = 0              -- when to read your bags next, or nil when nothing changed
 local loading = false          -- between two areas your bags look empty
 local looked = 0
@@ -33,10 +36,10 @@ local claims = {}              -- [id] = whether your party had the claim of an 
 
 local function say(text) windower.add_to_chat(207, 'Hunt: ' .. text) end
 local function path() return autopilot.data .. owner .. '_hunt.json' end
-local function save() files.write(path(), json.encode({died = state.died, sold = state.sold, had = state.had, skip = state.skip, kills = state.kills})) end
+local function save() files.write(path(), json.encode({died = state.died, sold = state.sold, had = state.had, fav = state.fav, kills = state.kills})) end
 
 local function open(name)
-    owner, have, told, read_at, claims = name, nil, {}, os.clock(), {}
+    owner, have, names, told, read_at, claims = name, nil, nil, {}, os.clock(), {}
     state = hunt.state(files.read_json(path()))
 end
 
@@ -73,26 +76,35 @@ local function around(zone)
     local near, me = {}, windower.ffxi.get_mob_by_target('me')
     local ids
     if not me then return near end
-    for _, nm in ipairs(hunt.LIST) do
-        if nm.zone == zone then
-            for id, name in pairs({[nm.id] = nm.name, [nm.id - 1] = nm.placeholder}) do
-                local m = windower.ffxi.get_mob_by_id(id)
-                if m and m.name == name and m.valid_target and m.hpp > 0 and m.status ~= 2 and m.status ~= 3 then
-                    ids = ids or ours()
-                    claims[id] = ids[m.claim_id] == true -- a new one starts without a claim
-                    local far = math.sqrt((m.x - me.x) ^ 2 + (m.y - me.y) ^ 2 + (m.z - me.z) ^ 2)
-                    if far <= SIGHT then near[id] = way(far, me, m) end
-                end
-            end
+    local function look(id, names) -- names: one, or several with a comma between them
+        local m = windower.ffxi.get_mob_by_id(id)
+        if m and names and (', ' .. names .. ', '):find(', ' .. m.name .. ', ', 1, true) and m.valid_target and m.hpp > 0 and m.status ~= 2 and m.status ~= 3 then
+            ids = ids or ours()
+            claims[id] = ids[m.claim_id] == true -- a new one starts without a claim
+            local far = math.sqrt((m.x - me.x) ^ 2 + (m.y - me.y) ^ 2 + (m.z - me.z) ^ 2)
+            if far <= SIGHT then near[id] = way(far, me, m) end
         end
+    end
+    for _, nm in ipairs(state and hunt.watched(state, zone) or {}) do
+        for _, id in ipairs(nm.ids or {nm.id}) do look(id, nm.name) end
+        if nm.id and nm.placeholder then look(nm.id - 1, nm.placeholder) end
+        for _, id in ipairs(nm.holders or {}) do look(id, nm.placeholder) end
     end
     return near
 end
 
+-- The square of the map you are in, like 'H-8', and whether the zone has several maps. Nothing where the game doesn't know.
+local function square()
+    local ok, at = pcall(windower.ffxi.get_position)
+    local known, map = pcall(windower.ffxi.get_map_data)
+    return ok and type(at) == 'string' and at:match('%u%-%d+') or nil, known and type(map) == 'number' and map ~= 0
+end
+
 local function context()
     local zone = windower.ffxi.get_info().zone
+    local at, maps = square()
     return {zone = zone, area = res.zones[zone] and res.zones[zone].en or '', state = state, have = have, near = around(zone), date = os.time(),
-        elsewhere = settings.elsewhere, name = function(id) return res.items[id].en end}
+        elsewhere = settings.elsewhere, drops = settings.drops, names = names, square = at, maps = maps, name = function(id) return res.items[id].en end}
 end
 
 -- What is in all your bags, or nil when they aren't there yet.
@@ -106,6 +118,20 @@ local function read_bags()
     return some and found or nil
 end
 
+-- The names of all that, in short and in full, and of what is on your storage slips.
+local function read_names(found)
+    local list = {}
+    local function add(id)
+        local r = res.items[id]
+        list[#list + 1] = r and r.en
+        list[#list + 1] = r and r.enl
+    end
+    for id in pairs(found) do add(id) end
+    local ok, slips = pcall(function() return require('slips').get_player_items() end)
+    for _, ids in pairs(ok and slips or {}) do for _, id in ipairs(ids) do add(id) end end
+    return hunt.names(list)
+end
+
 local function check_bags(now)
     if loading or not read_at or now < read_at then return end
     local before, found = have, read_bags()
@@ -114,7 +140,7 @@ local function check_bags(now)
         have = have or {}
         return
     end
-    have = found
+    have, names = found, read_names(found)
     local ctx = context()
     local changed, used = hunt.bags(ctx, before, windower.ffxi.get_info().time or 0)
     if used then told.used = ctx.date end
@@ -147,13 +173,15 @@ function nms_here()
     return state and hunt.here(context()) or nil
 end
 
--- For the Hunts page: every NM and whether you hunt it. nil when it doesn't know yet who you are.
+-- For the Hunts page: the Adoulin areas, the keys of your favourites, and the news of the others. Nothing when it doesn't know yet who you are.
 function hunts()
     ready()
-    return state and hunt.areas(context()) or nil
+    if not state then return end
+    local ctx = context()
+    return hunt.areas(ctx), hunt.favourites(state), hunt.others(ctx)
 end
 
--- What you pressed there. Returns whether it worked. name: of the NM, or nil for the whole area.
+-- What you pressed there. Returns whether it worked. name: of the NM, or nil for the whole area. Without an area it takes out all your favourites.
 function choose(zone, name, on)
     ready()
     if not state or not hunt.choose(state, zone, name, on) then return false end
@@ -183,7 +211,8 @@ windower.register_event('incoming chunk', function(id, data, _, injected)
         if message ~= 6 and message ~= 20 and message ~= 97 then return end
         local target = data:byte(9) + data:byte(10) * 256 + data:byte(11) * 65536 + data:byte(12) * 16777216
         local actor = data:byte(5) + data:byte(6) * 256 + data:byte(7) * 65536 + data:byte(8) * 16777216
-        if hunt.died(state, target, os.time(), hunt.is(target) and by_us(target, message == 6 and actor or 0)) then save() end
+        local mob = windower.ffxi.get_mob_by_id(target)
+        if hunt.died(state, target, os.time(), hunt.is(target) and by_us(target, message == 6 and actor or 0), mob and mob.name) then save() end
         claims[target] = nil
     end
 end)
@@ -199,19 +228,26 @@ windower.register_event('addon command', function(what, ...)
         config.save(settings)
         redraw()
         say((what == 'box' and 'the box is ' or 'telling you in chat is ') .. (settings[key] and 'ON' or 'OFF'))
+    elseif what == 'drops' then
+        if text ~= '' and not DROPS[text:lower()] then return say('like this: //hunt drops close, //hunt drops all or //hunt drops none') end
+        settings.drops = text ~= '' and text:lower() or ({close = 'all', all = 'none'})[settings.drops] or 'close'
+        config.save(settings)
+        redraw()
+        say('drops: ' .. DROPS[settings.drops])
     elseif what == 'help' then
         say('//hunt lists what you miss and where to get it. //hunt box and //hunt tell turn the box and the lines in chat on or off')
+        say('//hunt drops close, all or none: whose drops are in the box')
         say('//hunt got <name> counts something as yours, like //hunt got regen. //hunt miss <name> puts it back')
-        say('//hunt kills says how often you killed each NM you hunt, and when')
-        say('//hunt skip slime leaves an NM out of your hunt. //hunt add slime puts it back. //hunt none and //hunt all do it for every NM of the area you are in')
+        say('//hunt kills says how often you killed each of your favourites, and when')
+        say('Only your favourites are in the box. //hunt add emperor makes an NM one, //hunt skip emperor takes it out. //hunt all and //hunt none do it for every NM of your area')
     elseif what and not ({got = true, miss = true, add = true, skip = true, all = true, none = true, kills = true})[what] then say('there is no //hunt ' .. what .. '. Try //hunt help')
     elseif not ready() then say('your bags are still loading. Try again in a moment')
     elseif not what then for _, line in ipairs(hunt.list(context())) do say(line) end
     elseif what == 'kills' then for _, line in ipairs(hunt.kills(context())) do say(line) end
     elseif what == 'all' or what == 'none' then
         local ctx = context()
-        if choose(ctx.zone, nil, what == 'all') then say(('%s: you hunt %s'):format(ctx.area, what == 'all' and 'all NMs' or 'none of the NMs'))
-        else say('there are no NMs of the hunt helper here') end
+        if choose(ctx.zone, nil, what == 'all') then say(('%s: %s'):format(ctx.area, what == 'all' and 'all NMs are favourites' or 'no NM is a favourite'))
+        else say('there are no known NMs here') end
     elseif text == '' and (what == 'add' or what == 'skip') then say(('like this: //hunt %s slime'):format(what))
     elseif what == 'add' or what == 'skip' then
         local changed, words = hunt.pick(context(), text, what == 'add')

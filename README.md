@@ -626,40 +626,61 @@ The game sends this each time you change zones, so change zones once on each cha
 
 ### Hunt helper
 
-The Adoulin areas have 24 NMs that leave a Treasure Box or a Treasure Chest with armour and Celestites. A box in game keeps track of them for you.
+The notorious monsters (NMs) of every zone in the game are on the Hunts page, under World. Press the star of the ones you hunt. A box in game then keeps track of those favourites for you, and of nothing else.
 
-- It shows the NMs in your area that have something you miss: where they are, what you miss, and when they can be back. Green is near you, yellow is due.
-- Some NMs come back about 17 to 20 minutes after they die. The others take the place of one certain enemy, their placeholder, which is back 3 minutes after you kill it.
-- Timers go on when you change area, log out or restart. The ones from other areas are under Elsewhere.
-- After a kill it counts down the 3 minutes the box or chest stays.
+**The Hunts page**
+
+- Favourites are at the top, with where each one is and its timer. One press on a star adds or takes out an NM.
+- Under All NMs they are grouped by expansion, region and zone. Press a heading to fold or open it. They start folded, except where you are, and the page remembers what you opened.
+- Find looks for an NM, a zone, a region or an expansion, and opens what fits. When it finds more than 150, the zones stay folded.
+- Show has a choice for how they appear: on their own, from a placeholder, with an item you trade or a key item, or for a quest or mission. Pops on its own leaves only the ones you can wait for.
+- For each NM it shows where it is, how it appears, when it can be back and what it drops. Where nobody wrote that down, it says "not known" instead of a guess.
+- Add all and Take all out do it for a whole zone.
+- You start with the 24 Adoulin NMs that leave a Treasure Box or Chest. If you had switched some of those off before, they stay out. Your kills and timers stay too.
+- Each character has its own favourites, and they stay after a restart.
+
+**The box in game**
+
+- It shows your favourites in your zone: where they are and when they can be back. Green is near you, yellow is due. It has room for 10, the near and due ones first, and says how many more there are.
+- Under each one it says how it comes back, also before you saw it die: by time and how long that takes, which placeholder to kill with its number, or which item or quest it takes.
+- It says "you are in its square, but it isn't near you" in blue when you are in the right place. In a zone with several maps it can't tell which one you are on, so it names the map it means.
+- Everything it drops has a line of its own: green with (yours) if you have it, grey if you don't. Upgraded pieces, Celestites you traded and what is on your storage slips count as yours.
+  Only the NM you are close to shows its drops, or else the one that can come first. `//hunt drops all` shows them for all your favourites there, `//hunt drops none` for none, and `//hunt drops close` puts it back.
+- A favourite you have everything from stays in the box until you take it out. The lines in chat leave it alone.
+- When an NM is back by time, or after its placeholder, it counts down from when it died. If its time isn't known, there is no countdown.
+- An NM that there are several of in one zone, or that shares its timer with another NM, gets no countdown either.
+- Timers go on when you change zone, log out or restart. The ones from other zones are under Elsewhere. A long one only shows there in its last hour.
+- You get a line in chat when a favourite is near you, and when it can be back. `//hunt tell` stops that.
+- Drag the box to move it, or turn it off with `//hunt box`.
+
+**In game**
+
+- `//hunt add emperor` makes an NM a favourite and `//hunt skip emperor` takes it out. It looks in your zone first.
+- `//hunt all` and `//hunt none` do it for every NM of the zone you are in.
+- `//hunt` lists your favourites. `//hunt kills` says how often you killed each one, and when.
+
+**The Adoulin NMs** that leave a Treasure Box or a Treasure Chest with armour and Celestites have some more:
+
+- `//hunt` lists what you still miss from each one.
+- Some come back about 17 to 20 minutes after they die. The others take the place of one certain enemy, their placeholder, which is back 3 minutes after you kill it.
+  `//hunt` gives its number too, as other enemies there have the same name.
+- After a kill it counts down the 3 minutes the box or chest stays, with a line in chat when a minute is left.
 - It shows whether you have an Orvail Box Key and an Orvail Chest Key, and when Shabi in Western Adoulin sells you the next one.
-- You get a line in chat when an NM you need is near you, when it can be back, and when a chest has a minute left. `//hunt tell` stops that.
-- `//hunt` lists everything you still miss and where to get it, the area with the most first. For a placeholder it gives its number too, as other enemies there have the same name.
 - What you have comes from your bags. It remembers each Celestite it has seen there, so it still counts after you trade it to Syndella. For one you traded before, type `//hunt got regen`. `//hunt miss regen` puts it back.
 
-**Choose what you hunt** on the Hunts page, under World. It has all 13 areas, with the one you are in first.
-
-- For each NM it shows where it is, how it comes back, what it gives, what you still miss, any advice, and its timer.
-- Switch off the ones you don't care about. The box, the lines in chat and `//hunt` then leave them out. Their timers go on, so they are right when you switch one on again.
-- Hunt all and Hunt none do it for a whole area. Until you choose, all of them are on.
-- In game: `//hunt skip slime` leaves one out and `//hunt add slime` puts it back. `//hunt none` and `//hunt all` are for the area you are in.
-- Each character has its own choice, and it stays after a restart.
-
-**Kills and timers** on the same page shows the NMs you hunt that died while you were near: when, how long ago, when each can be back, and how often you killed it. AutoPilot notes them by itself.
+**Kills and timers** on the page shows your favourites that died while you were near: when, how long ago, when each can be back, and how often you killed it. AutoPilot notes them by itself.
 
 - Your kills are the ones by you or your party, trusts and pets too. One that somebody else kills sets the timer as well, but isn't counted as yours.
 - Under each NM are your last kill times. They stay for as long as the file does, also after a restart. The page shows the last 5, and AutoPilot keeps 10.
-- The count starts with this version. A death from before it still shows, but nobody knows whose kill it was.
-- When it can be back is only there for NMs where players know it: the 13 that come back by time, about 17 to 20 minutes after they die, and the 6 with a placeholder
-  that can't come in the first 30 minutes, or 45 for Duskblade Dullahan. For the other 5 it shows only the time since they died:
-  Ironshell Craklaw, Ravenous Snapweed, Ironhide Matamata, Swiftwing Tulfaire and Keenfang Raaz.
-- In game: `//hunt kills`.
+- When it can be back is only there for NMs where players know it.
 
-The box is only there while you hunt: where one of the NMs you hunt has something you miss, in Western Adoulin, and while a timer runs. Drag it to move it, or turn it off with `//hunt box`.
-
-It has limits. AutoPilot only sees an NM within about 50 yalms, and a timer is wrong if somebody else kills the NM while you are away.
-The times and places are from players' reports on [wiki.ffo.jp](https://wiki.ffo.jp), and most of the placeholders are a good guess. It doesn't know what you did on another PC.
+It has limits. AutoPilot only sees an NM within about 50 yalms, and a timer is wrong if somebody else kills the NM while you are away. It doesn't know what you did on another PC.
+The list is from what players wrote on [BG Wiki](https://www.bg-wiki.com) and in [LandSandBoat](https://github.com/LandSandBoat/server), in December 2026, so some of it can be wrong or missing.
+For most battlefields, Campaign, Assault, Limbus, Salvage and other events there is little or nothing.
+For the 24 Adoulin NMs, the times and places are from players' reports on [wiki.ffo.jp](https://wiki.ffo.jp), and most of the placeholders are a good guess.
 It only tells you things: it doesn't move, fight, buy keys or open chests.
+
+To make the list again after an update of the game: `python tools/nms.py FOLDER`. It reads BG Wiki slowly, as the wiki asks, so the first time takes more than half an hour. It keeps what it read in that folder.
 
 ## Displays
 
@@ -702,7 +723,7 @@ Change that in [Config](#choosing-what-you-use) or with `//ap show <name>`. `//a
 | Whereisdi: where Domain Invasion is on your server, from [whereisdi.com](https://whereisdi.com) | on by itself | `//di`, `//di mireu` (when Mireu was last beaten), `//di show` and `//di hide` for a box, `//di chat` for a line in chat when it moves, `//di send` |
 | Shop prices: what the item you pick in an NPC's shop goes for on the auction house, from [FFXIAH](https://www.ffxiah.com) | on by itself | `//shop`, `//shop again`, `//shop stacks`, `//shop bag`, `//shop help` |
 | [Limbus](#limbus-and-assaults): where the ??? and the roaming NMs are in Temenos and Apollyon | on by itself | `//limbus`, `//limbus copy`, `//limbus box`, `//limbus tell` |
-| [Hunt helper](#hunt-helper): when the Adoulin NMs with a Treasure Box or Chest can be back, your keys and what you still miss | on by itself | `//hunt`, `//hunt skip <name>`, `//hunt add <name>`, `//hunt none`, `//hunt all`, `//hunt kills`, `//hunt got <name>`, `//hunt miss <name>`, `//hunt box`, `//hunt tell` |
+| [Hunt helper](#hunt-helper): your favourite NMs of any zone, when they can be back, and what the Adoulin ones still have for you | on by itself | `//hunt`, `//hunt skip <name>`, `//hunt add <name>`, `//hunt none`, `//hunt all`, `//hunt kills`, `//hunt drops`, `//hunt got <name>`, `//hunt miss <name>`, `//hunt box`, `//hunt tell` |
 
 - Sold items are gone. With `//sellnpc auto on`, everything on that list is sold each time you open a shop. `//sellnpc auto list` shows it.
 - RollTracker stops your first Double-Up on a lucky roll, and your first Fold without a bust. Do it again if you mean it.
@@ -1364,6 +1385,9 @@ The fishing comes from [fisher](https://svanheulen.gitlab.io/fisher/fisher.zip) 
 and `lib/fishdata.lua` is its data.
 
 The recipes in `lib/recipes.lua` come from [LandSandBoat](https://github.com/LandSandBoat/server), under the GNU General Public License, version 3. `tools/recipes.py` makes that file.
+
+The list of NMs in `lib/nms.lua` is made by `tools/nms.py`. It has facts from [BG Wiki](https://www.bg-wiki.com), like places, times and drops, but none of its text. The rest is from
+[LandSandBoat](https://github.com/LandSandBoat/server), under the GNU General Public License, version 3, and the game's own files.
 
 The Zone page and the move lookup show text from [BG Wiki](https://www.bg-wiki.com), which its writers share under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). None of it is part of AutoPilot: your browser gets it from there.
 
