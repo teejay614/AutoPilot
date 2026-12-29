@@ -187,6 +187,30 @@ function hunt.box(ctx)
     return out
 end
 
+-- The NMs of an area for the Zone page, without anything about right now: for when the hunt helper is off.
+function hunt.places(zone)
+    local rows = {}
+    for _, nm in ipairs(hunt.LIST) do
+        if nm.zone == zone then rows[#rows + 1] = {name = nm.name, at = nm.at, placeholder = nm.placeholder} end
+    end
+    return rows
+end
+
+-- The same with what the box says about each. missing is left out until your bags were read. One you are done with is there too.
+function hunt.here(ctx)
+    local rows = hunt.places(ctx.zone)
+    local by_name = {}
+    for _, r in ipairs(rows) do by_name[r.name] = r end
+    for _, nm in ipairs(hunt.LIST) do
+        local r = nm.zone == ctx.zone and by_name[nm.name]
+        if r then
+            r.words, r.colour = hunt.status(nm, ctx)
+            r.missing = ctx.have and hunt.missing(nm, ctx) or nil
+        end
+    end
+    return rows
+end
+
 -- What is new, for chat. told is a table it keeps: here[id] = when you last had it near you, back[id] and chest[id] = the death it was about, used = when you last used a key.
 function hunt.news(ctx, told)
     told.here, told.back, told.chest = told.here or {}, told.back or {}, told.chest or {}

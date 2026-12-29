@@ -232,6 +232,8 @@ button.move { background: none; border: 0; padding: 4px 6px; margin: -4px -6px; 
 #zone-cards { margin-top: 16px; } #zone-cards a, #zone-note a { color: var(--accent); } #zone-cards .name a, #zone-cards .when a { color: inherit; text-decoration: underline; text-decoration-color: var(--dim); text-underline-offset: 3px; } #zone-cards .name a:hover, #zone-cards .when a:hover { color: var(--accent); text-decoration-color: currentColor; } #zone-cards a.ah { color: var(--accent); font-size: 12px; font-weight: 650; text-decoration: none; padding: 2px 3px; } #zone-cards a.ah:hover { text-decoration: underline; }
 #zone-cards li { display: flex; align-items: center; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--line); } #zone-cards li > :first-child { flex: 1; min-width: 0; }
 #zone-cards .name { font-weight: 550; } #zone-cards .when { display: block; font-size: 13px; color: var(--dim); overflow-wrap: anywhere; } #zone-cards .level { color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#zone-cards .now { color: var(--dim); text-align: right; font-variant-numeric: tabular-nums; } #zone-cards .now:empty { display: none; } #zone-cards .now.near { color: var(--good); font-weight: 650; } #zone-cards .now.due { color: var(--accent); } #zone-cards li[data-nm] { align-items: flex-start; }
+@media (max-width: 600px) { #zone-cards li[data-nm] { flex-wrap: wrap; } #zone-cards li[data-nm] .now { order: 1; flex-basis: 100%; text-align: left; } }
 #zone-cards .tag.bad { color: var(--bad); background: none; border: 1px solid; } #zone-cards .tag.unsure { color: var(--dim); background: var(--raised); } #zone-cards .tag.good { color: var(--good); background: var(--good-soft); }
 #look-near button { border-color: var(--line); } #zone-cards .keep button { border-color: var(--line); color: var(--text); } #zone-cards .keep:empty { display: none; }
 #zone-cards summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; } #zone-cards summary::-webkit-details-marker { display: none; } #zone-cards summary h2 { margin: 0; } #zone-cards details .note { margin: 6px 0 14px; } #zone-cards details[open] summary:not(:has(+ .note)) { margin-bottom: 14px; }
@@ -4544,7 +4546,46 @@ function readZone(text, allFish, title, own = []) {
     quests: [...templates(text, 'Zone Quests').map(q => quest(q['Quest Name'], q['Fame Level'], q['Quest Giver Name'], q['Position (pos)'], q.Reward)),
       ...templates(text, 'Zone Quest Row').map(q => quest(q.Name, q.Fame, q.NPC, q.Position, q.Reward))].filter(q => q.name)};
 }
+// The NMs to list: the wiki's, and those of the hunt helper the wiki doesn't have, or when it can't be read. now: what the game said, or null.
+function nmList(bosses, now) {
+  const listed = new Set(bosses.map(m => m.name.toLowerCase()));
+  return [...bosses, ...(now?.rows || []).filter(r => !listed.has(r.name.toLowerCase())).map(r => ({name: r.name, page: r.name, level: '', senses: [], mood: '', family: '', jobs: '', why: '', at: '', drops: []}))];
+}
+// What to say about an NM right now: {words, colour, lines}. date: the time now.
+function nmNow(m, now, date) {
+  const low = m.name.toLowerCase(), of = list => Object.entries(list || {}).find(([name]) => name.toLowerCase() === low)?.[1];
+  const r = now?.rows.find(x => x.name.toLowerCase() === low), far = of(now?.near), killed = of(now?.killed), lines = [];
+  if (r?.at && !(m.at && m.at !== 'Map 1')) lines.push('Where: ' + r.at);
+  if (r?.placeholder) lines.push('Placeholder: ' + r.placeholder);
+  if (r?.missing) lines.push(r.missing.length ? 'You still miss: ' + r.missing.join(', ') : 'You have everything it gives');
+  if (killed) {
+    const then = new Date(killed * 1000), today = then.toDateString() === new Date(date).toDateString();
+    lines.push('You last killed it ' + (today ? 'today at ' + then.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) : 'on ' + then.toLocaleDateString()));
+  }
+  return {words: r?.words || (far !== undefined ? `near you, ${far} yalms` : ''), colour: r?.words ? r.colour : far !== undefined ? 'near' : '', lines};
+}
 // </zone>
+let nms = null; // what the game said about the NMs of your zone, for the Zone page
+async function loadNms() {
+  let next = null;
+  try { if (game.features?.includes('nms')) { const r = await fetch('nms'); if (r.ok) next = await r.json(); } } catch { }
+  const names = x => JSON.stringify(x && [x.zone, x.rows.map(r => r.name)]), other = names(next) !== names(nms);
+  nms = next;
+  if (other) drawZone(); else drawNms();
+}
+const nmsHere = () => live && nms && nms.zone === game.zone ? nms : null;
+// Only the lines about right now, so nothing you have open or are pressing is drawn again.
+function drawNms() {
+  const now = nmsHere();
+  for (const li of $('zone-cards').querySelectorAll('[data-nm]')) {
+    const {words, colour, lines} = nmNow({name: li.dataset.nm, at: li.dataset.at}, now, Date.now()), tag = li.querySelector('.now'), more = li.querySelector('.more'), text = lines.join('\n');
+    if (tag.textContent !== words) tag.textContent = words;
+    tag.className = 'now ' + colour;
+    if (more.dataset.text !== text) { more.dataset.text = text; more.replaceChildren(...lines.map(t => el('span', {className: 'when', textContent: t}))); }
+  }
+  const off = $('zone-cards').querySelector('.hunt-off');
+  if (off) off.hidden = !(now?.hunting && !now.hunt);
+}
 function keptZone(name) { try { return JSON.parse(localStorage.getItem('zone2:' + name)); } catch { return null; } }
 function keepZone(name, kept) {
   for (let i = 0; i < 2; i++) try { localStorage.setItem('zone2:' + name, JSON.stringify(kept)); return; }
@@ -4727,11 +4768,11 @@ function drawZone() {
   $('zone-note').replaceChildren(...note);
   const full = z && !z.missing && !z.failed;
   $('zone-facts').replaceChildren(...(full ? z.facts : []).flatMap(([k, v]) => [el('dt', {textContent: k}), el('dd', {textContent: v})]));
-  const card = (title, list, row, about, shut) => { // shut: until you open it
+  const card = (title, list, row, about, shut, key = title) => { // shut: until you open it. key: what it is remembered by
     if (!list.length) return [];
     const ul = el('ul', {}, ...list.map(row)), text = about ? [el('p', {className: 'note', textContent: about})] : [];
-    const summary = foldBy('zone:' + title, el('summary', {}, el('h2', {textContent: title}), el('span', {className: 'level', textContent: list.length})));
-    return [el('section', {className: 'card'}, el('details', {open: isOpen('zone:' + title, !shut)}, summary, ...text, ul))];
+    const summary = foldBy('zone:' + key, el('summary', {}, el('h2', {textContent: title}), el('span', {className: 'level', textContent: list.length})));
+    return [el('section', {className: 'card'}, el('details', {open: isOpen('zone:' + key, !shut)}, summary, ...text, ul))];
   };
   const wiki = (page, text) => page && !z.gone?.includes(page[0].toUpperCase() + page.slice(1)) ? wikiLink(page, text) : text;
   const prices = (...names) => {
@@ -4762,14 +4803,25 @@ function drawZone() {
     if (FAMILIES.includes(m.family)) row.append(el('span', {className: 'keep'}, button('Moves', `What ${m.name} can do`, () => { goPage('react'); $('look-name').value = m.name; $('look-card').scrollIntoView({block: 'start'}); lookUp(m.name); })));
     return row;
   };
-  const cards = !full ? [] : [
+  const bosses = nmList(full ? z.bosses : [], nmsHere());
+  const nm = m => {
+    const row = m.mood ? monster(m) : line(wikiLink(m.page, m.name), []);
+    row.dataset.nm = m.name; row.dataset.at = m.at;
+    row.firstChild.append(el('div', {className: 'more'}));
+    row.firstChild.after(el('span', {className: 'now'}));
+    return row;
+  };
+  const nmCard = card('NMs', bosses, nm, 'Notorious monsters. Most are not around all the time, and the game only shows AutoPilot what is within about 50 yalms.', false, 'Bosses');
+  nmCard[0]?.querySelector('ul').before(el('p', {className: 'note hunt-off', hidden: true, textContent: 'Hunt helper is off, so there are no timers here. Switch it on under World in Config.'}));
+  const cards = !full ? nmCard : [
+    ...nmCard,
     ...card('Fish', z.fish, f => { const li = line(wiki(f.name, f.name), [f.where], ...prices(f.name)); li.dataset.fish = f.name; li.append(el('span', {className: 'level', textContent: f.cap ? 'Skill ' + f.cap : ''}), el('span', {className: 'keep'})); return li; }, 'The skill is where it stops raising yours.'),
-    ...card('Bosses', z.bosses, monster, 'Notorious monsters. Most are not around all the time.'),
     ...card('Monsters', z.monsters, monster, 'The ones that attack are first. "Not known" means the wiki doesn\'t say, so be careful.'),
     ...card('People', z.npcs, n => line(wiki(n.page, n.name), [[n.at, n.note].filter(Boolean).join(' · ')]), '', true),
     ...card('Quests', z.quests, q => line(wiki(q.page, q.name), [q.npc ? [wiki(q.npc, q.npc), q.at ? ' · ' + q.at : ''] : q.at, q.fame ? 'Fame: ' + q.fame : '', q.reward.text ? ['Reward: ', ...withLinks(q.reward)] : '']), '', true)];
   if (full && !cards.length) cards.push(el('section', {className: 'card'}, el('p', {className: 'note', textContent: 'This one has no lists of fish, monsters or people. Open the link above to read its page.'})));
   $('zone-cards').replaceChildren(...cards);
+  drawNms();
   drawZoneFish();
   if (full) findItems(z);
 }
@@ -5395,8 +5447,9 @@ const NEWS = [
     "Gear page: What you are wearing lists what your gear gives you right now, with the caps. Press a stat to see which piece gives it, and what set bonuses, traits and buffs add.",
     "Gear box in the game: Per tick shows the HP, MP and TP you get every 3 seconds from your gear, job traits, Refresh spells and drinks. Gear and buffs whose strength it can't know are named after a +. Set bonuses now count in your other stats there too.",
     "Watch list page: name what you want to buy and the most you'd pay. You get a line in chat when it is back on the auction house, sold at your price, or is in somebody's bazaar for it, with who and where. In game: //ap watch add shard of mercy 350k.",
-    "Zone page: the new Adoulin NMs that leave a Treasure Box or Chest, like Ironhide Matamata, are now under Bosses, with where they are and what they drop.",
-    "Zone page: the sections fold. Press Fish, Bosses or another heading to shut or open it, and it stays that way in every zone.",
+    "Zone page: the new Adoulin NMs that leave a Treasure Box or Chest, like Ironhide Matamata, are now listed too, with where they are and what they drop.",
+    "Zone page: Bosses is now called NMs, and is at the top. It says when an NM is near you and when you last killed it. For the Adoulin NMs with a Treasure Box or Chest it also has the hunt helper's timers and what you still miss.",
+    "Zone page: the sections fold. Press Fish, NMs or another heading to shut or open it, and it stays that way in every zone.",
     "Faster to the next enemy: when the game ignores an attack on one that just appeared, AutoPilot tries again right away instead of waiting 10 seconds. The Diary says when an attack took more than one try.",
     "Gear sets for 15 jobs use your newest pieces. HP +10% on a belt now counts as ten percent, and not as 10 HP, when sets are picked and on the Gear page.",
     "Buffs page: Accession first. Put the buffs you spread with Accession in order, and the top one gets your stratagems first. You can keep the last one for status effects and cures.",
@@ -5582,6 +5635,7 @@ async function poll() {
     if (!$('panel-diary').hidden) await loadDiary();
     if (!$('panel-journal').hidden) await loadJournal();
     if (zoneOpen() && (first || game.zone !== zoneName)) loadZone();
+    if (zoneOpen()) await loadNms();
     if (first || fishRev !== game.fishing.rev && !typing()) { await loadFishing(); fishRev = fishing?.choices ? String(fishing.rev) : game.fishing.rev; }
     if (first && !unsaved && !opened) await loadFromGame();
     else if (heldType !== game.skill && !typing() && Object.hasOwn(WEAPONSKILLS, game.skill)) { weapon = game.skill; draw(); } // follow weapon swaps

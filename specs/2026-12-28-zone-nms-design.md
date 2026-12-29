@@ -1,6 +1,6 @@
 # NMs on the Zone page: the design
 
-Status: waits for the owner's yes. They picked approach 2 on 28 December 2026: "List plus right now", with timers and what they still miss.
+Status: approved by the owner on 28 December 2026. They picked approach 2: "List plus right now", with timers and what they still miss.
 
 ## What it is for
 
@@ -32,7 +32,7 @@ NMs  2
   `kill the placeholder` and the others. With its colours too: green is near, yellow is due, grey can wait.
 - **What you miss** from those 24, or `You have everything it gives`. The timer still shows then, unlike in the box.
 - **NMs of any other zone** say `near you, 23 yalms` when one is within about 50 yalms, and nothing when it isn't.
-- **When you last killed it**, for every NM: `You last killed it today at 21:38`, or the date. Only kills by you or your party since AutoPilot began to keep them.
+- **When you last killed it**, for every NM: `You last killed it today at 21:38`, or the date. Only kills by you or your party since this version, as the time of a kill was not kept before.
 - It changes by itself while the page is open, about once a second. What you folded stays folded, and the page doesn't jump.
 - If the wiki can't be read, or leaves one out, the hunt helper's NMs of that zone are still listed, with their name and place.
 

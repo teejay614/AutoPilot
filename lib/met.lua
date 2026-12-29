@@ -5,7 +5,8 @@ local files = require('lib/files')
 local met = {MOST = 500} -- enemies to keep, the latest
 
 local WAIT = 30 -- seconds between two saves
-local owner, list, known = nil, {}, {} -- list: {name, zone, id = the last one, targeted, claimed, killed, last = when}. known[zone and name] = that one
+-- list: {name, zone, id = the last one, targeted, claimed, killed, last = when, killed_at = when you last killed it, or nil for a kill from before that was kept}
+local owner, list, known = nil, {}, {} -- known[zone and name] = its line in list
 local claimed, dead, target = {}, {}, nil -- claimed[id] = its line, until it dies. dead[id] = when it did. target is the id of your last one
 local BODY = 10 -- seconds a dead one still lies there, and is not a new one
 local changed, saved = false, 0
@@ -24,7 +25,7 @@ local function open(name)
     for _, r in ipairs(files.read_json(path(name))) do
         if type(r) == 'table' and type(r.name) == 'string' and type(r.zone) == 'string' and type(r.id) == 'number' then
             local line = {name = r.name, zone = r.zone, id = r.id, targeted = tonumber(r.targeted) or 0, claimed = tonumber(r.claimed) or 0, killed = tonumber(r.killed) or 0,
-                last = tonumber(r.last) or 0}
+                last = tonumber(r.last) or 0, killed_at = tonumber(r.killed_at)}
             list[#list + 1], known[key(line.name, line.zone)] = line, line
         end
     end
@@ -68,7 +69,7 @@ function met.died(id, date)
     if target == id then target = nil end -- the next one there has the same number
     if not line then return end
     claimed[id], dead[id] = nil, date
-    line.killed, line.last, changed = line.killed + 1, date, true
+    line.killed, line.last, line.killed_at, changed = line.killed + 1, date, date, true
 end
 
 -- The ones in this zone first, then the latest.
