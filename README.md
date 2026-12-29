@@ -400,6 +400,7 @@ The Zone page shows what BG Wiki knows about where you are: the fish and the ski
 
 - Press Keep next to a fish to add it to your fishing list.
 - A name opens its page on BG Wiki. Names without a page there aren't links. The same goes for what quests give you. AH next to an item opens its prices on FFXIAH, for items the auction house takes.
+- The Adoulin NMs that leave a Treasure Box or Chest, like Ironhide Matamata, are under Bosses too. BG Wiki has them on pages of their own and mostly not in its list of the zone, so AutoPilot reads those pages as well.
 - Monsters that attack you come first. "Not known" means the wiki doesn't say, so be careful around those.
 - Players write the wiki, so things can be missing or wrong. The link at the top opens the whole page. A few battlefields and special areas have no lists.
 - Your browser asks bg-wiki.com for the page, only while the Zone page is open. It keeps a copy and asks again after a week, or when you press Read it again.
