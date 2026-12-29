@@ -50,7 +50,7 @@ An update from the zip never changes your profiles or the choices in `data/`. Th
 
 ## Choosing what you use
 
-AutoPilot has nine parts with 46 features in them, and you can switch off what you don't use. Open `//ap ui` and go to **Config**, under Setup.
+AutoPilot has nine parts with 69 features in them, and you can switch off what you don't use. Open `//ap ui` and go to **Config**, under Setup.
 
 | Part | What is in it |
 |---|---|
@@ -69,7 +69,9 @@ AutoPilot has nine parts with 46 features in them, and you can switch off what y
 - **Choose** opens the features inside a part, like Omen or the watch list, each with its own switch and a line about what it does. **Find a feature** finds one by its name or by what else people call it, like "dps" for the scoreboard.
 - A feature that is off does nothing: no box, no lines in chat, and it reads and writes nothing. What you saved, like your watch list, is kept. What happens in the game meanwhile, like a Besieged, it doesn't know about later.
 - Its page says that it is off and has a button to turn it on. In the menu it is grey. A link or a search still opens the page, also when the whole part is off.
-- In Fighting only AutoRA and the damage log have their own switch here for now. The rest of it is on or off for each job, on its own page.
+- In Fighting there are two switches for most things. The one here says whether you use it at all, on any job. The one on its own page, like Weaponskills or Trusts, says whether this job does. It is only done when both are on, and Config never changes the one of a job.
+- Pulling, Camp and Routes need Starting fights and moving. Following doesn't. The abilities that help your magic, like Light Arts, go with Healing. Rolls, runes and Waltzes don't stop with Abilities.
+- `//ap use skillchains off` is about making skillchains. The box that shows them is `//ap use skillchain box off`.
 - In game: `//ap use fishing on` or `off`, `//ap use watch list off`, `//ap use just fishing` and `//ap use everything`. `//ap use` says what is on, and what is off inside. The names are those on the page.
 - Everything switches all nine parts on. A feature that you switched off yourself stays off.
 - Your choice is the same for all your characters, except for the damage log, which each of them has its own switch for. If you had AutoPilot already, everything is on until you change it. If it is new to you, everything is off until you choose.

@@ -541,12 +541,12 @@ end
 
 snapshot.setup({shared = shared, note = note, gear = gear, known = known, rod = rod, moving = moving, pulling = pulling,
     ja_by_name = ja_by_name, trust_by_name = trust_by_name, casts = CASTS,
-    profile = function() return profile end, saved = function() return saved end, on = function() return on end})
+    profile = function() return switches.parts.profile(profile) end, saved = function() return saved end, on = function() return on end})
 
 ------------------------------------------------------------------ acting
 
 acting.setup({shared = shared, note = note, pulling = pulling, casts = CASTS, ja_by_name = ja_by_name, trust_by_name = trust_by_name,
-    profile = function() return profile end})
+    profile = function() return switches.parts.profile(profile) end})
 
 -- Notice when TP has stopped rising in a fight, so a chain isn't held back for TP that will never come.
 local function watch_tp(s)
@@ -607,6 +607,7 @@ local function look_away(s)
 end
 
 local function move(s)
+    local profile = switches.parts.profile(profile)
     local LEAVE_TIME = 3 -- the game refuses a new attack right after you stop one
     local route = require('lib/route')
     follow.track(s.me)
@@ -702,7 +703,7 @@ local function set_on(value, why)
 end
 
 require('lib/route').setup({shared = shared, tell = function(text) note(text) say(text) end, following = follow.following,
-    profile = function() return profile end, turn_on = function() set_on(true) end, zone = function() return windower.ffxi.get_info().zone end,
+    profile = function() return switches.parts.profile(profile) end, turn_on = function() set_on(true) end, zone = function() return windower.ffxi.get_info().zone end,
     zone_name = function(id) return res.zones[id] and res.zones[id].en or 'another zone' end,
     town = function(id) return res.zones[id] ~= nil and snapshot.TOWNS[res.zones[id].en] == true end})
 
@@ -789,7 +790,7 @@ local function who(id)
 end
 
 landed.setup({shared = shared, note = note, rest = acting.rest, rod = rod, who = who, casts = CASTS, spell_by_name = spell_by_name, trust_by_name = trust_by_name,
-    profile = function() return profile end})
+    profile = function() return switches.parts.profile(profile) end})
 windower.register_event('action', landed.action)
 
 ------------------------------------------------------------------ overlay and page
@@ -809,6 +810,7 @@ function pulling.choices(s)
 end
 
 local function describe(s, text, ctx)
+    local profile = switches.parts.profile(profile) -- what is really used
     local d = {parts = switches.parts.state(), uses = switches.parts.features(), chosen = switches.parts.chosen(), replace = settings.replace_addons, fights = switches.parts.on('fighting'), craft = require('lib/crafter').state(),
         on = on, name = s.player.name, job = s.player.main_job .. '/' .. (s.player.sub_job or '-'), tp = s.tp, hpp = s.hpp,
         engaged = s.engaged, target = s.target and s.target.name or '', target_hpp = s.target and s.target.hpp or 0, note = text, ctx = ctx,
@@ -879,7 +881,7 @@ local function draw_boxes(s)
             text.party = view.party(list)
         end
     end
-    if s and profile and (switches.parts.runs('plan') or placing) then text.plan = view.plan(profile, on, s.ctx and s.ctx.held) end
+    if s and profile and (switches.parts.runs('plan') or placing) then text.plan = view.plan(switches.parts.profile(profile), on, s.ctx and s.ctx.held) end
     for name, b in pairs(boxes) do
         if text[name] then b:text(text[name]) b:show() else b:hide() end
     end
@@ -890,6 +892,7 @@ local SIDES = {behind = 'stands behind it', front = 'stands in front', left = 's
 
 -- What is switched on and has something to do, in your order, with what it is up to. For the box in the game.
 local function working()
+    local profile = switches.parts.profile(profile)
     local m, v = profile.magic, profile.move
     local function any(list) for _, x in ipairs(list) do if x.on then return true end end end
     local have = magic.roles.active(profile, data.job:match('^(%u+)/(%u*)'))
@@ -1018,7 +1021,8 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     acting.check_cast(now)
     check_ws(s)
     watch_tp(s)
-    local action, text, ctx = brain.decide(s, profile)
+    local action, text, ctx = nil, 'Fighting is off', {path = {}, held = {}}
+    if switches.parts.on('fighting') then action, text, ctx = brain.decide(s, switches.parts.profile(profile)) end
     s.ctx, tp_seen.need = ctx, ctx.need
     if action then acting.act(action, s) end
     if action and action.kind == 'ws' and action.name == ctx.area and not settings.area_told then
@@ -2130,48 +2134,66 @@ local web_routes = {
 switches.parts.guard(web_routes)
 
 -- What a part that you switch off has to stop, and what to do for one you switch on.
-switches.parts.setup({file = function() return switches.file end, settings = settings, save = function() switches.save() end,
-    started = function(key) replaced.again(key) end,
-    turn = { -- the features that have a switch of their own here. Like what //ap show does, without the line in chat
-        show = function(on, key)
-            local word = on and 'on' or 'off'
-            if not set_overlay(key, word, true) then show_display(key, word) end
-        end,
-        gearswap = switches.turn_gearswap,
-        callout = function(on) settings.callout = on switches.save() end,
-        damage_log = function(on) settings.damage_log = on switches.save() end,
-    },
-    stop = {
-        fighting = function()
-            local route, skillup = require('lib/route'), require('lib/skillup')
-            set_on(false, 'you switched Fighting off')
-            local text, kept = route.ask('stop') -- a route you are recording is kept
+do
+    local given_up = { -- what a feature in Fighting stops, also when Fighting itself goes off
+        routes = function()
+            local text, kept = require('lib/route').ask('stop') -- a route you are recording is kept
             if kept and text then say(text) end
+        end,
+        skillups = function()
+            local skillup = require('lib/skillup')
             if skillup.busy() then say(skillup.command({'skillup', 'stop'}, os.clock())) end
-            require('lib/pact').stop()
+        end,
+        pacts = function() require('lib/pact').stop() end,
+        following = function()
             follow.stop()
             acting.stop_running()
         end,
-        gear = function()
-            require('lib/gearfit').stop() -- a search that is going on
-            gear.linked, gear.more = false, nil
-        end,
-        boxes = function() placing = false end,
-        fishing = function()
-            fisher.stop(rod, 'you switched Fishing off')
-            rod.hand, rod.status = nil, nil
-            require('lib/fishmarket').stop()
-        end,
-        crafting = function()
-            require('lib/crafter').finish('you switched Crafting off')
-            require('lib/craftmarket').stop()
-        end,
-        fishmarket = function() require('lib/fishmarket').stop() end,
-        craftmarket = function() require('lib/craftmarket').stop() end,
-        autofish = function() fisher.stop(rod, 'you switched Fishing for you off') end,
-        autocraft = function() require('lib/crafter').finish('you switched Crafting for you off') end,
-        bestsets = function() require('lib/gearfit').stop() end,
-    }})
+    }
+    switches.parts.setup({file = function() return switches.file end, settings = settings, save = function() switches.save() end,
+        started = function(key) replaced.again(key) end,
+        turn = { -- the features that have a switch of their own here. Like what //ap show does, without the line in chat
+            show = function(on, key)
+                local word = on and 'on' or 'off'
+                if not set_overlay(key, word, true) then show_display(key, word) end
+            end,
+            gearswap = switches.turn_gearswap,
+            callout = function(on) settings.callout = on switches.save() end,
+            damage_log = function(on) settings.damage_log = on switches.save() end,
+        },
+        stop = {
+            fighting = function()
+                set_on(false, 'you switched Fighting off')
+                for _, key in ipairs({'routes', 'skillups', 'pacts', 'following'}) do given_up[key]() end
+            end,
+            routes = given_up.routes, skillups = given_up.skillups, pacts = given_up.pacts, following = given_up.following,
+            combat = function()
+                pulling.to, shared.homeward = nil, nil
+                acting.stop_running()
+            end,
+            pulling = function() pulling.to, pulling.pulled = nil, nil end,
+            camp = function() shared.camp, shared.homeward = nil, nil end,
+            gear = function()
+                require('lib/gearfit').stop() -- a search that is going on
+                gear.linked, gear.more = false, nil
+            end,
+            boxes = function() placing = false end,
+            fishing = function()
+                fisher.stop(rod, 'you switched Fishing off')
+                rod.hand, rod.status = nil, nil
+                require('lib/fishmarket').stop()
+            end,
+            crafting = function()
+                require('lib/crafter').finish('you switched Crafting off')
+                require('lib/craftmarket').stop()
+            end,
+            fishmarket = function() require('lib/fishmarket').stop() end,
+            craftmarket = function() require('lib/craftmarket').stop() end,
+            autofish = function() fisher.stop(rod, 'you switched Fishing for you off') end,
+            autocraft = function() require('lib/crafter').finish('you switched Crafting for you off') end,
+            bestsets = function() require('lib/gearfit').stop() end,
+        }})
+end
 switches.parts.upgrade()
 
 require('lib/options').setup({settings = settings, save = function() switches.save() end, gear = gear, run = function(...) handle({...}) end, tracing = function() return rod.trace ~= nil end})
@@ -2252,12 +2274,12 @@ windower.register_event('incoming text', function(text) if switches.parts.on('fi
 
 windower.register_event('outgoing chunk', function(id, data, _, injected)
     if switches.parts.on('fishing') then fisher.outgoing(rod, id, data, injected) end
-    if not injected then follow.outgoing(id) end
+    if not injected and switches.parts.uses('following') then follow.outgoing(id) end
 end)
 
 -- Your characters in other game windows: one walked into a zone line, or asks to be followed.
 windower.register_event('ipc message', function(msg)
-    local text = switches.parts.on('fighting') and follow.ipc(msg, os.clock())
+    local text = switches.parts.uses('following') and follow.ipc(msg, os.clock())
     if text then say(text) end
 end)
 
