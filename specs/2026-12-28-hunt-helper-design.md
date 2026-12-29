@@ -1,6 +1,6 @@
 # Hunt helper: the design
 
-Status: waiting for the owner's approval. Nothing is built.
+Status: approved by the owner on 28 December 2026.
 
 ## What it is for
 
@@ -15,7 +15,7 @@ The hunt helper keeps track of all that in one box in game.
 - All 17 missing pieces count, whatever job they are for.
 - The Celestites are listed too.
 
-Everything else here is a proposal, the chat lines too.
+They approved the rest of this design as it is written here.
 
 ## Approaches
 
@@ -56,7 +56,7 @@ Keys  Box yes, Chest yes
 
 Rules:
 
-- **When it shows:** in a hunting area with something you miss, in Western Adoulin where Shabi sells the keys, and anywhere while a timer or a chest countdown runs.
+- **When it shows:** in a hunting area with something you miss, in Western Adoulin where Shabi sells the keys, and anywhere while a timer runs. The chest countdown shows in the area the chest is in.
   Otherwise it is hidden. In Western Adoulin it goes away for good once you miss nothing.
 - **Order:** the box or chest countdown first, as it is the shortest. Then the NMs here, then the ones elsewhere, then the keys.
 - **Only what you miss:** an NM with nothing left for you isn't listed. The chest countdown still shows if you kill it.
@@ -71,8 +71,8 @@ What it says about a timed NM:
 | `here, 23 yalms NE` | it is alive within 50 yalms |
 | `back in about 6:10` | counts down to 17 minutes after it died |
 | `any time now` | 17 to 20 minutes after it died |
-| `should be up` | later than that |
-| `time not known` | you haven't seen it die |
+| `should be up` | later than that, or you saw it alive in the last 30 minutes |
+| `time not known` | you haven't seen it die in the last 3 hours |
 
 What it says about an NM with a placeholder:
 
