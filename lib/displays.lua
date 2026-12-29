@@ -1,6 +1,7 @@
 -- Runs the displays and tools AutoPilot comes with. They are addons by other people, in displays/, so you need fewer addons.
 -- Each one gets a world of its own: its globals, settings, events and boxes can't get in the way of AutoPilot
 -- or of each other, and all of it goes away when you turn the display off.
+local yours = require('lib/yours')
 local displays = {}
 
 displays.LIST = {
@@ -102,7 +103,14 @@ local function world(d)
                 d.own[name] = d.own[name] or {}
                 table.insert(d.own[name], fn)
             else
-                id = windower.register_event(name, only_while_on(fn))
+                local hears = fn
+                if name == 'outgoing text' then hears = function(original, modified, ...) -- see lib/yours.lua
+                    if yours.held then return end
+                    local answer = fn(original, modified, ...)
+                    if answer == '' or answer == true then yours.stopped(modified, os.clock()) end
+                    return answer
+                end end
+                id = windower.register_event(name, only_while_on(hears))
                 d.events[#d.events + 1] = id
             end
         end

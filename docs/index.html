@@ -2300,6 +2300,9 @@ const PARTS = {
 // words: what else people call it. show: its display or tool in the game. page: where it is, and at: its cards there, when that page has more on it.
 // A new feature is a line here and one in lib/parts.lua.
 const FEATURES = [
+  {key: 'yourturn', name: 'Your turn', part: 'fighting', words: 'manual macro by hand queue wait warp ring interrupt trusts',
+    line: 'What you press by hand while Auto is on goes next, then Auto carries on.',
+    more: 'For a spell, ability, weaponskill or item, like a Warp Ring between two trusts. Only a cure for somebody about to die can still go before it. Each character has its own switch for this one.'},
   {key: 'damagelog', name: 'Damage log', part: 'fighting', words: 'compare outfits gear sets average',
     line: 'Writes down the damage you do and what you wore, to compare gear.',
     more: 'It is in data/damage. Compare your outfits, on the <button type="button" class="link" data-go="ws">Weaponskills page</button>, shows the averages. Each character has its own switch for this one.'},
@@ -5991,6 +5994,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each pull request gets its own number here (CLAUDE.md, "The version number").
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.15.0', items: [
+    "Your turn: press a spell, ability, weaponskill, item or Warp Ring yourself while Auto is on, and it goes next. AutoPilot finishes what it is on, waits until yours is used, then carries on with the rest, like your other trusts. The switch is on the Config page, under Fighting. In game: //ap yourturn off."]},
   {version: '0.14.0', items: [
     "The version number now goes up with every update, and each one can be downloaded on its own. After an update this list shows only what is new to you. Much was added to 0.13 after it first came out: have a look through it under What's new."]},
   {version: '0.13', items: [
