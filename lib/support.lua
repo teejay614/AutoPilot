@@ -191,7 +191,7 @@ function support.pulls(p)
     return v.pull.on and #v.pull.with > 0 and (v.engage == 'target' or v.engage == 'list' or v.engage == 'any')
 end
 
--- Pull t to you, or wait for it to come. s.pull_moves[name] = {ready, known, yalms} for each move on your list.
+-- Pull t to you, or wait for it to come. s.pull_moves[name] = {ready, known, recharging, yalms} for each move on your list.
 -- s.pulled = {id, at} once you have pulled something, s.bringing while you walk back to camp with it.
 -- Returns an action, or nil and why it waits (true third: wait without starting anything long). Nothing at all: just attack.
 function support.pull(s, p, t, ours)
@@ -203,16 +203,21 @@ function support.pull(s, p, t, ours)
     end
     if ours then return end -- it is fighting you already
     if not ready(s, '#pull' .. t.id) then return nil, (s.pull_why and s.pull_why.id == t.id and s.pull_why.text or "Couldn't pull " .. t.name) .. ', trying again soon', true end
-    local closest, waiting
+    local closest, waiting, next_up
     for _, name in ipairs(p.move.pull.with) do
         local m = s.pull_moves[name]
         if m and m.known then
             if m.ready then
                 if gap <= m.yalms - 1 then return {kind = 'pull', name = name, how = m.kind, mob = t, text = ('Pulling %s with %s'):format(t.name, name)} end
                 closest = closest or m
-            else waiting = waiting or name end
+            else
+                waiting = waiting or name
+                if m.recharging then next_up = next_up or m end
+            end
         end
     end
+    -- Run there while it recharges, so it can go off at once. Not with a camp: you walk back there first.
+    if not closest and next_up and not s.camp and gap > next_up.yalms - 1 then closest = next_up end
     if closest then return {kind = 'approach', name = t.name, mob = t, yalms = closest.yalms - 1, text = 'Getting in range to pull ' .. t.name}, nil end
     if waiting then return nil, ('Waiting for %s to pull %s'):format(waiting, t.name), true end
     -- None of them can be used with these jobs: fight it the usual way.
