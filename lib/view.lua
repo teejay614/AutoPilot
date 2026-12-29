@@ -183,14 +183,14 @@ local PLAN = {
     medicine = {'Medicine', function(p) return p.medicine.on end},
     food = {'Food', function(p) return p.medicine.food end},
     trusts = {'Trusts', function(p) return require('lib/trustpresets').on(p.trusts) end},
-    abilities = {'Abilities', function(p) return p.priority.abilities end, 'abilities'},
+    abilities = {'Abilities', function(p) return p.priority.abilities and not (p.away and p.away.abilities) end, 'abilities'},
     burst = {'Magic bursts', function(p) return p.magic.burst.on, 'up to ' .. p.magic.burst.count end, 'attack'},
     weaponskills = {'Weaponskills', function(p) return p.ws.on, 'at ' .. p.ws.tp .. ' TP' end, 'weaponskills'},
     debuffs_high = {'Debuffs high', function(p) return level(p, 'high', 'debuffs') end, 'attack'},
     debuffs = {'Debuffs', function(p) return level(p, 'normal', 'debuffs') end, 'attack'},
     debuffs_low = {'Debuffs low', function(p) return level(p, 'low', 'debuffs') end, 'attack'},
     buffs = {'Buffs', function(p) return level(p, 'normal') end, 'buffs'},
-    combat = {'Combat', function(p) return p.priority.combat, FIGHTS[p.move.engage] .. (p.move.run and ', runs in' or '') end, 'fights'},
+    combat = {'Combat', function(p) return p.priority.combat and not (p.away and p.away.combat), FIGHTS[p.move.engage] .. (p.move.run and ', runs in' or '') end, 'fights'},
 }
 -- What to say about one of them, and why it is held back, if it is.
 function view.about(p, g, held)

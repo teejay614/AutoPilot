@@ -241,7 +241,7 @@ button.move { background: none; border: 0; padding: 4px 6px; margin: -4px -6px; 
 #hunt-areas .star { font-size: 20px; line-height: 1; padding: 0; width: 40px; min-height: 40px; flex: none; background: none; border-color: transparent; color: var(--dim); } #hunt-areas .star[aria-pressed=true] { color: var(--accent); } #hunt-areas .star:hover { border-color: var(--line); }
 #ability-order { max-width: 460px; margin-top: 8px; }
 .options li { padding: 12px 0; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
-.options li:first-child { border-top: 0; padding-top: 0; }
+.options li:first-child { border-top: 0; padding-top: 0; } .options li.head { padding: 18px 0 8px; } .options li.head h3 { margin: 0; } .options li.head + li { border-top: 0; padding-top: 0; }
 .options li:last-child { padding-bottom: 0; }
 .options .note { flex-basis: 100%; }
 .pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; } .pick label { display: inline-flex; align-items: center; gap: 6px; }
@@ -526,14 +526,14 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
     </div>
 
     <div class="page" id="panel-ws" hidden>
-      <section class="card">
+      <section class="card" id="ws-card">
         <div class="head">
           <h2>Weaponskills</h2>
           <label><input type="checkbox" class="switch" id="ws-on"> Use weaponskills</label>
           <p class="note">Which ones to chain, and at how much TP, is on the <button type="button" class="link" data-go="chain">Skillchain</button> page.</p>
         </div>
       </section>
-      <section class="card">
+      <section class="card" id="spam-card">
         <div class="head"><h2 id="spam-title"></h2><label><input type="checkbox" class="switch" id="spam-on"> Repeat one, no skillchains</label></div>
         <div id="spam-editor">
           <div class="row" style="align-items:end">
@@ -568,7 +568,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <p class="note">It stays with one enemy while any enemy close by is asleep, anyone casts sleep near you, an enemy that isn't in the fight is close, or a skillchain is under way.
           Never use, below, is about fighting one enemy. This switch goes before it, so an area weaponskill can stay on that list.</p>
       </section>
-      <section class="card">
+      <section class="card" id="pick-card">
         <div class="head"><h2 id="pick-title"></h2><p class="note">Optional. When AutoPilot picks a weaponskill for you, it goes for your favourites and never uses the ones on the right.</p></div>
         <div class="columns">
           <div><h3>Favourites, best first</h3><ol id="prefer" class="list"></ol><select id="prefer-add" class="add" aria-label="Add a favourite"></select></div>
@@ -661,7 +661,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
     </div>
 
     <div class="page" id="panel-combat" hidden>
-      <section class="card">
+      <section class="card" id="fight-card">
         <div class="head"><h2>Starting a fight</h2><label><input type="checkbox" class="switch" id="combat-on"> Enable combat</label><p class="note">Switching this off stops everything on this page and keeps your choices.</p></div>
         <div class="row">
           <label class="field">Attack <select id="engage">
@@ -686,7 +686,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <div class="row" style="margin-top:14px"><input type="text" id="pull-add" class="add" list="pull-names" maxlength="40" placeholder="Add an ability, spell or Ranged attack" aria-label="Add something to pull with" size="34" autocomplete="off" spellcheck="false"><datalist id="pull-names"></datalist></div>
         <p class="note" id="pull-note" style="margin-top:12px"></p>
       </section>
-      <section class="card">
+      <section class="card" id="stand-card">
         <div class="head"><h2>Where you stand</h2></div>
         <ul class="options">
           <li><label><input type="checkbox" class="switch" id="run"> Run to the enemy, and keep facing it</label>
@@ -736,7 +736,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <div class="head"><h2>Follow another player</h2><p class="note">Works with Auto on or off, and waits while you fight. Your own characters on this PC also follow through zone lines.</p></div>
         <div id="tool-follow"></div>
       </section>
-      <section class="card">
+      <section class="card" id="enemies-card">
         <div class="head"><h2>Enemy list</h2><p class="note" id="enemies-note"></p></div>
         <ol id="enemies" class="list"></ol>
         <p class="note" id="enemies-empty">No enemies on your list yet.</p>
@@ -2298,17 +2298,71 @@ const PARTS = {
 };
 // What is inside the parts, with one switch each, in the same order as in lib/parts.lua. line: what it does. more: what else to know, under Choices.
 // words: what else people call it. show: its display or tool in the game. page: where it is, and at: its cards there, when that page has more on it.
+// head: a heading above it, in the list.
 // A new feature is a line here and one in lib/parts.lua.
 const FEATURES = [
   {key: 'yourturn', name: 'Your turn', part: 'fighting', words: 'manual macro by hand queue wait warp ring interrupt trusts',
     line: 'What you press by hand while Auto is on goes next, then Auto carries on.',
     more: 'For a spell, ability, weaponskill or item, like a Warp Ring between two trusts. Only a cure for somebody about to die can still go before it. Each character has its own switch for this one.'},
-  {key: 'damagelog', name: 'Damage log', part: 'fighting', words: 'compare outfits gear sets average',
-    line: 'Writes down the damage you do and what you wore, to compare gear.',
-    more: 'It is in data/damage. Compare your outfits, on the <button type="button" class="link" data-go="ws">Weaponskills page</button>, shows the averages. Each character has its own switch for this one.'},
+  {key: 'weaponskills', name: 'Weaponskills', part: 'fighting', are: true, page: 'ws', at: ['ws-card', 'spam-card', 'pick-card', 'area-card', 'overkill-card'], words: 'ws tp upheaval',
+    line: 'Uses your weaponskills when you have the TP.',
+    more: 'Whether it does that on this job, and at how much TP, is on the Weaponskills page. Off here is off for every job, also for stunning with one under Reactions.'},
+  {key: 'areaws', name: 'Area weaponskills', part: 'fighting', are: true, page: 'ws', at: ['area-card'], words: 'aoe several cleave',
+    line: 'Picks one that hits them all when several enemies are on you.'},
+  {key: 'skillchains', name: 'Skillchains', part: 'fighting', are: true, page: 'chain', words: 'sc renkei chain light darkness',
+    line: 'Makes and closes skillchains.'},
+  {key: 'abilities', name: 'Abilities', part: 'fighting', are: true, page: 'abilities', words: 'ja job ability berserk provoke',
+    line: 'Uses your job abilities when they are ready.',
+    more: 'The ones on the Abilities page. Those that help your magic, like Light Arts, go with your magic, and rolls and runes have their own switch.'},
+  {key: 'react', name: 'Reactions', part: 'fighting', are: true, page: 'react', words: 'stun turn away gaze interrupt',
+    line: 'Stuns or turns away when an enemy starts a move you picked.'},
+  {key: 'combat', name: 'Starting fights and moving', part: 'fighting', page: 'combat', at: ['fight-card', 'pull-card', 'stand-card', 'camp-card', 'route-card', 'enemies-card'], words: 'attack engage run chase position behind assist',
+    line: 'Attacks enemies, runs to them and keeps you in the right place.',
+    more: "Pulling, Camp and Routes need this one. Following doesn't."},
+  {key: 'pulling', name: 'Pulling', part: 'fighting', page: 'combat', at: ['pull-card'], words: 'pull provoke ranged',
+    line: 'Brings enemies to you with a spell, ability or ranged attack.'},
+  {key: 'camp', name: 'Camp', part: 'fighting', page: 'combat', at: ['camp-card'], words: 'stay home spot return',
+    line: 'Keeps you near one spot and brings you back after a fight.'},
+  {key: 'routes', name: 'Routes', part: 'fighting', are: true, page: 'combat', at: ['route-card'], words: 'route path patrol walk waypoint farm',
+    line: 'Records a path and walks it for you.'},
+  {key: 'following', name: 'Following', part: 'fighting', page: 'combat', at: ['follow-card'], words: 'follow multibox leader',
+    line: 'Follows another player, or has your other characters follow you.'},
   {key: 'autora', name: 'AutoRA', part: 'fighting', show: 'autora', words: 'ranged attack shoot bow gun distance true shot square shot',
     line: 'Keeps shooting while you fight at the right distance.',
     more: 'Ctrl+D starts and Alt+D stops.'},
+  {key: 'damagelog', name: 'Damage log', part: 'fighting', words: 'compare outfits gear sets average',
+    line: 'Writes down the damage you do and what you wore, to compare gear.',
+    more: 'It is in data/damage. Compare your outfits, on the <button type="button" class="link" data-go="ws">Weaponskills page</button>, shows the averages. Each character has its own switch for this one.'},
+  {key: 'healing', name: 'Healing', part: 'fighting', head: 'Magic', page: 'healing', words: 'cure curaga raise waltz erase na status whm',
+    line: 'Cures, raises and removes ailments.',
+    more: 'Also Waltzes, blue magic cures, and abilities like Divine Seal. Light Arts and Accession go on while you use Buffs, Magic bursts or Debuffs.'},
+  {key: 'buffs', name: 'Buffs', part: 'fighting', are: true, page: 'buffs', words: 'haste protect shell refresh enhancing',
+    line: 'Keeps the buffs you picked on you and your party.'},
+  {key: 'bursts', name: 'Magic bursts', part: 'fighting', are: true, page: 'bursts', words: 'mb nuke burst blm',
+    line: 'Casts on a skillchain for extra damage.'},
+  {key: 'debuffs', name: 'Debuffs', part: 'fighting', are: true, page: 'debuffs', words: 'slow paralyze dia enfeeble dispel rdm',
+    line: 'Puts debuffs on enemies and dispels their buffs.'},
+  {key: 'songs', name: 'Songs', part: 'fighting', are: true, page: 'songs', words: 'bard brd march minuet',
+    line: 'Keeps your Bard songs up.'},
+  {key: 'rolls', name: 'Rolls', part: 'fighting', are: true, page: 'rolls', words: 'corsair cor double-up quick draw',
+    line: 'Keeps your Corsair rolls up.',
+    more: 'Quick Draw too, if you picked a shot.'},
+  {key: 'geo', name: 'Geomancy', part: 'fighting', page: 'geo', words: 'indi luopan entrust colure',
+    line: 'Keeps your Indi and Geo spells up.'},
+  {key: 'runes', name: 'Runes', part: 'fighting', are: true, page: 'runes', words: 'run rune fencer',
+    line: 'Keeps your Rune Fencer runes up.'},
+  {key: 'pacts', name: 'Blood pacts', part: 'fighting', are: true, words: 'avatar summoner smn bp pact',
+    line: 'Calls the right avatar and uses the pact you ask for.',
+    more: 'Type it like //ap pact volt strike. It has no page.'},
+  {key: 'skillups', name: 'Summoning skill-ups', part: 'fighting', are: true, words: 'smn skillup skill avatar',
+    line: 'Raises your Summoning Magic skill when you ask.',
+    more: 'Type //ap skillup, and //ap skillup stop. It has no page.'},
+  {key: 'trusts', name: 'Trusts', part: 'fighting', are: true, head: 'Support', page: 'trusts', words: 'trust alter ego party npc preset',
+    line: 'Calls your trusts and calls them again when they fall.'},
+  {key: 'medicine', name: 'Medicine', part: 'fighting', page: 'medicine', words: 'echo drops remedy potion ether item doom holy water',
+    line: 'Uses items when you are ailing or low on HP, MP or TP.'},
+  {key: 'food', name: 'Food', part: 'fighting', page: 'food', words: 'eat meal sushi',
+    line: 'Eats again when your food wears off.'},
   {key: 'gearswap', name: 'GearSwap', part: 'gear', show: 'gearswap', page: 'gear', words: 'gs gear swap job file',
     line: 'Changes your gear for you, with your job files.',
     more: 'The job files are in AutoPilot/gearswap/data. Off goes back to the separate GearSwap addon, if you have it.'},
@@ -2337,7 +2391,7 @@ const FEATURES = [
   {key: 'equipment', name: 'Equipment', part: 'boxes', show: 'gear', words: 'equipviewer gear icons',
     line: 'Shows what you are wearing, as icons.',
     more: 'Drag it to move it.'},
-  {key: 'skillchains', name: 'Skillchain box', part: 'boxes', show: 'skillchains', words: 'sc timer chain',
+  {key: 'chainbox', name: 'Skillchain box', part: 'boxes', show: 'skillchains', words: 'sc timer chain',
     line: 'Shows the chain on your target and what can close it.',
     more: 'It has the timer of the chain too. To move it, press Move the box under its choices, then drag it.'},
   {key: 'scoreboard', name: 'Scoreboard', part: 'boxes', show: 'scoreboard', words: 'dps damage parse parser meter',
@@ -2436,11 +2490,13 @@ const pickOf = on => on ? PICKS.find(([, , keys]) => Object.keys(PARTS).every(ke
 const inside = part => FEATURES.filter(f => f.part === part);
 const countOn = (part, uses) => `${inside(part).filter(f => uses[f.key]).length} of ${inside(part).length} on`;
 // uses: {omen: true, ...} from the game, or null while there is none, or an older addon. Then nothing says it is off.
+// An addon from before one of these features doesn't know its switch, and may mean something else by the word. Then it has to be loaded again first.
+const knowsAll = uses => uses && FEATURES.every(f => f.key in uses) ? uses : null;
 // What is off on a page: the features, and whether that is all there is on it. A part that is off comes first.
 function offOn(page, on, uses) {
   const part = partOf(page), here = FEATURES.filter(f => f.page === page), off = uses ? here.filter(f => uses[f.key] === false) : [];
   if (partIsOff(part, on)) return {part, off, all: true};
-  return {off, all: off.length > 0 && off.length === here.length};
+  return {off, all: off.length > 0 && off.length === here.length && page !== 'ws'}; // that page also has Compare your outfits
 }
 // The features you mean, by name, line or another word for it. Nothing typed is null: then everything shows.
 function findFeatures(typed) {
@@ -2450,7 +2506,10 @@ function findFeatures(typed) {
   return FEATURES.filter(f => has(f, `${f.name} ${f.line} ${f.words} ${PARTS[f.part].name}`));
 }
 // </config>
+let usesDrawn = 'null';
 let askedParts = false, partsNow = null, usesNow = null, partsMissed = 0; // what the game last said, also while you zone
+const isOff = f => !!f && usesNow?.[f.key] === false; // by its own switch
+const pageFeature = page => PARTS.fighting.pages.includes(page) ? FEATURES.find(f => f.page === page) : undefined; // the one the switch in the menu is about
 const switchOf = f => $(f.show ? 'show-' + f.show : 'use-' + f.key);
 for (const f of FEATURES) {
   const li = el('li', {id: 'feature-' + f.key}, el('label', {}, el('input', {type: 'checkbox', className: 'switch', id: f.show ? 'show-' + f.show : 'use-' + f.key, onchange: e => setParts(`${f.key} ${e.target.checked ? 'on' : 'off'}`)}), ' ' + f.name));
@@ -2458,6 +2517,7 @@ for (const f of FEATURES) {
   if (f.page) { const b = el('button', {type: 'button', className: 'link', textContent: 'Open'}); b.dataset.go = f.page; b.setAttribute('aria-label', `Open ${f.name}`); line.append(' ', b); }
   li.append(line);
   if (f.more) li.append(el('details', {className: 'choices'}, el('summary', {textContent: 'More'}), el('p', {className: 'note help', innerHTML: f.more})));
+  if (f.head) $('in-' + f.part).append(el('li', {className: 'head', id: 'head-' + f.key}, el('h3', {textContent: f.head})));
   $('in-' + f.part).append(li);
 }
 const ACTIVE = {
@@ -2553,13 +2613,13 @@ function drawMenu() {
   // Green: doing it now. A ring: switched on, but waiting for Auto. Fishing and the tools don't wait for Auto.
   const waiting = live && game.job && !game.on;
   for (const b of document.querySelectorAll('#menu button')) {
-    const page = b.dataset.page, dot = b.lastChild, on = !!ACTIVE[page]?.(), waits = waiting && page !== 'fishing' && !TOOLS[page];
+    const page = b.dataset.page, dot = b.lastChild, away = isOff(pageFeature(page)), on = !away && !!ACTIVE[page]?.(), waits = waiting && page !== 'fishing' && !TOOLS[page];
     dot.hidden = !on;
     dot.classList.toggle('waiting', on && waits);
     dot.title = on ? (waits ? 'On, waiting for Auto' : 'On') : '';
     dot.firstChild.textContent = waits ? ', on, waiting for Auto' : ', on';
     const sw = b.nextElementSibling;
-    if (sw?.matches('input')) { sw.checked = switchedOn(page); sw.disabled = (page === 'fishing' || TOOLS[page]) ? !(live && game.job) : false; }
+    if (sw?.matches('input')) { sw.checked = !away && switchedOn(page); sw.disabled = (page === 'fishing' || TOOLS[page]) ? !(live && game.job) : away; sw.title = away ? 'Off for every job, on the Config page' : ''; }
   }
   for (const d of document.querySelectorAll('#menu details')) { // what is on inside, for when it is shut
     const on = [...d.querySelectorAll('li:not([hidden]) button .dot:not([hidden])')], dot = d.querySelector('summary .dot');
@@ -2567,7 +2627,7 @@ function drawMenu() {
     dot.classList.toggle('waiting', on.every(x => x.classList.contains('waiting')));
     dot.lastChild.textContent = dot.classList.contains('waiting') ? ', something in it waits for Auto' : ', something in it is on';
   }
-  for (const o of $('menu-pick').options) { const text = o.closest('optgroup') && MENU[o.closest('optgroup').label][o.value] + (ACTIVE[o.value]?.() ? ' (on)' : ''); if (o.textContent !== text) o.textContent = text; }
+  for (const o of $('menu-pick').options) { const text = o.closest('optgroup') && MENU[o.closest('optgroup').label][o.value] + (!isOff(pageFeature(o.value)) && ACTIVE[o.value]?.() ? ' (on)' : ''); if (o.textContent !== text) o.textContent = text; }
   drawStart();
 }
 
@@ -2578,7 +2638,7 @@ const MAY = [['weaponskills', 'Use weaponskills'], ['chain', 'Make skillchains w
 const mayPlace = key => key === 'chain' ? {page: 'chain', at: 'chain-on', about: () => 'It saves TP and waits for the right moment'} : PLACES[key];
 let mayRows = {}, maySeen = '';
 function drawStart() {
-  const keys = MAY.filter(([, , fits]) => !fits || fits()), seen = profile.job + profile.sub;
+  const keys = MAY.filter(([key, , fits]) => (!fits || fits()) && !isOff(pageFeature(mayPlace(key).page))), seen = profile.job + profile.sub + keys.map(k => k[0]);
   if (seen !== maySeen) {
     maySeen = seen; mayRows = {};
     $('may').replaceChildren(...keys.map(([key, text]) => {
@@ -2608,7 +2668,8 @@ const pageOpen = page => !$('panel-' + page).hidden && !offOn(page, partsNow, us
 const offBox = el('div', {className: 'card off-card'});
 let offSeen = '', offPage = '', offList = [];
 function drawOff() {
-  for (const f of FEATURES) for (const id of f.at || []) $(id).classList.toggle('feature-off', !!usesNow && usesNow[f.key] === false);
+  const gone = new Set(FEATURES.filter(isOff).flatMap(f => f.at || [])); // a card can be of two of them
+  for (const id of new Set(FEATURES.flatMap(f => f.at || []))) $(id).classList.toggle('feature-off', gone.has(id));
   const panel = document.querySelector('.page:not([hidden])'), page = panel.id.slice(6), {part, off, all} = offOn(page, partsNow, usesNow);
   const list = all ? off : off.filter(f => f.at), seen = JSON.stringify([page, part, all, list.map(f => f.key)]);
   if (seen === offSeen && (offBox.parentNode === panel || !all && !list.length)) return;
@@ -2701,6 +2762,12 @@ function findFeature() {
   if (found && !lookedFor) openBefore = rows.map(r => r.querySelector('details').open);
   lookedFor = found;
   for (const f of FEATURES) $('feature-' + f.key).hidden = !!found && !found.includes(f);
+  let head = null, part = ''; // a heading goes away with everything below it
+  for (const f of FEATURES) {
+    if (f.part !== part) { part = f.part; head = null; }
+    if (f.head) { head = $('head-' + f.key); head.hidden = !!found; }
+    if (head && found?.includes(f)) head.hidden = false;
+  }
   rows.forEach((row, i) => {
     row.hidden = !!found && !found.some(f => f.part === row.dataset.part);
     if (found) row.querySelector('details').open = true; else if (openBefore) row.querySelector('details').open = openBefore[i];
@@ -2719,8 +2786,8 @@ function drawPriorities() {
   $('order').replaceChildren(...shown.map((g, i) => {
     const bar = tools(order, i, GROUPS[g], shown);
     bar.lastChild.remove(); // these can be moved, not removed
-    const p = PLACES[g], key = p.key || 'on', on = p.of()[key] && (!p.whole || p.of()[p.whole]);
-    const onOff = el('input', {type: 'checkbox', className: 'switch', checked: on, onchange: e => {
+    const p = PLACES[g], key = p.key || 'on', away = isOff(pageFeature(p.page)), on = !away && p.of()[key] && (!p.whole || p.of()[p.whole]);
+    const onOff = el('input', {type: 'checkbox', className: 'switch', checked: on, disabled: away, onchange: e => {
       const of = p.of();
       if (e.target.checked && p.whole && !of[p.whole]) { // its main switch was off: turn on only this part
         of[p.whole] = true;
@@ -2728,7 +2795,7 @@ function drawPriorities() {
       }
       of[key] = e.target.checked; changed(); }});
     onOff.setAttribute('aria-label', `Use ${GROUPS[g]}`);
-    const go = el('button', {className: 'go' + (on ? '' : ' off'), onclick: () => openPlace(p)}, el('span', {className: 'name', textContent: GROUPS[g]}), el('span', {className: 'when', textContent: p.about()}));
+    const go = el('button', {className: 'go' + (on ? '' : ' off'), onclick: () => openPlace(p)}, el('span', {className: 'name', textContent: GROUPS[g]}), el('span', {className: 'when', textContent: away ? 'Off for every job, on the Config page' : p.about()}));
     return el('li', {}, el('span', {className: 'num', textContent: i + 1}), onOff, go, bar);
   }));
   sortable('order', order, shown);
@@ -5994,6 +6061,9 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each pull request gets its own number here (CLAUDE.md, "The version number").
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.16.0', items: [
+    "Config page: everything in Fighting, Magic and Support has its own switch too, like Weaponskills, Pulling, Healing, Songs, Trusts and Food. Off there is off for every job, and what each job had on or off stays as it is. In game: //ap use trusts off.",
+    "//ap use skillchains off is now about making skillchains. The box that shows them is //ap use skillchain box off."]},
   {version: '0.15.0', items: [
     "Your turn: press a spell, ability, weaponskill, item or Warp Ring yourself while Auto is on, and it goes next. AutoPilot finishes what it is on, waits until yours is used, then carries on with the rest, like your other trusts. The switch is on the Config page, under Fighting. In game: //ap yourturn off."]},
   {version: '0.14.0', items: [
@@ -6181,7 +6251,7 @@ async function poll() {
       fishing: {on: find('fishing')[1] === '1', line: find('fishing')[2], today: find('fishing')[3], rev: find('fishing')[4], skill: find('fishing')[5], log: find('fishing')[6], ups: rows.filter(x => x[0] === 'skillup').map(x => ({time: x[1], amount: x[2], what: x[3]}))},
       chosen: find('chosen')[1] !== '0', replace: find('replace')[1] && find('replace')[1] === '1',
       parts: rows.some(x => x[0] === 'part') ? Object.fromEntries(rows.filter(x => x[0] === 'part').map(x => [x[1], x[2] === '1'])) : null,
-      uses: rows.some(x => x[0] === 'use') ? Object.fromEntries(rows.filter(x => x[0] === 'use').map(x => [x[1], x[2] === '1'])) : null,
+      uses: knowsAll(Object.fromEntries(rows.filter(x => x[0] === 'use').map(x => [x[1], x[2] === '1']))),
       shows: rows.filter(x => x[0] === 'show').map(x => [x[1], x[2] === '1']),
       zone: find('zone')[1] || (game.name === name && game.zone) || '', // empty while you zone
       camp: find('camp')[1], route: find('route').slice(1), near: rows.filter(x => x[0] === 'near').map(x => ({id: x[1], name: x[2], yalms: x[3]})),
@@ -6261,6 +6331,8 @@ function showGame(g, message) {
   if (!g) { game = {}; $('worn').hidden = true; drawFishing(); drawFishNote(); drawFishLog(); market = null; drawMarket(); craft = null; craftAt = 0; drawCraft(); trends = null; trendsAt = 0; drawTrends(); watching = null; drawWatch(); contest = null; contestAt = 0; drawClock(); duties = null; dutiesAt = 0; drawDuties(); besieged = null; besiegedAt = 0; drawBesieged(); drawLogbook(); journal = null; journalAt = 0; drawJournal(); lists = null; drawLists(); drawTools([]); if (zoneOpen()) drawZone(); hunts = null; drawHunts(); }
   $('auto').hidden = $('now-chain').hidden = partIsOff('fighting', partsNow);
   drawOverlay(); drawConfig(); drawMenu(); drawOff(); drawFinder();
+  const uses = JSON.stringify(usesNow);
+  if (uses !== usesDrawn) { usesDrawn = uses; drawPriorities(); } // it says there what is off
   $('game-steps').replaceChildren(...(g?.steps || []).map((s, i) => el('li', {className: s[4]}, el('span', {textContent: `${i + 1}. ${s[1]}`}), /^[A-Z]/.test(s[2]) ? chip(s[2].split(' ').pop(), s[2]) : s[2] || '')));
   $('log').replaceChildren(...(g?.log || []).map(l => el('li', {}, el('span', {className: 'dim', textContent: l[2]}), el('span', {textContent: l[3]}))));
 }
