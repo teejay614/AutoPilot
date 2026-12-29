@@ -1290,11 +1290,12 @@ Orange is not always a mistake. A piece can be worth wearing for its other stats
   Then **Acc** and **Att**, your accuracy and attack as the game counts them, with your food and buffs, so you can see what a set does to them.
   It asks with `/checkparam <me>` a few seconds after your gear stops changing, and keeps the answer out of your chat. Grey means it is waiting to ask again.
   It doesn't ask again when only a buff comes or goes, as that happens all fight, so the numbers count your buffs as they were when it last asked.
-- **Crit**: how many of your hits on this monster were critical hits, then **Gear**: the critical hit rate your gear adds, such as Boii Mask +3.
-  Your real rate is higher than your gear's, as it also has the base rate, your DEX against the monster's AGI, traits and buffs.
+- **Crit**: how many of your hits on this monster were critical hits.
+  With `all`, the **Melee** line has the critical hit rate your gear adds, as `Crit`. Your real rate is higher, as it also has the base rate, your DEX against the monster's AGI, traits and buffs.
   It has no real cap, so it stays white. Grey for the first few hits, and a grey `-` before your first.
-- **Double**: how many of your attacks were double attacks, then **Gear**: the Double Attack your gear adds. Your real rate is normally higher, as traits, merits and buffs count too.
-  It counts on every monster, each hand apart, and shows **Triple** once you had one. Grey for the first 20 attacks.
+- **Double**: how many of your attacks were double attacks. It counts on every monster, each hand apart, and shows **Triple** once you had one.
+  Grey for the first 20 attacks, and a grey `-` before your first.
+  With `all`, the **Melee** line has the Double Attack your gear adds, as `DA`. Your real rate is normally higher, as traits, merits and buffs count too.
   An attack that starts with a miss isn't counted, as Zanshin swings again after a miss and looks the same. A swing that kills ends the attack, so the rate comes out a little low on weak monsters.
 - **M.Acc**, with `all`: magic accuracy from your gear, and how many of your spells on this monster landed. Magic accuracy has no cap: what you need depends on the monster.
 - **M.Attack**, **M.Defence**, **Melee**, **Ranged**, **Casting** and **Other**, with `all`: more from your gear, such as magic attack bonus and magic damage, magic evasion,

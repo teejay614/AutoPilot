@@ -225,6 +225,17 @@ test('damage taken: Shell is only told with all stats, in words that say what it
     same(off, 'DT        PDT 6%  MDT 6%   from DT 6', 'all, without Shell')
 end)
 
+test('crit and double: what your gear adds is only told with all stats, once, in the Melee line', function()
+    play_as('WAR', 'SAM', {left_ear = 'Brutal Earring', neck = 'Nefarious Collar'})
+    local short = select(2, line())
+    command('gs c stats all')
+    local all = select(2, line())
+    command('gs c stats all')
+    check(short:find('Double', 1, true) and not short:find('DA ', 1, true) and not short:find('Gear %d'), 'the short list: ' .. short)
+    check(all:find('Melee     [^\n]*DA 5  Crit 3'), 'the Melee line: ' .. all)
+    check(not all:find('Gear %d'), 'it is said twice: ' .. all)
+end)
+
 test('per tick: with all stats it stands in for Recovery, and it hides with the rest', function()
     play_as('WAR', 'SAM', {head = 'Null Masque'})
     command('gs c stats all')
