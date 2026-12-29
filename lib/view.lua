@@ -186,7 +186,7 @@ local PLAN = {
     raise = {'Raise', function(p) return p.magic.raise.on end, 'healing'},
     medicine = {'Medicine', function(p) return p.medicine.on end},
     food = {'Food', function(p) return p.medicine.food end},
-    trusts = {'Trusts', function(p) return p.trusts.on end},
+    trusts = {'Trusts', function(p) return require('lib/trustpresets').on(p.trusts) end},
     abilities = {'Abilities', function(p) return p.priority.abilities end, 'abilities'},
     burst = {'Magic bursts', function(p) return p.magic.burst.on, 'up to ' .. p.magic.burst.count end, 'attack'},
     weaponskills = {'Weaponskills', function(p) return p.ws.on, 'at ' .. p.ws.tp .. ' TP' end, 'weaponskills'},
@@ -248,6 +248,7 @@ function view.message(d)
     L[#L + 1] = row('ws', d.ws_on and 1 or 0, d.ws_tp)
     L[#L + 1] = row('chain', d.mode, d.start_tp, d.window, d.custom_note)
     L[#L + 1] = row('trustnote', d.trust_note)
+    if d.trust_party then L[#L + 1] = row('trustfrom', d.trust_party.from, d.trust_party.on and 1 or 0, d.trust_party.name, d.trust_party.every and 1 or 0) end -- this job's own list, or the preset
     L[#L + 1] = row('magicnote', d.magic_note)
     L[#L + 1] = row('castable', unpack(d.castable)) -- buffs these jobs can cast right now
     for _, m in ipairs(d.members) do -- who you can pick for a buff, without you
@@ -278,7 +279,7 @@ function view.message(d)
     L[#L + 1] = row('route', unpack(d.route or {})) -- the route you walk or record, see route.brief
     L[#L + 1] = row('pulls', unpack(d.pulls or {})) -- what you could pull with on these jobs
     for _, m in ipairs(d.near) do L[#L + 1] = row('near', m.id, m.name, m.yalms) end -- enemies around you, to pick from
-    L[#L + 1] = row('features', 'config', 'each_burst', 'boxes', 'food', 'wait', 'elemental', 'react', 'roles', 'lists', 'pull', 'route', 'tools', 'own', 'fit', 'best', 'bait', 'fishmarket', 'craftmarket', 'crafting', 'craft', 'met', 'nms', 'mobid', 'lasts', 'overkill', 'diary', 'runprices', 'trends', 'pricehistory', 'contest', 'duties', 'journal', 'besieged', 'watch', 'logbook', 'worn', 'setups') -- what this version can do, for the page
+    L[#L + 1] = row('features', 'config', 'each_burst', 'boxes', 'food', 'wait', 'elemental', 'react', 'roles', 'lists', 'pull', 'route', 'tools', 'own', 'fit', 'best', 'bait', 'fishmarket', 'craftmarket', 'crafting', 'craft', 'met', 'nms', 'mobid', 'lasts', 'overkill', 'diary', 'runprices', 'trends', 'pricehistory', 'contest', 'duties', 'journal', 'besieged', 'watch', 'logbook', 'worn', 'setups', 'trustpresets') -- what this version can do, for the page
     L[#L + 1] = row('overlay', d.overlay, d.show.foe and 1 or 0, d.show.moves and 1 or 0, d.show.party and 1 or 0, d.placing and 1 or 0, d.show.plan and 1 or 0, d.show.geo and 1 or 0, d.show.countdown and 1 or 0)
     L[#L + 1] = row('setups', d.setup or '', unpack(d.setups or {})) -- the profile in use, '' for Main, and the others there are for this job
     L[#L + 1] = row('rev', d.rev) -- goes up whenever the profile changes, so the page knows to read it again

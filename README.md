@@ -191,6 +191,25 @@ This is remembered for each weapon type, so Sword can repeat Savage Blade while 
 
 ## Trusts
 
+### One preset for every job
+
+Set your trusts up once, and every job can call them. Type `//ap trust preset on`, or switch on **Preset for every job** on the Trusts page.
+From then on each job that has no trust list of its own uses the preset, as long as Auto is on. Lists you already made for a job stay as they are.
+
+A preset is a list, and each step in it is one trust: a role (`geo`, `brd`, `tank`, `rdm`, `whm`, `cor`) or a trust by name.
+A role is filled with one you have learned, and one that is out already counts. It starts with two geomancers, two bards, a tank, a red mage and a healer, in that order.
+You can only have five, so the red mage and healer come when you haven't learned some of the others. With other players in your party there is less room, and the last ones stay home.
+
+- **Change it**: `//ap trust preset set geo, geo, brd, brd, tank`, or with names, like `set Sylvie, Joachim, tank`. `//ap trust preset add whm` and `remove whm` change one.
+- **See who it picks now**: `//ap trust preset`.
+- **More than one**: `//ap trust preset new Sortie` makes a copy and switches to it. `//ap trust preset main` goes back.
+- **A job with its own list** can use the preset too: `//ap trust use preset`. Its list is kept, and `//ap trust use own` goes back to it.
+- **No trusts on this job**: `//ap trust off`. The other jobs still use the preset.
+
+The presets are kept for each character, in `data/NAME_trusts.json`.
+
+### A list for one job
+
 Pick up to five on the Trusts page (type a name, job or role to search), or get them out yourself and type `//ap trust save`. With this on, Auto calls any that are
 missing, from the top of the list down, while you are out of combat and standing still. Any that fall are called again after the fight.
 
@@ -773,6 +792,10 @@ or `//ap help trust` for everything about trusts.
 | `//ap trust add joachim`, `trust remove joachim` | Change your list |
 | `//ap trust save` | Use the trusts you have out now as your list |
 | `//ap trust list`, `trust clear` | Show or empty the list |
+| `//ap trust preset on` or `off` | Use the preset on every job without a list of its own |
+| `//ap trust preset`, `trust preset set geo, geo, brd, brd, tank` | Show or change the preset |
+| `//ap trust preset new sortie`, `trust preset main` | Make another preset, or switch between them |
+| `//ap trust use preset` or `own` | What this job uses |
 
 | Medicine and food | |
 |---|---|
