@@ -61,7 +61,7 @@ AutoPilot has nine parts, and you can switch off what you don't use. Open `//ap 
 | **Crafting** | Crafting and the craft market |
 | **Prices** | Prices at shops, market trends and the watch list |
 | **Bags and treasure** | SellNPC, Treasury, findAll, dupefind, Pouches and SpellCheck |
-| **World** | The clock, missions and quests, Limbus, Omen, the hunt helper, Besieged, the zone page and Domain Invasion |
+| **World** | The clock, missions and quests, Limbus, Omen, the hunt helper and its Hunts page, Besieged, the zone page and Domain Invasion |
 | **Party and chat** | Party invites, instaLS, RollTracker and ailments in party chat |
 
 - A part that is off does nothing in the game, its commands say that it is off, and its pages leave the menu. Your settings for it are kept, so it is as you left it when you switch it on again.
@@ -454,7 +454,7 @@ The Zone page shows what BG Wiki knows about where you are: the fish and the ski
 - A name opens its page on BG Wiki. Names without a page there aren't links. The same goes for what quests give you. AH next to an item opens its prices on FFXIAH, for items the auction house takes.
 - The Adoulin NMs that leave a Treasure Box or Chest, like Ironhide Matamata, are under NMs too. BG Wiki has them on pages of their own and mostly not in its list of the zone, so AutoPilot reads those pages as well.
 - **NMs** comes first, and also says what is happening right now, about once a second while the page is open:
-  - For those Adoulin NMs it says the same as the [hunt helper](#hunt-helper)'s box in game: when each one can be back, whether to kill its placeholder, and what you still miss from it. Switch the hunt helper off and the list stays, without the timers.
+  - For those Adoulin NMs it says the same as the [hunt helper](#hunt-helper)'s box in game: when each one can be back, whether to kill its placeholder, and what you still miss from it. Switch the hunt helper off and the list stays, without the timers. All of them stay in this list, also the ones you left out on the Hunts page. Choose what to hunt opens that page.
   - Any other NM says `near you` when it is within about 50 yalms.
   - `You last killed it` is for kills by you or your party. It starts counting from this version, so older kills have no date.
   - The game doesn't show AutoPilot what is farther away, so the page can't tell you an NM is up on the other side of the zone. If someone else kills one while you are away, its timer is wrong.
@@ -633,7 +633,15 @@ The Adoulin areas have 24 NMs that leave a Treasure Box or a Treasure Chest with
 - `//hunt` lists everything you still miss and where to get it, the area with the most first. For a placeholder it gives its number too, as other enemies there have the same name.
 - What you have comes from your bags. It remembers each Celestite it has seen there, so it still counts after you trade it to Syndella. For one you traded before, type `//hunt got regen`. `//hunt miss regen` puts it back.
 
-The box is only there while you hunt: where there is something you miss, in Western Adoulin, and while a timer runs. Drag it to move it, or turn it off with `//hunt box`.
+**Choose what you hunt** on the Hunts page, under World. It has all 13 areas, with the one you are in first.
+
+- For each NM it shows where it is, how it comes back, what it gives, what you still miss, any advice, and its timer.
+- Switch off the ones you don't care about. The box, the lines in chat and `//hunt` then leave them out. Their timers go on, so they are right when you switch one on again.
+- Hunt all and Hunt none do it for a whole area. Until you choose, all of them are on.
+- In game: `//hunt skip slime` leaves one out and `//hunt add slime` puts it back. `//hunt none` and `//hunt all` are for the area you are in.
+- Each character has its own choice, and it stays after a restart.
+
+The box is only there while you hunt: where one of the NMs you hunt has something you miss, in Western Adoulin, and while a timer runs. Drag it to move it, or turn it off with `//hunt box`.
 
 It has limits. AutoPilot only sees an NM within about 50 yalms, and a timer is wrong if somebody else kills the NM while you are away.
 The times and places are from players' reports on [wiki.ffo.jp](https://wiki.ffo.jp), and most of the placeholders are a good guess. It doesn't know what you did on another PC.
@@ -680,7 +688,7 @@ Change that in [Config](#choosing-what-you-use) or with `//ap show <name>`. `//a
 | Whereisdi: where Domain Invasion is on your server, from [whereisdi.com](https://whereisdi.com) | on by itself | `//di`, `//di mireu` (when Mireu was last beaten), `//di show` and `//di hide` for a box, `//di chat` for a line in chat when it moves, `//di send` |
 | Shop prices: what the item you pick in an NPC's shop goes for on the auction house, from [FFXIAH](https://www.ffxiah.com) | on by itself | `//shop`, `//shop again`, `//shop stacks`, `//shop bag`, `//shop help` |
 | [Limbus](#limbus-and-assaults): where the ??? and the roaming NMs are in Temenos and Apollyon | on by itself | `//limbus`, `//limbus copy`, `//limbus box`, `//limbus tell` |
-| [Hunt helper](#hunt-helper): when the Adoulin NMs with a Treasure Box or Chest can be back, your keys and what you still miss | on by itself | `//hunt`, `//hunt got <name>`, `//hunt miss <name>`, `//hunt box`, `//hunt tell` |
+| [Hunt helper](#hunt-helper): when the Adoulin NMs with a Treasure Box or Chest can be back, your keys and what you still miss | on by itself | `//hunt`, `//hunt skip <name>`, `//hunt add <name>`, `//hunt none`, `//hunt all`, `//hunt got <name>`, `//hunt miss <name>`, `//hunt box`, `//hunt tell` |
 
 - Sold items are gone. With `//sellnpc auto on`, everything on that list is sold each time you open a shop. `//sellnpc auto list` shows it.
 - RollTracker stops your first Double-Up on a lucky roll, and your first Fold without a bust. Do it again if you mean it.
