@@ -3782,7 +3782,8 @@ function drawWatch() {
   const act = (x, what, label, click) => { const b = button(what, label, click); b.dataset.watch = `${what} ${x.key}`; return b; };
   $('watch-list').replaceChildren(...w.items.map(x => {
     const house = !x.auction ? "The auction house doesn't take it." : [x.stock == null ? 'Auction house: FFXIAH doesn\'t know how many' : x.stock ? `Auction house: ${gil(x.stock)} for sale` : 'Auction house: none for sale',
-      x.last ? `the last one sold for ${gil(x.last.price)}, ${agoText(x.last.time)}` : 'no sales'].join(', ') + '.';
+      x.last ? `the last one sold for ${gil(x.last.price)}, ${agoText(x.last.time)}` : 'no sales',
+      ...(x.cheap && x.cheap.time !== x.last?.time ? [`one sold for ${gil(x.cheap.price)}, ${agoText(x.cheap.time)}`] : [])].join(', ') + '.';
     const more = x.offers.length - WATCH_BAZAARS;
     return el('li', {}, el('div', {className: 'top'},
       el('span', {}, el('a', {href: AUCTION + x.id + (x.full ? '?stack=1' : ''), target: '_blank', rel: 'noopener noreferrer', textContent: x.name}), x.full ? ` (stack of ${x.stack})` : '', el('span', {className: 'note', textContent: x.most ? `, up to ${gil(x.most)} gil` : ', any price'})),

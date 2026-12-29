@@ -8,13 +8,14 @@ local watch = {MOST = 20, EVERY = {15, 30, 60, 120}} -- things on the list, and 
 
 local USUAL = 30         -- minutes between two looks at first
 local DAY = 86400
+local TROUBLE = 300      -- seconds to leave it alone after a mistake in here
 local PATIENCE = 60      -- seconds to wait for a page
 local LINES = 3          -- bazaars it says in chat for one thing at a time
 local CHOICES = 10
 
 local seen = {}          -- [server][key of a thing] = what the last look found, see note_page
 local waiting            -- {key, at}: the page it asked for
-local checked = 0
+local checked, rest_till = 0, 0
 local names              -- [name in lower case] = id, for everything another player can sell you
 
 ------------------------------------------------------------------ your list
@@ -22,7 +23,19 @@ local names              -- [name in lower case] = id, for everything another pl
 local function path() return windower.addon_path .. 'data/watch.json' end
 local function read_all() -- every time, as your other characters use it too
     local all = files.read_json(path())
-    if type(all.servers) ~= 'table' then all.servers = {} end
+    local servers = {}
+    for name, list in pairs(type(all.servers) == 'table' and all.servers or {}) do
+        if type(name) == 'string' and type(list) == 'table' then
+            local good = {}
+            for _, x in ipairs(list) do -- a damaged one is left out
+                if type(x) == 'table' and type(x.id) == 'number' and res.items[x.id] then
+                    good[#good + 1] = {id = x.id, full = x.full == true or nil, most = type(x.most) == 'number' and x.most > 0 and x.most or nil}
+                end
+            end
+            servers[name] = good
+        end
+    end
+    all.servers = servers
     return all
 end
 local function save(all)
@@ -136,10 +149,11 @@ end
 local function offers(rows, server)
     local list, me = {}, windower.ffxi.get_player()
     for _, r in ipairs(rows or {}) do
+        r = type(r) == 'table' and r or {}
         local where, who = tostring(r[1]):match('^(%a+)%.<a [^>]*>(%a+)<')
         local price, count, zone, time = tonumber(r[2]), tonumber(r[3]), r[4], tonumber(r[5])
         if where == server and price and not (me and who == me.name) then
-            list[#list + 1] = {who = who, price = price, count = count or 1, zone = zone ~= 'unknown' and zone ~= '' and zone or nil, seen = time and time > 0 and time or nil}
+            list[#list + 1] = {who = who, price = price, count = count or 1, zone = type(zone) == 'string' and zone ~= 'unknown' and zone ~= '' and zone or nil, seen = time and time > 0 and time or nil}
         end
     end
     table.sort(list, function(a, b)
@@ -160,9 +174,11 @@ local function note_page(server, x, page, now, say)
     local name = item.en .. (x.full and ' (stack)' or '')
     local function tell(text) say(('Watch list: %s: %s'):format(name, text)) end
 
-    new.cheap = x.most and last and last[2] <= x.most and os.time() - last[1] < DAY or false
+    for _, sale in ipairs(x.most and page.sales or {}) do -- the newest is the last one
+        if sale[2] <= x.most and os.time() - sale[1] < DAY then new.cheap = {time = sale[1], price = sale[2]} end
+    end
     if new.cheap and not (before and before.cheap) then
-        tell(('sold for %s on the auction house %s. %s for sale'):format(commas(last[2]), ago(last[1]), new.stock or 'Maybe some'))
+        tell(('sold for %s on the auction house %s. %s for sale'):format(commas(new.cheap.price), ago(new.cheap.time), new.stock or 'Maybe some'))
     elseif before and before.stock == 0 and (new.stock or 0) > 0 then
         tell(('%d on the auction house again%s'):format(new.stock, last and '. The last one sold for ' .. commas(last[2]) or ''))
     end
@@ -172,8 +188,9 @@ local function note_page(server, x, page, now, say)
         local fresh = o.seen and os.time() - o.seen < DAY
         if fresh and (not x.most or o.price * size <= x.most) then
             local id = o.who .. ' ' .. o.price
+            local again = new.told[id] or before and before.told[id]
             new.told[id] = true
-            if not (before and before.told[id]) and (x.most or before) then
+            if not again and (x.most or before) then
                 lines = lines + 1
                 if lines <= LINES then
                     tell(('%s has %d for %s each%s, seen %s'):format(o.who, o.count, commas(o.price), o.zone and ' in ' .. o.zone or '', ago(o.seen)))
@@ -184,10 +201,15 @@ local function note_page(server, x, page, now, say)
     if lines > LINES then tell(('and %d more bazaars. They are on the Watch list page'):format(lines - LINES)) end
 end
 
--- Call this often. say(text) writes in chat.
-function watch.step(now, say)
-    if now - checked < 2 and now >= checked then return end
-    checked = now
+-- A mistake in here must never stop AutoPilot itself.
+local function safely(now, say, fn, ...)
+    local ok, why = pcall(fn, ...)
+    if ok then return end
+    rest_till = now + TROUBLE
+    say('Watch list: something went wrong, so it waits 5 minutes: ' .. tostring(why))
+end
+
+local function look(now, say)
     if waiting then
         if now - waiting.at < PATIENCE then return end
         waiting = nil
@@ -208,15 +230,25 @@ function watch.step(now, say)
     tool.read_page(next_one.id, next_one.full or false, function(page)
         if waiting ~= asked then return end -- too late
         waiting = nil
-        for _, x in ipairs(read_all().servers[server] or {}) do -- still on the list, with the price it has now
-            if key_of(x) == asked.key then
-                if page then return note_page(server, x, page, asked.at, say) end
-                local old = mine[asked.key] or {offers = {}, told = {}}
-                old.at, old.failed = asked.at, true
-                mine[asked.key] = old
+        if not windower.ffxi.get_player() or tool.prices_resting() then return end -- it looks again later
+        safely(now, say, function()
+            for _, x in ipairs(read_all().servers[server] or {}) do -- still on the list, with the price it has now
+                if key_of(x) == asked.key then
+                    if page then return note_page(server, x, page, asked.at, say) end
+                    local old = mine[asked.key] or {offers = {}, told = {}}
+                    old.at, old.failed = asked.at, true
+                    mine[asked.key] = old
+                end
             end
-        end
+        end)
     end)
+end
+
+-- Call this often. say(text) writes in chat.
+function watch.step(now, say)
+    if now - checked < 2 and now >= checked or now < rest_till then return end
+    checked = now
+    safely(now, say, look, now, say)
 end
 
 local function look_now(server) for _, x in pairs(seen[server] or {}) do x.at = -math.huge end end
@@ -293,6 +325,8 @@ function watch.command(args, say)
         watch.page(what)
         say('Watch list ' .. what:upper())
     elseif what == 'now' then
+        if read_all().off then return say('The watch list is off. Type //ap watch on first') end
+        if tool.prices_resting() then return say("FFXIAH doesn't answer. It tries again in a few minutes") end
         watch.page('now')
         say('Looking now. You get a line in chat for what is new')
     elseif (what == 'add' or what == 'remove') and #words > 0 then
@@ -303,13 +337,14 @@ function watch.command(args, say)
         if what == 'add' and #words > 1 and not index()[text:lower()] then
             most = gil(words[#words])
             if most then text = table.concat(words, ' ', 1, #words - 1) end
+            if most == 0 then most = nil end -- any price
         end
         if what == 'remove' then
             local id = find(text)
             local gone = remove(server, function(x) return x.id == id and (not full or x.full) end)
             return say(gone and res.items[id].en .. ' is off your watch list' or ('"%s" is not on your watch list'):format(text))
         end
-        local item, why = add(server, text, full, most and most > 0 and most or nil)
+        local item, why = add(server, text, full, most)
         if not item then return say(why) end
         say(('Watching %s%s%s'):format(item.en, full and ' (stack)' or '', most and ' for up to ' .. commas(most) .. ' gil' or ''))
     else say(HOW) end

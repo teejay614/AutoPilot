@@ -488,6 +488,8 @@ local function finished(done, p, leave_alone)
             while #p.sales > HISTORY do table.remove(p.sales, 1) end
         end
         prices[done.key] = p
+    elseif done.done then -- the watch list has its own waits, so only a no from the site counts for the rest
+        if leave_alone then rest_till, queue = os.clock() + REST, {} end
     else
         failed[done.id], failures = true, failures + 1
         if leave_alone or failures >= 3 then rest_till, failures, queue = os.clock() + REST, 0, {} end

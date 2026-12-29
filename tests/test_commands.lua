@@ -40,6 +40,7 @@ test('help knows every command in its list', function()
     for i, h in ipairs(help) do
         local name = h[1]:match('^%a+')
         check(i == 1 or help[i - 1][1] < h[1], h[1] .. ' is not in its place from A to Z')
+        for _, how in ipairs(h[3] or {}) do same(type(how), 'string', 'a line about ' .. h[1]) end
         n = n + 1
         clear()
         ap('help ' .. name)

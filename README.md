@@ -502,12 +502,13 @@ The Market trends page shows what just jumped or dipped in price on your server,
 The Watch list page keeps an eye on things you want to buy. Name an item and the most you'd pay, and go on playing. AutoPilot reads its page on [FFXIAH](https://www.ffxiah.com) for your server
 every 30 minutes, and tells you in chat. Only you see it. It never buys anything.
 
-- **Bazaars**: when somebody sells it for your price or less and was seen in the last day, with who, how many, the price, the zone and how long ago. Each one is said once, and again if the price changes.
+- **Bazaars**: when somebody sells it for your price or less and was seen in the last day, with who, how many, the price, the zone and how long ago. Each one is said once, and again if the price changes or you reload AutoPilot.
 - **Auction house**: when it is back after there were none, and when one sold for your price or less in the last day. The auction house never shows what a seller asks, so it can't tell you that.
 - Without a price, you hear of every new bazaar and when it is back on the auction house. The first look is quiet then.
 - A whole stack: tick it to watch stacks on the auction house. Your price is then for the stack, and a bazaar counts if that many would cost no more.
 - The page shows it all: how many are for sale, the last sale, and the bazaars, the cheapest first. Green is your price or less.
 - FFXIAH may be some time behind the game, so a bazaar can be gone or sold out when you get there.
+- With two game windows on one PC, both look and both tell you.
 - There is room for 20 things, for each server. Look every 15, 30, 60 or 120 minutes. Your list is in `data/watch.json`. The names of sellers are not kept.
 - [Shop prices](#shop-prices) has to be switched on, as it reads the pages. It sends nothing about you or what you'd pay.
 

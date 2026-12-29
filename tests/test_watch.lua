@@ -29,6 +29,7 @@ local function fresh() -- nothing on the list, and nothing remembered
 end
 local function look() post('now') play(8) end
 local function chat(text) return said(text) end
+local function chat_lines() return _G.chat end
 
 test('it asks nothing while the list is empty', function()
     play(20)
@@ -200,4 +201,68 @@ test('it says why it can not', function()
     check(state().problem:find('server'), 'a private server')
     game.server = 28
     same(#errors, 0, 'errors')
+end)
+
+test('a damaged entry in the file is left out, and the rest goes on', function()
+    fresh()
+    local files = require('lib/files')
+    local path = windower.addon_path .. 'data/watch.json'
+    for _, text in ipairs({'{"servers":{"Bismarck":[{}]}}', '{"servers":{"Bismarck":["x"]}}', '{"servers":{"Bismarck":"x"}}', '{"servers":[1]}', '{"servers":{"Bismarck":[{"id":99999999}]}}'}) do
+        files.write(path, text)
+        play(5)
+        same(#state().items, 0, text)
+    end
+    files.write(path, ('{"every":"x","servers":{"Bismarck":[{},{"id":%d,"most":"500"}]}}'):format(ore))
+    put(ore, {bazaar = {{'Goodshop', 450, 12, 'Rabao', 7}}})
+    play(10)
+    same(#state().items, 1, 'the good one') same(state().items[1].stock, nil, 'stock')
+    same(#errors, 0, 'errors')
+end)
+
+test('an odd bazaar row does not make it ask again and again', function()
+    fresh()
+    local answer = ffxiah
+    ffxiah = function() return "HTTP/1.1 200 OK\r\n\r\n<script>Item.sales = [];Item.bazaar = [1, [], [null, 5]];</script><span class=stock>6</span>" end
+    local n = #asked
+    post('add\tCopper Ore\t\t500') play(60)
+    ffxiah = answer
+    same(#asked, n + 1, 'pages') same(state().items[1].stock, 6, 'stock')
+    same(#errors, 0, 'errors')
+end)
+
+test('a cheap sale counts when a dearer one came after it', function()
+    fresh()
+    put(ore, {stock = 2, sales = {{900, 2}, {450, 10}, {900, 60}}})
+    post('add\tCopper Ore\t\t500') play(10)
+    check(chat('sold for 450 on the auction house 10 min ago'), 'not said')
+    same(state().items[1].cheap.price, 450, 'on the page')
+end)
+
+test('pages it can not read leave Shop prices alone', function()
+    fresh()
+    local answer = ffxiah
+    ffxiah = function() return 'HTTP/1.1 200 OK\r\n\r\nnothing here' end
+    post('add\tCopper Ore') post('add\tFire Crystal') post('add\tFire Crystal\tstack') play(30)
+    ffxiah = answer
+    local s = state()
+    same(s.resting, false, 'resting') same(s.items[3].failed, true, 'the last one failed')
+end)
+
+test('one seller with two rows at a price is said once', function()
+    fresh()
+    put(ore, {bazaar = {{'Goodshop', 450, 12, 'Rabao', 7}, {'Goodshop', 450, 12, 'Rabao', 7}}})
+    post('add\tCopper Ore\t\t500') play(10)
+    local n = 0
+    for _, line in ipairs(chat_lines()) do if line:find('Goodshop has') then n = n + 1 end end
+    same(n, 1, 'lines')
+end)
+
+test('watch now while it is off says so, and a price of 0 is any price', function()
+    fresh()
+    ap('watch add copper ore 0')
+    check(not said('up to 0'), 'up to 0 gil') same(state().items[1].most, nil, 'price')
+    ap('watch off') clear()
+    ap('watch now')
+    check(said('watch on') and not said('Looking now'), 'it said it looks')
+    ap('watch on')
 end)
