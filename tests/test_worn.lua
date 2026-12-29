@@ -38,6 +38,31 @@ test('worn: each piece is named with what it gives', function()
     same(rows('refresh', 'gear')[1][1], 'Null Masque', 'the piece with Refresh')
 end)
 
+test("worn: what only citizens of a nation get counts when it is yours, and isn't listed when it isn't", function()
+    local pieces = {{"Elite Royal Collar", 'regen', 3}, {'Rep. Plat. Medal', 'regain', 2}, {'Sibyl Scarf', 'refresh', 1}}
+    for nation = 0, 2 do -- San d'Oria, Bastok, Windurst
+        game.player.nation = nation
+        for i, x in ipairs(pieces) do
+            play_as('WAR', 'SAM', {neck = x[1]})
+            local r, who = rows(x[2], 'gear')[1], x[1] .. ', nation ' .. nation
+            same(r and r[2], nation == i - 1 and x[3] or nil, who)
+            same(#worn().sometimes, 0, 'what is not counted of ' .. who)
+        end
+    end
+    play_as('WAR', 'SAM', {neck = "Elite Royal Collar"})
+    same(worn().total.dt, 5, 'the rest of the collar counts for everybody')
+    game.player.nation = 0
+end)
+
+test('worn: a nation in the middle of the text does not cut what comes before it', function()
+    game.player.nation = 1
+    play_as('DRG', 'SAM', {main = 'Rsv.Cpt. Lance'})
+    same(worn().total.def, nil, 'DEF for San d\'Oria')
+    local s = worn().sometimes
+    same(s[1] and s[1][2], 'Enhances Resist Silence effect.', 'what is not counted')
+    game.player.nation = 0
+end)
+
 test('worn: the Adoulin armour of 2026 has its set bonus, by how many pieces you wear', function()
     play_as('WHM', 'BLM', {head = 'Egbesu Beret', body = 'Egbesu Frock'})
     same(rows('refresh', 'set')[1][2], 2, 'Refresh of two Egbesu pieces')
