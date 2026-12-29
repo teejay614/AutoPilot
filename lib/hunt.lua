@@ -265,7 +265,10 @@ local function ago(seconds)
     if m < 1440 then return math.floor(m / 60) .. ' h ago' end
     return m < 2880 and '1 day ago' or math.floor(m / 1440) .. ' days ago'
 end
+-- Whether the kill timers are off: then it is as if nothing ever died. What is saved stays.
+local function untimed(ctx) return ctx.timers == false end
 local function since(key, ctx) -- seconds since it died, or nil
+    if untimed(ctx) then return end
     local died = ctx.state.died[tostring(key)]
     return died and math.max(0, ctx.date - died)
 end
@@ -282,6 +285,7 @@ end
 
 -- Notes the NMs that are near you now.
 function hunt.look(ctx)
+    if untimed(ctx) then ctx.state.seen = {} return end -- it could have died since, so this is no use later
     for _, nm in ipairs(hunt.watched(ctx.state, ctx.zone)) do if near(nm, ctx) then ctx.state.seen[nm.key] = ctx.date end end
 end
 
@@ -352,7 +356,7 @@ end
 
 -- What to say about an NM, and its colour: 'near', 'due' or 'wait'.
 function hunt.status(nm, ctx)
-    local age, seen, here = since(nm.key, ctx), ctx.state.seen[nm.key], near(nm, ctx)
+    local age, seen, here = since(nm.key, ctx), not untimed(ctx) and ctx.state.seen[nm.key], near(nm, ctx)
     if here then return 'here, ' .. here, 'near' end
     if seen and ctx.date - seen < SEEN and seen > (ctx.state.died[nm.key] or 0) then return 'should be up', 'due' end
     if nm.placeholder or nm.kind == 'holder' then
@@ -364,6 +368,7 @@ function hunt.status(nm, ctx)
         return 'kill the placeholder', 'due'
     end
     if NEEDS[nm.kind] then return NEEDS[nm.kind], 'wait' end
+    if untimed(ctx) then return 'not near you', 'wait' end
     local from, till, forget = back(nm)
     if not age or age >= (forget or FORGET) then return 'time not known', 'wait' end
     if not from then return 'died ' .. ago(age), 'wait' end
@@ -683,8 +688,8 @@ end
 
 -- Your own kills in a row for the Hunts page.
 local function add_kills(r, nm, ctx)
-    local k = ctx.state.kills[nm.key]
-    r.killed, r.count, r.kills = ctx.state.died[nm.key], k and k.count or 0, json.list({})
+    local k = not untimed(ctx) and ctx.state.kills[nm.key]
+    r.killed, r.count, r.kills = not untimed(ctx) and ctx.state.died[nm.key] or nil, k and k.count or 0, json.list({})
     for i, t in ipairs(k and k.times or {}) do r.kills[i] = t end
     r.from, r.till = window(nm, ctx)
     return r
@@ -700,7 +705,7 @@ function hunt.others(ctx)
         rows[#rows + 1] = add_kills({key = nm.key, words = words, colour = colour}, nm, ctx)
     end
     for _, nm in ipairs(mine(ctx.state)) do if nm.ids then add(nm) end end
-    for key in pairs(ctx.state.died) do if key:find('/', 1, true) then add(nmlist.get(key)) end end
+    for key in pairs(untimed(ctx) and {} or ctx.state.died) do if key:find('/', 1, true) then add(nmlist.get(key)) end end
     return rows
 end
 
