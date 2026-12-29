@@ -336,9 +336,12 @@ end)
 
 test('the switch on the Config page', function()
     empty()
-    local function shown() for _, t in ipairs(json.decode(select(2, browse('GET', '/tools')))) do if t.key == 'damage' then return t.options[1].value end end end
+    local function shown()
+        play(1)
+        return select(2, browse('GET', '/state')):match('\nuse\tdamagelog\t(%d)') == '1'
+    end
     same(shown(), true, 'at first')
-    same(browse('POST', '/tool', '{"key": "damage", "id": "on", "value": false}'), 200, 'switching it off')
+    same(browse('POST', '/parts', 'damagelog off'), 200, 'switching it off')
     same(shown(), false, 'after that') same(log.on(), false, 'the log')
     ap('damagelog on')
 end)

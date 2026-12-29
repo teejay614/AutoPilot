@@ -50,7 +50,7 @@ An update from the zip never changes your profiles or the choices in `data/`. Th
 
 ## Choosing what you use
 
-AutoPilot has nine parts, and you can switch off what you don't use. Open `//ap ui` and go to **Config**, under Setup.
+AutoPilot has nine parts with 46 features in them, and you can switch off what you don't use. Open `//ap ui` and go to **Config**, under Setup.
 
 | Part | What is in it |
 |---|---|
@@ -66,10 +66,14 @@ AutoPilot has nine parts, and you can switch off what you don't use. Open `//ap 
 
 - A part that is off does nothing in the game, its commands say that it is off, and its pages leave the menu. Your settings for it are kept, so it is as you left it when you switch it on again.
 - **Start from** has ready-made picks: Everything, Just fishing, Just farming and Just prices. Farming has Fighting, gear, boxes, and bags and treasure.
-- **Choose** opens the switches of what is inside a part. Search still finds things in a part that is off, says "Off in Config" and takes you to its switch.
-- In game: `//ap use fishing on` or `off`, `//ap use just fishing` and `//ap use everything`. `//ap use` says what is on.
-- Your choice is the same for all your characters. If you had AutoPilot already, everything is on until you change it. If it is new to you, everything is off until you choose.
-- The fish market and the craft market still read their prices with Prices off. With Fishing, Crafting and Prices all off, AutoPilot asks FFXIAH for nothing.
+- **Choose** opens the features inside a part, like Omen or the watch list, each with its own switch and a line about what it does. **Find a feature** finds one by its name or by what else people call it, like "dps" for the scoreboard.
+- A feature that is off does nothing: no box, no lines in chat, and it reads and writes nothing. What you saved, like your watch list, is kept. What happens in the game meanwhile, like a Besieged, it doesn't know about later.
+- Its page says that it is off and has a button to turn it on. In the menu it is grey. A link or a search still opens the page, also when the whole part is off.
+- In Fighting only AutoRA and the damage log have their own switch here for now. The rest of it is on or off for each job, on its own page.
+- In game: `//ap use fishing on` or `off`, `//ap use watch list off`, `//ap use just fishing` and `//ap use everything`. `//ap use` says what is on, and what is off inside. The names are those on the page.
+- Everything switches all nine parts on. A feature that you switched off yourself stays off.
+- Your choice is the same for all your characters, except for the damage log, which each of them has its own switch for. If you had AutoPilot already, everything is on until you change it. If it is new to you, everything is off until you choose.
+- The fish market and the craft market still read their prices with Prices off. When both of them, Shop prices, Market trends and the watch list are off, AutoPilot asks FFXIAH for nothing.
 
 ## Addons it replaces
 
@@ -518,7 +522,7 @@ The Fish market page helps you pick what to fish for gil. Press Read prices, and
 - Trend is a small graph of the last 20 sales, and how much the newer half of them is above or below the older half. Point at it for the lowest and highest price.
 - Keep puts a fish on your fishing list.
 - The name of your server is at the top. Prices are always for the server your character is on.
-- Prices are kept like those of [Shop prices](#shop-prices), which has to be switched on. Pressing Read prices again only reads what is older than a day.
+- Prices are kept like those of [Shop prices](#shop-prices), also when its box is off. Pressing Read prices again only reads what is older than a day.
 
 ### Crafting
 
@@ -568,7 +572,7 @@ every 30 minutes, and tells you in chat. Only you see it. It never buys anything
 - FFXIAH may be some time behind the game, so a bazaar can be gone or sold out when you get there.
 - With two game windows on one PC, both look and both tell you.
 - There is room for 20 things, for each server. Look every 15, 30, 60 or 120 minutes. Your list is in `data/watch.json`. The names of sellers are not kept.
-- [Shop prices](#shop-prices) has to be switched on, as it reads the pages. It sends nothing about you or what you'd pay.
+- It works without the box of [Shop prices](#shop-prices). It sends nothing about you or what you'd pay.
 
 ### Vana'diel clock
 
@@ -767,7 +771,7 @@ or `//ap help trust` for everything about trusts.
 | Auto mode | |
 |---|---|
 | `//ap on`, `off`, `toggle` | Start or stop Auto |
-| `//ap use` | Which [parts](#choosing-what-you-use) are on. `//ap use fishing on` or `off` switches one, `//ap use just fishing` leaves only that on, and `//ap use everything` switches all on |
+| `//ap use` | Which [parts](#choosing-what-you-use) are on. `//ap use fishing on` or `off` switches one, `//ap use omen off` a single feature, `//ap use just fishing` leaves only that on, and `//ap use everything` switches all on |
 | `//ap zone on` or `off` | Whether Auto turns off when you zone |
 | `//ap ui` | Open the editor in your browser. If it is open already, it tells you so instead of opening another |
 | `//ap ui new` | Open one more anyway |
