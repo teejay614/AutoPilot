@@ -103,7 +103,7 @@ end
 
 -- Adds a line to the log of whoever is fishing. e comes from lib/fisher.lua, with the bait's number.
 function fishing.keep(e, c, res)
-    if not fishing.log.owner then return end
+    if not fishing.log.owner or not require('lib/parts').uses('fishlog') then return end
     local zone = res.zones[windower.ffxi.get_info().zone]
     e.zone, e.bait = zone and zone.en, c.by_id[e.bait]
     fishing.log.add(fishing.log.owner, e)

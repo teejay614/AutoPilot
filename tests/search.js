@@ -12,7 +12,7 @@ const things = [
   page('Healing', 'healing'), page('Skillchain', 'chain'), page('Weaponskills', 'ws'), page('Magic bursts', 'bursts'), page('Selling', 'selling'), page('Treasure', 'treasure'), page('Party invites', 'invites'),
   page('Medicine', 'medicine'), page("Vana'diel clock", 'clock'), page('Rolls', 'rolls'), page('Settings', 'settings'),
   {text: 'Cures', where: 'Healing'}, {text: 'Camp', where: 'Combat', also: ALSO['camp-card'], late: .4}, {text: 'Stay near my camp', where: 'Combat, Camp', late: .4},
-  {text: 'Keys', where: 'Settings', also: ALSO['keys-card'], late: .4}, {text: 'Scoreboard', where: 'Settings, Displays in the game', also: ALSO['show-scoreboard'], more: 'Damage for everyone in your alliance'},
+  {text: 'Keys', where: 'Settings', also: ALSO['keys-card'], late: .4}, {text: 'Scoreboard', where: 'Settings, Displays in the game', also: html.match(/key: 'scoreboard'.*words: '([^']+)'/)[1], more: 'Damage for everyone in your alliance'},
   {text: 'Heal your alliance below HP %', where: 'Healing, Who to look after'}, {text: 'Auto', where: 'The big button on the left', also: ALSO.auto, late: -1.5}, {text: 'Sushi', where: 'Food', late: .6},
 ];
 const first = {heal: 'Healing', cure: 'Cures', 'where do I change cures?': 'Cures', camp: 'Camp', hotkey: 'Keys', keybinds: 'Keys', dps: 'Scoreboard', sc: 'Skillchain', ws: 'Weaponskills', 'weapon skill': 'Weaponskills', mb: 'Magic bursts',

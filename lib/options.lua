@@ -359,7 +359,9 @@ local OF = {
         percent('bg', 'Background, % solid', 0, read('box.bg.alpha'), write('box.bg.alpha', function(d, e, v) e.box:bg_alpha(v) end)),
     },
     hunt = {
-        switch('show', 'A box while you hunt', read('show'), write('show', function(d, e) e.redraw() end), 'What you miss here, when each NM can be back, and your keys'),
+        switch('show', 'A box while you hunt', read('show'), write('show', function(d, e) e.redraw() end), 'Your favourites there: when each one can be back, what it drops, and your keys'),
+        {id = 'drops', label = 'Drops in the box', kind = 'choice', note = 'Each on a line of its own. Green is yours, grey you miss', get = read('drops'),
+            choices = {{'close', 'Only of the NM you are close to'}, {'all', 'Of all your favourites there'}, {'none', 'None'}}, set = write('drops', function(d, e) e.redraw() end)},
         switch('elsewhere', 'Timers from other areas in the box', read('elsewhere'), write('elsewhere', function(d, e) e.redraw() end)),
         switch('tell', 'Say it in chat', read('tell'), write('tell'), 'When an NM is near you or can be back, and when a chest has a minute left'),
         number('size', 'Size of the text', 6, 30, read('box.text.size'), write('box.text.size', function(d, e, v) e.box:size(v) end)),
@@ -413,10 +415,6 @@ local OWN = {
         {id = 'off', label = 'Stop following', there = function() return require('lib/follow').following() ~= nil end, act = function() ctx.run('follow', 'off') return 'Stopped following.' end},
         {id = 'me', label = 'My other characters follow me', act = function() return follow_says('me') end},
         {id = 'meoff', label = 'They stop', act = function() return follow_says('me', 'off') end},
-    } end},
-    {key = 'damage', name = 'Damage log', of = function() return {
-        switch('on', 'Damage log', function() return ctx.settings.damage_log == true end, set('damage_log'),
-            'Writes down the damage you do and what you wore, in data/damage, so gear sets can be compared'),
     } end},
     {key = 'modes', name = 'Gear', of = function()
         local g, t = ctx.gear, {}
@@ -476,7 +474,7 @@ local function describe(key, name, d, all)
     end
     return t
 end
-local OWN_PART = {follow = 'fighting', damage = 'fighting', modes = 'gear'}
+local OWN_PART = {follow = 'fighting', modes = 'gear'}
 local function find(key, id)
     local off = require('lib/parts').refuse(OWN_PART[key] or key == 'shopprices' and 'prices')
     if off then return nil, off end

@@ -34,4 +34,10 @@ function market.state(what, catches, items)
     return {server = tool.price_server(), left = tool.prices_left('fish'), resting = tool.prices_resting(), fish = list}
 end
 
+-- You switched it off: what it still wanted to read is forgotten.
+function market.stop()
+    local tool = shop()
+    if tool then tool.look_up_prices({}, 'fish') end
+end
+
 return market
