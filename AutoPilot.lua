@@ -997,6 +997,7 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     if ask then tell(ask) end
     displays.sync(settings, tell)
     gearswap.sync(settings.gearswap, now, tell)
+    require('lib/watch').step(now, say)
     acting.check_attempt(s)
     acting.check_cast(now)
     check_ws(s)
@@ -1436,6 +1437,9 @@ do
         return require('lib/assault').command(a2, say)
     end
     commands.assaults = commands.assault
+    commands.watch = function(args, a2, cmd)
+        return require('lib/watch').command(args, say)
+    end
     commands.besieged = function(args, a2, cmd)
         return require('lib/besieged').command(a2, say)
     end
@@ -1940,6 +1944,10 @@ local web_routes = {
         return 200, 'json', json.encode(fishing.contest.state(res.bags))
     end,
     ['POST /journal'] = function(body) return 200, 'json', require('lib/journal').page(body) end, -- your missions and quests. body: the answer the page has already
+    ['POST /watch'] = function(body) -- the Watch list page, see watch.page
+        local state, problem = require('lib/watch').page(body)
+        return state and 200 or 400, state and 'json' or 'txt', state and json.encode(state) or problem
+    end,
     ['GET /besieged'] = function() return 200, 'json', json.encode(require('lib/besieged').state()) end,
     ['POST /besieged'] = function(body) -- 'on' or 'off', for the lines in chat
         if body ~= 'on' and body ~= 'off' then return 400, 'text', 'on or off' end
