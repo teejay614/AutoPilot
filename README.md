@@ -20,7 +20,7 @@ That is all. To load it every time, add `lua load AutoPilot` to the end of `Wind
 
 Good to know:
 
-- **Auto always starts off.** It also turns off when you zone, change jobs or log out, and in towns it only buffs, so you can buff up before you head out. "Turn Auto off when I zone" is under Settings.
+- **Auto always starts off.** It also turns off when you zone, change jobs or log out, and in towns it only buffs, so you can buff up before you head out. "Turn Auto off when I zone" is on the Config page, under The same for every job.
 - **It only starts fights if you ask it to**, on the Combat page. Until then you pick the enemy.
 - **Your gear:** AutoPilot changes it too, and the job files it comes with name their author's gear. Put your own in `gearswap/data/` as [explained below](#changing-your-gear), or type `//ap gearswap off` to keep using the GearSwap addon you have.
 - **Looking for something?** Type it in the search box at the top of the page. In the game, `//ap help` lists the commands.
@@ -76,6 +76,23 @@ AutoPilot has nine parts with 70 features in them, and you can switch off what y
 - Everything switches all nine parts on. A feature that you switched off yourself stays off.
 - Your choice is the same for all your characters, except for the damage log, which each of them has its own switch for. If you had AutoPilot already, everything is on until you change it. If it is new to you, everything is off until you choose.
 - The fish market and the craft market still read their prices with Prices off. When both of them, Shop prices, Market trends and the watch list are off, AutoPilot asks FFXIAH for nothing.
+
+### The same for every job
+
+Under the parts, the Config page has the settings you only want to set once:
+
+| Setting | What it does |
+|---|---|
+| **Turn Auto off when I zone** | You turn it on again yourself in the new zone |
+| **Low HP gear** | Changes to safer gear when your HP is low: below which HP%, to which gear mode, and until which HP% |
+| **Main box** | Shows in the game what AutoPilot is doing. What it shows is under Settings |
+| **Diary** | Writes down what you do each day |
+| **Healing log**, **Debuff log** | Write down your cures and raises, and how long debuffs last |
+| **Enemy records** | Learns how long enemies last and how much HP they have, to save abilities and weaponskills. Off, what you chose for an enemy yourself still counts |
+
+- They count on every job and for all your characters. Everything else in a profile stays with the job.
+- The first two used to be kept for each job, and the others for each character. Each keeps what it had until you change it, and the card says which those are. **Use these everywhere** takes over all of them at once, as they are on the job you are on.
+- It doesn't matter where you change one. `//ap use diary off`, `//ap diary off` and the switch on the Diary page are the same switch.
 
 ## Addons it replaces
 
@@ -790,7 +807,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap on`, `off`, `toggle` | Start or stop Auto |
 | `//ap yourturn on` or `off` | What you press by hand [goes first](#your-turn), and then Auto carries on |
 | `//ap use` | Which [parts](#choosing-what-you-use) are on. `//ap use fishing on` or `off` switches one, `//ap use omen off` a single feature, `//ap use just fishing` leaves only that on, and `//ap use everything` switches all on |
-| `//ap zone on` or `off` | Whether Auto turns off when you zone |
+| `//ap zone on` or `off` | Whether Auto turns off when you zone, on every job |
 | `//ap ui` | Open the editor in your browser. If it is open already, it tells you so instead of opening another |
 | `//ap ui new` | Open one more anyway |
 | `//ap overlay full`, `small`, `off` | In-game display. `full` shows what it is doing now, by name, like `Using Savage Blade`, or what it waits for. Below that, only what is switched on, in its order, with anything held back in red, and the chain in progress. `small` is just what it is doing, `off` is nothing |
@@ -1014,7 +1031,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap best use war`, `//ap best use all` | Put those sets in your job file. It saves the old file first |
 | `//ap best undo war` | Put the old job file back |
 | `//ap fit`, `//ap fit war` | Where your gear fits best, over all your job files or one job, see [Where your gear fits](#where-your-gear-fits) |
-| `//ap lowhp on` or `off` | Switch to safer gear when HP is low |
+| `//ap lowhp on` or `off` | Switch to safer gear when HP is low, on every job. Off also puts your own gear mode back |
 
 | Profiles | |
 |---|---|
@@ -1078,7 +1095,7 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 - **Choices** on the Config page, after pressing Choose: under each display and tool that is on, its own settings, such as the size and color of the text, what Battlemod shortens and leaves out, which enemies the scoreboard counts, what dupefind ignores, where AutoRA shoots from and what stops it,
   and which ailments are said in party chat. Buttons do the rest, like starting the scoreboard again or asking where Domain Invasion is. They work right away and are saved for this character.
 - **Keys** on the Settings page: pick a key to start and stop Auto, and one to open this page. They start as none.
-- **Finding a problem** on the Settings page: write down how long debuffs last or what happens while you fish, for when something goes wrong.
+- **Finding a problem** on the Settings page: write down what happens while you fish, for when something goes wrong. The healing log and the debuff log are on the Config page.
 - **Order**: drag a row to move it in its list, or use its arrows. On a touch screen, drag it by its number.
 - **Back** in your browser returns to the page you were on before.
 
@@ -1112,7 +1129,7 @@ and any name the game doesn't know is skipped.
 
 ## Diary
 
-The Diary page has what you do in game, a page for each day, with the day in short on top. It is on from the start, and the switch on the page or `//ap diary off` stops it.
+The Diary page has what you do in game, a page for each day, with the day in short on top. It is on from the start, and the switch on the page or `//ap diary off` stops it, for all your characters.
 
 - Fights are one line each: how long, your damage, hits, double attacks and weaponskills, and what it did to you. Your double attack rate for the day is on top. Weaponskills, spells and abilities you use have their own line, and so do enemy moves that hit you. Jumps count as abilities, not weaponskills.
 - A weaponskill's line says how much HP the enemy had, like `at 10% HP`. If it killed, the line of the fight says about how much HP was left and how much damage was wasted.

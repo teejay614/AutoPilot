@@ -459,6 +459,10 @@ function parts.change(text)
     local key, state = text:match("^(%l[%l' -]*) (%l+)$")
     local f = key and not by_key[key] and find_feature(key)
     if f and (state == 'on' or state == 'off') then return change_feature(f, state == 'on') end
+    if key and not by_key[key] and (state == 'on' or state == 'off') then
+        local said = require('lib/everyjob').change(key, state == 'on')
+        if said then return said end
+    end
     if not by_key[key] or state ~= 'on' and state ~= 'off' then return nil, 'Use one of: ' .. parts.words() .. ', or a feature like omen, then on or off' end
     for _, p in ipairs(parts.LIST) do wanted[p.key] = parts.on(p.key) end
     wanted[key] = state == 'on'
@@ -489,7 +493,8 @@ function parts.command(args, say)
         if #inside > 0 then say('Switched off inside: ' .. table.concat(inside, ', ')) end
         return say('Like //ap use fishing off, //ap use watch list off, //ap use just fishing or //ap use everything')
     end
-    if words[#words] ~= 'on' and words[#words] ~= 'off' and words[1] ~= 'just' and (by_key[words[1]] and #words == 1 or find_feature(table.concat(words, ' '))) then
+    if words[#words] ~= 'on' and words[#words] ~= 'off' and words[1] ~= 'just' and (by_key[words[1]] and #words == 1 or find_feature(table.concat(words, ' '))
+        or require('lib/everyjob').find(table.concat(words, ' '))) then
         words[#words + 1] = 'on'
     end
     local said, why = parts.change(table.concat(words, ' '))

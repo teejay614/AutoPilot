@@ -2,6 +2,7 @@
 -- Kept for each character in data/NAME_lasts.json. lib/snapshot.lua tells it what you fight, and lib/roles.lua asks lasts.saved.
 local json = require('lib/json')
 local files = require('lib/files')
+local every = require('lib/everyjob')
 local lasts = {MOST = 500, FIGHTS = 5} -- kinds of enemy to keep, and the latest fights of each that count, so new gear or another party shows soon
 
 local WAIT = 30  -- seconds between two saves
@@ -54,7 +55,7 @@ end
 
 -- How many seconds it usually lasts, or nil. The middle one of the latest fights, so one odd fight changes nothing.
 local function usual(row)
-    if not row or #row.times == 0 then return end
+    if not row or #row.times == 0 or not every.on('records') then return end
     local t = {}
     for i, n in ipairs(row.times) do t[i] = n end
     table.sort(t)
@@ -67,7 +68,8 @@ end
 -- and neither does an enemy that waits its turn.
 function lasts.look(s)
     if s.player.name ~= owner then open(s.player.name) end
-    local t = s.engaged and s.target
+    if not every.on('records') then fights, aim = {}, {} end
+    local t = every.on('records') and s.engaged and s.target
     if t then
         local f = fights[t.id]
         if not f or t.hpp >= f.from then

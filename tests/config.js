@@ -4,8 +4,8 @@ const read = name => fs.readFileSync(path.join(__dirname, '..', ...name.split('/
 const html = read('docs/index.html'), lua = read('lib/parts.lua');
 const part = html.match(/\/\/ <config>[^\n]*\n([\s\S]*?)\/\/ <\/config>/);
 assert(part, 'The parts are not between // <config> and // </config>');
-const names = 'PARTS, FEATURES, PICKS, ALWAYS, partOf, partIsOff, pageIsOff, pickOf, countOn, offOn, findFeatures, knowsAll';
-const {PARTS, FEATURES, PICKS, ALWAYS, partOf, partIsOff, pageIsOff, pickOf, countOn, offOn, findFeatures, knowsAll} = new Function(`${part[1]}; return {${names}};`)();
+const names = 'PARTS, FEATURES, PICKS, ALWAYS, partOf, partIsOff, pageIsOff, pickOf, countOn, offOn, findFeatures, knowsAll, EVERY';
+const {PARTS, FEATURES, PICKS, ALWAYS, partOf, partIsOff, pageIsOff, pickOf, countOn, offOn, findFeatures, knowsAll, EVERY} = new Function(`${part[1]}; return {${names}};`)();
 const MENU = new Function(html.match(/\nconst MENU = \{[\s\S]*?\n\};/)[0] + '; return MENU;')();
 
 // The same parts, names, switches and picks as the addon.
@@ -80,6 +80,12 @@ assert.deepStrictEqual(off('ws', all, uses('weaponskills', 'areaws')).slice(2), 
 assert.deepStrictEqual(off('healing', all, uses('healing')), [undefined, 'healing', true]);
 assert.deepStrictEqual(FEATURES.filter(f => f.head).map(f => f.head), ['Magic', 'Support'], 'the headings in Fighting');
 assert.strictEqual(found('omen'), 'omen'); assert.strictEqual(found('alter ego'), 'trusts'); assert.strictEqual(found('smn'), 'pacts skillups'); assert.strictEqual(found('WATCH list'), 'watch'); assert.strictEqual(found('gs'), 'gearswap');
+
+// The settings for every job are the same ones as in lib/everyjob.lua, and Find finds them too.
+const everyLua = [...read('lib/everyjob.lua').match(/every\.LIST = \{([\s\S]*?)\n\}/)[1].matchAll(/\{key = '(\w+)', name = '([^']+)'(?:, per = '(\w+)')?\}/g)].map(([, key, name, per]) => ({key, name, per}));
+assert.deepStrictEqual(EVERY.map(x => ({key: x.key, name: x.name, per: x.per})), everyLua);
+for (const x of EVERY) { assert(x.line.length <= 72 && x.line.endsWith('.'), `the line of ${x.key}`); assert(!FEATURES.some(f => f.key === x.key || f.name === x.name), `${x.key} is a feature too`); }
+assert.strictEqual(found('zoning'), 'zoneoff'); assert.strictEqual(found('healing log'), 'heallog');
 
 // An addon from before one of these switches: then none of them counts, as a word may have meant something else.
 const older = uses(); delete older.chainbox;
