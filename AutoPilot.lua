@@ -36,6 +36,8 @@ local snapshot = require('lib/snapshot')
 local landed = require('lib/landed')
 local acting = require('lib/acting')
 
+-- Before config.load makes those files: is this somebody new?
+require('lib/parts').look(windower.file_exists(windower.addon_path .. 'data/settings.xml') or windower.file_exists(windower.addon_path .. 'data/switches.xml'))
 local settings = config.load({
     web_port = 2630,  -- the browser page; each extra game window uses the next number
     overlay = 'full', -- full, small, timers or off
@@ -75,13 +77,16 @@ local settings = config.load({
 local switches = {new = not windower.file_exists(windower.addon_path .. 'data/switches.xml'), -- then it starts with what you have now
     parts = require('lib/parts')} -- the parts of AutoPilot you switched off on the Config page. In here, as the main chunk has little room for more locals
 switches.file = config.load('data/switches.xml', {show = table.copy(settings.show), gearswap = settings.gearswap, gearswap_chosen = false, callout = settings.callout, callout_list = settings.callout_list, original = settings.original,
-    parts_off = ''}) -- the parts you don't use, like fishing,crafting: see lib/parts.lua
-function switches.use()
+    parts_off = switches.parts.at_first(), -- the parts you don't use, like fishing,crafting: see lib/parts.lua
+    parts_chosen = switches.parts.at_first() == '', -- false for somebody new, until they chose what they use
+    replace_addons = ''}) -- on or off, for all your characters. Empty until the first one logs in: see replaced.keep
+function switches.use(here)
+    if replaced.keep(switches.file, settings, here ~= nil) then config.save(switches.file, 'all') end
     for key, on in pairs(switches.file.show) do settings.show[key] = on end
     settings.gearswap, settings.original = switches.file.gearswap, switches.file.original or ''
     settings.callout, settings.callout_list = switches.file.callout, switches.file.callout_list
 end
-switches.use()
+switches.use(windower.ffxi.get_player())
 windower.register_event('login', switches.use) -- after Windower put this character's settings back
 
 -- An ailment that stops you goes in party chat, if you switched that on
@@ -800,7 +805,7 @@ function pulling.choices(s)
 end
 
 local function describe(s, text, ctx)
-    local d = {parts = switches.parts.state(), fights = switches.parts.on('fighting'), craft = require('lib/crafter').state(),
+    local d = {parts = switches.parts.state(), chosen = switches.parts.chosen(), replace = settings.replace_addons, fights = switches.parts.on('fighting'), craft = require('lib/crafter').state(),
         on = on, name = s.player.name, job = s.player.main_job .. '/' .. (s.player.sub_job or '-'), tp = s.tp, hpp = s.hpp,
         engaged = s.engaged, target = s.target and s.target.name or '', target_hpp = s.target and s.target.hpp or 0, note = text, ctx = ctx,
         rev = rev, setup = require('lib/setups').current(s.player) or '', setups = require('lib/setups').list(s.player), weapon = s.weapon, gear = gear.offense, gear_weapon = gear.weapon, gear_linked = gear.linked,
@@ -995,7 +1000,7 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     if old then note('Turned off ' .. table.concat(old, ', ') .. ". AutoPilot does that now. Untick them in Windower's launcher, or take them out of its scripts") end
     if not web.welcomed then -- the only line in chat when it starts
         web.welcomed = true
-        say('Ready. Type //ap ui to open the editor and set everything up')
+        say(switches.parts.chosen() and 'Ready. Type //ap ui to open the editor and set everything up' or 'Ready. Type //ap ui to choose what you want to use')
     end
     local ask = switches.parts.on('fishing') and fishing.contest.remind(now) -- a new Fish Ranking contest
     if ask then tell(ask) end
@@ -2092,6 +2097,13 @@ local web_routes = {
         local text, problem = switches.parts.change(body)
         if text then say(text) end
         return text and 200 or 400, 'txt', text or problem
+    end,
+    ['POST /replace'] = function(body) -- whether it closes the separate addons it does the work of: on or off
+        if body ~= 'on' and body ~= 'off' then return 400, 'txt', 'Use on or off' end
+        switches.file.replace_addons = body
+        switches.use(true)
+        switches.save()
+        return 200, 'txt', body == 'on' and 'It closes the separate addons it does the work of.' or 'It leaves your separate addons alone when the game starts.'
     end,
 }
 switches.parts.guard(web_routes)

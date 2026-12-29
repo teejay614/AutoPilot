@@ -12,8 +12,9 @@ You need [Windower 4](https://www.windower.net). Nothing else has to be installe
 1. **Download** `AutoPilot.zip` from [the latest release](https://github.com/teejay614/AutoPilot/releases/latest) and unzip it into `Windower/addons`, so you have `Windower/addons/AutoPilot`.
 2. **Load it.** Log in to your character and type `//lua load AutoPilot`.
 3. **Open the editor.** Type `//ap ui`. It opens in your browser, on a page called Start here.
-4. **Choose what it may do.** Every job starts filled in, with weaponskills, skillchains and the safe abilities on. Healing, buffs, trusts and medicine are one switch each.
-5. **Turn Auto on** with the button on the page or `//ap on`, and attack something. `//ap off` stops it.
+4. **Choose what you use.** Nothing runs until you do. Press Everything, Just fishing, Just farming or Just prices, or pick the parts yourself on the Config page. If you only fish or look at prices, you are done.
+5. **Choose what it may do in a fight.** Every job starts filled in, with weaponskills, skillchains and the safe abilities on. Healing, buffs, trusts and medicine are one switch each.
+6. **Turn Auto on** with the button on the page or `//ap on`, and attack something. `//ap off` stops it.
 
 That is all. To load it every time, add `lua load AutoPilot` to the end of `Windower/scripts/init.txt`.
 
@@ -66,7 +67,7 @@ AutoPilot has nine parts, and you can switch off what you don't use. Open `//ap 
 - **Start from** has ready-made picks: Everything, Just fishing, Just farming and Just prices. Farming has Fighting, gear, boxes, and bags and treasure.
 - **Choose** opens the switches of what is inside a part. Search still finds things in a part that is off, says "Off in Config" and takes you to its switch.
 - In game: `//ap use fishing on` or `off`, `//ap use just fishing` and `//ap use everything`. `//ap use` says what is on.
-- Your choice is the same for all your characters. Everything is on until you change it.
+- Your choice is the same for all your characters. If you had AutoPilot already, everything is on until you change it. If it is new to you, everything is off until you choose.
 - The fish market and the craft market still read their prices with Prices off. With Fishing, Crafting and Prices all off, AutoPilot asks FFXIAH for nothing.
 
 ## Addons it replaces
@@ -74,7 +75,9 @@ AutoPilot has nine parts, and you can switch off what you don't use. Open `//ap 
 AutoPilot does the work of Silmaril, GearSwap, equipviewer, scoreboard, Skillchains, battlemod, DistancePlus, TParty, PetTP, Debuffed, dbTracker and tTracker,
 and of the small [tools](#tools) Omen, autojoin, AutoRA, rolltracker, instaLS, SellNPC, dupefind, findAll, Pouches, SpellCheck, Treasury and Whereisdi. It also shows [auction house prices](#shop-prices) at an NPC's shop.
 If Windower still loads one of those when the game starts, AutoPilot turns it off and writes that in the log on the editor page, so two tools don't act at once. In chat it only says how to open the editor when it starts. Displays and tools you had as addons are switched on in AutoPilot the first time.
-Nothing is deleted. To keep them, set `replace_addons` to `false` in `data/settings.xml`.
+It only does that for the [parts](#choosing-what-you-use) you use: Silmaril stays while Fighting is off. Nothing is deleted.
+To keep them, switch off "Close separate addons that do the same as a part I use" on the Config page. It is the same for all your characters.
+A display, tool or GearSwap that is on in AutoPilot still closes its own separate one, as two at once would clash.
 
 ## Starter profiles
 
@@ -929,7 +932,7 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 
 ## The editor page
 
-- **Start here** has the three steps to get going, and one switch for each thing AutoPilot can do on your job. **Hide this page** takes it out of the menu, and Settings brings it back.
+- **Start here** has the steps to get going: connect, choose what you use, and for fighting one switch for each thing AutoPilot can do on your job. **Hide this page** takes it out of the menu, and Settings brings it back.
 - **Config**, under Setup, is where you [choose what you use](#choosing-what-you-use), and where the switches of the displays and tools are.
 - **What's new** has the changes in each version. After an update they are also at the top of the page, until you press **Got it**.
 - **Search**, at the top, looks through every page. Type a word, then press Enter or pick one, and it takes you there. Press `/` or Ctrl+K to jump to the box.
