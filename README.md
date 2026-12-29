@@ -637,7 +637,12 @@ The notorious monsters (NMs) of every zone in the game are on the Hunts page, un
 
 **The box in game**
 
-- It shows your favourites in your zone: where they are and when they can be back. Green is near you, yellow is due. It has room for 15, the near and due ones first, and says how many more there are.
+- It shows your favourites in your zone: where they are and when they can be back. Green is near you, yellow is due. It has room for 10, the near and due ones first, and says how many more there are.
+- Under each one it says how it comes back, also before you saw it die: by time and how long that takes, which placeholder to kill with its number, or which item or quest it takes.
+- It says "you are in its square, but it isn't near you" in blue when you are in the right place. In a zone with several maps it can't tell which one you are on, so it names the map it means.
+- Everything it drops has a line of its own: green with (yours) if you have it, grey if you don't. Upgraded pieces, Celestites you traded and what is on your storage slips count as yours.
+  Only the NM you are close to shows its drops, or else the one that can come first. `//hunt drops all` shows them for all your favourites there, `//hunt drops none` for none, and `//hunt drops close` puts it back.
+- A favourite you have everything from stays in the box until you take it out. The lines in chat leave it alone.
 - When an NM is back by time, or after its placeholder, it counts down from when it died. If its time isn't known, there is no countdown.
 - An NM that there are several of in one zone, or that shares its timer with another NM, gets no countdown either.
 - Timers go on when you change zone, log out or restart. The ones from other zones are under Elsewhere. A long one only shows there in its last hour.
@@ -652,7 +657,7 @@ The notorious monsters (NMs) of every zone in the game are on the Hunts page, un
 
 **The Adoulin NMs** that leave a Treasure Box or a Treasure Chest with armour and Celestites have some more:
 
-- The box and `//hunt` show what you still miss from each one. One that has nothing left for you isn't in the box.
+- `//hunt` lists what you still miss from each one.
 - Some come back about 17 to 20 minutes after they die. The others take the place of one certain enemy, their placeholder, which is back 3 minutes after you kill it.
   `//hunt` gives its number too, as other enemies there have the same name.
 - After a kill it counts down the 3 minutes the box or chest stays, with a line in chat when a minute is left.
@@ -714,7 +719,7 @@ Change that in [Config](#choosing-what-you-use) or with `//ap show <name>`. `//a
 | Whereisdi: where Domain Invasion is on your server, from [whereisdi.com](https://whereisdi.com) | on by itself | `//di`, `//di mireu` (when Mireu was last beaten), `//di show` and `//di hide` for a box, `//di chat` for a line in chat when it moves, `//di send` |
 | Shop prices: what the item you pick in an NPC's shop goes for on the auction house, from [FFXIAH](https://www.ffxiah.com) | on by itself | `//shop`, `//shop again`, `//shop stacks`, `//shop bag`, `//shop help` |
 | [Limbus](#limbus-and-assaults): where the ??? and the roaming NMs are in Temenos and Apollyon | on by itself | `//limbus`, `//limbus copy`, `//limbus box`, `//limbus tell` |
-| [Hunt helper](#hunt-helper): your favourite NMs of any zone, when they can be back, and what the Adoulin ones still have for you | on by itself | `//hunt`, `//hunt skip <name>`, `//hunt add <name>`, `//hunt none`, `//hunt all`, `//hunt kills`, `//hunt got <name>`, `//hunt miss <name>`, `//hunt box`, `//hunt tell` |
+| [Hunt helper](#hunt-helper): your favourite NMs of any zone, when they can be back, and what the Adoulin ones still have for you | on by itself | `//hunt`, `//hunt skip <name>`, `//hunt add <name>`, `//hunt none`, `//hunt all`, `//hunt kills`, `//hunt drops`, `//hunt got <name>`, `//hunt miss <name>`, `//hunt box`, `//hunt tell` |
 
 - Sold items are gone. With `//sellnpc auto on`, everything on that list is sold each time you open a shop. `//sellnpc auto list` shows it.
 - RollTracker stops your first Double-Up on a lucky roll, and your first Fold without a bust. Do it again if you mean it.
