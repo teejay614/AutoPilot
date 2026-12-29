@@ -1,0 +1,164 @@
+-- The hunt helper: reads the game for lib/hunt.lua, draws the box and answers //hunt. Runs inside AutoPilot, see lib/displays.lua.
+-- It only looks at what the game already gave you, up to 50 yalms away: it asks the game nothing, and tells nobody.
+config = require('config')
+texts = require('texts')
+local hunt = require('lib/hunt')
+local files = require('lib/files')
+local json = require('lib/json')
+local res = require('resources')
+
+_addon.name = 'Hunt'
+_addon.author = 'AutoPilot'
+_addon.commands = {'hunt'}
+
+local SIGHT = 50      -- yalms. Farther than this, what the game says about something can be old
+local MOVED = 10      -- seconds after a change of area until your bags are sure to be all there
+local COLOURS = {near = '130,255,130', due = '255,200,90', wait = '150,150,150'}
+local BAGS = {'inventory', 'safe', 'safe2', 'storage', 'locker', 'satchel', 'sack', 'case'}
+for i = 1, 8 do BAGS[#BAGS + 1] = 'wardrobe' .. (i > 1 and i or '') end
+
+settings = config.load({
+    show = true,      -- the box
+    tell = true,      -- say it in chat
+    elsewhere = true, -- timers from other areas in the box
+    box = {pos = {x = 560, y = 400}, text = {font = 'Consolas', size = 10}, bg = {alpha = 190}, padding = 6, flags = {draggable = true}},
+})
+box = texts.new('', settings.box, settings)
+
+local owner, state, have, told -- whose they are, see lib/hunt.lua, and what is in your bags: [item id] = true, or nil until they were read
+local read_at = 0              -- when to read your bags next, or nil when nothing changed
+local loading = false          -- between two areas your bags look empty
+local looked = 0
+
+local function say(text) windower.add_to_chat(207, 'Hunt: ' .. text) end
+local function path() return autopilot.data .. owner .. '_hunt.json' end
+local function save() files.write(path(), json.encode({died = state.died, sold = state.sold, had = state.had})) end
+
+local function open(name)
+    owner, have, told, read_at = name, nil, {}, os.clock()
+    state = hunt.state(files.read_json(path()))
+end
+
+local WINDS = {[0] = 'E', 'NE', 'N', 'NW', 'W', 'SW', 'S', 'SE'}
+local function way(far, me, m)
+    return ('%d yalms %s'):format(math.floor(far + 0.5), WINDS[math.floor(math.atan2(m.y - me.y, m.x - me.x) / (math.pi / 4) + 0.5) % 8])
+end
+
+-- The NMs and placeholders around you: {[id] = '23 yalms NE'}. By name too, as the game keeps old things in its list.
+local function around(zone)
+    local near, me = {}, windower.ffxi.get_mob_by_target('me')
+    if not me then return near end
+    for _, nm in ipairs(hunt.LIST) do
+        if nm.zone == zone then
+            for id, name in pairs({[nm.id] = nm.name, [nm.id - 1] = nm.placeholder}) do
+                local m = windower.ffxi.get_mob_by_id(id)
+                if m and m.name == name and m.valid_target and m.hpp > 0 and m.status ~= 2 and m.status ~= 3 then
+                    local far = math.sqrt((m.x - me.x) ^ 2 + (m.y - me.y) ^ 2 + (m.z - me.z) ^ 2)
+                    if far <= SIGHT then near[id] = way(far, me, m) end
+                end
+            end
+        end
+    end
+    return near
+end
+
+local function context()
+    local zone = windower.ffxi.get_info().zone
+    return {zone = zone, area = res.zones[zone] and res.zones[zone].en or '', state = state, have = have, near = around(zone), date = os.time(),
+        elsewhere = settings.elsewhere, name = function(id) return res.items[id].en end}
+end
+
+-- What is in all your bags, or nil when they aren't there yet.
+local function read_bags()
+    local items, found, some = windower.ffxi.get_items(), {}, false
+    for _, bag in ipairs(BAGS) do
+        for _, x in ipairs(items and items[bag] or {}) do
+            if type(x) == 'table' and x.id and x.id > 0 then found[x.id], some = true, true end
+        end
+    end
+    return some and found or nil
+end
+
+local function check_bags(now)
+    if loading or not read_at or now < read_at then return end
+    local before, found = have, read_bags()
+    read_at = nil
+    if not found then
+        have = have or {}
+        return
+    end
+    have = found
+    local ctx = context()
+    local changed, used = hunt.bags(ctx, before, windower.ffxi.get_info().time or 0)
+    if used then told.used = ctx.date end
+    if changed then save() end
+end
+
+function draw(ctx)
+    local lines = settings.show and ctx and hunt.box(ctx)
+    if not lines then return box:hide() end
+    local out = {}
+    for i, l in ipairs(lines) do out[i] = l[2] and '\\cs(' .. COLOURS[l[2]] .. ')' .. l[1] .. '\\cr' or l[1] end
+    box:text(table.concat(out, '\n'))
+    box:show()
+end
+
+-- Whether it knows who you are and what you have.
+local function ready()
+    local player = windower.ffxi.get_player()
+    if not player then return false end
+    if player.name ~= owner then open(player.name) end
+    check_bags(os.clock())
+    return have ~= nil
+end
+
+function redraw() draw(ready() and context()) end
+
+windower.register_event('prerender', function()
+    local now = os.clock()
+    if now - looked < 1 then return end
+    looked = now
+    if loading or not ready() then return box:hide() end
+    local ctx = context()
+    hunt.look(ctx)
+    for _, line in ipairs(hunt.news(ctx, told)) do if settings.tell then say(line) end end
+    draw(ctx)
+end)
+
+windower.register_event('incoming chunk', function(id, data, _, injected)
+    if injected then return end
+    if id == 0x00A or id == 0x00B then loading = true -- the old area ends, or the new one starts
+    elseif id == 0x01D and loading then loading, read_at = false, os.clock() + MOVED
+    elseif id >= 0x01D and id <= 0x020 then read_at = math.max(read_at or 0, os.clock() + 1)
+    elseif id == 0x029 and state and #data >= 0x1A then
+        local message = (data:byte(0x19) + data:byte(0x1A) * 256) % 32768
+        if message ~= 6 and message ~= 20 and message ~= 97 then return end
+        local target = data:byte(9) + data:byte(10) * 256 + data:byte(11) * 65536 + data:byte(12) * 16777216
+        if hunt.died(state, target, os.time()) then save() end
+    end
+end)
+
+windower.register_event('zone change', function() box:hide() end)
+
+windower.register_event('addon command', function(what, ...)
+    what = what and what:lower()
+    local text = table.concat({...}, ' ')
+    if what == 'box' or what == 'tell' then
+        local key = what == 'box' and 'show' or 'tell'
+        settings[key] = not settings[key]
+        config.save(settings)
+        redraw()
+        say((what == 'box' and 'the box is ' or 'telling you in chat is ') .. (settings[key] and 'ON' or 'OFF'))
+    elseif what == 'help' then
+        say('//hunt lists what you miss and where to get it. //hunt box and //hunt tell turn the box and the lines in chat on or off')
+        say('//hunt got <name> counts something as yours, like //hunt got regen. //hunt miss <name> puts it back')
+    elseif what and what ~= 'got' and what ~= 'miss' then say('there is no //hunt ' .. what .. '. Try //hunt help')
+    elseif not ready() then say('your bags are still loading. Try again in a moment')
+    elseif not what then for _, line in ipairs(hunt.list(context())) do say(line) end
+    elseif text == '' then say(('like this: //hunt %s regen'):format(what))
+    else
+        local changed, words = hunt.mark(context(), text, what == 'got')
+        if changed then save() end
+        say(words)
+    end
+end)
