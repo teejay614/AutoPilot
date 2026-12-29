@@ -4,6 +4,7 @@ A pull request doesn't choose a number. It brings a file in changes/ that says h
 GitHub counts the version up, moves those lines to What's new on the editor page, and makes the release.
 
     python tools/release.py check [BASE]   fails when this branch has no good file in changes/, or sets the version itself. BASE is what it goes into
+    python tools/release.py read           fails only when a file in changes/ can't be read, for a pull request by somebody else
     python tools/release.py show           prints the text of the next release and makes exports/AutoPilot.zip, and sends nothing
     python tools/release.py ship           only for GitHub: counts the version up on main, and makes the tag and the release
 
@@ -95,7 +96,7 @@ def numbered(lua, page, changes):
     """AutoPilot.lua and the editor page with the next version in them, and that version."""
     old = version_in(lua)
     version = following(old, [size for _, size, _ in changes])
-    lines = ',\n'.join('    ' + json.dumps(line, ensure_ascii=False).replace('</', '<\\/') for _, _, some in changes for line in some)
+    lines = ',\n'.join('    ' + json.dumps(line, ensure_ascii=False).replace('<', '\\u003c') for _, _, some in changes for line in some)
     lua = lua.replace(f"_addon.version = '{old}'", f"_addon.version = '{version}'", 1)
     page = page.replace('const NEWS = [\n', f"const NEWS = [\n  {{version: '{version}', items: [\n{lines}]}},\n", 1)
     return lua, page, version
@@ -187,6 +188,11 @@ def check(base):
 def main(what, *more):
     if what == 'check' and len(more) <= 1:
         return check(*more or ['origin/main'])
+    if what == 'read' and not more:
+        try:
+            return print(len(waiting()), 'waiting in changes/')
+        except ValueError as e:
+            sys.exit(f'::error::{e}')
     if what == 'show' and not more:
         os.makedirs(os.path.join(REPO, 'exports'), exist_ok=True)
         pack(os.path.join(REPO, 'exports', 'AutoPilot.zip'))

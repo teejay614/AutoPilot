@@ -34,6 +34,8 @@ and don't make, change or delete a tag or release by hand.
 
 - You choose the size: `fix` for a fix or a small change (0.14.0 to 0.14.1), `new` for something new (0.14.1 to 0.15.0). `big` is for 1.0.0, only when the owner says so.
 - Two pull requests can be open at once without waiting for each other. If they merge within the same minute, they can end up in one release.
+- Start a new branch for each pull request, or merge `origin/main` first: GitHub deletes the file after the merge, and changing it again would clash.
+- Somebody else's pull request doesn't need the file to pass. Add it to theirs before you merge it by hand, or it gets no release until the next one, and no notes.
 - `python tools/release.py show` prints the next release as it will be. After a merge, GitHub adds a commit `Version X` to `main`, so pull once more.
 
 ## How the code is built

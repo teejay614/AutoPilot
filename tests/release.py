@@ -37,11 +37,11 @@ assert 'Two.' in only and 'Three.' not in only and r'\<name>' in only and 'AutoP
 assert 'Three.' in release.text(page, '0.15.0', ['0.14.0']), 'one that got no release is in the next one'
 assert 'Two.' not in release.text(page, '0.14.1', ['0.14.0'])
 
-lines = ['It\'s "quoted", with a \\ and </script> in it.', 'Vana\'diel – é.']
+lines = ['It\'s "quoted", with a \\ and </script> and <!-- <script> in it.', 'Vana\'diel – é.']
 lua, new, version = release.numbered("_addon.version = '0.15.0'\r\n", page, [('changes/a.md', 'fix', lines), ('changes/b.md', 'fix', ['Last.'])])
 assert version == '0.15.1' and lua == "_addon.version = '0.15.1'\r\n"
 assert release.news(new)[0] == ('0.15.1', lines + ['Last.']) and release.news(new)[1:] == release.news(page)
-assert '</script>' not in new, 'that would end the script of the page'
+assert '</script' not in new and '<!--' not in new, 'the browser would stop reading the script of the page there'
 real_lua, real_page = release.read('AutoPilot.lua'), release.read('docs/index.html')
 assert release.text(real_page, release.version_in(real_lua), []), 'the real page can be read'
 _, new, version = release.numbered(real_lua, real_page, [('changes/a.md', 'new', ['One.'])])
@@ -76,7 +76,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
     commit(pc, {'lib.lua': 'x'})
     assert 'no file in changes/' in stops('check')
     commit(pc, {'changes/mine.md': 'fixed\nOne.\n'})
-    assert 'has to be fix, new or big' in stops('check')
+    assert 'has to be fix, new or big' in stops('check') and 'has to be fix, new or big' in stops('read')
     commit(pc, {'changes/mine.md': 'new\nOne.\n'})
     git(folder, 'clone', '-q', github, other)
     commit(other, {'changes/theirs.md': 'fix\nTheirs.\n', 'AutoPilot.lua': "_addon.version = '0.15.1'\n"})
@@ -92,6 +92,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
     assert stops('check', 'HEAD^1') is None
     commit(runner, {'lib.lua': 'y'})
     assert 'no file in changes/' in stops('check', 'HEAD^1'), 'the file of another one is not yours'
+    assert stops('read') is None, 'somebody else does not need one'
 
     # Ship: the number, the notes, no files left, and a second time there is nothing to do.
     asked, really = [], release.run
