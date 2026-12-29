@@ -3,7 +3,7 @@
 
 _addon.name = 'AutoPilot'
 _addon.author = 'teejay614'
-_addon.version = '0.16.0'
+_addon.version = '0.17.0'
 _addon.commands = {'autopilot', 'ap'}
 
 local config = require('config')
@@ -63,6 +63,7 @@ local settings = config.load({
     follow_gap = 2, -- yalms from the player you follow to stop at
     debuff_log = true, -- write how long debuffs last to data/debuffs.tsv
     heal_log = true, -- write down your cures, -nas and raises, and party deaths, to data/heals.tsv: see lib/heallog.lua
+    need_list = true, -- say what gear to go for, once after you change to a job: see lib/needlist.lua
     diary = true, -- write down what you do, a file for each day in data/diary: see lib/diary.lua
     damage_log = true, -- write down the damage you do and what you wore, in data/damage: see lib/damagelog.lua
     original = '', -- the displays and tools you use Windower's own version of, like battlemod,omen
@@ -990,6 +991,7 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     if not profile then load_profile() end
     local angler = windower.ffxi.get_player()
     if angler and switches.parts.on('fishing') then fisher.update(rod, now, angler.status) end
+    require('lib/needlist').tick(now)
     require('lib/yours').step(now) -- what you pressed by hand goes before all of these
     if not shared.turn then -- a blood pact you asked for. Auto waits for it
         local pact = require('lib/pact')
@@ -1505,6 +1507,10 @@ do
     commands.fit = function(args, a2, cmd)
         return require('lib/gearfit').command(a2, say)
     end
+    commands.needs = function(args, a2, cmd)
+        return require('lib/needlist').command(args)
+    end
+    commands.need, commands.needlist = commands.needs, commands.needs
     commands.export = function(args, a2, cmd)
         if a2 == 'gear' or a2 == 'all' then
             local problem = require('lib/gearfit').export(say)
@@ -2121,6 +2127,11 @@ local web_routes = {
         else problem = require('lib/gearfit').start(body ~= 'all' and body or nil) end
         return problem and 400 or 200, 'txt', problem or 'OK'
     end,
+    ['POST /needs'] = function(body) -- the need list, on the Gear page
+        local ask = json.decode(body)
+        local answer, problem = require('lib/needlist').page(type(ask) == 'table' and ask or {})
+        return answer and 200 or 400, answer and 'json' or 'txt', answer and json.encode(answer) or problem
+    end,
     ['POST /show'] = function(body) -- like "gear on"
         local key, state = body:match('^(%l+) (%l+)$')
         if key == 'gearswap' and (state == 'on' or state == 'off') then
@@ -2153,6 +2164,10 @@ local web_routes = {
     end,
 }
 switches.parts.guard(web_routes)
+require('lib/needlist').setup({say = say, now = os.clock, on = function() return switches.parts.uses('needs') end, loud = function(on) -- whether it comes by itself, or changes that
+    if on ~= nil then settings.need_list = on switches.save() end
+    return settings.need_list
+end})
 
 -- What a part that you switch off has to stop, and what to do for one you switch on.
 do
@@ -2219,6 +2234,7 @@ do
             autofish = function() fisher.stop(rod, 'you switched Fishing for you off') end,
             autocraft = function() require('lib/crafter').finish('you switched Crafting for you off') end,
             bestsets = function() require('lib/gearfit').stop() end,
+            needs = function() require('lib/needlist').stop() end,
         }})
 end
 switches.parts.upgrade()
@@ -2353,6 +2369,8 @@ windower.register_event('logout', function()
     require('lib/lasts').save()
     require('lib/overkill').save()
     require('lib/route').close()
+    require('lib/needlist').stop()
+    require('lib/needlist').forget()
     fishing.new_session() -- the next character has its own
     follow.stop()
     require('lib/pact').stop()

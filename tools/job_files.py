@@ -7,7 +7,7 @@
 A set is only written when it scores at least 2% higher than yours or has more of the damage taken cap. What stays as it is:
 weapons, shields, ranged weapons, everything that is not armor, sets with a few pieces that go over another set, and the sets not in WRITE,
 which have a purpose that a score doesn't know. Gear in the file that you don't own yet moves to  goals = {...}  in the same set:
-BestInSlot keeps it on the wishlist, and wears it when you have it and it makes the set better. The files are in git, so git diff shows it all and git checkout takes it back.
+BestInSlot keeps it as a goal for that set, and wears it when you have it and it makes the set better. The files are in git, so git diff shows it all and git checkout takes it back.
 """
 import json, os, re, shutil, sys, tempfile
 

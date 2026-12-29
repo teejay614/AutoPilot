@@ -60,7 +60,7 @@ function get_sets()
 	--Set the weapon options.  This is set below in job customization section
 	sets.Weapons = {}
 
-	-- Wishlist: not in your gear yet (Carnwenhan, Crepuscular Knife), so 'Mordant Rime' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
+	-- Need list: not in your gear yet (Carnwenhan, Crepuscular Knife), so 'Mordant Rime' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c needs lists it
 	sets.Weapons['Mordant Rime'] = {
 		main = { name = "Carnwenhan", augments = { 'Path: A' } },
 		sub = "Crepuscular Knife",

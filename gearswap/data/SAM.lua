@@ -55,13 +55,13 @@ function get_sets()
 		sub = "Utu Grip",
 	}
 
-	-- Wishlist: not in your gear yet (Masamune), so 'Masamune' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
+	-- Need list: not in your gear yet (Masamune), so 'Masamune' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c needs lists it
 	sets.Weapons['Masamune'] = {
 		main = { name = "Masamune", augments = { 'Path: A' } },
 		sub = "Utu Grip",
 	}
 
-	-- Wishlist: not in your gear yet (Yoichinoyumi), so 'Yoichinoyumi' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
+	-- Need list: not in your gear yet (Yoichinoyumi), so 'Yoichinoyumi' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c needs lists it
 	sets.Weapons['Yoichinoyumi'] = {
 		main = { name = "Dojikiri Yasutsuna", augments = { 'Path: A' } },
 		sub = "Utu Grip",
@@ -69,7 +69,7 @@ function get_sets()
 		ammo = "Yoichi's Arrow",
 	}
 
-	-- Wishlist: not in your gear yet (Soboro Sukehiro), so 'Soboro' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
+	-- Need list: not in your gear yet (Soboro Sukehiro), so 'Soboro' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c needs lists it
 	sets.Weapons['Soboro'] = {
 		main = "Soboro Sukehiro",
 		sub = "Utu Grip",

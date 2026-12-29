@@ -9,6 +9,7 @@ local gearfit = {}
 
 local FOLDER = windower.addon_path .. 'gearswap/'
 local BUDGET = 0.008 -- seconds of each frame
+local QUIET_BUDGET = 0.003 -- when you didn't ask for it
 local PRICE_PATIENCE = 240 -- seconds to wait for FFXIAH before it writes the file anyway
 local SLOTS = {[0] = 'main', 'sub', 'range', 'ammo', 'head', 'body', 'hands', 'legs', 'feet', 'neck', 'waist', 'left_ear', 'right_ear', 'left_ring', 'right_ring', 'back'}
 local SLOT_MAP = {ranged = 2, ear1 = 11, ear2 = 12, learring = 11, rearring = 12, lear = 11, rear = 12, lring = 13, rring = 14, ring1 = 13, ring2 = 14}
@@ -46,7 +47,8 @@ local function file_of(job)
     end
 end
 
-local function world(job, cache)
+-- pause: given while the need list is made, which has to go in small steps
+local function world(job, cache, pause)
     for _, name in ipairs({'functions', 'tables', 'strings', 'lists', 'sets', 'queues', 'maths'}) do
         local stop = error
         require(name)
@@ -62,6 +64,7 @@ local function world(job, cache)
     local function include(name)
         local path = path_of(name)
         if not path then error('it includes ' .. name .. ', which is not there', 0) end
+        if pause then pause() end
         return setfenv(assert(loadfile(path)), env)()
     end
     local wearable = function(id)
@@ -72,7 +75,7 @@ local function world(job, cache)
     local read_only = setmetatable({}, {__index = function(_, name) return name:find('^get_') and windower.ffxi[name] or noop end})
     local gone = {open = function() return nil, 'not now' end, lines = function() return noop end}
     env = setmetatable({
-        BIS_REPORT = {cache = cache, next = gearfit.next, ideal = gearfit.ideal or gearfit.one_job}, player = player, buffactive = {}, pet = {isvalid = false}, sets = {}, state = {}, empty = {name = 'empty'},
+        BIS_REPORT = {cache = cache, next = gearfit.next, ideal = gearfit.ideal or gearfit.one_job, need = pause and true or nil}, player = player, buffactive = {}, pet = {isvalid = false}, sets = {}, state = {}, empty = {name = 'empty'},
         world = {}, alliance = {}, party = {}, fellow = {}, _settings = {}, language = 'english', lua_base_path = FOLDER,
         gearswap = {res = res, extdata = extdata, slot_map = SLOT_MAP, default_slot_map = SLOTS, equippable_item_bags = {res.bags:equippable(true):extract()},
             check_wearable = wearable, require = require},
@@ -91,6 +94,17 @@ local function world(job, cache)
         'include_path', 'register_unhandled_command', 'move_spell_target', 'midaction', 'pet_midaction'}) do env[name] = noop end
     env._G = env
     return env
+end
+
+-- Runs a function that calls pause() often. Returns what it returns, or nil and the problem.
+local function in_steps(fn, pause)
+    local co, ok, result, more = coroutine.create(fn), nil, nil, nil
+    repeat
+        ok, result, more = coroutine.resume(co, coroutine.yield)
+        pause()
+    until not ok or coroutine.status(co) == 'dead'
+    if ok then return result, more end
+    return nil, tostring(result)
 end
 
 -- Reads the job file, and fills its sets the way BestInSlot does in the game. Returns the world, or nil and why not.
@@ -151,6 +165,52 @@ local function names_in(path, out)
     end
 end
 
+-- For the need list: what it sells for and if it does, and a number that changes with what you own.
+function gearfit.worth(id) local yes = sells(res.items[id]) return yes, yes and price_of(id) or nil end
+gearfit.file_of, gearfit.path_of = file_of, path_of
+local function sum_of(text, pause)
+    local n = 7
+    for i = 1, #text do
+        n = (n * 31 + text:byte(i)) % 2147483648
+        if pause and i % 1000 == 0 then pause() end
+    end
+    return n
+end
+local function read_file(path)
+    local f = path and io.open(path, 'rb')
+    if not f then return '' end
+    local text = f:read('*a')
+    f:close()
+    return text or ''
+end
+local rules -- of the files the scores come from: an update of AutoPilot can change them. Read once, as they only count once it is loaded again
+function gearfit.new_files() rules = nil end
+-- pause: given when nobody waits for it, to go in small steps. In what order things are in your bags makes no difference.
+function gearfit.sign(job, pause)
+    if not rules then
+        local n = 0
+        for _, name in ipairs({'', '-Data', '-Gear', '-Need'}) do
+            n = n + sum_of(read_file(FOLDER .. 'data/BestInSlot' .. name .. '.lua'), pause)
+            if pause then pause() end
+        end
+        rules = n
+    end
+    local total, gear = 0, all_gear()
+    for _, g in ipairs(gear) do
+        local r = res.items[g.item.id]
+        if r.jobs[job] then
+            local more = not r.cast_delay and type(g.item.extdata) == 'string' and g.item.extdata or '' -- those with a use have a clock in it
+            total = total + sum_of(g.item.id .. g.bag .. more)
+            if pause then pause() end
+        end
+    end
+    local me = windower.ffxi.get_player()
+    if #gear == 0 or not me then return end
+    local file = file_of(job)
+    local own = sum_of(file and read_file(path_of(file)) or '', pause)
+    return ('%.0f %.0f %.0f %d %d'):format(total, own, rules, me.jobs[res.jobs[job].ens] or 0, me.nation or -1)
+end
+
 ------------------------------------------------------------------ the report
 
 local run           -- the one that is busy: {job, at, of, go}
@@ -183,15 +243,27 @@ local function spare_gear(found, named, effects, least)
     return out
 end
 
--- Runs a function of BestInSlot.lua that calls pause() often. Returns what it returns, or nil and the problem.
-local function in_steps(fn, pause)
-    local co, ok, result = coroutine.create(fn), nil, nil
-    repeat
-        ok, result = coroutine.resume(co, coroutine.yield)
-        pause()
-    until not ok or coroutine.status(co) == 'dead'
-    if ok then return result end
-    return nil, tostring(result)
+-- For the need list of one job: what BIS.best says with need on. Runs in a coroutine, like check() below.
+local function find_needs(jobs, pause)
+    local j = jobs[1]
+    local env, problem = in_steps(function(rest)
+        local env = world(j.id, {}, rest)
+        env.include(j.file)
+        if not env.BIS then env.include('BestInSlot') end
+        env.get_sets()
+        return env
+    end, pause)
+    if not env then return {job = j.name, problem = 'could not read ' .. j.file .. '.lua: ' .. problem} end
+    local built, why = in_steps(env.BIS.build, pause)
+    if not built then return {job = j.name, problem = why and 'could not fill the sets: ' .. why or 'you have too little gear for this job'} end
+    local rows, sections = in_steps(env.BIS.best, pause)
+    if not rows then return {job = j.name, problem = 'could not look at the sets: ' .. sections} end
+    local weapons, odd = {}, {}
+    for id in pairs(env.BIS.no_weapon) do weapons[#weapons + 1] = res.items[id].en end
+    for name, where in pairs(env.BIS.unknown) do odd[#odd + 1] = ('"%s" in sets.%s'):format(name, where) end
+    table.sort(weapons)
+    table.sort(odd)
+    return {job = j.name, rows = rows, sections = sections, weapons = weapons, odd = odd}
 end
 
 -- For //ap best. Runs in a coroutine, like check() below.
@@ -456,7 +528,7 @@ function gearfit.what_to_get(report)
     return upgrades_text(report)
 end
 
-local function write(name, text)
+function gearfit.write(name, text)
     windower.create_dir(windower.addon_path .. 'exports')
     local f = io.open(windower.addon_path .. 'exports/' .. name, 'wb')
     if not f then return false end
@@ -465,13 +537,25 @@ local function write(name, text)
     return true
 end
 
+local write = gearfit.write
+-- Whether you wait for a run. The need list also makes some nobody asked for
+local function waited_for(calm) return not calm or select(2, calm()) == true end
+function gearfit.busy() return run ~= nil end
+local function stop_run() -- the one that is busy. A quiet one says so to the need list, which tries again later
+    local was = run
+    run = nil
+    if was and was.calm and was.failed then was.failed() end
+end
+
 -- Starts it. only is a job like WAR, or nil for all. done(report) or failed(problem) is called later. best: make sets, not the fit report, and 'use' when they go straight into the job files.
+-- calm: a function, for the need list. It says whether it may go on now, and whether you wait for it. If not, it goes slower.
 -- Returns why it can't start.
-function gearfit.start(only, done, failed, best)
+function gearfit.start(only, done, failed, best, calm)
     local me = windower.ffxi.get_player()
     if not me then return 'Log in first' end
-    if run then return 'It is still checking your gear' end
+    if run and (waited_for(run.calm) or not waited_for(calm)) then return 'It is still checking your gear' end
     if #all_gear() == 0 then return 'Your bags are still loading. Try again in a moment' end
+    stop_run()
     local jobs = {whole = not only}
     for id = 1, 22 do
         local name = res.jobs[id].ens
@@ -482,20 +566,26 @@ function gearfit.start(only, done, failed, best)
     end
     if #jobs == 0 then return only and 'There is no job file for ' .. only:upper() or 'There are no job files' end
     -- against the best there is only for one job: in the game that takes a minute or two for each
-    run, last_problem = {at = 1, of = #jobs, job = jobs[1].name}, nil
+    run = {at = 1, of = #jobs, job = jobs[1].name, calm = calm, failed = failed}
+    if not calm then last_problem = nil end
     gearfit.one_job = best == true and only ~= nil
     local mine = run
-    local work = coroutine.create(best and find_best or check)
+    local work = coroutine.create(best == 'need' and find_needs or best and find_best or check)
     local function step()
         if run ~= mine then return end
-        local till = os.clock() + BUDGET
+        local go, quick = true, not calm
+        if calm then go, quick = calm() end
+        if not go then return coroutine.schedule(step, 1) end
+        local till = os.clock() + (quick and BUDGET or QUIET_BUDGET)
         repeat
             local ok, result = coroutine.resume(work, jobs, coroutine.yield)
             if not ok then
-                run, last_problem = nil, tostring(result)
-                return failed and failed(last_problem)
+                run = nil
+                if not calm then last_problem = tostring(result) end
+                return failed and failed(tostring(result))
             elseif coroutine.status(work) == 'dead' then
                 run = nil
+                if best == 'need' then return done(result) end
                 if best then
                     last_best = result
                     local file, text = result.character .. (only and '_' .. only:upper() or '') .. '_upgrades.txt', gearfit.what_to_get(result)
@@ -517,7 +607,7 @@ function gearfit.start(only, done, failed, best)
     coroutine.schedule(step, 0)
 end
 
-function gearfit.stop() run = nil end
+gearfit.stop = stop_run
 
 local last_used -- what the last change to your job files did, for the page
 local ROUNDS = 3 -- a set can be made of another one that changed, so it looks again
@@ -585,7 +675,7 @@ end
 
 local exported -- what the export said last, for the page
 -- For the page.
-function gearfit.state() return {busy = run and {job = run.job, at = run.at, of = run.of} or nil, problem = last_problem, report = last, best = last_best, used = last_used, exported = exported} end
+function gearfit.state() return {busy = run and not run.calm and {job = run.job, at = run.at, of = run.of} or nil, problem = last_problem, report = last, best = last_best, used = last_used, exported = exported} end
 
 ------------------------------------------------------------------ the export
 

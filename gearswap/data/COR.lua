@@ -83,14 +83,14 @@ function get_sets()
 		goals = { range = { name = "Fomalhaut", augments = { 'Path: A' } } },
 	}
 
-	-- Wishlist: not in your gear yet (Rostam, Fomalhaut), so 'Fomalhaut' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
+	-- Need list: not in your gear yet (Rostam, Fomalhaut), so 'Fomalhaut' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c needs lists it
 	sets.Weapons['Fomalhaut'] = {
 		main = { name = "Rostam", augments = { 'Path: A' }, bag = "Wardrobe 4" },
 		sub = { name = "Rostam", augments = { 'Path: C' }, bag = "Wardrobe 2" },
 		range = { name = "Fomalhaut", augments = { 'Path: A' } },
 	}
 
-	-- Wishlist: not in your gear yet (Rostam, Death Penalty), so 'Death Penalty' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
+	-- Need list: not in your gear yet (Rostam, Death Penalty), so 'Death Penalty' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c needs lists it
 	sets.Weapons['Death Penalty'] = {
 		main = { name = "Rostam", augments = { 'Path: A' }, bag = "Wardrobe 4" },
 		sub = "Tauret",

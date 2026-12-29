@@ -46,7 +46,7 @@ function get_sets()
 	-- Weapon setup
 	sets.Weapons = {}
 
-	-- Wishlist: not in your gear yet (Nirvana, Elan Strap +1), so 'Nirvana' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
+	-- Need list: not in your gear yet (Nirvana, Elan Strap +1), so 'Nirvana' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c needs lists it
 	sets.Weapons['Nirvana'] = {
 		main = "Nirvana",
 		sub = "Elan Strap +1",

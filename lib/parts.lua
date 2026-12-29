@@ -13,7 +13,7 @@ end
 parts.LIST = {
     {key = 'fighting', name = 'Fighting', displays = {'autora'}, commands = set([[on off toggle combat ja ws area lasts spam sc chain trust trusts med medicine food order hold
         run chase back side face fight range pull camp enemy enemies react reactions route routes follow pact bp skillup skill damagelog yourturn]])},
-    {key = 'gear', name = 'Changing my gear', commands = set('gear weapon gs gearswap fit best')},
+    {key = 'gear', name = 'Changing my gear', commands = set('gear weapon gs gearswap fit best needs need needlist')},
     {key = 'boxes', name = 'Boxes on screen', are = true, displays = {'foe', 'moves', 'party', 'geo', 'countdown', 'plan',
         'gear', 'skillchains', 'scoreboard', 'distance', 'tparty', 'pettp', 'battlemod'}, commands = {}},
     {key = 'fishing', name = 'Fishing', commands = set('fish fishing')},
@@ -59,6 +59,7 @@ parts.FEATURES = {
     {key = 'gearswap', name = 'GearSwap', part = 'gear', where = 'gearswap'},
     {key = 'worn', name = 'What you are wearing', part = 'gear'},
     {key = 'bestsets', name = 'Best sets', part = 'gear', are = true, commands = set('fit best')},
+    {key = 'needs', name = 'Need list', part = 'gear', commands = set('needs need needlist')},
     {key = 'foe', name = 'Debuffs on your target', part = 'boxes', are = true, show = 'foe'},
     {key = 'moves', name = 'Enemy moves', part = 'boxes', are = true, show = 'moves'},
     {key = 'partydebuffs', name = 'Debuffs on your party', part = 'boxes', are = true, show = 'party'},
@@ -332,7 +333,7 @@ end
 
 -- What the page may ask of each part or feature. An order for one that is off is refused, from a page that is still open on it.
 local ORDERS = {
-    fighting = {'auto'}, camp = {'camp'}, routes = {'route'}, trusts = {'trusts'}, bestsets = {'fit'}, autofish = {'fish'}, fishing = {'fishing'}, fishlog = {'fishlog'}, fishmarket = {'fishmarket'},
+    fighting = {'auto'}, camp = {'camp'}, routes = {'route'}, trusts = {'trusts'}, bestsets = {'fit'}, needs = {'needs'}, autofish = {'fish'}, fishing = {'fishing'}, fishlog = {'fishlog'}, fishmarket = {'fishmarket'},
     autocraft = {'craft', 'crafting'}, craftmarket = {'craftmarket'}, watch = {'watch'},
     bags = {'sell', 'sell-find', 'treasure', 'treasure-find', 'ask', 'use'}, journal = {'journal'}, besieged = {'besieged'}, party = {'join'},
 }

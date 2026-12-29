@@ -55,7 +55,7 @@ function get_sets()
 		sub = "C. Palug Hammer",
 	}
 
-	-- Wishlist: not in your gear yet (Asclepius), so 'Asclepius' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
+	-- Need list: not in your gear yet (Asclepius), so 'Asclepius' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c needs lists it
 	sets.Weapons['Asclepius'] = { main = "Asclepius" }
 
 	sets.Weapons['Shield'] = { sub = "Genmei Shield" }

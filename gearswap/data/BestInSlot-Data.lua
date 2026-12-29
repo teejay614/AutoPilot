@@ -70,6 +70,7 @@ D.hidden = {
     ["eshmun's ring"] = {cursnarecv = 20},
     ['geomancy pants'] = {fc = 10},
     ['runeist bandeau'] = {fc = 10},
+    ['piety bliaut +4'] = {acc = -45, macc = 45}, -- its text says Accuracy twice, and the second one is Magic Accuracy (the Japanese text has it right)
     ['fotia gorget'] = {wsd = 10, acc = 10}, ['fotia belt'] = {wsd = 10, acc = 10}, -- its latent effect works with every weapon skill
 }
 
@@ -159,7 +160,7 @@ for name, info in pairs(D.gear.ranks) do D.ranks[name] = D.ranks[name] or info e
 D.one_of = {}
 for reward, names in pairs({
     ['The Voracious Resurgence'] = {"Medada's Ring", "Gurebu's Ring", "Cornelia's Ring", "Ragelise's Ring", "Lehko's Ring", "Fickblix's Ring", "Ephramad's Ring"},
-    ['Seekers of Adoulin'] = {'Woltaris Ring', 'Weather. Ring', 'Jann. Ring', 'Renaye Ring', 'Gorney Ring', 'Haverton Ring', 'Karieyh Ring', 'Vocane Ring', 'Thur. Ring', 'Shneddick Ring', 'Orvail Ring',
+    ['Seekers of Adoulin'] = {'Woltaris Ring', 'Weather. Ring', 'Janniston Ring', 'Renaye Ring', 'Gorney Ring', 'Haverton Ring', 'Karieyh Ring', 'Vocane Ring', 'Thurandaut Ring', 'Shneddick Ring', 'Orvail Ring',
         'Woltaris Ring +1', 'Weather. Ring +1', 'Jann. Ring +1', 'Renaye Ring +1', 'Gorney Ring +1', 'Haverton Ring +1', 'Karieyh Ring +1', 'Vocane Ring +1', 'Thur. Ring +1', 'Shneddick Ring +1', 'Orvail Ring +1'},
 }) do for _, name in ipairs(names) do D.one_of[name] = reward end end
 

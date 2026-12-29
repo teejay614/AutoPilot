@@ -53,7 +53,7 @@ function get_sets()
 		sub = "Utu Grip",
 	}
 
-	-- Wishlist: not in your gear yet (Labraunda), so 'Labraunda' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
+	-- Need list: not in your gear yet (Labraunda), so 'Labraunda' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c needs lists it
 	sets.Weapons['Labraunda'] = {
 		main = { name = "Labraunda", augments = { 'Path: C' } },
 		sub = "Utu Grip",

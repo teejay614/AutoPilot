@@ -43,7 +43,7 @@ function get_sets()
 	--Set the weapon options.  This is set below in job customization section
 	sets.Weapons = {}
 
-	-- Wishlist: not in your gear yet (Musa), so 'Musa' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
+	-- Need list: not in your gear yet (Musa), so 'Musa' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c needs lists it
 	sets.Weapons['Musa'] = {
 		main = { name = "Musa", augments = { 'Path: C' } },
 		sub = "Enki Strap",
