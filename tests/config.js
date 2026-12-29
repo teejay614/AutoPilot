@@ -71,6 +71,9 @@ assert.deepStrictEqual(off('duties', all, uses('limbus', 'assaults')), [undefine
 assert.deepStrictEqual(off('config', fishing, uses('watch')), [undefined, '', false]);
 assert.deepStrictEqual(off('hunts', all, uses('killtimers')), [undefined, 'killtimers', false], 'only its card is off');
 assert.deepStrictEqual(off('hunts', all, uses('hunts')), [undefined, 'hunts', true], 'the whole page goes with Hunts');
+assert.strictEqual(offOn('hunts', fishing, uses('hunts')).only, false, 'one button for World and Hunts');
+assert.strictEqual(offOn('hunts', fishing, uses('killtimers')).only, true, 'World brings Hunts back');
+assert.strictEqual(offOn('watch', fishing, uses('watch')).only, false); assert.strictEqual(offOn('watch', fishing, uses()).only, true);
 for (const page of pages) assert(!offOn(page, null, null).all && !offOn(page, all, null).all, `${page} is off without a game, or with an older addon`);
 
 // Find a feature: by its name, its line, or what else people call it.

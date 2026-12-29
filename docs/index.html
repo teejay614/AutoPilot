@@ -2509,8 +2509,8 @@ const knowsAll = uses => uses && FEATURES.every(f => f.key in uses) ? uses : nul
 // What is off on a page: the features, and whether that is all there is on it. A part that is off comes first.
 function offOn(page, on, uses) {
   const part = partOf(page), here = FEATURES.filter(f => f.page === page), off = uses ? here.filter(f => uses[f.key] === false) : [];
-  if (partIsOff(part, on)) return {part, off, all: true};
   const gone = here.filter(f => off.includes(f) || uses?.[f.needs] === false); // also without the one it needs
+  if (partIsOff(part, on)) return {part, off, all: true, only: gone.length < Math.max(1, here.length)}; // only: the rest comes back with the part
   return {off, all: gone.length > 0 && gone.length === here.length && page !== 'ws'}; // that page also has Compare your outfits
 }
 // The features you mean, by name, line or another word for it. Nothing typed is null: then everything shows.
@@ -2710,7 +2710,7 @@ let offSeen = '', offPage = '', offList = [];
 function drawOff() {
   const gone = new Set(FEATURES.filter(isOff).flatMap(f => f.at || [])); // a card can be of two of them
   for (const id of new Set(FEATURES.flatMap(f => f.at || []))) $(id).classList.toggle('feature-off', gone.has(id));
-  const panel = document.querySelector('.page:not([hidden])'), page = panel.id.slice(6), {part, off, all} = offOn(page, partsNow, usesNow);
+  const panel = document.querySelector('.page:not([hidden])'), page = panel.id.slice(6), {part, off, all, only} = offOn(page, partsNow, usesNow);
   const list = all ? off : off.filter(f => f.at), seen = JSON.stringify([page, part, all, list.map(f => f.key)]);
   if (seen === offSeen && (offBox.parentNode === panel || !all && !list.length)) return;
   const was = panel.classList.contains('blocked'), back = page === offPage && offList.some(k => !list.some(f => f.key === k)); // a card is back
@@ -2723,7 +2723,7 @@ function drawOff() {
   const rows = list.map(f => el('div', {className: 'off-row'}, el('p', {}, say(f.name, f.are)),
     turn(part ? `Turn on ${PARTS[part].name} and ${f.name}` : list.length > 1 ? `Turn on ${f.name}` : 'Turn on', [...(part ? [part + ' on'] : []), f.key + ' on'])));
   // Something on this page is only off because its part is
-  if (part && off.length < Math.max(1, FEATURES.filter(f => f.page === page).length)) rows.splice(0, rows.length, el('div', {className: 'off-row'}, el('p', {}, say(PARTS[part].name, PARTS[part].are)), turn(`Turn on ${PARTS[part].name}`, [part + ' on'])));
+  if (part && only) rows.splice(0, rows.length, el('div', {className: 'off-row'}, el('p', {}, say(PARTS[part].name, PARTS[part].are)), turn(`Turn on ${PARTS[part].name}`, [part + ' on'])));
   if (rows.length) { offBox.replaceChildren(...(all ? [el('h2', {textContent: pageName(page)})] : []), ...rows); panel.prepend(offBox); }
   if ((was || back) && !all) { dutiesAt = 0; showPage(page); } // let it read what it shows
 }

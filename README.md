@@ -708,8 +708,9 @@ The notorious monsters (NMs) of every zone in the game are on the Hunts page, un
 - Your kills are the ones by you or your party, trusts and pets too. One that somebody else kills sets the timer as well, but isn't counted as yours.
 - Under each NM are your last kill times. They stay for as long as the file does, also after a restart. The page shows the last 5, and AutoPilot keeps 10.
 - When it can be back is only there for NMs where players know it.
-- Kill timers have their own switch under World on the Config page, or type `//ap use kill timers off`. Then it notes no kills, and there is no countdown, not for a box or chest either. The hunt box still shows which favourites are near you.
+- Kill timers have their own switch under World on the Config page, or type `//ap use kill timers off`. Then the hunt helper notes no kills, and there is no countdown, not for a box or chest either. The hunt box still shows which favourites are near you.
   The kills you had are kept for when you turn it on again. What died meanwhile isn't known, so a timer from before can be wrong then.
+  The Enemy list on the Combat page keeps its own record, so the Zone page still says when you last killed one.
 
 It has limits. AutoPilot only sees an NM within about 50 yalms, and a timer is wrong if somebody else kills the NM while you are away. It doesn't know what you did on another PC.
 The list is from what players wrote on [BG Wiki](https://www.bg-wiki.com) and in [LandSandBoat](https://github.com/LandSandBoat/server), in December 2026, so some of it can be wrong or missing.
