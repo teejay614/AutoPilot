@@ -27,11 +27,35 @@ parts.PICKS = {fishing = {'fishing'}, farming = {'fighting', 'gear', 'boxes', 'b
 
 -- What is inside the parts, each with one switch, in the order of the page. docs/index.html has the same list, with a line about each.
 -- show = its key in settings.show, if it is a box, display or tool. where = who else keeps its switch. The others are in features_off.
--- are = more than one thing. commands = its //ap commands. A new feature: a line here, one on the page, and parts.uses(key) where it works.
+-- are = more than one thing. commands = its //ap commands. needs = another one it can't work without.
+-- A new feature: a line here, one on the page, and parts.uses(key) where it works, or a line in COPY if a profile has its switch for each job.
 parts.FEATURES = {
     {key = 'yourturn', name = 'Your turn', part = 'fighting', where = 'your_turn'}, -- each character has its own
-    {key = 'damagelog', name = 'Damage log', part = 'fighting', where = 'damage_log'}, -- each character has its own
+    {key = 'weaponskills', name = 'Weaponskills', part = 'fighting', are = true, commands = set('ws spam')},
+    {key = 'areaws', name = 'Area weaponskills', part = 'fighting', are = true, commands = set('area')},
+    {key = 'skillchains', name = 'Skillchains', part = 'fighting', are = true, commands = set('sc chain')},
+    {key = 'abilities', name = 'Abilities', part = 'fighting', are = true, commands = set('ja')},
+    {key = 'react', name = 'Reactions', part = 'fighting', are = true, commands = set('react reactions')},
+    {key = 'combat', name = 'Starting fights and moving', part = 'fighting', commands = set('combat run chase back side face fight range enemy enemies')},
+    {key = 'pulling', name = 'Pulling', part = 'fighting', needs = 'combat', commands = set('pull')},
+    {key = 'camp', name = 'Camp', part = 'fighting', needs = 'combat', commands = set('camp')},
+    {key = 'routes', name = 'Routes', part = 'fighting', are = true, needs = 'combat', commands = set('route routes')},
+    {key = 'following', name = 'Following', part = 'fighting', commands = set('follow')},
     {key = 'autora', name = 'AutoRA', part = 'fighting', show = 'autora'},
+    {key = 'damagelog', name = 'Damage log', part = 'fighting', where = 'damage_log'}, -- each character has its own
+    {key = 'healing', name = 'Healing', part = 'fighting', commands = set('cure cures heal status removal raise helper helpers cura waltz blue')},
+    {key = 'buffs', name = 'Buffs', part = 'fighting', are = true, commands = set('buff buffs')},
+    {key = 'bursts', name = 'Magic bursts', part = 'fighting', are = true, commands = set('burst bursts mb')},
+    {key = 'debuffs', name = 'Debuffs', part = 'fighting', are = true, commands = set('debuff debuffs dispel')},
+    {key = 'songs', name = 'Songs', part = 'fighting', are = true, commands = set('song songs sing')},
+    {key = 'rolls', name = 'Rolls', part = 'fighting', are = true, commands = set('roll rolls')},
+    {key = 'geo', name = 'Geomancy', part = 'fighting', commands = set('geo geomancy')},
+    {key = 'runes', name = 'Runes', part = 'fighting', are = true, commands = set('rune runes')},
+    {key = 'pacts', name = 'Blood pacts', part = 'fighting', are = true, commands = set('pact bp')},
+    {key = 'skillups', name = 'Summoning skill-ups', part = 'fighting', are = true, commands = set('skillup skill')},
+    {key = 'trusts', name = 'Trusts', part = 'fighting', are = true, commands = set('trust trusts')},
+    {key = 'medicine', name = 'Medicine', part = 'fighting', commands = set('med medicine')},
+    {key = 'food', name = 'Food', part = 'fighting', commands = set('food')},
     {key = 'gearswap', name = 'GearSwap', part = 'gear', where = 'gearswap'},
     {key = 'worn', name = 'What you are wearing', part = 'gear'},
     {key = 'bestsets', name = 'Best sets', part = 'gear', are = true, commands = set('fit best')},
@@ -43,7 +67,7 @@ parts.FEATURES = {
     {key = 'countdown', name = 'Timers', part = 'boxes', are = true, show = 'countdown'},
     {key = 'plan', name = 'Priority list', part = 'boxes', show = 'plan'},
     {key = 'equipment', name = 'Equipment', part = 'boxes', show = 'gear'},
-    {key = 'skillchains', name = 'Skillchain box', part = 'boxes', show = 'skillchains'},
+    {key = 'chainbox', name = 'Skillchain box', part = 'boxes', show = 'skillchains'},
     {key = 'scoreboard', name = 'Scoreboard', part = 'boxes', show = 'scoreboard'},
     {key = 'distance', name = 'Distance', part = 'boxes', show = 'distance'},
     {key = 'tparty', name = 'Party TP', part = 'boxes', show = 'tparty'},
@@ -111,12 +135,15 @@ function parts.chosen() return not (given.file and given.file().parts_chosen == 
 ------------------------------------------------------------------ what is on
 
 -- What is off, {[key] = true}. Only words it knows count, so a missing or damaged choice leaves everything on.
-local function off()
-    local file, t = given.file and given.file() or {}, {}
-    if type(file.parts_off) == 'string' then
-        for word in file.parts_off:gmatch('%l+') do if by_key[word] then t[word] = true end end
+local parts_text, parts_away -- it is asked for many times a second, so it is only read again when it changed
+local function off() -- only to look at
+    local text = given.file and given.file().parts_off
+    if type(text) ~= 'string' then text = '' end
+    if text ~= parts_text then
+        parts_text, parts_away = text, {}
+        for word in text:gmatch('%l+') do if by_key[word] then parts_away[word] = true end end
     end
-    return t
+    return parts_away
 end
 
 function parts.on(key) return not off()[key] end
@@ -135,10 +162,15 @@ local ELSEWHERE = {
     watch = function() return require('lib/watch').on() end,
     contest = function() return not require('lib/contest').silent() end,
 }
-local function words_off() -- the features in features_off, {[key] = true}
-    local file, t = given.file and given.file() or {}, {}
-    if type(file.features_off) == 'string' then for word in file.features_off:gmatch('%l+') do if feature[word] then t[word] = true end end end
-    return t
+local last_text, last_off -- it is asked for many times a second, so it is only read again when it changed
+local function words_off() -- the features in features_off, {[key] = true}. Only to look at
+    local text = given.file and given.file().features_off
+    if type(text) ~= 'string' then text = '' end
+    if text ~= last_text then
+        last_text, last_off = text, {}
+        for word in text:gmatch('%l+') do if feature[word] then last_off[word] = true end end
+    end
+    return last_off
 end
 -- Whether a feature is switched on itself, whatever its part is.
 function parts.own(key)
@@ -147,8 +179,80 @@ function parts.own(key)
     if f.where then return ELSEWHERE[f.where]() end
     return not words_off()[key]
 end
--- Whether a feature does its work: its part is on, and so is its own switch.
-function parts.uses(key) return parts.on(feature[key].part) and parts.own(key) end
+-- Whether a feature does its work: its part is on, and so is its own switch, and that of the one it needs.
+function parts.uses(key)
+    local f = feature[key]
+    return parts.on(f.part) and parts.own(key) and (not f.needs or parts.own(f.needs))
+end
+
+-- What to change in a profile when a feature is off. Each job has a switch of its own for these, and that one is never touched.
+-- Where in the profile, and what to put there.
+-- A function gets what is there now, and gives what to put there.
+local HEALS_ONLY = {['Afflatus Solace'] = true, Devotion = true, ['Divine Caress'] = true, ['Divine Seal'] = true, Martyr = true}
+local function not_healing(list) -- Light Arts, Accession and the others help your buffs too
+    local out = {}
+    for _, name in ipairs(list or {}) do if not HEALS_ONLY[name] then out[#out + 1] = name end end
+    return out
+end
+local COPY = {
+    weaponskills = {{'ws', 'on', false}, {'react', 'ws', false}},
+    areaws = {{'area', 'on', false}},
+    skillchains = {{'chain', 'mode', 'off'}},
+    abilities = {{'abilities', {}}}, -- only your list: rolls, runes and waltzes are abilities too
+    react = {{'react', 'on', false}},
+    combat = {{'move', 'engage', 'off'}, {'move', 'run', false}, {'move', 'face', false}, {'move', 'side', 'any'},
+        {'priority', 'combat', true}}, -- off, that one stops following too
+    pulling = {{'move', 'pull', 'on', false}},
+    camp = {{'move', 'camp', false}, {'move', 'camp_back', false}},
+    healing = {{'magic', 'cures', 'on', false}, {'magic', 'raise', 'on', false}, {'magic', 'removal', 'on', false}, {'magic', 'cura', 'on', false},
+        {'magic', 'waltz', 'on', false}, {'magic', 'blue', 'on', false}, {'magic', 'helpers', 'list', not_healing}},
+    buffs = {{'magic', 'buffs', 'on', false}},
+    bursts = {{'magic', 'burst', 'on', false}},
+    debuffs = {{'magic', 'debuffs', 'on', false}, {'magic', 'dispel', 'on', false}, {'magic', 'burst', 'debuffs', false}},
+    songs = {{'magic', 'songs', 'on', false}},
+    rolls = {{'magic', 'rolls', 'on', false}},
+    geo = {{'magic', 'geo', 'on', false}},
+    runes = {{'magic', 'runes', 'on', false}},
+    trusts = {{'trusts', 'on', false}, {'trusts', 'from', 'own'}}, -- nor the ones of a preset
+    medicine = {{'medicine', 'on', false}},
+    food = {{'medicine', 'food', false}},
+}
+-- The profile for whatever decides or acts: yours, or a copy in which the features that are off are switched off.
+-- Only what changes is copied. It is made each time, as a command can change your profile at any moment. Never save this one.
+function parts.profile(p)
+    if not p then return p end
+    local out, ours = p, {}
+    local function own(t) -- a copy of that table, once
+        if ours[t] then return t end
+        local c = {}
+        for k, v in pairs(t) do c[k] = v end
+        ours[c] = true
+        return c
+    end
+    for _, f in ipairs(parts.FEATURES) do
+        if COPY[f.key] and not parts.uses(f.key) then
+            out = own(out)
+            out.away = out.away or {}
+            out.away[f.key] = true -- for the boxes, which list what is on
+            for _, change in ipairs(COPY[f.key]) do
+                local t, n = out, #change
+                for i = 1, n - 2 do
+                    if type(t[change[i]]) ~= 'table' then t = nil break end
+                    t[change[i]] = own(t[change[i]])
+                    t = t[change[i]]
+                end
+                local key, value = change[n - 1], change[n]
+                if t and type(value) == 'function' then value = value(t[key]) end
+                if t then t[key] = value end
+            end
+        end
+    end
+    local away = out.away
+    if away and away.healing and away.buffs and away.bursts and away.debuffs and out.magic and out.magic.helpers then -- nothing left for them to help
+        out.magic.helpers.on = false
+    end
+    return out
+end
 -- May read prices on FFXIAH
 function parts.asks()
     for _, key in ipairs({'fishmarket', 'craftmarket', 'shopprices', 'trends', 'watch'}) do if parts.uses(key) then return true end end
@@ -191,7 +295,8 @@ function parts.refuse(key)
     local f = feature[key]
     if f then
         local away = parts.refuse(f.part)
-        if away or parts.own(key) then return away end
+        if away then return away end
+        if parts.own(key) then return f.needs and parts.refuse(f.needs) or nil end
         return ('%s off. Type //ap use %s on'):format(is(f), f.name:lower())
     end
     if key == 'fighting' and not parts.chosen() then return 'Choose what you use first: //ap ui, or //ap use everything' end
@@ -221,14 +326,14 @@ function parts.blocked(args)
         return parts.refuse(d and by_display[d.key] or a2 == 'all' and 'boxes' or '')
     end
     for _, p in ipairs(parts.LIST) do if p.commands[cmd] then return parts.refuse(p.key) or feature_away(cmd, a2) end end -- before the displays: //ap gear is the gear mode
-    if require('lib/magiccommands').commands[cmd] or require('lib/defaults').HEALS[cmd] or require('lib/roles').COMMANDS[cmd] then return parts.refuse('fighting') end
+    if require('lib/magiccommands').commands[cmd] or require('lib/defaults').HEALS[cmd] or require('lib/roles').COMMANDS[cmd] then return parts.refuse('fighting') or feature_away(cmd, a2) end
     local d = cmd ~= '' and find(cmd)
     return d and parts.refuse(by_display[d.key]) or nil
 end
 
 -- What the page may ask of each part or feature. An order for one that is off is refused, from a page that is still open on it.
 local ORDERS = {
-    fighting = {'auto', 'camp', 'route'}, bestsets = {'fit'}, needs = {'needs'}, autofish = {'fish'}, fishing = {'fishing'}, fishlog = {'fishlog'}, fishmarket = {'fishmarket'},
+    fighting = {'auto'}, camp = {'camp'}, routes = {'route'}, trusts = {'trusts'}, bestsets = {'fit'}, needs = {'needs'}, autofish = {'fish'}, fishing = {'fishing'}, fishlog = {'fishlog'}, fishmarket = {'fishmarket'},
     autocraft = {'craft', 'crafting'}, craftmarket = {'craftmarket'}, watch = {'watch'},
     bags = {'sell', 'sell-find', 'treasure', 'treasure-find', 'ask', 'use'}, journal = {'journal'}, besieged = {'besieged'}, party = {'join'},
 }
@@ -296,21 +401,26 @@ local function put(f, on)
         given.save()
     else
         local away, list = words_off(), {}
-        away[f.key] = not on or nil
-        for _, x in ipairs(parts.FEATURES) do if away[x.key] then list[#list + 1] = x.key end end
+        for _, x in ipairs(parts.FEATURES) do
+            local is_off = away[x.key]
+            if x == f then is_off = not on end
+            if is_off then list[#list + 1] = x.key end
+        end
         given.file().features_off = table.concat(list, ',')
         given.save()
     end
 end
 
 local function change_feature(f, on)
-    local worked = parts.uses(f.key)
+    local worked = {}
+    for _, x in ipairs(parts.FEATURES) do if (x == f or x.needs == f.key) and parts.uses(x.key) then worked[#worked + 1] = x.key end end
     put(f, on)
-    if worked and not on and given.stop[f.key] then given.stop[f.key]() end
+    for _, key in ipairs(not on and worked or {}) do if given.stop[key] then given.stop[key]() end end
     if on and not parts.on(f.part) then
         local p = by_key[f.part]
         return ('%s on, but %s off. Type //ap use %s on'):format(is(f), is(p), p.key)
     end
+    if on and f.needs and not parts.own(f.needs) then return ('%s on, but %s'):format(is(f), parts.refuse(f.needs)) end
     return ('%s %s.'):format(is(f), on and 'on' or 'off')
 end
 
@@ -346,7 +456,7 @@ function parts.change(text)
         switch(wanted)
         return ('Just %s: %s on, the other %d are off.'):format(pick, names(on), #parts.LIST - #on)
     end
-    local key, state = text:match("^(%l[%l' ]*) (%l+)$")
+    local key, state = text:match("^(%l[%l' -]*) (%l+)$")
     local f = key and not by_key[key] and find_feature(key)
     if f and (state == 'on' or state == 'off') then return change_feature(f, state == 'on') end
     if not by_key[key] or state ~= 'on' and state ~= 'off' then return nil, 'Use one of: ' .. parts.words() .. ', or a feature like omen, then on or off' end

@@ -470,7 +470,7 @@ local function describe(key, name, d, all)
     end
     return t
 end
-local OWN_PART = {follow = 'fighting', modes = 'gear'}
+local OWN_PART = {follow = 'following', modes = 'gear'}
 local function find(key, id)
     local off = require('lib/parts').refuse(OWN_PART[key] or key == 'shopprices' and 'prices')
     if off then return nil, off end
