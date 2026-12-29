@@ -1,11 +1,11 @@
 --[[
 BestInSlot-Stats: a few lines in the gear box, under your modes, about what you have on right now.
   Damage     damage taken from your gear, PDT and MDT, each with DT in it: white under the 50% cap, blue at it, orange past it.
-             With all, also the DT, PDT and MDT it is made of
+             With all, also the DT, PDT and MDT it is made of, and that Shell cuts magic damage further while you have it on
   Haste      from Equip (cap 25%), Spell others cast on you (cap 43.75%) and your own JA (cap 25%),
              each coloured like Damage. JA only when you have some. With Dual Wield: worn and needed
   Per tick   the HP, MP and TP you get every 3 seconds, from gear, set bonuses, Auto Regen and Auto Refresh, and the Refresh spells
-             and drinks it saw you get. After a + the gear and buffs that give more, but not how much. No MP on jobs without any
+             and drinks it saw you get. After "more from" the gear and buffs that give more, but not how much. No MP on jobs without any
   Hit        how often you hit the monster you fight: blue near the most there is (95%, 99% with a one-handed weapon), white below.
              A grey - before your first swing. Then Acc and Att, your accuracy and attack as the game counts them,
              asked as /checkparam does once your gear stays the same for a few seconds. Not again for a new buff alone,
@@ -205,12 +205,13 @@ local function some(total, list)
     return #out > 0 and table.concat(out, '  ') or nil
 end
 
+-- Shell has no number: the game tells that you have it, not how strong it is. So it is only named, and only with all
 local function dt_line(total, all)
     local dt, pdt, mdt = total.dt or 0, total.pdt or 0, total.mdt or 0
-    local shell = buffactive['Shell'] and paint(GREY, '  + Shell spell') or ''
+    local shell = all and buffactive['Shell'] and paint(GREY, '   Shell on: magic hurts less') or ''
     local parts = all and some(total, {{'dt', 'DT'}, {'pdt', 'PDT'}, {'mdt', 'MDT'}})
-    return label('DT') .. 'PDT ' .. level(dt + pdt, 50) .. '  MDT ' .. level(dt + mdt, 50) .. shell
-        .. (parts and paint(GREY, '   from ') .. parts or '')
+    return label('DT') .. 'PDT ' .. level(dt + pdt, 50) .. '  MDT ' .. level(dt + mdt, 50)
+        .. (parts and paint(GREY, '   from ') .. parts or '') .. shell
 end
 
 local function two_handed(total)
@@ -232,7 +233,7 @@ local function haste_line(total)
     return line
 end
 
--- "Per tick  HP +10  MP +4  TP +0   + Regen spell": what you get every 3 seconds, and the gear and buffs that give more, but not how much
+-- "Per tick  HP +10  MP +4  TP +0   more from Regen": what you get every 3 seconds, and the gear and buffs that give more, but not how much
 local function tick_line(w)
     local out = {}
     for _, x in ipairs({{'regen', 'HP'}, {'refresh', 'MP'}, {'regain', 'TP'}}) do
@@ -241,7 +242,7 @@ local function tick_line(w)
             out[#out + 1] = paint(GREY, x[2] .. ' ') .. paint(value == 0 and GREY or WHITE, ('%+g'):format(round(value)))
         end
     end
-    return label('Per tick') .. table.concat(out, '  ') .. (#w.named > 0 and paint(GREY, '   + ' .. table.concat(w.named, ', ')) or '')
+    return label('Per tick') .. table.concat(out, '  ') .. (#w.named > 0 and paint(GREY, '   more from ' .. table.concat(w.named, ', ')) or '')
 end
 
 -- Accuracy, attack, defence and evasion, as /checkparam tells them

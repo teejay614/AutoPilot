@@ -305,7 +305,7 @@ D.tick_items = {
 }
 D.tick_buffs = {refresh = {43, 'Refresh'}, regain = {170, 'Regain'}} -- the buff those give, and its name for when nobody saw what gave it
 D.tick_named = { -- buffs that give some each tick, but how much depends on who gave them
-    {42, 'Regen spell'}, {539, 'Geo-Regen'}, {541, 'Geo-Refresh'}, {195, 'Paeon'}, {196, 'Ballad'}, {228, 'Embrava'},
+    {42, 'Regen'}, {539, 'Geo-Regen'}, {541, 'Geo-Refresh'}, {195, 'Paeon'}, {196, 'Ballad'}, {228, 'Embrava'},
     {324, "Evoker's Roll"}, {328, "Dancer's Roll"}, {334, "Tactician's Roll"},
 }
 -- Only the highest piece counts for these, they don't add up
