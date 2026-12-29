@@ -18,6 +18,17 @@ A Windower 4 addon for FFXI that plays a job by itself, and folds in the display
 - `tests/game.lua` is the pretend game. `tests/test_NAME.lua` runs with `python tests/run.py NAME`. Add or change a test with each change in behaviour.
 - `tests/page.py` checks the script of the editor page, `tests/upstream.py` the weekly look at the addons.
 
+## The version number
+
+- Every pull request a player would notice raises `_addon.version` in `AutoPilot.lua`, in the same commit as the change.
+  Its What's new line goes under a new heading with that number, at the top of `NEWS` in `docs/index.html`. Never add to an older heading.
+  Work only on tests, tools or notes leaves the number alone.
+- You choose how big the step is, and say why in one line of the pull request. A fix or a small change raises the last number (0.14.0 to 0.14.1).
+  A new feature raises the middle one (0.14.1 to 0.15.0). 1.0.0 is only for when the owner says so.
+- Other pull requests may merge before yours. So choose the number last: merge `origin/main`, take the next one up from there, then open the pull request.
+  If another one took it meanwhile, merge `origin/main` again and take the next. Keep their heading and lines, and put yours above.
+- This is only about the number. Don't make a tag or a GitHub release: the owner decides when.
+
 ## How the code is built
 
 Keep to this when adding to it. It is what makes the addon testable without the game.
