@@ -816,7 +816,7 @@ local function describe(s, text, ctx)
         ws_on = profile.ws.on, ws_tp = profile.ws.tp, mode = ctx.mode or profile.chain.mode, start_tp = profile.chain.start_tp,
         custom_note = s.custom_note, weapon_skill = s.weapon_skill, ranged_skill = s.ranged_skill,
         overlay = settings.overlay, show = settings.show, displays = displays.KEYS, gearswap = settings.gearswap, callout = settings.callout, placing = placing,
-        near = {}, trusts = {}, trust_note = support.trust_note(s, profile), medicine = {}, party = s.trusts_out,
+        near = {}, trusts = {}, trust_party = s.trust_party, trust_note = support.trust_note(s, profile), medicine = {}, party = s.trusts_out,
         chase = profile.move.run, low_hp = profile.low_hp.on, low_hp_at = profile.low_hp.hpp, log = log, abilities = {}, have = {}, weaponskills = {}, window = ''}
     if ctx.live then
         local wait = ctx.live.open_at - s.now
@@ -828,7 +828,7 @@ local function describe(s, text, ctx)
     end
     for name in pairs(s.have) do d.have[#d.have + 1] = name end
     table.sort(d.have)
-    for _, name in ipairs(profile.trusts.list) do d.trusts[#d.trusts + 1] = {name = name, state = support.trust_state(name, s)} end
+    for _, name in ipairs(s.trust_party.list) do d.trusts[#d.trusts + 1] = {name = name, state = support.trust_state(name, s)} end
     local near = {}
     for _, m in ipairs(s.enemies) do near[m.name] = true end
     if s.target then near[s.target.name] = true end
@@ -892,7 +892,7 @@ local function working()
     local have = magic.roles.active(profile, data.job:match('^(%u+)/(%u*)'))
     local function rules(food) for _, r in ipairs(profile.medicine.rules) do if r.on and (r.food or false) == food then return true end end end
     local on = {
-        cures = m.cures.on, raise = m.raise.on, trusts = profile.trusts.on and #profile.trusts.list > 0,
+        cures = m.cures.on, raise = m.raise.on, trusts = data.trust_party.on and #data.trusts > 0,
         removal = view.active(profile, 'removal'), removal_high = view.active(profile, 'removal_high'), removal_low = view.active(profile, 'removal_low'),
         cura = m.cura.on and data.heals.cura[1] ~= nil, waltz = m.waltz.on and data.heals.waltz[1] ~= nil, blue = m.blue.on and data.heals.blue[1] ~= nil, burst = m.burst.on, debuffs = view.active(profile, 'debuffs'), debuffs_high = view.active(profile, 'debuffs_high'), debuffs_low = view.active(profile, 'debuffs_low'),
         curaga = m.cures.on and m.cures.group and data.curaga, songs = have.songs, rolls = have.rolls, geo = have.geo, runes = have.runes, dispel = have.dispel, topup = view.active(profile, 'topup'), buffs = view.active(profile, 'buffs'), buffs_high = view.active(profile, 'buffs_high'), buffs_low = view.active(profile, 'buffs_low'), medicine = profile.medicine.on and rules(false), food = profile.medicine.food and rules(true),
@@ -1508,31 +1508,9 @@ do
         windower.send_command('gs c ' .. (cmd == 'gear' and 'offensemode ' or 'weaponmode ') .. mode)
     end
     commands.weapon = commands.gear
-    commands.trust = function(args, a2, cmd)
-        local t, name = profile.trusts, table.concat(args, ' ', 3)
-        if a2 == 'add' or a2 == 'remove' then
-            local names = {}
-            for n in pairs(a2 == 'add' and known.trusts or set(t.list)) do names[#names + 1] = n end
-            table.sort(names) -- so "lion" finds Lion before Lion II
-            name = name ~= '' and pick(names, name, function(x) return x end)
-            if not name then return say(a2 == 'add' and 'No trust with that name' or 'That trust is not in your list') end
-            local at
-            for i, n in ipairs(t.list) do if n == name then at = i end end
-            if a2 == 'remove' then table.remove(t.list, at)
-            elseif not at then
-                if #t.list >= profiles.MAX_TRUSTS then return say('Your list is full. Remove one first') end
-                t.list[#t.list + 1] = name
-            end
-        elseif a2 == 'clear' then t.list = json.list({})
-        elseif a2 == 'save' then
-            if not data or #data.party == 0 then return say('No trusts are out right now') end
-            t.list = json.list({})
-            for _, n in ipairs(data.party) do t.list[#t.list + 1] = n end
-        elseif a2 ~= 'list' then t.on = on_off(a2, t.on) end
-        if t.on and not on and a2 ~= 'list' then say('Auto is off. Trusts are called once you turn it on') end
-        say('Trusts ' .. (t.on and 'ON' or 'OFF') .. ': ' .. (#t.list > 0 and table.concat(t.list, ', ') or 'none picked yet'))
-        save()
-    end
+    require('lib/trustpresets').setup({trust_by_name = trust_by_name, say = say, save = save, pick = pick, on_off = on_off,
+        profile = function() return profile end, on = function() return on end, out = function() return data and data.party or {} end})
+    commands.trust = require('lib/trustpresets').command
     commands.trusts = commands.trust
     commands.med = function(args, a2, cmd)
         local m, food = profile.medicine, cmd == 'food'
@@ -1895,6 +1873,15 @@ local web_routes = {
     ['POST /camp'] = function()
         if not profile or not camp_here() then return 400, 'txt', 'Log in first' end
         return 200, 'txt', 'OK'
+    end,
+    ['GET /trusts'] = function() -- the trust presets, for the Trusts page
+        if not profile then return 400, 'txt', 'Log in first' end
+        return 200, 'json', json.encode(require('lib/trustpresets').state())
+    end,
+    ['POST /trusts'] = function(body)
+        if not profile then return 400, 'txt', 'Log in first' end
+        local problem = require('lib/trustpresets').change(json.decode(body))
+        return problem and 400 or 200, 'txt', problem or 'OK'
     end,
     ['GET /routes'] = function() -- the routes you recorded, for the Combat page
         local me = windower.ffxi.get_player()

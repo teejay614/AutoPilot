@@ -336,7 +336,8 @@ function profile.extras(raw, names, dropped)
     local function part(key) return type(raw[key]) == 'table' and raw[key] or {} end
     local t, m, v = part('trusts'), part('medicine'), part('move')
 
-    local trusts, seen = {on = t.on == true, list = json.list({})}, {}
+    local trusts, seen = {on = t.on == true, list = json.list({}),
+        from = (t.from == 'preset' or t.from == 'own') and t.from or nil}, {} -- from: which list this job uses, see lib/trustpresets.lua
     for _, n in each(t.list) do
         if #trusts.list >= profile.MAX_TRUSTS then break end
         if type(n) == 'string' and names.trusts[n] then

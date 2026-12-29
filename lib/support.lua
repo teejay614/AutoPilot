@@ -22,11 +22,14 @@ function support.trust_state(name, s)
     return 'ready'
 end
 
+-- Which trusts to call, and whether to: s.trust_party from lib/trustpresets.lua, or else the list in the profile.
+local function wanted(s, p) return s.trust_party or p.trusts end
+
 -- The next trust to call, or nil and why not. True third: one was just refused and is called again soon, so don't start a fight yet.
 function support.trust(s, p)
-    if not p.trusts.on or s.drawn or s.town or not s.party then return end
+    if not wanted(s, p).on or s.drawn or s.town or not s.party then return end
     local nxt, again
-    for _, name in ipairs(p.trusts.list) do
+    for _, name in ipairs(wanted(s, p).list) do
         local state = support.trust_state(name, s)
         if state == 'ready' then nxt = name break end
         if state:sub(1, 7) == 'refused' and (s.trust_fails or 0) < support.TRUST_TRIES then again = again or name end
@@ -41,9 +44,10 @@ end
 
 -- What trusts are waiting for, for the page. Empty when they are off or none are picked.
 function support.trust_note(s, p)
-    if not p.trusts.on or #p.trusts.list == 0 then return '' end
+    local party = wanted(s, p)
+    if not party.on or #party.list == 0 then return '' end
     local missing, can = 0, 0
-    for _, name in ipairs(p.trusts.list) do
+    for _, name in ipairs(party.list) do
         local state = support.trust_state(name, s)
         if state ~= 'here' then missing = missing + 1 end
         if state == 'ready' then can = can + 1 end

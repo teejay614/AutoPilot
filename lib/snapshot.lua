@@ -293,9 +293,8 @@ local function look_around(now, me, party)
 end
 
 -- Trusts that are out, by the name of the spell. Some share a name (Lion and Lion II), so prefer the one in your list.
-local function trusts_out(party, spells)
-    local profile = given.profile()
-    local found, listed = {}, set(profile.trusts.list)
+local function trusts_out(party, spells, list)
+    local found, listed = {}, set(list)
     for name, sp in pairs(trust_by_name) do
         local key = plain(sp.party_name)
         if party.names[key] and spells[sp.id] then
@@ -398,11 +397,12 @@ function snapshot.take(now)
     require('lib/auras').note(player.id, s.buffs, now) -- the game's list of your party leaves you out
     s.members, s.charmed = snapshot.read_members(player, me, s.buffs, now)
     s.waltzes = magic.heal.waltzes(s, recasts, ja_by_name)
-    for _, name in ipairs(profile.trusts.list) do
+    s.trust_party = require('lib/trustpresets').plan(profile.trusts, spells_known, s.party, shared.fails) -- from this job's list, or your preset
+    for _, name in ipairs(s.trust_party.list) do
         local sp = trust_by_name[name]
         s.trusts[name] = {party_name = plain(sp.party_name), known = spells_known[sp.id], recast = (cast[sp.recast_id] or 0) / 60}
     end
-    s.trusts_out, s.trust_fails = trusts_out(s.party, spells_known), shared.trust_fails
+    s.trusts_out, s.trust_fails = trusts_out(s.party, spells_known, s.trust_party.list), shared.trust_fails
     s.weapon, s.weapon_skill, s.ranged_skill = snapshot.main_weapon()
     s.aeonic_from = snapshot.aeonic_from(player, s.weapon)
     s.ws, s.all_ws = weaponskills(abilities.weapon_skills, s.weapon, s.weapon_skill, s.ranged_skill)
