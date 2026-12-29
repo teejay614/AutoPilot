@@ -72,30 +72,31 @@ function get_sets()
 	-- ============================================================================
 
 	-- Standard idle set
-	sets.Idle = {
-		-- HP:2151 MP:1493
+	sets.Idle = { --~ DT-50 M.Eva+735 Refresh+6 Regain+4 DEF+748 MDB+41 Regen+6 HP+534 Eva+547
 		main = { name = "Mpaca's Staff", augments = { 'Path: A' } },
 		sub = "Enki Strap",
-		ammo = "Staunch Tathlum +1",  -- 3/3
-		head = "Arbatel Bonnet +3",  -- 10/10
-		body = "Arbatel Gown +3",  -- 12/12 -- +3 Refresh
-		hands = { name = "Nyame Gauntlets", priority = 2 },  -- 7/7
-		legs = "Arbatel Pants +3",  -- 12/12
-		feet = { name = "Chironic Slippers", augments = { 'CHR+4', 'Attack+21', '"Refresh"+2', 'Mag. Acc.+19 "Mag.Atk.Bns."+19' } },  -- +2 Refresh
-		neck = "Loricate Torque +1",  -- 6/6
-		waist = "Carrier's Sash",
-		left_ear = "Lugalbanda Earring",
-		right_ear = { name = "Etiolation Earring", priority = 1 },  -- 0/3
-		left_ring = { name = "Stikini Ring +1", bag = "wardrobe1" },  -- +1 Refresh
-		right_ring = { name = "Stikini Ring +1", bag = "wardrobe2" },  -- +1 Refresh
-		back = { name = "Lugh's Cape", augments = { 'HP+60', 'Eva.+20 /Mag. Eva.+20', 'Mag. Evasion+10', '"Fast Cast"+10', 'Damage taken-5%' } },  -- 5/5
-	}  -- 57 PDT / 58 MDT
+		-- What this set was made of and you may get later: worn once you own it and it is better
+		goals = { head = "Arbatel Bonnet +3", body = "Arbatel Gown +3", legs = "Arbatel Pants +3", feet = { name = "Chironic Slippers", augments = { 'CHR+4', 'Attack+21', '"Refresh"+2', 'Mag. Acc.+19 "Mag.Atk.Bns."+19' } }, waist = "Carrier's Sash", right_ear = "Etiolation Earring", left_ring = { name = "Stikini Ring +1", bag = "wardrobe1" }, right_ring = { name = "Stikini Ring +1", bag = "wardrobe2" }, back = { name = "Lugh's Cape", augments = { 'HP+60', 'Eva.+20 /Mag. Eva.+20', 'Mag. Evasion+10', '"Fast Cast"+10', 'Damage taken-5%' } } },
+		ammo = "Staunch Tathlum +1", --~ DT-3
+		head = { name = "Null Masque", priority = 4 }, --~ DT-10 M.Eva+100 Refresh+1 Regain+2 DEF+138 MDB+8
+		body = { name = "Agwu's Robe", priority = 1 }, --~ M.Eva+123 Refresh+3 DEF+154 MDB+9 HP+61 Eva+83
+		hands = { name = "Nyame Gauntlets", priority = 3 }, --~ DT-7 M.Eva+112 DEF+142 MDB+4 HP+91 Eva+80
+		legs = { name = "Nyame Flanchard", priority = 6 }, --~ DT-8 M.Eva+150 DEF+169 MDB+7 HP+114 Eva+85
+		feet = { name = "Nyame Sollerets", priority = 2 }, --~ DT-7 M.Eva+150 DEF+122 MDB+5 HP+68 Eva+119
+		neck = "Rep. Plat. Medal", --~ Regain+2 (citizens of Bastok)
+		waist = "Null Belt", --~ M.Eva+30 MDB+3 Regen+3 Eva+30
+		left_ear = { name = "Alabaster Earring", priority = 5 }, --~ DT-5 DEF+10 HP+100
+		right_ear = "Lugalbanda Earring", --~ M.Eva+10 DEF+3 MDB+5
+		left_ring = "Murky Ring", --~ DT-10 DEF+10
+		right_ring = "Vengeful Ring", --~ M.Eva+9 HP+20 Eva+9
+		back = "Null Shawl", --~ M.Eva+50 Eva+50
+	}
 
 	-- 'TP','PDL','ACC','DT','PDT','MEVA'
-	sets.Idle.TP = set_combine(sets.Idle, {})
-	sets.Idle.ACC = set_combine(sets.Idle, {})
-	sets.Idle.DT = set_combine(sets.Idle, {})
-	sets.Idle.PDT = set_combine(sets.Idle, {})
+	sets.Idle.TP = set_combine(sets.Idle, { goals = sets.Idle.goals })
+	sets.Idle.ACC = set_combine(sets.Idle, { goals = sets.Idle.goals })
+	sets.Idle.DT = set_combine(sets.Idle, { goals = sets.Idle.goals })
+	sets.Idle.PDT = set_combine(sets.Idle, { goals = sets.Idle.goals })
 	sets.Idle.Resting = set_combine(sets.Idle, {})
 
 	sets.Idle.MEVA = set_combine(sets.Idle, {
@@ -107,6 +108,8 @@ function get_sets()
 	sets.Idle.Sublimation = set_combine(sets.Idle, {
 		head = "Acad. Mortar. +3",  -- +4 Submlimation when active
 		waist = "Embla Sash",  -- +3 Submlimation when active
+		neck = "Loricate Torque +1",
+		back = "Solemnity Cape",
 		right_ring = "Defending Ring",
 	})
 

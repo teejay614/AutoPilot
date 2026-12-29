@@ -666,6 +666,13 @@ local function goals_of(total, sc)
         sc.cap.haste and math.min(D.goal.haste, total.haste or 0) or 0
 end
 
+-- The ring AutoGear keeps on while you don't fight, over what the idle set has there. Not while you rest or fish. Returns its slot and the ring.
+local function idle_ring(path)
+    if path[1] ~= 'Idle' or path[2] == 'Resting' or path[2] == 'Fishing' or not Idle_Ring then return end
+    local slot = Idle_Ring_Slot or 'right_ring'
+    for _, copy in ipairs(by_slot[SLOT_ID[slot]] or {}) do if copy.name == Idle_Ring then return slot, copy end end
+end
+
 local function fill_set(set, path)
     local sc = classify(path)
     local weapon_set = sc == 'weapon'
@@ -736,8 +743,21 @@ local function fill_set(set, path)
             if not worn[slot] and not goals[slot] then table.insert(open, slot) end
         end
     end
+    -- The other slots have to do without the ring of the set that the idle ring takes the place of
+    local kept, ring = idle_ring(path)
+    local function in_ring(fn, slot)
+        if not kept or slot == kept then return fn() end
+        local own = worn[kept]
+        worn[kept] = ring
+        local a, b, c, d = fn()
+        worn[kept] = own
+        return a, b, c, d
+    end
     if sc and #open > 0 then
-        solve(worn, open, sc, hands)
+        local rest, last = {}, {}
+        for _, slot in ipairs(open) do table.insert(slot == kept and last or rest, slot) end
+        in_ring(function() solve(worn, rest, sc, hands) end)
+        solve(worn, last, sc, hands)
         for _, slot in ipairs(open) do
             if worn[slot] then set[slot] = as_entry(worn[slot]) end
         end
@@ -754,11 +774,13 @@ local function fill_set(set, path)
                 local copy = matching_copy(have, have == id and augments or nil, used)
                 if copy and sc then
                     local before = worn[slot]
-                    local score, total = score_set(worn, sc)
-                    local pdt, mdt, haste = goals_of(total, sc)
+                    local function rate()
+                        local score, total = score_set(worn, sc)
+                        return score, goals_of(total, sc)
+                    end
+                    local score, pdt, mdt, haste = in_ring(rate, slot)
                     worn[slot] = copy
-                    local better, with = score_set(worn, sc)
-                    local a, b, c = goals_of(with, sc)
+                    local better, a, b, c = in_ring(rate, slot)
                     if better > score and a >= pdt and b >= mdt and c >= haste then
                         used[copy] = true
                         local at = slot
@@ -1282,7 +1304,9 @@ local function worn_in(path)
         add(at)
         if i == 1 and name == 'Precast' and path[2] and path[2] ~= 'RA' then add(at.FastCast) end
     end
-    return copies_of(gear), gear_in(at)
+    local worn, slot, ring = copies_of(gear), idle_ring(path)
+    if slot then worn[slot] = ring end
+    return worn, gear_in(at)
 end
 
 -- pause() is called often, so this can be spread over many frames. Returns
@@ -1301,13 +1325,14 @@ function BIS.fit(pause)
         local whole = math.max(now, sc.ref or 60)
         local fighting = path[1] == 'OffenseMode' or path[1] == 'WS'
         local overlay = sc.need == 'th' or sc.need == 'move' -- only its own pieces go on, over anything else
+        local kept = idle_ring(path)
         for _, slot in ipairs({'ammo', unpack(ARMOR)}) do
             local before, best, best_gain = worn[slot], nil, 0
             worn[slot] = nil
             local without = score_set(worn, sc)
             local part = now - without -- what this piece brings
             worn[slot] = before
-            if before and (not overlay or own[slot]) and usable_filler(before, slot) then
+            if before and slot ~= kept and (not overlay or own[slot]) and usable_filler(before, slot) then
                 for _, list in ipairs({by_slot[SLOT_ID[slot]] or {}, put_away[SLOT_ID[slot]] or {}}) do
                     for _, copy in ipairs(list) do
                         if copy ~= before and copy ~= worn[PAIRS[slot]] and usable_filler(copy, slot) and not (copy.stats.right_only and slot == 'left_ear') then
@@ -1744,6 +1769,8 @@ function BIS.best(pause)
                 if path[1] == 'Midcast' and why and (why:find('^Enhances') or why:find('^Augments')) or copy.unsure then out[slot] = copy; table.insert(key, slot .. copy.bag .. copy.at) end
             end
         end
+        local slot, ring = idle_ring(path)
+        if slot then out[slot] = ring; table.insert(key, 'idle ring') end
         table.sort(key)
         return next(out) and out, table.concat(key, ' ')
     end
@@ -1753,7 +1780,7 @@ function BIS.best(pause)
         local key = tostring(sc) .. pins
         local row = by_kind[key]
         if not row then
-            row = {sc = sc, label = sc.label, group = path[1], sets = {}, fixed = fixed}
+            row = {sc = sc, label = sc.label, group = path[1], sets = {}, fixed = fixed, kept = idle_ring(path)}
             by_kind[key] = row
             table.insert(rows, row)
         end
@@ -1810,12 +1837,12 @@ function BIS.best(pause)
         return #out > 0 and out or nil
     end
     -- What to get for a set, the best first, and how close it is to the best there is
-    local function aim(result, worn, slots, sc, solving, worth)
+    local function aim(result, worn, open, sc, solving, worth, fixed)
         local have, get = worth(worn), nil
         local function in_reach(copy, slot) return usable_filler(copy, slot) and not (copy.stats.right_only and slot == 'left_ear') and not cannot_combine(copy) end
         local function look_in(list)
             get = {}
-            for _, slot in ipairs(slots) do
+            for _, slot in ipairs(open) do
                 local mine, best, most = worn[slot], nil, D.fit_least
                 local other = worn[PAIRS[slot]]
                 for _, copy in ipairs(list[SLOT_ID[slot]] or {}) do
@@ -1846,10 +1873,10 @@ function BIS.best(pause)
                 for _, copy in ipairs(list) do table.insert(by_slot[slot], copy) end
             end
         end
-        local top = capped_set(slots, solving, pause)
+        local top = capped_set(slots, solving, pause, fixed)
         by_slot = mine
         result.ideal = {gear = {}, percent = math.min(100, have / math.max(worth(top), 1) * 100)}
-        for _, slot in ipairs(slots) do
+        for _, slot in ipairs(open) do
             local copy = top[slot]
             if copy then table.insert(result.ideal.gear, {slot = slot, id = copy.id, name = copy.name, have = not copy.goal or nil, own = (owned[copy.id] or elsewhere[copy.id]) ~= nil or nil, from = D.gear.from[copy.id],
                 augments = copy.goal and needed_augments(copy, sc) or nil, stats = stats_text(copy.stats, sc, 5)}) end
@@ -1915,7 +1942,20 @@ function BIS.best(pause)
                 table.insert(result.sets, {was_pdt = was_pdt, was_mdt = was_mdt, raw = raw, name = table.concat(s.path, '.'), path = s.path, gain = gain and math.max(0, gain) or nil, missing = s.missing})
             end
             local now = row.sets[1].worn or {}
-            for _, slot in ipairs(slots) do
+            local open, under = slots, nil
+            if row.kept then -- the idle ring goes on by itself. The set still needs one there, for when you rest, cast or don't carry it
+                open = {}
+                for _, slot in ipairs(slots) do if slot ~= row.kept then table.insert(open, slot) end end
+                local rest = {}
+                for slot, copy in pairs(worn) do if slot ~= row.kept then rest[slot] = copy end end
+                under = capped_set(slots, solving, pause, rest)[row.kept]
+                if under and under ~= worn[row.kept] then
+                    local entry = as_entry(under)
+                    table.insert(result.gear, {slot = row.kept, id = under.id, name = under.name, augments = type(entry) == 'table' and entry.augments or nil,
+                        bag = type(entry) == 'table' and entry.bag or nil, hp = under.stats.hp, stats = stats_text(under.stats, sc, 5)})
+                end
+            end
+            for _, slot in ipairs(open) do
                 local copy, before = worn[slot], now[slot]
                 if copy then
                     local entry = as_entry(copy)
@@ -1954,8 +1994,8 @@ function BIS.best(pause)
                     end
                 end
             end
-            result.next = report.next and runners_up(worn, slots, sc, worth, report.next) or nil
-            if goals and not overlay then aim(result, worn, slots, sc, solving, worth) end
+            result.next = report.next and runners_up(worn, open, sc, worth, report.next) or nil
+            if goals and not overlay then aim(result, worn, open, sc, solving, worth, row.fixed) end
             table.insert(out, result)
         end
         pause()

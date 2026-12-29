@@ -259,7 +259,7 @@ S.blue = {label = 'Blue magic skill', importance = 1, w = {blueskill = 1, macc =
 S.summon = {label = 'Summoning skill', importance = 1, w = {sumskill = 1, dt = .2}, cap = {}}
 S.geo = {label = 'Geomancy', importance = 2, w = {geo = 8, geoskill = 1, bellskill = 1, dt = .3, cmp = .3}, cap = {}}
 S.sird = {label = 'Interruption', importance = .5, caster = true, ref = 400, need = 'sird', w = {sird = 4, dt = .6, hp = .01}, cap = {sird = D.caps.sird, dt = 50}}
-S.idle = {label = 'Idle', importance = 2, w = {dt = 2, pdt = 1, mdt = .8, refresh = 8, regen = 1.5, meva = .07, eva = .02, mdb = .4, hp = .015, def = .02}, cap = {dt = 50}}
+S.idle = {label = 'Idle', importance = 2, w = {dt = 2, pdt = 1, mdt = .8, refresh = 8, regen = 1.5, regain = 3, meva = .07, eva = .02, mdb = .4, hp = .015, def = .02}, cap = {dt = 50}}
 S.idle_meva = mix(S.idle, {label = 'Idle magic evasion', importance = 1, w = {meva = .2, mdb = .8}})
 S.enmity = {label = 'Enmity', importance = .5, ref = 200, w = {enmity = 2, dt = .5, hp = .02}, cap = {enmity = 200}}
 S.waltz = {label = 'Waltz', importance = .5, ref = 250, w = {waltz = 4, chr = .4, vit = .2, dt = .6, hp = .01}, cap = {waltz = 50, dt = 50}}

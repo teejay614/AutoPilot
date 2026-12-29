@@ -64,7 +64,7 @@ function get_sets()
 	-- ============================================================================
 
 	-- Idle sets
-	sets.Idle = { --~ DT-56 M.Eva+748 DEF+790 MDB+35 Regen+9 Eva+595 HP+719 Refresh+1
+	sets.Idle = { --~ DT-56 M.Eva+739 Refresh+1 Regain+4 DEF+780 MDB+35 Regen+6 HP+664 Eva+581
 		goals = { body = "Adamantite Armor", left_ear = "Sanare Earring", right_ring = "Shadow Ring" },
 		ammo = "Falcon Eye", --~ HP+10
 		head = "Null Masque", --~ DT-10 Refresh+1 M.Eva+100 Regen+3 MDB+8 DEF+138
@@ -72,7 +72,7 @@ function get_sets()
 		hands = "Nyame Gauntlets", --~ DT-7 M.Eva+112 DEF+142 Eva+80 MDB+4 HP+91
 		legs = "Nyame Flanchard", --~ DT-8 M.Eva+150 DEF+169 MDB+7 HP+114 Eva+85
 		feet = "Nyame Sollerets", --~ DT-7 M.Eva+150 DEF+122 Eva+119 MDB+5 HP+68
-		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		neck = "Rep. Plat. Medal", --~ Regain+2 (citizens of Bastok)
 		waist = "Null Belt", --~ Regen+3 M.Eva+30 MDB+3 Eva+30
 		left_ear = "Alabaster Earring", --~ DT-5 HP+100 DEF+10
 		right_ear = "Eabani Earring", --~ HP+45 M.Eva+8 Eva+15
@@ -89,7 +89,7 @@ function get_sets()
 	sets.Idle.SB = set_combine(sets.Idle, { goals = sets.Idle.goals })
 	sets.Idle.CRIT = set_combine(sets.Idle, { goals = sets.Idle.goals })
 
-	sets.Idle.MEVA = set_combine(sets.Idle, { --~ M.Eva+748 DT-56 MDB+35 DEF+790 Regen+9 Eva+595 HP+719 Refresh+1
+	sets.Idle.MEVA = set_combine(sets.Idle, { --~ DT-56 M.Eva+739 Refresh+1 Regain+2 DEF+790 MDB+35 Regen+9 HP+699 Eva+586
 		goals = { body = "Adamantite Armor", waist = "Carrier's Sash", left_ear = "Sanare Earring", right_ring = "Shadow Ring" },
 		ammo = "Falcon Eye", --~ HP+10
 		head = "Null Masque", --~ DT-10 M.Eva+100 Refresh+1 MDB+8 Regen+3 DEF+138
@@ -101,8 +101,8 @@ function get_sets()
 		waist = "Null Belt", --~ M.Eva+30 Regen+3 MDB+3 Eva+30
 		left_ear = "Eabani Earring", --~ M.Eva+8 HP+45 Eva+15
 		right_ear = "Alabaster Earring", --~ DT-5 HP+100 DEF+10
-		left_ring = "Vengeful Ring", --~ M.Eva+9 HP+20 Eva+9
-		right_ring = "Murky Ring", --~ DT-10 DEF+10
+		left_ring = "Murky Ring", --~ DT-10 DEF+10
+		right_ring = "Vengeful Ring", --~ M.Eva+9 HP+20 Eva+9
 		back = "Null Shawl", --~ M.Eva+50 Eva+50
 	})
 

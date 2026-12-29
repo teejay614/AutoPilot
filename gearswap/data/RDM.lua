@@ -142,7 +142,7 @@ function get_sets()
 	-- ===================================================================================================================
 
 	-- Standard Idle set with -DT,Refresh,Regen and movement gear
-	sets.Idle = { --~ DT-50 M.Eva+701 Refresh+4 DEF+777 MDB+35 Regen+9 Eva+539 HP+619
+	sets.Idle = { --~ PDT-53 MDT-55 M.Eva+692 Refresh+4 Regain+4 DEF+767 MDB+35 Regen+6 HP+564 Eva+525
 		goals = { head = { name = "Viti. Chapeau +4", augments = { "Enfeebling Magic duration", "Magic Accuracy" } }, body = "Lethargy Sayon +3", hands = "Leth. Ganth. +3", waist = "Carrier's Sash", left_ear = "Etiolation Earring", left_ring = "Stikini Ring +1", right_ring = "Stikini Ring +1" },
 		ammo = "Staunch Tathlum +1",
 		head = { name = "Null Masque", priority = 4 }, --~ DT-10 Refresh+1 M.Eva+100 Regen+3 MDB+8 DEF+138
@@ -150,7 +150,7 @@ function get_sets()
 		hands = { name = "Nyame Gauntlets", priority = 3 }, --~ DT-7 M.Eva+112 DEF+142 Eva+80 MDB+4 HP+91
 		legs = { name = "Nyame Flanchard", priority = 6 }, --~ DT-8 M.Eva+150 DEF+169 MDB+7 HP+114 Eva+85
 		feet = { name = "Nyame Sollerets", priority = 1 }, --~ DT-7 M.Eva+150 DEF+122 Eva+119 MDB+5 HP+68
-		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		neck = "Rep. Plat. Medal", --~ Regain+2 (citizens of Bastok)
 		waist = "Null Belt", --~ Regen+3 M.Eva+30 MDB+3 Eva+30
 		left_ear = { name = "Alabaster Earring", priority = 5 }, --~ DT-5 HP+100 DEF+10
 		right_ear = "Odnowa Earring +1", --~ DT-3 MDT-2 DEF+30
