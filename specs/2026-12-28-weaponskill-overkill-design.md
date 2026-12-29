@@ -1,6 +1,6 @@
 # Weaponskill overkill: the design
 
-Status: waiting for the owner's approval.
+Status: the owner approved **the log** on 28 December 2026: "Just the log". **The setting is set aside** and needs a new yes before anyone builds it.
 
 ## What it is for
 
@@ -26,9 +26,9 @@ One weaponskill kills these from full HP, so some waste is normal. Using one ear
 2. **The same number, only on small enemies.** Picked by the owner: "Small enemies only".
 3. Automatic, with no number. It is harder to see why it waits, and the owner asked for a number.
 
-The owner picked the approach only. Everything below is a proposal until they approve it.
+Later that day they chose to have only the log for now. So this approach is for the setting, if they still want it once they have seen their numbers.
 
-## The setting
+## The setting (set aside)
 
 On the Weaponskills page, off until you switch it on, and kept in each profile:
 
@@ -43,7 +43,7 @@ In game: `//ap ws save 30` switches it on at 30%, and `//ap ws save off` switche
 
 **Why 30:** all 7 wasteful kills were under 25%, so 30 leaves a little room. On a Matamata, the last 30% is about 2,700 HP, a few seconds of normal hits.
 
-## What counts as a small enemy
+## What counts as a small enemy (set aside)
 
 There is no list, and no limit on its full HP. An enemy counts as small when **one of your weaponskills would kill what it has left**. For example:
 
@@ -59,7 +59,7 @@ There is no list, and no limit on its full HP. An enemy counts as small when **o
 - **What your weaponskill does:** the lowest of its last 5 on this kind of enemy, or on any enemy if it is new. The lowest, so it only waits when the kill is nearly sure.
 - **When it can't tell, it does not wait.** That is when the enemy lost less than 20% HP since you first saw it, or you haven't used that weaponskill yet.
 
-## When it does not wait
+## When it does not wait (set aside)
 
 - A skillchain under way is still finished. Starting a new one does wait.
 - An area weaponskill on a group is still used.
@@ -81,14 +81,14 @@ Defeated Sinewy Matamata in 21 s. You: 43,289 damage, ... Savage Blade had about
 - If it died from full HP, there was no damage to work from. Then it uses the HP learned from earlier kills of that enemy. If there were none, it leaves the waste out.
 - The HP is always called "about". Poison and other damage over time isn't seen, which makes the estimate a little low.
 
-On the Weaponskills page, under the setting, your own numbers. They are there with the setting on or off:
+On the Weaponskills page, your own numbers:
 
 ```
 Your last 50 weaponskills
 Used at 61% HP on average. 31 of them killed, and about 71% of the damage of those was more than needed.
 ```
 
-This is how I read "average": the setting is a limit, and the page shows the average you get. It counts the ones you use yourself too.
+It counts the ones you use yourself too. Jump and High Jump are not weaponskills, so they don't count, though the game reports them in almost the same way.
 
 It is kept in `data/NAME_overkill.json`, so it is still there after a reload and with the diary off.
 
@@ -108,17 +108,14 @@ Buff spells are left alone: they mostly outlast one enemy.
 
 - A new module, `lib/overkill.lua`, holds what was seen of each fight, the learned numbers and the page's numbers. `lib/landed.lua` tells it what happens in battle, and `lib/snapshot.lua` the enemy's HP%.
 - The HP% of a weaponskill is the one from just before it landed.
-- `lib/brain.lua` asks it whether to wait, in the part that picks weaponskills, before the abilities that go with one. It gets `now` and the snapshot, and never calls the game.
-- The setting is `ws.save = {on, hpp}` in the profile, off and 30 when missing.
+- `overkill.left(id)` gives the HP an enemy has left, for any other module that wants it.
+- Set aside with the setting: `lib/brain.lua` asks it whether to wait, and the profile gets `ws.save = {on, hpp}`.
 - The diary keeps its columns, as the Diary page reads them.
 
-It ships in two pull requests, each with its tests and its part of the README:
-
-1. The log and the average. Nothing about your fights changes, and it shows how things are before the setting.
-2. The setting.
+The log ships in one pull request, with its tests and its part of the README.
 
 ## What only the game can show
 
 - Whether the HP% read just before the hit is the right one, or a moment old.
 - How close the HP estimate is with trusts and a party.
-- Whether 30% feels right. The average, and the time each kill takes, will show it.
+- Whether the game always marks Jump as an ability, so it stays out of the numbers.
