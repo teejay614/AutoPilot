@@ -1933,6 +1933,12 @@ local web_routes = {
         return 200, 'json', json.encode(require('lib/zonenms').state(id, name, windower.ffxi.get_mob_array(), require('lib/met').state(name).rows,
             d.on and d.env.nms_here() or nil, d.on == true))
     end,
+    ['GET /hunts'] = function() return 200, 'json', json.encode(require('lib/huntpage').state(displays.find('hunt'), windower.ffxi.get_info().zone)) end,
+    ['POST /hunts'] = function(body) -- which NMs you hunt: an area, an NM of it or nothing for all, and on or off
+        local problem = require('lib/huntpage').change(displays.find('hunt'), json.decode(body))
+        if problem then return 400, 'txt', problem end
+        return 200, 'json', json.encode(require('lib/huntpage').state(displays.find('hunt'), windower.ffxi.get_info().zone))
+    end,
     ['GET /lasts'] = function() return 200, 'json', json.encode(require('lib/lasts').state()) end, -- how long enemies last, for the Abilities page
     ['GET /overkill'] = function() return 200, 'json', json.encode(require('lib/overkill').state()) end, -- your last weaponskills, for the Weaponskills page
     ['POST /lasts'] = function(body) -- 'use', 'save' or 'auto', and the enemy

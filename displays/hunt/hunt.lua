@@ -32,7 +32,7 @@ local looked = 0
 
 local function say(text) windower.add_to_chat(207, 'Hunt: ' .. text) end
 local function path() return autopilot.data .. owner .. '_hunt.json' end
-local function save() files.write(path(), json.encode({died = state.died, sold = state.sold, had = state.had})) end
+local function save() files.write(path(), json.encode({died = state.died, sold = state.sold, had = state.had, skip = state.skip})) end
 
 local function open(name)
     owner, have, told, read_at = name, nil, {}, os.clock()
@@ -120,6 +120,21 @@ function nms_here()
     return state and hunt.here(context()) or nil
 end
 
+-- For the Hunts page: every NM and whether you hunt it. nil when it doesn't know yet who you are.
+function hunts()
+    ready()
+    return state and hunt.areas(context()) or nil
+end
+
+-- What you pressed there. Returns whether it worked. name: of the NM, or nil for the whole area.
+function choose(zone, name, on)
+    ready()
+    if not state or not hunt.choose(state, zone, name, on) then return false end
+    save()
+    redraw()
+    return true
+end
+
 windower.register_event('prerender', function()
     local now = os.clock()
     if now - looked < 1 then return end
@@ -158,9 +173,22 @@ windower.register_event('addon command', function(what, ...)
     elseif what == 'help' then
         say('//hunt lists what you miss and where to get it. //hunt box and //hunt tell turn the box and the lines in chat on or off')
         say('//hunt got <name> counts something as yours, like //hunt got regen. //hunt miss <name> puts it back')
-    elseif what and what ~= 'got' and what ~= 'miss' then say('there is no //hunt ' .. what .. '. Try //hunt help')
+        say('//hunt skip slime leaves an NM out of your hunt. //hunt add slime puts it back. //hunt none and //hunt all do it for every NM of the area you are in')
+    elseif what and not ({got = true, miss = true, add = true, skip = true, all = true, none = true})[what] then say('there is no //hunt ' .. what .. '. Try //hunt help')
     elseif not ready() then say('your bags are still loading. Try again in a moment')
     elseif not what then for _, line in ipairs(hunt.list(context())) do say(line) end
+    elseif what == 'all' or what == 'none' then
+        local ctx = context()
+        if choose(ctx.zone, nil, what == 'all') then say(('%s: you hunt %s'):format(ctx.area, what == 'all' and 'all NMs' or 'none of the NMs'))
+        else say('there are no NMs of the hunt helper here') end
+    elseif text == '' and (what == 'add' or what == 'skip') then say(('like this: //hunt %s slime'):format(what))
+    elseif what == 'add' or what == 'skip' then
+        local changed, words = hunt.pick(context(), text, what == 'add')
+        if changed then
+            save()
+            redraw()
+        end
+        say(words)
     elseif text == '' then say(('like this: //hunt %s regen'):format(what))
     else
         local changed, words = hunt.mark(context(), text, what == 'got')
