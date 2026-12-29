@@ -6172,6 +6172,9 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.19.0', items: [
+    "Config page: Kill timers have their own switch, under World. Off, the hunt helper doesn't note your NMs' deaths and shows no countdown, but its box still tells you which favourites are near you. The kills you had are kept.",
+    "In game: //ap use kill timers off. They are on until you switch them off, and they need Hunts."]},
   {version: '0.18.1', items: [
     "Jumps are done in your fighting gear now, on every job. Before, a job without its own gear for them, like Warrior with Dragoon as support job, did them in its idle gear.",
     "The damage log names your idle set Idle, and no longer Jig."]},
