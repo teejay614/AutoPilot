@@ -142,6 +142,8 @@ for i, name in ipairs({'Chango', 'Utu Grip', 'Knobkierrie', 'Nyame Helm', 'Nyame
     "Sakpata's Gauntlets", "Sakpata's Cuisses", "Sakpata's Leggings", 'War. Beads +2', 'Sailfi Belt +1', 'Moonshade Earring', 'Thrud Earring', 'Niqmaddu Ring', 'Regal Ring', 'Null Shawl',
     'Loricate Torque +1', 'Defending Ring', 'Boii Mufflers +2'}) do put('wardrobe', i, name) end
 put('safe', 1, 'Boii Calligae +3')
+put('safe', 2, 'Pumm. Calligae +3') -- not one of the best pieces, and without augments
+put('safe', 3, "Cichol's Mantle") -- a cape with nothing on it yet
 
 local function lists() local n = 0 for _, line in ipairs(chat) do if line:find('Need list for', 1, true) then n = n + 1 end end return n end
 local function in_file(job) return json.decode(read_file(needs .. 'Tester_' .. job .. '.json')) end

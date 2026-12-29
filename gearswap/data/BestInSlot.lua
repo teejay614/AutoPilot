@@ -1659,7 +1659,7 @@ local function need_rows(rows, goals, slots, needed_augments, pause)
         rare = function(id) return res.items[id].flags['Rare'] end,
         fits = function(copy, slot) return usable_filler(copy, slot) and not (copy.stats.right_only and slot == 'left_ear') and not cannot_combine(copy) end,
         -- an Ambuscade cape is another cape with another sap on it
-        key = function(copy) return copy.id == D.cape_first + player.main_job_id - 1 and copy.id .. ' ' .. copy.augments[3] or tostring(copy.id) end}
+        key = function(copy) return copy.id == D.cape_first + player.main_job_id - 1 and copy.id .. ' ' .. tostring((copy.augments or {})[3]) or tostring(copy.id) end}
     local function own_effect(id) -- what a piece does that has no number, but not what only its set does
         local what = effects(id).vague
         local text = what and res.item_descriptions[id].en:gsub('[\r\n]+', ' '):gsub('"', '') or ''
@@ -1829,7 +1829,7 @@ function BIS.best(pause)
     -- Only the augments that do something for the set: any stat will do on a cape for Fast Cast
     local function needed_augments(copy, sc)
         local out = {}
-        for _, aug in ipairs(copy.augments) do
+        for _, aug in ipairs(copy.augments or {}) do
             local kept = false
             for stat in pairs(read_text(aug, {})) do if (sc.w[stat] or 0) > 0 then kept = true end end
             if kept then table.insert(out, aug) end
