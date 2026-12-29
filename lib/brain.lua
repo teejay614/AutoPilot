@@ -192,12 +192,13 @@ function brain.decide(s, p)
     -- Answering an enemy's move can't wait, so it goes before everything.
     local answer, away, why, still = react.choose(s, p, ctx.held)
     ctx.away = away
-    if answer then return out(answer, why) end
+    if answer and not s.turn then return out(answer, why) end
     if away or still then
         ctx.hold = true
         return out(nil, why)
     end
-    if s.busy then return out(nil, s.busy) end
+    if s.turn and s.turn.still then ctx.hold = true end
+    if s.busy then return out(nil, s.turn and s.turn.text or s.busy) end
 
     local live = ctx.live
     local opens_in = live and live.open_at - s.now or 0
@@ -386,6 +387,26 @@ function brain.decide(s, p)
         if fight and fight.kind == 'approach' then arriving = true end
         if fight then return fight, fight.text or 'Attacking ' .. fight.name end
     end
+
+    -- Something you pressed by hand: nothing new starts until that is done. Only a cure for somebody about to die may still go first.
+    local function your_turn()
+        if s.turn.cure and not ctx.held.healing then
+            local cure = magic.curaga(s, p, true) -- only when three are in danger
+            local save = cure ~= nil
+            local function try(one)
+                if not save and one and one.danger then cure, save = one, true end
+            end
+            try((magic.cure(s, p)))
+            for _, kind in ipairs({'waltz', 'cura', 'blue'}) do if not save then try((heal.choose(s, p, kind))) end end
+            local waltz = save and cure.kind == 'waltz'
+            if save and (waltz and not s.no_ja or not waltz and not s.moving) then
+                return out(cure, ('%s %s on %s (%s)'):format(waltz and 'Using' or 'Casting', cure.name, cure.who, cure.why))
+            end
+        end
+        if s.turn.ready then return out({kind = 'yours', name = s.turn.name}, s.turn.text) end
+        return out(nil, s.turn.text)
+    end
+    if s.turn then return your_turn() end
 
     -- Doom is always first. When abilities are blocked, medicine and magic still work.
     if cure and cure.why == 'Doom' then

@@ -103,5 +103,6 @@ return {
     {'weapon', 'change the GearSwap weapon mode', {'weapon <mode>'}},
     {'ws', 'weaponskills', {'ws [on|off]', 'ws first <name|none>  always prefer this one', 'ws tp <1000-3000>  use them at this TP',
         'ws tp <1000-3000> <name>  TP for just one (0 = back to the general one)', 'ws use <name> [on|off]  allow or block one'}},
+    {'yourturn', 'what you press by hand goes first, and then Auto carries on', {'yourturn [on|off]'}},
     {'zone', 'turn Auto off when you zone', {'zone [on|off]'}},
 }

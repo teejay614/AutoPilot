@@ -4,6 +4,7 @@ local packets = require('packets')
 local magic = require('lib/magic')
 local spells = require('lib/spells')
 local support = require('lib/support')
+local yours = require('lib/yours')
 local acting = {}
 
 -- shared: the table AutoPilot.lua describes where it makes it. pulling too.
@@ -98,6 +99,8 @@ function acting.act(action, s)
         acting.stop_running()
         for _, m in ipairs(s.acting) do if m.who == action.who and m.name == action.stops then windower.ffxi.turn(-math.atan2(m.y - s.me.y, m.x - s.me.x)) break end end
     end
+    if action.kind == 'yours' then return yours.send(s.now) end -- what you pressed by hand
+    if shared.turn then shared.turn.cured = true end -- a cure went before it
     if action.kind == 'ws' then
         shared.ws_try = {name = action.name, id = s.target.id, tp = s.tp, at = s.now}
         -- A weaponskill needs you to see the enemy, so stop going around it and turn back first.

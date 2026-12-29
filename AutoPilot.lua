@@ -3,11 +3,12 @@
 
 _addon.name = 'AutoPilot'
 _addon.author = 'teejay614'
-_addon.version = '0.15.0'
+_addon.version = '0.16.0'
 _addon.commands = {'autopilot', 'ap'}
 
 local config = require('config')
 require('lib/logbook') -- first, so it sees everything the others say and send
+require('lib/yours') -- and this, so it knows what they type from what you do
 local texts = require('texts')
 local res = require('resources')
 local chain = require('lib/chain')
@@ -58,6 +59,7 @@ local settings = config.load({
     -- The smaller boxes: debuffs on your target, what enemies are about to do, debuffs on your party, what is on in its order, your geomancy, and your timers.
     auto_key = '', ui_key = '', -- keys that start and stop Auto, and open the editor: see lib/keys.lua
     pact_assault = true, -- //ap pact also sends your avatar at the enemy: see lib/pact.lua
+    your_turn = true, -- what you press by hand goes before what Auto would do next: see lib/yours.lua
     follow_gap = 2, -- yalms from the player you follow to stop at
     debuff_log = true, -- write how long debuffs last to data/debuffs.tsv
     heal_log = true, -- write down your cures, -nas and raises, and party deaths, to data/heals.tsv: see lib/heallog.lua
@@ -546,6 +548,17 @@ snapshot.setup({shared = shared, note = note, gear = gear, known = known, rod = 
 
 ------------------------------------------------------------------ acting
 
+require('lib/yours').setup({shared = shared, look = snapshot.for_turn, delay = snapshot.use_delay, time = snapshot.turn_time, is = snapshot.is_turn,
+    settings = settings, save = function() switches.save() end,
+    tell = function(text) note(text) say(text) end,
+    wanted = function() -- whether what you press now may have to wait
+        local p = on and settings.your_turn and not fisher.busy(rod) and windower.ffxi.get_player()
+        return p and (p.status == 0 or p.status == 1)
+    end})
+windower.register_event('outgoing text', function(text, modified, blocked)
+    if require('lib/yours').press(text, os.clock(), modified, blocked) then return '' end -- an empty line, so other addons don't act on it either
+end)
+
 acting.setup({shared = shared, note = note, pulling = pulling, casts = CASTS, ja_by_name = ja_by_name, trust_by_name = trust_by_name,
     profile = function() return profile end})
 
@@ -613,6 +626,7 @@ local function move(s)
     follow.track(s.me)
     route.look(s, profile)
     if look_away(s) then return end
+    if s.turn and s.turn.still then return acting.stop_running() end -- you are casting or using something
     s.hold = s.ctx.hold or s.now < shared.hold_until
     local go, problem, gave_up = support.move(s, profile, moving)
     if s.engaged then shared.homeward, pulling.to = {}, nil
@@ -688,6 +702,7 @@ end
 local function set_on(value, why)
     if value == on then return end
     if value and not switches.parts.on('fighting') then return say(switches.parts.refuse('fighting')) end
+    if not value then require('lib/yours').stop(os.clock(), 'Auto is off') end
     on, shared.left, shared.homeward, shared.camp_check, shared.unreachable, pulling.pulled, pulling.to = value, nil, nil, true, {}, nil, nil
     shared.casting, shared.refused_casts = nil, 0
     local text = (on and 'Auto ON' or 'Auto OFF') .. (why and (' (' .. why .. ')') or '')
@@ -973,14 +988,15 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     local angler = windower.ffxi.get_player()
     if angler and switches.parts.on('fishing') then fisher.update(rod, now, angler.status) end
     require('lib/needlist').tick(now)
-    do -- a blood pact you asked for. Auto waits for it
+    require('lib/yours').step(now) -- what you pressed by hand goes before all of these
+    if not shared.turn then -- a blood pact you asked for. Auto waits for it
         local pact = require('lib/pact')
         local text, still_now, problem = pact.step(now, not shared.casting and now >= shared.busy_until)
         if text then shared.busy_until, shared.busy_text = now + 0.3, text end
         if still_now then shared.hold_until = now + 0.3 end
         if problem then note(problem) say(problem) end
     end
-    do -- Summoning Magic skill-ups you asked for. Auto waits for them too
+    if not shared.turn then -- Summoning Magic skill-ups you asked for. Auto waits for them too
         local text, still_now, problem = require('lib/skillup').step(now, not shared.casting and now >= shared.busy_until)
         if text then shared.busy_until, shared.busy_text = now + 0.3, text end
         if still_now then shared.hold_until = now + 0.3 end
@@ -1762,6 +1778,10 @@ do
         if a2 == 'on' or a2 == 'off' then require('lib/diary').page(a2, windower.ffxi.get_player() or {name = ''}, settings, switches.save) end
         return say('Diary ' .. (settings.diary and 'ON, see the Diary page in //ap ui' or 'OFF'))
     end
+    commands.yourturn = function(args, a2)
+        require('lib/yours').switch(on_off(a2, settings.your_turn), os.clock())
+        return say('What you press by hand goes first ' .. (settings.your_turn and 'ON' or 'OFF'))
+    end
     commands.log = function(args, a2, cmd)
         settings.debuff_log = on_off(a2, settings.debuff_log)
         switches.save()
@@ -2155,6 +2175,7 @@ switches.parts.setup({file = function() return switches.file end, settings = set
         gearswap = switches.turn_gearswap,
         callout = function(on) settings.callout = on switches.save() end,
         damage_log = function(on) settings.damage_log = on switches.save() end,
+        your_turn = function(on) require('lib/yours').switch(on, os.clock()) end,
     },
     stop = {
         fighting = function()
@@ -2215,6 +2236,7 @@ local function action_message(data)
     end
     local target, message, param = number(0x09, 4), number(0x19, 2) % 32768, number(0x0D, 4)
     local me = windower.ffxi.get_player()
+    if me and number(0x05, 4) == me.id and support.PULL_REASONS[message] then require('lib/yours').refused(support.PULL_REASONS[message]) end
     if shared.casting and me and number(0x05, 4) == me.id then acting.cast_held(message, os.clock()) end
     -- Out of range, out of sight or too far away, about the one we just tried to waltz.
     if shared.attempt and shared.attempt.waltz and me and number(0x05, 4) == me.id and target == shared.attempt.waltz.id and (message == 4 or message == 5 or message == 78 or message == 154 or message == 217 or message == 328) then shared.attempt.told = true end
@@ -2249,6 +2271,7 @@ end
 windower.register_event('incoming chunk', function(id, data, _, injected)
     if id == 0x076 then status.packet(data, os.clock(), (windower.ffxi.get_player() or {}).id)
     elseif id == 0x0DD then status.member(data, res.jobs)
+    elseif id == 0x050 then require('lib/yours').wears(data, os.clock())
     elseif id == 0x063 then magic.roles.timers(data, os.time())
     elseif id == 0x056 and not injected then -- your quest log
         if switches.parts.uses('assaults') then require('lib/assault').incoming(data, say) end
@@ -2289,6 +2312,7 @@ windower.register_event('job change', function()
 end)
 
 windower.register_event('zone change', function()
+    require('lib/yours').stop(os.clock())
     fisher.stop(rod, 'you zoned')
     require('lib/crafter').stop('you zoned')
     require('lib/pact').stop()

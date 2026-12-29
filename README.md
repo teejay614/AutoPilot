@@ -267,6 +267,21 @@ Doom or someone in danger.
 
 The starter profiles have these filled in for jobs with magic, with every main switch off until you turn it on.
 
+## Your turn
+
+Press something yourself while Auto is on, and it goes next: a spell, ability, weaponskill, ranged attack or item, typed or from a macro.
+AutoPilot finishes what it is on, starts nothing new, and your command goes to the game. Then Auto carries on where it was. The box says `Your turn: Warp Ring`.
+
+- **Press it as often as you like**: it goes off once. Another command takes the place of the one that waits.
+- **A Warp Ring or anything else you put on to use**: AutoPilot waits until it is ready, and the ring stays on. `//ap gs warp` puts it on for you, then uses it.
+  Putting it on with `/equip` in a macro also makes it wait. Gear that has to be on for more than a minute first is not waited for.
+- **It can't work**: AutoPilot says why once, like not enough TP or not ready for 3:20, and carries on. It never sends your command a second time.
+- **Somebody is about to die**: one cure can still go before yours. That is anyone your [cures](#magic) count as in danger, below 40% HP.
+- Turn Auto off or change zones, and what was waiting is forgotten.
+
+It can't tell your keys from another separate addon that types commands by itself, so those go first too.
+The switch is on the Config page, under Fighting, and `//ap yourturn off` does the same.
+
 ## Medicine and food
 
 Medicine and food each have their own page, switch and place in the order.
@@ -771,6 +786,7 @@ or `//ap help trust` for everything about trusts.
 | Auto mode | |
 |---|---|
 | `//ap on`, `off`, `toggle` | Start or stop Auto |
+| `//ap yourturn on` or `off` | What you press by hand [goes first](#your-turn), and then Auto carries on |
 | `//ap use` | Which [parts](#choosing-what-you-use) are on. `//ap use fishing on` or `off` switches one, `//ap use omen off` a single feature, `//ap use just fishing` leaves only that on, and `//ap use everything` switches all on |
 | `//ap zone on` or `off` | Whether Auto turns off when you zone |
 | `//ap ui` | Open the editor in your browser. If it is open already, it tells you so instead of opening another |
