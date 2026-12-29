@@ -85,7 +85,7 @@ switches.file = config.load('data/switches.xml', {show = table.copy(settings.sho
     parts_off = switches.parts.at_first(), -- the parts you don't use, like fishing,crafting: see lib/parts.lua
     parts_chosen = switches.parts.at_first() == '', -- false for somebody new, until they chose what they use
     every_job = '', -- the settings you chose for every job, like zoneoff=on,diary=off: see lib/everyjob.lua
-    low_hp_below = 50, low_hp_until = 80, low_hp_mode = 'DT', -- the low HP gear, once you chose it for every job
+    every_low = '', -- the low HP gear, once you chose it for every job, like below=50,until=80,mode=DT
     features_off = '', -- the features inside them you don't use, for those without a switch of their own
     took_features = false, -- what used to stop with another switch was switched off by itself, once: see parts.upgrade
     replace_addons = ''}) -- on or off, for all your characters. Empty until the first one logs in: see replaced.keep
@@ -2249,9 +2249,12 @@ do
 end
 switches.parts.upgrade()
 require('lib/everyjob').setup({file = function() return switches.file end, settings = settings, profile = function() return profile end, save = function() switches.save() end,
+    send = function(text) windower.send_ipc_message(text) end,
     stop = {
         lowhp = function() -- your own gear again, if the safer one is on
-            if gear.before_low then windower.send_command('gs c offensemode ' .. gear.before_low) end
+            if gear.before_low and (gear.offense or ''):lower() == require('lib/everyjob').low_hp().mode:lower() then -- not if you chose another since
+                windower.send_command('gs c offensemode ' .. gear.before_low)
+            end
             gear.before_low = nil
         end,
         diary = function() require('lib/diary').stop('Diary off') end,
@@ -2342,6 +2345,7 @@ end)
 
 -- Your characters in other game windows: one walked into a zone line, or asks to be followed.
 windower.register_event('ipc message', function(msg)
+    if require('lib/everyjob').hear(msg) then return end
     local text = switches.parts.uses('following') and follow.ipc(msg, os.clock())
     if text then say(text) end
 end)

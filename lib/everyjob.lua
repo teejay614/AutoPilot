@@ -16,7 +16,7 @@ every.LIST = {
 local by_key = {}
 for _, x in ipairs(every.LIST) do by_key[x.key] = x end
 
-local given = {} -- file(), settings, profile() (yours, or nil), save() and stop = {[key] = what to stop when it goes off}
+local given = {} -- file(), settings, profile() (yours, or nil), save(), send(text) to your other game windows, and stop = {[key] = what to stop when it goes off}
 function every.setup(with) given = with end
 
 local last_text, last_chosen
@@ -52,8 +52,9 @@ end
 -- The low HP gear to use: {on, hpp = below this it changes, restore = until this, mode = the gear mode}.
 function every.low_hp()
     local file, own = given.file and given.file() or {}, profile().low_hp or {}
+    local below, till, mode = tostring(file.every_low or ''):match('^below=(%d+),until=(%d+),mode=(.+)$')
     if chosen().lowhp == nil then return {on = own.on == true, hpp = own.hpp or 50, restore = own.restore or 80, mode = own.mode or 'DT'} end
-    return {on = chosen().lowhp, hpp = tonumber(file.low_hp_below) or 50, restore = tonumber(file.low_hp_until) or 80, mode = tostring(file.low_hp_mode or 'DT')}
+    return {on = chosen().lowhp, hpp = tonumber(below) or 50, restore = tonumber(till) or 80, mode = mode or 'DT'}
 end
 
 -- What the main box shows: full, small, timers or off.
@@ -65,9 +66,8 @@ end
 
 ------------------------------------------------------------------ changing one
 
-local function keep(low) -- the numbers of the low HP gear, for every job
-    local file = given.file()
-    file.low_hp_below, file.low_hp_until, file.low_hp_mode = low.hpp, low.restore, low.mode
+local function keep(low) -- the low HP gear for every job. In one text, as Windower would read a gear mode like 007 back as a number
+    given.file().every_low = ('below=%d,until=%d,mode=%s'):format(low.hpp, low.restore, low.mode)
 end
 
 local function put(states)
@@ -77,8 +77,23 @@ local function put(states)
         if on == nil then on = now[x.key] end
         if on ~= nil then list[#list + 1] = x.key .. '=' .. (on and 'on' or 'off') end
     end
-    given.file().every_job = table.concat(list, ',')
+    local file = given.file()
+    file.every_job = table.concat(list, ',')
     given.save()
+    if given.send then given.send(('autopilot every %s %s'):format(file.every_job, file.every_low or '')) end
+end
+
+-- What another game window of yours changed. That one saved it, but this one would write its own old choices over it. Returns whether it was for this.
+function every.hear(text)
+    local job, low = text:match('^autopilot every ([%l=,]+) ?(.*)$')
+    if not job then return false end
+    local was, file = {}, given.file()
+    for _, x in ipairs(every.LIST) do was[x.key] = every.on(x.key) end
+    file.every_job, file.every_low = job, low
+    for _, x in ipairs(every.LIST) do
+        if was[x.key] and not every.on(x.key) and given.stop and given.stop[x.key] then given.stop[x.key]() end
+    end
+    return true
 end
 
 function every.set(key, on)

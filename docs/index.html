@@ -2518,7 +2518,7 @@ const EVERY = [
   {key: 'diary', name: 'Diary', per: 'character', page: 'diary', words: 'history journal', line: 'Writes down what you do each day.'},
   {key: 'heallog', name: 'Healing log', per: 'character', words: 'heals overheal', line: 'Writes down your cures and raises, to look over later.'},
   {key: 'debufflog', name: 'Debuff log', per: 'character', words: 'duration', line: 'Writes down how long debuffs last, to look over later.'},
-  {key: 'records', name: 'Enemy records', words: 'learn overkill', line: 'Learns how long enemies last, to save abilities and weaponskills.'},
+  {key: 'records', name: 'Enemy records', words: 'learn overkill', line: 'Learns how long enemies last and how much HP they have.', more: 'It saves abilities for enemies that last, if you set that, and picks area weaponskills by it. Off, those go by how many enemies there are.'},
 ];
 function findFeatures(typed) {
   const plain = text => text.toLowerCase().replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean), words = plain(typed);
@@ -2546,6 +2546,7 @@ for (const x of EVERY) {
   const line = el('p', {className: 'note indent'}, x.line);
   if (x.page) { const b = el('button', {type: 'button', className: 'link', textContent: 'Open'}); b.dataset.go = x.page; b.setAttribute('aria-label', `Open ${x.name}`); line.append(' ', b); }
   li.append(line);
+  if (x.more) li.append(el('details', {className: 'choices'}, el('summary', {textContent: 'More'}), el('p', {className: 'note help', textContent: x.more})));
   if (x.key === 'lowhp') {
     const field = (name, id, more) => el('label', {className: 'field'}, name + ' ', el('input', {id, ...more}));
     li.append(el('div', {className: 'row indent', id: 'low-fields'}, field('Below HP %', 'low-at', {type: 'number', min: 1, max: 99}), field('Gear mode', 'low-mode', {type: 'text', size: 8, maxLength: 30}),
@@ -2790,8 +2791,10 @@ function drawConfig() {
 // The settings for every job: how they are now, and which are still of this job or character alone.
 function drawEvery(ready) {
   const e = game.every, own = e ? EVERY.filter(x => e[x.key] && !e[x.key].all) : [];
-  $('every-card').hidden = !ready || !e || !!lookedFor && !lookedFor.some(x => EVERY.includes(x));
-  if (!e) return;
+  $('every-card').hidden = !ready || !!lookedFor && !lookedFor.some(x => EVERY.includes(x));
+  $('every-text').textContent = e ? 'Set these once. They count on every job and for all your characters.' : 'This needs the new version of the addon. Type //lua reload AutoPilot in game.';
+  $('every-list').hidden = !e;
+  if (!e) return void ($('every-own').hidden = true);
   $('every-own').hidden = !own.length || !!lookedFor;
   const jobs = own.filter(x => x.per === 'job').map(x => x.name), chars = own.filter(x => x.per === 'character').map(x => x.name);
   const said = [jobs.length && `Each job still has its own: ${jobs.join(', ')}.`, chars.length && `Each character still has its own: ${chars.join(', ')}.`].filter(Boolean).join(' ')
@@ -3875,7 +3878,7 @@ function findable() {
   return all;
 }
 function goTo(at) {
-  if ($('parts-card').contains(at) && lookedFor) { $('feature-find').value = ''; findFeature(); } // it may be hidden by what you looked for
+  if (lookedFor && ($('parts-card').contains(at) || $('every-card').contains(at))) { $('feature-find').value = ''; findFeature(); } // it may be hidden by what you looked for
   if ($('setup-window').contains(at)) { openSetups(); return at.focus(); }
   const hidden = whyHidden(at);
   if (hidden) { at = hidden.to; status(hidden.why + '.'); }
@@ -6168,7 +6171,7 @@ const NEWS = [
   {version: '0.18.0', items: [
     "Config page: The same for every job. Turn Auto off when I zone, Low HP gear, the main box, the diary, the healing log, the debuff log and enemy records are set there once, for all your jobs and characters. Until you change one, each job or character keeps what it had. Use these everywhere takes over all of them at once.",
     "Those switches are gone from Settings. In game: //ap use diary off, or as before //ap zone off, which now counts on every job.",
-    "Enemy records can be switched off: then AutoPilot doesn't learn how long enemies last. What you chose for an enemy yourself still counts."]},
+    "Enemy records can be switched off: then AutoPilot doesn't learn how long enemies last or how much HP they have, and area weaponskills go by how many enemies there are. What you chose for an enemy yourself still counts."]},
   {version: '0.17.0', items: [
     "Need list: change to a job and AutoPilot says the 5 items that would help it most, each with what it does better and how to get it. The Gear page has all of them, by what the job does: hitting, weaponskills, healing, casting and more. Press Not interested or I have it, and the next best comes up. It takes the place of the wishlist. In game: //ap needs."
   ]},
@@ -6462,7 +6465,8 @@ function drawOverlay() {
   const o = game.overlay, ready = live && !!o;
   $('overlay-old').hidden = ready;
   $('overlay-old').textContent = live && game.job ? 'These need the new version of the addon. Type //lua reload AutoPilot in game, then they can be changed here.' : 'Connect to your game to change these. Type //ap ui in game.';
-  $('overlay-fields').disabled = !ready || o.main === 'off'; $('overlay-away').hidden = !ready || o.main !== 'off';
+  const away = ready && !!game.every && o.main === 'off'; // an older addon hides it with the choice here
+  $('overlay-fields').disabled = !ready || away; $('overlay-away').hidden = !away;
   if (document.activeElement !== $('overlay-main')) $('overlay-main').value = o?.main || 'full';
   $('overlay-place').textContent = o?.placing ? 'Done placing' : 'Place the boxes';
   $('overlay-hint').textContent = o?.placing ? 'Examples are showing in game. Drag each one where you want it.' : 'Shows examples in game, so you can drag them.';

@@ -55,7 +55,7 @@ end
 
 -- How many seconds it usually lasts, or nil. The middle one of the latest fights, so one odd fight changes nothing.
 local function usual(row)
-    if not row or #row.times == 0 or not every.on('records') then return end
+    if not row or #row.times == 0 then return end
     local t = {}
     for i, n in ipairs(row.times) do t[i] = n end
     table.sort(t)
@@ -106,7 +106,7 @@ function lasts.saved(a, s, foe)
     local row = a.lasts and foe and foe.name and known[foe.name:lower()]
     if not row or row.choice == 'use' then return end
     if row.choice == 'save' then return 'you save it on ' .. row.name end
-    local total = usual(row)
+    local total = every.on('records') and usual(row)
     if not total then return end
     local f = fights[foe.id]
     if f and f.spent >= a.lasts and foe.hpp >= 50 then return end -- this one takes longer than usual, and has half to go
