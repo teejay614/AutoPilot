@@ -83,9 +83,11 @@ local function finish(id, how)
     if f.rounds > 0 then you[#you + 1] = ('double attack %d of %d'):format(f.doubles, f.rounds) end
     if f.skills > 0 then you[#you + 1] = plural(f.skills, 'weaponskill') end
     if f.pet > 0 then you[#you + 1] = commas(f.pet) .. ' damage by your pet' end
+    local w, over = how ~= 'left' and require('lib/overkill').died(id), '' -- your weaponskill did more than it had left
+    if w and w.wasted >= 1 then over = ('. It had about %s HP left before %s, %s wasted'):format(commas(w.left + .5), w.name, commas(w.wasted + .5)) end
     note(how == 'left' and 'fight' or 'kill', ('%s %s%s%s%s'):format(how == 'you' and 'Defeated' or how == 'left' and 'Fought' or 'Defeated with help:', f.name,
         ' in ' .. long(f.last - f.start), #you > 0 and '. You: ' .. table.concat(you, ', ') or '',
-        f.taken > 0 and ('. It did %s damage to you'):format(commas(f.taken)) or ''), f.damage + f.pet)
+        (f.taken > 0 and ('. It did %s damage to you'):format(commas(f.taken)) or '') .. over), f.damage + f.pet)
 end
 
 local function fight(mob, now)
@@ -111,6 +113,7 @@ local function outcome(target)
     end
     return o
 end
+diary.outcome = outcome -- for lib/overkill.lua
 
 -- How many attacks these swings are, each hand counted apart, and how many of them swung twice. Kicks and Daken's throws are not counted.
 -- An attack that starts with a miss is left out, as Zanshin swings again after a miss and looks the same.
@@ -167,8 +170,9 @@ function diary.action(act, now, me, pet)
     local what = list and res[list][act.param]
     if not what then return end
     if act.category == 3 and fights[first.id] then fights[first.id].skills = fights[first.id].skills + 1 end
+    local hpp = require('lib/overkill').is_ws(act) and require('lib/overkill').hpp(first.id)
     note(act.category == 4 and 'spell' or act.category == 3 and 'weaponskill' or 'ability', ('%s %s%s%s%s%s'):format(act.category == 4 and 'Cast' or 'Used', what.en,
-        first.name == 'yourself' and act.category ~= 4 and others == 0 and '' or ' on ' .. first.name, others > 0 and (' and %d more'):format(others) or '',
+        first.name == 'yourself' and act.category ~= 4 and others == 0 and '' or ' on ' .. first.name .. (hpp and (' at %d%% HP'):format(hpp) or ''), others > 0 and (' and %d more'):format(others) or '',
         total.damage > 0 and ': ' .. commas(total.damage) .. ' damage' or total.healed > 0 and ': ' .. commas(total.healed) .. ' HP back' or total.misses > 0 and ': missed' or '',
         total.chain and ('. Skillchain %s: %s damage'):format(total.chain, commas(total.chained)) or ''), total.damage + (total.chained or 0))
 end

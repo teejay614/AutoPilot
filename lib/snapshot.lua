@@ -491,6 +491,7 @@ function snapshot.take(now)
         end
     end
     require('lib/lasts').look(s)
+    require('lib/overkill').look(s)
     return s
 end
 

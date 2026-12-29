@@ -74,7 +74,7 @@ Every weaponskill in the diary says how much HP the enemy had. A kill by a weapo
 
 ```
 Used Savage Blade on Sinewy Matamata at 10% HP: 35,217 damage
-Defeated Sinewy Matamata in 21 s. You: 43,289 damage, ... Savage Blade had about 900 HP left to do, 34,300 wasted
+Defeated Sinewy Matamata in 21 s. You: 43,289 damage, ... It had about 900 HP left before Savage Blade, 34,300 wasted
 ```
 
 - Wasted is the damage of the killing weaponskill, with its skillchain if it closed one, minus the HP that was left.

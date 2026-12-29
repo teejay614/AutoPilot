@@ -49,7 +49,7 @@
 **Files:** `lib/diary.lua`, `tests/test_diary.lua`, `tests/runs.js` if the page's reading of a kill line changes.
 
 - [ ] Tests: `Used Savage Blade on Apex Toad at 30% HP: 10,000 damage`, and at the end of the kill line
-  `. Savage Blade had about 3,000 HP left to do, 7,000 wasted`. Without a known HP, or with nothing wasted, the kill line is as it was. Jump gets no HP%.
+  `. It had about 3,000 HP left before Savage Blade, 7,000 wasted`. Without a known HP, or with nothing wasted, the kill line is as it was. Jump gets no HP%.
 - [ ] Write it until `python tests/run.py diary` passes. Commit.
 
 ## Task 3: The page and the README
