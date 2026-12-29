@@ -12,7 +12,7 @@ end
 -- In the order of the page. are = more than one thing, for "are off". commands are its //ap commands, and those of its displays are added below.
 parts.LIST = {
     {key = 'fighting', name = 'Fighting', displays = {'autora'}, commands = set([[on off toggle combat ja ws area lasts spam sc chain trust trusts med medicine food order hold
-        run chase back side face fight range pull camp enemy enemies react reactions route routes follow pact bp skillup skill damagelog]])},
+        run chase back side face fight range pull camp enemy enemies react reactions route routes follow pact bp skillup skill damagelog yourturn]])},
     {key = 'gear', name = 'Changing my gear', commands = set('gear weapon gs gearswap fit best')},
     {key = 'boxes', name = 'Boxes on screen', are = true, displays = {'foe', 'moves', 'party', 'geo', 'countdown', 'plan',
         'gear', 'skillchains', 'scoreboard', 'distance', 'tparty', 'pettp', 'battlemod'}, commands = {}},
