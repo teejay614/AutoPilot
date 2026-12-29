@@ -276,7 +276,7 @@ function view.message(d)
     L[#L + 1] = row('route', unpack(d.route or {})) -- the route you walk or record, see route.brief
     L[#L + 1] = row('pulls', unpack(d.pulls or {})) -- what you could pull with on these jobs
     for _, m in ipairs(d.near) do L[#L + 1] = row('near', m.id, m.name, m.yalms) end -- enemies around you, to pick from
-    L[#L + 1] = row('features', 'config', 'each_burst', 'boxes', 'food', 'wait', 'elemental', 'react', 'roles', 'lists', 'pull', 'route', 'tools', 'own', 'fit', 'best', 'bait', 'fishmarket', 'craftmarket', 'crafting', 'craft', 'met', 'nms', 'hunts', 'mobid', 'lasts', 'overkill', 'diary', 'runprices', 'trends', 'pricehistory', 'contest', 'duties', 'journal', 'besieged', 'watch', 'logbook', 'worn', 'setups', 'trustpresets') -- what this version can do, for the page
+    L[#L + 1] = row('features', 'config', 'each_burst', 'boxes', 'food', 'wait', 'elemental', 'react', 'roles', 'lists', 'pull', 'route', 'tools', 'own', 'fit', 'best', 'bait', 'fishmarket', 'craftmarket', 'crafting', 'craft', 'met', 'nms', 'hunts', 'mobid', 'lasts', 'overkill', 'damage', 'diary', 'runprices', 'trends', 'pricehistory', 'contest', 'duties', 'journal', 'besieged', 'watch', 'logbook', 'worn', 'setups', 'trustpresets') -- what this version can do, for the page
     L[#L + 1] = row('overlay', d.overlay, d.show.foe and 1 or 0, d.show.moves and 1 or 0, d.show.party and 1 or 0, d.placing and 1 or 0, d.show.plan and 1 or 0, d.show.geo and 1 or 0, d.show.countdown and 1 or 0)
     L[#L + 1] = row('setups', d.setup or '', unpack(d.setups or {})) -- the profile in use, '' for Main, and the others there are for this job
     L[#L + 1] = row('rev', d.rev) -- goes up whenever the profile changes, so the page knows to read it again

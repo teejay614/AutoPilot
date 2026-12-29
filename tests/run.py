@@ -19,7 +19,7 @@ from lupa import lua51
 LIBS = os.environ.get('WINDOWER_LIBS') or os.path.join(REPO, '..', 'libs')
 RES = os.environ.get('WINDOWER_RES') or os.path.join(REPO, '..', '..', 'res')
 TOO_LONG = 180  # seconds for one test file: then something goes round and round for ever
-SLOWEST = ('test_fit.lua', 'test_web.lua', 'test_gearswap.lua', 'test_limbus.lua')  # these start first, so none is left to run alone at the end
+SLOWEST = ('test_fit.lua', 'test_idlegear.lua', 'test_web.lua', 'test_gearswap.lua', 'test_limbus.lua')  # these start first, so none is left to run alone at the end
 NOT_ADDON = ('tests', 'tools', '.github')  # not used in the game
 
 

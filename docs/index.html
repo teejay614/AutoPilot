@@ -182,7 +182,7 @@ section.card { scroll-margin-top: calc(var(--head, 60px) + 16px); transition: bo
 #order li { padding: 8px 0; border-top: 1px solid var(--line); }
 #order .go { background: none; border: 0; padding: 4px 8px; min-height: 0; text-align: left; border-radius: 8px; flex: 1; font-weight: 400; min-width: 0; }
 #order .go:hover { background: var(--raised); } #order .name { display: block; font-weight: 550; } #order .name::after { content: "\00a0›"; color: var(--dim); } #order .go:hover .name { color: var(--accent); }
-#order .when { display: block; font-size: 13px; color: var(--dim); } #order .off .name { color: var(--dim); }
+:is(#order, #damage-list) .when { display: block; font-size: 13px; color: var(--dim); } #order .off .name { color: var(--dim); }
 :is(#avoid, #fish, #bait) li > :first-child { margin-right: auto; }
 :is(#fish, #bait) li > :nth-child(2) { margin-right: 0; }
 #fish-limit { width: 100px; }
@@ -544,6 +544,16 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       <section class="card" id="overkill-card" hidden>
         <div class="head"><h2 id="overkill-title"></h2><p class="note" id="overkill-text"></p></div>
         <p class="note">An enemy's full HP is worked out from the damage, so this is an estimate. The <button type="button" class="link" data-go="diary">Diary</button> has it for each weaponskill.</p>
+      </section>
+      <section class="card" id="damage-card" hidden>
+        <div class="head"><h2>Compare your outfits</h2><p class="note">What each outfit did on average, misses included, from your damage log. The log is switched on under Fighting in <button type="button" class="link" data-go="config">Config</button>.</p></div>
+        <div class="row" style="align-items:end">
+          <label class="field">Job <select id="damage-job"></select></label>
+          <label class="field">What you used <select id="damage-what"></select></label>
+        </div>
+        <p id="damage-says" role="status" style="margin-top:12px"></p>
+        <div class="wide" style="overflow-x:auto"><table class="found-table" id="damage-list"></table></div>
+        <p class="note" id="damage-note" style="margin-top:12px">Enemies, TP, food and buffs were not the same each time, so see this as a hint. It is fairest when you fight the same enemies with the same buffs.</p>
       </section>
       <section class="card" id="area-card">
         <div class="head"><h2>Several enemies at once</h2><label><input type="checkbox" class="switch" id="area-on"> Use area weaponskills</label>
@@ -2268,6 +2278,9 @@ const PARTS = {
 // words: what else people call it. show: its display or tool in the game. page: where it is, and at: its cards there, when that page has more on it.
 // A new feature is a line here and one in lib/parts.lua.
 const FEATURES = [
+  {key: 'damagelog', name: 'Damage log', part: 'fighting', words: 'compare outfits gear sets average',
+    line: 'Writes down the damage you do and what you wore, to compare gear.',
+    more: 'It is in data/damage. Compare your outfits, on the <button type="button" class="link" data-go="ws">Weaponskills page</button>, shows the averages. Each character has its own switch for this one.'},
   {key: 'autora', name: 'AutoRA', part: 'fighting', show: 'autora', words: 'ranged attack shoot bow gun distance true shot square shot',
     line: 'Keeps shooting while you fight at the right distance.',
     more: 'Ctrl+D starts and Alt+D stops.'},
@@ -2606,7 +2619,7 @@ function showPage(page, top) {
   if (page === 'fishmarket') { drawMarket(); loadMarket(); loadFishPlaces(); }
   if (page === 'combat') { loadMet(true); loadRoutes(); }
   if (page === 'abilities') loadLasts(true);
-  if (page === 'ws') loadOverkill(true);
+  if (page === 'ws') { loadOverkill(true); loadDamage(true); }
   if (page === 'crafting') { drawMake(); loadMake(true); }
   if (page === 'craftmarket') { drawCraft(); loadCraft(); }
   if (page === 'trends') { drawTrends(); loadTrends(); }
@@ -2842,6 +2855,42 @@ function drawOverkill() {
   $('overkill-text').textContent = !count ? 'Nothing yet. It fills up as you play.'
     : `Used at ${hpp}% HP${count > 1 ? ' on average' : ''}.` + (kills ? (count > 1 ? ` ${kills} of them killed` : ' It killed') + (wasted == null ? '.' : `, and about ${wasted}% of the damage of those was more than needed.`) : '');
 }
+// The averages of the damage log, from lib/damagesums.lua.
+let damage = null, damageAt = 0, damageKey = null, damagePick = {}; // which job you picked, and on which you were then
+async function loadDamage(now = false) {
+  if (!live || !game.job || !game.features?.includes('damage')) return drawDamage();
+  if (!now && Date.now() - damageAt < 5000) return;
+  damageAt = Date.now();
+  try { damage = JSON.parse(await post('damage', damagePick.on === game.job ? damagePick.job : '')); } catch { }
+  drawDamage();
+}
+const SLOT_NAMES = {main: 'main', sub: 'sub', range: 'range', ammo: 'ammo', head: 'head', body: 'body', hands: 'hands', legs: 'legs', feet: 'feet', neck: 'neck', waist: 'waist', left_ear: 'left ear', right_ear: 'right ear', left_ring: 'left ring', right_ring: 'right ring', back: 'back'};
+function outfitText(own = {}, first = {}, same) { // all of the best one, and of the others only what is different
+  const slots = Object.keys(SLOT_NAMES).filter(s => same ? own[s] : own[s] !== first[s]);
+  return slots.map(s => `${SLOT_NAMES[s]}: ${own[s] || 'nothing'}`).join(', ');
+}
+function drawDamage() {
+  $('damage-card').hidden = !live || !game.job || !game.features?.includes('damage') || !damage;
+  if ($('damage-card').hidden) return;
+  const groups = damage.groups, picked = $('damage-what').value, g = groups.find(x => x.title === picked) || groups[0];
+  const key = JSON.stringify([damage, g?.title]);
+  if (key === damageKey || [$('damage-job'), $('damage-what')].includes(document.activeElement)) return; // so a list stays open while you pick
+  damageKey = key;
+  const jobs = [...new Set([damage.job, ...damage.jobs])].sort();
+  $('damage-job').replaceChildren(...jobs.map(j => el('option', {value: j, textContent: j}))); $('damage-job').value = damage.job;
+  $('damage-what').replaceChildren(...groups.map(x => el('option', {value: x.title, textContent: x.title}))); $('damage-what').value = g?.title || ''; $('damage-what').disabled = !g;
+  $('damage-says').textContent = (damage.on ? '' : 'The damage log is off, so nothing new is written down. ') + (g ? g.says : damage.behind ? 'Reading the log…' : `Nothing on ${damage.job} yet. It fills up as you fight.`);
+  $('damage-says').style.color = g?.warn ? 'var(--dim)' : '';
+  $('damage-note').hidden = !g;
+  if (!g) return $('damage-list').replaceChildren();
+  const best = damage.outfits[g.rows[0].outfit], tp = g.rows.some(r => r.tp != null), crit = g.rows.some(r => r.crit != null), pct = n => n == null ? '' : `${n}%`;
+  $('damage-list').replaceChildren(cells(['Outfit', 'Average', g.rounds ? 'Rounds' : 'Times', 'Landed', ...(tp ? ['Average TP'] : []), ...(crit ? ['Critical hits'] : []), 'Last'].map(x => [x]), 'th'),
+    ...g.rows.map((r, i) => el('tr', {},
+      el('td', {}, el('span', {className: 'name', textContent: `${r.set || 'No set'} [${r.outfit}]`}), el('span', {className: 'when', textContent: i ? `Different: ${outfitText(damage.outfits[r.outfit], best) || 'not known'}` : outfitText(best, {}, true)})),
+      ...[r.average.toLocaleString(), r.uses.toLocaleString() + (r.enough ? '' : ', too few'), pct(r.hit), ...(tp ? [r.tp == null ? '' : r.tp.toLocaleString()] : []), ...(crit ? [pct(r.crit)] : []), r.last].map(textContent => el('td', {textContent, style: 'white-space:nowrap;vertical-align:top'})))));
+}
+$('damage-job').onchange = e => { e.target.blur(); damagePick = {job: e.target.value, on: game.job}; $('damage-what').value = ''; loadDamage(true); };
+$('damage-what').onchange = e => { e.target.blur(); drawDamage(); };
 // Enemies you met earlier, also in other zones and on other days.
 function drawMet() {
   $('met-box').hidden = !live || !game.job || !game.features?.includes('met') || !met;
@@ -3290,6 +3339,7 @@ function drawWorn(a) {
   order.forEach((g, i) => { if (box.children[i] !== g) box.insertBefore(g, box.children[i] || null); });
 }
 async function loadWorn() {
+  if (usesNow?.worn === false) return; // switched off on the Config page
   $('worn').hidden = !live || !game.job || !game.features?.includes('worn');
   if ($('worn').hidden) return;
   let a;
@@ -3473,7 +3523,11 @@ function toolChoice(box, key, o) {
   return el('label', {className: 'field'}, ...label, i);
 }
 function drawTools(all) {
-  for (const key of Object.keys(toolBoxes)) if (!all.some(t => t.key === key)) toolBoxes[key].hidden = !toolBoxes[key].querySelector(':scope > .help');
+  for (const key of Object.keys(toolBoxes)) if (!all.some(t => t.key === key)) { // it is off: only what there is to know about it stays
+    const box = toolBoxes[key], help = box.querySelector(':scope > .help');
+    box.hidden = !help;
+    if (help && box.kinds) { box.kinds = null; box.replaceChildren(el('summary', {textContent: 'More'}), help); }
+  }
   for (const key of ['follow', 'keys', 'versions', 'trouble']) $(key + '-card').hidden = !all.some(t => t.key === key);
   drawTools.others = all.find(t => t.key === 'versions')?.options || [];
   $('versions-none').hidden = drawTools.others.length > 0;
@@ -3529,7 +3583,7 @@ const ALSO = {
   'raise-card': 'dead revive reraise ko', 'helpers-card': 'divine seal devotion', 'dispel-card': 'finale remove enemy buff',
  
   'low-on': 'defense dt safe emergency danger', 'zone-off': 'stop zoning',
-  'spells-kind': 'missing scrolls learn', 'examples-card': 'template sample preset', 'trouble-card': 'debug bug report error log problem', 'versions-card': 'original addon separate',
+  'damage-card': 'damage log gear set sets compare dps average parse better best', 'spells-kind': 'missing scrolls learn', 'examples-card': 'template sample preset', 'trouble-card': 'debug bug report error log problem', 'versions-card': 'original addon separate',
 };
 const FILLER = new Set('a an and are at can change do does for from how i in is it make me my of on or set setting the to turn use want what when where which with'.split(' '));
 const plainWords = text => text.toLowerCase().replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
@@ -3563,7 +3617,7 @@ function searchRank(typed, things, most = 12) {
 const alsoFor = id => ALSO[id] || FEATURES.find(f => switchOf(f).id === id)?.words;
 const pageName = page => Object.values(MENU).map(pages => pages[page]).find(Boolean);
 const ownText = node => [...node.childNodes].map(n => n.nodeType === 3 ? n.textContent : n.matches?.('select, input, button, .when, .note, ul, .row, .unseen') ? '' : ownText(n)).join(' ').replace(/\s+/g, ' ').trim();
-const NEEDS_GAME = '#fit, #follow-card, #route-card, #keys-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-journal, #panel-duties, #panel-besieged, #panel-hunts, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
+const NEEDS_GAME = '#fit, #follow-card, #route-card, #keys-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #damage-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-journal, #panel-duties, #panel-besieged, #panel-hunts, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
 // Why you can't see something right now, and the nearest place to go instead. Nothing when it is there to see.
 function whyHidden(at) {
   const panel = at.closest('.page'), page = panel?.id.slice(6), on = live && !!game.job;
@@ -3620,6 +3674,7 @@ function findable() {
   return all;
 }
 function goTo(at) {
+  if ($('parts-card').contains(at) && lookedFor) { $('feature-find').value = ''; findFeature(); } // it may be hidden by what you looked for
   if ($('setup-window').contains(at)) { openSetups(); return at.focus(); }
   const hidden = whyHidden(at);
   if (hidden) { at = hidden.to; status(hidden.why + '.'); }
@@ -5790,8 +5845,10 @@ const NEWS = [
     "Config page: every feature has its own switch, like the watch list, Omen, Limbus, Besieged or the Vana'diel clock. Press Choose, or type its name under Find a feature. In game: //ap use omen off.",
     "A feature that is off does nothing in the game. Its page says so and has a button to turn it on, and what you saved is kept. Fighting, magic and support come next.",
     "The watch list and Market trends no longer need the box of Shop prices. If you had Shop prices off, they start off too: turn them on under Prices on the Config page.",
+    "Damage log: AutoPilot writes down the damage you do and what you wore for it, so gear sets can be compared. Weaponskills page: Compare your outfits shows the average of each, and says when there are too few. The switch is on the Config page, under Fighting. In game: //ap damagelog.",
     "Gear box in the game: '+ Shell spell' is gone from the damage taken line. With //gs c stats all it now says 'Shell on: magic hurts less'.",
     "Gear for citizens of one nation, like the Elite Royal Collar, Rep. Plat. Medal and Sibyl Scarf: that part counts when it is your nation, in the gear box, on the Gear page and when gear is picked. When it isn't, it is no longer listed.",
+    "Idle gear: the job files give Regain on every job, and hold the 50% cap on damage taken with the Shneddick Ring on. White Mage and Scholar have new idle sets. //ap best and //ap fit count that ring too.",
     "Hunts page: Kills and timers. AutoPilot notes when you killed each of those NMs and how often, and shows when it can be back where that is known. It remembers for days. In game: //hunt kills.",
     "Hunts page, under World: choose which of the Adoulin NMs with a Treasure Box or Chest you hunt, area by area. It shows where each one is, how it comes back and what you still miss. The box in game then leaves out the rest. In game: //hunt skip slime, //hunt add slime.",
     "Trusts once for every job: a preset, like two geomancers, two bards and a tank, that every job without a list of its own calls. Switch it on and change it on the Trusts page. In game: //ap trust preset on.",
@@ -5987,7 +6044,7 @@ async function poll() {
     if (pageOpen('fishmarket')) await loadMarket();
     if (pageOpen('combat')) { await loadMet(); await loadRoutes(); }
     if (pageOpen('abilities')) await loadLasts();
-    if (pageOpen('ws')) await loadOverkill();
+    if (pageOpen('ws')) { await loadOverkill(); await loadDamage(); }
     if (pageOpen('crafting')) await loadMake();
     if (pageOpen('craftmarket')) await loadCraft();
     if (pageOpen('trends')) await loadTrends();

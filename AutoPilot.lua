@@ -62,6 +62,7 @@ local settings = config.load({
     debuff_log = true, -- write how long debuffs last to data/debuffs.tsv
     heal_log = true, -- write down your cures, -nas and raises, and party deaths, to data/heals.tsv: see lib/heallog.lua
     diary = true, -- write down what you do, a file for each day in data/diary: see lib/diary.lua
+    damage_log = true, -- write down the damage you do and what you wore, in data/damage: see lib/damagelog.lua
     original = '', -- the displays and tools you use Windower's own version of, like battlemod,omen
     show = {foe = true, moves = true, party = true, plan = false, geo = true, countdown = true, -- these boxes, then the displays in lib/displays.lua
         gear = true, skillchains = false, scoreboard = false, distance = true, tparty = true, pettp = true, battlemod = false,
@@ -1011,7 +1012,8 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     if old_one then tell(old_one) end
     displays.sync(settings, tell)
     gearswap.sync(settings.gearswap and switches.parts.on('gear'), now, tell)
-    if switches.parts.uses('watch') then require('lib/watch').step(now, say) end
+    if switches.parts.uses('watch') then require('lib/watch').step(now, say)
+    elseif switches.parts.on('prices') then require('lib/watch').again(now) end
     acting.check_attempt(s)
     acting.check_cast(now)
     check_ws(s)
@@ -1749,6 +1751,7 @@ do
         switches.save()
         return say('Heal log ' .. (settings.heal_log and 'ON, in data/heals.tsv' or 'OFF'))
     end
+    commands.damagelog = function(args) require('lib/damagelog').command(args, say) end
     commands.diary = function(args, a2)
         if a2 == 'on' or a2 == 'off' then require('lib/diary').page(a2, windower.ffxi.get_player() or {name = ''}, settings, switches.save) end
         return say('Diary ' .. (settings.diary and 'ON, see the Diary page in //ap ui' or 'OFF'))
@@ -1947,6 +1950,10 @@ local web_routes = {
     end,
     ['GET /lasts'] = function() return 200, 'json', json.encode(require('lib/lasts').state()) end, -- how long enemies last, for the Abilities page
     ['GET /overkill'] = function() return 200, 'json', json.encode(require('lib/overkill').state()) end, -- your last weaponskills, for the Weaponskills page
+    ['POST /damage'] = function(body) -- the averages of the damage log: a job, or nothing for the one you are on
+        local answer, problem = require('lib/damagelog').page(body, windower.ffxi.get_player())
+        return answer and 200 or 400, answer and 'json' or 'txt', answer and json.encode(answer) or problem
+    end,
     ['POST /lasts'] = function(body) -- 'use', 'save' or 'auto', and the enemy
         local choice, name = body:match('^(%a+)\t([^%c]+)$')
         if not choice or not require('lib/lasts').choose(name, choice) then return 400, 'txt', 'That did not work' end
@@ -2131,6 +2138,7 @@ switches.parts.setup({file = function() return switches.file end, settings = set
         end,
         gearswap = switches.turn_gearswap,
         callout = function(on) settings.callout = on switches.save() end,
+        damage_log = function(on) settings.damage_log = on switches.save() end,
     },
     stop = {
         fighting = function()
@@ -2151,8 +2159,14 @@ switches.parts.setup({file = function() return switches.file end, settings = set
         fishing = function()
             fisher.stop(rod, 'you switched Fishing off')
             rod.hand, rod.status = nil, nil
+            require('lib/fishmarket').stop()
         end,
-        crafting = function() require('lib/crafter').finish('you switched Crafting off') end,
+        crafting = function()
+            require('lib/crafter').finish('you switched Crafting off')
+            require('lib/craftmarket').stop()
+        end,
+        fishmarket = function() require('lib/fishmarket').stop() end,
+        craftmarket = function() require('lib/craftmarket').stop() end,
         autofish = function() fisher.stop(rod, 'you switched Fishing for you off') end,
         autocraft = function() require('lib/crafter').finish('you switched Crafting for you off') end,
         bestsets = function() require('lib/gearfit').stop() end,
@@ -2162,6 +2176,7 @@ switches.parts.upgrade()
 require('lib/options').setup({settings = settings, save = function() switches.save() end, gear = gear, run = function(...) handle({...}) end, tracing = function() return rod.trace ~= nil end})
 windower.register_event('login', function() require('lib/keys').sync(settings) end)
 require('lib/diary').listen(settings, function() return on end)
+require('lib/damagelog').listen({settings = settings, save = function() switches.save() end})
 windower.register_event('load', function()
     require('lib/updated').start(windower.addon_path, windower.get_dir, require('lib/files').read)
     require('lib/keys').sync(settings)
@@ -2197,7 +2212,11 @@ local function action_message(data)
             note(('Fishing skill +%.1f'):format(up.amount / 10))
         end
     end
-    if track.died(message) then require('lib/lasts').died(target, os.time()) require('lib/overkill').died(target) end
+    if track.died(message) then
+        require('lib/damagelog').died(target)
+        require('lib/lasts').died(target, os.time())
+        require('lib/overkill').died(target)
+    end
     status.message(target, message, param, os.clock())
     track.message(target, message, param, os.clock(), res, who)
     require('lib/area').message(target, message, param, os.clock())

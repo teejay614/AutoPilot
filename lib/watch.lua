@@ -142,6 +142,12 @@ function watch.on()
     if is_off == nil then read_all() end
     return not is_off
 end
+-- Call this while it is off: now and then it looks whether you switched it on in another game window.
+function watch.again(now)
+    if now - checked < 30 and now >= checked then return end
+    checked = now
+    read_all()
+end
 function watch.switch(on) set('off', not on or nil) end
 
 ------------------------------------------------------------------ looking

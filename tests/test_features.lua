@@ -267,6 +267,54 @@ test('Crafting for you, Best sets, and the markets off', function()
     same(browse('POST', '/fishmarket', ''), 200, 'the fish market, on again')
 end)
 
+test('a market you switch off reads no more prices', function()
+    begin()
+    for _, x in ipairs({{'fish market', '/fishmarket', 'read'}, {'craft market', '/craftmarket', 'cooking 1 read'}, {'fishing', '/fishmarket', 'read'}, {'crafting', '/craftmarket', 'cooking 1 read'}}) do
+        read(x[2], x[3])
+        play(3)
+        ap('use ' .. x[1] .. ' off')
+        play(3) -- the page it had asked for already
+        local n = #asked
+        play(20)
+        same(#asked, n, 'pages after ' .. x[1] .. ' off')
+        ap('use ' .. x[1] .. ' on')
+    end
+end)
+
+test('Fishing for you off: the fish you keep on another page are still saved', function()
+    begin('fishing for you off')
+    same(browse('POST', '/fishing', '{"fish": ["Moat Carp"], "bait": [], "limit": 0}'), 200, 'saving them')
+    same(read('/fishing').choices.fish[1], 'Moat Carp', 'the fish')
+    ap('use fishing for you on')
+end)
+
+test('the watch list hears it from your other game window', function()
+    begin()
+    local watch, files = require('lib/watch'), require('lib/files')
+    local path = windower.addon_path .. 'data/watch.json'
+    watch.switch(false)
+    play(1)
+    files.write(path, '{"servers": {}}') -- switched on over there
+    play(40)
+    same(parts.uses('watch'), true, 'on')
+    files.write(path, '{"servers": {}, "off": true}')
+    play(40)
+    same(parts.uses('watch'), false, 'off')
+    watch.switch(true)
+end)
+
+test('the damage log: its own switch, and the same one', function()
+    begin()
+    local log = require('lib/damagelog')
+    same(parts.uses('damagelog'), true, 'on to begin with')
+    ap('use damage log off')
+    same(log.on(), false, 'off')
+    play(1)
+    check(state():find('\nuse\tdamagelog\t0\n'), 'the page does not hear it')
+    ap('damagelog on')
+    same(parts.uses('damagelog'), true, 'the command that was there')
+end)
+
 test('//ap use says what is off inside, and the page hears it too', function()
     begin()
     ap('use clock off')

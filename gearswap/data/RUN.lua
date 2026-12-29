@@ -117,15 +117,15 @@ function get_sets()
 	-- ============================================================================
 
 	-- Standard Idle set
-	sets.Idle = { --~ DT-52 M.Eva+723 Refresh+4 DEF+755 MDB+36 Regen+9 Eva+567 HP+734
+	sets.Idle = { --~ DT-50 M.Eva+723 Refresh+4 Regain+4 DEF+745 MDB+36 Regen+6 HP+579 Eva+562
 		goals = { ammo = "Homiliary", body = "Erilaz Surcoat +3", hands = "Erilaz Gauntlets +3", legs = "Eri. Leg Guards +3", feet = "Erilaz Greaves +3", neck = { name = "Futhark Torque +2", augments = { "Path: A" } }, right_ear = "Sanare Earring", back = { name = "Ogma's Cape", augments = { "HP+60", "Eva.+20 /Mag. Eva.+20", "Mag. Evasion+10", "Enmity+10", "Damage taken-5%" } } },
-		ammo = "Falcon Eye", --~ HP+10
+		ammo = "Crepuscular Pebble", --~ DT-3
 		head = { name = "Null Masque", priority = 4 }, --~ DT-10 Refresh+1 M.Eva+100 Regen+3 MDB+8 DEF+138
 		body = { name = "Agwu's Robe", priority = 1 }, --~ Refresh+3 M.Eva+123 MDB+9 DEF+154 Eva+83 HP+61
 		hands = { name = "Nyame Gauntlets", priority = 3 }, --~ DT-7 M.Eva+112 DEF+142 Eva+80 MDB+4 HP+91
 		legs = { name = "Nyame Flanchard", priority = 7 }, --~ DT-8 M.Eva+150 DEF+169 MDB+7 HP+114 Eva+85
 		feet = { name = "Nyame Sollerets", priority = 2 }, --~ DT-7 M.Eva+150 DEF+122 Eva+119 MDB+5 HP+68
-		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		neck = "Rep. Plat. Medal", --~ Regain+2 (citizens of Bastok)
 		waist = "Null Belt", --~ Regen+3 M.Eva+30 MDB+3 Eva+30
 		left_ear = { name = "Alabaster Earring", priority = 5 }, --~ DT-5 HP+100 DEF+10
 		right_ear = "Eabani Earring", --~ HP+45 M.Eva+8 Eva+15
@@ -134,20 +134,20 @@ function get_sets()
 		back = "Null Shawl", --~ M.Eva+50 Eva+50
 	}  -- 75 PDT / 58 MDT		3571 HP/ 1149 MP
 
-	sets.Idle.PDT = set_combine(sets.Idle, { --~ DT-50 M.Eva+715 Refresh+4 DEF+785 MDB+36 Regen+9 Eva+552 HP+589
+	sets.Idle.PDT = set_combine(sets.Idle, { --~ PDT-53 MDT-55 M.Eva+715 Refresh+4 Regain+4 DEF+775 MDB+36 Regen+6 HP+534 Eva+547
 		goals = { ammo = "Homiliary", body = "Erilaz Surcoat +3", hands = "Erilaz Gauntlets +3", legs = "Eri. Leg Guards +3", feet = "Erilaz Greaves +3", waist = "Flume Belt +1", left_ear = "Tuisto Earring", right_ear = "Sanare Earring", back = { name = "Ogma's Cape", augments = { "HP+60", "Eva.+20 /Mag. Eva.+20", "Mag. Evasion+10", "Enmity+10", "Damage taken-5%" } } },
-		ammo = "Falcon Eye", --~ HP+10
+		ammo = "Crepuscular Pebble", --~ DT-3
 		head = { name = "Null Masque", priority = 4 }, --~ DT-10 Refresh+1 M.Eva+100 Regen+3 MDB+8 DEF+138
 		body = { name = "Agwu's Robe", priority = 1 }, --~ Refresh+3 M.Eva+123 MDB+9 DEF+154 Eva+83 HP+61
 		hands = { name = "Nyame Gauntlets", priority = 3 }, --~ DT-7 M.Eva+112 DEF+142 Eva+80 MDB+4 HP+91
 		legs = { name = "Nyame Flanchard", priority = 6 }, --~ DT-8 M.Eva+150 DEF+169 MDB+7 HP+114 Eva+85
 		feet = { name = "Nyame Sollerets", priority = 2 }, --~ DT-7 M.Eva+150 DEF+122 Eva+119 MDB+5 HP+68
-		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		neck = "Rep. Plat. Medal", --~ Regain+2 (citizens of Bastok)
 		waist = "Null Belt", --~ Regen+3 M.Eva+30 MDB+3 Eva+30
 		left_ear = { name = "Alabaster Earring", priority = 5 }, --~ DT-5 HP+100 DEF+10
 		right_ear = "Odnowa Earring +1", --~ DT-3 MDT-2 DEF+30
-		left_ring = "Gelatinous Ring +1", --~ PDT-7 MDT+1 HP+10
-		right_ring = "Murky Ring", --~ DT-10 DEF+10
+		left_ring = "Murky Ring", --~ DT-10 DEF+10
+		right_ring = "Gelatinous Ring +1", --~ PDT-7 MDT+1 HP+10
 		back = "Null Shawl", --~ M.Eva+50 Eva+50
 	})
 

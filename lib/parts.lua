@@ -12,7 +12,7 @@ end
 -- In the order of the page. are = more than one thing, for "are off". commands are its //ap commands, and those of its displays are added below.
 parts.LIST = {
     {key = 'fighting', name = 'Fighting', displays = {'autora'}, commands = set([[on off toggle combat ja ws area lasts spam sc chain trust trusts med medicine food order hold
-        run chase back side face fight range pull camp enemy enemies react reactions route routes follow pact bp skillup skill]])},
+        run chase back side face fight range pull camp enemy enemies react reactions route routes follow pact bp skillup skill damagelog]])},
     {key = 'gear', name = 'Changing my gear', commands = set('gear weapon gs gearswap fit best')},
     {key = 'boxes', name = 'Boxes on screen', are = true, displays = {'foe', 'moves', 'party', 'geo', 'countdown', 'plan',
         'gear', 'skillchains', 'scoreboard', 'distance', 'tparty', 'pettp', 'battlemod'}, commands = {}},
@@ -29,6 +29,7 @@ parts.PICKS = {fishing = {'fishing'}, farming = {'fighting', 'gear', 'boxes', 'b
 -- show = its key in settings.show, if it is a box, display or tool. where = who else keeps its switch. The others are in features_off.
 -- are = more than one thing. commands = its //ap commands. A new feature: a line here, one on the page, and parts.uses(key) where it works.
 parts.FEATURES = {
+    {key = 'damagelog', name = 'Damage log', part = 'fighting', where = 'damage_log'}, -- each character has its own
     {key = 'autora', name = 'AutoRA', part = 'fighting', show = 'autora'},
     {key = 'gearswap', name = 'GearSwap', part = 'gear', where = 'gearswap'},
     {key = 'worn', name = 'What you are wearing', part = 'gear'},
@@ -125,6 +126,7 @@ end
 
 -- The switches of features that are kept somewhere else. Each gives whether it is on.
 local ELSEWHERE = {
+    damage_log = function() return (given.settings and given.settings.damage_log) ~= false end,
     gearswap = function() return (given.settings and given.settings.gearswap) ~= false end,
     callout = function() return (given.settings and given.settings.callout) == true end,
     watch = function() return require('lib/watch').on() end,
@@ -223,7 +225,7 @@ end
 
 -- What the page may ask of each part or feature. An order for one that is off is refused, from a page that is still open on it.
 local ORDERS = {
-    fighting = {'auto', 'camp', 'route'}, bestsets = {'fit'}, autofish = {'fish', 'fishing'}, fishlog = {'fishlog'}, fishmarket = {'fishmarket'},
+    fighting = {'auto', 'camp', 'route'}, bestsets = {'fit'}, autofish = {'fish'}, fishing = {'fishing'}, fishlog = {'fishlog'}, fishmarket = {'fishmarket'},
     autocraft = {'craft', 'crafting'}, craftmarket = {'craftmarket'}, watch = {'watch'},
     bags = {'sell', 'sell-find', 'treasure', 'treasure-find', 'ask', 'use'}, journal = {'journal'}, besieged = {'besieged'}, party = {'join'},
 }
