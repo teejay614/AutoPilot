@@ -182,7 +182,7 @@ section.card { scroll-margin-top: calc(var(--head, 60px) + 16px); transition: bo
 #order li { padding: 8px 0; border-top: 1px solid var(--line); }
 #order .go { background: none; border: 0; padding: 4px 8px; min-height: 0; text-align: left; border-radius: 8px; flex: 1; font-weight: 400; min-width: 0; }
 #order .go:hover { background: var(--raised); } #order .name { display: block; font-weight: 550; } #order .name::after { content: "\00a0›"; color: var(--dim); } #order .go:hover .name { color: var(--accent); }
-#order .when { display: block; font-size: 13px; color: var(--dim); } #order .off .name { color: var(--dim); }
+:is(#order, #damage-list) .when { display: block; font-size: 13px; color: var(--dim); } #order .off .name { color: var(--dim); }
 :is(#avoid, #fish, #bait) li > :first-child { margin-right: auto; }
 :is(#fish, #bait) li > :nth-child(2) { margin-right: 0; }
 #fish-limit { width: 100px; }
@@ -228,7 +228,7 @@ button.move { background: none; border: 0; padding: 4px 6px; margin: -4px -6px; 
 #craft-table td .loss { color: var(--bad); } #trend-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 16px; } #trend-lists .card { margin: 0; min-width: 0; } #trend-lists .found-table td:first-child small { display: block; color: var(--dim); } #trend-more { margin-top: 16px; }
 #bait .count { color: var(--dim); font-size: 14px; text-align: right; } #bait .count.bad { color: var(--bad); }
 #bait-have { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } #bait-have button { font-size: 14px; } #bait-with { margin-top: 14px; }
-#zone-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 18px; margin: 0; } #zone-facts:empty { display: none; } #zone-facts dt { color: var(--dim); } #zone-facts dd { margin: 0; }
+#zone-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 18px; margin: 0; } :is(#zone-facts, #tool-damage):empty { display: none; } #zone-facts dt { color: var(--dim); } #zone-facts dd { margin: 0; }
 :is(#zone-cards, #hunt-areas) { margin-top: 16px; } :is(#zone-cards, #hunt-areas) a, #zone-note a { color: var(--accent); } :is(#zone-cards, #hunt-areas) .name a, :is(#zone-cards, #hunt-areas) .when a { color: inherit; text-decoration: underline; text-decoration-color: var(--dim); text-underline-offset: 3px; } :is(#zone-cards, #hunt-areas) .name a:hover, :is(#zone-cards, #hunt-areas) .when a:hover { color: var(--accent); text-decoration-color: currentColor; } :is(#zone-cards, #hunt-areas) a.ah { color: var(--accent); font-size: 12px; font-weight: 650; text-decoration: none; padding: 2px 3px; } :is(#zone-cards, #hunt-areas) a.ah:hover { text-decoration: underline; }
 :is(#zone-cards, #hunt-areas) li { display: flex; align-items: center; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--line); } :is(#zone-cards, #hunt-areas) li > :first-child { flex: 1; min-width: 0; }
 :is(#zone-cards, #hunt-areas) .name { font-weight: 550; } :is(#zone-cards, #hunt-areas) .when { display: block; font-size: 13px; color: var(--dim); overflow-wrap: anywhere; } :is(#zone-cards, #hunt-areas) .level { color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -542,6 +542,16 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       <section class="card" id="overkill-card" hidden>
         <div class="head"><h2 id="overkill-title"></h2><p class="note" id="overkill-text"></p></div>
         <p class="note">An enemy's full HP is worked out from the damage, so this is an estimate. The <button type="button" class="link" data-go="diary">Diary</button> has it for each weaponskill.</p>
+      </section>
+      <section class="card" id="damage-card" hidden>
+        <div class="head"><h2>Compare your outfits</h2><p class="note">What each outfit did on average, misses included, from your damage log. The log is switched on under Fighting in <button type="button" class="link" data-go="config">Config</button>.</p></div>
+        <div class="row" style="align-items:end">
+          <label class="field">Job <select id="damage-job"></select></label>
+          <label class="field">What you used <select id="damage-what"></select></label>
+        </div>
+        <p id="damage-says" role="status" style="margin-top:12px"></p>
+        <div class="wide" style="overflow-x:auto"><table class="found-table" id="damage-list"></table></div>
+        <p class="note" id="damage-note" style="margin-top:12px">Enemies, TP, food and buffs were not the same each time, so see this as a hint. It is fairest when you fight the same enemies with the same buffs.</p>
       </section>
       <section class="card" id="area-card">
         <div class="head"><h2>Several enemies at once</h2><label><input type="checkbox" class="switch" id="area-on"> Use area weaponskills</label>
@@ -1429,6 +1439,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
             <details>
               <summary aria-label="Choose: Fighting">Choose</summary>
               <ul class="options">
+                <li id="tool-damage"></li>
                 <li><label><input type="checkbox" class="switch" id="show-autora"> AutoRA</label> <span class="note">Keeps shooting while you are engaged and at the right distance. Ctrl+D starts and Alt+D stops</span></li>
               </ul>
             </details>
@@ -2457,7 +2468,7 @@ function showPage(page, top) {
   if (page === 'fishmarket') { drawMarket(); loadMarket(); loadFishPlaces(); }
   if (page === 'combat') { loadMet(true); loadRoutes(); }
   if (page === 'abilities') loadLasts(true);
-  if (page === 'ws') loadOverkill(true);
+  if (page === 'ws') { loadOverkill(true); loadDamage(true); }
   if (page === 'crafting') { drawMake(); loadMake(true); }
   if (page === 'craftmarket') { drawCraft(); loadCraft(); }
   if (page === 'trends') { drawTrends(); loadTrends(); }
@@ -2669,6 +2680,42 @@ function drawOverkill() {
   $('overkill-text').textContent = !count ? 'Nothing yet. It fills up as you play.'
     : `Used at ${hpp}% HP${count > 1 ? ' on average' : ''}.` + (kills ? (count > 1 ? ` ${kills} of them killed` : ' It killed') + (wasted == null ? '.' : `, and about ${wasted}% of the damage of those was more than needed.`) : '');
 }
+// The averages of the damage log, from lib/damagesums.lua.
+let damage = null, damageAt = 0, damageKey = null, damagePick = {}; // which job you picked, and on which you were then
+async function loadDamage(now = false) {
+  if (!live || !game.job || !game.features?.includes('damage')) return drawDamage();
+  if (!now && Date.now() - damageAt < 5000) return;
+  damageAt = Date.now();
+  try { damage = JSON.parse(await post('damage', damagePick.on === game.job ? damagePick.job : '')); } catch { }
+  drawDamage();
+}
+const SLOT_NAMES = {main: 'main', sub: 'sub', range: 'range', ammo: 'ammo', head: 'head', body: 'body', hands: 'hands', legs: 'legs', feet: 'feet', neck: 'neck', waist: 'waist', left_ear: 'left ear', right_ear: 'right ear', left_ring: 'left ring', right_ring: 'right ring', back: 'back'};
+function outfitText(own = {}, first = {}, same) { // all of the best one, and of the others only what is different
+  const slots = Object.keys(SLOT_NAMES).filter(s => same ? own[s] : own[s] !== first[s]);
+  return slots.map(s => `${SLOT_NAMES[s]}: ${own[s] || 'nothing'}`).join(', ');
+}
+function drawDamage() {
+  $('damage-card').hidden = !live || !game.job || !game.features?.includes('damage') || !damage;
+  if ($('damage-card').hidden) return;
+  const groups = damage.groups, picked = $('damage-what').value, g = groups.find(x => x.title === picked) || groups[0];
+  const key = JSON.stringify([damage, g?.title]);
+  if (key === damageKey || [$('damage-job'), $('damage-what')].includes(document.activeElement)) return; // so a list stays open while you pick
+  damageKey = key;
+  const jobs = [...new Set([damage.job, ...damage.jobs])].sort();
+  $('damage-job').replaceChildren(...jobs.map(j => el('option', {value: j, textContent: j}))); $('damage-job').value = damage.job;
+  $('damage-what').replaceChildren(...groups.map(x => el('option', {value: x.title, textContent: x.title}))); $('damage-what').value = g?.title || ''; $('damage-what').disabled = !g;
+  $('damage-says').textContent = (damage.on ? '' : 'The damage log is off, so nothing new is written down. ') + (g ? g.says : damage.behind ? 'Reading the log…' : `Nothing on ${damage.job} yet. It fills up as you fight.`);
+  $('damage-says').style.color = g?.warn ? 'var(--dim)' : '';
+  $('damage-note').hidden = !g;
+  if (!g) return $('damage-list').replaceChildren();
+  const best = damage.outfits[g.rows[0].outfit], tp = g.rows.some(r => r.tp != null), crit = g.rows.some(r => r.crit != null), pct = n => n == null ? '' : `${n}%`;
+  $('damage-list').replaceChildren(cells(['Outfit', 'Average', g.rounds ? 'Rounds' : 'Times', 'Landed', ...(tp ? ['Average TP'] : []), ...(crit ? ['Critical hits'] : []), 'Last'].map(x => [x]), 'th'),
+    ...g.rows.map((r, i) => el('tr', {},
+      el('td', {}, el('span', {className: 'name', textContent: `${r.set || 'No set'} [${r.outfit}]`}), el('span', {className: 'when', textContent: i ? `Different: ${outfitText(damage.outfits[r.outfit], best) || 'not known'}` : outfitText(best, {}, true)})),
+      ...[r.average.toLocaleString(), r.uses.toLocaleString() + (r.enough ? '' : ', too few'), pct(r.hit), ...(tp ? [r.tp == null ? '' : r.tp.toLocaleString()] : []), ...(crit ? [pct(r.crit)] : []), r.last].map(textContent => el('td', {textContent, style: 'white-space:nowrap;vertical-align:top'})))));
+}
+$('damage-job').onchange = e => { e.target.blur(); damagePick = {job: e.target.value, on: game.job}; $('damage-what').value = ''; loadDamage(true); };
+$('damage-what').onchange = e => { e.target.blur(); drawDamage(); };
 // Enemies you met earlier, also in other zones and on other days.
 function drawMet() {
   $('met-box').hidden = !live || !game.job || !game.features?.includes('met') || !met;
@@ -3356,7 +3403,7 @@ const ALSO = {
   'raise-card': 'dead revive reraise ko', 'helpers-card': 'divine seal devotion', 'dispel-card': 'finale remove enemy buff', 'show-gear': 'equipviewer', 'show-gearswap': 'gs gear swap', 'show-skillchains': 'sc timer', 'show-scoreboard': 'dps damage parse parser meter',
   'show-battlemod': 'chat filter log spam', 'show-tparty': 'tp', 'show-pettp': 'avatar wyvern automaton luopan', 'show-omen': 'reisenjima', 'show-autora': 'ranged attack shoot bow gun distance true shot square shot', 'show-instals': 'linkshell ls', 'show-callout': 'sleep doom announce',
   'show-whereisdi': 'domain invasion di', 'show-shopprices': 'auction ah gil price', 'show-pouches': 'use all item', 'show-countdown': 'recast cooldown duration', 'low-on': 'defense dt safe emergency danger', 'zone-off': 'stop zoning',
-  'spells-kind': 'missing scrolls learn', 'examples-card': 'template sample preset', 'trouble-card': 'debug bug report error log problem', 'versions-card': 'original addon separate',
+  'damage-card': 'damage log gear set sets compare dps average parse better best', 'spells-kind': 'missing scrolls learn', 'examples-card': 'template sample preset', 'trouble-card': 'debug bug report error log problem', 'versions-card': 'original addon separate',
 };
 const FILLER = new Set('a an and are at can change do does for from how i in is it make me my of on or set setting the to turn use want what when where which with'.split(' '));
 const plainWords = text => text.toLowerCase().replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
@@ -3389,7 +3436,7 @@ function searchRank(typed, things, most = 12) {
 // </search>
 const pageName = page => Object.values(MENU).map(pages => pages[page]).find(Boolean);
 const ownText = node => [...node.childNodes].map(n => n.nodeType === 3 ? n.textContent : n.matches?.('select, input, button, .when, .note, ul, .row, .unseen') ? '' : ownText(n)).join(' ').replace(/\s+/g, ' ').trim();
-const NEEDS_GAME = '#fit, #follow-card, #route-card, #keys-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-journal, #panel-duties, #panel-besieged, #panel-hunts, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
+const NEEDS_GAME = '#fit, #follow-card, #route-card, #keys-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #damage-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-journal, #panel-duties, #panel-besieged, #panel-hunts, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
 // Why you can't see something right now, and the nearest place to go instead. Nothing when it is there to see.
 function whyHidden(at) {
   const panel = at.closest('.page'), page = panel?.id.slice(6), on = live && !!game.job;
@@ -5609,6 +5656,7 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
+    "Damage log: AutoPilot writes down the damage you do and what you wore for it, so gear sets can be compared. Weaponskills page: Compare your outfits shows the average of each, and says when there are too few. The switch is on the Config page, under Fighting. In game: //ap damagelog.",
     "Gear box in the game: '+ Shell spell' is gone from the damage taken line. With //gs c stats all it now says 'Shell on: magic hurts less'.",
     "Gear for citizens of one nation, like the Elite Royal Collar, Rep. Plat. Medal and Sibyl Scarf: that part counts when it is your nation, in the gear box, on the Gear page and when gear is picked. When it isn't, it is no longer listed.",
     "Idle gear: the job files give Regain on every job, and hold the 50% cap on damage taken with the Shneddick Ring on. White Mage and Scholar have new idle sets. //ap best and //ap fit count that ring too.",
@@ -5806,7 +5854,7 @@ async function poll() {
     if (!$('panel-fishmarket').hidden) await loadMarket();
     if (!$('panel-combat').hidden) { await loadMet(); await loadRoutes(); }
     if (!$('panel-abilities').hidden) await loadLasts();
-    if (!$('panel-ws').hidden) await loadOverkill();
+    if (!$('panel-ws').hidden) { await loadOverkill(); await loadDamage(); }
     if (!$('panel-crafting').hidden) await loadMake();
     if (!$('panel-craftmarket').hidden) await loadCraft();
     if (!$('panel-trends').hidden) await loadTrends();

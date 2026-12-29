@@ -414,6 +414,10 @@ local OWN = {
         {id = 'me', label = 'My other characters follow me', act = function() return follow_says('me') end},
         {id = 'meoff', label = 'They stop', act = function() return follow_says('me', 'off') end},
     } end},
+    {key = 'damage', name = 'Damage log', of = function() return {
+        switch('on', 'Damage log', function() return ctx.settings.damage_log == true end, set('damage_log'),
+            'Writes down the damage you do and what you wore, in data/damage, so gear sets can be compared'),
+    } end},
     {key = 'modes', name = 'Gear', of = function()
         local g, t = ctx.gear, {}
         if not g.linked then return t end
@@ -468,7 +472,7 @@ local function describe(key, name, d, all)
     end
     return t
 end
-local OWN_PART = {follow = 'fighting', modes = 'gear'}
+local OWN_PART = {follow = 'fighting', damage = 'fighting', modes = 'gear'}
 local function find(key, id)
     local off = require('lib/parts').refuse(OWN_PART[key] or key == 'shopprices' and 'prices')
     if off then return nil, off end
