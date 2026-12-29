@@ -923,15 +923,8 @@ local function working()
         curaga = m.cures.on and m.cures.group and data.curaga, songs = have.songs, rolls = have.rolls, geo = have.geo, runes = have.runes, dispel = have.dispel, topup = view.active(profile, 'topup'), buffs = view.active(profile, 'buffs'), buffs_high = view.active(profile, 'buffs_high'), buffs_low = view.active(profile, 'buffs_low'), medicine = profile.medicine.on and rules(false), food = profile.medicine.food and rules(true),
         abilities = profile.priority.abilities and (any(profile.abilities) or m.helpers.on and #m.helpers.list > 0),
         weaponskills = profile.ws.on, combat = profile.priority.combat and (v.engage ~= 'off' or v.run or v.side ~= 'any' or v.face)}
-    local skill, about, ready = data.weapon_skill, {}, 0
-    for _, a in ipairs(data.abilities) do if a.on and a.known then ready = ready + 1 end end
-    if m.helpers.on then -- the ones that help your magic, like Light Arts, have their own list
-        local listed, have = {}, {}
-        for _, a in ipairs(data.abilities) do if a.on and a.known then listed[a.name] = true end end
-        for _, name in ipairs(data.have) do have[name] = true end
-        for _, name in ipairs(m.helpers.list) do if have[name] and not listed[name] then ready = ready + 1 end end
-    end
-    if ready > 0 then about.abilities = ready .. ' on' end
+    local skill, about, names = data.weapon_skill, {}, view.abilities(profile, data.have)
+    if #names > 0 then about.abilities = #names .. ' on' end
     for _, a in ipairs(data.abilities) do
         if a.on and a.known and (a.state == 'get behind it' or a.state:find('^enemy below') or a.state:find(' dies fast$') or a.state:find('^you save it')) then about.abilities = a.name .. ': ' .. a.state end
     end
@@ -946,7 +939,7 @@ local function working()
     if moves > 0 then out[1] = {'react', moves == 1 and '1 enemy move' or moves .. ' enemy moves'} end
     for _, g in ipairs(profile.priority.order) do if on[g] then
         local usual, held = view.about(profile, g, data.ctx and data.ctx.held)
-        out[#out + 1] = {g, about[g] or usual, held}
+        out[#out + 1] = {g, about[g] or usual, held, g == 'abilities' and names or nil}
     end end
     return out
 end
