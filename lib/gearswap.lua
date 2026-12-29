@@ -1,6 +1,7 @@
 -- Runs GearSwap, the part that changes your gear, inside AutoPilot, so you don't need it as a separate addon.
 -- GearSwap is by Byrth: see gearswap/engine. It gets a world of its own, with its own copy of every library that remembers
 -- things, so it can't get in the way of AutoPilot. Your job files are in gearswap/data.
+local yours = require('lib/yours')
 local gearswap = {}
 
 local BASE = {'functions', 'tables', 'strings', 'lists', 'sets', 'queues', 'maths'} -- these only add functions
@@ -36,6 +37,10 @@ local function world()
 
     env.windower = setmetatable({
         addon_path = folder,
+        -- Lets AutoGear give way with AutoPilot: see lib/yours.lua
+        autopilot_use = function(name, done) return yours.use(name, os.clock(), done) end,
+        autopilot_using = yours.using,
+        autopilot_type = function(text) yours.type(text, os.clock()) end,
         autopilot_log = function(text) require('lib/logbook').write(1, 'gear', text) end, -- for lines that would be noise in chat
         text = setmetatable({}, {__index = windower.text}),
         prim = setmetatable({}, {__index = windower.prim}),
@@ -48,7 +53,11 @@ local function world()
                     w.own[name] = w.own[name] or {}
                     table.insert(w.own[name], fn)
                 else
-                    id = windower.register_event(name, only_while_on(fn))
+                    local hears = fn
+                    if name == 'outgoing text' then -- not what AutoPilot just held back, or it would be used twice
+                        hears = function(original, ...) if yours.held and yours.held == original then return true end return fn(original, ...) end
+                    end
+                    id = windower.register_event(name, only_while_on(hears))
                     w.events[id] = true
                 end
             end

@@ -585,6 +585,7 @@ end
 local function keeps(slot)
     local name = really_on(slot)
     if name == '' or name == 'empty' then return false end -- while you zone, it isn't known what you wear
+    if windower.autopilot_using and windower.autopilot_using(name) then return true end -- AutoPilot is waiting to use it
     local k = kept[slot]
     if k and k.name == name then return os.clock() < k.till end
     kept[slot] = nil
@@ -1228,10 +1229,17 @@ local function use_item(name)
     if count(item.en) == 0 then return say('You are not carrying ' .. item.en) end
     local slot
     for i = 15, 0, -1 do if item.slots:contains(i) then slot = GS.default_slot_map[i] end end
+    -- With Auto on, AutoPilot stops for it and uses it once it is ready. So pressing this again doesn't use it twice.
+    local taken = windower.autopilot_use and windower.autopilot_use(item.en, function()
+        free_item_slot()
+        equip_set_command()
+    end)
+    if taken == 'again' or taken == 'no' then return end
     enable(slot)
     equip({[slot] = item.en})
     disable(slot)
     item_slot = slot
+    if taken then return say('Using ' .. item.en .. ' as soon as it is ready') end
     say('Using ' .. item.en .. ' in ' .. item.cast_delay + 3 .. ' seconds')
     coroutine.schedule(function() windower.chat.input('/item "' .. item.en .. '" <me>') end, item.cast_delay + 3)
     coroutine.schedule(function()
@@ -1389,7 +1397,8 @@ end
 
 function COMMANDS.food()
     if Food == '' then return say('Food is not set in this job file') end
-    windower.chat.input('/item "' .. Food .. '" <me>')
+    local type_it = windower.autopilot_type or windower.chat.input
+    type_it('/item "' .. Food .. '" <me>')
 end
 
 function COMMANDS.temps()

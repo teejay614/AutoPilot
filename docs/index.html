@@ -1567,6 +1567,10 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <div class="head"><h2>Keys</h2><p class="note">Press one in the game instead of typing. They are for this character.</p></div>
         <div id="tool-keys"></div>
       </section>
+      <section class="card" id="turn-card" hidden>
+        <div class="head"><h2>Your turn</h2><p class="note">For a spell, ability, weaponskill or item you press while Auto is on, like a Warp Ring between two trusts. Only a cure for somebody about to die can still go before it.</p></div>
+        <div id="tool-turn"></div>
+      </section>
       <section class="card">
         <div class="head"><h2>Safety</h2></div>
         <ul class="options">
@@ -3348,7 +3352,7 @@ function toolChoice(box, key, o) {
 }
 function drawTools(all) {
   for (const key of Object.keys(toolBoxes)) if (!all.some(t => t.key === key)) toolBoxes[key].hidden = true;
-  for (const key of ['follow', 'keys', 'versions', 'trouble']) $(key + '-card').hidden = !all.some(t => t.key === key);
+  for (const key of ['follow', 'keys', 'turn', 'versions', 'trouble']) $(key + '-card').hidden = !all.some(t => t.key === key);
   drawTools.others = all.find(t => t.key === 'versions')?.options || [];
   $('versions-none').hidden = drawTools.others.length > 0;
   $('best').hidden = !live || !game.job || !game.features?.includes('best');
@@ -3398,7 +3402,7 @@ const ALSO = {
   finder: 'findall bag inventory storage slip mog search where porter furniture dupe npc seals crests shami monisette rem chapter crystals', priorities: 'order first importance', settings: 'options preferences configure setup', logbook: 'log debug debugging trace packets events commands error problem export level', news: 'changes update version patch notes',
   // cards and settings
   auto: 'start stop on off toggle pause run begin', save: 'store', share: 'send friend discord', open: 'load import', download: 'export backup',
-  config: 'parts choose use enable disable displays tools addons only just setup', 'others-card': 'silmaril replace unload separate both twice', 'part-party': 'chat', 'keys-card': 'hotkey keybind shortcut macro button bind', 'overlay-card': 'overlay hud window ui hide move box', 'overlay-place': 'move drag position', 'follow-card': 'multibox alt leader', 'pull-card': 'provoke voke ranged',
+  config: 'parts choose use enable disable displays tools addons only just setup', 'others-card': 'silmaril replace unload separate both twice', 'part-party': 'chat', 'turn-card': 'manual macro by hand queue wait warp ring interrupt', 'keys-card': 'hotkey keybind shortcut macro button bind', 'overlay-card': 'overlay hud window ui hide move box', 'overlay-place': 'move drag position', 'follow-card': 'multibox alt leader', 'pull-card': 'provoke voke ranged',
   'camp-card': 'stay home spot return', 'route-card': 'path patrol roam wander whole zone loop waypoint walk record farm', engage: 'engage start fight assist target', assist: 'help follow tank', side: 'position behind back front', face: 'look turn', far: 'distance range yalms', 'removal-card': 'erase na cure healing waltz cleanse ailment status silence paralysis poison',
   'raise-card': 'dead revive reraise ko', 'helpers-card': 'divine seal devotion', 'dispel-card': 'finale remove enemy buff', 'show-gear': 'equipviewer', 'show-gearswap': 'gs gear swap', 'show-skillchains': 'sc timer', 'show-scoreboard': 'dps damage parse parser meter',
   'show-battlemod': 'chat filter log spam', 'show-tparty': 'tp', 'show-pettp': 'avatar wyvern automaton luopan', 'show-omen': 'reisenjima', 'show-autora': 'ranged attack shoot bow gun distance true shot square shot', 'show-instals': 'linkshell ls', 'show-callout': 'sleep doom announce',
@@ -3436,7 +3440,7 @@ function searchRank(typed, things, most = 12) {
 // </search>
 const pageName = page => Object.values(MENU).map(pages => pages[page]).find(Boolean);
 const ownText = node => [...node.childNodes].map(n => n.nodeType === 3 ? n.textContent : n.matches?.('select, input, button, .when, .note, ul, .row, .unseen') ? '' : ownText(n)).join(' ').replace(/\s+/g, ' ').trim();
-const NEEDS_GAME = '#fit, #follow-card, #route-card, #keys-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #damage-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-journal, #panel-duties, #panel-besieged, #panel-hunts, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
+const NEEDS_GAME = '#fit, #follow-card, #route-card, #keys-card, #turn-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #damage-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-journal, #panel-duties, #panel-besieged, #panel-hunts, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
 // Why you can't see something right now, and the nearest place to go instead. Nothing when it is there to see.
 function whyHidden(at) {
   const panel = at.closest('.page'), page = panel?.id.slice(6), on = live && !!game.job;
@@ -5656,6 +5660,7 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
+    "Your turn: press a spell, ability, weaponskill, item or Warp Ring yourself while Auto is on, and it goes next. AutoPilot finishes what it is on, waits until yours is used, then carries on with the rest, like your other trusts. The switch is under Your turn in Settings. In game: //ap yourturn off.",
     "Damage log: AutoPilot writes down the damage you do and what you wore for it, so gear sets can be compared. Weaponskills page: Compare your outfits shows the average of each, and says when there are too few. The switch is on the Config page, under Fighting. In game: //ap damagelog.",
     "Gear box in the game: '+ Shell spell' is gone from the damage taken line. With //gs c stats all it now says 'Shell on: magic hurts less'.",
     "Gear for citizens of one nation, like the Elite Royal Collar, Rep. Plat. Medal and Sibyl Scarf: that part counts when it is your nation, in the gear box, on the Gear page and when gear is picked. When it isn't, it is no longer listed.",

@@ -221,6 +221,7 @@ local function left_hand(own_at, bag)
     local heard = #packets_sent
     function hand.says(at)
         hand.on = at
+        game.items.equipment.left_ring, game.items.equipment.left_ring_bag = at, bag
         local packet = string.char(0x50, 4, 0, 0, at, 13, bag, 0)
         fire('incoming chunk', 0x050, packet, packet, false, false)
     end
@@ -274,6 +275,47 @@ test('//gs c warp: your own ring comes back, also when the game misses it while 
     hand.says(20) -- there, the game tells what you wear
     hand.play(15)
     same(hand.on, 21, 'your own ring after the warp')
+end)
+
+test('//gs c warp with Auto on: the ring stays on until it is used, once, however often you press it, and nothing else is done', function()
+    local hand = ready_to_warp()
+    ap('on')
+    for _ = 1, 3 do
+        command('gs c warp')
+        hand.play(1)
+    end
+    same(hand.on, 20, 'the ring when you ask to warp')
+    hand.play(5)
+    same(did('Warp Ring'), nil, 'used before it is ready')
+    check(wait_for('Warp Ring', 6), 'it is not used')
+    local uses = 0
+    for _, line in ipairs(typed) do if line == '/item "Warp Ring" <me>' then uses = uses + 1 end end
+    same(uses, 1, 'times it is used')
+    local item = id_of('items', 'Warp Ring')
+    act(ME, 9, 24931, ME, {message = 28, param = item})
+    hand.play(7)
+    same(hand.on, 20, 'the ring while you use it')
+    act(ME, 5, item, ME, {message = 0})
+    hand.play(8)
+    same(hand.on, 21, 'your own ring once it is used')
+    ap('off')
+end)
+
+test('a ring you use by hand stays on for as long as AutoPilot waits for it, also after its minute', function()
+    local hand = ready_to_warp()
+    hand.says(20)
+    hand.play(50) -- 55 seconds: the pretend clock takes steps of 0.11
+    ap('on')
+    windower.chat.input('/ma "Cure" <me>') -- it is on something of its own
+    same(press('/item "Warp Ring" <me>'), nil, 'the ring while it is busy')
+    hand.play(3)
+    act(ME, 9, 24931, ME, {message = 28, param = id_of('items', 'Warp Ring')})
+    hand.play(6)
+    same(hand.on, 20, 'the ring after its minute, while you use it')
+    act(ME, 5, id_of('items', 'Warp Ring'), ME, {message = 0})
+    hand.play(8)
+    same(hand.on, 21, 'your own ring after that')
+    ap('off')
 end)
 
 test('a Warp Ring put on by hand comes off, also when the game misses it while you change zones', function()

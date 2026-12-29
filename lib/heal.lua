@@ -170,7 +170,7 @@ function heal.choose(s, p, kind)
             if w and w.cost > s.tp and power > strong then return nil, ('Building TP for a waltz on %s'):format(who) end
         end
     end
-    if single then return act(K, single, worst, who, 'cure:' .. worst.id, {why = 'HP ' .. worst.hpp .. '%', cures = {[worst.id] = worst.missing}}) end
+    if single then return act(K, single, worst, who, 'cure:' .. worst.id, {why = 'HP ' .. worst.hpp .. '%', cures = {[worst.id] = worst.missing}, danger = danger}) end
     if soon then return nil, 'Waiting for the right one for ' .. who end
     return nil, K.ja and ('No waltz ready for %s (TP %d)'):format(who, s.tp) or ('No blue cure ready for %s (MP %d)'):format(who, s.mp)
 end
