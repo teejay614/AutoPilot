@@ -518,9 +518,30 @@ local KEEP_FOR = 60
 local kept = {}      -- by slot: {name, till}
 local usable         -- the names of all gear you can use, once needed
 local look_again     -- when to choose your gear again after you zone
+local check_off = 0  -- when to see again if what had to come off really did
+
+-- What the game last said is in this slot. player.equipment also has what GearSwap asked for and the game may have missed.
+local function really_on(slot)
+    local name = GS.to_names_set({[slot] = GS.items.equipment[slot]})[slot]
+    return type(name) == 'string' and name:lower() or ''
+end
+
+local function still_on(now) -- should something be off by now, but the game missed it, as when you warp? Then ask again
+    if now < check_off then return false end
+    check_off = now + 5
+    local missed = false
+    for slot, k in pairs(kept) do
+        if k.till == 0 and not k.in_set and really_on(slot) == k.name then
+            GS.injected_equipment_registry[GS.slot_map[slot]]:clear() -- or GearSwap thinks your own gear is already on
+            missed = true
+        end
+    end
+    return missed
+end
 
 local function keeps_over() -- is it time for something to come off?
-    local now, over = os.clock(), false
+    local now = os.clock()
+    local over = still_on(now)
     for _, k in pairs(kept) do if k.till > 0 and now >= k.till then k.till, over = 0, true end end
     if look_again and now >= look_again then look_again, over = nil, true end
     return over
@@ -554,22 +575,23 @@ end
 local function put_on_by_hand(data)
     local item = windower.ffxi.get_items(data:byte(7), data:byte(5))
     item = item and res.items[item.id]
+    local slot = GS.default_slot_map[data:byte(6)]
+    if item and kept[slot] and kept[slot].name ~= item.en:lower() then kept[slot] = nil end -- it came off
     if not item or not is_usable(item.en:lower()) then return false end
-    local k = kept[GS.default_slot_map[data:byte(6)]]
-    return not (k and k.name == item.en:lower())
+    return not kept[slot]
 end
 
 local function keeps(slot)
-    local name = player.equipment[slot]
-    name = type(name) == 'string' and name:lower() or ''
+    local name = really_on(slot)
     if name == '' or name == 'empty' then return false end -- while you zone, it isn't known what you wear
     local k = kept[slot]
     if k and k.name == name then return os.clock() < k.till end
     kept[slot] = nil
     if not is_usable(name) then return false end
-    kept[slot] = {name = name, till = in_a_set(name) and 0 or os.clock() + KEEP_FOR}
-    if kept[slot].till == 0 then return false end
-    say('Leaving ' .. player.equipment[slot] .. ' on for a minute')
+    local in_set = in_a_set(name)
+    kept[slot] = {name = name, till = in_set and 0 or os.clock() + KEEP_FOR, in_set = in_set}
+    if in_set then return false end
+    say('Leaving ' .. GS.to_names_set({[slot] = GS.items.equipment[slot]})[slot] .. ' on for a minute')
     return true
 end
 
@@ -1192,7 +1214,7 @@ local TELEPORTS = {warp = 'Warp Ring', ['warp club'] = 'Warp Cudgel', holla = 'D
 local function free_item_slot()
     if not item_slot then return end
     windower.send_command('gs enable ' .. item_slot)
-    kept[item_slot] = {name = (player.equipment[item_slot] or ''):lower(), till = 0} -- used, so it can come off
+    kept[item_slot] = {name = really_on(item_slot), till = 0} -- used, so it can come off
     item_slot = nil
 end
 

@@ -186,6 +186,91 @@ test('a Warp Ring you put on by hand comes off by itself after a minute, and rig
     same(ring(), 7, 'the ring after you warp')
 end)
 
+-- A game that answers: what is on your left hand, and it hears nothing while you change zones.
+local function left_hand(own_at, bag)
+    local hand = {deaf = false, on = own_at}
+    local heard = #packets_sent
+    function hand.says(at)
+        hand.on = at
+        local packet = string.char(0x50, 4, 0, 0, at, 13, bag, 0)
+        fire('incoming chunk', 0x050, packet, packet, false, false)
+    end
+    function hand.play(seconds) -- time goes by, and it answers what GearSwap sends
+        for _ = 1, seconds * 10 do
+            play(0.1)
+            if heard > #packets_sent then heard = 0 end -- after clear()
+            for i = heard + 1, #packets_sent do
+                local p, at = packets_sent[i]
+                if p.id == 0x050 and p.data:byte(6) == 13 then at = p.data:byte(5) end
+                if p.id == 0x051 then
+                    for k = 9, 9 + 4 * (p.data:byte(5) - 1), 4 do if p.data:byte(k + 1) == 13 then at = p.data:byte(k) end end
+                end
+                if at and not hand.deaf then hand.says(at) end
+            end
+            heard = #packets_sent
+        end
+    end
+    return hand
+end
+
+local function ready_to_warp()
+    ap('gearswap off')
+    play(1)
+    become('WAR', 'DRG')
+    game.items.inventory[80] = {id = 0, count = 0, status = 0, slot = 80, bazaar = 0} -- the ring of the test before this
+    local bag = game.items.wardrobe6
+    for at, name in pairs({[20] = 'Warp Ring', [21] = 'Moonlight Ring', [22] = 'Vengeful Ring'}) do
+        bag[at] = {id = id_of('items', name), count = 1, status = 0, slot = at, bazaar = 0}
+    end
+    ap('gearswap on')
+    local hand = left_hand(21, 14)
+    hand.play(6)
+    hand.says(21)
+    hand.play(1)
+    return hand
+end
+
+test('//gs c warp: your own ring comes back, also when the game misses it while you warp', function()
+    local hand = ready_to_warp()
+    command('gs c warp')
+    hand.play(2)
+    same(hand.on, 20, 'the ring when you ask to warp')
+    hand.play(10)
+    same(hand.on, 20, 'the ring while you use it')
+    hand.deaf = true -- the ring is used, and you are on your way
+    hand.play(12)
+    fire('zone change', 1, 2)
+    hand.play(8)
+    hand.deaf = false
+    hand.says(20) -- there, the game tells what you wear
+    hand.play(15)
+    same(hand.on, 21, 'your own ring after the warp')
+end)
+
+test('a Warp Ring put on by hand comes off, also when the game misses it while you change zones', function()
+    local hand = ready_to_warp()
+    hand.says(20)
+    hand.play(20)
+    same(hand.on, 20, 'the ring within the minute')
+    fire('zone change', 1, 2)
+    hand.deaf = true
+    hand.play(8)
+    hand.deaf = false
+    hand.says(20)
+    hand.play(15)
+    same(hand.on, 21, 'your own ring after the warp')
+    clear()
+    hand.play(60)
+    local again = 0
+    for _, p in ipairs(packets_sent) do if p.id == 0x050 and p.data:byte(6) == 13 then again = again + 1 end end
+    same(again, 0, 'times it puts your ring on again after that')
+    hand.says(20) -- and you put it on once more
+    hand.play(50)
+    same(hand.on, 20, 'the ring you put on again, within its minute')
+    hand.play(20)
+    same(hand.on, 21, 'your own ring after that minute')
+end)
+
 test('your fishing rod and lure stay on until you fight, on any job', function()
     local function place(slot) -- where the last thing put in this slot came from: 0 is nothing
         for i = #packets_sent, 1, -1 do
