@@ -40,12 +40,8 @@ local GROUPS = {songs = 'Songs', rolls = 'Rolls', geo = 'Geomancy', runes = 'Run
 -- What the game box shows: 'small' is what it is doing, 'full' adds what is on in your order and the chain, 'timers' adds job abilities.
 function view.overlay(d, size)
     local L = {paint('head', 'AutoPilot ') .. (d.fights == false and '' or d.on and paint('good', 'ON') or paint('bad', 'OFF') .. paint('dim', '  //ap on to start')) .. ((d.setup or '') ~= '' and paint('info', '  ' .. d.setup) or '') .. ((d.hunter or '') ~= '' and paint('head', '  TH ' .. d.hunter) or '')}
-    local last = d.log and d.log[#d.log]
     if d.fishing and d.fishing.on then L[#L + 1] = paint('info', d.fishing.line)
-    elseif d.on then
-        L[#L + 1] = paint('dim', 'Now   ') .. paint('info', d.note)
-        if last then L[#L + 1] = paint('dim', 'Last  ' .. last.text .. '  ' .. last.time) end
-    end
+    elseif d.on then L[#L + 1] = paint('info', d.note) end
     if d.fights == false and d.craft and d.craft.on then L[#L + 1] = paint('info', d.craft.line) end -- without Fighting the box is only there for this
     if d.route and d.route[1] == 'record' then L[#L + 1] = paint('info', ('Recording %s, %s'):format(d.route[2], d.route[3])) end
     if size == 'small' then return table.concat(L, '\n') end
