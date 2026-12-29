@@ -1,8 +1,11 @@
-"""Gives every pull request its own release. GitHub runs it (.github/workflows/tests.yml).
+"""Gives every update its version, its What's new and its release. GitHub runs it (.github/workflows/tests.yml).
 
-    python tools/release.py check     fails when the version isn't higher than the one on main
-    python tools/release.py show      prints the text of the release and makes exports/AutoPilot.zip, and sends nothing
-    python tools/release.py make      makes the tag and the release for the commit that is checked out
+A pull request doesn't choose a number. It brings a file in changes/ that says how big it is, and what is new in it. After the merge
+GitHub counts the version up, moves those lines to What's new on the editor page, and makes the release.
+
+    python tools/release.py check [BASE]   fails when this branch has no good file in changes/, or sets the version itself. BASE is what it goes into
+    python tools/release.py show           prints the text of the next release and makes exports/AutoPilot.zip, and sends nothing
+    python tools/release.py ship           only for GitHub: counts the version up on main, and makes the tag and the release
 
 It never changes a release or tag that is there already.
 """
@@ -12,7 +15,10 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INSTALL = """## Install
 Unzip `AutoPilot.zip` into `Windower/addons`, then type `//lua load autopilot`. Updating? Unzip over the old folder, \
 or run `git pull` in `addons/AutoPilot`, then `//lua reload autopilot`. Your profiles and settings stay."""
-NOT_IN_ZIP = ('tests', 'specs', '.github', '.claude', '.gitignore', '.gitattributes', 'CLAUDE.md') # what a player has no use for
+NOT_IN_ZIP = ('tests', 'specs', '.github', '.claude', '.gitignore', '.gitattributes', 'CLAUDE.md', 'changes') # what a player has no use for
+
+SIZES = ('fix', 'new', 'big') # the last number goes up, the middle one, or the first one
+BOT = ('-c', 'user.name=github-actions[bot]', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com')
 
 
 def run(*command):
@@ -34,14 +40,45 @@ def number(version):
     return tuple(parts + [0] * (3 - len(parts)))
 
 
-def problem(mine, main):
-    """Why this pull request can't merge with this version, or None."""
-    if number(mine) > number(main):
-        return None
-    return (f'This pull request is version {mine}, and main is already {main}. Every pull request gets its own, higher version. '
-            f"To fix it: merge origin/main, set a version above {main} in AutoPilot.lua, "
-            'and put your line under a new heading with that version at the top of NEWS in docs/index.html. '
-            'See "The version number" in CLAUDE.md.')
+def following(version, sizes):
+    """The version after this one, for changes of these sizes. The biggest one counts."""
+    big, middle, last = number(version)
+    if 'big' in sizes:
+        return f'{big + 1}.0.0'
+    if 'new' in sizes:
+        return f'{big}.{middle + 1}.0'
+    return f'{big}.{middle}.{last + 1}'
+
+
+def change(name, written):
+    """What a file in changes/ says: how big it is, and the lines for What's new."""
+    size, *lines = [line.strip() for line in written.lstrip('\ufeff').splitlines() if line.strip()] or ['']
+    if size not in SIZES:
+        raise ValueError(f'The first line of {name} has to be fix, new or big, and nothing else. It is "{size}".')
+    lines = [re.sub(r'^[-*] +', '', line) for line in lines]
+    if not lines:
+        raise ValueError(f"{name} has no line for What's new under the word {size}.")
+    return size, lines
+
+
+def waiting():
+    """The changes that have no version yet: [(file, size, [line, ...]), ...], the biggest first."""
+    folder = os.path.join(REPO, 'changes')
+    names = sorted(n for n in os.listdir(folder) if n.endswith('.md')) if os.path.isdir(folder) else []
+    found = [('changes/' + n, *change('changes/' + n, read('changes/' + n))) for n in names]
+    return sorted(found, key=lambda c: -SIZES.index(c[1]))
+
+
+def problem(added, before, after):
+    """Why this pull request can't merge, or None. added: the files it adds in changes/. before and after: the version there and here."""
+    if before != after:
+        return (f'This pull request changes the version from {before} to {after}. GitHub does that after the merge. '
+                f'Put it back to {before} in AutoPilot.lua, and move your lines from NEWS in docs/index.html to a file in changes/. '
+                'See "The version number" in CLAUDE.md.')
+    if not any(name.endswith('.md') for name in added):
+        return ("This pull request has no file in changes/, so GitHub can't give it a version. Add one, like changes/my-change.md: "
+                "the first line is fix or new, and the lines under it are for What's new. See \"The version number\" in CLAUDE.md.")
+    return None
 
 
 def news(page):
@@ -52,6 +89,16 @@ def news(page):
         version, items = re.match(r"\{version: '([\d.]+)', items: \[(.*)\]\},?\s*$", part, re.S).groups()
         found.append((version, json.loads('[' + items + ']')))
     return found
+
+
+def numbered(lua, page, changes):
+    """AutoPilot.lua and the editor page with the next version in them, and that version."""
+    old = version_in(lua)
+    version = following(old, [size for _, size, _ in changes])
+    lines = ',\n'.join('    ' + json.dumps(line, ensure_ascii=False).replace('</', '<\\/') for _, _, some in changes for line in some)
+    lua = lua.replace(f"_addon.version = '{old}'", f"_addon.version = '{version}'", 1)
+    page = page.replace('const NEWS = [\n', f"const NEWS = [\n  {{version: '{version}', items: [\n{lines}]}},\n", 1)
+    return lua, page, version
 
 
 def plain(line):
@@ -79,29 +126,42 @@ def pack(path):
     run('git', 'archive', '--format=zip', '--prefix=AutoPilot/', '-o', path, 'HEAD', '--', '.', *(':(exclude)' + name for name in NOT_IN_ZIP))
 
 
-def main(what):
-    version = version_in(read('AutoPilot.lua'))
-    if what == 'check':
-        # Only where the history is cut off already, as on GitHub. On a PC, --depth would cut it off for every worktree.
-        short = run('git', 'rev-parse', '--is-shallow-repository').strip() == 'true'
-        run('git', 'fetch', '-q', *(['--depth=1'] if short else []), 'origin', 'main')
-        wrong = problem(version, version_in(run('git', 'show', 'FETCH_HEAD:AutoPilot.lua')))
-        if wrong:
-            sys.exit('::error::' + wrong)
-        return print(f'Version {version} is higher than the one on main')
-    there = tags()
-    if what == 'show':
-        os.makedirs(os.path.join(REPO, 'exports'), exist_ok=True)
-        pack(os.path.join(REPO, 'exports', 'AutoPilot.zip'))
-        sys.stdout.reconfigure(encoding='utf-8')
-        return print(f'AutoPilot {version}\n\n' + text(read('docs/index.html'), version, there))
-    if what != 'make':
-        sys.exit(__doc__)
-    commit = run('git', 'rev-parse', 'HEAD').strip()
+def write(name, new):
+    """Writes a file of ours with the line ends it had."""
+    path = os.path.join(REPO, name)
+    with open(path, 'rb') as f:
+        ends = '\r\n' if b'\r\n' in f.read() else '\n'
+    with open(path, 'w', encoding='utf-8', newline=ends) as f:
+        f.write(new)
+
+
+def count_up():
+    """Gives the changes that wait on main their version, in a commit of its own. Somebody may push at the same moment, so it can try again."""
+    for left in reversed(range(5)):
+        run('git', 'fetch', '-q', 'origin', 'main')
+        run('git', 'reset', '-q', '--hard', 'FETCH_HEAD')
+        changes = waiting()
+        if not changes:
+            return
+        lua, page, version = numbered(read('AutoPilot.lua'), read('docs/index.html'), changes)
+        write('AutoPilot.lua', lua)
+        write('docs/index.html', page)
+        run('git', 'rm', '-q', '--', *(name for name, _, _ in changes))
+        run('git', 'add', '--', 'AutoPilot.lua', 'docs/index.html')
+        run('git', *BOT, 'commit', '-q', '-m', 'Version ' + version)
+        try:
+            return run('git', 'push', '-q', 'origin', 'HEAD:refs/heads/main')
+        except subprocess.CalledProcessError:
+            if not left:
+                raise
+
+
+def release():
+    """Makes the release of the version that is checked out, if it has none yet."""
+    version, there = version_in(read('AutoPilot.lua')), tags()
     if version in there:
-        if there[version] == commit:
-            return print(f'v{version} is there already')
-        sys.exit(f'::error::There is already a v{version} of another commit, so this has no release. It is left as it is.')
+        return print(f'v{version} is there already, and nothing waits for a new version')
+    commit = run('git', 'rev-parse', 'HEAD').strip()
     with tempfile.TemporaryDirectory() as folder:
         notes, zipped = os.path.join(folder, 'notes.md'), os.path.join(folder, 'AutoPilot.zip')
         with open(notes, 'w', encoding='utf-8') as f:
@@ -110,5 +170,39 @@ def main(what):
         print(run('gh', 'release', 'create', 'v' + version, zipped, '--target', commit, '--title', 'AutoPilot ' + version, '--notes-file', notes))
 
 
+def check(base):
+    """What this branch adds to the one it goes into. Only what is committed counts."""
+    added = run('git', 'diff', '--name-only', '--diff-filter=AR', f'{base}...HEAD', '--', 'changes').split('\n')
+    start = run('git', 'merge-base', base, 'HEAD').strip()
+    try:
+        waiting() # all of them can be read
+        wrong = problem(added, version_in(run('git', 'show', start + ':AutoPilot.lua')), version_in(read('AutoPilot.lua')))
+    except ValueError as e:
+        wrong = str(e)
+    if wrong:
+        sys.exit('::error::' + wrong)
+    print('GitHub can give this one its version')
+
+
+def main(what, *more):
+    if what == 'check' and len(more) <= 1:
+        return check(*more or ['origin/main'])
+    if what == 'show' and not more:
+        os.makedirs(os.path.join(REPO, 'exports'), exist_ok=True)
+        pack(os.path.join(REPO, 'exports', 'AutoPilot.zip'))
+        lua, page, changes = read('AutoPilot.lua'), read('docs/index.html'), waiting()
+        version = version_in(lua)
+        if changes:
+            lua, page, version = numbered(lua, page, changes)
+        sys.stdout.reconfigure(encoding='utf-8')
+        return print(f'AutoPilot {version}\n\n' + text(page, version, tags()))
+    if what == 'ship' and not more:
+        if not os.environ.get('GITHUB_ACTIONS'):
+            sys.exit('Only GitHub does this: it throws away what is not committed, and changes main.')
+        count_up()
+        return release()
+    sys.exit(__doc__)
+
+
 if __name__ == '__main__':
-    main(sys.argv[1] if len(sys.argv) == 2 else '')
+    main(*sys.argv[1:] or [''])
