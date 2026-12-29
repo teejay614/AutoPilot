@@ -478,10 +478,14 @@ function snapshot.take(now)
                 m.ready = m.known and not s.blocked
             elseif x.kind == 'ja' then
                 m.known = s.have[name]
-                m.ready = m.known and not s.blocked and (recasts[x.ja.recast_id] or 0) <= 0
+                local able = m.known and not s.blocked
+                m.recharging = able and (recasts[x.ja.recast_id] or 0) > 0
+                m.ready = able and not m.recharging
             else
                 m.known = snapshot.can_cast(x.sp, player, spells_known, s.buffs)
-                m.ready = m.known and not s.no_magic and (cast[x.sp.recast_id] or 0) <= 0 and s.mp >= (x.sp.mp_cost or 0)
+                local able = m.known and not s.no_magic and s.mp >= (x.sp.mp_cost or 0)
+                m.recharging = able and (cast[x.sp.recast_id] or 0) > 0
+                m.ready = able and not m.recharging
             end
             s.pull_moves[name] = m
         end

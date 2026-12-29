@@ -92,7 +92,7 @@ header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10p
 #menu { padding: 10px; display: flex; flex-direction: column; gap: 10px; }
 #menu > * { border: 1px solid var(--line); border-radius: 10px; background: var(--raised); padding: 4px; }
 #menu summary { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 7px; cursor: pointer; list-style: none; } #menu summary::-webkit-details-marker { display: none; }
-#menu summary::after { content: ""; width: 7px; height: 7px; margin-right: 4px; border: solid var(--dim); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .15s; } #menu details[open] > summary::after { transform: translateY(-2px) rotate(45deg); }
+#menu summary::after, #zone-cards summary::after { content: ""; width: 7px; height: 7px; margin-right: 4px; border: solid var(--dim); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .15s; } #menu details[open] > summary::after, #zone-cards details[open] > summary::after { transform: translateY(-2px) rotate(45deg); }
 #menu summary:hover { background: var(--panel); } #menu summary:focus-visible { outline-offset: -2px; } #menu details[open] > summary .dot { display: none; }
 #menu h2 { flex: 1; font-size: 15px; font-weight: 700; color: var(--text); padding: 0; margin: 0; }
 #menu li { display: flex; align-items: center; gap: 6px; padding-right: 6px; }
@@ -234,7 +234,7 @@ button.move { background: none; border: 0; padding: 4px 6px; margin: -4px -6px; 
 #zone-cards .name { font-weight: 550; } #zone-cards .when { display: block; font-size: 13px; color: var(--dim); overflow-wrap: anywhere; } #zone-cards .level { color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #zone-cards .tag.bad { color: var(--bad); background: none; border: 1px solid; } #zone-cards .tag.unsure { color: var(--dim); background: var(--raised); } #zone-cards .tag.good { color: var(--good); background: var(--good-soft); }
 #look-near button { border-color: var(--line); } #zone-cards .keep button { border-color: var(--line); color: var(--text); } #zone-cards .keep:empty { display: none; }
-#zone-cards summary { cursor: pointer; font-size: 18px; font-weight: 650; } #zone-cards details[open] summary { margin-bottom: 14px; }
+#zone-cards summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; } #zone-cards summary::-webkit-details-marker { display: none; } #zone-cards summary h2 { margin: 0; } #zone-cards details .note { margin: 6px 0 14px; } #zone-cards details[open] summary:not(:has(+ .note)) { margin-bottom: 14px; }
 #ability-order { max-width: 460px; margin-top: 8px; }
 .options li { padding: 12px 0; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .options li:first-child { border-top: 0; padding-top: 0; }
@@ -2298,15 +2298,22 @@ function flip(page, box) {
   real.checked = box.checked;
   real.dispatchEvent(new Event('change', {bubbles: true}));
 }
-// Each group folds by its name. This browser remembers which you opened or shut.
-const SHUT = ['World', 'Tools', 'Setup']; // to begin with
+// <folds> tests/folds.js reads the part up to </folds>
+// What folds, by its name. This browser remembers which you opened or shut.
 let folds = {};
 try { folds = JSON.parse(localStorage.getItem('folds')) || {}; } catch {}
 if (typeof folds !== 'object') folds = {};
+const isOpen = (key, first) => folds[key] ?? first; // first: how it is until you press it
+function foldBy(key, summary) {
+  summary.onclick = e => { folds[key] = !e.currentTarget.parentElement.open; try { localStorage.setItem('folds', JSON.stringify(folds)); } catch {} };
+  return summary;
+}
+// </folds>
+const SHUT = ['World', 'Tools', 'Setup']; // to begin with
 for (const [group, pages] of Object.entries(MENU)) {
   const summary = el('summary', {}, el('h2', {textContent: group}), el('span', {className: 'dot', hidden: true}, el('span', {className: 'unseen', textContent: ', something in it is on'})));
-  summary.onclick = e => { folds[group] = !e.currentTarget.parentElement.open; try { localStorage.setItem('folds', JSON.stringify(folds)); } catch {} };
-  $('menu').append(el(group === 'Start' ? 'div' : 'details', {open: folds[group] ?? !SHUT.includes(group)}, ...(group === 'Start' ? [] : [summary]), el('ul', {}, ...Object.entries(pages).map(([page, name]) => {
+  foldBy(group, summary);
+  $('menu').append(el(group === 'Start' ? 'div' : 'details', {open: isOpen(group, !SHUT.includes(group))}, ...(group === 'Start' ? [] : [summary]), el('ul', {}, ...Object.entries(pages).map(([page, name]) => {
     const b = el('button', {}, name, el('span', {className: 'dot', hidden: true}, el('span', {className: 'unseen', textContent: ', on'})));
     b.dataset.page = page;
     const sw = SWITCHES[page] && el('input', {type: 'checkbox', className: 'switch', onchange: e => flip(page, e.target)});
@@ -4401,6 +4408,7 @@ $('limbus-copy').onclick = async () => { try { status(await post('tool-press', J
 
 // ---- the zone you are in, read from its page on BG Wiki (CC BY-NC-SA 3.0)
 const WIKI = 'https://www.bg-wiki.com', AUCTION = 'https://www.ffxiah.com/item/', ZONE_DAYS = 7, ALL_FISH = 'Category:Fishing/Zone';
+const OWN_PAGES = 'Category:Orvail Box NM System'; // the Adoulin NMs that leave a Treasure Box or Chest. Most aren't on their zone's page
 const ZONE_PAGES = { // where the wiki uses another name than the game
   'Ship bound for Mhaura': 'Ferry - Mhaura/Selbina', 'Ship bound for Selbina': 'Ferry - Mhaura/Selbina',
   'Open sea route to Al Zahbi': 'Ferry - Mhaura/Al Zahbi', 'Open sea route to Mhaura': 'Ferry - Mhaura/Al Zahbi',
@@ -4411,8 +4419,9 @@ const ZONE_PAGES = { // where the wiki uses another name than the game
   "Outer Ra'Kaznar [U1]": "Outer Ra'Kaznar (U)", "Outer Ra'Kaznar [U2]": "Outer Ra'Kaznar (U)", "Outer Ra'Kaznar [U3]": "Outer Ra'Kaznar (U)",
   'Throne Room [V]': 'Throne Room', 'Walk of Echoes [P1]': 'Walk of Echoes', 'Walk of Echoes [P2]': 'Walk of Echoes'};
 const zonePage = name => ZONE_PAGES[name] || name.replace(/\[(.*?)\]/g, '($1)').replace('#', ''); // the wiki can't have [ ] or # in a name
-let zoneDrawn = '', zone = null, zoneName = '', zoneBusy = ''; // what the wiki says, for which zone, and the one being read
+let zone = null, zoneName = '', zoneBusy = ''; // what the wiki says, for which zone, and the one being read
 
+// <zone> tests/zone.js reads the part up to </zone>
 // The wiki's pages are text with {{Template|field=value}} in it. This finds every use of one template, as {field: value}.
 function templates(text, name) {
   const out = [], start = new RegExp(`\\{\\{\\s*${name}\\s*(?=[|}])`, 'g');
@@ -4439,7 +4448,7 @@ function plain(text = '') {
     was = t;
     t = t.replace(/\{\{([^{}]*)\}\}/g, (_, inside) => {
       const [name, first = ''] = inside.split('|'), key = name.trim().toLowerCase();
-      return key === 'tooltip' ? inside.match(/\|\s*text=([^|]*)/)?.[1] || first.replace(/^\w+=.*/, '') : key === 'imgpop' ? first : key === 'ki' ? 'key item' : key === 'question' ? '?' : key === '!' ? '|' : /^(fire|ice|wind|earth|lightning|thunder|water|light|dark)$/.test(key) ? key : ''; // the rest are pictures
+      return key === 'tooltip' ? inside.match(/\|\s*text=([^|]*)/)?.[1] || first.replace(/^\w+=.*/, '') : key === 'imgpop' || key === 'item tooltip' ? first : key === 'ki' ? 'key item' : key === 'question' ? '?' : key === '!' ? '|' : /^(fire|ice|wind|earth|lightning|thunder|water|light|dark)$/.test(key) ? key : ''; // the rest are pictures
     });
   }
   t = t.replace(/:?Category:(?:[^|,]*\|)?/g, ' ').replace(/[^|:,]*\|/g, ' ').replace(/<br\s*\/?>/gi, ' ').replace(/'{2,}/g, '').replace(/\[https?:\S+ ([^\]]*)\]/g, '$1').replace(/<(?=[^a-z/])/gi, '&lt;');
@@ -4448,7 +4457,7 @@ function plain(text = '') {
 const pageOf = (text = '') => plain(text.split('{{!}}')[0]).replace(/_/g, ' '); // the wiki page a name belongs to
 // One thing a monster drops: what to show, and the part of it that is the item.
 function drop(text) {
-  const [, page = '', label] = text.match(/\[\[(?!File:|Image:)([^\]|]*)(?:\|([^\]]*))?\]\]/i) || [], item = text.match(/\{\{\s*ItemIcon\s*\|([^|}]*)/)?.[1] || '';
+  const [, page = '', label] = text.match(/\[\[(?!File:|Image:)([^\]|]*)(?:\|([^\]]*))?\]\]/i) || [], item = text.match(/\{\{\s*(?:ItemIcon|Item Tooltip)\s*\|([^|}]*)/)?.[1] || '';
   const shown = plain(text), name = plain(label || page) || plain(item), at = page.replace(/^:/, '').replace(/#.*/, '').replace(/_/g, ' ').trim();
   return {text: shown, name: name && shown.includes(name) ? name : '', page: at || (page ? '' : plain(item))};
 }
@@ -4459,10 +4468,21 @@ function linkedText(text = '') {
   return {text: shown, links: links.filter(l => l.name && l.page)};
 }
 const icons = text => [...new Set([...(text || '').matchAll(/\{\{\s*([^|{}]+?)\s*[|}]/g)].map(m => m[1].toLowerCase()))];
-function readZone(text, allFish, title) {
+// NMs that players gave a page of their own but left off the zone's page. Returns the ones of this zone, written like that page's own lines.
+function ownPages(pages, zone) {
+  return pages.flatMap(({title, text = ''}) => {
+    const about = templates(text, 'Adversary Description 2')[0] || {}, row = templates(text, 'Adversary Row 2').find(r => plain(r.Zone).toLowerCase() === zone.toLowerCase());
+    if (!row) return [];
+    const notes = (about.Notes || '').split(/^\s*\*+/m).map(x => x.trim()), end = notes.findIndex(x => /^Drops a Treasure/i.test(x)); // after that line it is about the fight
+    const how = [...(end < 0 ? notes : notes.slice(0, end)), row['Spawn Condition'] || ''].map(plain).filter(Boolean).map(x => x.replace(/\.?$/, '.')).join(' ');
+    return [{'NM.Name': title, 'NM.Family': about.Family, 'NM.Main': about['Main Job'], 'NM.Sub': about['Sub Job'], 'NM.Aggressive': row.Aggro, 'NM.Detects': row.Detects,
+      'NM.Level': row.Level, 'NM.Spawn_Condition': how, 'NM.Treasure': (row.Treasure || '').replace(/^\*[^\n]*:\s*$/gm, '')}]; // a line like "Chance of:" is no item
+  });
+}
+function readZone(text, allFish, title, own = []) {
   const monster = (m, kind) => {
     const f = key => m[`${kind}.${key}`] || '', low = plain(f('Minimum_Level')), high = plain(f('Maximum_Level'));
-    const level = (f('Level') ? plain(f('Level')) : low + (high && high !== low ? '-' + high : '')).replace(/^[?\-]*$/, ''), senses = icons(f('Detects')).filter(x => /^((true )?(sight|sound)|scent|hp|magic|ja|links)$/.test(x));
+    const level = (f('Level') ? plain(f('Level')) : low + (high && high !== low ? '-' + high : '')).replace(/^[?\-]*$/, ''), senses = [...new Set([...icons(f('Detects')), ...plain(f('Detects')).toLowerCase().split(/\s*,\s*/)])].filter(x => /^((true )?(sight|sound)|scent|hp|magic|ja|links)$/.test(x));
     // Blank mostly means it leaves you alone, but not when nobody filled in the rest either.
     const mood = /^y/i.test(f('Aggressive')) ? 'aggressive' : /^n/i.test(f('Aggressive')) || level || senses.length ? 'passive' : 'unknown';
     return {name: plain(f('Name')), page: pageOf(f('Name')), level, senses, mood, family: plain(f('Family')), jobs: [plain(f('Main')), plain(f('Sub'))].filter(Boolean).join('/'),
@@ -4473,16 +4493,19 @@ function readZone(text, allFish, title) {
   const about = templates(text, 'Zone Description Table')[0] || {}, facts = [['Region', about['Description.Region']], ['Map', about['Description.Map_Acquisition']], ['To get in', about['Description.Requires']]].map(([k, v]) => [k, plain(v)]);
   facts.push(['Weather', icons(about['Description.Weather']).map(x => x[0].toUpperCase() + x.slice(1)).join(', ')]);
   const waters = text.match(/transcludesection=([^}|\n]*)Fishing/)?.[1].trim() || title, here = waters ? allFish.split(`transcludesection|${waters} Fishing}}}`)[1]?.split('</onlyinclude>')[0] || '' : '';
+  const bosses = templates(text, 'Zone NM Row 2').map(m => monster(m, 'NM')), listed = new Set(bosses.map(m => m.name.toLowerCase()));
+  bosses.push(...ownPages(own, title).map(m => monster(m, 'NM')).filter(m => !listed.has(m.name.toLowerCase())));
   const quest = (name, fame, npc, at, reward) => ({name: plain(name), page: pageOf(name), fame: plain(fame), npc: plain(npc), at: plain(at), reward: linkedText(reward)});
   return {
     facts: facts.filter(([, v]) => v && !/^(—|-|none)$/i.test(v)),
     fish: templates(here, 'Zone Fishing Row').map(f => ({name: plain(f.Catch), cap: plain(f.Cap), where: plain(f['Body of Water'])})).filter(f => f.name),
-    bosses: sorted(templates(text, 'Zone NM Row 2').map(m => monster(m, 'NM'))),
+    bosses: sorted(bosses),
     monsters: sorted(templates(text, 'Zone Adversaries Row 2').map(m => monster(m, 'Adversaries'))),
     npcs: templates(text, 'Zone NPC Row').map(n => ({name: plain(n['NPC.Name']), page: pageOf(n['NPC.Name']), at: plain(n['NPC.Position']), note: plain(n['NPC.Notes'])})).filter(n => n.name),
     quests: [...templates(text, 'Zone Quests').map(q => quest(q['Quest Name'], q['Fame Level'], q['Quest Giver Name'], q['Position (pos)'], q.Reward)),
       ...templates(text, 'Zone Quest Row').map(q => quest(q.Name, q.Fame, q.NPC, q.Position, q.Reward))].filter(q => q.name)};
 }
+// </zone>
 function keptZone(name) { try { return JSON.parse(localStorage.getItem('zone2:' + name)); } catch { return null; } }
 function keepZone(name, kept) {
   for (let i = 0; i < 2; i++) try { localStorage.setItem('zone2:' + name, JSON.stringify(kept)); return; }
@@ -4496,20 +4519,21 @@ async function loadZone(again) {
   if (!name || zoneBusy === name || !again && zoneName === name) return drawZone();
   const kept = keptZone(name);
   zoneName = name; zone = kept; drawZone();
-  if (kept && !again && Date.now() - kept.read < ZONE_DAYS * 864e5) return;
+  if (kept?.own && !again && Date.now() - kept.read < ZONE_DAYS * 864e5) return; // a copy without own is from before it read OWN_PAGES
   zoneBusy = name; drawZone();
   let got;
   try {
     const ask = new URLSearchParams({action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main', redirects: 1, titles: `${zonePage(name)}|${ALL_FISH}`, format: 'json', formatversion: 2, origin: '*'});
     const links = new URLSearchParams({action: 'query', generator: 'links', gplnamespace: 0, gpllimit: 500, prop: 'info', redirects: 1, titles: zonePage(name), format: 'json', formatversion: 2, origin: '*'});
+    const nms = new URLSearchParams({action: 'query', generator: 'categorymembers', gcmtitle: OWN_PAGES, gcmlimit: 50, prop: 'revisions', rvprop: 'content', rvslots: 'main', format: 'json', formatversion: 2, origin: '*'});
     const read = async what => {
       const r = await fetch(`${WIKI}/api.php?${what}`, {signal: AbortSignal.timeout(20000), credentials: 'omit', referrerPolicy: 'no-referrer'});
       if (!r.ok) throw 0;
       return r.json();
     };
-    const [source, linked] = await Promise.all([read(ask), read(links).catch(() => null)]); // without the second, some links may go nowhere
+    const [source, own, linked] = await Promise.all([read(ask), read(nms), read(links).catch(() => null)]); // without the second, some links may go nowhere
     const pages = source.query.pages, text = p => p?.revisions?.[0].slots.main.content, page = pages.find(p => p.title !== ALL_FISH);
-    got = page.missing ? {missing: true} : {...readZone(text(page), text(pages.find(p => p.title === ALL_FISH)) || '', page.title), title: page.title, gone: (linked?.query?.pages || []).filter(p => p.missing).map(p => p.title)};
+    got = page.missing ? {missing: true} : {...readZone(text(page), text(pages.find(p => p.title === ALL_FISH)) || '', page.title, (own.query?.pages || []).map(p => ({title: p.title, text: text(p)}))), own: true, title: page.title, gone: (linked?.query?.pages || []).filter(p => p.missing).map(p => p.title)};
     got.read = Date.now();
     if (!got.missing) keepZone(name, got);
   } catch { got = null; }
@@ -4664,11 +4688,11 @@ function drawZone() {
   $('zone-note').replaceChildren(...note);
   const full = z && !z.missing && !z.failed;
   $('zone-facts').replaceChildren(...(full ? z.facts : []).flatMap(([k, v]) => [el('dt', {textContent: k}), el('dd', {textContent: v})]));
-  const card = (title, list, row, about, folded) => {
+  const card = (title, list, row, about, shut) => { // shut: until you open it
     if (!list.length) return [];
     const ul = el('ul', {}, ...list.map(row)), text = about ? [el('p', {className: 'note', textContent: about})] : [];
-    return [folded ? el('section', {className: 'card'}, el('details', {}, el('summary', {textContent: `${title} (${list.length})`}), ...text, ul))
-      : el('section', {className: 'card'}, el('div', {className: 'head'}, el('h2', {textContent: title}), ...text), ul)];
+    const summary = foldBy('zone:' + title, el('summary', {}, el('h2', {textContent: title}), el('span', {className: 'level', textContent: list.length})));
+    return [el('section', {className: 'card'}, el('details', {open: isOpen('zone:' + title, !shut)}, summary, ...text, ul))];
   };
   const wiki = (page, text) => page && !z.gone?.includes(page[0].toUpperCase() + page.slice(1)) ? wikiLink(page, text) : text;
   const prices = (...names) => {
@@ -4706,10 +4730,7 @@ function drawZone() {
     ...card('People', z.npcs, n => line(wiki(n.page, n.name), [[n.at, n.note].filter(Boolean).join(' · ')]), '', true),
     ...card('Quests', z.quests, q => line(wiki(q.page, q.name), [q.npc ? [wiki(q.npc, q.npc), q.at ? ' · ' + q.at : ''] : q.at, q.fame ? 'Fame: ' + q.fame : '', q.reward.text ? ['Reward: ', ...withLinks(q.reward)] : '']), '', true)];
   if (full && !cards.length) cards.push(el('section', {className: 'card'}, el('p', {className: 'note', textContent: 'This one has no lists of fish, monsters or people. Open the link above to read its page.'})));
-  const open = [...$('zone-cards').querySelectorAll('details')].map(d => d.open && zoneDrawn === zoneName && d.firstChild.textContent);
   $('zone-cards').replaceChildren(...cards);
-  for (const d of $('zone-cards').querySelectorAll('details')) d.open = open.includes(d.firstChild.textContent);
-  zoneDrawn = zoneName;
   drawZoneFish();
   if (full) findItems(z);
 }
@@ -5333,6 +5354,8 @@ const NEWS = [
     "Gear page: What you are wearing lists what your gear gives you right now, with the caps. Press a stat to see which piece gives it, and what set bonuses, traits and buffs add.",
     "Gear box in the game: Per tick shows the HP, MP and TP you get every 3 seconds from your gear, job traits, Refresh spells and drinks. Gear and buffs whose strength it can't know are named after a +. Set bonuses now count in your other stats there too.",
     "Watch list page: name what you want to buy and the most you'd pay. You get a line in chat when it is back on the auction house, sold at your price, or is in somebody's bazaar for it, with who and where. In game: //ap watch add shard of mercy 350k.",
+    "Zone page: the new Adoulin NMs that leave a Treasure Box or Chest, like Ironhide Matamata, are now under Bosses, with where they are and what they drop.",
+    "Zone page: the sections fold. Press Fish, Bosses or another heading to shut or open it, and it stays that way in every zone.",
     "Faster to the next enemy: when the game ignores an attack on one that just appeared, AutoPilot tries again right away instead of waiting 10 seconds. The Diary says when an attack took more than one try.",
     "Gear sets for 15 jobs use your newest pieces. HP +10% on a belt now counts as ten percent, and not as 10 HP, when sets are picked and on the Gear page.",
     "Buffs page: Accession first. Put the buffs you spread with Accession in order, and the top one gets your stratagems first. You can keep the last one for status effects and cures.",

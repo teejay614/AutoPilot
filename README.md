@@ -349,6 +349,7 @@ All of this is off until you turn it on, on the Combat page or with the commands
 - **Pull**: with "Pull enemies before attacking" on, it brings each new enemy to you instead of running in. Make a list of what to pull with:
   any ability or spell that goes on an enemy, like Provoke, Flash or Dia, or Ranged attack. It uses the first one that is ready, and waits for one if none are.
   - It runs until the enemy is in reach (about 16 yalms for Provoke, 20 for spells, 24 for a ranged attack), then pulls.
+    If the pull is still recharging, it runs there meanwhile and pulls as soon as it is ready. With a camp, it waits at the camp instead.
   - If the game ignores the pull, as it can when the enemy has only just appeared, it tries again right away, up to 5 times. After that it waits a little longer each time.
     With an ability, like Provoke, it runs closer while it tries again. Spells and ranged attacks need you to stand still.
     The box, the recent list and the [Logs](#logs) page say how far away you were and the game's reason, like `too far away` or `you can't see it`, if it gave one.
@@ -422,8 +423,10 @@ are enough, and `//ap follow t` follows the player you target.
 
 The Zone page shows what BG Wiki knows about where you are: the fish and the skill each one needs, monsters and bosses with what they drop, people and quests. It changes when you zone.
 
+- Press a heading, like Fish or Bosses, to fold that section shut or open it again. Your browser remembers it, for every zone. People and Quests start shut.
 - Press Keep next to a fish to add it to your fishing list.
 - A name opens its page on BG Wiki. Names without a page there aren't links. The same goes for what quests give you. AH next to an item opens its prices on FFXIAH, for items the auction house takes.
+- The Adoulin NMs that leave a Treasure Box or Chest, like Ironhide Matamata, are under Bosses too. BG Wiki has them on pages of their own and mostly not in its list of the zone, so AutoPilot reads those pages as well.
 - Monsters that attack you come first. "Not known" means the wiki doesn't say, so be careful around those.
 - Players write the wiki, so things can be missing or wrong. The link at the top opens the whole page. A few battlefields and special areas have no lists.
 - Your browser asks bg-wiki.com for the page, only while the Zone page is open. It keeps a copy and asks again after a week, or when you press Read it again.
@@ -1103,7 +1106,7 @@ To run from a monster, `//gs c kite` keeps you fast and hard to kill until you t
 It wears your `sets.Idle.DT` with the Shneddick Ring, or your `sets.Movement` if you don't carry the ring. Gear in `sets.Kiting` in your job file goes on top.
 Spells, abilities and weaponskills still change your gear for a moment.
 
-Put on a Warp Ring by hand, or anything else you use, and it stays on for a minute so you can use it. After that, even if you stand still, or when you zone, your normal gear comes back by itself. `//gs c warp` does it all for you.
+Put on a Warp Ring by hand, or anything else you use, and it stays on for a minute so you can use it. After that, even if you stand still, or when you zone, your normal gear comes back by itself. If the game misses that while you warp, it tries again every few seconds. `//gs c warp` does it all for you.
 
 The box in the game shows each key and what it is set to. When you change one, it lists all the choices for a few seconds. Drag it where you like, or `//gs c display` to hide it.
 
