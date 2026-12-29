@@ -78,7 +78,7 @@ function get_sets()
 	-- IDLE AND DEFENSE
 	-- ============================================================================
 
-	sets.Idle = { --~ DT-56 M.Eva+739 MDB+43 DEF+797 Regen+9 HP+799 Eva+475 Refresh+1
+	sets.Idle = { --~ PDT-58 MDT-50 M.Eva+739 Refresh+1 Regain+4 DEF+787 MDB+43 Regen+6 HP+664 Eva+470
 		goals = { waist = "Carrier's Sash", right_ear = "Etiolation Earring" },
 		left_ring = { name = "Gelatinous Ring +1", augments = { 'Path: A' } },
 		ammo = "Crepuscular Pebble", --~ DT-3
@@ -87,7 +87,7 @@ function get_sets()
 		hands = "Sakpata's Gauntlets", --~ DT-8 M.Eva+112 DEF+146 MDB+6 HP+91 Eva+52
 		legs = "Sakpata's Cuisses", --~ DT-9 M.Eva+150 MDB+9 DEF+174 HP+114 Eva+58
 		feet = "Sakpata's Leggings", --~ DT-6 M.Eva+150 MDB+7 DEF+125 Eva+91 HP+68
-		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		neck = "Rep. Plat. Medal", --~ Regain+2 (citizens of Bastok)
 		waist = "Null Belt", --~ Regen+3 M.Eva+30 MDB+3 Eva+30
 		left_ear = "Alabaster Earring", --~ DT-5 HP+100 DEF+10
 		right_ear = "Eabani Earring", --~ HP+45 M.Eva+8 Eva+15

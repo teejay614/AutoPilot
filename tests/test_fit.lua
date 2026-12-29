@@ -118,6 +118,22 @@ test('a reward you can have only one of: the others are a swap, and never two in
     game.items.wardrobe2[3] = nil
 end)
 
+test('Regain counts in an idle set at the damage taken cap: the medal for a citizen of Bastok, and the choker for others', function()
+    for at, name in ipairs({'Rep. Plat. Medal', 'Bathy Choker +1', 'Murky Ring'}) do put('wardrobe3', at, name) end
+    local function idle_neck(nation)
+        game.player.nation = nation
+        ap('best war')
+        wait_till_done()
+        for _, r in ipairs(fit.state().best.jobs[1].rows) do
+            if r.label == 'Idle' then for _, g in ipairs(r.gear) do if g.slot == 'neck' then return g.name end end end
+        end
+    end
+    local bastok, sandoria = idle_neck(1), idle_neck(0)
+    game.items.wardrobe3 = {}
+    same(bastok, 'Rep. Plat. Medal', 'a citizen of Bastok')
+    same(sandoria, 'Bathy Choker +1', "a citizen of San d'Oria")
+end)
+
 test('a shared cap: physical damage taken is worth nothing once damage taken is at 50%', function()
     ap('best pld')
     wait_till_done()
@@ -281,6 +297,33 @@ test('gear that is put away and would help is listed, but not slower movement ge
     check(#report.take_out > 0, 'nothing')
     check(fit.what_to_get(report):find('=== Put away, and worth moving', 1, true), 'not in the file')
     game.items.wardrobe2[60], game.items.safe2[60], game.items.safe2[61] = nil, nil, nil
+end)
+
+test('an idle set reaches the damage taken cap with the Shneddick Ring on, as that is what you stand in', function()
+    for at, name in ipairs({'Shneddick Ring', 'Murky Ring', 'Alabaster Earring'}) do put('wardrobe3', at, name) end -- and the Defending Ring from above
+    local function best()
+        local report
+        check(not fit.start('WAR', function(r) report = r end, error, true))
+        wait_till_done()
+        local out = {}
+        for _, r in ipairs(report.jobs[1].rows) do
+            for _, s in ipairs(r.sets) do
+                if s.name == 'Idle' or s.name == 'Idle.Resting' then
+                    out[s.name] = {pdt = r.pdt, was = s.was_pdt}
+                    for _, g in ipairs(r.gear) do out[s.name][g.slot] = g.name end
+                end
+            end
+        end
+        return out
+    end
+    local with = best()
+    put('wardrobe3', 1, 'Bronze Cap')
+    local without = best()
+    game.items.wardrobe3 = {}
+    same(with.Idle.right_ring, nil, 'a ring you never get to wear there')
+    same(with.Idle.pdt, 50, 'damage taken with the ring on')
+    check(with['Idle.Resting'].right_ring, 'no second ring while you rest')
+    check(without.Idle.right_ring, 'no second ring without the Shneddick Ring')
 end)
 
 test('running gear is one piece, and leaves the damage taken of the idle set alone', function()

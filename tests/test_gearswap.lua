@@ -158,9 +158,7 @@ test('a Warp Ring you put on by hand comes off by itself after a minute, and rig
     play(1)
     become('WHM', 'SCH')
     game.items.wardrobe6[4] = {id = 0, count = 0, status = 0, slot = 4, bazaar = 0} -- no Shneddick Ring, so its idle ring is on
-    for bag, at in pairs({wardrobe = 7, wardrobe2 = 7}) do
-        game.items[bag][at] = {id = id_of('items', 'Stikini Ring +1'), count = 1, status = 0, slot = at, bazaar = 0}
-    end
+    game.items.wardrobe2[7] = {id = id_of('items', 'Vengeful Ring'), count = 1, status = 0, slot = 7, bazaar = 0}
     carry(80, 'Warp Ring')
     ap('gearswap on')
     play(6)

@@ -1405,6 +1405,13 @@ local function effects(id)
 end
 BIS.effects = effects
 
+-- The ring AutoGear keeps on while you don't fight, over what the idle set has there. Not while you rest. Returns its slot and the ring.
+local function idle_ring(path)
+    if path[1] ~= 'Idle' or path[2] == 'Resting' or not Idle_Ring then return end
+    local slot = Idle_Ring_Slot or 'right_ring'
+    for _, copy in ipairs(by_slot[SLOT_ID[slot]] or {}) do if copy.name == Idle_Ring then return slot, copy end end
+end
+
 -- The pieces you really wear in a set, with the sets it goes on top of (see AutoGear.lua).
 local function worn_in(path)
     local gear, at = {}, sets
@@ -1415,7 +1422,9 @@ local function worn_in(path)
         add(at)
         if i == 1 and name == 'Precast' and path[2] and path[2] ~= 'RA' then add(at.FastCast) end
     end
-    return copies_of(gear), gear_in(at)
+    local worn, slot, ring = copies_of(gear), idle_ring(path)
+    if slot then worn[slot] = ring end
+    return worn, gear_in(at)
 end
 
 -- pause() is called often, so this can be spread over many frames. Returns
@@ -1434,13 +1443,14 @@ function BIS.fit(pause)
         local whole = math.max(now, sc.ref or 60)
         local fighting = path[1] == 'OffenseMode' or path[1] == 'WS'
         local overlay = sc.need == 'th' or sc.need == 'move' -- only its own pieces go on, over anything else
+        local kept = idle_ring(path)
         for _, slot in ipairs({'ammo', unpack(ARMOR)}) do
             local before, best, best_gain = worn[slot], nil, 0
             worn[slot] = nil
             local without = score_set(worn, sc)
             local part = now - without -- what this piece brings
             worn[slot] = before
-            if before and (not overlay or own[slot]) and usable_filler(before, slot) then
+            if before and slot ~= kept and (not overlay or own[slot]) and usable_filler(before, slot) then
                 for _, list in ipairs({by_slot[SLOT_ID[slot]] or {}, put_away[SLOT_ID[slot]] or {}}) do
                     for _, copy in ipairs(list) do
                         if copy ~= before and copy ~= worn[PAIRS[slot]] and usable_filler(copy, slot) and not (copy.stats.right_only and slot == 'left_ear') then
@@ -1795,6 +1805,8 @@ function BIS.best(pause)
                 if path[1] == 'Midcast' and why and (why:find('^Enhances') or why:find('^Augments')) or copy.unsure then out[slot] = copy; table.insert(key, slot .. copy.bag .. copy.at) end
             end
         end
+        local slot, ring = idle_ring(path)
+        if slot then out[slot] = ring; table.insert(key, 'idle ring') end
         table.sort(key)
         return next(out) and out, table.concat(key, ' ')
     end
@@ -1804,7 +1816,7 @@ function BIS.best(pause)
         local key = tostring(sc) .. pins
         local row = by_kind[key]
         if not row then
-            row = {sc = sc, label = sc.label, group = path[1], sets = {}, fixed = fixed}
+            row = {sc = sc, label = sc.label, group = path[1], sets = {}, fixed = fixed, kept = idle_ring(path)}
             by_kind[key] = row
             table.insert(rows, row)
         end
@@ -1965,7 +1977,7 @@ function BIS.best(pause)
             local now = row.sets[1].worn or {}
             for _, slot in ipairs(slots) do
                 local copy, before = worn[slot], now[slot]
-                if copy then
+                if copy and slot ~= row.kept then -- the idle ring goes on by itself, so your set keeps its own there
                     local entry = as_entry(copy)
                     local change = before and before ~= copy and before ~= worn[PAIRS[slot]]
                     table.insert(result.gear, {slot = slot, id = copy.id, name = copy.name, augments = type(entry) == 'table' and entry.augments or nil, bag = type(entry) == 'table' and entry.bag or nil, hp = copy.stats.hp, stats = stats_text(copy.stats, sc, 6), now = change and before.name or nil})

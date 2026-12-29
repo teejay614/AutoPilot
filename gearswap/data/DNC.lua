@@ -70,38 +70,38 @@ function get_sets()
 	-- Standard Idle set with -DT, Refresh, Regen and movement gear
 	sets.Idle = {}
 
-	sets.Idle.DT = { --~ DT-51 M.Eva+748 DEF+780 MDB+35 Regen+9 HP+829 Eva+595 Refresh+1
+	sets.Idle.DT = { --~ PDT-66 MDT-51 M.Eva+606 Refresh+1 Regain+10 DEF+818 MDB+49 Regen+6 HP+529 Eva+500
 		goals = { waist = "Flume Belt +1", right_ear = "Infused Earring", left_ring = "Chirich Ring +1", right_ring = "Chirich Ring +1", back = "Sacro Mantle" },
-		ammo = "Falcon Eye", --~ HP+10
+		ammo = "Crepuscular Pebble", --~ DT-3
 		head = "Null Masque", --~ DT-10 Refresh+1 M.Eva+100 Regen+3 MDB+8 DEF+138
-		body = "Nyame Mail", --~ DT-9 M.Eva+139 DEF+189 MDB+8 Eva+102 HP+136
+		body = "Gleti's Cuirass", --~ PDT-9 M.Eva+102 Regain+3 DEF+184 MDB+15 HP+91
 		hands = "Nyame Gauntlets", --~ DT-7 M.Eva+112 DEF+142 Eva+80 MDB+4 HP+91
-		legs = "Nyame Flanchard", --~ DT-8 M.Eva+150 DEF+169 MDB+7 HP+114 Eva+85
-		feet = "Nyame Sollerets", --~ DT-7 M.Eva+150 DEF+122 Eva+119 MDB+5 HP+68
-		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		legs = "Gleti's Breeches", --~ PDT-8 M.Eva+112 Regain+3 DEF+165 MDB+14 HP+79
+		feet = "Nyame Sollerets", --~ DT-7 M.Eva+150 DEF+122 MDB+5 HP+68 Eva+119
+		neck = "Rep. Plat. Medal", --~ Regain+2 (citizens of Bastok)
 		waist = "Null Belt", --~ Regen+3 M.Eva+30 MDB+3 Eva+30
-		left_ear = "Alabaster Earring", --~ DT-5 HP+100 DEF+10
-		right_ear = "Eabani Earring", --~ HP+45 M.Eva+8 Eva+15
-		left_ring = "Moonlight Ring", --~ DT-5 HP+110
-		right_ring = "Vengeful Ring", --~ M.Eva+9 HP+20 Eva+9
-		back = "Null Shawl", --~ M.Eva+50 Eva+50
+		left_ear = "Alabaster Earring", --~ DT-5 DEF+10 HP+100
+		right_ear = "Odnowa Earring +1", --~ DT-3 MDT-2 DEF+30
+		left_ring = "Murky Ring", --~ DT-10 DEF+10
+		right_ring = "Defending Ring", --~ DT-10
+		back = "Solemnity Cape", --~ DT-4 DEF+17
 	}
 
-	sets.Idle.TP = { --~ DT-51 M.Eva+748 DEF+780 MDB+35 Regen+9 HP+829 Eva+595 Refresh+1
+	sets.Idle.TP = { --~ PDT-66 MDT-51 M.Eva+606 Refresh+1 Regain+10 DEF+818 MDB+49 Regen+6 HP+529 Eva+500
 		goals = { waist = "Flume Belt +1", right_ear = "Infused Earring", left_ring = "Chirich Ring +1", right_ring = "Chirich Ring +1", back = "Sacro Mantle" },
-		ammo = "Falcon Eye", --~ HP+10
+		ammo = "Crepuscular Pebble", --~ DT-3
 		head = "Null Masque", --~ DT-10 Refresh+1 M.Eva+100 Regen+3 MDB+8 DEF+138
-		body = "Nyame Mail", --~ DT-9 M.Eva+139 DEF+189 MDB+8 Eva+102 HP+136
+		body = "Gleti's Cuirass", --~ PDT-9 M.Eva+102 Regain+3 DEF+184 MDB+15 HP+91
 		hands = "Nyame Gauntlets", --~ DT-7 M.Eva+112 DEF+142 Eva+80 MDB+4 HP+91
-		legs = "Nyame Flanchard", --~ DT-8 M.Eva+150 DEF+169 MDB+7 HP+114 Eva+85
-		feet = "Nyame Sollerets", --~ DT-7 M.Eva+150 DEF+122 Eva+119 MDB+5 HP+68
-		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		legs = "Gleti's Breeches", --~ PDT-8 M.Eva+112 Regain+3 DEF+165 MDB+14 HP+79
+		feet = "Nyame Sollerets", --~ DT-7 M.Eva+150 DEF+122 MDB+5 HP+68 Eva+119
+		neck = "Rep. Plat. Medal", --~ Regain+2 (citizens of Bastok)
 		waist = "Null Belt", --~ Regen+3 M.Eva+30 MDB+3 Eva+30
-		left_ear = "Alabaster Earring", --~ DT-5 HP+100 DEF+10
-		right_ear = "Eabani Earring", --~ HP+45 M.Eva+8 Eva+15
-		left_ring = "Moonlight Ring", --~ DT-5 HP+110
-		right_ring = "Vengeful Ring", --~ M.Eva+9 HP+20 Eva+9
-		back = "Null Shawl", --~ M.Eva+50 Eva+50
+		left_ear = "Alabaster Earring", --~ DT-5 DEF+10 HP+100
+		right_ear = "Odnowa Earring +1", --~ DT-3 MDT-2 DEF+30
+		left_ring = "Murky Ring", --~ DT-10 DEF+10
+		right_ring = "Defending Ring", --~ DT-10
+		back = "Solemnity Cape", --~ DT-4 DEF+17
 	}
 
 	sets.Idle.SB = sets.Idle.DT
@@ -122,21 +122,21 @@ function get_sets()
 		back = "Moonlight Cape",
 	}
 
-	sets.Idle.CRIT = { --~ DT-51 M.Eva+748 DEF+780 MDB+35 Regen+9 HP+829 Eva+595 Refresh+1
+	sets.Idle.CRIT = { --~ PDT-66 MDT-51 M.Eva+606 Refresh+1 Regain+10 DEF+818 MDB+49 Regen+6 HP+529 Eva+500
 		goals = { waist = "Flume Belt +1", right_ear = "Infused Earring", left_ring = "Chirich Ring +1", right_ring = "Chirich Ring +1", back = "Sacro Mantle" },
-		ammo = "Falcon Eye", --~ HP+10
+		ammo = "Crepuscular Pebble", --~ DT-3
 		head = "Null Masque", --~ DT-10 Refresh+1 M.Eva+100 Regen+3 MDB+8 DEF+138
-		body = "Nyame Mail", --~ DT-9 M.Eva+139 DEF+189 MDB+8 Eva+102 HP+136
+		body = "Gleti's Cuirass", --~ PDT-9 M.Eva+102 Regain+3 DEF+184 MDB+15 HP+91
 		hands = "Nyame Gauntlets", --~ DT-7 M.Eva+112 DEF+142 Eva+80 MDB+4 HP+91
-		legs = "Nyame Flanchard", --~ DT-8 M.Eva+150 DEF+169 MDB+7 HP+114 Eva+85
-		feet = "Nyame Sollerets", --~ DT-7 M.Eva+150 DEF+122 Eva+119 MDB+5 HP+68
-		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		legs = "Gleti's Breeches", --~ PDT-8 M.Eva+112 Regain+3 DEF+165 MDB+14 HP+79
+		feet = "Nyame Sollerets", --~ DT-7 M.Eva+150 DEF+122 MDB+5 HP+68 Eva+119
+		neck = "Rep. Plat. Medal", --~ Regain+2 (citizens of Bastok)
 		waist = "Null Belt", --~ Regen+3 M.Eva+30 MDB+3 Eva+30
-		left_ear = "Alabaster Earring", --~ DT-5 HP+100 DEF+10
-		right_ear = "Eabani Earring", --~ HP+45 M.Eva+8 Eva+15
-		left_ring = "Moonlight Ring", --~ DT-5 HP+110
-		right_ring = "Vengeful Ring", --~ M.Eva+9 HP+20 Eva+9
-		back = "Null Shawl", --~ M.Eva+50 Eva+50
+		left_ear = "Alabaster Earring", --~ DT-5 DEF+10 HP+100
+		right_ear = "Odnowa Earring +1", --~ DT-3 MDT-2 DEF+30
+		left_ring = "Murky Ring", --~ DT-10 DEF+10
+		right_ring = "Defending Ring", --~ DT-10
+		back = "Solemnity Cape", --~ DT-4 DEF+17
 	}
 
 	sets.Movement = { right_ring = "Shneddick Ring" }

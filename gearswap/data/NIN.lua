@@ -96,7 +96,7 @@ function get_sets()
 	-- ============================================================================
 
 	-- Standard Idle set with -DT, Refresh, Regen and movement gear
-	sets.Idle = { --~ DT-49 M.Eva+749 DEF+780 MDB+35 Regen+9 Eva+586 HP+699 Refresh+1
+	sets.Idle = { --~ DT-59 M.Eva+739 Refresh+1 Regain+4 DEF+780 MDB+35 Regen+6 HP+654 Eva+581
 		goals = { waist = "Carrier's Sash", left_ear = "Etiolation Earring", back = { name = "Andartia's Mantle", augments = { "DEX+20", "Accuracy+20 Attack+20", "Accuracy+10", "\"Dbl.Atk.\"+10", "Damage taken-5%" } } },
 		ammo = "Crepuscular Pebble", --~ DT-3
 		head = "Null Masque", --~ DT-10 Refresh+1 M.Eva+100 Regen+3 MDB+8 DEF+138
@@ -104,12 +104,12 @@ function get_sets()
 		hands = "Nyame Gauntlets", --~ DT-7 M.Eva+112 DEF+142 Eva+80 MDB+4 HP+91
 		legs = "Nyame Flanchard", --~ DT-8 M.Eva+150 DEF+169 MDB+7 HP+114 Eva+85
 		feet = "Nyame Sollerets", --~ DT-7 M.Eva+150 DEF+122 Eva+119 MDB+5 HP+68
-		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		neck = "Rep. Plat. Medal", --~ Regain+2 (citizens of Bastok)
 		waist = "Null Belt", --~ Regen+3 M.Eva+30 MDB+3 Eva+30
 		left_ear = "Alabaster Earring", --~ DT-5 HP+100 DEF+10
 		right_ear = "Eabani Earring", --~ HP+45 M.Eva+8 Eva+15
 		left_ring = "Purity Ring", --~ MDT-4 M.Eva+10
-		right_ring = "Gelatinous Ring +1", --~ PDT-7 MDT+1 HP+10
+		right_ring = "Murky Ring", --~ DT-10 DEF+10
 		back = "Null Shawl", --~ M.Eva+50 Eva+50
 	}
 
@@ -119,7 +119,7 @@ function get_sets()
 	sets.Idle.PDL = set_combine(sets.Idle, { goals = sets.Idle.goals })
 	sets.Idle.SB = set_combine(sets.Idle, { goals = sets.Idle.goals })
 
-	sets.Idle.MEVA = set_combine(sets.Idle, { --~ M.Eva+749 DT-49 MDB+35 DEF+780 Regen+9 Eva+586 HP+699 Refresh+1
+	sets.Idle.MEVA = set_combine(sets.Idle, { --~ DT-59 M.Eva+739 Refresh+1 Regain+2 DEF+790 MDB+35 Regen+9 HP+689 Eva+586
 		goals = { waist = "Carrier's Sash", left_ear = "Etiolation Earring", back = { name = "Andartia's Mantle", augments = { "DEX+20", "Accuracy+20 Attack+20", "Accuracy+10", "\"Dbl.Atk.\"+10", "Damage taken-5%" } } },
 		ammo = "Crepuscular Pebble", --~ DT-3
 		head = "Null Masque", --~ DT-10 M.Eva+100 Refresh+1 MDB+8 Regen+3 DEF+138
@@ -132,7 +132,7 @@ function get_sets()
 		left_ear = "Eabani Earring", --~ M.Eva+8 HP+45 Eva+15
 		right_ear = "Alabaster Earring", --~ DT-5 HP+100 DEF+10
 		left_ring = "Purity Ring", --~ MDT-4 M.Eva+10
-		right_ring = "Gelatinous Ring +1", --~ PDT-7 MDT+1 HP+10
+		right_ring = "Murky Ring", --~ DT-10 DEF+10
 		back = "Null Shawl", --~ M.Eva+50 Eva+50
 	})
 
