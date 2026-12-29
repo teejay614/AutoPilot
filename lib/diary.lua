@@ -333,6 +333,11 @@ local function tell_points()
     if #text > 0 then note('points', 'Got ' .. table.concat(text, ', '), nil, table.concat(gets, ';')) end
 end
 
+-- Auto needed more than one try to attack something. why: the game's reason, if it gave one.
+function diary.late(name, tries, seconds, why)
+    note('session', ('Attacked %s at try %d, %d s after the first: %s'):format(name, tries, math.floor(seconds + .5), why or "the game didn't say why"))
+end
+
 -- Writes down everything that is still going on.
 local function wrap_up()
     for id in pairs(fights) do finish(id, 'left') end

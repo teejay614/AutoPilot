@@ -22,6 +22,31 @@ end
 
 local START_TIME = 2 -- seconds for the game to accept a spell, lag and gear swaps included
 
+local asked = {}    -- the enemies it sent an attack for, by id: {id, name, at, last, tries, why}
+local FORGET = 60   -- seconds after which earlier tries say nothing about this one
+
+-- Forget what went wrong with an enemy that died: the next one that appears there gets its number.
+function acting.died(id)
+    for _, what in ipairs({'#', '#see', '#pull'}) do
+        local key = what .. id
+        shared.fails[key], shared.backoff[key] = nil, nil
+    end
+    -- A pull that killed it still worked, and check_attempt sends you back to camp for that.
+    if shared.attempt and shared.attempt.attack and shared.attempt.attack.id == id then shared.attempt = nil end
+    asked[id] = nil
+end
+
+-- You are fighting what you attacked: the refused tries are over. check_attempt may be too late to see that,
+-- when you use something else first or the enemy is dead within 2 seconds.
+local function attack_worked(s)
+    local x = s.engaged and s.target and asked[s.target.id]
+    if not x then return end
+    asked[x.id] = nil
+    if shared.attempt and shared.attempt.attack == x then shared.attempt = nil end
+    shared.fails['#' .. x.id], shared.backoff['#' .. x.id] = nil, nil
+    if x.tries > 1 and s.now - x.last <= FORGET then require('lib/diary').late(x.name, x.tries, s.now - x.at, x.why) end
+end
+
 -- Wait before trying the same spell on the same person again, longer each time.
 function acting.rest(key, now, first, most)
     shared.fails[key] = (shared.fails[key] or 0) + 1
@@ -179,7 +204,10 @@ function acting.act(action, s)
         packets.inject(packets.new('outgoing', 0x01A, {['Target'] = m.id, ['Target Index'] = m.index, ['Category'] = 2}))
         shared.busy_until, shared.busy_text = s.now + 2, 'Attacking ' .. action.name
         pulling.engaging = {id = m.id, at = s.now}
-        shared.attempt = {name = '#' .. action.mob.id, at = s.now, wait = 1.9, worked = function(x) return x.engaged end}
+        local x = asked[m.id]
+        if not x or s.now - x.last > FORGET then x = {id = m.id, name = action.name, at = s.now, tries = 0} end
+        x.tries, x.last, asked[m.id] = x.tries + 1, s.now, x
+        shared.attempt = {name = '#' .. action.mob.id, at = s.now, wait = 1.9, attack = x, worked = function(x) return x.engaged end}
         note('Attacking ' .. action.name)
     else
         local how = ja_by_name[action.name] and ja_by_name[action.name].prefix == '/pet' and '/pet' or '/ja' -- pet commands and maneuvers
@@ -200,6 +228,7 @@ end
 -- If an ability never went on recast, the game refused it. Wait longer each time before retrying.
 -- Trusts, items and attacking bring their own check in attempt.worked.
 function acting.check_attempt(s)
+    attack_worked(s)
     if not shared.attempt or s.now - shared.attempt.at < (shared.attempt.wait or 1) then return end
     local n = shared.attempt.name
     local worked
@@ -222,8 +251,8 @@ function acting.check_attempt(s)
             end
             require('lib/logbook').write(1, 'pull', pulling.why.text)
         end
-        -- Attacking or pulling may just have been too soon. The game can ignore a pull for some seconds after an enemy appears.
-        local quick = n:sub(1, 5) == '#pull' and support.PULL_TRIES - 1 or n:sub(1, 1) == '#' and 1 or 0
+        -- Attacking or pulling may just have been too soon. The game can ignore both for some seconds after an enemy appears.
+        local quick = (shared.attempt.pull or shared.attempt.attack) and support.PULL_TRIES - 1 or n:sub(1, 1) == '#' and 1 or 0
         if shared.attempt.on_the_way and (s.in_range or shared.fails[n] < support.PULL_TRIES) then -- you are closer now, so go again right away
             shared.backoff[n] = nil
             if s.in_range then shared.fails[n] = nil end
