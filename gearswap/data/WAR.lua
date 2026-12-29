@@ -108,14 +108,14 @@ function get_sets()
 	-- ============================================================================
 
 	-- Base set for when the player is not engaged or casting.  Other sets build off this set
-	sets.Idle = { --~ DT-56 M.Eva+748 MDB+43 DEF+797 Regen+9 HP+819 Eva+484 Refresh+1
+	sets.Idle = { --~ DT-56 M.Eva+739 Refresh+1 Regain+4 DEF+787 MDB+43 Regen+6 HP+764 Eva+470
 		ammo = "Crepuscular Pebble", --~ DT-3
 		head = { name = "Null Masque", priority = 3 }, --~ DT-10 Refresh+1 M.Eva+100 Regen+3 MDB+8 DEF+138
 		body = { name = "Sakpata's Plate", priority = 7 }, --~ DT-10 M.Eva+139 MDB+10 DEF+194 HP+136 Eva+74
 		hands = { name = "Sakpata's Gauntlets", priority = 2 }, --~ DT-8 M.Eva+112 DEF+146 MDB+6 HP+91 Eva+52
 		legs = { name = "Sakpata's Cuisses", priority = 6 }, --~ DT-9 M.Eva+150 MDB+9 DEF+174 HP+114 Eva+58
 		feet = { name = "Sakpata's Leggings", priority = 1 }, --~ DT-6 M.Eva+150 MDB+7 DEF+125 Eva+91 HP+68
-		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		neck = "Rep. Plat. Medal", --~ Regain+2 (citizens of Bastok)
 		waist = "Null Belt", --~ Regen+3 M.Eva+30 MDB+3 Eva+30
 		left_ear = { name = "Alabaster Earring", priority = 4 }, --~ DT-5 HP+100 DEF+10
 		right_ear = "Eabani Earring", --~ HP+45 M.Eva+8 Eva+15

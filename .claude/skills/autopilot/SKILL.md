@@ -35,6 +35,9 @@ The logs are the owner's own play, on this PC. They are in `data/` in the AutoPi
 | --- | --- |
 | `debuffs.tsv` | each debuff landing and ending: expected and real seconds, who cast it, the job |
 | `heals.tsv` | cures, raises and deaths: HP before, healed, overheal, MP left, the job |
+| `damage/NAME_DATE.tsv` | the damage done to enemies, a file for each day: what it was, hits, misses, damage, TP, kill, buffs, effects on the enemy, and `outfit`, the id of what was worn. `lib/damagelog.lua` explains each column at the top |
+| `damage/NAME_outfits.tsv` | each outfit by its id: one column for each slot, with augments. Look an `outfit` of the damage log up here. Earlier ones may be in `.old` |
+| `damage/NAME_totals.tsv` | the averages the page shows: job, kind, what, outfit, set, last used, then uses, hits, misses, crits, damage, lines, sum of damage squared / uses, TP added up, lines with TP. The first line is how far the log was read. Weaponskills that were absorbed or had no effect are not in it |
 | `moves.tsv` | enemy moves seen, by enemy |
 | `price_history_*.tsv`, `shop_prices.tsv` | auction house and shop prices (server Asura) |
 | `quest_log.json`, `*_fishing.json`, `besieged.json`, `assaults.json` | what was done, caught or joined |
@@ -45,6 +48,8 @@ Look for what the owner keeps doing by hand, or what AutoPilot gets wrong, for e
 - countdowns that are often wrong (`wore off` rows only: `died`, `cast again` and `replaced` ended early);
 - a lot of overheal, or deaths with MP still to spare;
 - enemy moves that keep coming with no answer in `react`;
+- gear sets that do less than another one, from the damage log. Compare only lines of the same weaponskill with alike enemies, TP, `buffs` and `on enemy`,
+  count uses with `place` 1 only, and take `over` off the damage of a kill if you want what it really did;
 - items worth selling or buying, from the prices.
 
 Then give the owner a short list, best first: for each, what you saw (with numbers and dates), what you'd build, and how big it is.

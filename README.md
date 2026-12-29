@@ -50,7 +50,7 @@ An update from the zip never changes your profiles or the choices in `data/`. Th
 
 ## Choosing what you use
 
-AutoPilot has nine parts, and you can switch off what you don't use. Open `//ap ui` and go to **Config**, under Setup.
+AutoPilot has nine parts with 46 features in them, and you can switch off what you don't use. Open `//ap ui` and go to **Config**, under Setup.
 
 | Part | What is in it |
 |---|---|
@@ -66,10 +66,14 @@ AutoPilot has nine parts, and you can switch off what you don't use. Open `//ap 
 
 - A part that is off does nothing in the game, its commands say that it is off, and its pages leave the menu. Your settings for it are kept, so it is as you left it when you switch it on again.
 - **Start from** has ready-made picks: Everything, Just fishing, Just farming and Just prices. Farming has Fighting, gear, boxes, and bags and treasure.
-- **Choose** opens the switches of what is inside a part. Search still finds things in a part that is off, says "Off in Config" and takes you to its switch.
-- In game: `//ap use fishing on` or `off`, `//ap use just fishing` and `//ap use everything`. `//ap use` says what is on.
-- Your choice is the same for all your characters. If you had AutoPilot already, everything is on until you change it. If it is new to you, everything is off until you choose.
-- The fish market and the craft market still read their prices with Prices off. With Fishing, Crafting and Prices all off, AutoPilot asks FFXIAH for nothing.
+- **Choose** opens the features inside a part, like Omen or the watch list, each with its own switch and a line about what it does. **Find a feature** finds one by its name or by what else people call it, like "dps" for the scoreboard.
+- A feature that is off does nothing: no box, no lines in chat, and it reads and writes nothing. What you saved, like your watch list, is kept. What happens in the game meanwhile, like a Besieged, it doesn't know about later.
+- Its page says that it is off and has a button to turn it on. In the menu it is grey. A link or a search still opens the page, also when the whole part is off.
+- In Fighting only AutoRA and the damage log have their own switch here for now. The rest of it is on or off for each job, on its own page.
+- In game: `//ap use fishing on` or `off`, `//ap use watch list off`, `//ap use just fishing` and `//ap use everything`. `//ap use` says what is on, and what is off inside. The names are those on the page.
+- Everything switches all nine parts on. A feature that you switched off yourself stays off.
+- Your choice is the same for all your characters, except for the damage log, which each of them has its own switch for. If you had AutoPilot already, everything is on until you change it. If it is new to you, everything is off until you choose.
+- The fish market and the craft market still read their prices with Prices off. When both of them, Shop prices, Market trends and the watch list are off, AutoPilot asks FFXIAH for nothing.
 
 ## Addons it replaces
 
@@ -518,7 +522,7 @@ The Fish market page helps you pick what to fish for gil. Press Read prices, and
 - Trend is a small graph of the last 20 sales, and how much the newer half of them is above or below the older half. Point at it for the lowest and highest price.
 - Keep puts a fish on your fishing list.
 - The name of your server is at the top. Prices are always for the server your character is on.
-- Prices are kept like those of [Shop prices](#shop-prices), which has to be switched on. Pressing Read prices again only reads what is older than a day.
+- Prices are kept like those of [Shop prices](#shop-prices), also when its box is off. Pressing Read prices again only reads what is older than a day.
 
 ### Crafting
 
@@ -568,7 +572,7 @@ every 30 minutes, and tells you in chat. Only you see it. It never buys anything
 - FFXIAH may be some time behind the game, so a bazaar can be gone or sold out when you get there.
 - With two game windows on one PC, both look and both tell you.
 - There is room for 20 things, for each server. Look every 15, 30, 60 or 120 minutes. Your list is in `data/watch.json`. The names of sellers are not kept.
-- [Shop prices](#shop-prices) has to be switched on, as it reads the pages. It sends nothing about you or what you'd pay.
+- It works without the box of [Shop prices](#shop-prices). It sends nothing about you or what you'd pay.
 
 ### Vana'diel clock
 
@@ -622,40 +626,61 @@ The game sends this each time you change zones, so change zones once on each cha
 
 ### Hunt helper
 
-The Adoulin areas have 24 NMs that leave a Treasure Box or a Treasure Chest with armour and Celestites. A box in game keeps track of them for you.
+The notorious monsters (NMs) of every zone in the game are on the Hunts page, under World. Press the star of the ones you hunt. A box in game then keeps track of those favourites for you, and of nothing else.
 
-- It shows the NMs in your area that have something you miss: where they are, what you miss, and when they can be back. Green is near you, yellow is due.
-- Some NMs come back about 17 to 20 minutes after they die. The others take the place of one certain enemy, their placeholder, which is back 3 minutes after you kill it.
-- Timers go on when you change area, log out or restart. The ones from other areas are under Elsewhere.
-- After a kill it counts down the 3 minutes the box or chest stays.
+**The Hunts page**
+
+- Favourites are at the top, with where each one is and its timer. One press on a star adds or takes out an NM.
+- Under All NMs they are grouped by expansion, region and zone. Press a heading to fold or open it. They start folded, except where you are, and the page remembers what you opened.
+- Find looks for an NM, a zone, a region or an expansion, and opens what fits. When it finds more than 150, the zones stay folded.
+- Show has a choice for how they appear: on their own, from a placeholder, with an item you trade or a key item, or for a quest or mission. Pops on its own leaves only the ones you can wait for.
+- For each NM it shows where it is, how it appears, when it can be back and what it drops. Where nobody wrote that down, it says "not known" instead of a guess.
+- Add all and Take all out do it for a whole zone.
+- You start with the 24 Adoulin NMs that leave a Treasure Box or Chest. If you had switched some of those off before, they stay out. Your kills and timers stay too.
+- Each character has its own favourites, and they stay after a restart.
+
+**The box in game**
+
+- It shows your favourites in your zone: where they are and when they can be back. Green is near you, yellow is due. It has room for 10, the near and due ones first, and says how many more there are.
+- Under each one it says how it comes back, also before you saw it die: by time and how long that takes, which placeholder to kill with its number, or which item or quest it takes.
+- It says "you are in its square, but it isn't near you" in blue when you are in the right place. In a zone with several maps it can't tell which one you are on, so it names the map it means.
+- Everything it drops has a line of its own: green with (yours) if you have it, grey if you don't. Upgraded pieces, Celestites you traded and what is on your storage slips count as yours.
+  Only the NM you are close to shows its drops, or else the one that can come first. `//hunt drops all` shows them for all your favourites there, `//hunt drops none` for none, and `//hunt drops close` puts it back.
+- A favourite you have everything from stays in the box until you take it out. The lines in chat leave it alone.
+- When an NM is back by time, or after its placeholder, it counts down from when it died. If its time isn't known, there is no countdown.
+- An NM that there are several of in one zone, or that shares its timer with another NM, gets no countdown either.
+- Timers go on when you change zone, log out or restart. The ones from other zones are under Elsewhere. A long one only shows there in its last hour.
+- You get a line in chat when a favourite is near you, and when it can be back. `//hunt tell` stops that.
+- Drag the box to move it, or turn it off with `//hunt box`.
+
+**In game**
+
+- `//hunt add emperor` makes an NM a favourite and `//hunt skip emperor` takes it out. It looks in your zone first.
+- `//hunt all` and `//hunt none` do it for every NM of the zone you are in.
+- `//hunt` lists your favourites. `//hunt kills` says how often you killed each one, and when.
+
+**The Adoulin NMs** that leave a Treasure Box or a Treasure Chest with armour and Celestites have some more:
+
+- `//hunt` lists what you still miss from each one.
+- Some come back about 17 to 20 minutes after they die. The others take the place of one certain enemy, their placeholder, which is back 3 minutes after you kill it.
+  `//hunt` gives its number too, as other enemies there have the same name.
+- After a kill it counts down the 3 minutes the box or chest stays, with a line in chat when a minute is left.
 - It shows whether you have an Orvail Box Key and an Orvail Chest Key, and when Shabi in Western Adoulin sells you the next one.
-- You get a line in chat when an NM you need is near you, when it can be back, and when a chest has a minute left. `//hunt tell` stops that.
-- `//hunt` lists everything you still miss and where to get it, the area with the most first. For a placeholder it gives its number too, as other enemies there have the same name.
 - What you have comes from your bags. It remembers each Celestite it has seen there, so it still counts after you trade it to Syndella. For one you traded before, type `//hunt got regen`. `//hunt miss regen` puts it back.
 
-**Choose what you hunt** on the Hunts page, under World. It has all 13 areas, with the one you are in first.
-
-- For each NM it shows where it is, how it comes back, what it gives, what you still miss, any advice, and its timer.
-- Switch off the ones you don't care about. The box, the lines in chat and `//hunt` then leave them out. Their timers go on, so they are right when you switch one on again.
-- Hunt all and Hunt none do it for a whole area. Until you choose, all of them are on.
-- In game: `//hunt skip slime` leaves one out and `//hunt add slime` puts it back. `//hunt none` and `//hunt all` are for the area you are in.
-- Each character has its own choice, and it stays after a restart.
-
-**Kills and timers** on the same page shows the NMs you hunt that died while you were near: when, how long ago, when each can be back, and how often you killed it. AutoPilot notes them by itself.
+**Kills and timers** on the page shows your favourites that died while you were near: when, how long ago, when each can be back, and how often you killed it. AutoPilot notes them by itself.
 
 - Your kills are the ones by you or your party, trusts and pets too. One that somebody else kills sets the timer as well, but isn't counted as yours.
 - Under each NM are your last kill times. They stay for as long as the file does, also after a restart. The page shows the last 5, and AutoPilot keeps 10.
-- The count starts with this version. A death from before it still shows, but nobody knows whose kill it was.
-- When it can be back is only there for NMs where players know it: the 13 that come back by time, about 17 to 20 minutes after they die, and the 6 with a placeholder
-  that can't come in the first 30 minutes, or 45 for Duskblade Dullahan. For the other 5 it shows only the time since they died:
-  Ironshell Craklaw, Ravenous Snapweed, Ironhide Matamata, Swiftwing Tulfaire and Keenfang Raaz.
-- In game: `//hunt kills`.
+- When it can be back is only there for NMs where players know it.
 
-The box is only there while you hunt: where one of the NMs you hunt has something you miss, in Western Adoulin, and while a timer runs. Drag it to move it, or turn it off with `//hunt box`.
-
-It has limits. AutoPilot only sees an NM within about 50 yalms, and a timer is wrong if somebody else kills the NM while you are away.
-The times and places are from players' reports on [wiki.ffo.jp](https://wiki.ffo.jp), and most of the placeholders are a good guess. It doesn't know what you did on another PC.
+It has limits. AutoPilot only sees an NM within about 50 yalms, and a timer is wrong if somebody else kills the NM while you are away. It doesn't know what you did on another PC.
+The list is from what players wrote on [BG Wiki](https://www.bg-wiki.com) and in [LandSandBoat](https://github.com/LandSandBoat/server), in December 2026, so some of it can be wrong or missing.
+For most battlefields, Campaign, Assault, Limbus, Salvage and other events there is little or nothing.
+For the 24 Adoulin NMs, the times and places are from players' reports on [wiki.ffo.jp](https://wiki.ffo.jp), and most of the placeholders are a good guess.
 It only tells you things: it doesn't move, fight, buy keys or open chests.
+
+To make the list again after an update of the game: `python tools/nms.py FOLDER`. It reads BG Wiki slowly, as the wiki asks, so the first time takes more than half an hour. It keeps what it read in that folder.
 
 ## Displays
 
@@ -698,7 +723,7 @@ Change that in [Config](#choosing-what-you-use) or with `//ap show <name>`. `//a
 | Whereisdi: where Domain Invasion is on your server, from [whereisdi.com](https://whereisdi.com) | on by itself | `//di`, `//di mireu` (when Mireu was last beaten), `//di show` and `//di hide` for a box, `//di chat` for a line in chat when it moves, `//di send` |
 | Shop prices: what the item you pick in an NPC's shop goes for on the auction house, from [FFXIAH](https://www.ffxiah.com) | on by itself | `//shop`, `//shop again`, `//shop stacks`, `//shop bag`, `//shop help` |
 | [Limbus](#limbus-and-assaults): where the ??? and the roaming NMs are in Temenos and Apollyon | on by itself | `//limbus`, `//limbus copy`, `//limbus box`, `//limbus tell` |
-| [Hunt helper](#hunt-helper): when the Adoulin NMs with a Treasure Box or Chest can be back, your keys and what you still miss | on by itself | `//hunt`, `//hunt skip <name>`, `//hunt add <name>`, `//hunt none`, `//hunt all`, `//hunt kills`, `//hunt got <name>`, `//hunt miss <name>`, `//hunt box`, `//hunt tell` |
+| [Hunt helper](#hunt-helper): your favourite NMs of any zone, when they can be back, and what the Adoulin ones still have for you | on by itself | `//hunt`, `//hunt skip <name>`, `//hunt add <name>`, `//hunt none`, `//hunt all`, `//hunt kills`, `//hunt drops`, `//hunt got <name>`, `//hunt miss <name>`, `//hunt box`, `//hunt tell` |
 
 - Sold items are gone. With `//sellnpc auto on`, everything on that list is sold each time you open a shop. `//sellnpc auto list` shows it.
 - RollTracker stops your first Double-Up on a lucky roll, and your first Fold without a bust. Do it again if you mean it.
@@ -746,7 +771,7 @@ or `//ap help trust` for everything about trusts.
 | Auto mode | |
 |---|---|
 | `//ap on`, `off`, `toggle` | Start or stop Auto |
-| `//ap use` | Which [parts](#choosing-what-you-use) are on. `//ap use fishing on` or `off` switches one, `//ap use just fishing` leaves only that on, and `//ap use everything` switches all on |
+| `//ap use` | Which [parts](#choosing-what-you-use) are on. `//ap use fishing on` or `off` switches one, `//ap use omen off` a single feature, `//ap use just fishing` leaves only that on, and `//ap use everything` switches all on |
 | `//ap zone on` or `off` | Whether Auto turns off when you zone |
 | `//ap ui` | Open the editor in your browser. If it is open already, it tells you so instead of opening another |
 | `//ap ui new` | Open one more anyway |
@@ -775,6 +800,9 @@ or `//ap help trust` for everything about trusts.
 | `//ap overlay party [on\|off]` | Box with the debuffs on your party and trusts. `(aura)` after one means it seems to come from an enemy's aura, so it will be back if you remove it while they stand there. The game doesn't say, so it goes by a debuff turning up with no enemy move behind it. It can miss one when an enemy is using moves at the same time, and can't tell for trusts |
 | `//ap log on` or `off` | Write when each debuff lands and ends to `data/debuffs.tsv` on your PC, to check the countdowns: it wore off, was cast again or replaced, the enemy died, or a hit woke it up. Someone else's says `ran out` when its time is up, as the game never says it wore off. Resists are in it too, and spells that had no effect |
 | `//ap diary on` or `off` | Write down what you do, for the [Diary](#diary) page |
+| `//ap damagelog on` or `off` | Write down the damage you do and what you wore for it: the [Damage log](#damage-log) |
+| `//ap damagelog` | How much is in it, and the averages of what you used most on this job |
+| `//ap damagelog savage blade` | Compare the outfits you used one with |
 | `//ap heallog on` or `off` | Write each cure, -na and raise you cast (who, their HP before, how much it healed, overheal, AutoPilot or by hand) and each party death to `data/heals.tsv` |
 | `//ap overlay plan [on\|off]` | What is switched on in a box of its own, instead of in the main box |
 | `//ap overlay move` | Show examples in the boxes so you can drag them. Again when you are done |
@@ -1079,6 +1107,26 @@ The Diary page has what you do in game, a page for each day, with the day in sho
 It is in `data/diary/NAME_DATE.tsv` on your PC, a file for each character and day, and nothing is sent anywhere. What people say is never in it, but names of players you cast on are, so look before you share a file.
 It works out why items and gil came or went from what you did just before, so now and then it may name the wrong reason. Damage by your trusts and your party isn't counted.
 
+## Damage log
+
+AutoPilot writes down the damage you do to enemies, with what you really wore at that moment, so gear sets can be compared later. It never changes your gear by itself.
+It is on from the start. The switch is on the Config page, under Fighting, and `//ap damagelog off` does the same. With Fighting switched off nothing is written.
+
+- It has your swings, shots, weaponskills, spells, magic bursts, skillchains, damaging abilities, counters and your pet. Swings are one line for up to 5 seconds.
+- Each line has the enemy, the damage, hits, misses, critical hits, your TP, your outfit and its GearSwap set, food, songs, rolls and other buffs, and what is on the enemy.
+- A weaponskill counts the gear you had on when you used it, not what you changed back to right after.
+- When it killed, the line says so, and about how much of the damage was more than the enemy had left.
+- Compare your outfits, on the Weaponskills page, shows the average of each outfit for each job and weaponskill, best first, and what is different. It warns you when there are too few to compare:
+  an outfit needs 30 uses, or 200 rounds for swings and shots. When two do about the same it says they are too close to call.
+  It also tells you when the TP was too different to compare. Swings are compared for each round, which leaves out how fast you swing: a set with more haste can still win.
+- GearSwap puts several sets on top of each other and doesn't say which. So the name of the set is the one that is most like what you wore.
+
+For numbers you can trust, use each outfit on the same kind of enemy, with the same food and buffs, and at about the same TP.
+
+The files are in `data/damage/` on your PC, and nothing is sent anywhere: `NAME_DATE.tsv` for each day, `NAME_outfits.tsv` with what is in each outfit, and `NAME_totals.tsv` with the averages.
+All days of a character together stay under 60 MB. A long day of fighting is about 1 MB, so that is some two months, and then the oldest day goes. The averages still count it.
+Names of other players and chat are never in it.
+
 ## Logs
 
 The Logs page shows what happened, newest first, with a search and a button to export it to `exports/NAME_log.txt`. You choose how much is written down. The higher, the closer to the game itself:
@@ -1109,7 +1157,8 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `data/`: your remembered choices, and your fishing picks. Delete a character's file to go back to the profile.
   If a file there can't be read, like after a crash, AutoPilot says so in chat, starts a new one and keeps the old one with `.damaged` after its name.
 - `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/colure.lua` your geomancy for its box, `lib/react.lua` picks the answer to a move, `lib/pact.lua` does blood pacts, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishlog.lua` keeps the fishing log, `lib/fishmarket.lua` has the prices of fish, `lib/craftmarket.lua` what crafts earn, `lib/crafter.lua` crafts, `lib/met.lua` the enemies you met, `lib/diary.lua` writes your diary, `lib/overkill.lua` how much HP your weaponskills wasted, `lib/crafting.lua` how many you can make from your bags, `lib/recipes.lua` every recipe, `lib/trend.lua` where prices are going, `lib/contest.lua` remembers the Fish Ranking contest, `lib/besieged.lua` Besieged, `lib/watch.lua` your watch list, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
-  `lib/profile.lua` checks shared files, `lib/web.lua` serves the page, `lib/options.lua` describes every choice of the displays and tools for it, `lib/treasure.lua` and `lib/finder.lua` are behind the Treasure and Find items pages, `lib/keys.lua` sets your keys, `lib/magiccommands.lua` has the commands that change your magic, `lib/gearfit.lua` checks your gear against all your job files.
+  `lib/profile.lua` checks shared files, `lib/web.lua` serves the page, `lib/options.lua` describes every choice of the displays and tools for it, `lib/treasure.lua` and `lib/finder.lua` are behind the Treasure and Find items pages, `lib/keys.lua` sets your keys, `lib/magiccommands.lua` has the commands that change your magic, `lib/gearfit.lua` checks your gear against all your job files,
+  `lib/damagelog.lua` writes down your damage, `lib/outfits.lua` what you wore for it, and `lib/damagesums.lua` compares them.
 - `displays/`: the displays and tools, by their own authors. `lib/displays.lua` runs each one apart from the rest. Their settings are in `data/`.
 - `gearswap/engine/`: GearSwap itself, unchanged. `lib/gearswap.lua` runs it apart from the rest. `gearswap/data/`: the job files and what they share.
 - `tools/make_site_data.py` rebuilds `docs/data.js`, `lib/items.lua` and `lib/spells.lua` after a game update.
@@ -1154,6 +1203,14 @@ A set with nothing in it gets no line. `//gs c info` also shows these lines in c
 
 If you carry a Shneddick Ring, it is on for every job whenever you are not fighting, so you always walk fast. The ring of your set goes on when you fight, cast or rest.
 To wear it only while you move, put `Idle_Ring = false` near the top of your job file, under `include('AutoGear')`. `Idle_Ring_Slot = 'left_ring'` puts it on the other hand, as on Ninja and Puppetmaster.
+
+The idle sets in the job files it comes with take the most damage off that counts, 50%, with the Shneddick Ring on, standing or running. That is for their author's gear. They also give some Regain, so your TP goes up a little while you stand or run:
+
+- **Every job** wears the Rep. Plat. Medal. Its Regain only counts for citizens of Bastok.
+- **Thief, Beastmaster, Dragoon, Blue Mage and Dancer** also wear Gleti's Cuirass and Breeches, for Regain +10 in all. It costs some magic evasion and HP.
+- **Pet sets** can be under 50%, as they keep your pet alive first. So can Dancer's Farm set.
+
+`//ap fit` and `//ap best` count the Shneddick Ring as well when they look at an idle set, and give Regain a value there.
 
 Your weapon can follow your support job. Put a line like `Subjob_Weapon = { DRG = 'Savage Blade', SAM = 'Chango' }` near the top of your job file, under `include('AutoGear')`, with the names of your weapon modes.
 It picks that weapon when you change to the job or change support job. A support job that isn't in the list gets the weapon your job file starts on. One you pick yourself with F9 stays until you change support job.
@@ -1328,6 +1385,9 @@ The fishing comes from [fisher](https://svanheulen.gitlab.io/fisher/fisher.zip) 
 and `lib/fishdata.lua` is its data.
 
 The recipes in `lib/recipes.lua` come from [LandSandBoat](https://github.com/LandSandBoat/server), under the GNU General Public License, version 3. `tools/recipes.py` makes that file.
+
+The list of NMs in `lib/nms.lua` is made by `tools/nms.py`. It has facts from [BG Wiki](https://www.bg-wiki.com), like places, times and drops, but none of its text. The rest is from
+[LandSandBoat](https://github.com/LandSandBoat/server), under the GNU General Public License, version 3, and the game's own files.
 
 The Zone page and the move lookup show text from [BG Wiki](https://www.bg-wiki.com), which its writers share under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). None of it is part of AutoPilot: your browser gets it from there.
 

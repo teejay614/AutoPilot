@@ -78,36 +78,36 @@ function get_sets()
 	-- ============================================================================
 
 	-- Standard Idle set with -DT,Refresh,Regen and movement gear
-	sets.Idle = {
+	sets.Idle = { --~ DT-55 M.Eva+777 Refresh+6 Regain+4 DEF+813 MDB+40 Regen+10 HP+592 Eva+552
 		main = "Daybreak",
 		sub = "Archduke's Shield",
-		ammo = "Staunch Tathlum +1",
-		head = { name = "Bunzi's Hat", augments = { 'Path: A' } },
-		body = "Ebers Bliaut +2",
-		hands = { name = "Bunzi's Gloves", augments = { 'Path: A' } },
-		legs = "Ebers Pant. +3",
-		feet = { name = "Chironic Slippers", augments = { 'CHR+4', 'Attack+21', '"Refresh"+2', 'Mag. Acc.+19 "Mag.Atk.Bns."+19' } },  -- +2 Refresh
-		neck = "Warder's Charm +1",
-		waist = "Carrier's Sash",
-		left_ear = { name = "Alabaster Earring", priority = 2 },
-		right_ear = { name = "Etiolation Earring", priority = 1 },  -- 1
-		left_ring = { name = "Stikini Ring +1", bag = "wardrobe1" },  -- +1 Refresh
-		right_ring = { name = "Stikini Ring +1", bag = "wardrobe2" },  -- +1 Refresh
-		back = { name = "Alaunus's Cape", augments = { 'HP+60', 'Eva.+20 /Mag. Eva.+20', 'HP+20', '"Fast Cast"+10', 'Damage taken-5%' } },
+		-- What this set was made of and you may get later: worn once you own it and it is better
+		goals = { feet = { name = "Chironic Slippers", augments = { 'CHR+4', 'Attack+21', '"Refresh"+2', 'Mag. Acc.+19 "Mag.Atk.Bns."+19' } }, waist = "Carrier's Sash", right_ear = "Etiolation Earring", left_ring = { name = "Stikini Ring +1", bag = "wardrobe1" }, right_ring = { name = "Stikini Ring +1", bag = "wardrobe2" } },
+		ammo = "Staunch Tathlum +1", --~ DT-3
+		head = { name = "Null Masque", priority = 4 }, --~ DT-10 M.Eva+100 Refresh+1 Regain+2 DEF+138 MDB+8
+		body = { name = "Ebers Bliaut +2", priority = 6 }, --~ M.Eva+120 Refresh+3 DEF+145 MDB+10 Regen+4 HP+117
+		hands = { name = "Nyame Gauntlets", priority = 3 }, --~ DT-7 M.Eva+112 DEF+142 MDB+4 HP+91 Eva+80
+		legs = { name = "Ebers Pant. +3", priority = 2 }, --~ DT-13 M.Eva+157 DEF+136 MDB+10 HP+71 Eva+77
+		feet = { name = "Nyame Sollerets", priority = 1 }, --~ DT-7 M.Eva+150 DEF+122 MDB+5 HP+68 Eva+119
+		neck = "Rep. Plat. Medal", --~ Regain+2 (citizens of Bastok)
+		waist = "Null Belt", --~ M.Eva+30 MDB+3 Regen+3 Eva+30
+		left_ear = { name = "Alabaster Earring", priority = 5 }, --~ DT-5 DEF+10 HP+100
+		right_ear = "Eabani Earring", --~ M.Eva+8 HP+45 Eva+15
+		left_ring = "Murky Ring", --~ DT-10 DEF+10
+		right_ring = "Vengeful Ring", --~ M.Eva+9 HP+20 Eva+9
+		back = "Null Shawl", --~ M.Eva+50 Eva+50
 	}
 
 	-- 'TP','PDL','ACC','DT','PDT','MEVA'
-	sets.Idle.TP = set_combine(sets.Idle, {})
-	sets.Idle.ACC = set_combine(sets.Idle, {})
+	sets.Idle.TP = set_combine(sets.Idle, { goals = sets.Idle.goals })
+	sets.Idle.ACC = set_combine(sets.Idle, { goals = sets.Idle.goals })
 
 	sets.Idle.DT = set_combine(sets.Idle, {
-		main = { name = "Asclepius", augments = { 'Path: C' }, priority = 2 },
-		body = { name = "Adamantite Armor", priority = 1 },
-		waist = { name = "Plat. Mog. Belt", priority = 3 },
-		right_ear = "Hearty Earring",
+		goals = { body = "Adamantite Armor", right_ear = "Hearty Earring" },
+		main = { name = "Asclepius", augments = { 'Path: C' } },
 	})
 
-	sets.Idle.PDT = set_combine(sets.Idle, {})
+	sets.Idle.PDT = set_combine(sets.Idle, { goals = sets.Idle.goals })
 
 	sets.Idle.MEVA = set_combine(sets.Idle.DT, {
 		neck = "Warder's Charm +1",
@@ -120,12 +120,7 @@ function get_sets()
 	})
 
 	-- Set to swap out when MP is low
-	sets.Idle.Refresh = set_combine(sets.Idle, {
-		body = "Ebers Bliaut +2",
-		feet = { name = "Chironic Slippers", augments = { 'CHR+4', 'Attack+21', '"Refresh"+2', 'Mag. Acc.+19 "Mag.Atk.Bns."+19' } },
-		left_ring = { name = "Stikini Ring +1", bag = "wardrobe1" },  -- +1 Refresh
-		right_ring = { name = "Stikini Ring +1", bag = "wardrobe2" },  -- +1 Refresh
-	})
+	sets.Idle.Refresh = set_combine(sets.Idle, { goals = sets.Idle.goals })
 
 	sets.Idle.Resting = set_combine(sets.Idle, {})
 	sets.Idle.Fishing = { range = "Lu Shang's F. Rod" }

@@ -4,7 +4,8 @@ const read = name => fs.readFileSync(path.join(__dirname, '..', ...name.split('/
 const html = read('docs/index.html'), lua = read('lib/parts.lua');
 const part = html.match(/\/\/ <config>[^\n]*\n([\s\S]*?)\/\/ <\/config>/);
 assert(part, 'The parts are not between // <config> and // </config>');
-const {PARTS, PICKS, ALWAYS, partOf, partIsOff, pageIsOff, pickOf, countOn} = new Function(part[1] + '; return {PARTS, PICKS, ALWAYS, partOf, partIsOff, pageIsOff, pickOf, countOn};')();
+const names = 'PARTS, FEATURES, PICKS, ALWAYS, partOf, partIsOff, pageIsOff, pickOf, countOn, offOn, findFeatures';
+const {PARTS, FEATURES, PICKS, ALWAYS, partOf, partIsOff, pageIsOff, pickOf, countOn, offOn, findFeatures} = new Function(`${part[1]}; return {${names}};`)();
 const MENU = new Function(html.match(/\nconst MENU = \{[\s\S]*?\n\};/)[0] + '; return MENU;')();
 
 // The same parts, names, switches and picks as the addon.
@@ -12,8 +13,21 @@ const rows = [...lua.match(/parts\.LIST = \{([\s\S]*?)\n\}/)[1].matchAll(/\{key 
 const theirs = rows.map(([, key, name, rest]) => ({key, name, shows: [...(rest.match(/displays = \{([^}]*)\}/)?.[1] || '').matchAll(/'(\w+)'/g)].map(x => x[1])}));
 assert.strictEqual(theirs.length, 9, 'lib/parts.lua has another number of parts than this test can read');
 assert.deepStrictEqual(Object.entries(PARTS).map(([key, p]) => [key, p.name]), theirs.map(p => [p.key, p.name]));
-const own = {gear: ['gearswap'], party: ['callout']}; // switched like a display on the page, but no display
-for (const p of theirs) assert.deepStrictEqual([...PARTS[p.key].shows].sort(), [...p.shows, ...(own[p.key] || [])].sort(), `the switches of ${p.key}`);
+for (const p of theirs) assert.strictEqual(!!PARTS[p.key].are, rows.find(r => r[1] === p.key)[3].includes('are = true'), `is or are, for ${p.key}`);
+
+// The same features in the same order, each with a line of its own.
+const quoted = String.raw`(?:'([^']+)'|"([^"]+)")`;
+const features = [...lua.match(/parts\.FEATURES = \{\n([\s\S]*?)\n\}/)[1].matchAll(new RegExp(String.raw`\{key = '(\w+)', name = ${quoted}, part = '(\w+)'(.*)\},`, 'g'))]
+  .map(([, key, one, two, part, rest]) => ({key, name: one || two, part, are: rest.includes('are = true'), show: rest.match(/show = '(\w+)'/)?.[1] || (/where = '(gearswap|callout)'/.test(rest) ? key : undefined)}));
+assert(features.length >= 45, 'lib/parts.lua has features this test can not read');
+assert.deepStrictEqual(FEATURES.map(f => ({key: f.key, name: f.name, part: f.part, are: !!f.are, show: f.show})), features);
+for (const p of theirs) for (const s of p.shows) assert(FEATURES.some(f => f.show === s && f.part === p.key), `no feature for the display ${s}`);
+for (const f of FEATURES) {
+  assert(f.line && f.line.length <= 72 && f.line.endsWith('.'), `the line of ${f.name}`);
+  if (f.page) assert(Object.keys(Object.assign({}, ...Object.values(MENU))).includes(f.page), `the page of ${f.name}`);
+  for (const id of f.at || []) assert(html.includes(`id="${id}"`), `${f.name} has a card ${id} that is not there`);
+}
+assert.strictEqual(new Set(FEATURES.map(f => f.line)).size, FEATURES.length, 'two features with the same line');
 const picks = Object.fromEntries([...lua.match(/parts\.PICKS = \{(.*)\}/)[1].matchAll(/(\w+) = \{([^}]*)\}/g)].map(([, name, list]) => ['just ' + name, [...list.matchAll(/'(\w+)'/g)].map(x => x[1])]));
 assert.deepStrictEqual(Object.fromEntries(PICKS.filter(p => p[0] !== 'everything').map(([order, , keys]) => [order, keys])), picks);
 assert.deepStrictEqual(PICKS[0], ['everything', 'Everything', Object.keys(PARTS)]);
@@ -29,11 +43,10 @@ for (const [key, p] of Object.entries(PARTS)) {
   const row = html.match(new RegExp(`<li class="part" id="part-${key}"[\\s\\S]*?<!-- /part -->`))?.[0];
   assert(row, `there is no row for ${key}`);
   assert(row.includes(`id="use-${key}"`) && row.includes(`> ${p.name}</label>`), `the switch of ${key}`);
-  for (const s of p.shows) assert(row.includes(`id="show-${s}"`), `the switch show-${s} is not under ${key}`);
-  assert.strictEqual((row.match(/id="show-/g) || []).length, p.shows.length, `switches under ${key}`);
+  assert(row.includes(`id="in-${key}"`), `there is no list for the features of ${key}`);
   if (p.opens) assert(p.pages.includes(p.opens) && row.includes(`data-go="${p.opens}"`), `Open of ${key}`);
 }
-assert.strictEqual((html.match(/id="show-/g) || []).length, Object.values(PARTS).reduce((n, p) => n + p.shows.length, 0), 'a switch of a display outside Config');
+assert.strictEqual((html.match(/id="show-/g) || []).length, 0, 'the switches of the features are made from the list');
 
 // What goes away.
 const on = keys => Object.fromEntries(Object.keys(PARTS).map(k => [k, keys.includes(k)]));
@@ -44,5 +57,24 @@ assert.deepStrictEqual(pages.filter(p => pageIsOff(p, null)), [], 'without a gam
 assert.strictEqual(partOf('ws'), 'fighting'); assert.strictEqual(partOf('config'), undefined);
 assert(partIsOff('world', fishing) && !partIsOff('fishing', fishing) && !partIsOff('world', null) && !partIsOff(undefined, fishing));
 assert.strictEqual(pickOf(fishing), 'just fishing'); assert.strictEqual(pickOf(on(['fishing', 'bags'])), undefined); assert.strictEqual(pickOf(null), undefined);
-assert.strictEqual(countOn('bags', key => ['findall', 'pouches', 'foe'].includes(key)), '2 of 6 on');
-console.log('The Config page and the addon agree about the parts');
+assert.strictEqual(countOn('bags', {findall: true, pouches: true, foe: true, treasury: false}), '2 of 6 on');
+
+// A page whose feature is off says so. One with more on it only loses the card.
+const all = on(Object.keys(PARTS)), uses = (...off) => Object.fromEntries(FEATURES.map(f => [f.key, !off.includes(f.key)]));
+const off = (page, parts, u) => { const x = offOn(page, parts, u); return [x.part, x.off.map(f => f.key).join(' '), x.all]; };
+assert.deepStrictEqual(off('watch', all, uses()), [undefined, '', false]);
+assert.deepStrictEqual(off('watch', all, uses('watch')), [undefined, 'watch', true]);
+assert.deepStrictEqual(off('watch', fishing, uses('watch')), ['prices', 'watch', true]);
+assert.deepStrictEqual(off('watch', fishing, uses()), ['prices', '', true], 'only its part is off');
+assert.deepStrictEqual(off('duties', all, uses('limbus')), [undefined, 'limbus', false]);
+assert.deepStrictEqual(off('duties', all, uses('limbus', 'assaults')), [undefined, 'limbus assaults', true]);
+assert.deepStrictEqual(off('config', fishing, uses('watch')), [undefined, '', false]);
+for (const page of pages) assert(!offOn(page, null, null).all && !offOn(page, all, null).all, `${page} is off without a game, or with an older addon`);
+
+// Find a feature: by its name, its line, or what else people call it.
+const found = text => findFeatures(text)?.map(f => f.key).join(' ');
+assert.strictEqual(findFeatures(''), null); assert.strictEqual(findFeatures('  ?'), null);
+assert.strictEqual(found('omen'), 'omen'); assert.strictEqual(found('WATCH list'), 'watch'); assert.strictEqual(found('gs'), 'gearswap');
+assert.strictEqual(found("vana'diel"), 'clock'); assert.strictEqual(found('vanadiel'), 'clock'); assert.strictEqual(found('xyz'), '');
+assert.strictEqual(found('ffxiah'), 'fishmarket craftmarket shopprices trends watch'); assert.strictEqual(found('dps'), 'scoreboard');
+console.log('The Config page and the addon agree about the parts and features');
