@@ -43,7 +43,7 @@ end
 -- What the page shows: {stats, named, sometimes}, or {problem = what to do}. bis: gearswap.bis(). gear: gearswap.state().
 function worn.state(bis, gear)
     if gear == 'starting' then return {problem = 'GearSwap is starting. One moment.'} end
-    if gear ~= 'on' then return {problem = 'Your gear is only read while GearSwap is on. Switch it on under Settings.'} end
+    if gear ~= 'on' then return {problem = 'Your gear is only read while GearSwap is on. Switch it on under Changing my gear in Config.'} end
     if not bis or not bis.worn then return {problem = "This job file doesn't read your gear. Add include('BestInSlot') as its last line."} end
     local w, stats = bis.worn(), json.list({})
     local function add(key, name, group, unit, sign, from)

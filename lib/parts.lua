@@ -98,6 +98,30 @@ function parts.blocked(args)
     return d and parts.refuse(by_display[d.key]) or nil
 end
 
+-- What the page may ask of each part. An order for a part that is off is refused, from a page that is still open on it.
+local ORDERS = {
+    fighting = {'auto', 'camp', 'route'}, gear = {'fit'}, fishing = {'fish', 'fishing', 'fishmarket'}, crafting = {'craft', 'crafting', 'craftmarket'}, prices = {'watch'},
+    bags = {'sell', 'sell-find', 'treasure', 'treasure-find', 'ask', 'use'}, world = {'journal', 'besieged'}, party = {'join'},
+}
+local SWITCHES = {gearswap = 'gear', callout = 'party'} -- on the page these are switched like a display
+
+function parts.guard(routes)
+    local function only(path, part_of)
+        local answer = routes['POST /' .. path]
+        routes['POST /' .. path] = function(body)
+            local no = parts.refuse(part_of(body))
+            if no then return 400, 'txt', no end
+            return answer(body)
+        end
+    end
+    for key, paths in pairs(ORDERS) do for _, path in ipairs(paths) do only(path, function() return key end) end end
+    only('overlay', function(body) return PLACES[body:match('^%l+')] and 'boxes' end)
+    only('show', function(body)
+        local key = body:match('^%l+') or ''
+        return SWITCHES[key] or by_display[key]
+    end)
+end
+
 ------------------------------------------------------------------ switching
 
 local function names(list) -- Fishing, Crafting and World are

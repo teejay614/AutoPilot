@@ -468,7 +468,10 @@ local function describe(key, name, d, all)
     end
     return t
 end
+local OWN_PART = {follow = 'fighting', modes = 'gear'}
 local function find(key, id)
+    local off = require('lib/parts').refuse(OWN_PART[key] or key == 'shopprices' and 'prices')
+    if off then return nil, off end
     for _, own in ipairs(OWN) do
         if own.key == key then
             for _, o in ipairs(own.of()) do if o.id == id and there(nil, o) then return {own = true, name = own.name}, o end end
@@ -477,7 +480,7 @@ local function find(key, id)
     end
     local d = OF[key] and require('lib/displays').find(key)
     if not d then return nil, 'There is no such tool' end
-    if not d.on or not d.env then return nil, d.name .. ' is off' end
+    if not d.on or not d.env or not require('lib/parts').runs(d.key) then return nil, d.name .. ' is off' end
     for _, o in ipairs(OF[key]) do if o.id == id and there(d, o) then return d, o end end
     return nil, d.name .. ' has no such choice'
 end
@@ -495,12 +498,12 @@ function options.state()
     local settings = ctx.settings
     local out = {}
     for _, d in ipairs(require('lib/displays').LIST) do
-        if OF[d.key] and d.on and d.env then
+        if OF[d.key] and d.on and d.env and require('lib/parts').runs(d.key) then
             out[#out + 1] = describe(d.key, d.name, d, OF[d.key])
         end
     end
     for _, own in ipairs(OWN) do out[#out + 1] = describe(own.key, own.name, nil, own.of()) end
-    if settings.callout then out[#out + 1] = callouts(settings) end
+    if settings.callout and require('lib/parts').on('party') then out[#out + 1] = callouts(settings) end
     return json.list(out)
 end
 
