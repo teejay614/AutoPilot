@@ -43,7 +43,7 @@ Start from:  [Everything] [Just fishing] [Just farming] [Just prices]
 [off] Fishing             the fishing, its log and the fish market
 [off] Crafting            crafting and the craft market
 [off] Prices              prices at shops, market trends and the watch list
-[on ] Bags and treasure   3 of 6 on                                              Choose
+[on ] Bags and treasure   6 of 6 on                                              Choose
 [off] World               clock, missions, Limbus, Omen, Besieged, Domain Invasion
 [off] Party and chat      invites, linkshell, rolls and ailments in chat
 
@@ -68,7 +68,7 @@ Other addons
 | Crafting | Crafting, Craft market | crafting for you |
 | Prices | Market trends, Watch list | Shop prices and the watch list |
 | Bags and treasure | Selling, Treasure, Find items | SellNPC, Treasury, findAll, dupefind, Pouches, SpellCheck |
-| World | Vana'diel clock, Missions and quests, Limbus and assaults, Besieged, Zone | Omen, Limbus, Whereisdi, and the hunt helper once it is in |
+| World | Vana'diel clock, Missions and quests, Limbus and assaults, Besieged, Zone | Omen, Limbus, Whereisdi, Besieged news in chat, and the hunt helper once it is in |
 | Party and chat | Party invites | AutoJoin, instaLS, RollTracker, ailments in party chat |
 
 Always there: Config, Settings, Diary, Logs, What's new, profiles, `//ap ui` and `//ap help`. The diary keeps its own switch.
@@ -89,7 +89,7 @@ Always there: Config, Settings, Diary, Logs, What's new, profiles, `//ap ui` and
 - **Right away:** switching a part off stops it. Fighting turns Auto off and stops moving. Fishing stops fishing. Crafting stops after the craft it is on. A display goes off your screen.
 - **Changing my gear off** does what `//ap gearswap off` does: your separate GearSwap comes back if you have it. Fishing still puts your rod and bait on.
 - **Market pages:** Fish market and Craft market get their prices from the same helper as Shop prices. It runs when Fishing, Crafting or Prices is on.
-  Its box at a shop and `//shop` need Prices.
+  Its box at a shop and `//shop` need Prices. With all three off, the Diary and Gear pages show the prices it already has, and ask for no new ones.
 - **The main box:** with Fighting off, it only shows while AutoPilot is doing something you asked for, like fishing.
 - **Menu:** a group with no pages left goes too. If you are on a page that goes away, you land on Config.
 - **Search** still finds things in a part that is off. It says `Off in Config`, and takes you to that part there.
