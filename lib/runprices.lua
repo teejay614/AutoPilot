@@ -18,7 +18,7 @@ end
 -- for_sale: the names the auction house takes, from auction.index. Returns what the page shows.
 function prices.state(body, items, for_sale)
     local tool = shop()
-    if not tool then return {problem = 'Switch on Shop prices under Settings to see what your items sell for.'} end
+    if not tool then return {problem = 'Switch on Prices in Config to see what your items sell for.'} end
     if not tool.price_server() then return {problem = "FFXIAH doesn't have your server, so there are no prices."} end
     local what, names = body:match('^(%a*)\n?(.*)$')
     local known, ids = {}, {}
@@ -31,7 +31,7 @@ function prices.state(body, items, for_sale)
         elseif not id then known[name] = {never = true} end -- the auction house doesn't take it
     end
     if what == 'read' then tool.look_up_prices(ids, 'runs') elseif what == 'stop' then tool.look_up_prices({}, 'runs') end
-    return {server = tool.price_server(), left = tool.prices_left('runs'), resting = tool.prices_resting(), items = known}
+    return {server = tool.price_server(), left = tool.prices_left('runs'), resting = tool.prices_resting(), asks = tool.may_ask(), items = known}
 end
 
 return prices

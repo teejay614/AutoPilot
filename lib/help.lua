@@ -90,6 +90,8 @@ return {
         'hunt  the Adoulin NMs that leave a Treasure Box or Chest: when they can be back, your keys and what you still miss. //hunt lists it, //hunt box, //hunt help'}},
     {'trust', 'your trust party', {'trust [on|off]  call them when out of combat', 'trust add <name>', 'trust clear  empty the list', 'trust list',
         'trust remove <name>', 'trust save  use the trusts you have out now'}},
+    {'use', 'the parts of AutoPilot you use: one that is off does nothing', {'use  what is on and off', 'use <fighting|gear|boxes|fishing|crafting|prices|bags|world|party> [on|off]',
+        'use just fishing|farming|prices  only that', 'use everything'}},
     {'waltz', 'heal with Curing Waltz and Divine Waltz', {'waltz [on|off]', 'waltz hp <1-99>  heal people below this HP%', 'waltz danger <1-99>  below this they go first, with the strongest', 'waltz over <0-200>  how many % too big it may be', 'waltz group [on|off]  Divine Waltz',
         'waltz group <2-6>  how many must be hurt. group hp <1-99>, group over <0-200>', 'waltz use <waltz> [on|off]  which ones it may use'}},
     {'watch', 'tells you when something you want is for sale', {'watch  your list', 'watch add <item> <price>  like watch add shard of mercy 350k', 'watch add stack <item> <price>', 'watch remove <item>', 'watch now  look right away', 'watch [on|off]'}},

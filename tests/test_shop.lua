@@ -204,10 +204,10 @@ end)
 
 test('an old price, or one from the first version, is shown while it reads the new one', function()
     local file = windower.addon_path .. 'data/shop_prices.tsv'
-    ap('show shopprices off')
+    ap('use just prices') ap('use prices off') -- it keeps the prices for other pages, so it only goes with every part
     play(1)
     local f = io.open(file, 'w') f:write(('npc\t%d\t3\n'):format(ore)) f:write(('Bismarck %d 0\t77\t2.0000\t%d\n'):format(ore, os.time() - 60)) f:close()
-    ap('show shopprices on')
+    ap('use everything')
     play(1)
     enter({{'Copper Ore', 11}})
     check(line_of('AH, one'):find(' 77%D'), 'the old price is not there: ' .. tostring(box()))
