@@ -34,6 +34,21 @@ end
 local given = {}
 function parts.setup(with) given = with end
 
+------------------------------------------------------------------ somebody new
+
+local known = true
+-- there: whether this PC had settings of AutoPilot before it started. Somebody new has everything off until they choose.
+function parts.look(there)
+    known = there == true
+    return known
+end
+function parts.at_first() -- what is off to begin with, for data/switches.xml
+    local out = {}
+    if not known then for i, p in ipairs(parts.LIST) do out[i] = p.key end end
+    return table.concat(out, ',')
+end
+function parts.chosen() return not (given.file and given.file().parts_chosen == false) end
+
 ------------------------------------------------------------------ what is on
 
 -- What is off, {[key] = true}. Only words it knows count, so a missing or damaged choice leaves everything on.
@@ -77,6 +92,7 @@ local function is(p) return p.name .. (p.are and ' are' or ' is') end
 
 -- What to say when that part is off, or nil when it is on.
 function parts.refuse(key)
+    if key == 'fighting' and not parts.chosen() then return 'Choose what you use first: //ap ui, or //ap use everything' end
     if by_key[key] and not parts.on(key) then return ('%s off. Type //ap use %s on'):format(is(by_key[key]), key) end
 end
 
@@ -135,7 +151,7 @@ end
 local function switch(wanted)
     local was, list = off(), {}
     for _, p in ipairs(parts.LIST) do if not wanted[p.key] then list[#list + 1] = p.key end end
-    given.file().parts_off = table.concat(list, ',')
+    given.file().parts_off, given.file().parts_chosen = table.concat(list, ','), true
     given.save()
     for _, p in ipairs(parts.LIST) do
         if not wanted[p.key] and not was[p.key] and given.stop[p.key] then given.stop[p.key]() end
