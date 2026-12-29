@@ -264,6 +264,7 @@ function view.message(d)
         L[#L + 1] = row('skillup', up.time, ('%.1f'):format(up.amount / 10), up.what)
     end
     for _, key in ipairs(d.displays or {}) do L[#L + 1] = row('show', key, d.show[key] and 1 or 0) end -- see lib/displays.lua
+    for _, f in ipairs(d.uses or {}) do L[#L + 1] = row('use', f[1], f[2] and 1 or 0) end -- the features in them
     for _, p in ipairs(d.parts or {}) do L[#L + 1] = row('part', p[1], p[2] and 1 or 0) end -- see lib/parts.lua. The switches above keep what you chose
     if d.chosen ~= nil then L[#L + 1] = row('chosen', d.chosen and 1 or 0) end -- 0: somebody new, who hasn't chosen what to use yet
     if d.replace ~= nil then L[#L + 1] = row('replace', d.replace and 1 or 0) end -- closes the separate addons it does the work of

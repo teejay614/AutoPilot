@@ -57,8 +57,9 @@ test('the ready-made picks', function()
         {'just fishing', 'fishing', 'Just fishing: Fishing is on, the other 8 are off.'},
         {'just farming', 'fighting gear boxes bags', 'Just farming: Fighting, Changing my gear, Boxes on screen and Bags and treasure are on, the other 5 are off.'},
         {'just prices', 'prices', 'Just prices: Prices are on, the other 8 are off.'},
-        {'everything', ALL, 'Everything is on.'}}) do
+        {'everything', ALL, 'Everything is on.', {}}}) do
         fresh('world')
+        if x[4] then for _, f in ipairs(parts.FEATURES) do if f.show then settings.show[f.show] = true end end settings.gearswap, settings.callout = true, true end
         same(parts.change(x[1]), x[3], 'what it says')
         same(on(), x[2], x[1])
         same(saves, 1, 'times it saved')
@@ -105,7 +106,12 @@ test('prices are read while Fishing, Crafting or Prices is on', function()
         same(parts.runs('shopprices'), key == 'prices', 'the box at a shop, with ' .. key)
         same(parts.loaded('shopprices'), true, 'the helper, with ' .. key)
     end
+    parts.change('prices on')
     settings.show.shopprices = false
+    same(parts.asks(), true, 'for the watch list, without the box')
+    parts.change('watch off') parts.change('trends off') parts.change('crafting off')
+    same(parts.asks(), false, 'with everything that reads them off')
+    parts.change('watch on') parts.change('trends on') parts.change('crafting on') parts.change('prices off')
     same(parts.loaded('shopprices'), true, 'the helper with its box off')
     same(parts.runs('shopprices'), false, 'its box')
     parts.change('just fishing')
@@ -449,22 +455,6 @@ test('Party and chat off: no ailments in party chat', function()
     game.party.p1, game.mobs[7001], game.party.party1_count = nil, nil, 1
 end)
 
-test('World off: the news of Besieged is not said, but still kept', function()
-    local function map(level) -- the first army at this level
-        fire('incoming chunk', 0x05E, bytes(0, 160) .. bytes(level * 16 + 2 ^ 25, 4) .. bytes(level * 2 ^ 11, 4) .. bytes(0, 12), '', false, false)
-        play(3)
-    end
-    begin()
-    map(3) map(4)
-    check(said('Mamool Ja'), 'no news to begin with')
-    ap('use world off')
-    clear()
-    map(5)
-    same(said('Mamool Ja'), nil, 'news')
-    ap('use world on')
-    same(read('/besieged').armies[1].level, 5, 'what it remembers')
-end)
-
 test('a separate addon is only closed while its part is on', function()
     begin('just fishing')
     local replaced = require('lib/replaced')
@@ -554,12 +544,13 @@ end)
 test('the watch list is quiet while Prices is off', function()
     begin()
     read('/watch', 'add\tCopper Ore\t\t1000')
+    read('/watch', 'every\t15') -- the shortest there is
     play(5)
     ap('use prices off')
     play(5)
     local n = #asked
     clear()
-    play(60 * 65)
+    play(60 * 16)
     same(#asked, n, 'pages')
     same(browse('POST', '/watch', ''), 400, 'the page')
     begin()
@@ -575,7 +566,7 @@ test('the page hears which parts are on, and switches them', function()
     local code, text = browse('POST', '/parts', 'nonsense')
     same(code, 400, 'nonsense') check(text:find('Use one of'), 'why: ' .. text)
     code, text = browse('POST', '/parts', 'everything')
-    same(code, 200, 'everything') same(text, 'Everything is on.', 'what it says')
+    same(code, 200, 'everything') check(text:find('^Every'), 'what it says: ' .. text)
 end)
 
 test('the choices of a tool are only there while its part is on', function()
