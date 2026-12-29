@@ -30,6 +30,8 @@ local BLOCKED = {[0] = 'knocked out', [2] = 'asleep', [7] = 'petrified', [10] = 
 local ITEMS_STILL_WORK = {[16] = true, [261] = true} -- these only stop abilities
 local MAGIC_STILL_WORKS = {[16] = true, [261] = true}
 local MUDDLE = 473 -- stops items
+local SLOT_NAMES = {[0] = 'main', 'sub', 'range', 'ammo', 'head', 'body', 'hands', 'legs', 'feet', 'neck', 'waist',
+    'left_ear', 'right_ear', 'left_ring', 'right_ring', 'back'}
 local SILENCED = {[6] = true, [29] = true}
 
 snapshot.TOWNS = set({"Ru'Lude Gardens", "Upper Jeuno", "Lower Jeuno", "Port Jeuno", "Port Windurst", "Windurst Waters",
@@ -127,6 +129,100 @@ local function count_items(now)
         end
     end
     return bag
+end
+
+-- Things by their name in small letters, made once: ids_of('items', 'warp ring') is {28540}.
+local ids_by_name = {}
+local function ids_of(list, name)
+    if not ids_by_name[list] then
+        local t = {}
+        for id, x in pairs(res[list]) do
+            if type(x) == 'table' and x.en then
+                local n = x.en:lower()
+                t[n] = t[n] or {}
+                table.insert(t[n], x.id or id)
+            end
+        end
+        ids_by_name[list] = t
+    end
+    return ids_by_name[list][windower.from_shift_jis(windower.convert_auto_trans(name)):lower()] or {}
+end
+
+local WEARABLE = {[0] = true, [8] = true, [10] = true, [11] = true, [12] = true, [13] = true, [14] = true, [15] = true, [16] = true}
+local GAME_YEAR_ONE = 1009810800 -- when the game's own count of seconds starts
+local CHARGED = {[102] = true, [195] = true, [231] = true} -- Ready, Quick Draw and stratagems: one can be ready while the timer runs
+local SPELL_OF = {spell = 'spells', ja = 'job_abilities', item = 'items', wear = 'items', ws = 'weapon_skills'}
+
+-- Seconds gear has to be on before you can use it, like 8 for a Warp Ring. Nothing for gear you don't use.
+function snapshot.use_delay(name)
+    for _, id in ipairs(ids_of('items', name)) do if res.items[id].slots and res.items[id].cast_delay then return res.items[id].cast_delay end end
+end
+
+-- Seconds your command takes once it has begun.
+function snapshot.turn_time(turn)
+    local list = SPELL_OF[turn.kind]
+    local id = list and ids_of(list, turn.name)[1]
+    return id and res[list][id].cast_time or turn.kind == 'ra' and 10 or 3
+end
+
+-- Is this number, from what the game reports, the spell, ability or item you pressed? Yes for a name it doesn't know.
+function snapshot.is_turn(turn, id)
+    local ids = SPELL_OF[turn.kind] and ids_of(SPELL_OF[turn.kind], turn.name) or {}
+    for _, x in ipairs(ids) do if x == id then return true end end
+    return #ids == 0
+end
+
+-- Can you use what you pressed? For lib/yours.lua: {cant = why not, blocked = asleep and the like, recast = seconds,
+-- delay = seconds a ring has to be on, on_for = how long it is on, or nothing when it isn't}.
+function snapshot.for_turn(turn, now)
+    local player, g = windower.ffxi.get_player(), {}
+    if not player then return {cant = 'you are not in the game'} end
+    if player.status == 2 or player.status == 3 then g.cant = 'you are knocked out' return g end
+    if player.status ~= 0 and player.status ~= 1 then g.blocked = true end
+    local item, ability = turn.kind == 'item', turn.kind == 'ja' or turn.kind == 'ws'
+    for _, b in ipairs(player.buffs) do
+        if SILENCED[b] and turn.kind == 'spell' then g.cant = 'you are silenced'
+        elseif b == MUDDLE and item then g.cant = 'you are muddled'
+        elseif BLOCKED[b] and ITEMS_STILL_WORK[b] then if ability then g.cant = "you can't use abilities now" end
+        elseif BLOCKED[b] then g.blocked = true end
+    end
+    if turn.kind == 'ws' and player.vitals.tp < 1000 then g.cant = g.cant or 'not enough TP' end
+    if turn.kind == 'spell' then
+        local sp = res.spells[ids_of('spells', turn.name)[1]]
+        if sp then
+            g.recast = ((windower.ffxi.get_spell_recasts() or {})[sp.recast_id] or 0) / 60
+            if (player.vitals.mp or 0) < (sp.mp_cost or 0) / 2 then g.cant = g.cant or 'not enough MP' end -- some abilities make it cost half
+        end
+    elseif turn.kind == 'ja' then
+        local ja = res.job_abilities[ids_of('job_abilities', turn.name)[1]]
+        if ja and not CHARGED[ja.recast_id] then g.recast = (windower.ffxi.get_ability_recasts() or {})[ja.recast_id] or 0 end
+    elseif item then
+        local wanted = {}
+        for _, id in ipairs(ids_of('items', turn.name)) do wanted[id] = true end
+        if not next(wanted) then return g end -- a name it doesn't know, so the game decides
+        g.delay = snapshot.use_delay(turn.name)
+        local have, mine = false, nil
+        for bag in pairs(g.delay and WEARABLE or {[0] = true, [3] = true}) do
+            local slots = windower.ffxi.get_items(bag)
+            for _, x in ipairs(type(slots) == 'table' and slots or {}) do
+                if type(x) == 'table' and wanted[x.id] then have, mine = true, mine or x end
+            end
+        end
+        if not have then g.cant = g.cant or 'you carry none' return g end
+        if not g.delay then return g end
+        local e = windower.ffxi.get_items('equipment') or {}
+        for slot, name in pairs(SLOT_NAMES) do
+            local index, bag = e[name], e[name .. '_bag']
+            local x = index and index > 0 and windower.ffxi.get_items(bag, index)
+            if x and wanted[x.id] then g.on_for, mine = require('lib/yours').on_for(slot, index, bag, now), x end
+        end
+        local data = mine.extdata
+        if type(data) == 'string' and data:byte(1) == 1 and #data >= 8 then -- when a ring can be used again
+            local a, b, c, d = data:byte(5, 8)
+            g.recast = math.max(0, a + b * 256 + c * 65536 + d * 16777216 + GAME_YEAR_ONE - os.time())
+        end
+    end
+    return g
 end
 
 -- Can these jobs cast it, at this level? SCH needs Addendum: White or Tabula Rasa for some of them.
@@ -321,7 +417,7 @@ function snapshot.take(now)
     local recasts = windower.ffxi.get_ability_recasts()
     if not player or not me or not info.logged_in or not abilities or not recasts then return end
     local s = {now = now, on = on, tp = player.vitals.tp, hpp = player.vitals.hpp, have = {}, recast = {}, reaches = {}, buffs = {}, backoff = shared.backoff, running = shared.running and not route.walking(), path = moving}
-    s.player, s.me = player, me
+    s.player, s.me, s.turn = player, me, require('lib/yours').view()
     s.engaged, s.drawn = player.status == 1, player.status == 1
     s.mpp, s.mp = player.vitals.mpp or 100, player.vitals.mp or 0
     local stores

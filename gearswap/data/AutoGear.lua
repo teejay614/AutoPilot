@@ -585,6 +585,7 @@ end
 local function keeps(slot)
     local name = really_on(slot)
     if name == '' or name == 'empty' then return false end -- while you zone, it isn't known what you wear
+    if windower.autopilot_using and windower.autopilot_using(name) then return true end -- AutoPilot is waiting to use it
     local k = kept[slot]
     if k and k.name == name then return os.clock() < k.till end
     kept[slot] = nil
@@ -1219,6 +1220,7 @@ local function free_item_slot()
     item_slot = nil
 end
 
+local using -- the last gear you asked to use, so an earlier one that is over leaves its slot alone
 local function use_item(name)
     local item
     for _, i in pairs(res.items) do
@@ -1228,16 +1230,25 @@ local function use_item(name)
     if count(item.en) == 0 then return say('You are not carrying ' .. item.en) end
     local slot
     for i = 15, 0, -1 do if item.slots:contains(i) then slot = GS.default_slot_map[i] end end
-    enable(slot)
-    equip({[slot] = item.en})
-    disable(slot)
-    item_slot = slot
-    say('Using ' .. item.en .. ' in ' .. item.cast_delay + 3 .. ' seconds')
-    coroutine.schedule(function() windower.chat.input('/item "' .. item.en .. '" <me>') end, item.cast_delay + 3)
-    coroutine.schedule(function()
+    -- With Auto on, AutoPilot stops for it and uses it once it is ready. So pressing this again doesn't use it twice.
+    local mine, before = {}, using
+    local function done()
+        if using ~= mine then return end
         free_item_slot()
         equip_set_command()
-    end, item.cast_delay + (item.cast_time or 0) + 6)
+    end
+    using = mine
+    local taken = windower.autopilot_use and windower.autopilot_use(item.en, done)
+    if taken == 'again' or taken == 'no' then using = before return end
+    if item_slot and item_slot ~= slot then enable(item_slot) end
+    enable(slot)
+    put_on({[slot] = item.en}) -- also over another ring you were going to use
+    disable(slot)
+    item_slot = slot
+    if taken then return say('Using ' .. item.en .. ' as soon as it is ready') end
+    say('Using ' .. item.en .. ' in ' .. item.cast_delay + 3 .. ' seconds')
+    coroutine.schedule(function() windower.chat.input('/item "' .. item.en .. '" <me>') end, item.cast_delay + 3)
+    coroutine.schedule(done, item.cast_delay + (item.cast_time or 0) + 6)
 end
 
 ------------------------------------------------------------------ commands
@@ -1389,7 +1400,8 @@ end
 
 function COMMANDS.food()
     if Food == '' then return say('Food is not set in this job file') end
-    windower.chat.input('/item "' .. Food .. '" <me>')
+    local type_it = windower.autopilot_type or windower.chat.input
+    type_it('/item "' .. Food .. '" <me>')
 end
 
 function COMMANDS.temps()

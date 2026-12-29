@@ -12,7 +12,7 @@ end
 -- In the order of the page. are = more than one thing, for "are off". commands are its //ap commands, and those of its displays are added below.
 parts.LIST = {
     {key = 'fighting', name = 'Fighting', displays = {'autora'}, commands = set([[on off toggle combat ja ws area lasts spam sc chain trust trusts med medicine food order hold
-        run chase back side face fight range pull camp enemy enemies react reactions route routes follow pact bp skillup skill damagelog]])},
+        run chase back side face fight range pull camp enemy enemies react reactions route routes follow pact bp skillup skill damagelog yourturn]])},
     {key = 'gear', name = 'Changing my gear', commands = set('gear weapon gs gearswap fit best')},
     {key = 'boxes', name = 'Boxes on screen', are = true, displays = {'foe', 'moves', 'party', 'geo', 'countdown', 'plan',
         'gear', 'skillchains', 'scoreboard', 'distance', 'tparty', 'pettp', 'battlemod'}, commands = {}},
@@ -30,6 +30,7 @@ parts.PICKS = {fishing = {'fishing'}, farming = {'fighting', 'gear', 'boxes', 'b
 -- are = more than one thing. commands = its //ap commands. needs = another one it can't work without.
 -- A new feature: a line here, one on the page, and parts.uses(key) where it works, or a line in COPY if a profile has its switch for each job.
 parts.FEATURES = {
+    {key = 'yourturn', name = 'Your turn', part = 'fighting', where = 'your_turn'}, -- each character has its own
     {key = 'weaponskills', name = 'Weaponskills', part = 'fighting', are = true, commands = set('ws spam')},
     {key = 'areaws', name = 'Area weaponskills', part = 'fighting', are = true, commands = set('area')},
     {key = 'skillchains', name = 'Skillchains', part = 'fighting', are = true, commands = set('sc chain')},
@@ -153,6 +154,7 @@ end
 
 -- The switches of features that are kept somewhere else. Each gives whether it is on.
 local ELSEWHERE = {
+    your_turn = function() return (given.settings and given.settings.your_turn) ~= false end,
     damage_log = function() return (given.settings and given.settings.damage_log) ~= false end,
     gearswap = function() return (given.settings and given.settings.gearswap) ~= false end,
     callout = function() return (given.settings and given.settings.callout) == true end,

@@ -387,6 +387,22 @@ function fire(name, ...)
     return answers
 end
 
+-- What is pressed or typed in the game itself, like /item "Warp Ring" <me>. Everyone who listens can change it or stop it.
+-- Returns what is left for the game, or nil when it was stopped. before: what an addon that loaded earlier made of it, '' when it stopped it.
+function press(text, before)
+    local all, now = {}, before or text
+    for i, e in ipairs(events) do all[i] = e end
+    for _, e in ipairs(all) do
+        if e.name == 'outgoing text' then
+            local ok, answer = xpcall(function() return e.fn(text, now, now == '') end, debug.traceback)
+            if not ok then errors[#errors + 1] = 'outgoing text: ' .. tostring(answer)
+            elseif answer == true then now = ''
+            elseif type(answer) == 'string' then now = answer end
+        end
+    end
+    return now ~= '' and now or nil
+end
+
 -- Lets time go by.
 function play(seconds)
     local till = game.clock + seconds

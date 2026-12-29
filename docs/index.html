@@ -2301,6 +2301,9 @@ const PARTS = {
 // head: a heading above it, in the list.
 // A new feature is a line here and one in lib/parts.lua.
 const FEATURES = [
+  {key: 'yourturn', name: 'Your turn', part: 'fighting', words: 'manual macro by hand queue wait warp ring interrupt trusts',
+    line: 'What you press by hand while Auto is on goes next, then Auto carries on.',
+    more: 'For a spell, ability, weaponskill or item, like a Warp Ring between two trusts. Only a cure for somebody about to die can still go before it. Each character has its own switch for this one.'},
   {key: 'weaponskills', name: 'Weaponskills', part: 'fighting', are: true, page: 'ws', at: ['ws-card', 'spam-card', 'pick-card', 'area-card', 'overkill-card'], words: 'ws tp upheaval',
     line: 'Uses your weaponskills when you have the TP.',
     more: 'Whether it does that on this job, and at how much TP, is on the Weaponskills page. Off here is off for every job, also for stunning with one under Reactions.'},
@@ -6058,9 +6061,11 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each pull request gets its own number here (CLAUDE.md, "The version number").
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
-  {version: '0.15.0', items: [
+  {version: '0.16.0', items: [
     "Config page: everything in Fighting, Magic and Support has its own switch too, like Weaponskills, Pulling, Healing, Songs, Trusts and Food. Off there is off for every job, and what each job had on or off stays as it is. In game: //ap use trusts off.",
     "//ap use skillchains off is now about making skillchains. The box that shows them is //ap use skillchain box off."]},
+  {version: '0.15.0', items: [
+    "Your turn: press a spell, ability, weaponskill, item or Warp Ring yourself while Auto is on, and it goes next. AutoPilot finishes what it is on, waits until yours is used, then carries on with the rest, like your other trusts. The switch is on the Config page, under Fighting. In game: //ap yourturn off."]},
   {version: '0.14.0', items: [
     "The version number now goes up with every update, and each one can be downloaded on its own. After an update this list shows only what is new to you. Much was added to 0.13 after it first came out: have a look through it under What's new."]},
   {version: '0.13', items: [

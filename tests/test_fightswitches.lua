@@ -111,7 +111,7 @@ test('a command says which feature is off, and the general ones still work', fun
         had[word] = true
         check((parts.blocked({word}) or ''):find('Type //ap use ' .. names[key] .. ' on', 1, true), '//ap ' .. word .. ' says ' .. tostring(parts.blocked({word})))
     end end
-    for word in ('on off toggle order hold lasts default defaults damagelog'):gmatch('%S+') do same(parts.blocked({word}), nil, '//ap ' .. word) had[word] = true end
+    for word in ('on off toggle order hold lasts default defaults damagelog yourturn'):gmatch('%S+') do same(parts.blocked({word}), nil, '//ap ' .. word) had[word] = true end
     for word in pairs(parts.LIST[1].commands) do check(had[word], '//ap ' .. word .. ' is a command of no feature') end
     for word in pairs(require('lib/magiccommands').commands) do check(had[word], '//ap ' .. word .. ' is a command of no feature') end
 end)

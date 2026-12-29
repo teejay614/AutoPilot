@@ -19,7 +19,7 @@ for (const p of theirs) assert.strictEqual(!!PARTS[p.key].are, rows.find(r => r[
 const quoted = String.raw`(?:'([^']+)'|"([^"]+)")`;
 const features = [...lua.match(/parts\.FEATURES = \{\n([\s\S]*?)\n\}/)[1].matchAll(new RegExp(String.raw`\{key = '(\w+)', name = ${quoted}, part = '(\w+)'(.*)\},`, 'g'))]
   .map(([, key, one, two, part, rest]) => ({key, name: one || two, part, are: rest.includes('are = true'), show: rest.match(/show = '(\w+)'/)?.[1] || (/where = '(gearswap|callout)'/.test(rest) ? key : undefined)}));
-assert(features.length >= 69, 'lib/parts.lua has features this test can not read');
+assert(features.length >= 70, 'lib/parts.lua has features this test can not read');
 assert.deepStrictEqual(FEATURES.map(f => ({key: f.key, name: f.name, part: f.part, are: !!f.are, show: f.show})), features);
 for (const p of theirs) for (const s of p.shows) assert(FEATURES.some(f => f.show === s && f.part === p.key), `no feature for the display ${s}`);
 for (const f of FEATURES) {
@@ -79,7 +79,7 @@ assert.deepStrictEqual(off('combat', all, uses('combat', 'pulling', 'camp', 'rou
 assert.deepStrictEqual(off('ws', all, uses('weaponskills', 'areaws')).slice(2), [false], 'Compare your outfits stays');
 assert.deepStrictEqual(off('healing', all, uses('healing')), [undefined, 'healing', true]);
 assert.deepStrictEqual(FEATURES.filter(f => f.head).map(f => f.head), ['Magic', 'Support'], 'the headings in Fighting');
-assert.strictEqual(found('omen'), 'omen'); assert.strictEqual(found('trust'), 'trusts'); assert.strictEqual(found('smn'), 'pacts skillups'); assert.strictEqual(found('WATCH list'), 'watch'); assert.strictEqual(found('gs'), 'gearswap');
+assert.strictEqual(found('omen'), 'omen'); assert.strictEqual(found('alter ego'), 'trusts'); assert.strictEqual(found('smn'), 'pacts skillups'); assert.strictEqual(found('WATCH list'), 'watch'); assert.strictEqual(found('gs'), 'gearswap');
 
 // An addon from before one of these switches: then none of them counts, as a word may have meant something else.
 const older = uses(); delete older.chainbox;
