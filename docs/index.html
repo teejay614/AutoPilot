@@ -6133,9 +6133,11 @@ function seenStart() { // the first time here, the page starts with the three st
 }
 
 // ---- what's new: shown at the top after an update until you press Got it. Somebody new doesn't get it.
-// Newest first. Each pull request gets its own number here (CLAUDE.md, "The version number").
+// Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.17.1', items: [
+    "Every update now gets its version number, its What's new and its download from GitHub, by itself. Nothing changes in the game."]},
   {version: '0.17.0', items: [
     "Need list: change to a job and AutoPilot says the 5 items that would help it most, each with what it does better and how to get it. The Gear page has all of them, by what the job does: hitting, weaponskills, healing, casting and more. Press Not interested or I have it, and the next best comes up. It takes the place of the wishlist. In game: //ap needs."
   ]},
