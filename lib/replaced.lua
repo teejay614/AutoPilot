@@ -3,7 +3,7 @@
 local replaced = {}
 
 local LIST = {
-    {addon = 'Silmaril'},
+    {addon = 'Silmaril', part = 'fighting'},
     {addon = 'Debuffed', box = 'foe'}, {addon = 'dbTracker', box = 'foe'}, {addon = 'tTracker', box = 'moves'}, -- only while our box for it is on
     {addon = 'equipviewer', display = 'gear'}, {addon = 'Skillchains', display = 'skillchains'}, {addon = 'scoreboard', display = 'scoreboard'},
     {addon = 'DistancePlus', display = 'distance'}, {addon = 'TParty', display = 'tparty'}, {addon = 'PetTP', display = 'pettp'},
@@ -15,7 +15,7 @@ local LIST = {
     {addon = 'SpellCheck', display = 'spellcheck', once = 'took_tools'},
     {addon = 'Treasury', display = 'treasury', once = 'took_treasury'}, -- came after the other tools
     {addon = 'whereisdi', display = 'whereisdi'}, -- starts on anyway
-    {addon = 'GearSwap', gearswap = true}, -- only with the built-in one on: lib/gearswap.lua turns it off
+    {addon = 'GearSwap', gearswap = true, part = 'gear'}, -- only with the built-in one on: lib/gearswap.lua turns it off
 }
 local SCRIPTS = {'scripts/init.txt', 'scripts/autoload/autoload.txt'}
 local WAIT = 5 -- seconds in the game first, so the others have loaded
@@ -51,18 +51,27 @@ function replaced.startup()
     return found
 end
 
+-- The part of AutoPilot that does the work of an addon in the list. It is left alone while that part is off.
+local function part_of(r) return r.part or require('lib/parts').of(r.display or r.box) end
+function replaced.part(name) for _, r in ipairs(LIST) do if r.addon == name then return part_of(r) end end end
+
 local since, done
+local again = {} -- parts that were switched on since then: {[part] = true}
+
+-- A part was switched on, so its separate addons have to go too.
+function replaced.again(part) again[part] = true end
 
 -- Call this often, while you are logged in. Returns what it turned off, once, or nil.
 -- The first time on a character, a display you had as an addon is switched on here, so you don't lose it.
 function replaced.sync(settings, now, save)
-    if done or not settings.replace_addons then return end
+    if done and not next(again) or not settings.replace_addons then return end
     since = since or now
     if now - since < WAIT then return end
-    done = true
+    local first, only, parts = not done, again, require('lib/parts')
+    done, again = true, {}
     local found, off = replaced.startup(), {}
     local took = {}
-    for _, r in ipairs(LIST) do
+    for _, r in ipairs(first and LIST or {}) do
         local once = r.once or 'took_displays'
         if r.display and not settings[once] then
             if found[r.addon:lower()] then settings.show[r.display] = true end
@@ -74,6 +83,7 @@ function replaced.sync(settings, now, save)
     for _, r in ipairs(LIST) do
         local theirs = r.display and require('lib/displays').picked_original(settings, r.display) -- you picked that one
         local ours = not theirs and (not (r.display or r.box) and not r.gearswap or settings.show[r.display or r.box] or r.gearswap and settings.gearswap)
+        ours = ours and parts.on(part_of(r)) and (first or only[part_of(r)])
         if ours and found[r.addon:lower()] and replaced.unload(r.addon) then off[#off + 1] = r.addon end
     end
     return #off > 0 and off or nil

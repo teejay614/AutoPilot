@@ -42,8 +42,32 @@ An update from the zip never changes your profiles or the choices in `data/`. Th
 - Playing: [starter profiles](#starter-profiles), [skillchains](#skillchain-modes), [magic](#magic), [songs, rolls, geomancy and runes](#songs-rolls-geomancy-and-runes), [attack magic](#attack-magic), [reactions](#reactions), [trusts](#trusts), [medicine and food](#medicine-and-food), [priorities](#priorities)
 - Moving: [starting fights](#moving-and-starting-fights), [walking a route](#walking-a-route), [following someone](#following-another-player)
 - The world: [the zone you are in](#the-zone-you-are-in), [fishing](#fishing)
+- Switching parts off: [choosing what you use](#choosing-what-you-use)
 - Your screen and bags: [displays](#displays), [tools](#tools), [changing your gear](#changing-your-gear)
 - Looking things up: [the editor page](#the-editor-page), [every command](#commands), [sharing profiles](#sharing-profiles), [files](#files)
+
+## Choosing what you use
+
+AutoPilot has nine parts, and you can switch off what you don't use. Open `//ap ui` and go to **Config**, under Setup.
+
+| Part | What is in it |
+|---|---|
+| **Fighting** | Weaponskills, skillchains, abilities, reactions, magic, trusts, medicine, food, pulling, following and AutoRA |
+| **Changing my gear** | The built-in GearSwap and the Gear page |
+| **Boxes on screen** | Debuffs, enemy moves, geomancy, timers and the [displays](#displays) |
+| **Fishing** | The fishing, its log and the fish market |
+| **Crafting** | Crafting and the craft market |
+| **Prices** | Prices at shops, market trends and the watch list |
+| **Bags and treasure** | SellNPC, Treasury, findAll, dupefind, Pouches and SpellCheck |
+| **World** | The clock, missions and quests, Limbus, Omen, the hunt helper, Besieged, the zone page and Domain Invasion |
+| **Party and chat** | Party invites, instaLS, RollTracker and ailments in party chat |
+
+- A part that is off does nothing in the game, its commands say that it is off, and its pages leave the menu. Your settings for it are kept, so it is as you left it when you switch it on again.
+- **Start from** has ready-made picks: Everything, Just fishing, Just farming and Just prices. Farming has Fighting, gear, boxes, and bags and treasure.
+- **Choose** opens the switches of what is inside a part. Search still finds things in a part that is off, says "Off in Config" and takes you to its switch.
+- In game: `//ap use fishing on` or `off`, `//ap use just fishing` and `//ap use everything`. `//ap use` says what is on.
+- Your choice is the same for all your characters. Everything is on until you change it.
+- The fish market and the craft market still read their prices with Prices off. With Fishing, Crafting and Prices all off, AutoPilot asks FFXIAH for nothing.
 
 ## Addons it replaces
 
@@ -559,7 +583,7 @@ The Besieged page shows the level of the Mamool Ja Savages, the Troll Mercenarie
 - A ??? that isn't there any more when you come back to it is taken off, and so is an NM you saw die. The rest is forgotten after 72 hours.
 - That list only has what your own characters came near. AutoPilot doesn't scan the rest of the zone, and it sends your finds to nobody.
 - Under it, the page shows what other players reported on your server, from [Vana Portal](https://vana-portal.com). It is only read while the page is open, every 5 minutes, and the site isn't told your server or anything else about you.
-  Reports can be old or miss things, as somebody has to send them in. They are not in the box in game, `//limbus` or the copy for Discord. Turn them off under Settings, Limbus.
+  Reports can be old or miss things, as somebody has to send them in. They are not in the box in game, `//limbus` or the copy for Discord. Turn them off under World in Config: press Choose, then Choices under Limbus.
 - If you load AutoPilot in the middle of a floor in Apollyon, the floor can be wrong until you go to the next one.
 
 **Assaults:** the page shows all 50, which ones you finished and the rank each one needs. Each name opens its page on BG Wiki. `//ap assault` says it in chat, and you get a line when you finish a new one.
@@ -586,7 +610,7 @@ It only tells you things: it doesn't move, fight, buy keys or open chests.
 
 ## Displays
 
-AutoPilot comes with seven well known addons, so you don't need them separately. Equipment, Distance, Party TP and Pet start on and the others off. Change that under Settings on the page or with `//ap show`.
+AutoPilot comes with seven well known addons, so you don't need them separately. Equipment, Distance, Party TP and Pet start on and the others off. Change that under Boxes on screen in [Config](#choosing-what-you-use) or with `//ap show`.
 
 | Display | Turn it on | Move it | Its own commands |
 |---|---|---|---|
@@ -601,13 +625,13 @@ AutoPilot comes with seven well known addons, so you don't need them separately.
 - If you used equipviewer, Skillchains, scoreboard, DistancePlus, TParty, PetTP or battlemod before, your positions and choices are copied the first time.
 - Turning one on closes the separate addon, because two would draw over each other. Take the separate ones out of the Windower launcher, or they load again next time.
 - Distance is green when a mage's spells reach your target. On COR it shows your shooting range: green is good, blue is best. On RNG, say what you shoot with first: `//ap distance gun`, `bow` or `xbow`.
-- Which lines Battlemod leaves out, and its colors, are under its Choices in Settings. The files are in `data/battlemod/`, and a job can have its own, like `filters/filters-WAR.xml`. ModernXI's combat log does the same job, so use one of the two.
+- Which lines Battlemod leaves out, and its colors, are under its Choices in Config. The files are in `data/battlemod/`, and a job can have its own, like `filters/filters-WAR.xml`. ModernXI's combat log does the same job, so use one of the two.
 - They work with Auto on or off. Which ones are on is the same for all your characters. Their own choices are saved for each character, and neither is in the profile. They start once you are logged in.
 
 ## Tools
 
 Twelve small addons also come with AutoPilot, and two tools of its own, Shop prices and Limbus. findAll, Whereisdi, Shop prices and Limbus start on. The others start off, except the ones Windower was loading for you: those are switched on the first time, with your settings and lists.
-Change that under Settings on the page or with `//ap show <name>`. `//ap tools` says which are on.
+Change that in [Config](#choosing-what-you-use) or with `//ap show <name>`. `//ap tools` says which are on.
 
 | Tool | Turn it on | Its own commands |
 |---|---|---|
@@ -635,7 +659,7 @@ Change that under Settings on the page or with `//ap show <name>`. `//ap tools` 
   With `//ara autostart` it starts by itself in each fight, and goes on after 1000 TP once you use the TP. Alt+D stops it until the next fight. It starts off.
   On Corsair with a gun and an empty ammo slot, it puts on the highest level bullet you carry in your inventory and wardrobes. It leaves out bullets that don't stack, like Animikii and Hauksbok, because a shot would use them up.
   If you have none of the bullet in your job file, the built-in GearSwap now shoots the ordinary one you have on.
-- Nearly all of this can be done in the [editor](#the-editor-page) while you play: the Selling, Treasure, Party invites and Find items pages, and Choices under each display and tool in Settings.
+- Nearly all of this can be done in the [editor](#the-editor-page) while you play: the Selling, Treasure, Party invites and Find items pages, and Choices under each display and tool in Config.
 - findAll knows a character from the first time you play it with findAll on. The lists are in `data/findall/`, and the ones you had in the separate addon are copied the first time.
   Its Choices can put a box in the game that counts the items you name, and your free room.
   Add `--export=name` to a search to save what it found as `data/findall/name.csv`.
@@ -660,7 +684,7 @@ Open the shop of an NPC or a guild, and one box shows the item you picked in the
 - For your own items it uses the better of selling one or a full stack, and the price of a stack only counts if you have a full one. AutoPilot reads the prices of what you carry while you're at the shop, so they're there when you pick one, and it remembers what an NPC pays.
 - Items you wear, have in your bazaar or can't sell to an NPC are left out. At a guild only what it sells is shown. `//shop bag` turns your own items on or off.
 - The prices come in one by one while you look, so a long list takes a little while. They are kept in `data/shop_prices.tsv`, so the next time they are there at once. A price older than a day is still shown while AutoPilot reads the new one.
-  It finishes the list after you leave the shop, and "Hours to keep a price" in Settings can make that day up to a week.
+  It finishes the list after you leave the shop, and "Hours to keep a price" under Prices in Config can make that day up to a week.
 - The box goes away when you leave the shop. `//shop` hides it sooner, or shows the last shop again. `//shop again` reads new prices. `//shop stacks` turns the price of a stack on or off. Drag the box to move it.
 - It asks ffxiah.com for the pages of those items, for your server. It sends nothing about you or your character. `//ap show shopprices off` stops it.
 
@@ -673,6 +697,7 @@ or `//ap help trust` for everything about trusts.
 | Auto mode | |
 |---|---|
 | `//ap on`, `off`, `toggle` | Start or stop Auto |
+| `//ap use` | Which [parts](#choosing-what-you-use) are on. `//ap use fishing on` or `off` switches one, `//ap use just fishing` leaves only that on, and `//ap use everything` switches all on |
 | `//ap zone on` or `off` | Whether Auto turns off when you zone |
 | `//ap ui` | Open the editor in your browser. If it is open already, it tells you so instead of opening another |
 | `//ap ui new` | Open one more anyway |
@@ -905,6 +930,7 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 ## The editor page
 
 - **Start here** has the three steps to get going, and one switch for each thing AutoPilot can do on your job. **Hide this page** takes it out of the menu, and Settings brings it back.
+- **Config**, under Setup, is where you [choose what you use](#choosing-what-you-use), and where the switches of the displays and tools are.
 - **What's new** has the changes in each version. After an update they are also at the top of the page, until you press **Got it**.
 - **Search**, at the top, looks through every page. Type a word, then press Enter or pick one, and it takes you there. Press `/` or Ctrl+K to jump to the box.
   It knows other words for things, like hotkey, dps or auto sell, and finds spells, abilities, weaponskills, food, medicine and trusts by name.
@@ -945,7 +971,7 @@ After updating the addon itself, use `//lua reload AutoPilot`.
   **Best sets from your gear** makes a set for each kind of action, see [below](#best-sets-from-your-gear).
   **Where your gear fits** below that has the answers of `//ap fit`, job by job, and saves your gear to a file.
 - **Find items** page: where something is on all your characters, what you have in more than one bag or on more than one character, using all of one item, and the spells you are missing. The answers are on the page instead of in chat.
-- **Choices** on the Settings page: under each display and tool that is on, its own settings, such as the size and color of the text, what Battlemod shortens and leaves out, which enemies the scoreboard counts, what dupefind ignores, where AutoRA shoots from and what stops it,
+- **Choices** on the Config page, after pressing Choose: under each display and tool that is on, its own settings, such as the size and color of the text, what Battlemod shortens and leaves out, which enemies the scoreboard counts, what dupefind ignores, where AutoRA shoots from and what stops it,
   and which ailments are said in party chat. Buttons do the rest, like starting the scoreboard again or asking where Domain Invasion is. They work right away and are saved for this character.
 - **Keys** on the Settings page: pick a key to start and stop Auto, and one to open this page. They start as none.
 - **Finding a problem** on the Settings page: write down how long debuffs last or what happens while you fish, for when something goes wrong.

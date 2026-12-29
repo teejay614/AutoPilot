@@ -91,7 +91,7 @@ local function world(d)
     local function running() return d.on and d.run == this end
     local function only_while_on(fn) return function(...) if running() then return fn(...) end end end
     d.later = function(fn, ...) coroutine.schedule(only_while_on(fn):prepare(...), 0) end -- some of them have to wait for things, which pcall can't
-    env.autopilot = {data = windower.addon_path .. 'data/', running = running}
+    env.autopilot = {data = windower.addon_path .. 'data/', running = running, parts = require('lib/parts')}
 
     env.windower = setmetatable({addon_path = folder, register_event = function(...)
         local names = {...}
@@ -213,10 +213,10 @@ end
 -- Turns displays on and off until they match your choices. Call this often, while you are logged in.
 -- tell(text) is for when one doesn't work.
 function displays.sync(settings, tell)
-    local wanted = settings.show
+    local parts = require('lib/parts') -- a display needs its part of AutoPilot on, too
     for _, d in ipairs(displays.LIST) do
-        local other = outside(d, wanted[d.key] == true and displays.picked_original(settings, d.key)) and d.outside
-        if not wanted[d.key] or other then
+        local other = outside(d, parts.runs(d.key) and displays.picked_original(settings, d.key)) and d.outside
+        if not parts.loaded(d.key) or other then
             if d.on then stop(d) end
             d.failed = false
         elseif not d.on and not d.failed then
@@ -243,7 +243,7 @@ end
 -- //ev, //sc, //sb, //dp, //bm, //aj and the others keep working. Returns true if it was for one of these.
 function displays.command(name, ...)
     for _, d in ipairs(displays.LIST) do
-        if d.on and d.commands[name:lower()] then
+        if d.on and d.commands[name:lower()] and require('lib/parts').runs(d.key) then
             local first = d.commands[name:lower()]
             for _, fn in ipairs(d.own['addon command'] or {}) do
                 if first == true then d.later(fn, ...) else d.later(fn, first, ...) end

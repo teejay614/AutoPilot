@@ -39,13 +39,14 @@ local GROUPS = {songs = 'Songs', rolls = 'Rolls', geo = 'Geomancy', runes = 'Run
 
 -- What the game box shows: 'small' is what it is doing, 'full' adds what is on in your order and the chain, 'timers' adds job abilities.
 function view.overlay(d, size)
-    local L = {paint('head', 'AutoPilot ') .. (d.on and paint('good', 'ON') or paint('bad', 'OFF') .. paint('dim', '  //ap on to start')) .. ((d.setup or '') ~= '' and paint('info', '  ' .. d.setup) or '') .. ((d.hunter or '') ~= '' and paint('head', '  TH ' .. d.hunter) or '')}
+    local L = {paint('head', 'AutoPilot ') .. (d.fights == false and '' or d.on and paint('good', 'ON') or paint('bad', 'OFF') .. paint('dim', '  //ap on to start')) .. ((d.setup or '') ~= '' and paint('info', '  ' .. d.setup) or '') .. ((d.hunter or '') ~= '' and paint('head', '  TH ' .. d.hunter) or '')}
     local last = d.log and d.log[#d.log]
     if d.fishing and d.fishing.on then L[#L + 1] = paint('info', d.fishing.line)
     elseif d.on then
         L[#L + 1] = paint('dim', 'Now   ') .. paint('info', d.note)
         if last then L[#L + 1] = paint('dim', 'Last  ' .. last.text .. '  ' .. last.time) end
     end
+    if d.fights == false and d.craft and d.craft.on then L[#L + 1] = paint('info', d.craft.line) end -- without Fighting the box is only there for this
     if d.route and d.route[1] == 'record' then L[#L + 1] = paint('info', ('Recording %s, %s'):format(d.route[2], d.route[3])) end
     if size == 'small' then return table.concat(L, '\n') end
     local fishing = d.fishing and d.fishing.on
@@ -266,6 +267,7 @@ function view.message(d)
         L[#L + 1] = row('skillup', up.time, ('%.1f'):format(up.amount / 10), up.what)
     end
     for _, key in ipairs(d.displays or {}) do L[#L + 1] = row('show', key, d.show[key] and 1 or 0) end -- see lib/displays.lua
+    for _, p in ipairs(d.parts or {}) do L[#L + 1] = row('part', p[1], p[2] and 1 or 0) end -- see lib/parts.lua. The switches above keep what you chose
     if d.gearswap ~= nil then L[#L + 1] = row('show', 'gearswap', d.gearswap and 1 or 0) end -- the built-in GearSwap
     if d.callout ~= nil then L[#L + 1] = row('show', 'callout', d.callout and 1 or 0) end -- ailments in party chat
     L[#L + 1] = row('hunter', d.hunter or '') -- Treasure Hunter on your target, once the game has said it
@@ -274,7 +276,7 @@ function view.message(d)
     L[#L + 1] = row('route', unpack(d.route or {})) -- the route you walk or record, see route.brief
     L[#L + 1] = row('pulls', unpack(d.pulls or {})) -- what you could pull with on these jobs
     for _, m in ipairs(d.near) do L[#L + 1] = row('near', m.id, m.name, m.yalms) end -- enemies around you, to pick from
-    L[#L + 1] = row('features', 'each_burst', 'boxes', 'food', 'wait', 'elemental', 'react', 'roles', 'lists', 'pull', 'route', 'tools', 'own', 'fit', 'best', 'bait', 'fishmarket', 'craftmarket', 'crafting', 'craft', 'met', 'mobid', 'lasts', 'overkill', 'diary', 'runprices', 'trends', 'pricehistory', 'contest', 'duties', 'journal', 'besieged', 'watch', 'logbook', 'worn', 'setups') -- what this version can do, for the page
+    L[#L + 1] = row('features', 'config', 'each_burst', 'boxes', 'food', 'wait', 'elemental', 'react', 'roles', 'lists', 'pull', 'route', 'tools', 'own', 'fit', 'best', 'bait', 'fishmarket', 'craftmarket', 'crafting', 'craft', 'met', 'mobid', 'lasts', 'overkill', 'diary', 'runprices', 'trends', 'pricehistory', 'contest', 'duties', 'journal', 'besieged', 'watch', 'logbook', 'worn', 'setups') -- what this version can do, for the page
     L[#L + 1] = row('overlay', d.overlay, d.show.foe and 1 or 0, d.show.moves and 1 or 0, d.show.party and 1 or 0, d.placing and 1 or 0, d.show.plan and 1 or 0, d.show.geo and 1 or 0, d.show.countdown and 1 or 0)
     L[#L + 1] = row('setups', d.setup or '', unpack(d.setups or {})) -- the profile in use, '' for Main, and the others there are for this job
     L[#L + 1] = row('rev', d.rev) -- goes up whenever the profile changes, so the page knows to read it again

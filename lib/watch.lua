@@ -52,7 +52,7 @@ local function key_of(x) return x.id .. (x.full and ' stack' or '') end
 local function shop()
     local d = require('lib/displays').find('shopprices')
     local tool = d and d.on and d.env and d.env.read_page and d.env
-    if not tool then return nil, 'Switch on Shop prices under Settings first. It reads the prices.' end
+    if not tool or not require('lib/parts').runs('shopprices') then return nil, 'Switch on Shop prices under Prices in Config first. It reads the prices.' end
     if not windower.ffxi.get_player() then return nil, 'Log in to a character first.' end
     local server = tool.price_server()
     if not server then return nil, "FFXIAH doesn't have your server." end

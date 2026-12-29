@@ -304,6 +304,15 @@ body.sorting, body.sorting * { cursor: grabbing !important; user-select: none !i
 @media (hover: none) { .hint { display: none; } }
 button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width: 30px; margin-left: 8px; border-radius: 50%; font-size: 14px; color: var(--dim); } label > button.why { margin-left: auto; }
 
+/* Config: a row for each part. Open and Choose are on the right, and what Choose shows comes under the row. */
+#parts-fields { border: 0; margin: 0; padding: 0; min-width: 0; } #picks { align-items: center; gap: 8px; } #picks span { color: var(--dim); margin-right: 6px; } #picks button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); }
+.parts { list-style: none; margin: 14px 0 0; padding: 0; } .part { position: relative; display: grid; grid-template-columns: 210px minmax(0, 1fr); align-items: center; gap: 0 16px; padding: 12px 170px 12px 0; border-top: 1px solid var(--line); }
+.part > label { font-weight: 600; min-height: 32px; } .part > .note { margin: 0; max-width: none; } .part .count { white-space: nowrap; } .part.off > label { font-weight: 500; color: var(--dim); }
+.part > .open { position: absolute; top: 12px; right: 84px; min-height: 32px; padding: 2px 12px; } .part > details { grid-column: 1 / -1; margin-right: -170px; }
+.part > details > summary { position: absolute; top: 12px; right: 0; display: grid; place-items: center; width: 76px; height: 32px; font-weight: 550; list-style: none; cursor: pointer; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); }
+.part > details > summary::-webkit-details-marker { display: none; } .part > details > summary:hover { border-color: var(--accent); } .part > details[open] > summary { background: var(--accent-soft); border-color: var(--accent); }
+.part > details[open] { margin-top: 12px; padding: 14px 16px; background: var(--raised); border-radius: 10px; } .part > details > .options { margin-top: 12px; } .part .options .note { width: 100%; flex-basis: 100%; max-width: none; margin: -4px 0 0 48px; } .part .options .choices { margin-left: 48px; flex-basis: calc(100% - 48px); } .part.lit { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+
 @media (max-width: 900px) {
   #layout { grid-template-columns: minmax(0, 1fr); }
   #sidebar { display: contents; } #menu { display: none; } #now { order: 1; }
@@ -316,6 +325,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
   #status { flex-basis: 100%; order: 9; } #find { flex: 1 1 100%; }
   .columns, .columns.three { grid-template-columns: 1fr; }
   .indent { margin-left: 0; }
+  .part { grid-template-columns: minmax(0, 1fr); padding-right: 0; } .part > label { padding-right: 165px; } .part > details { margin-right: 0; }
   #steps li { grid-template-columns: 30px 1fr auto; gap: 6px 10px; } #steps li > :nth-child(3) { grid-column: 2; grid-row: 2; } #steps li > :nth-child(4) { grid-column: 2; grid-row: 3; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
@@ -376,7 +386,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
   <nav id="menu" class="card" aria-label="Settings pages"></nav>
   <label id="menu-small" class="field">Settings page <select id="menu-pick"></select></label>
   <section id="now" class="card" aria-label="What AutoPilot is doing" hidden>
-    <div><h3>Skillchain now</h3><ol id="game-steps"></ol></div>
+    <div id="now-chain"><h3>Skillchain now</h3><ol id="game-steps"></ol></div>
     <div><h3>What it did</h3><ul id="log"></ul></div>
   </section>
   </div>
@@ -394,7 +404,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
     </section>
     <div class="page" id="panel-start" hidden>
       <section class="card">
-        <div class="head"><h2>Start here</h2><button id="start-hide">Hide this page</button><p class="note">Three steps, and it plays along. Everything else can wait until you want it.</p></div>
+        <div class="head"><h2>Start here</h2><button id="start-hide">Hide this page</button><p class="note">The first steps, and it plays along. Everything else can wait until you want it.</p></div>
         <ol id="steps-start">
           <li id="step-game"><span class="step">1</span><h3>Connect your game</h3><p class="note" id="step-game-note"></p></li>
           <li id="step-may"><span class="step">2</span><h3>Choose what it may do</h3><p class="note">This is for the job you are on. Your choices are saved by themselves while Auto sync is on.</p>
@@ -405,6 +415,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       <section class="card">
         <div class="head"><h2>Good to know</h2></div>
         <ul class="plain">
+          <li>Only want some of it, like the fishing or the prices? Choose the parts you use on <button type="button" class="link" data-go="config">Config</button>.</li>
           <li>Stop it any time: press the Auto button, type //ap off, or pick a key for it under <button type="button" class="link" data-at="keys-card">Keys</button>.</li>
           <li>Auto starts off each time you log in. It also turns off when you change jobs or zone, and in towns it only buffs, so you can buff up before you head out.</li>
           <li>In the menu, green means it is doing that now. A ring means it is on, and waits for Auto.</li>
@@ -1302,7 +1313,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         </div>
       </section>
       <section class="card" id="twice">
-        <div class="head"><h2>In more than one bag</h2><p class="note">What you could put together to free up room. Rare items and furniture are left out: furniture has its own list below. Choose what else to leave out under dupefind's choices in Settings.</p></div>
+        <div class="head"><h2>In more than one bag</h2><p class="note">What you could put together to free up room. Rare items and furniture are left out: furniture has its own list below. Choose what else to leave out under dupefind's choices in Config.</p></div>
         <p class="note" id="twice-problem"></p><button id="twice-start" hidden>Turn on dupefind</button>
         <div id="twice-setup" hidden>
           <div class="row" style="align-items: center"><button id="twice-look">Look</button><label><input type="checkbox" id="twice-all"> Gear and other things that don't stack too</label><label id="twice-everyone-label"><input type="checkbox" id="twice-everyone"> All my characters</label></div>
@@ -1375,60 +1386,139 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       </section>
     </div>
 
+    <div class="page" id="panel-config" hidden>
+      <section class="card" id="parts-card">
+        <div class="head"><h2>Config</h2><p class="note">Choose what you use. A part that is off does nothing in the game, and its pages leave the menu. Your settings for it are kept. This is the same for all your characters.</p></div>
+        <p class="note notice" id="parts-old" hidden></p>
+        <fieldset id="parts-fields">
+          <div class="row" id="picks" role="group" aria-labelledby="picks-label"><span id="picks-label">Start from</span></div>
+          <ul class="parts">
+          <li class="part" id="part-fighting" data-part="fighting">
+            <label><input type="checkbox" class="switch" id="use-fighting"> Fighting</label>
+            <p class="note">Weaponskills, magic, trusts, pulling and following<span class="count" id="count-fighting"></span></p>
+            <button type="button" class="open" data-go="combat" aria-label="Open Fighting">Open</button>
+            <details>
+              <summary aria-label="Choose: Fighting">Choose</summary>
+              <ul class="options">
+                <li><label><input type="checkbox" class="switch" id="show-autora"> AutoRA</label> <span class="note">Keeps shooting while you are engaged and at the right distance. Ctrl+D starts and Alt+D stops</span></li>
+              </ul>
+            </details>
+          </li><!-- /part -->
+          <li class="part" id="part-gear" data-part="gear">
+            <label><input type="checkbox" class="switch" id="use-gear"> Changing my gear</label>
+            <p class="note">GearSwap and the Gear page<span class="count" id="count-gear"></span></p>
+            <button type="button" class="open" data-go="gear" aria-label="Open Changing my gear">Open</button>
+            <details>
+              <summary aria-label="Choose: Changing my gear">Choose</summary>
+              <ul class="options">
+                <li><label><input type="checkbox" class="switch" id="show-gearswap"> GearSwap</label> <span class="note">Changes your gear for you, with the job files in AutoPilot/gearswap/data. Off goes back to the separate GearSwap addon, if you have it</span></li>
+              </ul>
+            </details>
+          </li><!-- /part -->
+          <li class="part" id="part-boxes" data-part="boxes">
+            <label><input type="checkbox" class="switch" id="use-boxes"> Boxes on screen</label>
+            <p class="note">Debuffs, timers, distance, damage and more<span class="count" id="count-boxes"></span></p>
+            <details>
+              <summary aria-label="Choose: Boxes on screen">Choose</summary>
+              <p class="note">They show with Auto on or off, for every job. Turning one on closes the separate addon if it is running.</p>
+              <ul class="options">
+                <li><label><input type="checkbox" class="switch" id="show-foe"> Debuffs on your target</label><p class="note indent">With the time left and who cast it. Yours are white and everyone else's are grey. The times are estimates, as a partly resisted spell wears off sooner.</p></li>
+                <li><label><input type="checkbox" class="switch" id="show-moves"> What enemies are about to do</label><p class="note indent">Moves and spells from your target and anything your party is fighting, from the moment they start.</p></li>
+                <li><label><input type="checkbox" class="switch" id="show-party"> Debuffs on your party</label><p class="note indent">Trusts too. Red stops them from acting, and yellow is something you can remove. (aura) means it seems to come from an enemy's aura, so it will be back if you remove it.</p></li>
+                <li id="geo-row"><label><input type="checkbox" class="switch" id="show-geo"> Your geomancy</label><p class="note indent">For Geomancers: your Indi spell and its time left, your luopan with its HP and how far it is, and who has your Entrust, each with the stat it changes. Spells you cast by hand count too. The time on Entrust is an estimate.</p></li>
+                <li id="countdown-row"><label><input type="checkbox" class="switch" id="show-countdown"> Timers</label><p class="note indent">The time left on everything that is on you, and when your abilities and spells are ready again. What you use by hand counts too.</p></li>
+                <li id="plan-row"><label><input type="checkbox" class="switch" id="show-plan"> A separate box for what is on</label><p class="note indent">The main box already lists it. Turn this on to have the list somewhere else, with anything held back in red. Change the order on the Priorities page.</p></li>
+                <li><label><input type="checkbox" class="switch" id="show-gear"> Equipment</label> <span class="note">What you are wearing, as icons. Drag it to move it</span></li>
+                <li><label><input type="checkbox" class="switch" id="show-skillchains"> Skillchains</label> <span class="note">The chain on your target, its timer and what can close it. To move it, press Move the box under its choices, then drag it</span></li>
+                <li><label><input type="checkbox" class="switch" id="show-scoreboard"> Scoreboard</label> <span class="note">Damage for everyone in your alliance. Drag it to move it</span></li>
+                <li><label><input type="checkbox" class="switch" id="show-distance"> Distance</label> <span class="note">How many yalms away your target is, green when your magic reaches it. Drag it to move it</span></li>
+                <li><label><input type="checkbox" class="switch" id="show-tparty"> Party TP</label> <span class="note">Everyone's TP next to the game's party list, green from 1000, and your target's HP%. Trusts too</span></li>
+                <li><label><input type="checkbox" class="switch" id="show-pettp"> Pet</label> <span class="note">Your pet's HP, MP and TP, while you have one out. Drag it to move it</span></li>
+                <li><label><input type="checkbox" class="switch" id="show-battlemod"> Battlemod</label> <span class="note">A shorter battle log in chat, with hits added up. Leave it off if you use ModernXI's combat log, which does the same</span></li>
+              </ul>
+              <div class="row" style="margin-top:14px"><button id="overlay-place"></button><p class="note" id="overlay-hint" style="margin:0"></p></div>
+            </details>
+          </li><!-- /part -->
+          <li class="part" id="part-fishing" data-part="fishing">
+            <label><input type="checkbox" class="switch" id="use-fishing"> Fishing</label>
+            <p class="note">The fishing, its log and the fish market<span class="count" id="count-fishing"></span></p>
+            <button type="button" class="open" data-go="fishing" aria-label="Open Fishing">Open</button>
+          </li><!-- /part -->
+          <li class="part" id="part-crafting" data-part="crafting">
+            <label><input type="checkbox" class="switch" id="use-crafting"> Crafting</label>
+            <p class="note">Crafting and the craft market<span class="count" id="count-crafting"></span></p>
+            <button type="button" class="open" data-go="crafting" aria-label="Open Crafting">Open</button>
+          </li><!-- /part -->
+          <li class="part" id="part-prices" data-part="prices">
+            <label><input type="checkbox" class="switch" id="use-prices"> Prices</label>
+            <p class="note">Prices at shops, market trends and the watch list<span class="count" id="count-prices"></span></p>
+            <button type="button" class="open" data-go="trends" aria-label="Open Prices">Open</button>
+            <details>
+              <summary aria-label="Choose: Prices">Choose</summary>
+              <ul class="options">
+                <li><label><input type="checkbox" class="switch" id="show-shopprices"> Shop prices</label> <span class="note">One box at an NPC's shop for the item you pick, to buy or to sell: what it goes for on your server's auction house, for one and for a stack, how fast it sells, and whether the auction house or the NPC pays more. The prices come from FFXIAH. Type //shop to hide the box, or to see the last shop again</span></li>
+              </ul>
+            </details>
+          </li><!-- /part -->
+          <li class="part" id="part-bags" data-part="bags">
+            <label><input type="checkbox" class="switch" id="use-bags"> Bags and treasure</label>
+            <p class="note">Selling, treasure, and finding or using items<span class="count" id="count-bags"></span></p>
+            <details>
+              <summary aria-label="Choose: Bags and treasure">Choose</summary>
+              <p class="note">Small addons that come with AutoPilot. Their own commands work as before.</p>
+              <ul class="options">
+                <li><label><input type="checkbox" class="switch" id="show-sellnpc"> SellNPC</label> <span class="note">Sells the items you picked when you open a shop. Sell something once under its choices, or keep a list on the <button type="button" class="link" data-go="selling">Selling page</button>. Sold items are gone</span></li>
+                <li><label><input type="checkbox" class="switch" id="show-treasury"> Treasury</label> <span class="note">Lots on, passes or drops the items on your lists, and stacks your bag. Keep the lists on the <button type="button" class="link" data-go="treasure">Treasure page</button>, or type //tr help</span></li>
+                <li><label><input type="checkbox" class="switch" id="show-findall"> findAll</label> <span class="note">Finds where you keep an item. Type //find fire crystal for your own bags, or //findall fire crystal for all your characters. The <button type="button" class="link" data-go="finder">Find items page</button> does it too</span></li>
+                <li><label><input type="checkbox" class="switch" id="show-dupefind"> dupefind</label> <span class="note">Finds items you keep in more than one bag, and furniture you have twice. Type //dupe, or use the <button type="button" class="link" data-go="finder">Find items page</button></span></li>
+                <li><label><input type="checkbox" class="switch" id="show-pouches"> Pouches</label> <span class="note">Uses every one of an item you have, like //pouches bayld crystal, or from the <button type="button" class="link" data-go="finder">Find items page</button>. /heal stops it</span></li>
+                <li><label><input type="checkbox" class="switch" id="show-spellcheck"> SpellCheck</label> <span class="note">Lists the spells you are missing. See them on the <button type="button" class="link" data-go="finder">Find items page</button>, or type //spellcheck whm</span></li>
+              </ul>
+            </details>
+          </li><!-- /part -->
+          <li class="part" id="part-world" data-part="world">
+            <label><input type="checkbox" class="switch" id="use-world"> World</label>
+            <p class="note">Clock, missions, Limbus, Omen, hunts, Besieged and Domain Invasion<span class="count" id="count-world"></span></p>
+            <details>
+              <summary aria-label="Choose: World">Choose</summary>
+              <p class="note">Small addons that come with AutoPilot. Their own commands work as before.</p>
+              <ul class="options">
+                <li><label><input type="checkbox" class="switch" id="show-omen"> Omen</label> <span class="note">Your objectives in Omen, with the time left and the count. It only shows in there. //omen hides or shows it</span></li>
+                <li><label><input type="checkbox" class="switch" id="show-limbus"> Limbus</label> <span class="note">Tells you when a ??? or a roaming NM is near you in Temenos or Apollyon, and on which floor. The list is on the <button type="button" class="link" data-go="duties">Limbus and assaults page</button>, or type //limbus</span></li>
+                <li><label><input type="checkbox" class="switch" id="show-whereisdi"> Whereisdi</label> <span class="note">Where Domain Invasion is on your server, from whereisdi.com. Type //di. It also tells the site where DI is when you see it, to help other players</span></li>
+                <li><label><input type="checkbox" class="switch" id="show-hunt"> Hunt helper</label> <span class="note">For the Adoulin NMs that leave a Treasure Box or Treasure Chest: when each one can be back, its placeholder, your keys, and the armour and Celestites you still miss. Type //hunt for the whole list</span></li>
+              </ul>
+            </details>
+          </li><!-- /part -->
+          <li class="part" id="part-party" data-part="party">
+            <label><input type="checkbox" class="switch" id="use-party"> Party and chat</label>
+            <p class="note">Invites, linkshell, rolls, and ailments in chat<span class="count" id="count-party"></span></p>
+            <details>
+              <summary aria-label="Choose: Party and chat">Choose</summary>
+              <p class="note">Small addons that come with AutoPilot. Their own commands work as before.</p>
+              <ul class="options">
+                <li><label><input type="checkbox" class="switch" id="show-autojoin"> AutoJoin</label> <span class="note">Accepts party invites for you. Choose from whom on the <button type="button" class="link" data-go="invites">Party invites page</button></span></li>
+                <li><label><input type="checkbox" class="switch" id="show-instals"> instaLS</label> <span class="note">Lets you talk in your linkshell right after you zone</span></li>
+                <li><label><input type="checkbox" class="switch" id="show-rolltracker"> RollTracker</label> <span class="note">Corsair rolls in chat right away: the bonus, who got it and the chance to bust. Stops the first Double-Up on a lucky roll, so press it again if you mean it</span></li>
+                <li><label><input type="checkbox" class="switch" id="show-callout"> Ailments in party chat</label> <span class="note">Says in party chat when you are asleep, petrified, terrorized, charmed, doomed, silenced or have amnesia, so someone can help. Only with other players in your party, and once in 30 seconds for each</span></li>
+              </ul>
+            </details>
+          </li><!-- /part -->
+          </ul>
+        </fieldset>
+      </section>
+    </div>
     <div class="page" id="panel-settings" hidden>
       <section class="card" id="overlay-card">
-        <div class="head"><h2>In-game boxes</h2><p class="note">These are the same for every job, and work with Auto on or off.</p></div>
+        <div class="head"><h2>Main box</h2><p class="note">The box in the game that says what AutoPilot is doing. The other boxes are on <button type="button" class="link" data-at="part-boxes">Config</button>.</p></div>
         <p class="note notice" id="overlay-old" hidden></p>
         <fieldset id="overlay-fields">
-          <label class="field">Main box <select id="overlay-main"><option value="full">What it is doing and what is on</option><option value="small">Only what it is doing</option><option value="timers">Everything, with ability timers</option><option value="off">Hidden</option></select></label>
-          <ul class="options" style="margin-top:14px">
-            <li><label><input type="checkbox" class="switch" id="show-foe"> Debuffs on your target</label><p class="note indent">With the time left and who cast it. Yours are white and everyone else's are grey. The times are estimates, as a partly resisted spell wears off sooner.</p></li>
-            <li><label><input type="checkbox" class="switch" id="show-moves"> What enemies are about to do</label><p class="note indent">Moves and spells from your target and anything your party is fighting, from the moment they start.</p></li>
-            <li><label><input type="checkbox" class="switch" id="show-party"> Debuffs on your party</label><p class="note indent">Trusts too. Red stops them from acting, and yellow is something you can remove. (aura) means it seems to come from an enemy's aura, so it will be back if you remove it.</p></li>
-            <li id="geo-row"><label><input type="checkbox" class="switch" id="show-geo"> Your geomancy</label><p class="note indent">For Geomancers: your Indi spell and its time left, your luopan with its HP and how far it is, and who has your Entrust, each with the stat it changes. Spells you cast by hand count too. The time on Entrust is an estimate.</p></li>
-            <li id="countdown-row"><label><input type="checkbox" class="switch" id="show-countdown"> Timers</label><p class="note indent">The time left on everything that is on you, and when your abilities and spells are ready again. What you use by hand counts too.</p></li>
-            <li id="plan-row"><label><input type="checkbox" class="switch" id="show-plan"> A separate box for what is on</label><p class="note indent">The main box already lists it. Turn this on to have the list somewhere else, with anything held back in red. Change the order on the Priorities page.</p></li>
-          </ul>
-          <div class="row" style="margin-top:14px"><button id="overlay-place"></button><p class="note" id="overlay-hint" style="margin:0"></p></div>
+          <label class="field">What it shows <select id="overlay-main"><option value="full">What it is doing and what is on</option><option value="small">Only what it is doing</option><option value="timers">Everything, with ability timers</option><option value="off">Hidden</option></select></label>
         </fieldset>
       </section>
       <section class="card" id="keys-card" hidden>
         <div class="head"><h2>Keys</h2><p class="note">Press one in the game instead of typing. They are for this character.</p></div>
         <div id="tool-keys"></div>
-      </section>
-      <section class="card" id="shows-card" hidden>
-        <div class="head"><h2>Displays in the game</h2><p class="note">These come with AutoPilot, so you don't need the separate addons. Turning one on closes the separate addon if it is running. These are the same for all your characters, and don't change with the profile.</p></div>
-        <ul class="options">
-          <li><label><input type="checkbox" class="switch" id="show-gearswap"> GearSwap</label> <span class="note">Changes your gear for you, with the job files in AutoPilot/gearswap/data. Off goes back to the separate GearSwap addon, if you have it</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-gear"> Equipment</label> <span class="note">What you are wearing, as icons. Drag it to move it</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-skillchains"> Skillchains</label> <span class="note">The chain on your target, its timer and what can close it. To move it, press Move the box under its choices, then drag it</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-scoreboard"> Scoreboard</label> <span class="note">Damage for everyone in your alliance. Drag it to move it</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-distance"> Distance</label> <span class="note">How many yalms away your target is, green when your magic reaches it. Drag it to move it</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-tparty"> Party TP</label> <span class="note">Everyone's TP next to the game's party list, green from 1000, and your target's HP%. Trusts too</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-pettp"> Pet</label> <span class="note">Your pet's HP, MP and TP, while you have one out. Drag it to move it</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-battlemod"> Battlemod</label> <span class="note">A shorter battle log in chat, with hits added up. Leave it off if you use ModernXI's combat log, which does the same</span></li>
-        </ul>
-      </section>
-      <section class="card" id="tools-card" hidden>
-        <div class="head"><h2>Tools in the game</h2><p class="note">Small addons that come with AutoPilot. Their own commands work as before, and they run with Auto on or off. What is on is the same for all your characters. The choices under each one belong to this character. Nothing here changes with the profile.</p></div>
-        <ul class="options">
-          <li><label><input type="checkbox" class="switch" id="show-omen"> Omen</label> <span class="note">Your objectives in Omen, with the time left and the count. It only shows in there. //omen hides or shows it</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-autojoin"> AutoJoin</label> <span class="note">Accepts party invites for you. Choose from whom on the <button type="button" class="link" data-go="invites">Party invites page</button></span></li>
-          <li><label><input type="checkbox" class="switch" id="show-autora"> AutoRA</label> <span class="note">Keeps shooting while you are engaged and at the right distance. Ctrl+D starts and Alt+D stops</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-rolltracker"> RollTracker</label> <span class="note">Corsair rolls in chat right away: the bonus, who got it and the chance to bust. Stops the first Double-Up on a lucky roll, so press it again if you mean it</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-instals"> instaLS</label> <span class="note">Lets you talk in your linkshell right after you zone</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-sellnpc"> SellNPC</label> <span class="note">Sells the items you picked when you open a shop. Sell something once under its choices, or keep a list on the <button type="button" class="link" data-go="selling">Selling page</button>. Sold items are gone</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-dupefind"> dupefind</label> <span class="note">Finds items you keep in more than one bag, and furniture you have twice. Type //dupe, or use the <button type="button" class="link" data-go="finder">Find items page</button></span></li>
-          <li><label><input type="checkbox" class="switch" id="show-findall"> findAll</label> <span class="note">Finds where you keep an item. Type //find fire crystal for your own bags, or //findall fire crystal for all your characters. The <button type="button" class="link" data-go="finder">Find items page</button> does it too</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-pouches"> Pouches</label> <span class="note">Uses every one of an item you have, like //pouches bayld crystal, or from the <button type="button" class="link" data-go="finder">Find items page</button>. /heal stops it</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-spellcheck"> SpellCheck</label> <span class="note">Lists the spells you are missing. See them on the <button type="button" class="link" data-go="finder">Find items page</button>, or type //spellcheck whm</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-treasury"> Treasury</label> <span class="note">Lots on, passes or drops the items on your lists, and stacks your bag. Keep the lists on the <button type="button" class="link" data-go="treasure">Treasure page</button>, or type //tr help</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-callout"> Ailments in party chat</label> <span class="note">Says in party chat when you are asleep, petrified, terrorized, charmed, doomed, silenced or have amnesia, so someone can help. Only with other players in your party, and once in 30 seconds for each</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-whereisdi"> Whereisdi</label> <span class="note">Where Domain Invasion is on your server, from whereisdi.com. Type //di. It also tells the site where DI is when you see it, to help other players</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-shopprices"> Shop prices</label> <span class="note">One box at an NPC's shop for the item you pick, to buy or to sell: what it goes for on your server's auction house, for one and for a stack, how fast it sells, and whether the auction house or the NPC pays more. The prices come from FFXIAH. Type //shop to hide the box, or to see the last shop again</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-limbus"> Limbus</label> <span class="note">Tells you when a ??? or a roaming NM is near you in Temenos or Apollyon, and on which floor. The list is on the <button type="button" class="link" data-go="duties">Limbus and assaults page</button>, or type //limbus</span></li>
-          <li><label><input type="checkbox" class="switch" id="show-hunt"> Hunt helper</label> <span class="note">For the Adoulin NMs that leave a Treasure Box or Treasure Chest: when each one can be back, its placeholder, your keys, and the armour and Celestites you still miss. Type //hunt for the whole list</span></li>
-        </ul>
       </section>
       <section class="card">
         <div class="head"><h2>Safety</h2></div>
@@ -1445,7 +1535,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       <section class="card">
         <div class="head"><h2>This page</h2></div>
         <ul class="options">
-          <li><label><input type="checkbox" class="switch" id="start-shown"> Start here in the menu</label> <span class="note">The page with the first three steps. Turn it off once you know your way around</span></li>
+          <li><label><input type="checkbox" class="switch" id="start-shown"> Start here in the menu</label> <span class="note">The page with the first steps. Turn it off once you know your way around</span></li>
         </ul>
       </section>
       <section class="card" id="versions-card" hidden>
@@ -2140,7 +2230,7 @@ const FITS = {
   songs: () => can(['BRD']), rolls: () => can(['COR']), geo: () => can(['GEO']), runes: () => can(['RUN']),
 };
 // The menu on the left. A dot means that page is switched on and has something to do.
-const TOOL_PAGES = ['settings', 'combat', 'gear'];
+const TOOL_PAGES = ['settings', 'combat', 'gear', 'config'];
 const LIST_PAGES = ['selling', 'treasure', 'invites'];
 const MENU = {
   Start: {start: 'Start here'},
@@ -2149,9 +2239,32 @@ const MENU = {
   Support: {trusts: 'Trusts', medicine: 'Medicine', food: 'Food'},
   World: {fishing: 'Fishing', fishlog: 'Fishing log', fishmarket: 'Fish market', crafting: 'Crafting', craftmarket: 'Craft market', trends: 'Market trends', watch: 'Watch list', clock: "Vana'diel clock", journal: 'Missions and quests', duties: 'Limbus and assaults', besieged: 'Besieged', zone: 'Zone', diary: 'Diary'},
   Tools: {selling: 'Selling', treasure: 'Treasure', invites: 'Party invites', finder: 'Find items'},
-  Setup: {priorities: 'Priorities', settings: 'Settings', logbook: 'Logs', news: "What's new"},
+  Setup: {config: 'Config', priorities: 'Priorities', settings: 'Settings', logbook: 'Logs', news: "What's new"},
 };
 const shown = key => !!game.shows?.some(([k, on]) => k === key && on);
+// ---- the parts of AutoPilot you can switch off, on the Config page
+// <config> tests/config.js runs this part by itself, so nothing in it may need the page. lib/parts.lua has the same parts.
+const PARTS = {
+  fighting: {name: 'Fighting', pages: ['combat', 'ws', 'chain', 'abilities', 'react', 'healing', 'buffs', 'bursts', 'debuffs', 'songs', 'rolls', 'geo', 'runes', 'trusts', 'medicine', 'food', 'priorities'], opens: 'combat', shows: ['autora']},
+  gear: {name: 'Changing my gear', pages: ['gear'], opens: 'gear', shows: ['gearswap']},
+  boxes: {name: 'Boxes on screen', pages: [], shows: ['foe', 'moves', 'party', 'geo', 'countdown', 'plan', 'gear', 'skillchains', 'scoreboard', 'distance', 'tparty', 'pettp', 'battlemod']},
+  fishing: {name: 'Fishing', pages: ['fishing', 'fishlog', 'fishmarket'], opens: 'fishing', shows: []},
+  crafting: {name: 'Crafting', pages: ['crafting', 'craftmarket'], opens: 'crafting', shows: []},
+  prices: {name: 'Prices', pages: ['trends', 'watch'], opens: 'trends', shows: ['shopprices']},
+  bags: {name: 'Bags and treasure', pages: ['selling', 'treasure', 'finder'], shows: ['sellnpc', 'treasury', 'findall', 'dupefind', 'pouches', 'spellcheck']},
+  world: {name: 'World', pages: ['clock', 'journal', 'duties', 'besieged', 'zone'], shows: ['omen', 'limbus', 'whereisdi', 'hunt']},
+  party: {name: 'Party and chat', pages: ['invites'], shows: ['autojoin', 'instals', 'rolltracker', 'callout']},
+};
+const ALWAYS = ['start', 'diary', 'config', 'settings', 'logbook', 'news']; // these pages never go away
+const PICKS = [['everything', 'Everything', Object.keys(PARTS)], ['just fishing', 'Just fishing', ['fishing']], ['just farming', 'Just farming', ['fighting', 'gear', 'boxes', 'bags']], ['just prices', 'Just prices', ['prices']]];
+// on: {fighting: true, ...} from the game, or null while there is none. Then every page stays.
+const partOf = page => Object.keys(PARTS).find(key => PARTS[key].pages.includes(page));
+const partIsOff = (key, on) => !!(on && key && on[key] === false);
+const pageIsOff = (page, on) => partIsOff(partOf(page), on);
+const pickOf = on => on ? PICKS.find(([, , keys]) => Object.keys(PARTS).every(key => !!on[key] === keys.includes(key)))?.[0] : undefined;
+const countOn = (key, isOn) => `${PARTS[key].shows.filter(isOn).length} of ${PARTS[key].shows.length} on`;
+// </config>
+let partsNow = null, partsMissed = 0; // what the game last said, also while you zone
 const ACTIVE = {
   combat: () => { const v = profile.move; return profile.priority.combat && (v.engage !== 'off' || v.run || v.side !== 'any' || v.face); },
   ws: () => profile.ws.on,
@@ -2228,17 +2341,18 @@ function showStart(on) {
   drawStartShown();
 }
 $('start-shown').onchange = e => showStart(e.target.checked);
-$('start-hide').onclick = () => { showStart(false); goPage('chain'); status('Start here is hidden. Settings has a switch to bring it back.', 'good'); };
+$('start-hide').onclick = () => { showStart(false); goPage(pageIsOff('chain', partsNow) ? 'config' : 'chain'); status('Start here is hidden. Settings has a switch to bring it back.', 'good'); };
 drawStartShown();
 const ONLY_FOR = {songs: ['BRD'], rolls: ['COR'], geo: ['GEO'], runes: ['RUN']}; // these pages are there when one of your jobs has them
 function drawMenu() {
-  for (const [page, jobs] of Object.entries(ONLY_FOR)) {
-    const off = !can(jobs);
+  for (const o of $('menu-pick').options) {
+    const page = o.value, away = pageIsOff(page, partsNow), off = away || !!ONLY_FOR[page] && !can(ONLY_FOR[page]);
     document.querySelector(`#menu [data-page=${page}]`).closest('li').hidden = off;
-    const o = [...$('menu-pick').options].find(x => x.value === page);
     o.hidden = o.disabled = off;
-    if (off && !$('panel-' + page).hidden) showPage('healing');
+    if (off && !$('panel-' + page).hidden) { if (away) history.replaceState(null, '', '#tab=config'); showPage(away ? 'config' : 'healing'); }
   }
+  for (const d of document.querySelectorAll('#menu details')) d.hidden = !d.querySelector('li:not([hidden])');
+  for (const g of $('menu-pick').children) if (g.label !== 'Start') g.hidden = g.disabled = ![...g.children].some(o => !o.hidden);
   // Green: doing it now. A ring: switched on, but waiting for Auto. Fishing and the tools don't wait for Auto.
   const waiting = live && game.job && !game.on;
   for (const b of document.querySelectorAll('#menu button')) {
@@ -2278,6 +2392,7 @@ function drawStart() {
   }
   for (const {sw, note, p} of Object.values(mayRows)) { sw.checked = !!$(p.at)?.checked; const t = p === PLACES.combat && !ACTIVE.combat() ? 'Leaves both to you until you choose on the Combat page' : p.about(); if (note.textContent !== t) note.textContent = t; }
   const on = live && !!game.job;
+  for (const id of ['step-may', 'step-auto']) $(id).hidden = partIsOff('fighting', partsNow);
   $('step-game').classList.toggle('done', on);
   $('step-game-note').textContent = on ? `Connected to ${game.name}, ${game.job}.` : live ? 'Log in to a character.' : 'Type //ap ui in the game, and use the page it opens. This one can only edit files.';
   $('step-may').classList.toggle('done', Object.values(mayRows).some(r => r.sw.checked));
@@ -2323,6 +2438,26 @@ function openPlace(p) {
   card.classList.add('found');
   setTimeout(() => card.classList.remove('found'), 1500);
 }
+// The Config page: which parts are on, and how many of the displays and tools in them.
+function drawConfig() {
+  const old = live && !!game.job && !game.features?.includes('config'), ready = live && !!game.job && !old, pick = pickOf(partsNow);
+  $('parts-old').hidden = ready;
+  $('parts-old').textContent = old ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.' : live ? 'Log in to a character to choose.' : 'Open this page with //ap ui in the game to choose.';
+  $('parts-fields').disabled = !ready;
+  for (const b of $('picks').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.pick === pick);
+  for (const [key, p] of Object.entries(PARTS)) {
+    const off = partIsOff(key, partsNow), row = $('part-' + key), more = row.querySelector('details'), open = row.querySelector('.open');
+    row.classList.toggle('off', off);
+    $('use-' + key).checked = !off;
+    if (more) more.hidden = off;
+    if (open) open.hidden = off;
+    const count = ready && !off && p.shows.length > 1 ? '. ' + countOn(key, k => $('show-' + k).checked) : '';
+    if ($('count-' + key).textContent !== count) $('count-' + key).textContent = count;
+  }
+}
+const setParts = text => post('parts', text).then(said => { status(said, 'good'); return poll(); }, e => { status(e.message + '.', 'bad'); drawConfig(); });
+for (const [order, name] of PICKS) { const b = el('button', {type: 'button', textContent: name, onclick: () => setParts(order)}); b.dataset.pick = order; $('picks').append(b); }
+for (const key of Object.keys(PARTS)) $('use-' + key).onchange = e => setParts(`${key} ${e.target.checked ? 'on' : 'off'}`);
 function drawPriorities() {
   const {order, hold} = profile.priority, shown = order.filter(g => !FITS[g] || FITS[g]());
   $('order').replaceChildren(...shown.map((g, i) => {
@@ -2994,7 +3129,7 @@ async function loadUsable() {
 }
 $('use-stop').onclick = () => post('use', JSON.stringify({stop: true})).then(() => { status('Stopped.', 'good'); return loadUsable(); }, e => status(e.message + '.', 'bad'));
 
-// ---- the choices of each display and tool, under its switch on the Settings page. The addon says what there is, see lib/options.lua
+// ---- the choices of each display and tool, under its switch on the Config page, and those of Settings. The addon says what there is, see lib/options.lua
 const toolBoxes = {};
 async function loadTools() {
   let next = [];
@@ -3056,7 +3191,7 @@ function drawTools(all) {
   if (!$('fit').hidden && drawFit.who !== game.name) { drawFit.who = game.name; if (JOBS.includes(game.job)) $('best-job').value = game.job; lookFit(); }
   const modes = all.find(t => t.key === 'modes');
   $('gear-note').textContent = !live || !game.job ? 'Connect to your game to change these. Type //ap ui in game.' : !modes ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.'
-    : modes.options.length || modes.actions.length ? 'The modes of your job file. They change what AutoPilot puts on for each thing you do.' : 'Your job file has not told AutoPilot its modes. Turn on GearSwap under Settings, or wait a moment after changing jobs.';
+    : modes.options.length || modes.actions.length ? 'The modes of your job file. They change what AutoPilot puts on for each thing you do.' : 'Your job file has not told AutoPilot its modes. Turn on GearSwap under Changing my gear in Config, or wait a moment after changing jobs.';
   for (const t of all) {
     const own = $('tool-' + t.key), row = own || $('show-' + t.key)?.closest('li');
     if (!row) continue;
@@ -3098,7 +3233,7 @@ const ALSO = {
   finder: 'findall bag inventory storage slip mog search where porter furniture dupe npc seals crests shami monisette rem chapter crystals', priorities: 'order first importance', settings: 'options preferences configure setup', logbook: 'log debug debugging trace packets events commands error problem export level', news: 'changes update version patch notes',
   // cards and settings
   auto: 'start stop on off toggle pause run begin', save: 'store', share: 'send friend discord', open: 'load import', download: 'export backup',
-  'keys-card': 'hotkey keybind shortcut macro button bind', 'overlay-card': 'overlay hud window ui hide move box', 'overlay-place': 'move drag position', 'follow-card': 'multibox alt leader', 'pull-card': 'provoke voke ranged',
+  config: 'parts choose use enable disable displays tools addons only just setup', 'part-party': 'chat', 'keys-card': 'hotkey keybind shortcut macro button bind', 'overlay-card': 'overlay hud window ui hide move box', 'overlay-place': 'move drag position', 'follow-card': 'multibox alt leader', 'pull-card': 'provoke voke ranged',
   'camp-card': 'stay home spot return', 'route-card': 'path patrol roam wander whole zone loop waypoint walk record farm', engage: 'engage start fight assist target', assist: 'help follow tank', side: 'position behind back front', face: 'look turn', far: 'distance range yalms', 'removal-card': 'erase na cure healing waltz cleanse ailment status silence paralysis poison',
   'raise-card': 'dead revive reraise ko', 'helpers-card': 'divine seal devotion', 'dispel-card': 'finale remove enemy buff', 'show-gear': 'equipviewer', 'show-gearswap': 'gs gear swap', 'show-skillchains': 'sc timer', 'show-scoreboard': 'dps damage parse parser meter',
   'show-battlemod': 'chat filter log spam', 'show-tparty': 'tp', 'show-pettp': 'avatar wyvern automaton luopan', 'show-omen': 'reisenjima', 'show-autora': 'ranged attack shoot bow gun distance true shot square shot', 'show-instals': 'linkshell ls', 'show-callout': 'sleep doom announce',
@@ -3136,11 +3271,13 @@ function searchRank(typed, things, most = 12) {
 // </search>
 const pageName = page => Object.values(MENU).map(pages => pages[page]).find(Boolean);
 const ownText = node => [...node.childNodes].map(n => n.nodeType === 3 ? n.textContent : n.matches?.('select, input, button, .when, .note, ul, .row, .unseen') ? '' : ownText(n)).join(' ').replace(/\s+/g, ' ').trim();
-const NEEDS_GAME = '#fit, #follow-card, #route-card, #keys-card, #shows-card, #tools-card, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-journal, #panel-duties, #panel-besieged, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
+const NEEDS_GAME = '#fit, #follow-card, #route-card, #keys-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-journal, #panel-duties, #panel-besieged, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
 // Why you can't see something right now, and the nearest place to go instead. Nothing when it is there to see.
 function whyHidden(at) {
   const panel = at.closest('.page'), page = panel?.id.slice(6), on = live && !!game.job;
   if (ONLY_FOR[page] && !can(ONLY_FOR[page])) return {why: `Pick ${ONLY_FOR[page][0]} as your main or support job first`, to: $('job')};
+  const part = partOf(page) || at.closest('.part details')?.parentElement.dataset.part || (at.id === 'auto' ? 'fighting' : undefined);
+  if (partIsOff(part, partsNow)) return {why: 'Off in Config', to: $('part-' + part)};
   let last = null;
   for (let x = at; x && x !== panel; x = x.parentElement) if (x.hidden) last = x;
   if (!last) return null;
@@ -3198,7 +3335,7 @@ function goTo(at) {
   if (at.matches('select, input')) at = at.closest('label') || at;
   const card = at.closest('section.card');
   if (!at.closest('header')) (at === card ? card : at).scrollIntoView({block: at === card ? 'start' : 'center'});
-  (at.matches('label') ? at.querySelector('input, select') : at.matches('summary, button') ? at : null)?.focus({preventScroll: true});
+  (at.matches('label, .part') ? at.querySelector('input, select') : at.matches('summary, button') ? at : null)?.focus({preventScroll: true});
   const lit = at === card ? 'found' : 'lit';
   at.classList.add(lit);
   setTimeout(() => at.classList.remove(lit), 2500);
@@ -3970,7 +4107,7 @@ function drawDuties() {
   const why = !live ? 'Type //ap ui in game to see this.' : !game.job ? 'Log in to a character to see this.' : !game.features?.includes('duties') ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.' : !duties ? 'Looking…' : '';
   const finds = !why && duties.limbus.finds || [], a = why ? null : duties.assaults;
   const say = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; $(id).hidden = !text; };
-  say('limbus-note', why || (!duties.limbus.on ? 'Limbus is off. Switch it on in Settings.' : [duties.limbus.here ? `You are at ${duties.limbus.here}.` : '', finds.length ? '' : 'Your characters found nothing yet. AutoPilot looks around by itself while you are in Limbus.'].filter(Boolean).join(' ')));
+  say('limbus-note', why || (!duties.limbus.on ? 'Limbus is off. Switch it on under World in Config.' : [duties.limbus.here ? `You are at ${duties.limbus.here}.` : '', finds.length ? '' : 'Your characters found nothing yet. AutoPilot looks around by itself while you are in Limbus.'].filter(Boolean).join(' ')));
   $('limbus-copy').hidden = $('limbus-finds').hidden = !finds.length;
   fillTable('limbus-finds', ['What', 'Where', 'Last seen'], finds.map(f => [f.name, `${f.area} ${f.spot}`, [f.ago, 'dim']]));
   const others = !why && duties.limbus.others;
@@ -4129,11 +4266,11 @@ function drawRuns(rows) {
   const signed = n => `${n < 0 ? '−' : '+'}${big(Math.abs(n))}`, clock = s => `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`;
   $('diary-runs-card').hidden = !runs.length;
   runNames = [...new Set(runs.flatMap(r => [...r.items.map(([name]) => name), ...r.used.map(u => u.name)]))].sort();
-  const canRead = runNames.some(n => !prices[n]?.never) && !!runPrices && !runPrices.problem, reading = canRead && runPrices.left > 0;
+  const asks = runPrices?.asks !== false, canRead = asks && runNames.some(n => !prices[n]?.never) && !!runPrices && !runPrices.problem, reading = canRead && runPrices.left > 0;
   showServer('runs-server', canRead && runPrices.server);
   $('runs-read').hidden = !canRead; $('runs-read').textContent = reading ? 'Stop reading' : 'Read prices';
   const times = runNames.map(n => prices[n]?.time).filter(Boolean);
-  $('runs-note').textContent = !runNames.length ? '' : runPrices?.problem || (reading ? `Reading ${runPrices.left} more page${runPrices.left === 1 ? '' : 's'} from FFXIAH. You can go on playing, and leave this page.`
+  $('runs-note').textContent = !runNames.length ? '' : runPrices?.problem || !asks && 'Switch on Prices in Config to read what your items sell for.' || (reading ? `Reading ${runPrices.left} more page${runPrices.left === 1 ? '' : 's'} from FFXIAH. You can go on playing, and leave this page.`
     : runPrices?.resting ? "FFXIAH doesn't answer. Try again in a few minutes." : times.length ? `The oldest price here is from ${inWords(Math.min(...times), {dateStyle: 'medium', timeStyle: 'short'})}.` : canRead ? 'No prices yet for what you got. Press Read prices.' : '');
   const open = new Set([...$('diary-runs').querySelectorAll('details[open]')].map(d => d.dataset.run));
   $('diary-runs').replaceChildren(...runs.reverse().map(run => {
@@ -5212,6 +5349,7 @@ for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => goPage
 $('to-debuffs').onclick = () => openPlace(PLACES.debuffs);
 // Each page you go to is a step in the browser's history, so Back returns to the one before.
 function goPage(page) {
+  if (pageIsOff(page, partsNow)) return goTo($('panel-' + page)); // that says where to switch it on
   if ($('panel-' + page).hidden) history.pushState(null, '', '#tab=' + page);
   showPage(page, true);
 }
@@ -5229,6 +5367,7 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
+    "Config page, under Setup: choose what you use. Switch off fishing, prices, the boxes on screen or any other part, or start from Just fishing. A part that is off does nothing in the game and its pages leave the menu. In game: //ap use fishing off. The switches of the displays and tools moved here from Settings.",
     "Weaponskills page: how much HP enemies had left when you used a weaponskill, and how much of the damage was wasted. The Diary says it for each one.",
     "The menu on the left folds. Press a name like World or Tools to open or shut it. A dot means something inside is on, and a ring that it waits for Auto.",
     "Healing page: it only shows what your jobs can do.",
@@ -5259,7 +5398,7 @@ const NEWS = [
     "Market trends page: what just jumped or dipped on your server's auction house, and what is going up or down. The market pages show your server's name, and the last sales of everything as a small graph. Every sale AutoPilot reads is kept on your PC from now on.",
     "Long-term price history: click the trend of anything on a market page for a graph of every sale AutoPilot kept.",
     "Besieged page: the level of each beastman army, what it is doing and a log of every change. You get a line in chat when a level changes or an army marches on Al Zahbi. In game: //ap besieged.",
-    "Whereisdi can say in chat when Domain Invasion moves: //di chat, or its switch in Settings. Asking the site no longer makes the game stand still for a moment.",
+    "Whereisdi can say in chat when Domain Invasion moves: //di chat, or its switch in Config. Asking the site no longer makes the game stand still for a moment.",
     "Search is at the top of every page now. It knows other words for things, like hotkey or dps, finds spells, abilities, food and trusts, and tells you what to do first when a setting isn't there yet. Press / to use it.",
     "Missions and quests page: what you finished, what you are doing and what is left, for every storyline and area. In game: //ap missions and //ap quests.",
     "Limbus and assaults page. AutoPilot tells you when a ??? or a roaming NM is near you in Temenos or Apollyon, with the floor, and can copy the list for Discord. The page also has what other players reported on your server, from Vana Portal. It also shows which assaults you finished and which are left.",
@@ -5391,11 +5530,13 @@ async function poll() {
       overlay: (([, main, foe, moves, party, placing, plan, geo, countdown]) => main && {main, countdown: countdown && countdown === '1', plan: plan && plan === '1', geo: geo && geo === '1', foe: foe === '1', moves: moves === '1', party: party === '1', placing: placing === '1'})(find('overlay')),
       seen: rows.filter(x => x[0] === 'seen').map(x => ({enemy: x[1], move: x[2], spell: x[3] === 'spell'})), suggest: rows.filter(x => x[0] === 'suggest').map(x => ({enemy: x[1], move: x[2], act: x[3], why: x[4]})), noMove: rows.filter(x => x[0] === 'nomove').map(x => x[1]),
       fishing: {on: find('fishing')[1] === '1', line: find('fishing')[2], today: find('fishing')[3], rev: find('fishing')[4], skill: find('fishing')[5], log: find('fishing')[6], ups: rows.filter(x => x[0] === 'skillup').map(x => ({time: x[1], amount: x[2], what: x[3]}))},
+      parts: rows.some(x => x[0] === 'part') ? Object.fromEntries(rows.filter(x => x[0] === 'part').map(x => [x[1], x[2] === '1'])) : null,
       shows: rows.filter(x => x[0] === 'show').map(x => [x[1], x[2] === '1']),
       zone: find('zone')[1] || (game.name === name && game.zone) || '', // empty while you zone
       camp: find('camp')[1], route: find('route').slice(1), near: rows.filter(x => x[0] === 'near').map(x => ({id: x[1], name: x[2], yalms: x[3]})),
       setup: find('setups')[1] || '', setups: rows.find(x => x[0] === 'setups')?.slice(2) || [],
       abilities: rows.find(x => x[0] === 'have')?.slice(1), pulls: rows.find(x => x[0] === 'pulls')?.slice(1)};
+    partsNow = game.parts; partsMissed = 0;
     const knew = known; known = JSON.stringify([game.abilities, game.castable, game.members]);
     showGame({note: game.fishing.on ? game.fishing.line : note, tp, hp, mp: find('mp')[1], target: name + (target ? (engaged === '1' ? `, engaged with ${target} (${targetHp}%)` : `, not engaged. Target: ${target}`) : ', no target') + (find('hunter')[1] ? `. Treasure Hunter ${find('hunter')[1]}` : ''),
       steps: rows.filter(x => x[0] === 'step'), log: rows.filter(x => x[0] === 'log').reverse()});
@@ -5437,7 +5578,10 @@ async function poll() {
     else if (rev !== newRev && sync && !opened && !unsaved && !typing()) { rev = newRev; await pull(); }
     if (unsaved && !timer && JSON.stringify(profile) !== rejected) syncSoon(); // the game was away, or you were on another job
     drawSync();
-  } catch { showGame(null, 'Lost the game. Is AutoPilot still loaded?'); }
+  } catch {
+    if (++partsMissed > 20) partsNow = null; // it is really gone: every page comes back, as you may be editing a file
+    showGame(null, 'Lost the game. Is AutoPilot still loaded?');
+  }
 }
 async function loadFromGame() {
   const r = await fetch('profile');
@@ -5449,7 +5593,7 @@ async function loadFromGame() {
   return true;
 }
 function showGame(g, message) {
-  $('doing').textContent = g ? g.note : message;
+  $('doing').textContent = g ? partIsOff('fighting', partsNow) && !game.fishing?.on ? 'Fighting is off in Config' : g.note : message;
   $('target').textContent = g ? g.target : '';
   $('stats').hidden = !g;
   $('tp').textContent = g?.tp; $('tp-fill').style.width = (g?.tp || 0) / 30 + '%';
@@ -5460,10 +5604,9 @@ function showGame(g, message) {
   $('auto').className = g && game.on ? 'on' : '';
   $('emblem').classList.toggle('on', !!(g && game.on));
   if (!g) { game = {}; $('worn').hidden = true; drawFishing(); drawFishNote(); drawFishLog(); market = null; drawMarket(); craft = null; craftAt = 0; drawCraft(); trends = null; trendsAt = 0; drawTrends(); watching = null; drawWatch(); contest = null; contestAt = 0; drawClock(); duties = null; dutiesAt = 0; drawDuties(); besieged = null; besiegedAt = 0; drawBesieged(); drawLogbook(); journal = null; journalAt = 0; drawJournal(); lists = null; drawLists(); drawTools([]); if (zoneOpen()) drawZone(); }
-  $('shows-card').hidden = !game.shows?.length;
-  $('tools-card').hidden = !game.shows?.some(([key]) => key === 'omen'); // an older addon doesn't have them
   for (const [key, on] of game.shows || []) if ($('show-' + key)) $('show-' + key).checked = on;
-  drawOverlay(); drawMenu(); drawFinder();
+  $('auto').hidden = $('now-chain').hidden = partIsOff('fighting', partsNow);
+  drawOverlay(); drawConfig(); drawMenu(); drawFinder();
   $('game-steps').replaceChildren(...(g?.steps || []).map((s, i) => el('li', {className: s[4]}, el('span', {textContent: `${i + 1}. ${s[1]}`}), /^[A-Z]/.test(s[2]) ? chip(s[2].split(' ').pop(), s[2]) : s[2] || '')));
   $('log').replaceChildren(...(g?.log || []).map(l => el('li', {}, el('span', {className: 'dim', textContent: l[2]}), el('span', {textContent: l[3]}))));
 }
