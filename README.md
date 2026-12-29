@@ -814,7 +814,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap zone on` or `off` | Whether Auto turns off when you zone, on every job |
 | `//ap ui` | Open the editor in your browser. If it is open already, it tells you so instead of opening another |
 | `//ap ui new` | Open one more anyway |
-| `//ap overlay full`, `small`, `off` | In-game display. `full` shows what it is doing now, by name, like `Using Savage Blade`, or what it waits for. Below that, only what is switched on, in its order, with anything held back in red, and the chain in progress. `small` is just what it is doing, `off` is nothing, for all your characters |
+| `//ap overlay full`, `small`, `off` | In-game display. `full` shows what it is doing now, by name, like `Using Savage Blade`, or what it waits for. Below that, only what is switched on, in its order, with anything held back in red, and the chain in progress. Under Abilities are the names of the ones that are on, as far as this job has them. `small` is just what it is doing, `off` is nothing, for all your characters |
 | | Both show `TH 6` next to ON when the game says Treasure Hunter went up on your target. So does the page. The game doesn't say what it starts at |
 | `//ap show gear`, `skillchains`, `scoreboard`, `distance`, `tparty`, `pettp`, `battlemod`, `all` | Turn a [display](#displays) on or off. Add `on` or `off` to be exact. `all` leaves battlemod and the tools as they are |
 | `//ap tools` | Which [tools](#tools) are on |

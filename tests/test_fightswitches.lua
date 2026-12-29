@@ -316,6 +316,71 @@ test('the boxes only list what is used', function()
     ap('use priority list off')
 end)
 
+local NINE = {'Berserk', 'Aggressor', 'Warcry', 'Retaliation', 'Restraint', 'Blood Rage', 'Provoke', 'Jump', 'High Jump'}
+local function main_box() -- without the colours
+    for _, b in pairs(boxes) do if b.shown and b.text and b.text:find('AutoPilot ') then return (b.text:gsub('\\cs%b()', ''):gsub('\\cr', '')) end end
+    return ''
+end
+-- The lines of names under Abilities, and what its own row says.
+local function named()
+    local row, said, names = nil, nil, {}
+    for line in main_box():gmatch('[^\n]+') do
+        if line:find('^%s*%d+  ') then row = line:match('^%s*%d+  Abilities%s*(.*)') 
+            said = row or said
+        elseif row and line:find('^    ') then names[#names + 1] = line end
+    end
+    return names, said
+end
+
+test('the main box names the abilities that are on, on short lines', function()
+    for _, x in ipairs({'fighting on', 'abilities on', 'priority list off'}) do ap('use ' .. x) end
+    become('WAR', 'DRG')
+    game.abilities = ids_of('job_abilities', NINE)
+    ap('on') ap('overlay full')
+    for _, name in ipairs(NINE) do ap('ja ' .. name:lower() .. ' on') end
+    play(1)
+    local lines, row = named()
+    same(row, '9 on', 'the row')
+    local all = ', ' .. table.concat(lines, ' '):gsub('%s+', ' '):gsub('^ ', '') .. ','
+    for _, name in ipairs(NINE) do check(all:find(', ' .. name .. ',', 1, true), name .. ' is not named in' .. all) end
+    check(#lines >= 2 and #lines <= 4, #lines .. ' lines')
+    for _, line in ipairs(lines) do check(#line <= 44, 'too wide: ' .. line) end
+
+    ap('ja jump off') -- one you switch off leaves the box, and High Jump stays
+    game.abilities = ids_of('job_abilities', {'Berserk', 'Jump', 'High Jump'}) -- and so do the ones you can't use on this job
+    play(1)
+    lines, row = named()
+    same(row, '2 on', 'the row with two')
+    same(lines[2], nil, 'a second line')
+    check(lines[1] == '    Berserk, High Jump' or lines[1] == '    High Jump, Berserk', 'it says ' .. tostring(lines[1]))
+
+    ap('overlay timers') play(1) -- lists them all with their timers already
+    same(named()[1], nil, 'named twice with timers')
+    ap('overlay small') play(1)
+    check(not main_box():find('High Jump'), 'named in the small box')
+    ap('overlay full')
+end)
+
+test('the main box names the abilities that help your magic too, and none that Config has off', function()
+    become('WAR', 'WHM')
+    game.abilities = ids_of('job_abilities', {'Berserk', 'Divine Seal', 'Afflatus Solace'})
+    ap('on') ap('overlay full') ap('ja berserk on')
+    ap('helper on') ap('helper divine seal on') ap('helper afflatus solace on')
+    play(1)
+    local all = table.concat((named()), ' ')
+    for _, name in ipairs({'Berserk', 'Divine Seal', 'Afflatus Solace'}) do check(all:find(name, 1, true), name .. ' is not named in ' .. all) end
+    same(select(2, named()), '3 on', 'the row')
+    ap('overlay timers') play(1) -- the timers don't have these two
+    all = table.concat((named()), ' ')
+    check(all:find('Divine Seal') and all:find('Afflatus Solace') and not all:find('Berserk'), 'with timers it says ' .. all)
+    ap('overlay full')
+    ap('use abilities off') play(1)
+    all = table.concat((named()), ' ')
+    check(not all:find('Berserk'), 'Berserk is named with Abilities off')
+    same(select(2, named()), '2 on', 'the row with Abilities off')
+    ap('use abilities on') ap('helper off')
+end)
+
 test('Fighting off: it no longer works out what it would do', function()
     begin()
     local brain = require('lib/brain')
