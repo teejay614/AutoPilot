@@ -2109,7 +2109,10 @@ switches.parts.setup({file = function() return switches.file end, settings = set
             follow.stop()
             acting.stop_running()
         end,
-        gear = function() gear.linked, gear.more = false, nil end,
+        gear = function()
+            require('lib/gearfit').stop() -- a search that is going on
+            gear.linked, gear.more = false, nil
+        end,
         boxes = function() placing = false end,
         fishing = function()
             fisher.stop(rod, 'you switched Fishing off')

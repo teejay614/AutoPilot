@@ -384,3 +384,17 @@ test('no copy, no change: a file is left alone when it cannot be saved first, or
     same(read_file(backups .. backups_of('Trial')[1]), text, 'the copy')
     os.remove(path)
 end)
+
+test('a search stops when you switch off the part that changes your gear', function()
+    local before = fit.state().best
+    fit.best('war', function() end)
+    check(fit.state().busy, 'it does not search')
+    ap('use gear off')
+    play(3)
+    same(fit.state().busy, nil, 'it goes on')
+    check(fit.state().best == before, 'it went on and has a new answer')
+    same(browse('POST', '/fit', 'best war'), 400, 'the page while it is off')
+    ap('fit war')
+    same(fit.state().busy, nil, 'and the command')
+    ap('use everything')
+end)
