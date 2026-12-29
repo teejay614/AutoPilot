@@ -236,7 +236,7 @@ button.move { background: none; border: 0; padding: 4px 6px; margin: -4px -6px; 
 @media (max-width: 600px) { :is(#zone-cards, #hunt-areas) li[data-nm] { flex-wrap: wrap; } :is(#zone-cards, #hunt-areas) li[data-nm] .now { order: 1; flex-basis: 100%; text-align: left; } }
 :is(#zone-cards, #hunt-areas) .tag.bad { color: var(--bad); background: none; border: 1px solid; } :is(#zone-cards, #hunt-areas) .tag.unsure { color: var(--dim); background: var(--raised); } :is(#zone-cards, #hunt-areas) .tag.good { color: var(--good); background: var(--good-soft); }
 #look-near button { border-color: var(--line); } :is(#zone-cards, #hunt-areas) .keep button { border-color: var(--line); color: var(--text); } :is(#zone-cards, #hunt-areas) .keep:empty { display: none; }
-:is(#zone-cards, #hunt-areas) summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; } :is(#zone-cards, #hunt-areas) summary::-webkit-details-marker { display: none; } :is(#zone-cards, #hunt-areas) summary h2 { margin: 0; } :is(#zone-cards, #hunt-areas) details .note { margin: 6px 0 14px; } :is(#zone-cards, #hunt-areas) details[open] summary:not(:has(+ .note)) { margin-bottom: 14px; } #hunt-areas h2 { font-size: 16px; } #hunt-areas summary { flex-wrap: wrap; gap: 4px 10px; } #hunt-areas .tag { margin: 0; white-space: nowrap; } #hunt-areas label { display: inline-flex; align-items: center; gap: 10px; } #hunt-areas .all { display: flex; gap: 8px; margin: 10px 0 12px; } #hunt-areas .all button { border-color: var(--line); } #hunt-areas li .when { margin-top: 2px; } #hunt-areas li .when b { font-weight: 600; color: var(--text); } #hunt-areas li.off :is(.name, .now) { color: var(--dim); font-weight: normal; }
+:is(#zone-cards, #hunt-areas) summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; } :is(#zone-cards, #hunt-areas) summary::-webkit-details-marker { display: none; } :is(#zone-cards, #hunt-areas) summary h2 { margin: 0; } :is(#zone-cards, #hunt-areas) details .note { margin: 6px 0 14px; } :is(#zone-cards, #hunt-areas) details[open] summary:not(:has(+ .note)) { margin-bottom: 14px; } #hunt-kills-card { margin-top: 16px; } #hunt-kills-card .wide { overflow-x: auto; } #hunt-kills :is(th, td) { text-align: left; } #hunt-kills .due { color: var(--accent); } #hunt-kills .near { color: var(--good); } #hunt-areas h2 { font-size: 16px; } #hunt-areas summary { flex-wrap: wrap; gap: 4px 10px; } #hunt-areas .tag { margin: 0; white-space: nowrap; } #hunt-areas label { display: inline-flex; align-items: center; gap: 10px; } #hunt-areas .all { display: flex; gap: 8px; margin: 10px 0 12px; } #hunt-areas .all button { border-color: var(--line); } #hunt-areas li .when { margin-top: 2px; } #hunt-areas li .when b { font-weight: 600; color: var(--text); } #hunt-areas li.off :is(.name, .now) { color: var(--dim); font-weight: normal; }
 #ability-order { max-width: 460px; margin-top: 8px; }
 .options li { padding: 12px 0; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .options li:first-child { border-top: 0; padding-top: 0; }
@@ -1108,6 +1108,11 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       <section class="card">
         <div class="head"><h2>Hunts</h2><p class="note">The Adoulin NMs that leave a Treasure Box or Treasure Chest. Switch off the ones you don't care about, and the hunt box in the game and its lines in chat leave them out. It is remembered for each character.</p></div>
         <p class="note" id="hunts-note" role="status" hidden></p>
+      </section>
+      <section class="card" id="hunt-kills-card" hidden>
+        <div class="head"><h2>Kills and timers</h2><p class="note">The NMs you hunt that died while AutoPilot was near, the latest first. Your kills are the ones by you or your party. If somebody else kills one while you are away, its timer is wrong.</p></div>
+        <p class="note" id="hunt-kills-none">None yet. AutoPilot notes them by itself.</p>
+        <div class="wide"><table class="found-table" id="hunt-kills"></table></div>
       </section>
       <div id="hunt-areas"></div>
     </div>
@@ -4287,12 +4292,23 @@ function drawHunts() {
     box.replaceChildren(...areas.map(huntArea));
     if (held) [...box.querySelectorAll('[data-key]')].find(x => x.dataset.key === held)?.focus();
   }
+  $('hunt-kills-card').hidden = !!why;
+  const died = areas.flatMap(a => a.nms.filter(m => m.on && (m.killed || m.count)).map(m => ({...m, area: a.name}))).sort((a, b) => (b.killed || b.kills[0]) - (a.killed || a.kills[0]));
+  $('hunt-kills-none').hidden = died.length > 0; $('hunt-kills').hidden = !died.length;
+  fillTable('hunt-kills', ['NM', 'Area', 'Last died', 'Can be back', 'Right now', 'Your kills'], died.map(m => [m.name, [m.area, 'dim'], `${huntTime(m.killed || m.kills[0])}, ${agoText(m.killed || m.kills[0])}`, huntBack(m), [m.words, m.colour === 'wait' ? 'dim' : m.colour], String(m.count)]));
+  for (const x of box.querySelectorAll('[data-ago]')) { const text = agoText(+x.dataset.ago); if (x.textContent !== text) x.textContent = text; }
   const nms = new Map(areas.flatMap(a => a.nms).map(m => [m.name, m]));
   for (const li of box.querySelectorAll('[data-nm]')) {
     const m = nms.get(li.dataset.nm), tag = li.querySelector('.now');
     if (tag.textContent !== m.words) tag.textContent = m.words;
     tag.className = 'now ' + m.colour;
   }
+}
+const huntTime = t => new Date(t * 1000).toLocaleString([], {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'});
+// When an NM can be back, by the clock. Nothing is made up: some have no known time.
+function huntBack(m) {
+  const clock = t => new Date(t * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+  return m.till ? `${clock(m.from)} to ${clock(m.till)}` : m.from ? `from ${clock(m.from)}` : m.back.includes('Nobody knows') ? 'time not known' : '\u2013';
 }
 function huntArea(a) {
   const here = a.zone === hunts.here, on = a.nms.filter(m => m.on).length, missing = new Set(a.nms.flatMap(m => m.gives.filter(g => g.have === false).map(g => g.name))).size;
@@ -4306,6 +4322,7 @@ function huntArea(a) {
     el('ul', {}, ...a.nms.map(m => huntRow(a, m)))));
 }
 function huntRow(a, m) {
+  const since = t => { const x = el('span', {textContent: agoText(t)}); x.dataset.ago = t; return x; };
   const line = (...text) => el('span', {className: 'when'}, ...text), names = have => m.gives.filter(g => g.have === have).map(g => g.name).join(', '), miss = names(false), got = names(true);
   const box = el('input', {type: 'checkbox', className: 'switch', checked: m.on, onchange: e => chooseHunt(a.zone, m.name, e.target.checked)});
   box.dataset.key = 'nm:' + m.name;
@@ -4313,7 +4330,8 @@ function huntRow(a, m) {
     line('Where: ' + m.at), line('Comes back ' + m.back),
     ...(miss || got ? [...(miss ? [line(el('b', {textContent: 'You still miss: '}), miss)] : [line('You have everything it gives')]), ...(miss && got ? [line('You have: ' + got)] : [])] : [line('Gives: ' + m.gives.map(g => g.name).join(', '))]),
     line('Leaves a ' + m.chest), ...(m.advice ? [line(m.advice)] : []),
-    ...(m.killed ? [line('AutoPilot last saw it die: ' + new Date(m.killed * 1000).toLocaleString([], {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'}))] : [])), el('span', {className: 'now'}));
+    ...(m.count ? [line(el('b', {textContent: `You killed it ${m.count === 1 ? 'once' : m.count + ' times'}: `}), m.kills.slice(0, 5).map(huntTime).join('; ') + (m.count > 5 ? ' and before' : ''), ' (last ', since(m.kills[0]), ')')] : []),
+    ...(m.killed && m.killed !== m.kills[0] ? [line(`AutoPilot last saw it die: ${huntTime(m.killed)} (`, since(m.killed), ')')] : [])), el('span', {className: 'now'}));
   li.dataset.nm = m.name;
   return li;
 }
@@ -5591,10 +5609,11 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
-    "The box in game has one line for what you are doing, like Using Savage Blade, and keeps the name up until the move is over. The line with the last thing and its time is gone. The page still lists what it did, under What it did.",
+    "Hunts page: Kills and timers. AutoPilot notes when you killed each of those NMs and how often, and shows when it can be back where that is known. It remembers for days. In game: //hunt kills.",
     "Hunts page, under World: choose which of the Adoulin NMs with a Treasure Box or Chest you hunt, area by area. It shows where each one is, how it comes back and what you still miss. The box in game then leaves out the rest. In game: //hunt skip slime, //hunt add slime.",
     "Trusts once for every job: a preset, like two geomancers, two bards and a tank, that every job without a list of its own calls. Switch it on and change it on the Trusts page. In game: //ap trust preset on.",
     "Egbesu, Slate and Olorun armour: the set bonus now counts when best sets are picked, and on the Gear page. Ruwa, Nero, Nzame, Rayless and Caligo have no known numbers yet.",
+    "The box in game has one line for what you are doing, like Using Savage Blade, and keeps the name up until the move is over. The line with the last thing and its time is gone. The page still lists what it did, under What it did.",
     "Several enemies on you: weaponskills that hit them all now start by themselves, when they take more HP off them than your usual one. The switch is on the Weaponskills page. In game: //ap area off.",
     "Config page, under Setup: choose what you use. Switch off fishing, prices, the boxes on screen or any other part, or start from Just fishing. A part that is off does nothing in the game and its pages leave the menu. In game: //ap use fishing off. The switches of the displays and tools moved here from Settings.",
     "Weaponskills page: how much HP enemies had left when you used a weaponskill, and how much of the damage was wasted. The Diary says it for each one.",
