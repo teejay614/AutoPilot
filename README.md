@@ -791,6 +791,9 @@ or `//ap help trust` for everything about trusts.
 | `//ap overlay party [on\|off]` | Box with the debuffs on your party and trusts. `(aura)` after one means it seems to come from an enemy's aura, so it will be back if you remove it while they stand there. The game doesn't say, so it goes by a debuff turning up with no enemy move behind it. It can miss one when an enemy is using moves at the same time, and can't tell for trusts |
 | `//ap log on` or `off` | Write when each debuff lands and ends to `data/debuffs.tsv` on your PC, to check the countdowns: it wore off, was cast again or replaced, the enemy died, or a hit woke it up. Someone else's says `ran out` when its time is up, as the game never says it wore off. Resists are in it too, and spells that had no effect |
 | `//ap diary on` or `off` | Write down what you do, for the [Diary](#diary) page |
+| `//ap damagelog on` or `off` | Write down the damage you do and what you wore for it: the [Damage log](#damage-log) |
+| `//ap damagelog` | How much is in it, and the averages of what you used most on this job |
+| `//ap damagelog savage blade` | Compare the outfits you used one with |
 | `//ap heallog on` or `off` | Write each cure, -na and raise you cast (who, their HP before, how much it healed, overheal, AutoPilot or by hand) and each party death to `data/heals.tsv` |
 | `//ap overlay plan [on\|off]` | What is switched on in a box of its own, instead of in the main box |
 | `//ap overlay move` | Show examples in the boxes so you can drag them. Again when you are done |
@@ -1095,6 +1098,26 @@ The Diary page has what you do in game, a page for each day, with the day in sho
 It is in `data/diary/NAME_DATE.tsv` on your PC, a file for each character and day, and nothing is sent anywhere. What people say is never in it, but names of players you cast on are, so look before you share a file.
 It works out why items and gil came or went from what you did just before, so now and then it may name the wrong reason. Damage by your trusts and your party isn't counted.
 
+## Damage log
+
+AutoPilot writes down the damage you do to enemies, with what you really wore at that moment, so gear sets can be compared later. It never changes your gear by itself.
+It is on from the start. The switch is on the Config page, under Fighting, and `//ap damagelog off` does the same. With Fighting switched off nothing is written.
+
+- It has your swings, shots, weaponskills, spells, magic bursts, skillchains, damaging abilities, counters and your pet. Swings are one line for up to 5 seconds.
+- Each line has the enemy, the damage, hits, misses, critical hits, your TP, your outfit and its GearSwap set, food, songs, rolls and other buffs, and what is on the enemy.
+- A weaponskill counts the gear you had on when you used it, not what you changed back to right after.
+- When it killed, the line says so, and about how much of the damage was more than the enemy had left.
+- Compare your outfits, on the Weaponskills page, shows the average of each outfit for each job and weaponskill, best first, and what is different. It warns you when there are too few to compare:
+  an outfit needs 30 uses, or 200 rounds for swings and shots. When two do about the same it says they are too close to call.
+  It also tells you when the TP was too different to compare. Swings are compared for each round, which leaves out how fast you swing: a set with more haste can still win.
+- GearSwap puts several sets on top of each other and doesn't say which. So the name of the set is the one that is most like what you wore.
+
+For numbers you can trust, use each outfit on the same kind of enemy, with the same food and buffs, and at about the same TP.
+
+The files are in `data/damage/` on your PC, and nothing is sent anywhere: `NAME_DATE.tsv` for each day, `NAME_outfits.tsv` with what is in each outfit, and `NAME_totals.tsv` with the averages.
+All days of a character together stay under 60 MB. A long day of fighting is about 1 MB, so that is some two months, and then the oldest day goes. The averages still count it.
+Names of other players and chat are never in it.
+
 ## Logs
 
 The Logs page shows what happened, newest first, with a search and a button to export it to `exports/NAME_log.txt`. You choose how much is written down. The higher, the closer to the game itself:
@@ -1125,7 +1148,8 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `data/`: your remembered choices, and your fishing picks. Delete a character's file to go back to the profile.
   If a file there can't be read, like after a crash, AutoPilot says so in chat, starts a new one and keeps the old one with `.damaged` after its name.
 - `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/colure.lua` your geomancy for its box, `lib/react.lua` picks the answer to a move, `lib/pact.lua` does blood pacts, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishlog.lua` keeps the fishing log, `lib/fishmarket.lua` has the prices of fish, `lib/craftmarket.lua` what crafts earn, `lib/crafter.lua` crafts, `lib/met.lua` the enemies you met, `lib/diary.lua` writes your diary, `lib/overkill.lua` how much HP your weaponskills wasted, `lib/crafting.lua` how many you can make from your bags, `lib/recipes.lua` every recipe, `lib/trend.lua` where prices are going, `lib/contest.lua` remembers the Fish Ranking contest, `lib/besieged.lua` Besieged, `lib/watch.lua` your watch list, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
-  `lib/profile.lua` checks shared files, `lib/web.lua` serves the page, `lib/options.lua` describes every choice of the displays and tools for it, `lib/treasure.lua` and `lib/finder.lua` are behind the Treasure and Find items pages, `lib/keys.lua` sets your keys, `lib/magiccommands.lua` has the commands that change your magic, `lib/gearfit.lua` checks your gear against all your job files.
+  `lib/profile.lua` checks shared files, `lib/web.lua` serves the page, `lib/options.lua` describes every choice of the displays and tools for it, `lib/treasure.lua` and `lib/finder.lua` are behind the Treasure and Find items pages, `lib/keys.lua` sets your keys, `lib/magiccommands.lua` has the commands that change your magic, `lib/gearfit.lua` checks your gear against all your job files,
+  `lib/damagelog.lua` writes down your damage, `lib/outfits.lua` what you wore for it, and `lib/damagesums.lua` compares them.
 - `displays/`: the displays and tools, by their own authors. `lib/displays.lua` runs each one apart from the rest. Their settings are in `data/`.
 - `gearswap/engine/`: GearSwap itself, unchanged. `lib/gearswap.lua` runs it apart from the rest. `gearswap/data/`: the job files and what they share.
 - `tools/make_site_data.py` rebuilds `docs/data.js`, `lib/items.lua` and `lib/spells.lua` after a game update.
@@ -1170,6 +1194,14 @@ A set with nothing in it gets no line. `//gs c info` also shows these lines in c
 
 If you carry a Shneddick Ring, it is on for every job whenever you are not fighting, so you always walk fast. The ring of your set goes on when you fight, cast or rest.
 To wear it only while you move, put `Idle_Ring = false` near the top of your job file, under `include('AutoGear')`. `Idle_Ring_Slot = 'left_ring'` puts it on the other hand, as on Ninja and Puppetmaster.
+
+The idle sets in the job files it comes with take the most damage off that counts, 50%, with the Shneddick Ring on, standing or running. That is for their author's gear. They also give some Regain, so your TP goes up a little while you stand or run:
+
+- **Every job** wears the Rep. Plat. Medal. Its Regain only counts for citizens of Bastok.
+- **Thief, Beastmaster, Dragoon, Blue Mage and Dancer** also wear Gleti's Cuirass and Breeches, for Regain +10 in all. It costs some magic evasion and HP.
+- **Pet sets** can be under 50%, as they keep your pet alive first. So can Dancer's Farm set.
+
+`//ap fit` and `//ap best` count the Shneddick Ring as well when they look at an idle set, and give Regain a value there.
 
 Your weapon can follow your support job. Put a line like `Subjob_Weapon = { DRG = 'Savage Blade', SAM = 'Chango' }` near the top of your job file, under `include('AutoGear')`, with the names of your weapon modes.
 It picks that weapon when you change to the job or change support job. A support job that isn't in the list gets the weapon your job file starts on. One you pick yourself with F9 stays until you change support job.

@@ -478,10 +478,11 @@ local function idle_gear(l)
     if state.WeaponMode.value == 'Unlocked' then l:add('Weapons', 'Unlocked') else l:weapons() end
     if pet.isvalid then l:add('Idle', 'Pet') end
     if buffactive[187] then l:add('Idle', 'Sublimation') end -- while it is charging
-    local left, right = l.gear.left_ring, l.gear.right_ring
+    local still = {}
+    for _, slot in ipairs({'left_ring', 'right_ring', 'legs', 'feet'}) do still[slot] = l.gear[slot] end
     if moving then l:add('Movement') end
-    if Idle_Ring and player.status ~= 'Resting' and count(Idle_Ring) > 0 then -- the same rings standing and moving
-        l:wear({left_ring = left, right_ring = right})
+    if Idle_Ring and player.status ~= 'Resting' and count(Idle_Ring) > 0 then -- the same gear standing and moving, as only the fastest piece counts
+        l:wear(still)
         l:wear({[Idle_Ring_Slot] = Idle_Ring})
     end
 end
