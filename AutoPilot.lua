@@ -641,7 +641,7 @@ local function move(s)
         end
         place.x, place.y, place.from, place.times = t.x, t.y, {x = s.me.x, y = s.me.y}, place.times + 1
         place.till = place.times == 1 and s.now + 60 or math.huge -- one more try, then not until you go somewhere else
-        shared.busy_until, shared.busy_text = s.now + LEAVE_TIME, 'Looking for another enemy'
+        shared.busy_until, shared.busy_text = s.now + LEAVE_TIME, problem .. ', looking for another enemy'
         problem = problem .. (place.times == 1 and ', leaving it alone for a minute' or ', skipping it until you move away from here')
     elseif gave_up then problem = problem .. ', trying again soon' end
     if problem then note(problem) end

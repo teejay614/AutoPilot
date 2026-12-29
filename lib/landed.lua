@@ -125,6 +125,12 @@ local function spell_landed(a, now, player)
     end
 end
 
+-- The name of a weaponskill, or of what the game reports like one, such as Jump.
+local function move_name(a)
+    local x = require('lib/diary').is_ability(a) and res.job_abilities[a.param] or res.weapon_skills[a.param]
+    return x and x.en or 'a weaponskill'
+end
+
 -- The game only says so when Treasure Hunter goes up: 603 from a hit, 608 from an ability. What your gear starts it at stays unknown.
 local function hunted(a)
     for _, t in ipairs(a.targets or {}) do
@@ -194,13 +200,17 @@ function landed.action(a)
                 shared.attempt = nil
             end
         elseif a.category == 4 and shared.casting and a.param == shared.casting.id then
+            local text = 'Casting ' .. shared.casting.name .. ' on ' .. shared.casting.reaches
             spell_landed(a, now, player)
-            shared.busy_until, shared.busy_text, shared.hold_until = now + AFTER_CAST, 'Recovering from casting', now
+            shared.busy_until, shared.busy_text, shared.hold_until = now + AFTER_CAST, text, now
         elseif a.category == 3 then
-            shared.busy_until, shared.busy_text = os.clock() + 1.8, 'Recovering from weaponskill'
+            shared.busy_until, shared.busy_text = os.clock() + 1.8, 'Using ' .. move_name(a)
         elseif a.category == 6 or a.category == 14 or a.category == 15 then
-            shared.busy_until = os.clock() + 0.9
             local tried, ja = magic.heal.tried, res.job_abilities[a.param]
+            local name, text = ja and ja.en or 'an ability', now < shared.busy_until and shared.busy_text or ''
+            -- What we sent says more, like "Using Curing Waltz on Buddy" or "Pulling Test Crab with Provoke"
+            if text:sub(-#name) ~= name and not text:find(name .. ' on ', 1, true) then shared.busy_text = 'Using ' .. name end
+            shared.busy_until = now + 0.9
             local roll = a.category == 6 and ja and ja.type == 'CorsairRoll' and magic.roles.rolling(a.param, a.targets[1].actions and a.targets[1].actions[1] and a.targets[1].actions[1].param or 0, now)
             if roll then note(roll.total > 11 and roll.name .. ' went bust' or ('%s is at %d%s'):format(roll.name, roll.total, (roll.total == 11 or spells.rolls[roll.name].lucky == roll.total) and ', lucky' or '')) end
             if tried and ja and ja.en == tried.name then
@@ -208,7 +218,7 @@ function landed.action(a)
                 magic.heal.tried = nil
             end
         elseif a.category == 4 then
-            shared.busy_until, shared.busy_text = math.max(shared.busy_until, os.clock() + 2), 'Recovering from casting'
+            shared.busy_until, shared.busy_text = math.max(shared.busy_until, os.clock() + 2), 'Casting ' .. (res.spells[a.param] and res.spells[a.param].en or 'a spell')
             magic.roles.by_hand(res.spells[a.param], a.targets[1] and a.targets[1].id, now)
         end
     end
