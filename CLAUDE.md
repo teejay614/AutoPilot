@@ -17,18 +17,26 @@ A Windower 4 addon for FFXI that plays a job by itself, and folds in the display
 - Don't run the whole suite locally: it takes minutes. Push a branch and read the CI result.
   One test file is fine, like `python tests/run.py magic`, to find out why it failed. From a worktree, set `WINDOWER_LIBS` and `WINDOWER_RES` to Windower's `addons/libs` and `res`.
 - `tests/game.lua` is the pretend game. `tests/test_NAME.lua` runs with `python tests/run.py NAME`. Add or change a test with each change in behaviour.
-- `tests/page.py` checks the script of the editor page, `tests/upstream.py` the weekly look at the addons.
+- `tests/page.py` checks the script of the editor page, `tests/upstream.py` the weekly look at the addons, `tests/release.py` how versions and releases are made.
 
 ## The version number
 
-- Every pull request gets its own version and its own release, also one with only tests, tools or notes. It raises `_addon.version` in `AutoPilot.lua`, and its What's new line goes under a new heading with that number, at the top of `NEWS` in `docs/index.html`. Never add to an older heading.
-  That line is also the text of the release. If a player would notice nothing, say so in it.
-- You choose how big the step is, and say why in one line of the pull request. A fix or a small change raises the last number (0.14.0 to 0.14.1).
-  A new feature raises the middle one (0.14.1 to 0.15.0). 1.0.0 is only for when the owner says so.
-- Other pull requests may merge before yours. So choose the number last: merge `origin/main`, take the next one up from there, then open the pull request.
-  If another one merges first, merge `origin/main` again and take the next one up. Keep their heading and lines, and put yours above.
-- `tools/release.py` stops a pull request whose version isn't higher than the one on `main`. After the merge it makes the tag and the release, with `AutoPilot.zip`.
-  Don't make, change or delete a tag or release by hand.
+GitHub gives every pull request its version, its What's new and its public release, right after the merge. **Never change `_addon.version` or `NEWS` in `docs/index.html` yourself**,
+and don't make, change or delete a tag or release by hand.
+
+- Every pull request brings one new file, `changes/NAME.md`, named after its branch. Also one with only tests, tools or notes. The tests stop a pull request without it.
+  The first line is how big it is. Each line under it goes to What's new and is the text of the release, so write it for players. If they would notice nothing, say so in it.
+
+  ```
+  fix
+  Jumps are done in your fighting gear now, on every job.
+  ```
+
+- You choose the size: `fix` for a fix or a small change (0.14.0 to 0.14.1), `new` for something new (0.14.1 to 0.15.0). `big` is for 1.0.0, only when the owner says so.
+- Two pull requests can be open at once without waiting for each other. If they merge within the same minute, they can end up in one release.
+- Start a new branch for each pull request, or merge `origin/main` first: GitHub deletes the file after the merge, and changing it again would clash.
+- Somebody else's pull request doesn't need the file to pass. Add it to theirs before you merge it by hand, or it gets no release until the next one, and no notes.
+- `python tools/release.py show` prints the next release as it will be. After a merge, GitHub adds a commit `Version X` to `main`, so pull once more.
 
 ## How the code is built
 
@@ -94,6 +102,6 @@ These are known and are not mistakes to copy:
 ## Writing
 
 - The README, comments, chat messages and commit messages are in plain, everyday English, for players and not programmers: short sentences, no jargon, British spelling (favourite, licence).
-- Each change a player can see goes in the README in the same commit.
+- Each change a player can see goes in the README in the same commit, and in the file in `changes/`.
 - Commit title: `Area: what changed, as a player sees it`. The body says what and why, in the same plain words.
 - `docs/` is the editor page, served by GitHub Pages from `main`. It has no server of its own, and only the page opened by `//ap ui` talks to the game.

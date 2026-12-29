@@ -132,7 +132,10 @@ def make_branch(name, a, to, files):
             path.write_bytes(text)
         listed = ROOT / 'tools/upstream.json'
         listed.write_bytes(listed.read_bytes().replace(a['seen'].encode(), to.encode()))
-        git('add', '--', 'tools/upstream.json', *[str(p) for p in files])
+        news = ROOT / 'changes' / (branch.replace('/', '-') + '.md') # every pull request has one, see CLAUDE.md
+        news.parent.mkdir(exist_ok=True)
+        news.write_text(f'fix\n{name} has the latest changes of its author.\n', encoding='utf-8')
+        git('add', '--', 'tools/upstream.json', str(news), *[str(p) for p in files])
         git('-c', f'user.name={BOT}', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com', 'commit', '-q', '-m',
             f"{name}: what its author changed\n\nhttps://github.com/{a['repo']}/compare/{a['seen'][:12]}...{to[:12]}")
         git('push', '-q', 'origin', branch)

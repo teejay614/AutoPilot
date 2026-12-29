@@ -1,26 +1,34 @@
-# Runs the tests on every pull request. One by the owner of the repository merges by itself when they pass, and then gets its own release.
+# Runs the tests on every pull request. One by the owner of the repository merges by itself when they pass, and then gets its version and release.
 name: Tests
 on:
   pull_request:
     branches: [main]
+  # A merge or a push by hand, which only needs its release. What GitHub merges or pushes here doesn't start this.
+  push:
+    branches: [main]
+    paths: ['changes/**']
 permissions:
   contents: read
 concurrency:
-  group: tests-${{ github.event.pull_request.number }}
+  group: tests-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
   test:
+    if: github.event_name == 'pull_request'
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-        with: {path: AutoPilot, persist-credentials: false}
-      # First, as it takes a second: two pull requests can't have the same version. Somebody else's gets its number from the owner.
-      - name: Check that the version goes up
+        with: {path: AutoPilot, persist-credentials: false, fetch-depth: 2} # with main as it was before this pull request, HEAD^1
+      # First, as it takes a second. Somebody else doesn't have to know about the file: the owner adds it before merging by hand.
+      - name: Check that it says what is new
         if: github.event.pull_request.user.login == github.repository_owner
         working-directory: AutoPilot
-        run: python tools/release.py check
+        run: python tools/release.py check HEAD^1
+      - name: Check that what is new can be read
+        working-directory: AutoPilot
+        run: python tools/release.py read
       # Windower's own libraries and item lists, always the same version, so a change there can't break a pull request here.
       - uses: actions/checkout@v4
         with:
@@ -68,45 +76,37 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-      pages: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       PR: ${{ github.event.pull_request.number }}
       HEAD: ${{ github.event.pull_request.head.sha }}
     steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - name: Check that no other pull request took the version while the tests ran
-        run: python3 tools/release.py check
       - name: Merge what was tested
         run: gh pr merge "$PR" --merge --match-head-commit "$HEAD"
-      # A merge by GitHub itself doesn't update the web page, so ask for it.
-      - name: Update the editor on the web
-        continue-on-error: true # it is merged by now, so the release goes on
-        run: gh api -X POST "repos/$GH_REPO/pages/builds"
 
+  # Counts the version up, moves what is new to What's new, and makes the release.
   # In here, and not a workflow of its own: a merge made with this token starts no other workflow.
   release:
     needs: merge
+    if: always() && (github.event_name == 'push' || needs.merge.result == 'success')
     runs-on: ubuntu-latest
+    # One at a time. If a third one comes, the second is dropped, and the third takes its changes along.
+    concurrency:
+      group: release
+      cancel-in-progress: false
     permissions:
       contents: write
-      pull-requests: read
+      pages: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      PR: ${{ github.event.pull_request.number }}
     steps:
-      - name: Find the merge
-        id: merge
-        run: |
-          commit=$(gh pr view "$PR" --json mergeCommit --jq '.mergeCommit.oid // empty')
-          test -n "$commit"
-          echo "commit=$commit" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ steps.merge.outputs.commit }}
-          persist-credentials: false
-      - name: Make the release
-        run: python3 tools/release.py make
+        with: {ref: main}
+      - name: Make the version and its release
+        run: python3 tools/release.py ship
+      # A merge by GitHub itself doesn't update the web page, so ask for it.
+      - name: Update the editor on the web
+        if: always()
+        run: gh api -X POST "repos/$GH_REPO/pages/builds"
