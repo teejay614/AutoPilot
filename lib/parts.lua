@@ -25,7 +25,63 @@ parts.LIST = {
 }
 parts.PICKS = {fishing = {'fishing'}, farming = {'fighting', 'gear', 'boxes', 'bags'}, prices = {'prices'}} -- //ap use just ...
 
+-- What is inside the parts, each with one switch, in the order of the page. docs/index.html has the same list, with a line about each.
+-- show = its key in settings.show, if it is a box, display or tool. where = who else keeps its switch. The others are in features_off.
+-- are = more than one thing. commands = its //ap commands. A new feature: a line here, one on the page, and parts.uses(key) where it works.
+parts.FEATURES = {
+    {key = 'autora', name = 'AutoRA', part = 'fighting', show = 'autora'},
+    {key = 'gearswap', name = 'GearSwap', part = 'gear', where = 'gearswap'},
+    {key = 'worn', name = 'What you are wearing', part = 'gear'},
+    {key = 'bestsets', name = 'Best sets', part = 'gear', are = true, commands = set('fit best')},
+    {key = 'foe', name = 'Debuffs on your target', part = 'boxes', are = true, show = 'foe'},
+    {key = 'moves', name = 'Enemy moves', part = 'boxes', are = true, show = 'moves'},
+    {key = 'partydebuffs', name = 'Debuffs on your party', part = 'boxes', are = true, show = 'party'},
+    {key = 'geobox', name = 'Geomancy box', part = 'boxes', show = 'geo'},
+    {key = 'countdown', name = 'Timers', part = 'boxes', are = true, show = 'countdown'},
+    {key = 'plan', name = 'Priority list', part = 'boxes', show = 'plan'},
+    {key = 'equipment', name = 'Equipment', part = 'boxes', show = 'gear'},
+    {key = 'skillchains', name = 'Skillchain box', part = 'boxes', show = 'skillchains'},
+    {key = 'scoreboard', name = 'Scoreboard', part = 'boxes', show = 'scoreboard'},
+    {key = 'distance', name = 'Distance', part = 'boxes', show = 'distance'},
+    {key = 'tparty', name = 'Party TP', part = 'boxes', show = 'tparty'},
+    {key = 'pettp', name = 'Pet', part = 'boxes', show = 'pettp'},
+    {key = 'battlemod', name = 'Battlemod', part = 'boxes', show = 'battlemod'},
+    {key = 'autofish', name = 'Fishing for you', part = 'fishing'},
+    {key = 'fishlog', name = 'Fishing log', part = 'fishing'},
+    {key = 'fishmarket', name = 'Fish market', part = 'fishing'},
+    {key = 'contest', name = 'Fish Ranking reminder', part = 'fishing', where = 'contest'},
+    {key = 'autocraft', name = 'Crafting for you', part = 'crafting', commands = set('craft')},
+    {key = 'craftmarket', name = 'Craft market', part = 'crafting'},
+    {key = 'shopprices', name = 'Shop prices', part = 'prices', are = true, show = 'shopprices'},
+    {key = 'trends', name = 'Market trends', part = 'prices', are = true},
+    {key = 'watch', name = 'Watch list', part = 'prices', where = 'watch', commands = set('watch')},
+    {key = 'sellnpc', name = 'SellNPC', part = 'bags', show = 'sellnpc'},
+    {key = 'treasury', name = 'Treasury', part = 'bags', show = 'treasury'},
+    {key = 'findall', name = 'findAll', part = 'bags', show = 'findall'},
+    {key = 'dupefind', name = 'dupefind', part = 'bags', show = 'dupefind'},
+    {key = 'pouches', name = 'Pouches', part = 'bags', show = 'pouches'},
+    {key = 'spellcheck', name = 'SpellCheck', part = 'bags', show = 'spellcheck'},
+    {key = 'hunts', name = 'Hunts', part = 'world', are = true, show = 'hunt'},
+    {key = 'omen', name = 'Omen', part = 'world', show = 'omen'},
+    {key = 'limbus', name = 'Limbus', part = 'world', show = 'limbus'},
+    {key = 'assaults', name = 'Assaults', part = 'world', are = true, commands = set('assault assaults')},
+    {key = 'besieged', name = 'Besieged', part = 'world', commands = set('besieged')},
+    {key = 'whereisdi', name = 'Domain Invasion', part = 'world', show = 'whereisdi'},
+    {key = 'journal', name = 'Missions and quests', part = 'world', are = true, commands = set('missions mission quests quest')},
+    {key = 'clock', name = "Vana'diel clock", part = 'world'},
+    {key = 'zone', name = 'Zone page', part = 'world'},
+    {key = 'autojoin', name = 'Party invites', part = 'party', are = true, show = 'autojoin'},
+    {key = 'instals', name = 'instaLS', part = 'party', show = 'instals'},
+    {key = 'rolltracker', name = 'RollTracker', part = 'party', show = 'rolltracker'},
+    {key = 'callout', name = 'Ailments in party chat', part = 'party', are = true, where = 'callout'},
+}
+
 local by_key, by_display = {}, {}
+local feature, feature_of = {}, {} -- by its key, and by the key of its display
+for _, f in ipairs(parts.FEATURES) do
+    feature[f.key] = f
+    if f.show then feature_of[f.show] = f end
+end
 for _, p in ipairs(parts.LIST) do
     by_key[p.key] = p
     for _, d in ipairs(p.displays or {}) do by_display[d] = p.key end
@@ -66,7 +122,33 @@ function parts.any()
     for _, p in ipairs(parts.LIST) do if not t[p.key] then return true end end
     return false
 end
-function parts.asks() return parts.on('fishing') or parts.on('crafting') or parts.on('prices') end -- may read prices on FFXIAH
+
+-- The switches of features that are kept somewhere else. Each gives whether it is on.
+local ELSEWHERE = {
+    gearswap = function() return (given.settings and given.settings.gearswap) ~= false end,
+    callout = function() return (given.settings and given.settings.callout) == true end,
+    watch = function() return require('lib/watch').on() end,
+    contest = function() return not require('lib/contest').silent() end,
+}
+local function words_off() -- the features in features_off, {[key] = true}
+    local file, t = given.file and given.file() or {}, {}
+    if type(file.features_off) == 'string' then for word in file.features_off:gmatch('%l+') do if feature[word] then t[word] = true end end end
+    return t
+end
+-- Whether a feature is switched on itself, whatever its part is.
+function parts.own(key)
+    local f = feature[key]
+    if f.show then return (given.settings and given.settings.show[f.show]) == true end
+    if f.where then return ELSEWHERE[f.where]() end
+    return not words_off()[key]
+end
+-- Whether a feature does its work: its part is on, and so is its own switch.
+function parts.uses(key) return parts.on(feature[key].part) and parts.own(key) end
+-- May read prices on FFXIAH
+function parts.asks()
+    for _, key in ipairs({'fishmarket', 'craftmarket', 'shopprices', 'trends', 'watch'}) do if parts.uses(key) then return true end end
+    return false
+end
 function parts.of(display) return by_display[display] end
 
 -- A box, display or tool: whether it does its work.
@@ -86,17 +168,42 @@ function parts.state()
     return out
 end
 
+function parts.features() -- the features with their own switches, for the page
+    local out = {}
+    for i, f in ipairs(parts.FEATURES) do out[i] = {f.key, parts.own(f.key)} end
+    return out
+end
+
 ------------------------------------------------------------------ commands of a part that is off
 
 local function is(p) return p.name .. (p.are and ' are' or ' is') end
 
--- What to say when that part is off, or nil when it is on.
+-- The same for a display or tool, by its key in settings.show.
+function parts.refuse_display(display) return feature_of[display] and parts.refuse(feature_of[display].key) end
+
+-- What to say when that part or feature is off, or nil when it is on.
 function parts.refuse(key)
+    local f = feature[key]
+    if f then
+        local away = parts.refuse(f.part)
+        if away or parts.own(key) then return away end
+        return ('%s off. Type //ap use %s on'):format(is(f), f.name:lower())
+    end
     if key == 'fighting' and not parts.chosen() then return 'Choose what you use first: //ap ui, or //ap use everything' end
     if by_key[key] and not parts.on(key) then return ('%s off. Type //ap use %s on'):format(is(by_key[key]), key) end
 end
 
 local PLACES = set('foe moves party geo countdown plan move') -- //ap overlay foe is a box. //ap overlay small is the main one, which is always there
+
+-- A command of a feature that is off by itself. The ones that switch it on have to work, and those of the displays say it in AutoPilot.lua.
+local function feature_away(cmd, a2)
+    if cmd == 'fish' or cmd == 'fishing' then
+        if a2 == 'contest' or a2 == 'skill' then return end
+        return parts.refuse(a2 == 'log' and 'fishlog' or 'autofish')
+    end
+    if cmd == 'watch' and (a2 == 'on' or a2 == 'off') then return end
+    for _, f in ipairs(parts.FEATURES) do if f.commands and f.commands[cmd] then return parts.refuse(f.key) end end
+end
 
 -- args: the words after //ap. Returns what to say instead when its part is off, or nil.
 function parts.blocked(args)
@@ -108,16 +215,17 @@ function parts.blocked(args)
         local d = a2 ~= '' and find(a2)
         return parts.refuse(d and by_display[d.key] or a2 == 'all' and 'boxes' or '')
     end
-    for _, p in ipairs(parts.LIST) do if p.commands[cmd] then return parts.refuse(p.key) end end -- before the displays: //ap gear is the gear mode
+    for _, p in ipairs(parts.LIST) do if p.commands[cmd] then return parts.refuse(p.key) or feature_away(cmd, a2) end end -- before the displays: //ap gear is the gear mode
     if require('lib/magiccommands').commands[cmd] or require('lib/defaults').HEALS[cmd] or require('lib/roles').COMMANDS[cmd] then return parts.refuse('fighting') end
     local d = cmd ~= '' and find(cmd)
     return d and parts.refuse(by_display[d.key]) or nil
 end
 
--- What the page may ask of each part. An order for a part that is off is refused, from a page that is still open on it.
+-- What the page may ask of each part or feature. An order for one that is off is refused, from a page that is still open on it.
 local ORDERS = {
-    fighting = {'auto', 'camp', 'route'}, gear = {'fit'}, fishing = {'fish', 'fishing', 'fishmarket'}, crafting = {'craft', 'crafting', 'craftmarket'}, prices = {'watch'},
-    bags = {'sell', 'sell-find', 'treasure', 'treasure-find', 'ask', 'use'}, world = {'journal', 'besieged'}, party = {'join'},
+    fighting = {'auto', 'camp', 'route'}, bestsets = {'fit'}, autofish = {'fish', 'fishing'}, fishlog = {'fishlog'}, fishmarket = {'fishmarket'},
+    autocraft = {'craft', 'crafting'}, craftmarket = {'craftmarket'}, watch = {'watch'},
+    bags = {'sell', 'sell-find', 'treasure', 'treasure-find', 'ask', 'use'}, journal = {'journal'}, besieged = {'besieged'}, party = {'join'},
 }
 local SWITCHES = {gearswap = 'gear', callout = 'party'} -- on the page these are switched like a display
 
@@ -130,7 +238,9 @@ function parts.guard(routes)
             return answer(body)
         end
     end
-    for key, paths in pairs(ORDERS) do for _, path in ipairs(paths) do only(path, function() return key end) end end
+    for key, paths in pairs(ORDERS) do for _, path in ipairs(paths) do
+        only(path, function(body) return path == 'watch' and (body == 'on' or body == 'off') and 'prices' or key end) -- the switch on that page
+    end end
     only('overlay', function(body) return PLACES[body:match('^%l+')] and 'boxes' end)
     only('show', function(body)
         local key = body:match('^%l+') or ''
@@ -159,13 +269,69 @@ local function switch(wanted)
     end
 end
 
--- text: 'fishing on', 'fishing off', 'just fishing' or 'everything'. Returns what to say, or nil and why not.
+-- A key or a name as somebody types it, without its marks: "vana'diel clock" and "vanadiel clock" are the same.
+local function plain(text) return (text:lower():gsub("[^%w ]", '')) end
+-- The feature with that key or name, or the display with that command. Or nil.
+local function find_feature(text)
+    text = plain(text)
+    if feature[text] then return feature[text] end
+    for _, f in ipairs(parts.FEATURES) do if plain(f.name) == text then return f end end
+    local d = require('lib/displays').find(text)
+    return d and feature_of[d.key]
+end
+
+-- Changes the switch of a feature, wherever it is kept. Its part stays as it is.
+local function put(f, on)
+    local own = f.show and 'show' or f.where
+    if own == 'watch' then require('lib/watch').switch(on)
+    elseif own == 'contest' then require('lib/contest').quiet(not on)
+    elseif own and given.turn then given.turn[own](on, f.show) -- AutoPilot.lua has more to do for these
+    elseif own then
+        if f.show then given.settings.show[f.show] = on else given.settings[f.where] = on end
+        given.save()
+    else
+        local away, list = words_off(), {}
+        away[f.key] = not on or nil
+        for _, x in ipairs(parts.FEATURES) do if away[x.key] then list[#list + 1] = x.key end end
+        given.file().features_off = table.concat(list, ',')
+        given.save()
+    end
+end
+
+local function change_feature(f, on)
+    local worked = parts.uses(f.key)
+    put(f, on)
+    if worked and not on and given.stop[f.key] then given.stop[f.key]() end
+    if on and not parts.on(f.part) then
+        local p = by_key[f.part]
+        return ('%s on, but %s off. Type //ap use %s on'):format(is(f), is(p), p.key)
+    end
+    return ('%s %s.'):format(is(f), on and 'on' or 'off')
+end
+
+-- Once, for the version that gave each feature its own switch: Shop prices off also stopped these two, so they start off then.
+-- Say it here when a feature gets a switch and used to stop with another one.
+function parts.upgrade()
+    local file = given.file()
+    if file.took_features then return end
+    file.took_features = true
+    if known and given.settings.show.shopprices == false then
+        put(feature.trends, false)
+        put(feature.watch, false)
+    end
+    given.save()
+end
+
+-- text: 'fishing on', 'watch list off', 'just fishing' or 'everything'. Returns what to say, or nil and why not.
 function parts.change(text)
     local wanted, on = {}, {}
     if text == 'everything' then
         for _, p in ipairs(parts.LIST) do wanted[p.key] = true end
         switch(wanted)
-        return 'Everything is on.'
+        local n = 0
+        for _, f in ipairs(parts.FEATURES) do if not parts.own(f.key) then n = n + 1 end end
+        if n == 0 then return 'Everything is on.' end
+        return ('Every part is on. %d %s off: //ap use says which.'):format(n, n == 1 and 'feature inside stays' or 'features inside stay')
     end
     local pick = text:match('^just (%l+)$')
     if pick then
@@ -175,8 +341,10 @@ function parts.change(text)
         switch(wanted)
         return ('Just %s: %s on, the other %d are off.'):format(pick, names(on), #parts.LIST - #on)
     end
-    local key, state = text:match('^(%l+) (%l+)$')
-    if not by_key[key] or state ~= 'on' and state ~= 'off' then return nil, 'Use one of: ' .. parts.words() .. ', then on or off' end
+    local key, state = text:match("^(%l[%l' ]*) (%l+)$")
+    local f = key and not by_key[key] and find_feature(key)
+    if f and (state == 'on' or state == 'off') then return change_feature(f, state == 'on') end
+    if not by_key[key] or state ~= 'on' and state ~= 'off' then return nil, 'Use one of: ' .. parts.words() .. ', or a feature like omen, then on or off' end
     for _, p in ipairs(parts.LIST) do wanted[p.key] = parts.on(p.key) end
     wanted[key] = state == 'on'
     switch(wanted)
@@ -201,9 +369,14 @@ function parts.command(args, say)
         end
         say('On: ' .. (#on > 0 and table.concat(on, ', ') or 'nothing'))
         say('Off: ' .. (#away > 0 and table.concat(away, ', ') or 'nothing'))
-        return say('Like //ap use fishing off, //ap use just fishing or //ap use everything')
+        local inside = {}
+        for _, f in ipairs(parts.FEATURES) do if parts.on(f.part) and not parts.own(f.key) then inside[#inside + 1] = f.name end end
+        if #inside > 0 then say('Switched off inside: ' .. table.concat(inside, ', ')) end
+        return say('Like //ap use fishing off, //ap use watch list off, //ap use just fishing or //ap use everything')
     end
-    if #words == 1 and by_key[words[1]] then words[2] = 'on' end
+    if words[#words] ~= 'on' and words[#words] ~= 'off' and words[1] ~= 'just' and (by_key[words[1]] and #words == 1 or find_feature(table.concat(words, ' '))) then
+        words[#words + 1] = 'on'
+    end
     local said, why = parts.change(table.concat(words, ' '))
     say(said or why)
 end

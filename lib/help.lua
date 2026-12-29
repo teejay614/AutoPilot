@@ -93,7 +93,7 @@ return {
         'trust preset  the list for every job that has none of its own, and who it picks', 'trust preset [on|off]', 'trust preset set <roles or names>  like geo, geo, brd, brd, tank',
         'trust preset add|remove <role or name>  roles: geo, brd, tank, rdm, whm, cor', 'trust preset save  use the trusts you have out now',
         'trust preset <name>  switch to another one', 'trust preset new|rename|delete <name>'}},
-    {'use', 'the parts of AutoPilot you use: one that is off does nothing', {'use  what is on and off', 'use <fighting|gear|boxes|fishing|crafting|prices|bags|world|party> [on|off]',
+    {'use', 'the parts and features of AutoPilot you use: one that is off does nothing', {'use  what is on and off', 'use <feature> [on|off]  one feature by its name, like omen, watch list or shop prices', 'use <fighting|gear|boxes|fishing|crafting|prices|bags|world|party> [on|off]',
         'use just fishing|farming|prices  only that', 'use everything'}},
     {'waltz', 'heal with Curing Waltz and Divine Waltz', {'waltz [on|off]', 'waltz hp <1-99>  heal people below this HP%', 'waltz danger <1-99>  below this they go first, with the strongest', 'waltz over <0-200>  how many % too big it may be', 'waltz group [on|off]  Divine Waltz',
         'waltz group <2-6>  how many must be hurt. group hp <1-99>, group over <0-200>', 'waltz use <waltz> [on|off]  which ones it may use'}},

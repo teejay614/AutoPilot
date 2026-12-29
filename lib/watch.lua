@@ -16,6 +16,7 @@ local CHOICES = 10
 local seen = {}          -- [server][key of a thing] = what the last look found, see note_page
 local waiting            -- {key, at}: the page it asked for
 local checked, rest_till = 0, 0
+local is_off             -- whether you switched it off, as last read or saved. nil until then
 local names              -- [name in lower case] = id, for everything another player can sell you
 
 ------------------------------------------------------------------ your list
@@ -36,10 +37,12 @@ local function read_all() -- every time, as your other characters use it too
         end
     end
     all.servers = servers
+    is_off = all.off == true
     return all
 end
 local function save(all)
     for name, list in pairs(all.servers) do all.servers[name] = json.list(list) end
+    is_off = all.off == true
     files.write(path(), json.encode(all))
 end
 local function minutes(all)
@@ -51,8 +54,9 @@ local function key_of(x) return x.id .. (x.full and ' stack' or '') end
 -- The tool that reads FFXIAH and the name of your server, or nil and why not.
 local function shop()
     local d = require('lib/displays').find('shopprices')
-    local tool = d and d.on and d.env and d.env.read_page and d.env
-    if not tool or not require('lib/parts').runs('shopprices') then return nil, 'Switch on Shop prices under Prices in Config first. It reads the prices.' end
+    local tool = d and d.on and d.env and d.env.read_page and d.env -- it reads the prices, also when its own box is switched off
+    if not require('lib/parts').on('prices') then return nil, 'Prices are off. Type //ap use prices on' end
+    if not tool then return nil, 'The prices are not there yet. Try again in a moment.' end
     if not windower.ffxi.get_player() then return nil, 'Log in to a character first.' end
     local server = tool.price_server()
     if not server then return nil, "FFXIAH doesn't have your server." end
@@ -132,6 +136,13 @@ local function set(name, value)
     all[name] = value
     save(all)
 end
+
+-- Its own switch, for lib/parts.lua. This is asked all the time, so it doesn't read the file for it.
+function watch.on()
+    if is_off == nil then read_all() end
+    return not is_off
+end
+function watch.switch(on) set('off', not on or nil) end
 
 ------------------------------------------------------------------ looking
 
@@ -279,7 +290,7 @@ function watch.page(body)
     local tool, server = shop()
     if not tool then return watch.state() end
     local what, rest = body:match('^(%a*)\t?(.*)$')
-    if what == 'on' then set('off', nil) elseif what == 'off' then set('off', true)
+    if what == 'on' or what == 'off' then watch.switch(what == 'on')
     elseif what == 'now' then look_now(server)
     elseif what == 'every' then
         local n

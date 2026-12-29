@@ -89,7 +89,9 @@ end
 function trend.state(items, made_by)
     local d = require('lib/displays').find('shopprices')
     local tool = d and d.on and d.env and d.env.each_price and d.env
-    if not tool or not require('lib/parts').runs('shopprices') then return {problem = 'Switch on Shop prices under Prices in Config first. It reads the prices.'} end
+    local away = require('lib/parts').refuse('trends')
+    if away then return {problem = away} end
+    if not tool then return {problem = 'The prices are not there yet. Try again in a moment.'} end
     if not tool.price_server() then return {problem = "FFXIAH doesn't have your server."} end
     local all, now, count = {}, os.time(), 0
     tool.each_price(function(id, stack, p)

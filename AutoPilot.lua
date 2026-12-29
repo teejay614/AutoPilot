@@ -80,6 +80,8 @@ local switches = {new = not windower.file_exists(windower.addon_path .. 'data/sw
 switches.file = config.load('data/switches.xml', {show = table.copy(settings.show), gearswap = settings.gearswap, gearswap_chosen = false, callout = settings.callout, callout_list = settings.callout_list, original = settings.original,
     parts_off = switches.parts.at_first(), -- the parts you don't use, like fishing,crafting: see lib/parts.lua
     parts_chosen = switches.parts.at_first() == '', -- false for somebody new, until they chose what they use
+    features_off = '', -- the features inside them you don't use, for those without a switch of their own
+    took_features = false, -- what used to stop with another switch was switched off by itself, once: see parts.upgrade
     replace_addons = ''}) -- on or off, for all your characters. Empty until the first one logs in: see replaced.keep
 function switches.use(here)
     if replaced.keep(switches.file, settings, here ~= nil) then config.save(switches.file, 'all') end
@@ -91,7 +93,7 @@ switches.use(windower.ffxi.get_player())
 windower.register_event('login', switches.use) -- after Windower put this character's settings back
 
 -- An ailment that stops you goes in party chat, if you switched that on
-windower.register_event('gain buff', function(id) if switches.parts.on('party') then require('lib/callout').gain(id, settings, res, os.clock()) end end)
+windower.register_event('gain buff', function(id) if switches.parts.uses('callout') then require('lib/callout').gain(id, settings, res, os.clock()) end end)
 
 -- Saves settings.xml for this character, and the switches for all of them.
 function switches.save()
@@ -514,7 +516,7 @@ rod.names = catches.by_id
 -- Returns nil, or why it can't start.
 local function start_fishing()
     local choices, problem = fish_choices()
-    problem = problem or fisher.start(rod, fishing.picks(choices, catches), os.clock(), windower.ffxi.get_player().status)
+    problem = problem or switches.parts.refuse('autofish') or fisher.start(rod, fishing.picks(choices, catches), os.clock(), windower.ffxi.get_player().status)
     if problem then return problem end
     note('Fishing')
     windower.send_command('gs disable range ammo') -- first, or GearSwap takes your rod off again
@@ -806,7 +808,7 @@ function pulling.choices(s)
 end
 
 local function describe(s, text, ctx)
-    local d = {parts = switches.parts.state(), chosen = switches.parts.chosen(), replace = settings.replace_addons, fights = switches.parts.on('fighting'), craft = require('lib/crafter').state(),
+    local d = {parts = switches.parts.state(), uses = switches.parts.features(), chosen = switches.parts.chosen(), replace = settings.replace_addons, fights = switches.parts.on('fighting'), craft = require('lib/crafter').state(),
         on = on, name = s.player.name, job = s.player.main_job .. '/' .. (s.player.sub_job or '-'), tp = s.tp, hpp = s.hpp,
         engaged = s.engaged, target = s.target and s.target.name or '', target_hpp = s.target and s.target.hpp or 0, note = text, ctx = ctx,
         rev = rev, setup = require('lib/setups').current(s.player) or '', setups = require('lib/setups').list(s.player), weapon = s.weapon, gear = gear.offense, gear_weapon = gear.weapon, gear_linked = gear.linked,
@@ -1003,13 +1005,13 @@ windower.register_event('prerender', require('lib/safety').guard(function()
         web.welcomed = true
         say(switches.parts.chosen() and 'Ready. Type //ap ui to open the editor and set everything up' or 'Ready. Type //ap ui to choose what you want to use')
     end
-    local ask = switches.parts.on('fishing') and fishing.contest.remind(now) -- a new Fish Ranking contest
+    local ask = switches.parts.uses('contest') and fishing.contest.remind(now) -- a new Fish Ranking contest
     if ask then tell(ask) end
     local old_one = require('lib/updated').step(now) -- a new AutoPilot in the folder, and still the old one here
     if old_one then tell(old_one) end
     displays.sync(settings, tell)
     gearswap.sync(settings.gearswap and switches.parts.on('gear'), now, tell)
-    if switches.parts.runs('shopprices') then require('lib/watch').step(now, say) end
+    if switches.parts.uses('watch') then require('lib/watch').step(now, say) end
     acting.check_attempt(s)
     acting.check_cast(now)
     check_ws(s)
@@ -1212,13 +1214,16 @@ local function show_command(which, state)
     if not which or which == 'list' or which == 'tools' or one and one.tool then say('Tools: ' .. table.concat(tools, ', ')) end
 end
 
-local function gearswap_command(choice)
-    if choice and choice ~= 'on' and choice ~= 'off' then return say('Use //ap gearswap on or off') end
-    local state = gearswap.state()
-    settings.gearswap = on_off(choice, settings.gearswap and (state == 'on' or state == 'starting'))
+function switches.turn_gearswap(on)
+    settings.gearswap = on
     switches.file.gearswap_chosen = true -- then your own GearSwap files don't change it any more
     switches.save()
     gearswap.retry()
+end
+local function gearswap_command(choice)
+    if choice and choice ~= 'on' and choice ~= 'off' then return say('Use //ap gearswap on or off') end
+    local state = gearswap.state()
+    switches.turn_gearswap(on_off(choice, settings.gearswap and (state == 'on' or state == 'starting')))
     say('Built-in GearSwap ' .. (settings.gearswap and 'ON' or 'OFF'))
 end
 
@@ -1236,7 +1241,7 @@ local function pass_on(cmd, args)
     if not d then return false end
     if not word or word == 'on' or word == 'off' or word == 'original' or word == 'ours' then show_command(cmd, word)
     elseif d.outside then windower.send_command('lua c ' .. d.addon .. ' ' .. table.concat(args, ' ', 2))
-    elseif not switches.parts.runs(d.key) then say(d.name .. ' is off. Type //ap ' .. cmd .. ' on first')
+    elseif not switches.parts.runs(d.key) then say(switches.parts.refuse_display(d.key) or d.name .. ' is off')
     else displays.command(d.commands[cmd] and cmd or d.addon, unpack(args, 2)) end
     return true
 end
@@ -1802,8 +1807,9 @@ windower.register_event('addon command', function(...) handle({...}) end)
 -- Something typed with // that no addon answers to. The displays' own commands end up here, and //gs.
 windower.register_event('unhandled command', function(name, ...)
     if name and name:lower() == 'fisher' then -- the separate fisher addon's commands, now that it is built in
-        if not switches.parts.on('fishing') then
-            say(switches.parts.refuse('fishing'))
+        local away = switches.parts.refuse('autofish')
+        if away then
+            say(away)
             return true
         end
         local args = {...}
@@ -2118,6 +2124,14 @@ switches.parts.guard(web_routes)
 -- What a part that you switch off has to stop, and what to do for one you switch on.
 switches.parts.setup({file = function() return switches.file end, settings = settings, save = function() switches.save() end,
     started = function(key) replaced.again(key) end,
+    turn = { -- the features that have a switch of their own here. Like what //ap show does, without the line in chat
+        show = function(on, key)
+            local word = on and 'on' or 'off'
+            if not set_overlay(key, word, true) then show_display(key, word) end
+        end,
+        gearswap = switches.turn_gearswap,
+        callout = function(on) settings.callout = on switches.save() end,
+    },
     stop = {
         fighting = function()
             local route, skillup = require('lib/route'), require('lib/skillup')
@@ -2139,7 +2153,11 @@ switches.parts.setup({file = function() return switches.file end, settings = set
             rod.hand, rod.status = nil, nil
         end,
         crafting = function() require('lib/crafter').finish('you switched Crafting off') end,
+        autofish = function() fisher.stop(rod, 'you switched Fishing for you off') end,
+        autocraft = function() require('lib/crafter').finish('you switched Crafting for you off') end,
+        bestsets = function() require('lib/gearfit').stop() end,
     }})
+switches.parts.upgrade()
 
 require('lib/options').setup({settings = settings, save = function() switches.save() end, gear = gear, run = function(...) handle({...}) end, tracing = function() return rod.trace ~= nil end})
 windower.register_event('login', function() require('lib/keys').sync(settings) end)
@@ -2193,14 +2211,14 @@ local function action_message(data)
 end
 
 windower.register_event('incoming chunk', function(id, data, _, injected)
-    local tell = switches.parts.on('world') and say or function() end -- the news is still kept
     if id == 0x076 then status.packet(data, os.clock(), (windower.ffxi.get_player() or {}).id)
     elseif id == 0x0DD then status.member(data, res.jobs)
     elseif id == 0x063 then magic.roles.timers(data, os.time())
     elseif id == 0x056 and not injected then -- your quest log
-        require('lib/assault').incoming(data, tell)
-        require('lib/journal').incoming(data)
-    elseif id == 0x05E and not injected then require('lib/besieged').incoming(data, tell) -- the map of the regions
+        if switches.parts.uses('assaults') then require('lib/assault').incoming(data, say) end
+        if switches.parts.uses('journal') then require('lib/journal').incoming(data) end
+    elseif id == 0x05E and not injected then -- the map of the regions
+        if switches.parts.uses('besieged') then require('lib/besieged').incoming(data, say) end
     elseif id == 0x029 and not injected then action_message(data) end
     if not injected then require('lib/crafter').incoming(id, data, os.clock()) end
     local fishes = switches.parts.on('fishing')
