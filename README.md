@@ -36,6 +36,7 @@ Good to know:
 ## Updating
 
 Unzip the new version over the old folder and type `//lua reload AutoPilot`, or use `git pull` if you cloned it.
+If you forget to reload, AutoPilot says so in chat about a minute later, and again every half hour. Until you reload, the game still runs the old one.
 An update from the zip never changes your profiles or the choices in `data/`. The zip leaves out `profiles/*.json`: those in this repo are the owner's own, so a `git pull` takes them to the owner's other PCs. It does replace the job files in `gearswap/data/`, so name yours after your character, like `Anna_WAR.lua`. Those are used first and no update touches them.
 
 ## What is in here
