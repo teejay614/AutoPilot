@@ -12,8 +12,10 @@ The hunt helper keeps track of all that in one box in game.
 
 - The idea: "Pop timers, placeholders, keys and the pieces you still miss, in one box."
 - The approach: a box that follows you.
+- All 17 missing pieces count, whatever job they are for.
+- The Celestites are listed too.
 
-Everything else here is a proposal.
+Everything else here is a proposal, the chat lines too.
 
 ## Approaches
 
@@ -133,7 +135,7 @@ Under Settings on the page: on or off, the box, the chat lines, the timers from 
 - Moving, targeting or fighting by itself, buying keys or opening chests.
 - Asking the game for a wide scan.
 - Sharing timers with other players, or between your characters.
-- Celestites from anywhere else, and picking only certain jobs. Both can come later.
+- Celestites from anywhere else, and picking only certain jobs.
 
 It has failed if it is one more box in the way outside a hunt, or if it says something is certain when it is a guess.
 
