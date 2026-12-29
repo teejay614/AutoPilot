@@ -19,6 +19,7 @@ FIRST = '''
 start_addon()
 for id = 1, 22 do game.player.jobs[require('resources').jobs[id].ens] = JOB_LEVELS and JOB_LEVELS[require('resources').jobs[id].ens] or 99 end
 game.player.name = NAME
+game.player.nation = NATION
 local at = {}
 for _, x in ipairs(GEAR) do
     at[x.bag] = (at[x.bag] or 0) + 1
@@ -66,6 +67,7 @@ def make(root, data, job, runners_up=None, ideal=None):
     lua = run.start(root, False)
     g = lua.globals()
     g.NAME, g.JOB, g.NEXT, g.IDEAL = data['character'], job, runners_up, ideal
+    g.NATION = data.get('nation', -1)  # an older export doesn't say: then what only citizens get counts for nobody
     g.JOB_LEVELS = lua.table_from(data.get('job_levels') or {})
     keep = ('id', 'bag', 'augments', 'rank', 'path', 'unsure', 'where')
     g.GEAR = lua.table_from([lua.table_from({k: lua.table_from(v) if isinstance(v, list) else v for k, v in x.items() if k in keep and v is not None}) for x in data['gear']])

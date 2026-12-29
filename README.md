@@ -1255,7 +1255,7 @@ None of this needs the internet. The stats are Windower's own, and `gearswap/dat
 - It knows the set names of the job files that come with AutoPilot, like `sets.OffenseMode.TP` and `sets.WS`. In your own file, sets with other names stay as they are.
 
 The weights are in `BestInSlot-Data.lua`. Those for hitting and weapon skills come from `tools/weights.py`, which works out what one point of each stat adds, with BG Wiki's damage formulas. The others are judgement calls.
-Without the game, `python tools/best_sets.py exports/NAME_gear.json WAR` does the same with a file from `//ap export all`.
+Without the game, `python tools/best_sets.py exports/NAME_gear.json WAR` does the same with a file from `//ap export all`. Your nation is in that file since December 2026: make a new one if yours is older.
 `python tools/job_files.py exports/NAME_gear.json WAR` writes them into the job file, for the sets that get at least 2% better or closer to the damage taken cap.
 Weapons stay, and so do sets with a purpose a score doesn't know, like Refresh, songs and pets.
 

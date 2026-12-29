@@ -621,7 +621,7 @@ local function export_table()
     end
     local levels = {}
     for job, level in pairs(me.jobs or {}) do levels[job] = level end
-    return {character = me.name, server = res.servers[info.server] and res.servers[info.server].en or nil, made = os.date('%Y-%m-%d %H:%M'), job_levels = levels, superior_level = me.superior_level, race = (windower.ffxi.get_mob_by_target('me') or {}).race, gear = items}
+    return {character = me.name, server = res.servers[info.server] and res.servers[info.server].en or nil, made = os.date('%Y-%m-%d %H:%M'), job_levels = levels, superior_level = me.superior_level, nation = me.nation, race = (windower.ffxi.get_mob_by_target('me') or {}).race, gear = items}
 end
 
 local exporting = false
