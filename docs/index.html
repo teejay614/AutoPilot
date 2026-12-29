@@ -2303,7 +2303,7 @@ const PARTS = {
 const FEATURES = [
   {key: 'weaponskills', name: 'Weaponskills', part: 'fighting', are: true, page: 'ws', at: ['ws-card', 'spam-card', 'pick-card', 'area-card', 'overkill-card'], words: 'ws tp upheaval',
     line: 'Uses your weaponskills when you have the TP.',
-    more: 'Whether it does that on this job, and at how much TP, is on the Weaponskills page. Off here is off for every job, and Reactions doesn't stun with one either.'},
+    more: 'Whether it does that on this job, and at how much TP, is on the Weaponskills page. Off here is off for every job, also for stunning with one under Reactions.'},
   {key: 'areaws', name: 'Area weaponskills', part: 'fighting', are: true, page: 'ws', at: ['area-card'], words: 'aoe several cleave',
     line: 'Picks one that hits them all when several enemies are on you.'},
   {key: 'skillchains', name: 'Skillchains', part: 'fighting', are: true, page: 'chain', words: 'sc renkei chain light darkness',
@@ -6058,12 +6058,14 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each pull request gets its own number here (CLAUDE.md, "The version number").
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.15.0', items: [
+    "Config page: everything in Fighting, Magic and Support has its own switch too, like Weaponskills, Pulling, Healing, Songs, Trusts and Food. Off there is off for every job, and what each job had on or off stays as it is. In game: //ap use trusts off.",
+    "//ap use skillchains off is now about making skillchains. The box that shows them is //ap use skillchain box off."]},
   {version: '0.14.0', items: [
     "The version number now goes up with every update, and each one can be downloaded on its own. After an update this list shows only what is new to you. Much was added to 0.13 after it first came out: have a look through it under What's new."]},
   {version: '0.13', items: [
     "Config page: every feature has its own switch, like the watch list, Omen, Limbus, Besieged or the Vana'diel clock. Press Choose, or type its name under Find a feature. In game: //ap use omen off.",
-    "A feature that is off does nothing in the game. Its page says so and has a button to turn it on, and what you saved is kept.",
-    "Config page: Fighting, Magic and Support have those switches too, like Weaponskills, Pulling, Healing, Songs, Trusts and Food. Off there is off for every job. What each job had on or off stays as it is.",
+    "A feature that is off does nothing in the game. Its page says so and has a button to turn it on, and what you saved is kept. Fighting, magic and support come next.",
     "The watch list and Market trends no longer need the box of Shop prices. If you had Shop prices off, they start off too: turn them on under Prices on the Config page.",
     "Damage log: AutoPilot writes down the damage you do and what you wore for it, so gear sets can be compared. Weaponskills page: Compare your outfits shows the average of each, and says when there are too few. The switch is on the Config page, under Fighting. In game: //ap damagelog.",
     "Gear box in the game: '+ Shell spell' is gone from the damage taken line. With //gs c stats all it now says 'Shell on: magic hurts less'.",
