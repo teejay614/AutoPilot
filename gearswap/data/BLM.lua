@@ -59,7 +59,7 @@ function get_sets()
 	-- ============================================================================
 
 	--Standard Idle set with -DT,Refresh,Regen and movement gear
-	sets.Idle = { --~ DT-50 M.Eva+734 Refresh+4 MDB+41 DEF+758 Regen+9 Eva+561 HP+589
+	sets.Idle = { --~ DT-50 M.Eva+725 Refresh+4 Regain+4 DEF+748 MDB+41 Regen+6 HP+534 Eva+547
 		goals = { head = "Wicce Petasos +3", body = "Wicce Coat +3", hands = "Wicce Gloves +3", legs = "Wicce Chausses +3", feet = "Wicce Sabots +3", waist = "Carrier's Sash", right_ear = "Etiolation Earring", right_ring = "Stikini Ring +1" },
 		ammo = "Crepuscular Pebble", --~ DT-3
 		head = "Null Masque", --~ DT-10 Refresh+1 M.Eva+100 Regen+3 MDB+8 DEF+138
@@ -67,7 +67,7 @@ function get_sets()
 		hands = "Nyame Gauntlets", --~ DT-7 M.Eva+112 DEF+142 Eva+80 MDB+4 HP+91
 		legs = "Nyame Flanchard", --~ DT-8 M.Eva+150 DEF+169 MDB+7 HP+114 Eva+85
 		feet = "Nyame Sollerets", --~ DT-7 M.Eva+150 DEF+122 Eva+119 MDB+5 HP+68
-		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		neck = "Rep. Plat. Medal", --~ Regain+2 (citizens of Bastok)
 		waist = "Null Belt", --~ Regen+3 M.Eva+30 MDB+3 Eva+30
 		left_ear = "Alabaster Earring", --~ DT-5 HP+100 DEF+10
 		right_ear = "Lugalbanda Earring", --~ MDB+5 M.Eva+10 DEF+3

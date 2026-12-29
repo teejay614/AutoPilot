@@ -81,7 +81,7 @@ function get_sets()
 	-- ============================================================================
 
 	-- Standard Idle set with -DT,Refresh,Regen and movement gear
-	sets.Idle = { --~ DT-50 M.Eva+750 Refresh+4 MDB+46 DEF+718 Regen+9 Eva+537 HP+579
+	sets.Idle = { --~ DT-50 M.Eva+741 Refresh+4 Regain+4 DEF+708 MDB+46 Regen+6 HP+524 Eva+523
 		range = { name = "Dunna", augments = { 'MP+20', 'Mag. Acc.+10', '"Fast Cast"+3' } },
 		goals = { head = "Azimuth Hood +3", body = "Azimuth Coat +3", hands = "Azimuth Gloves +3", feet = "Azimuth Gaiters +3", waist = "Carrier's Sash", left_ear = "Sanare Earring", left_ring = "Stikini Ring +1", right_ring = "Stikini Ring +1", back = { name = "Nantosuelta's Cape", augments = { "HP+60", "Eva.+20 /Mag. Eva.+20", "Mag. Evasion+10", "Pet: \"Regen\"+10", "Pet: \"Regen\"+5" } } },
 		head = "Null Masque", --~ DT-10 Refresh+1 M.Eva+100 Regen+3 MDB+8 DEF+138
@@ -89,7 +89,7 @@ function get_sets()
 		hands = "Nyame Gauntlets", --~ DT-7 M.Eva+112 DEF+142 Eva+80 MDB+4 HP+91
 		legs = "Nyame Flanchard", --~ DT-8 M.Eva+150 DEF+169 MDB+7 HP+114 Eva+85
 		feet = "Azimuth Gaiters +2", --~ DT-10 M.Eva+158 MDB+9 Eva+100 DEF+88 HP+49
-		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		neck = "Rep. Plat. Medal", --~ Regain+2 (citizens of Bastok)
 		waist = "Null Belt", --~ Regen+3 M.Eva+30 MDB+3 Eva+30
 		left_ear = "Alabaster Earring", --~ DT-5 HP+100 DEF+10
 		right_ear = "Lugalbanda Earring", --~ MDB+5 M.Eva+10 DEF+3

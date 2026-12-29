@@ -199,14 +199,14 @@ function get_sets()
 	-- ============================================================================
 
 	-- Standard Idle set with -DT,Refresh,Regen with NO movement gear
-	sets.Idle = { --~ DT-49 M.Eva+740 DEF+810 MDB+35 Regen+9 Eva+580 HP+674 Refresh+1
+	sets.Idle = { --~ PDT-56 MDT-50 M.Eva+731 Refresh+1 Regain+4 DEF+800 MDB+35 Regen+6 HP+619 Eva+566
 		goals = { waist = "Carrier's Sash", right_ear = "Sanare Earring", back = { name = "Belenus's Cape", augments = { "DEX+20", "Accuracy+20 Attack+20", "Accuracy+10", "\"Dual Wield\"+10", "Damage taken-5%" } } },
 		head = "Null Masque", --~ DT-10 Refresh+1 M.Eva+100 Regen+3 MDB+8 DEF+138
 		body = "Nyame Mail", --~ DT-9 M.Eva+139 DEF+189 MDB+8 Eva+102 HP+136
 		hands = "Nyame Gauntlets", --~ DT-7 M.Eva+112 DEF+142 Eva+80 MDB+4 HP+91
 		legs = "Nyame Flanchard", --~ DT-8 M.Eva+150 DEF+169 MDB+7 HP+114 Eva+85
 		feet = "Nyame Sollerets", --~ DT-7 M.Eva+150 DEF+122 Eva+119 MDB+5 HP+68
-		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		neck = "Rep. Plat. Medal", --~ Regain+2 (citizens of Bastok)
 		waist = "Null Belt", --~ Regen+3 M.Eva+30 MDB+3 Eva+30
 		left_ear = "Alabaster Earring", --~ DT-5 HP+100 DEF+10
 		right_ear = "Odnowa Earring +1", --~ DT-3 MDT-2 DEF+30

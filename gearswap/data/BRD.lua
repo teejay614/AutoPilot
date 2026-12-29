@@ -120,7 +120,7 @@ function get_sets()
 	-- ============================================================================
 
 	-- Standard Idle set
-	sets.Idle = { --~ DT-51 M.Eva+748 DEF+780 MDB+35 Regen+9 HP+819 Eva+595 Refresh+1
+	sets.Idle = { --~ DT-51 M.Eva+739 Refresh+1 Regain+4 DEF+770 MDB+35 Regen+6 HP+764 Eva+581
 		range = Instrument.Idle,
 		goals = { head = "Fili Calot +3", body = "Adamantite Armor", legs = "Fili Rhingrave +3", feet = "Fili Cothurnes +3", waist = "Carrier's Sash", right_ear = "Sanare Earring", right_ring = "Shadow Ring" },
 		head = "Null Masque", --~ DT-10 Refresh+1 M.Eva+100 Regen+3 MDB+8 DEF+138
@@ -128,7 +128,7 @@ function get_sets()
 		hands = "Nyame Gauntlets", --~ DT-7 M.Eva+112 DEF+142 Eva+80 MDB+4 HP+91
 		legs = "Nyame Flanchard", --~ DT-8 M.Eva+150 DEF+169 MDB+7 HP+114 Eva+85
 		feet = "Nyame Sollerets", --~ DT-7 M.Eva+150 DEF+122 Eva+119 MDB+5 HP+68
-		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		neck = "Rep. Plat. Medal", --~ Regain+2 (citizens of Bastok)
 		waist = "Null Belt", --~ Regen+3 M.Eva+30 MDB+3 Eva+30
 		left_ear = "Alabaster Earring", --~ DT-5 HP+100 DEF+10
 		right_ear = "Eabani Earring", --~ HP+45 M.Eva+8 Eva+15
@@ -145,7 +145,7 @@ function get_sets()
 	sets.Idle.DT = set_combine(sets.Idle, { goals = sets.Idle.goals })
 	sets.Idle.SB = set_combine(sets.Idle, { goals = sets.Idle.goals })
 	sets.Idle.PDL = set_combine(sets.Idle, { goals = sets.Idle.goals })
-	sets.Idle.MEVA = set_combine(sets.Idle, { --~ M.Eva+748 DT-50 MDB+43 Refresh+2 DEF+684 Regen+9 Eva+469 HP+525
+	sets.Idle.MEVA = set_combine(sets.Idle, { --~ PDT-50 MDT-56 M.Eva+736 Refresh+1 Regain+2 DEF+678 MDB+43 Regen+9 HP+525 Eva+469
 		goals = { head = "Fili Calot +3", body = "Adamantite Armor", legs = "Fili Rhingrave +3", feet = "Fili Cothurnes +3", waist = "Carrier's Sash", right_ear = "Sanare Earring", right_ring = "Shadow Ring" },
 		head = "Null Masque", --~ DT-10 M.Eva+100 Refresh+1 MDB+8 Regen+3 DEF+138
 		body = "Bunzi's Robe", --~ M.Eva+139 DT-10 MDB+11 DEF+159 Eva+74 HP+72
@@ -156,8 +156,8 @@ function get_sets()
 		waist = "Null Belt", --~ M.Eva+30 Regen+3 MDB+3 Eva+30
 		left_ear = "Eabani Earring", --~ M.Eva+8 HP+45 Eva+15
 		right_ear = "Alabaster Earring", --~ DT-5 HP+100 DEF+10
-		left_ring = "Inyanga Ring", --~ M.Eva+12 MDT-2 DEF+6
-		right_ring = "Murky Ring", --~ DT-10 DEF+10
+		left_ring = "Murky Ring", --~ DT-10 DEF+10
+		right_ring = "Inyanga Ring", --~ M.Eva+12 MDT-2 DEF+6
 		back = "Null Shawl", --~ M.Eva+50 Eva+50
 	})
 	sets.Idle.CRIT = set_combine(sets.Idle, { goals = sets.Idle.goals })

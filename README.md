@@ -1155,6 +1155,14 @@ A set with nothing in it gets no line. `//gs c info` also shows these lines in c
 If you carry a Shneddick Ring, it is on for every job whenever you are not fighting, so you always walk fast. The ring of your set goes on when you fight, cast or rest.
 To wear it only while you move, put `Idle_Ring = false` near the top of your job file, under `include('AutoGear')`. `Idle_Ring_Slot = 'left_ring'` puts it on the other hand, as on Ninja and Puppetmaster.
 
+The idle sets in the job files it comes with take the most damage off that counts, 50%, with the Shneddick Ring on, standing or running. That is for their author's gear. They also give some Regain, so your TP goes up a little while you stand or run:
+
+- **Every job** wears the Rep. Plat. Medal. Its Regain only counts for citizens of Bastok.
+- **Thief, Beastmaster, Dragoon, Blue Mage and Dancer** also wear Gleti's Cuirass and Breeches, for Regain +10 in all. It costs some magic evasion and HP.
+- **Pet sets** can be under 50%, as they keep your pet alive first. So can Dancer's Farm set.
+
+`//ap fit` and `//ap best` count the Shneddick Ring as well when they look at an idle set, and give Regain a value there.
+
 Your weapon can follow your support job. Put a line like `Subjob_Weapon = { DRG = 'Savage Blade', SAM = 'Chango' }` near the top of your job file, under `include('AutoGear')`, with the names of your weapon modes.
 It picks that weapon when you change to the job or change support job. A support job that isn't in the list gets the weapon your job file starts on. One you pick yourself with F9 stays until you change support job.
 The Warrior file here starts on Savage Blade with Dragoon, and on Chango with any other.

@@ -80,7 +80,7 @@ function get_sets()
 	-- ============================================================================
 
 	-- Standard Idle set with -DT,Refresh,Regen
-	sets.Idle = { --~ DT-54 M.Eva+750 MDB+40 Refresh+2 DEF+783 Regen+9 Eva+580 HP+564
+	sets.Idle = { --~ DT-54 M.Eva+741 Refresh+2 Regain+4 DEF+773 MDB+40 Regen+6 HP+509 Eva+566
 		sub = "Elan Strap +1",
 		goals = { ammo = "Sancus Sachet +1", head = "Beckoner's Horn +1", neck = { name = "Smn. Collar +2", augments = { "Path: A" } }, left_ear = "C. Palug Earring", right_ear = "Beck. Earring +1", right_ring = "C. Palug Ring", back = { name = "Campestres's Cape", augments = { "Pet: Acc.+20 Pet: R.Acc.+20 Pet: Atk.+20 Pet: R.Atk.+20", "Eva.+20 /Mag. Eva.+20", "Pet: \"Regen\"+10" } } },
 		ammo = "Crepuscular Pebble", --~ DT-3
@@ -89,7 +89,7 @@ function get_sets()
 		hands = "Nyame Gauntlets", --~ DT-7 M.Eva+112 DEF+142 Eva+80 MDB+4 HP+91
 		legs = "Nyame Flanchard", --~ DT-8 M.Eva+150 DEF+169 MDB+7 HP+114 Eva+85
 		feet = "Nyame Sollerets", --~ DT-7 M.Eva+150 DEF+122 Eva+119 MDB+5 HP+68
-		neck = "Bathy Choker +1", --~ Regen+3 HP+35 DEF+10 Eva+5
+		neck = "Rep. Plat. Medal", --~ Regain+2 (citizens of Bastok)
 		waist = "Null Belt", --~ Regen+3 M.Eva+30 MDB+3 Eva+30
 		left_ear = "Lugalbanda Earring", --~ MDB+5 M.Eva+10 DEF+3
 		right_ear = "Beck. Earring", --~ Refresh+1
