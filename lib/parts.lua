@@ -89,6 +89,7 @@ parts.FEATURES = {
     {key = 'pouches', name = 'Pouches', part = 'bags', show = 'pouches'},
     {key = 'spellcheck', name = 'SpellCheck', part = 'bags', show = 'spellcheck'},
     {key = 'hunts', name = 'Hunts', part = 'world', are = true, show = 'hunt'},
+    {key = 'killtimers', name = 'Kill timers', part = 'world', are = true, needs = 'hunts'}, -- see displays/hunt/hunt.lua
     {key = 'omen', name = 'Omen', part = 'world', show = 'omen'},
     {key = 'limbus', name = 'Limbus', part = 'world', show = 'limbus'},
     {key = 'assaults', name = 'Assaults', part = 'world', are = true, commands = set('assault assaults')},

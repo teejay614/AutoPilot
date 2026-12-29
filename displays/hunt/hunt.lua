@@ -100,11 +100,14 @@ local function square()
     return ok and type(at) == 'string' and at:match('%u%-%d+') or nil, known and type(map) == 'number' and map ~= 0
 end
 
+-- Whether it notes what dies and counts down to when it is back. That has a switch of its own.
+local function timing() return autopilot.parts.uses('killtimers') end
+
 local function context()
     local zone = windower.ffxi.get_info().zone
     local at, maps = square()
     return {zone = zone, area = res.zones[zone] and res.zones[zone].en or '', state = state, have = have, near = around(zone), date = os.time(),
-        elsewhere = settings.elsewhere, drops = settings.drops, names = names, square = at, maps = maps, name = function(id) return res.items[id].en end}
+        elsewhere = settings.elsewhere, drops = settings.drops, names = names, timers = timing(), square = at, maps = maps, name = function(id) return res.items[id].en end}
 end
 
 -- What is in all your bags, or nil when they aren't there yet.
@@ -206,7 +209,7 @@ windower.register_event('incoming chunk', function(id, data, _, injected)
     if id == 0x00A or id == 0x00B then loading = true -- the old area ends, or the new one starts
     elseif id == 0x01D and loading then loading, read_at = false, os.clock() + MOVED
     elseif id >= 0x01D and id <= 0x020 then read_at = math.max(read_at or 0, os.clock() + 1)
-    elseif id == 0x029 and state and #data >= 0x1A then
+    elseif id == 0x029 and state and #data >= 0x1A and timing() then
         local message = (data:byte(0x19) + data:byte(0x1A) * 256) % 32768
         if message ~= 6 and message ~= 20 and message ~= 97 then return end
         local target = data:byte(9) + data:byte(10) * 256 + data:byte(11) * 65536 + data:byte(12) * 16777216
@@ -241,6 +244,7 @@ windower.register_event('addon command', function(what, ...)
         say('//hunt kills says how often you killed each of your favourites, and when')
         say('Only your favourites are in the box. //hunt add emperor makes an NM one, //hunt skip emperor takes it out. //hunt all and //hunt none do it for every NM of your area')
     elseif what and not ({got = true, miss = true, add = true, skip = true, all = true, none = true, kills = true})[what] then say('there is no //hunt ' .. what .. '. Try //hunt help')
+    elseif what == 'kills' and not timing() then say(autopilot.parts.refuse('killtimers'))
     elseif not ready() then say('your bags are still loading. Try again in a moment')
     elseif not what then for _, line in ipairs(hunt.list(context())) do say(line) end
     elseif what == 'kills' then for _, line in ipairs(hunt.kills(context())) do say(line) end

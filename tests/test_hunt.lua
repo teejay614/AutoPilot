@@ -1192,3 +1192,72 @@ test('any NM on the page can be a favourite, and it stays one after a restart', 
     same(choose({on = true}), 400, 'every NM of the game')
     same(choose({zone = 103, name = 'Valkurm Emperor', on = false}), 200, 'out again')
 end)
+
+test('kill timers off: no countdown, no kills and no chest, but what is near you still shows', function()
+    local c = ctx()
+    hunt.died(c.state, SLIME.id, NOW - 60, true)
+    hunt.died(c.state, SLUG.id - 1, NOW - 60, true)
+    c.state.seen[SLIME.key] = NOW - 30
+    c.timers = false
+    same(hunt.status(SLIME, c), 'not near you', 'a timed one')
+    same(hunt.status(SLUG, c), 'kill the placeholder', 'one with a placeholder')
+    for _, l in ipairs(hunt.box(c)) do check(not l[1]:find('left', 1, true) and not l[1]:find('back in ', 1, true), l[1]) end
+    same(#hunt.news(c, {}), 0, 'nothing in chat')
+    local row = hunt.areas(c)[1].nms[1]
+    same(row.killed, nil, 'when it died') same(row.count, 0, 'your kills') same(#row.kills, 0, 'their times') same(row.from, nil, 'when it is back')
+    c.near[SLIME.id] = '10 yalms E'
+    same(hunt.status(SLIME, c), 'here, 10 yalms E', 'near you')
+    hunt.look(c)
+    c.near[SLIME.id], c.timers = nil, nil
+    check(hunt.status(SLIME, c):find('^back in about'), 'what it knew is kept, and what you saw meanwhile is not used: ' .. hunt.status(SLIME, c))
+end)
+
+test('Kill timers has its own switch, and Hunts goes on without it', function()
+    local parts = require('lib/parts')
+    local function saved() return json.decode(read_file(FILE)) end
+    local function state() return json.decode(select(2, browse('GET', '/hunts'))) end
+    go(230)
+    ap('use everything')
+    command('hunt all') -- nothing here, it only has to be harmless
+    browse('POST', '/hunts', json.encode({zone = RALA, on = true}))
+    go(RALA)
+    game.mobs[SLIME.id] = nil
+    die(SLIME.id)
+    play(2)
+    local before = saved().died[tostring(SLIME.id)]
+    check(before and box():find('back in about'), tostring(box()))
+    local kills = json.encode(saved().kills)
+
+    clear()
+    ap('use kill timers off')
+    check(said('Kill timers are off'), 'the switch')
+    same(parts.uses('killtimers'), false, 'off') same(parts.uses('hunts'), true, 'Hunts stays on')
+    play(2)
+    check(box():find('Stoneskin Slime') and not box():find('back in about') and not box():find('left'), tostring(box()))
+    play(100)
+    add_mob({id = SLIME.id, name = 'Stoneskin Slime', x = 10, y = 0, claim_id = ME})
+    play(2)
+    check(box():find('here, 10 yalms E'), 'near you')
+    game.mobs[SLIME.id] = nil
+    die(SLIME.id)
+    play(2)
+    same(saved().died[tostring(SLIME.id)], before, 'nothing new is written') same(json.encode(saved().kills), kills, 'your kills are kept')
+    clear()
+    command('hunt kills')
+    play(1)
+    check(said('Kill timers are off. Type //ap use kill timers on'), 'the command')
+    same(state().areas[1].nms[1].killed, nil, 'the Hunts page')
+    check(browse('POST', '/hunts', json.encode({zone = RALA, name = 'Resilient Slug', on = false})) == 200, 'favourites can be changed')
+    browse('POST', '/hunts', json.encode({zone = RALA, name = 'Resilient Slug', on = true}))
+
+    ap('use kill timers on')
+    play(1)
+    same(state().areas[1].nms[1].killed, before, 'back as it was')
+    ap('use hunts off')
+    same(parts.uses('killtimers'), false, 'they need Hunts')
+    clear()
+    ap('use kill timers on')
+    check(said('Hunts are off'), 'and it says so')
+    ap('use hunts on')
+    same(parts.uses('killtimers'), true, 'on again')
+end)

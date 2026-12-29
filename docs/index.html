@@ -2460,6 +2460,9 @@ const FEATURES = [
   {key: 'hunts', name: 'Hunts', part: 'world', are: true, show: 'hunt', page: 'hunts', words: 'hunt helper adoulin nm chest keys',
     line: 'Tells you which NMs near you have something you miss.',
     more: 'For your favourite NMs of any zone: how each one comes back and when, and what it drops. For the Adoulin ones also your keys. Type //hunt for the whole list. Pick your favourites on the <button type="button" class="link" data-go="hunts">Hunts page</button>.'},
+  {key: 'killtimers', name: 'Kill timers', part: 'world', are: true, page: 'hunts', at: ['hunt-kills-card'], needs: 'hunts', words: 'nm respawn repop pop window tod time of death kills',
+    line: 'Notes when your NMs die and counts down to when they are back.',
+    more: 'It counts your kills too, and the 3 minutes a Treasure Box or Chest stays. Off, the hunt box still shows which favourites are near you. It works only while Hunts are on.'},
   {key: 'omen', name: 'Omen', part: 'world', show: 'omen', words: 'reisenjima',
     line: 'Shows your objectives and time left in Omen.',
     more: 'It only shows in there. //omen hides or shows it.'},
@@ -2507,7 +2510,8 @@ const knowsAll = uses => uses && FEATURES.every(f => f.key in uses) ? uses : nul
 function offOn(page, on, uses) {
   const part = partOf(page), here = FEATURES.filter(f => f.page === page), off = uses ? here.filter(f => uses[f.key] === false) : [];
   if (partIsOff(part, on)) return {part, off, all: true};
-  return {off, all: off.length > 0 && off.length === here.length && page !== 'ws'}; // that page also has Compare your outfits
+  const gone = here.filter(f => off.includes(f) || uses?.[f.needs] === false); // also without the one it needs
+  return {off, all: gone.length > 0 && gone.length === here.length && page !== 'ws'}; // that page also has Compare your outfits
 }
 // The features you mean, by name, line or another word for it. Nothing typed is null: then everything shows.
 // The settings that are the same for every job, as in lib/everyjob.lua. per: whose own it is until you change it.
