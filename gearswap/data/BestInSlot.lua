@@ -69,7 +69,7 @@ end
 local PET = {Pet = true, Avatar = true, Automaton = true, Wyvern = true, Luopan = true}
 local skipped -- collects the parts that only count now and then, like "Latent effect: ...", while a piece is read for them. always = the rest of its text
 -- Where a label of more than one word starts, like "Latent effect:" or "On Firesdays:". Only for showing it: the numbers don't need it.
-local LEADS = {'Latent', 'In areas', 'While ', 'Vs%. ', 'On %a+days?%s*$', 'Dusk to ', '%a+ weather%s*$', 'In %a+%s*$'}
+local LEADS = {'Citizens? of ', 'Latent', 'In areas', 'While ', 'Vs%. ', 'On %a+days?%s*$', 'Dusk to ', '%a+ weather%s*$', 'In %a+%s*$'}
 local function label_start(label)
     local first
     for _, lead in ipairs(LEADS) do
@@ -77,6 +77,16 @@ local function label_start(label)
         if at and (not first or at < first) then first = at end
     end
     return first
+end
+
+-- "Citizen of Bastok: ..." counts only for citizens of that nation. True if that is you, false if not, nil if the text is about something else or it can't tell yet.
+local NATIONS = {["San d'Oria"] = 0, Bastok = 1, Windurst = 2}
+local home -- your nation's number, once the game has said it
+local function citizen(label)
+    local nation = NATIONS[label:match("%f[%a]Citizens? of ([%a' ]+)%s*$") or '']
+    if not nation then return end
+    home = home or (windower.ffxi.get_player() or {}).nation
+    if home then return home == nation end
 end
 
 local function read_text(text, out)
@@ -100,6 +110,8 @@ local function read_text(text, out)
         if word == 'ear' or word == 'hand' then   -- "Right ear:" and "Main hand:" stats count when worn there
             live, prefix = true, ''
             if label:find('Right ear%s*$') then out.right_only = 1 end
+        elseif citizen(label) then
+            live, prefix = true, ''
         else
             live, prefix = PET[word] == true, 'pet_'
         end
@@ -2043,7 +2055,8 @@ function BIS.not_counted(id)
         local family = set_family(id)
         local set_counts = family and family ~= 'boii' -- see BIS.set_bonus
         for _, part in ipairs(skipped) do
-            if not (set_counts and part:find('^Set:')) and not part:find('^Enchantment:') and not part:find('^Dispense:') then out[#out + 1] = (part:gsub('%s+$', '')) end
+            if not (set_counts and part:find('^Set:')) and not part:find('^Enchantment:') and not part:find('^Dispense:')
+                and citizen(part:match('^[^:]*')) ~= false then out[#out + 1] = (part:gsub('%s+$', '')) end
         end
         skipped = nil
         not_counted[id] = out[1] and table.concat(out, ' ') or false
