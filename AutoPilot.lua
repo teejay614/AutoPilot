@@ -1004,6 +1004,8 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     end
     local ask = switches.parts.on('fishing') and fishing.contest.remind(now) -- a new Fish Ranking contest
     if ask then tell(ask) end
+    local old_one = require('lib/updated').step(now) -- a new AutoPilot in the folder, and still the old one here
+    if old_one then tell(old_one) end
     displays.sync(settings, tell)
     gearswap.sync(settings.gearswap and switches.parts.on('gear'), now, tell)
     if switches.parts.runs('shopprices') then require('lib/watch').step(now, say) end
@@ -2138,6 +2140,7 @@ require('lib/options').setup({settings = settings, save = function() switches.sa
 windower.register_event('login', function() require('lib/keys').sync(settings) end)
 require('lib/diary').listen(settings, function() return on end)
 windower.register_event('load', function()
+    require('lib/updated').start(windower.addon_path, windower.get_dir, require('lib/files').read)
     require('lib/keys').sync(settings)
     web.start(require('socket'), settings.web_port, web_routes)
     local last = windower.packets.last_incoming(0x076) -- what your party has on right now
