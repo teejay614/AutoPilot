@@ -13,7 +13,8 @@ local HEALED = 10 -- HP% it has to get back before the fight counts as a new one
 local WAIT = 30   -- seconds between two saves
 local BACK = {[33] = true, [44] = true, [536] = true} -- what an enemy gets for hitting someone: a counter, spikes and Retaliation
 
--- used: {hpp, damage, killed, wasted}, the newest last. kinds: {name, hp = the latest first, ws = {[weaponskill] = its damage, the latest first}}. known[lower case name] = that one
+-- used: {hpp, damage, killed, wasted}, the newest last. kinds: {name, hp = the latest first, ws = {[weaponskill] = its damage, the latest first}}.
+-- known[lower case name] = that one
 local owner, used, kinds, known = nil, {}, {}, {}
 local any = {} -- any[weaponskill] = its damage on any enemy, the latest first
 local seen = {}   -- seen[enemy id] = its HP% at the last look
