@@ -677,9 +677,9 @@ The notorious monsters (NMs) of every zone in the game are on the Hunts page, un
 **The box in game**
 
 - It shows your favourites in your zone: where they are and when they can be back. Green is near you, yellow is due. It has room for 10, the near and due ones first, and says how many more there are.
-- Under each one it says how it comes back, also before you saw it die: by time and how long that takes, which placeholder to kill with its number, or which item or quest it takes.
-- It says "you are in its square, but it isn't near you" in blue when you are in the right place. In a zone with several maps it can't tell which one you are on, so it names the map it means.
-- Everything it drops has a line of its own: green with (yours) if you have it, grey if you don't. Upgraded pieces, Celestites you traded and what is on your storage slips count as yours.
+- Under each one it says how it comes back, also before you saw it die: how long its respawn takes, which placeholder to kill with its number, or which item or quest it takes.
+- It says "right square, but not near you" in blue when you are in the right place. In a zone with several maps it can't tell which one you are on, so it names the map it means.
+- Everything it drops has a line of its own: green if you have it, grey if you don't. Upgraded pieces, Celestites you traded and what is on your storage slips count as yours.
   Only the NM you are close to shows its drops, or else the one that can come first. `//hunt drops all` shows them for all your favourites there, `//hunt drops none` for none, and `//hunt drops close` puts it back.
 - A favourite you have everything from stays in the box until you take it out. The lines in chat leave it alone.
 - When an NM is back by time, or after its placeholder, it counts down from when it died. If its time isn't known, there is no countdown.

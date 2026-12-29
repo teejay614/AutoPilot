@@ -164,13 +164,13 @@ test('the box shows what you miss here, timers elsewhere, and your keys', functi
     same(text(c), table.concat({
         'Hunt: Rala Waterways',
         ' Stoneskin Slime  D-8/D-9  here, 23 yalms NE',
-        '   timed, back 17 to 20 min after it dies',
-        '   Nero Leggings (yours)',
+        '   respawn 17 to 20 min',
+        '   Nero Leggings',
         '   Caligo Boots',
         '   Celestite (Conceal)',
         ' Resilient Slug   L-6/L-7  placeholder back in 1:20',
-        '   placeholder New Moon Bats 056, back 3 min after you kill it',
-        '   can come again from 30 min after it died',
+        '   placeholder New Moon Bats 056, respawn 3 min',
+        '   can pop again 30 min after it dies',
         'Elsewhere',
         ' Runic Worm  Dho Gates  back in about 6:10',
         'Keys  Box yes, Chest no (sold again in 14:20)'}, '\n'), 'the box')
@@ -181,7 +181,7 @@ end)
 test('a favourite with nothing left for you stays in it, and says so', function()
     local mine = all_yours()
     local c = ctx({have = mine, drops = 'none'})
-    check(text(c):find('Stoneskin Slime') and text(c):find('\n   you have everything it gives\n'), text(c))
+    check(text(c):find('Stoneskin Slime') and text(c):find('\n   you have all its drops\n'), text(c))
     hunt.died(c.state, SLIME.id, NOW - 19)
     check(text(c):find('^Hunt: Rala Waterways\nTreasure Chest  2:41 left\n Stoneskin'), 'the chest: ' .. tostring(text(c)))
     c.date = NOW + 161
@@ -581,8 +581,7 @@ test('nothing but your favourites reaches the box, the chat or //hunt', function
     same(#hunt.news(c, told), 0, 'chat')
     check(not table.concat(hunt.list(c), '|'):find('Valkurm'), 'the list')
     check(hunt.choose(c.state, DUNES, 'Valkurm Emperor', true), 'add')
-    same(text(c), 'Hunt: Valkurm Dunes\n Valkurm Emperor  E/F-8/9  here, 12 yalms N\n   placeholder Damselfly 14A\n'
-        .. "   how soon it can come again isn't known\n   Empress Hairpin", 'the box')
+    same(text(c), 'Hunt: Valkurm Dunes\n Valkurm Emperor  E/F-8/9  here, 12 yalms N\n   placeholder Damselfly 14A\n   Empress Hairpin', 'the box')
     same(hunt.news(c, told)[1], 'Valkurm Emperor is here, 12 yalms N.', 'chat')
     check(table.concat(hunt.list(c), '|'):find('Valkurm Dunes: Valkurm Emperor %(E/F%-8/9%): from its placeholder, Damselfly 14A'), table.concat(hunt.list(c), '|'))
     hunt.choose(c.state, DUNES, 'Valkurm Emperor', false)
@@ -646,14 +645,14 @@ local function said_under(name, c)
     return table.concat(t, '|')
 end
 
-test('every drop has a line of its own: green and yours, or grey', function()
+test('every drop has a line of its own: green if it is yours, or grey', function()
     nmlist.read('@103|Valkurm Dunes||\nHoarder|own|001|B-2|60-60|||||Night Cape, Bat Wing, Empress Hairpin\n')
     local c = dunes({names = hunt.names({'Night Cape +2', 'Bat Wing', 'Empress Hairpins'})})
     hunt.choose(c.state, DUNES, 'Hoarder', true)
     local lines = under('Hoarder', c)
     same(#lines, 4, 'how it comes back, and three drops')
-    same(lines[2][1] .. ' ' .. lines[2][2], '   Night Cape (yours) have', 'an upgraded one counts')
-    same(lines[3][1] .. ' ' .. lines[3][2], '   Bat Wing (yours) have', 'other items too')
+    same(lines[2][1] .. ' ' .. lines[2][2], '   Night Cape have', 'an upgraded one counts')
+    same(lines[3][1] .. ' ' .. lines[3][2], '   Bat Wing have', 'other items too')
     same(lines[4][1] .. ' ' .. lines[4][2], '   Empress Hairpin miss', 'another name does not count')
     c.names = hunt.names({'Bat Wing'})
     nmlist.read('@103|Valkurm Dunes||\nHoarder|own|001|B-2|60-60|||||Bat Wing +1\n')
@@ -665,7 +664,9 @@ end)
 test('a Celestite you traded and an upgraded piece count as yours', function()
     local c = ctx({names = hunt.names({'Caligo Boots +1'}), drops = 'all'})
     c.state.had['30746'] = true
-    same(said_under('Stoneskin', c), 'timed, back 17 to 20 min after it dies|Nero Leggings|Caligo Boots (yours)|Celestite (Conceal) (yours)', 'the slime')
+    same(said_under('Stoneskin', c), 'respawn 17 to 20 min|Nero Leggings|Caligo Boots|Celestite (Conceal)', 'the slime')
+    local l = under('Stoneskin', c)
+    same(l[2][2] .. ' ' .. l[3][2] .. ' ' .. l[4][2], 'miss have have', 'only the colour says which are yours')
     same(table.concat(hunt.missing(SLIME, c), ', '), 'Nero Leggings', 'what you still miss')
 end)
 
@@ -680,7 +681,7 @@ test('drops only for the NM you are close to, for all, or for none', function()
     check(said_under('Stoneskin', c):find('Caligo') and said_under('Resilient', c):find('Rayless'), 'all')
     c.drops = 'none'
     check(not text(c):find('Caligo') and not text(c):find('Rayless'), 'none')
-    check(text(c):find('timed, back'), 'how it comes back stays')
+    check(text(c):find('respawn 17'), 'how it comes back stays')
 end)
 
 test('a long list of drops is cut short, and says so', function()
@@ -704,7 +705,7 @@ end)
 test('you are in its square, which is not the same as here', function()
     local c = ctx({square = 'D-8', drops = 'none'})
     local l = under('Stoneskin', c)[1]
-    same(l[1] .. ' ' .. l[2], "   you are in its square, but it isn't near you square", 'the words and the colour')
+    same(l[1] .. ' ' .. l[2], '   right square, but not near you square', 'the words and the colour')
     check(not said_under('Resilient', c):find('square'), 'not the other one')
     c.square = 'D-9'
     check(said_under('Stoneskin', c):find('square'), 'its second square')
@@ -713,14 +714,14 @@ test('you are in its square, which is not the same as here', function()
     c.square, c.near = 'D-8', {[SLIME.id] = '23 yalms NE'}
     check(not text(c):find('square') and text(c):find('here, 23 yalms NE'), 'it is here')
     c = ctx({zone = 273, area = 'Woh Gates', square = 'H-7', maps = true, drops = 'none'})
-    check(said_under('Evanescent', c):find("^you are in its square if this is map 2, but it isn't near you"), 'a map with a number: ' .. said_under('Evanescent', c))
+    check(said_under('Evanescent', c):find('^right square if this is map 2, but not near you'), 'a map with a number: ' .. said_under('Evanescent', c))
     c = dunes({square = 'F-9', maps = true, drops = 'none'})
     hunt.choose(c.state, DUNES, 'Valkurm Emperor', true)
-    check(said_under('Emperor', c):find('^you are in its square if this is its map, but'), 'several maps, and nobody says which: ' .. said_under('Emperor', c))
+    check(said_under('Emperor', c):find('^right square if this is its map, but'), 'several maps, and nobody says which: ' .. said_under('Emperor', c))
     c.maps = false
     for _, at in ipairs({'E-8', 'E-9', 'F-8', 'F-9'}) do
         c.square = at
-        check(said_under('Emperor', c):find('^you are in its square, but'), at)
+        check(said_under('Emperor', c):find('^right square, but'), at)
     end
     c.square = 'G-8'
     check(not text(c):find('square'), 'G-8')
@@ -735,18 +736,18 @@ test('the box says how each NM comes back, before any kill was seen', function()
     local function how(name)
         for _, nm in ipairs(nmlist.zone(DUNES)) do if nm.name == name then return table.concat(hunt.how(nm), '|') end end
     end
-    same(how('Day Dragon'), 'timed, back 21 to 24 h after it dies', 'hours')
+    same(how('Day Dragon'), 'respawn 21 to 24 h', 'hours')
     same(how('Fog Bat'), "pops on its own in fog, how soon isn't known", 'the weather, and no time')
-    same(how('Twins'), 'timed, back 60 to 90 min after it dies, and there are 2', 'two of them')
-    same(how('Sharer'), 'timed, back 8 to 12 h after it dies, and it shares that with another NM', 'a shared timer')
-    same(how('Lottery'), 'placeholder Orc 00A 00B 00C and more|can come again from 60 min after it died', 'numbers')
-    same(how('Lost Lottery'), "placeholder not known|how soon it can come again isn't known", 'nothing known')
+    same(how('Twins'), 'respawn 60 to 90 min, there are 2', 'two of them')
+    same(how('Sharer'), 'respawn 8 to 12 h, shared with another NM', 'a shared timer')
+    same(how('Lottery'), 'placeholder Orc 00A 00B 00C and more|can pop again 60 min after it dies', 'numbers')
+    same(how('Lost Lottery'), 'placeholder not known', 'nothing known')
     same(how('Trader'), 'it takes Beehive Chip', 'an item')
     same(how('Odd Trader'), "what it takes isn't known", 'nobody wrote which')
     same(how('Quester'), 'quest or mission: Yomi Okuri', 'a quest')
     same(how('Boss'), 'battlefield', 'another way')
     same(how('Riddle'), "how it appears isn't known", 'nothing at all')
-    same(table.concat(hunt.how(CRAKLAW), '|'), "placeholder Hoary Craklaw 039, back 3 min after you kill it|how soon it can come again isn't known", 'an August one')
+    same(table.concat(hunt.how(CRAKLAW), '|'), 'placeholder Hoary Craklaw 039, respawn 3 min', 'an August one')
     nmlist.read(EVERY)
 end)
 
@@ -900,7 +901,7 @@ test('the box asks the game which square you are in', function()
     windower.ffxi.get_position, windower.ffxi.get_map_data = function() return '(D-9)' end, function() return 0, 100, 100 end
     game.mobs[SLIME.id] = nil
     play(2)
-    check(box():find("you are in its square, but it isn't near you"), box())
+    check(box():find('right square, but not near you'), box())
     windower.ffxi.get_position = function() return '(?-?)' end
     play(2)
     check(not box():find('square'), 'where the game does not know')
