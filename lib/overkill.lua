@@ -1,18 +1,22 @@
 -- How much HP the enemy had when you used a weaponskill, and what was wasted when it killed. For the diary and the Weaponskills page.
+-- Also what each weaponskill does to each kind of enemy, for lib/area.lua.
 -- The game only gives an enemy's HP in %. How much 1% is comes from the damage everyone did and how far the HP% dropped.
 -- Kept for each character in data/NAME_overkill.json. lib/landed.lua and lib/snapshot.lua tell it what happens.
 local json = require('lib/json')
 local files = require('lib/files')
 local res = require('resources')
-local overkill = {COUNT = 50, MOST = 500, KILLS = 5} -- weaponskills for the page, kinds of enemy to keep, and the latest kills of each that count
+local overkill = {COUNT = 50, MOST = 500, KILLS = 5} -- weaponskills for the page, kinds of enemy to keep, and the latest kills (and hits of a weaponskill) of each that count
 
 local ENOUGH = 20 -- HP% it has to lose before the damage says how much HP it has
+local ROUGH = 3 -- HP% the game's number can be behind, as it is read twice a second and has no decimals
 local HEALED = 10 -- HP% it has to get back before the fight counts as a new one
 local WAIT = 30   -- seconds between two saves
 local BACK = {[33] = true, [44] = true, [536] = true} -- what an enemy gets for hitting someone: a counter, spikes and Retaliation
 
--- used: {hpp, damage, killed, wasted}, the newest last. kinds: {name, hp = the latest first}. known[lower case name] = that one
+-- used: {hpp, damage, killed, wasted}, the newest last. kinds: {name, hp = the latest first, ws = {[weaponskill] = its damage, the latest first}}.
+-- known[lower case name] = that one
 local owner, used, kinds, known = nil, {}, {}, {}
+local any = {} -- any[weaponskill] = its damage on any enemy, the latest first
 local seen = {}   -- seen[enemy id] = its HP% at the last look
 local fights = {} -- fights[enemy id] = {name, from = its HP% when you first saw it hurt, low = the lowest since, dealt = damage since then,
                   -- blow = the damage of the last hit, last = your weaponskill if that was it}
@@ -25,7 +29,7 @@ local function amount(n) return type(n) == 'number' and n >= 0 and n < 1e9 end
 
 function overkill.save()
     if not owner or not changed then return end
-    changed = not files.write(path(owner), json.encode({used = json.list(used), kinds = json.list(kinds)}))
+    changed = not files.write(path(owner), json.encode({used = json.list(used), kinds = json.list(kinds), ws = any}))
 end
 
 -- You zoned: the numbers are for other enemies there.
@@ -33,8 +37,23 @@ function overkill.clear() seen, fights, ended = {}, {}, {} end
 
 -- Starts again from what is in the file.
 function overkill.forget()
-    owner, used, kinds, known, changed = nil, {}, {}, {}, false
+    owner, used, kinds, known, any, changed = nil, {}, {}, {}, {}, false
     overkill.clear()
+end
+
+-- The good numbers of a list from the file, the latest first.
+local function amounts(list)
+    local out = json.list({})
+    for _, n in ipairs(type(list) == 'table' and list or {}) do if amount(n) and #out < overkill.KILLS then out[#out + 1] = n end end
+    return out
+end
+local function hits(t) -- {[weaponskill] = damage}, from the file
+    local out = {}
+    for ws, list in pairs(type(t) == 'table' and t or {}) do
+        local good = amounts(list)
+        if type(ws) == 'string' and #good > 0 then out[ws] = good end
+    end
+    return out
 end
 
 local function open(name)
@@ -49,32 +68,39 @@ local function open(name)
     end
     for _, k in ipairs(type(t.kinds) == 'table' and t.kinds or {}) do
         if type(k) == 'table' and type(k.name) == 'string' and not known[k.name:lower()] and #kinds < overkill.MOST then
-            local row = {name = k.name, hp = json.list({})}
-            for _, n in ipairs(type(k.hp) == 'table' and k.hp or {}) do if amount(n) and #row.hp < overkill.KILLS then row.hp[#row.hp + 1] = n end end
+            local row = {name = k.name, hp = amounts(k.hp), ws = hits(k.ws)}
             kinds[#kinds + 1], known[k.name:lower()] = row, row
         end
     end
+    any = hits(t.ws)
 end
 
--- The middle one of the latest kills, so one odd fight changes nothing.
-local function usual(name)
-    local row = known[name:lower()]
-    if not row or #row.hp == 0 then return end
+-- The middle one, so one odd fight changes nothing.
+local function middle(list)
+    if not list or #list == 0 then return end
     local t = {}
-    for i, n in ipairs(row.hp) do t[i] = n end
+    for i, n in ipairs(list) do t[i] = n end
     table.sort(t)
     return (t[math.ceil(#t / 2)] + t[math.floor(#t / 2) + 1]) / 2
 end
 
-local function learn(name, hp)
+-- About how much HP this kind has at 100%, from the latest kills.
+local function usual(name) return known[name:lower()] and middle(known[name:lower()].hp) end
+
+local function add(list, n)
+    table.insert(list, 1, math.floor(n + 0.5))
+    list[overkill.KILLS + 1] = nil
+end
+
+-- What is kept of this kind of enemy, as the one you fought last.
+local function kind(name)
     local row = known[name:lower()]
     if row then
         for i, k in ipairs(kinds) do if k == row then table.remove(kinds, i) break end end
-    else row = {name = name, hp = json.list({})} end
+    else row = {name = name, hp = json.list({}), ws = {}} end
     kinds[#kinds + 1], known[name:lower()], changed = row, row, true -- the one you fought longest ago is first
-    table.insert(row.hp, 1, math.floor(hp + 0.5))
-    row.hp[overkill.KILLS + 1] = nil
     if #kinds > overkill.MOST then known[table.remove(kinds, 1).name:lower()] = nil end
+    return row
 end
 
 ------------------------------------------------------------------ what happens
@@ -115,6 +141,29 @@ function overkill.left(id)
     return hp and seen[id] and hp * seen[id] / 100 or nil
 end
 
+-- What one weaponskill of yours usually does to one enemy of this name, or to any if it is new. Or nil.
+function overkill.does(ws, name)
+    local row = known[name:lower()]
+    return row and middle(row.ws[ws]) or middle(any[ws])
+end
+
+-- How much of this damage an enemy would really lose, or nil if nothing says so.
+function overkill.takes(id, name, damage)
+    local now = seen[id]
+    if not now then return end
+    local left, least = overkill.left(id) or usual(name) and usual(name) * now / 100, nil
+    for other, f in pairs(fights) do
+        if f.name == name then
+            left = left or whole(other) and whole(other) * now / 100 -- others with its name have about as much
+            local lost = f.from - (seen[other] or f.from)
+            -- One with a lot of HP hardly loses any %, but then the damage so far says that it has at least this much.
+            if lost > 0 then least = math.max(least or 0, f.dealt * now / (lost + ROUGH)) end
+        end
+    end
+    if left then return math.min(damage, left) end
+    return least and least >= damage and damage or nil
+end
+
 -- Whether this action is a weaponskill that ended. The game reports Jumps in the same way.
 function overkill.is_ws(a) return a.category == 3 and res.weapon_skills[a.param] ~= nil and not require('lib/diary').is_ability(a) end
 
@@ -145,6 +194,11 @@ function overkill.seen(a, me)
                 used[#used + 1], changed = row, true
                 if #used > overkill.COUNT then table.remove(used, 1) end
             end
+            if mine then
+                local ws, own = res.weapon_skills[a.param].en, kind(f.name).ws
+                own[ws], any[ws] = own[ws] or json.list({}), any[ws] or json.list({})
+                add(own[ws], o.damage) add(any[ws], o.damage) -- without the skillchain
+            end
             if damage > 0 then
                 local w = res.weapon_skills[a.param]
                 f.last = mine and {name = w and w.en or 'Weaponskill', damage = damage, left = overkill.left(t.id), row = row} or nil
@@ -168,7 +222,7 @@ function overkill.died(id)
     local lost = f.from - (seen[id] or f.from)
     if lost >= ENOUGH then
         local before = f.dealt - f.blow -- the last hit did more than it had left
-        if before > 0 then learn(f.name, before * 100 / lost) end
+        if before > 0 then add(kind(f.name).hp, before * 100 / lost) end
     end
     if w then
         local wasted = w.left and math.max(0, w.damage - w.left)

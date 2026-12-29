@@ -101,18 +101,21 @@ common practice. The best choice depends on your gear: change what you like.
   - With several enemies on you, their times are added up, so a group of quick ones can still get your Berserk. If one takes longer than usual and still has half its HP, it gets the ability too.
   - To choose for an enemy yourself, use "How long enemies last" on the Abilities page, or `//ap lasts`.
   - Warcry and Blood Rage help your whole party, also in the next fight. If you kill quick enemies one right after another, you may want to leave this off for those two.
-- Weaponskills that hit an area are on every starter's "Never use" list, so they are never picked for one enemy. For several at once, switch on [area weaponskills](#area-weaponskills). Ranged ones use ammo, so they are never picked by themselves either, except for Ranger and for Corsair with a dagger.
+- Weaponskills that hit an area are on every starter's "Never use" list, so they are never picked for one enemy. For several at once, see [area weaponskills](#area-weaponskills). Ranged ones use ammo, so they are never picked by themselves either, except for Ranger and for Corsair with a dagger.
 - Some things a job does are still up to you: shooting, blue magic that doesn't heal, avatars (but see [Blood pacts](#blood-pacts)) and other pets, offensive ninjutsu and most flourishes.
 
 ## Area weaponskills
 
-With several enemies on you, AutoPilot can use a weaponskill that hits them all, like Fell Cleave in place of Upheaval. It is off until you switch it on: `//ap area on`, or "Use area weaponskills" on the Weaponskills page.
+With several enemies on you, AutoPilot uses a weaponskill that hits them all, like Fell Cleave in place of Upheaval, when that takes more HP off them than your usual one. It does this by itself. `//ap area off` stops it, or "Use area weaponskills" on the Weaponskills page. It was off at first, so it goes on once where it was off, and says so in chat the first time it uses one.
 
-- It starts at 3 enemies. With 2, a strong weaponskill on one does about as much. `//ap area 2` changes that.
+- It compares them from 3 enemies. `//ap area 2` changes that.
+- Only the HP they have left counts. Four enemies with 9,000 HP lose about 14,800 to a Fell Cleave that does 3,700 to each, and at most 9,000 to any weaponskill on one. Three with 100,000 HP lose more to an Upheaval of 18,000.
+- What a weaponskill does is the middle of its last 5 on that kind of enemy, or on any if it is new. It is kept in `data/NAME_overkill.json`. The HP they have left is an estimate, from the damage so far and from earlier kills.
+- Until it has seen enough of both, it goes by how many enemies there are. So a new kind of tough enemy may get an area weaponskill or two first.
 - An enemy counts when it is fighting you or your party and stands close enough to your target to be hit at any TP.
 - It stays with your usual weaponskill while an enemy close by is asleep, or while anyone near you is casting sleep or just did. That goes for spells, songs, blue magic and avatars, from trusts and strangers too.
 - It also stays with one enemy when an enemy that isn't in the fight is close, as the area could pull it.
-- The box says why, like "Fell Cleave: 3 enemies close, nobody asleep" or "Upheaval: an enemy is asleep".
+- The box says why, like "Fell Cleave: 4 enemies, about 14,800 against 9,000", "Upheaval: 3 enemies, but about 18,000 against 11,100" or "Upheaval: an enemy is asleep".
 - "Never use" means "not by itself on one enemy". Area weaponskills work while they are on that list.
 - A skillchain it can continue is finished first. After that it uses the area one again and again, and doesn't start your own chain or a planned one until there are fewer enemies.
 - It doesn't save up TP for a chain. It goes at your general TP, or at its own: `//ap ws tp 1500 fell cleave`.

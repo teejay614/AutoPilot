@@ -41,6 +41,15 @@ local function says(text) -- in the box, while it waits for TP
     error('the box does not say "' .. text .. '": ' .. table.concat(all, '\n'), 2)
 end
 
+test('the first time it says how to stop it, and only then', function()
+    begin(3)
+    uses(FELL, 'typed')
+    check(said('Several enemies on you: Fell Cleave hits them all. //ap area off to stop that'), 'did not say it')
+    clear()
+    uses(FELL, 'again')
+    check(not said('Several enemies on you'), 'said it twice')
+end)
+
 test('three enemies on you: Fell Cleave, though the starter says never to use it', function()
     begin(3)
     local listed
@@ -295,16 +304,102 @@ test('the choice for each weapon', function()
     end
 end)
 
-test('it starts off, and your choices are still there after loading again', function()
+------------------------------------------------------------------ only when it is better
+
+local overkill = require('lib/overkill')
+-- n enemies with this much HP and HP%, and what the two weaponskills do. nil for what is not known.
+local function numbers(n, hp, fell, upheaval, hpp)
+    os.remove(windower.addon_path .. 'data/Tester_overkill.json')
+    overkill.forget()
+    begin(n)
+    for i = 0, n - 1 do
+        local m = game.mobs[5000 + i]
+        m.name = 'Crab ' .. n -- the same kind
+        if hp then -- half of it is gone, and then it is healed or hurt to hpp by nobody
+            m.hpp = 100 play(0.7)
+            act(5555, 1, 0, m.id, {message = 1, param = hp / 2})
+            m.hpp = 50
+        end
+    end
+    play(0.7)
+    if hp and hpp then for i = 0, n - 1 do game.mobs[5000 + i].hpp = hpp end end
+    -- What they do is learned from hits on another kind, so it changes no HP here.
+    add_mob({id = 5900, name = 'Dummy', far = 30})
+    play(0.7)
+    if fell then end_ws(ME, 'Fell Cleave', 5900, {param = fell}) end
+    if upheaval then end_ws(ME, 'Upheaval', 5900, {param = upheaval}) end
+    game.mobs[5900] = nil
+    play(6)
+    clear()
+end
+
+test('weak enemies get the one that hits them all, tough ones your usual one', function()
+    numbers(4, 18000, 3700, 40000) -- 9,000 left each
+    says('Fell Cleave: 4 enemies, about 14,800 against 9,000')
+    uses(FELL, '4 weak ones')
+    numbers(3, 200000, 3700, 18000)
+    says('Upheaval: 3 enemies, but about 18,000 against 11,100')
+    uses(UPHEAVAL, '3 tough ones')
+end)
+
+test('two enemies: it depends on what your target has left', function()
+    numbers(2, 9000, 3700, 40000) -- 4,500 left each
+    ap('area 2')
+    says('Fell Cleave: 2 enemies, about 7,400 against 4,500')
+    numbers(2, 18000, 3700, 40000)
+    ap('area 2')
+    says('Upheaval: 2 enemies, but about 9,000 against 7,400')
+end)
+
+test('as good as your usual one is not better', function()
+    numbers(3, 200000, 1000, 3000)
+    says('Upheaval: 3 enemies, but about 3,000 against 3,000')
+end)
+
+test('without all the numbers it goes by how many there are', function()
+    numbers(3, nil, 3700, 18000)
+    says('Fell Cleave: 3 enemies close, nobody asleep')
+    numbers(3, 200000, nil, 18000)
+    says('Fell Cleave: 3 enemies close, nobody asleep')
+    numbers(3, 200000, 3700, nil)
+    says('Fell Cleave: 3 enemies close, nobody asleep')
+end)
+
+test('better or not, a sleeping enemy stops it', function()
+    numbers(4, 18000, 3700, 40000)
+    act(5555, 4, id_of('spells', 'Sleep'), 5003, {message = 236, param = 2})
+    says('Upheaval: an enemy is asleep')
+end)
+
+test('it is on by itself, also where it was off before it could compare. After that, off stays off', function()
+    local area = require('lib/area')
+    same(area.settings().on, true, 'somebody new')
+    local old = area.settings({on = false, count = 4, pick = {Dagger = 'Cyclone'}})
+    same(old.on, true, 'from before') same(old.count, 4, 'the number') same(old.pick.Dagger, 'Cyclone', 'the choice')
+    same(area.settings({on = false, auto = true}).on, false, 'switched off since')
+    same(area.settings(area.settings({on = false, auto = true})).on, false, 'read twice')
+    begin(1)
+    ap('area off')
+    ap('area 5')
+    check(said('Area weaponskills OFF, from 5 enemies'), 'the number switched it on')
+    become('THF', 'NIN')
+    become('WAR', 'SAM')
+    ap('area use cyclone')
+    clear()
+    ap('area 3')
+    check(said('Area weaponskills OFF, from 3 enemies'), 'on again after loading')
+end)
+
+test('it starts at 3, and your choices are still there after loading again', function()
     local function saved() return json.decode(select(2, browse('GET', '/profile'))).area end
     local fresh = require('lib/profile').clean({app = 'AutoPilot'}, {abilities = {}, weaponskills = {}, skills = {}, trusts = {}, items = {}})
-    same(fresh.area.on, false, 'at first') same(fresh.area.count, 3, 'enemies at first')
+    same(fresh.area.on, true, 'at first') same(fresh.area.count, 3, 'enemies at first')
     begin(1)
     ap('area 4')
     ap('area use cyc')
     check(said('With several enemies: Cyclone for Dagger'), 'no answer')
     become('THF', 'NIN') -- another job has its own
-    same(saved().on, false, 'on Thief')
+    same(saved().count, 3, 'on Thief')
     become('WAR', 'SAM')
     local x = saved()
     same(x.on, true, 'on') same(x.count, 4, 'enemies') same(x.pick.Dagger, 'Cyclone', 'dagger')

@@ -53,6 +53,7 @@ local settings = config.load({
     took_battlemod = false, -- and battlemod, which came later
     took_tools = false, -- and the tools, which came after that
     took_treasury = false, -- and Treasury, the last one
+    area_told = false, -- it said how to stop area weaponskills, the first time it used one by itself
     box = {pos = {x = 20, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     -- The smaller boxes: debuffs on your target, what enemies are about to do, debuffs on your party, what is on in its order, your geomancy, and your timers.
     auto_key = '', ui_key = '', -- keys that start and stop Auto, and open the editor: see lib/keys.lua
@@ -1016,6 +1017,11 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     local action, text, ctx = brain.decide(s, profile)
     s.ctx, tp_seen.need = ctx, ctx.need
     if action then acting.act(action, s) end
+    if action and action.kind == 'ws' and action.name == ctx.area and not settings.area_told then
+        settings.area_told = true
+        config.save(settings)
+        say(('Several enemies on you: %s hits them all. //ap area off to stop that'):format(action.name))
+    end
     if fisher.busy(rod) or not switches.parts.on('fighting') then acting.stop_running()
     else
         move(s)

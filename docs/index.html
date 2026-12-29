@@ -545,7 +545,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       </section>
       <section class="card" id="area-card">
         <div class="head"><h2>Several enemies at once</h2><label><input type="checkbox" class="switch" id="area-on"> Use area weaponskills</label>
-          <p class="note">When this many enemies are fighting you or your party close together, it uses a weaponskill that hits them all.</p></div>
+          <p class="note">When this many enemies are fighting you or your party close together, it uses a weaponskill that hits them all, if that takes more HP off them than your usual one.</p></div>
         <div class="row" style="align-items:end">
           <label class="field">From how many enemies <input type="number" id="area-count" min="2" max="10"></label>
           <label class="field"><span id="area-title"></span> <select id="area-pick"></select></label>
@@ -1786,7 +1786,7 @@ function reactions(raw) {
 const AREA_WS = {'Hand-to-Hand': ['Spinning Attack'], Dagger: ['Aeolian Edge', 'Cyclone'], Sword: ['Circle Blade'], 'Great Axe': ['Fell Cleave'], Scythe: ['Spinning Scythe'], Staff: ['Cataclysm', 'Earth Crusher']};
 function areaSet(raw) {
   const r = obj(raw), pick = Object.entries(obj(r.pick)).filter(([k, v]) => Object.hasOwn(AREA_WS, k) && AREA_WS[k].includes(v));
-  return {on: r.on === true, count: num(r.count, 2, 10, 3), pick: Object.fromEntries(pick)};
+  return {on: r.on !== false || r.auto !== true, auto: true, count: num(r.count, 2, 10, 3), pick: Object.fromEntries(pick)};
 }
 // Trusts, medicine, movement and magic. Same rules as profile.extras in lib/profile.lua.
 // What to pull with, in order: names of abilities and spells for an enemy, or Ranged attack. AutoPilot checks the names.
@@ -5279,7 +5279,8 @@ function drawWs() {
   $('area-pick').replaceChildren(...(several.length ? several : ['None']).map(n => el('option', {value: n, textContent: n})));
   $('area-pick').value = profile.area.pick[weapon] || several[0] || 'None'; $('area-pick').disabled = several.length < 2;
   $('area-note').textContent = !several.length ? `No ${weapon} weaponskill can be used for this, so nothing changes with this weapon.`
-    : !profile.area.on ? 'Off: it always uses your usual weaponskills. An area one can wake or pull other enemies, so you have to switch it on.' : `From ${profile.area.count} enemies it uses ${$('area-pick').value}.`;
+    : !profile.area.on ? 'Off: it always uses your usual weaponskills.'
+      : `From ${profile.area.count} enemies it uses ${$('area-pick').value} when that does more than your usual weaponskill. Until it has seen what both do, it goes by how many enemies there are.`;
   const ranged = rangedSkills(), names = [weapon, ...ranged].flatMap(w => Object.keys(WEAPONSKILLS[w])), prefer = profile.ws.prefer[weapon] || [], avoid = profile.ws.avoid;
   const kinds = [weapon, ...ranged].join(' and ');
   $('pick-title').textContent = `${kinds} weaponskills to prefer or avoid`;
@@ -5436,6 +5437,7 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
+    "Several enemies on you: weaponskills that hit them all now start by themselves, when they take more HP off them than your usual one. The switch is on the Weaponskills page. In game: //ap area off.",
     "Config page, under Setup: choose what you use. Switch off fishing, prices, the boxes on screen or any other part, or start from Just fishing. A part that is off does nothing in the game and its pages leave the menu. In game: //ap use fishing off. The switches of the displays and tools moved here from Settings.",
     "Weaponskills page: how much HP enemies had left when you used a weaponskill, and how much of the damage was wasted. The Diary says it for each one.",
     "Somebody new chooses first: nothing runs until you picked what you use on Start here. Config also has a switch to leave your separate addons, like Silmaril, alone.",

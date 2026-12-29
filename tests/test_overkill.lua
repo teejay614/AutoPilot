@@ -160,3 +160,81 @@ test('a damaged file starts empty', function()
     end
     if #errors > 0 then error(errors[1]) end
 end)
+
+------------------------------------------------------------------ what a weaponskill does, for lib/area.lua
+
+local function round(n) return n and math.floor(n + 0.5) end
+local function circle(hits) -- one that hits several: {enemy, damage}, ...
+    local targets = {}
+    for i, h in ipairs(hits) do targets[i] = {id = h[1].id, actions = {{message = h[2] > 0 and (i == 1 and 185 or 264) or 188, param = h[2]}}} end
+    fire('action', {actor_id = ME, category = 3, param = id_of('weapon_skills', 'Circle Blade'), targets = targets})
+end
+
+test('what a weaponskill does is the middle of its last 5', function()
+    empty()
+    same(overkill.does('Savage Blade', 'Test Crab'), nil, 'never used')
+    local mob = meet('Test Crab')
+    for _, n in ipairs({9999, 100, 900, 200, 300, 250}) do ws(mob, n) end
+    same(overkill.does('Savage Blade', 'Test Crab'), 250, 'the middle')
+    same(overkill.does('Savage Blade', 'Test Toad'), 250, 'on a kind it has not met')
+    same(overkill.does('Circle Blade', 'Test Crab'), nil, 'another weaponskill')
+    local toad = meet('Test Toad')
+    ws(toad, 5000, 3000) -- the skillchain is left out
+    same(overkill.does('Savage Blade', 'Test Toad'), 5000, 'on toads')
+    same(overkill.does('Savage Blade', 'Test Crab'), 250, 'on crabs still')
+    dies(mob) dies(toad)
+end)
+
+test('each enemy an area weaponskill hits is remembered, also after a restart', function()
+    empty()
+    local a, b, c = meet('Test Crab'), meet('Test Crab'), meet('Test Toad')
+    circle({{a, 3000}, {b, 4000}, {c, 1000}})
+    same(overkill.does('Circle Blade', 'Test Crab'), 3500, 'on crabs')
+    same(overkill.does('Circle Blade', 'Test Toad'), 1000, 'on toads')
+    same(state().count, 1, 'it still counts as one weaponskill')
+    circle({{a, 3000}, {b, 0}})
+    same(overkill.does('Circle Blade', 'Test Crab'), 3000, 'one miss')
+    overkill.save() overkill.forget() play(1)
+    same(overkill.does('Circle Blade', 'Test Crab'), 3000, 'after a restart')
+    same(overkill.does('Circle Blade', 'Test Bat'), 3000, 'on any, after a restart')
+    dies(a) dies(b) dies(c)
+end)
+
+test('how much of it an enemy would really lose', function()
+    empty()
+    local a, b = meet('Test Crab'), meet('Test Crab')
+    same(overkill.takes(a.id, 'Test Crab', 18000), nil, 'nothing known')
+    hit(a, 4500, 50)
+    same(round(overkill.takes(a.id, 'Test Crab', 18000)), 4500, 'at 50%')
+    same(overkill.takes(a.id, 'Test Crab', 1000), 1000, 'a small one')
+    same(round(overkill.takes(b.id, 'Test Crab', 18000)), 9000, 'one like it that nobody hit')
+    same(overkill.takes(b.id, 'Test Toad', 18000), nil, 'another kind')
+    hit(a, 1) -- the last hit can do more than was left, so it is not counted
+    dies(a) dies(b)
+    local c = meet('Test Crab', 50)
+    same(round(overkill.takes(c.id, 'Test Crab', 18000)), 4500, 'from earlier kills')
+    dies(c)
+end)
+
+test('a tough enemy hardly loses any HP%, and that says enough', function()
+    empty()
+    local a, b = meet('Test Dragon'), meet('Test Dragon')
+    hit(a, 100)
+    same(overkill.takes(a.id, 'Test Dragon', 18000), nil, 'after a scratch')
+    hit(a, 18000, 88)
+    same(overkill.takes(a.id, 'Test Dragon', 18000), 18000, 'all of it')
+    same(overkill.takes(b.id, 'Test Dragon', 18000), 18000, 'the other one too')
+    same(overkill.takes(a.id, 'Test Dragon', 500000), nil, 'more than it can tell')
+    dies(a) dies(b)
+end)
+
+test('odd numbers in the file are left out', function()
+    empty()
+    local f = io.open(file, 'wb')
+    f:write('{"used": [], "kinds": [{"name": "Test Crab", "hp": [9000], "ws": {"Savage Blade": [100, "x", -5, 300], "Circle Blade": 7}}, {"name": "Old Crab", "hp": [50]}], "ws": 3}')
+    f:close()
+    overkill.forget() play(1)
+    same(overkill.does('Savage Blade', 'Test Crab'), 200, 'the good ones')
+    same(overkill.does('Circle Blade', 'Test Crab'), nil, 'not a list')
+    same(overkill.does('Savage Blade', 'Old Crab'), nil, 'from an older file')
+end)
