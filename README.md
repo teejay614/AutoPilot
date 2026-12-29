@@ -1010,7 +1010,7 @@ and any name the game doesn't know is skipped.
 
 The Diary page has what you do in game, a page for each day, with the day in short on top. It is on from the start, and the switch on the page or `//ap diary off` stops it.
 
-- Fights are one line each: how long, your damage, hits, double attacks and weaponskills, and what it did to you. Your double attack rate for the day is on top. Weaponskills, spells and abilities you use have their own line, and so do enemy moves that hit you.
+- Fights are one line each: how long, your damage, hits, double attacks and weaponskills, and what it did to you. Your double attack rate for the day is on top. Weaponskills, spells and abilities you use have their own line, and so do enemy moves that hit you. Jumps count as abilities, not weaponskills.
 - A weaponskill's line says how much HP the enemy had, like `at 10% HP`. If it killed, the line of the fight says about how much HP was left and how much damage was wasted.
   The game only gives an enemy's HP in %, so AutoPilot works out the rest from the damage everyone did. One that dies from full HP says nothing about waste until you have killed that kind more slowly.
   Your average over the last 50 is on the Weaponskills page. It counts with the diary off too, and is kept in `data/NAME_overkill.json`.

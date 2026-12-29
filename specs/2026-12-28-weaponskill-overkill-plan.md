@@ -34,7 +34,7 @@
 - `overkill.seen(a, me_id)`: each action event, before anything else can return.
 - `overkill.hpp(id)`: the HP% at the last look, or nil.
 - `overkill.left(id)`: about how much HP it has left, or nil. From this fight once it lost 20% or more, or else from the middle of the last 5 kills of its kind.
-- `overkill.is_ws(a)`: whether an action is a weaponskill that ended. Category 3 with message 185, 187, 188 or 197.
+- `overkill.is_ws(a)`: whether an action is a weaponskill that ended. Category 3, and not one that `diary.is_ability` knows as a Jump.
 - `overkill.died(id)`: call it as often as you like. Returns `{name, left, wasted}` if your weaponskill killed it and the HP is known, or nil.
 - `overkill.state()`: `{count, hpp, kills, wasted}`. `hpp` is the average, `wasted` a % of the damage of the killing ones, nil without any.
 - `overkill.clear()`, `overkill.save()`.

@@ -9,8 +9,6 @@ local overkill = {COUNT = 50, MOST = 500, KILLS = 5} -- weaponskills for the pag
 local ENOUGH = 20 -- HP% it has to lose before the damage says how much HP it has
 local HEALED = 10 -- HP% it has to get back before the fight counts as a new one
 local WAIT = 30   -- seconds between two saves
--- The game reports Jump and High Jump like weaponskills, with the numbers of Gale Axe and Avalanche Axe. Only the message is another one.
-local WS = {[185] = true, [187] = true, [188] = true, [197] = true}
 local BACK = {[33] = true, [44] = true, [536] = true} -- what an enemy gets for hitting someone: a counter, spikes and Retaliation
 
 -- used: {hpp, damage, killed, wasted}, the newest last. kinds: {name, hp = the latest first}. known[lower case name] = that one
@@ -117,12 +115,8 @@ function overkill.left(id)
     return hp and seen[id] and hp * seen[id] / 100 or nil
 end
 
--- Whether this action is a weaponskill that ended, and not a jump.
-function overkill.is_ws(a)
-    local t = a.targets and a.targets[1]
-    local hit = t and t.actions and t.actions[1]
-    return a.category == 3 and hit ~= nil and WS[hit.message] == true
-end
+-- Whether this action is a weaponskill that ended. The game reports Jumps in the same way.
+function overkill.is_ws(a) return a.category == 3 and res.weapon_skills[a.param] ~= nil and not require('lib/diary').is_ability(a) end
 
 -- Somebody hurt an enemy. Returns its fight, or nil if it isn't an enemy.
 local function hurt(id)
