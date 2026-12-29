@@ -273,7 +273,7 @@ input.add { border-style: dashed; background: none; margin-top: 12px; max-width:
 #find { flex: 0 1 320px; min-width: 200px; } #find ul { min-width: min(400px, calc(100vw - 28px)); max-height: min(480px, 70vh); z-index: 3; } #find li { display: block; } #find li .when { display: block; margin: 0; font-size: 13px; color: var(--dim); } #find li .why { color: var(--accent); } :is(label, button).lit, .lit > label { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
 .plain { margin: 0; padding-left: 18px; display: grid; gap: 8px; max-width: 75ch; list-style: disc; }
 #steps-start { display: grid; gap: 22px; margin: 0; padding: 0; list-style: none; } #steps-start > li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 2px 12px; } #steps-start > li > * { grid-column: 2; } #steps-start .step { grid-column: 1; grid-row: 1 / 4; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 650; background: var(--raised); }
-#steps-start .done .step { background: var(--good); color: var(--panel); } #steps-start h3 { margin: 3px 0 0; } #may { margin-top: 10px; } #may li { padding: 8px 0; } #may .note { flex: 1 1 200px; } #may button { margin-left: auto; border-color: var(--line); }
+#steps-start .done .step { background: var(--good); color: var(--panel); } #steps-start h3 { margin: 3px 0 0; } #start-picks { margin-top: 10px; } #may { margin-top: 10px; } #may li { padding: 8px 0; } #may .note { flex: 1 1 200px; } #may button { margin-left: auto; border-color: var(--line); }
 #panel-treasure .small { border-color: var(--line); }
 .found-table { width: 100%; border-collapse: collapse; margin-top: 12px; } .found-table th { text-align: left; font-size: 13px; font-weight: 600; color: var(--dim); } .found-table :is(th, td) { padding: 6px 12px 6px 0; border-top: 1px solid var(--line); } .found-table tr:first-child th { border-top: 0; } .found-table :is(th, td):last-child { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; }
 #fit-found th:last-child, #fit-found td:last-child { text-align: left; }
@@ -305,7 +305,7 @@ body.sorting, body.sorting * { cursor: grabbing !important; user-select: none !i
 button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width: 30px; margin-left: 8px; border-radius: 50%; font-size: 14px; color: var(--dim); } label > button.why { margin-left: auto; }
 
 /* Config: a row for each part. Open and Choose are on the right, and what Choose shows comes under the row. */
-#parts-fields { border: 0; margin: 0; padding: 0; min-width: 0; } #picks { align-items: center; gap: 8px; } #picks span { color: var(--dim); margin-right: 6px; } #picks button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); }
+#parts-fields { border: 0; margin: 0; padding: 0; min-width: 0; } .picks { align-items: center; gap: 8px; } #picks span { color: var(--dim); margin-right: 6px; } .picks button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); }
 .parts { list-style: none; margin: 14px 0 0; padding: 0; } .part { position: relative; display: grid; grid-template-columns: 210px minmax(0, 1fr); align-items: center; gap: 0 16px; padding: 12px 170px 12px 0; border-top: 1px solid var(--line); }
 .part > label { font-weight: 600; min-height: 32px; } .part > .note { margin: 0; max-width: none; } .part .count { white-space: nowrap; } .part.off > label { font-weight: 500; color: var(--dim); }
 .part > .open { position: absolute; top: 12px; right: 84px; min-height: 32px; padding: 2px 12px; } .part > details { grid-column: 1 / -1; margin-right: -170px; }
@@ -404,18 +404,20 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
     </section>
     <div class="page" id="panel-start" hidden>
       <section class="card">
-        <div class="head"><h2>Start here</h2><button id="start-hide">Hide this page</button><p class="note">The first steps, and it plays along. Everything else can wait until you want it.</p></div>
+        <div class="head"><h2>Start here</h2><button id="start-hide">Hide this page</button><p class="note" id="start-about"></p></div>
         <ol id="steps-start">
           <li id="step-game"><span class="step">1</span><h3>Connect your game</h3><p class="note" id="step-game-note"></p></li>
-          <li id="step-may"><span class="step">2</span><h3>Choose what it may do</h3><p class="note">This is for the job you are on. Your choices are saved by themselves while Auto sync is on.</p>
+          <li id="step-parts"><span class="step">2</span><h3>Choose what you use</h3><p class="note" id="step-parts-note"></p><div>
+            <div class="row picks" id="start-picks" role="group" aria-label="Choose what you use"></div>
+            <p class="note" style="margin-top: 10px">Or switch each part by itself on <button type="button" class="link" data-go="config">Config</button>. You can change it there any time.</p></div></li>
+          <li id="step-may"><span class="step">3</span><h3>Choose what it may do</h3><p class="note">This is for the job you are on. Your choices are saved by themselves while Auto sync is on.</p>
             <ul id="may" class="options"></ul></li>
-          <li id="step-auto"><span class="step">3</span><h3>Turn Auto on</h3><p class="note" id="step-auto-note"></p><div class="row" style="margin-top: 8px"><button id="step-auto-go" class="main">Turn Auto on</button></div></li>
+          <li id="step-auto"><span class="step">4</span><h3>Turn Auto on</h3><p class="note" id="step-auto-note"></p><div class="row" style="margin-top: 8px"><button id="step-auto-go" class="main">Turn Auto on</button></div></li>
         </ol>
       </section>
       <section class="card">
         <div class="head"><h2>Good to know</h2></div>
         <ul class="plain">
-          <li>Only want some of it, like the fishing or the prices? Choose the parts you use on <button type="button" class="link" data-go="config">Config</button>.</li>
           <li>Stop it any time: press the Auto button, type //ap off, or pick a key for it under <button type="button" class="link" data-at="keys-card">Keys</button>.</li>
           <li>Auto starts off each time you log in. It also turns off when you change jobs or zone, and in towns it only buffs, so you can buff up before you head out.</li>
           <li>In the menu, green means it is doing that now. A ring means it is on, and waits for Auto.</li>
@@ -1387,7 +1389,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <div class="head"><h2>Config</h2><p class="note">Choose what you use. A part that is off does nothing in the game, and its pages leave the menu. Your settings for it are kept. This is the same for all your characters.</p></div>
         <p class="note notice" id="parts-old" hidden></p>
         <fieldset id="parts-fields">
-          <div class="row" id="picks" role="group" aria-labelledby="picks-label"><span id="picks-label">Start from</span></div>
+          <div class="row picks" id="picks" role="group" aria-labelledby="picks-label"><span id="picks-label">Start from</span></div>
           <ul class="parts">
           <li class="part" id="part-fighting" data-part="fighting">
             <label><input type="checkbox" class="switch" id="use-fighting"> Fighting</label>
@@ -1502,6 +1504,13 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           </li><!-- /part -->
           </ul>
         </fieldset>
+      </section>
+      <section class="card" id="others-card" hidden>
+        <div class="head"><h2>Other addons</h2></div>
+        <ul class="options">
+          <li><label><input type="checkbox" class="switch" id="close-others"> Close separate addons that do the same as a part I use</label>
+            <p class="note indent">Like Silmaril for Fighting. It looks when the game starts and when you switch a part on, and deletes nothing. If this is off, a display, tool or GearSwap that is on here still closes its own separate one, as two at once would clash.</p></li>
+        </ul>
       </section>
     </div>
     <div class="page" id="panel-settings" hidden>
@@ -2260,7 +2269,7 @@ const pageIsOff = (page, on) => partIsOff(partOf(page), on);
 const pickOf = on => on ? PICKS.find(([, , keys]) => Object.keys(PARTS).every(key => !!on[key] === keys.includes(key)))?.[0] : undefined;
 const countOn = (key, isOn) => `${PARTS[key].shows.filter(isOn).length} of ${PARTS[key].shows.length} on`;
 // </config>
-let partsNow = null, partsMissed = 0; // what the game last said, also while you zone
+let askedParts = false, partsNow = null, partsMissed = 0; // what the game last said, also while you zone
 const ACTIVE = {
   combat: () => { const v = profile.move; return profile.priority.combat && (v.engage !== 'off' || v.run || v.side !== 'any' || v.face); },
   ws: () => profile.ws.on,
@@ -2388,7 +2397,12 @@ function drawStart() {
   }
   for (const {sw, note, p} of Object.values(mayRows)) { sw.checked = !!$(p.at)?.checked; const t = p === PLACES.combat && !ACTIVE.combat() ? 'Leaves both to you until you choose on the Combat page' : p.about(); if (note.textContent !== t) note.textContent = t; }
   const on = live && !!game.job;
-  for (const id of ['step-may', 'step-auto']) $(id).hidden = partIsOff('fighting', partsNow);
+  const fights = !partIsOff('fighting', partsNow), chosen = on && game.chosen !== false, used = Object.keys(PARTS).filter(k => partsNow?.[k]).map(k => PARTS[k].name);
+  for (const id of ['step-may', 'step-auto']) $(id).hidden = !fights;
+  $('start-about').textContent = fights ? 'Four steps, and it plays along. Everything else can wait until you want it.' : 'Two steps, and it is ready. Everything else can wait until you want it.';
+  $('step-parts').classList.toggle('done', chosen);
+  $('step-parts-note').textContent = !on ? 'This needs your game.' : !chosen ? 'Nothing runs until you choose. A part you leave off does nothing in the game.' : used.length === Object.keys(PARTS).length ? 'Everything is on.' : `On now: ${used.join(', ') || 'nothing'}.`;
+  for (const b of $('start-picks').querySelectorAll('button')) { b.disabled = !on || !partsNow; b.setAttribute('aria-pressed', chosen && b.dataset.pick === pickOf(partsNow)); }
   $('step-game').classList.toggle('done', on);
   $('step-game-note').textContent = on ? `Connected to ${game.name}, ${game.job}.` : live ? 'Log in to a character.' : 'Type //ap ui in the game, and use the page it opens. This one can only edit files.';
   $('step-may').classList.toggle('done', Object.values(mayRows).some(r => r.sw.checked));
@@ -2439,6 +2453,8 @@ function drawConfig() {
   $('parts-old').hidden = ready;
   $('parts-old').textContent = old ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.' : live ? 'Log in to a character to choose.' : 'Open this page with //ap ui in the game to choose.';
   $('parts-fields').disabled = !ready;
+  $('others-card').hidden = !ready || game.replace === undefined;
+  $('close-others').checked = !!game.replace;
   for (const b of $('picks').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.pick === pick);
   for (const [key, p] of Object.entries(PARTS)) {
     const off = partIsOff(key, partsNow), row = $('part-' + key), more = row.querySelector('details'), open = row.querySelector('.open');
@@ -2451,7 +2467,8 @@ function drawConfig() {
   }
 }
 const setParts = text => post('parts', text).then(said => { status(said, 'good'); return poll(); }, e => { status(e.message + '.', 'bad'); drawConfig(); });
-for (const [order, name] of PICKS) { const b = el('button', {type: 'button', textContent: name, onclick: () => setParts(order)}); b.dataset.pick = order; $('picks').append(b); }
+for (const at of ['picks', 'start-picks']) for (const [order, name] of PICKS) { const b = el('button', {type: 'button', textContent: name, onclick: () => setParts(order)}); b.dataset.pick = order; $(at).append(b); }
+$('close-others').onchange = e => post('replace', e.target.checked ? 'on' : 'off').then(said => { status(said, 'good'); return poll(); }, err => { status(err.message + '.', 'bad'); drawConfig(); });
 for (const key of Object.keys(PARTS)) $('use-' + key).onchange = e => setParts(`${key} ${e.target.checked ? 'on' : 'off'}`);
 function drawPriorities() {
   const {order, hold} = profile.priority, shown = order.filter(g => !FITS[g] || FITS[g]());
@@ -3211,7 +3228,7 @@ const ALSO = {
   finder: 'findall bag inventory storage slip mog search where porter furniture dupe npc seals crests shami monisette rem chapter crystals', priorities: 'order first importance', settings: 'options preferences configure setup', logbook: 'log debug debugging trace packets events commands error problem export level', news: 'changes update version patch notes',
   // cards and settings
   auto: 'start stop on off toggle pause run begin', save: 'store', share: 'send friend discord', open: 'load import', download: 'export backup',
-  config: 'parts choose use enable disable displays tools addons only just setup', 'part-party': 'chat', 'keys-card': 'hotkey keybind shortcut macro button bind', 'overlay-card': 'overlay hud window ui hide move box', 'overlay-place': 'move drag position', 'follow-card': 'multibox alt leader', 'pull-card': 'provoke voke ranged',
+  config: 'parts choose use enable disable displays tools addons only just setup', 'others-card': 'silmaril replace unload separate both twice', 'part-party': 'chat', 'keys-card': 'hotkey keybind shortcut macro button bind', 'overlay-card': 'overlay hud window ui hide move box', 'overlay-place': 'move drag position', 'follow-card': 'multibox alt leader', 'pull-card': 'provoke voke ranged',
   'camp-card': 'stay home spot return', 'route-card': 'path patrol roam wander whole zone loop waypoint walk record farm', engage: 'engage start fight assist target', assist: 'help follow tank', side: 'position behind back front', face: 'look turn', far: 'distance range yalms', 'removal-card': 'erase na cure healing waltz cleanse ailment status silence paralysis poison',
   'raise-card': 'dead revive reraise ko', 'helpers-card': 'divine seal devotion', 'dispel-card': 'finale remove enemy buff', 'show-gear': 'equipviewer', 'show-gearswap': 'gs gear swap', 'show-skillchains': 'sc timer', 'show-scoreboard': 'dps damage parse parser meter',
   'show-battlemod': 'chat filter log spam', 'show-tparty': 'tp', 'show-pettp': 'avatar wyvern automaton luopan', 'show-omen': 'reisenjima', 'show-autora': 'ranged attack shoot bow gun distance true shot square shot', 'show-instals': 'linkshell ls', 'show-callout': 'sleep doom announce',
@@ -5346,6 +5363,7 @@ function seenStart() { // the first time here, the page starts with the three st
 const NEWS = [
   {version: '0.13', items: [
     "Config page, under Setup: choose what you use. Switch off fishing, prices, the boxes on screen or any other part, or start from Just fishing. A part that is off does nothing in the game and its pages leave the menu. In game: //ap use fishing off. The switches of the displays and tools moved here from Settings.",
+    "Somebody new chooses first: nothing runs until you picked what you use on Start here. Config also has a switch to leave your separate addons, like Silmaril, alone.",
     "The menu on the left folds. Press a name like World or Tools to open or shut it. A dot means something inside is on, and a ring that it waits for Auto.",
     "Healing page: it only shows what your jobs can do.",
     "Several profiles for one job. Make one for Sortie and one for Solo, and switch at the top of the page or with //ap profile and its name. Yours is now called Main.",
@@ -5507,6 +5525,7 @@ async function poll() {
       overlay: (([, main, foe, moves, party, placing, plan, geo, countdown]) => main && {main, countdown: countdown && countdown === '1', plan: plan && plan === '1', geo: geo && geo === '1', foe: foe === '1', moves: moves === '1', party: party === '1', placing: placing === '1'})(find('overlay')),
       seen: rows.filter(x => x[0] === 'seen').map(x => ({enemy: x[1], move: x[2], spell: x[3] === 'spell'})), suggest: rows.filter(x => x[0] === 'suggest').map(x => ({enemy: x[1], move: x[2], act: x[3], why: x[4]})), noMove: rows.filter(x => x[0] === 'nomove').map(x => x[1]),
       fishing: {on: find('fishing')[1] === '1', line: find('fishing')[2], today: find('fishing')[3], rev: find('fishing')[4], skill: find('fishing')[5], log: find('fishing')[6], ups: rows.filter(x => x[0] === 'skillup').map(x => ({time: x[1], amount: x[2], what: x[3]}))},
+      chosen: find('chosen')[1] !== '0', replace: find('replace')[1] && find('replace')[1] === '1',
       parts: rows.some(x => x[0] === 'part') ? Object.fromEntries(rows.filter(x => x[0] === 'part').map(x => [x[1], x[2] === '1'])) : null,
       shows: rows.filter(x => x[0] === 'show').map(x => [x[1], x[2] === '1']),
       zone: find('zone')[1] || (game.name === name && game.zone) || '', // empty while you zone
@@ -5514,6 +5533,7 @@ async function poll() {
       setup: find('setups')[1] || '', setups: rows.find(x => x[0] === 'setups')?.slice(2) || [],
       abilities: rows.find(x => x[0] === 'have')?.slice(1), pulls: rows.find(x => x[0] === 'pulls')?.slice(1)};
     partsNow = game.parts; partsMissed = 0;
+    if (!game.chosen && !askedParts) { askedParts = true; showStart(true); goPage('start'); } // somebody new: first choose what to use
     const knew = known; known = JSON.stringify([game.abilities, game.castable, game.members]);
     showGame({note: game.fishing.on ? game.fishing.line : note, tp, hp, mp: find('mp')[1], target: name + (target ? (engaged === '1' ? `, engaged with ${target} (${targetHp}%)` : `, not engaged. Target: ${target}`) : ', no target') + (find('hunter')[1] ? `. Treasure Hunter ${find('hunter')[1]}` : ''),
       steps: rows.filter(x => x[0] === 'step'), log: rows.filter(x => x[0] === 'log').reverse()});
@@ -5569,7 +5589,7 @@ async function loadFromGame() {
   return true;
 }
 function showGame(g, message) {
-  $('doing').textContent = g ? partIsOff('fighting', partsNow) && !game.fishing?.on ? 'Fighting is off in Config' : g.note : message;
+  $('doing').textContent = g ? partIsOff('fighting', partsNow) && !game.fishing?.on ? game.chosen === false ? 'Nothing is on yet' : 'Fighting is off in Config' : g.note : message;
   $('target').textContent = g ? g.target : '';
   $('stats').hidden = !g;
   $('tp').textContent = g?.tp; $('tp-fill').style.width = (g?.tp || 0) / 30 + '%';

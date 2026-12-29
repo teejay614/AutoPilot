@@ -61,6 +61,16 @@ local again = {} -- parts that were switched on since then: {[part] = true}
 -- A part was switched on, so its separate addons have to go too.
 function replaced.again(part) again[part] = true end
 
+-- The setting that turns all this on is the same for all your characters. It starts as what the first one to log in has.
+-- file: data/switches.xml. here: whether somebody is logged in. Returns true when the file has to be saved.
+function replaced.keep(file, settings, here)
+    local new = file.replace_addons ~= 'on' and file.replace_addons ~= 'off'
+    if new and not here then return false end
+    if new then file.replace_addons = settings.replace_addons and 'on' or 'off' end
+    settings.replace_addons = file.replace_addons == 'on'
+    return new
+end
+
 -- Call this often, while you are logged in. Returns what it turned off, once, or nil.
 -- The first time on a character, a display you had as an addon is switched on here, so you don't lose it.
 function replaced.sync(settings, now, save)
