@@ -1933,6 +1933,7 @@ local web_routes = {
         return 200, 'json', json.encode(require('lib/met').state(zone and zone.en))
     end,
     ['GET /lasts'] = function() return 200, 'json', json.encode(require('lib/lasts').state()) end, -- how long enemies last, for the Abilities page
+    ['GET /overkill'] = function() return 200, 'json', json.encode(require('lib/overkill').state()) end, -- your last weaponskills, for the Weaponskills page
     ['POST /lasts'] = function(body) -- 'use', 'save' or 'auto', and the enemy
         local choice, name = body:match('^(%a+)\t([^%c]+)$')
         if not choice or not require('lib/lasts').choose(name, choice) then return 400, 'txt', 'That did not work' end
@@ -2170,7 +2171,7 @@ local function action_message(data)
             note(('Fishing skill +%.1f'):format(up.amount / 10))
         end
     end
-    if track.died(message) then require('lib/lasts').died(target, os.time()) end
+    if track.died(message) then require('lib/lasts').died(target, os.time()) require('lib/overkill').died(target) end
     status.message(target, message, param, os.clock())
     track.message(target, message, param, os.clock(), res, who)
     require('lib/area').message(target, message, param, os.clock())
@@ -2232,6 +2233,7 @@ windower.register_event('zone change', function()
     require('lib/aggro').clear()
     require('lib/area').clear()
     require('lib/lasts').clear()
+    require('lib/overkill').clear()
     shared.chains = {}
     shared.busy_until, shared.busy_text = os.clock() + 5, 'Zoning'
     shared.backoff, shared.fails, shared.attempt, shared.trust_fails, shared.fighting, shared.left, shared.leaving = {}, {}, nil, 0, nil, nil, nil
@@ -2251,6 +2253,7 @@ windower.register_event('logout', function()
     fisher.stop(rod, 'you logged out')
     require('lib/met').save()
     require('lib/lasts').save()
+    require('lib/overkill').save()
     require('lib/route').close()
     fishing.new_session() -- the next character has its own
     follow.stop()
@@ -2268,6 +2271,7 @@ windower.register_event('unload', function()
     require('lib/keys').stop()
     require('lib/met').save()
     require('lib/lasts').save()
+    require('lib/overkill').save()
     require('lib/crafter').stop()
     fisher.stop(rod)
     displays.stop_all()

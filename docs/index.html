@@ -537,6 +537,10 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         </div>
         <p class="note" id="spam-note" style="margin-top:12px"></p>
       </section>
+      <section class="card" id="overkill-card" hidden>
+        <div class="head"><h2 id="overkill-title"></h2><p class="note" id="overkill-text"></p></div>
+        <p class="note">An enemy's full HP is worked out from the damage, so this is an estimate. The <button type="button" class="link" data-go="diary">Diary</button> has it for each weaponskill.</p>
+      </section>
       <section class="card" id="area-card">
         <div class="head"><h2>Several enemies at once</h2><label><input type="checkbox" class="switch" id="area-on"> Use area weaponskills</label>
           <p class="note">When this many enemies are fighting you or your party close together, it uses a weaponskill that hits them all.</p></div>
@@ -2425,6 +2429,7 @@ function showPage(page, top) {
   if (page === 'fishmarket') { drawMarket(); loadMarket(); loadFishPlaces(); }
   if (page === 'combat') { loadMet(true); loadRoutes(); }
   if (page === 'abilities') loadLasts(true);
+  if (page === 'ws') loadOverkill(true);
   if (page === 'crafting') { drawMake(); loadMake(true); }
   if (page === 'craftmarket') { drawCraft(); loadCraft(); }
   if (page === 'trends') { drawTrends(); loadTrends(); }
@@ -2619,6 +2624,23 @@ function drawLasts() {
   $('lasts-empty').textContent = found.length > list.length ? `${found.length - list.length} more. Type a name to find them.` : list.length ? '' : text ? 'Nothing found.' : 'Nothing yet. It fills up as you play.';
 }
 $('lasts-find').oninput = () => drawLasts();
+// Your last weaponskills, from lib/overkill.lua: how much HP the enemies had, and how much was too much.
+let overkill = null, overkillAt = 0;
+async function loadOverkill(now = false) {
+  if (!live || !game.job || !game.features?.includes('overkill')) return drawOverkill();
+  if (!now && Date.now() - overkillAt < 5000) return;
+  overkillAt = Date.now();
+  try { const r = await fetch('overkill'); if (r.ok) overkill = await r.json(); } catch { }
+  drawOverkill();
+}
+function drawOverkill() {
+  $('overkill-card').hidden = !live || !game.job || !game.features?.includes('overkill') || !overkill;
+  if ($('overkill-card').hidden) return;
+  const {count, hpp, kills, wasted} = overkill;
+  $('overkill-title').textContent = count === 1 ? 'Your last weaponskill' : count ? `Your last ${count} weaponskills` : 'Your last weaponskills';
+  $('overkill-text').textContent = !count ? 'Nothing yet. It fills up as you play.'
+    : `Used at ${hpp}% HP${count > 1 ? ' on average' : ''}.` + (kills ? (count > 1 ? ` ${kills} of them killed` : ' It killed') + (wasted == null ? '.' : `, and about ${wasted}% of the damage of those was more than needed.`) : '');
+}
 // Enemies you met earlier, also in other zones and on other days.
 function drawMet() {
   $('met-box').hidden = !live || !game.job || !game.features?.includes('met') || !met;
@@ -3266,7 +3288,7 @@ function searchRank(typed, things, most = 12) {
 // </search>
 const pageName = page => Object.values(MENU).map(pages => pages[page]).find(Boolean);
 const ownText = node => [...node.childNodes].map(n => n.nodeType === 3 ? n.textContent : n.matches?.('select, input, button, .when, .note, ul, .row, .unseen') ? '' : ownText(n)).join(' ').replace(/\s+/g, ' ').trim();
-const NEEDS_GAME = '#fit, #follow-card, #route-card, #keys-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-journal, #panel-duties, #panel-besieged, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
+const NEEDS_GAME = '#fit, #follow-card, #route-card, #keys-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-journal, #panel-duties, #panel-besieged, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
 // Why you can't see something right now, and the nearest place to go instead. Nothing when it is there to see.
 function whyHidden(at) {
   const panel = at.closest('.page'), page = panel?.id.slice(6), on = live && !!game.job;
@@ -5363,6 +5385,7 @@ function seenStart() { // the first time here, the page starts with the three st
 const NEWS = [
   {version: '0.13', items: [
     "Config page, under Setup: choose what you use. Switch off fishing, prices, the boxes on screen or any other part, or start from Just fishing. A part that is off does nothing in the game and its pages leave the menu. In game: //ap use fishing off. The switches of the displays and tools moved here from Settings.",
+    "Weaponskills page: how much HP enemies had left when you used a weaponskill, and how much of the damage was wasted. The Diary says it for each one.",
     "Somebody new chooses first: nothing runs until you picked what you use on Start here. Config also has a switch to leave your separate addons, like Silmaril, alone.",
     "The menu on the left folds. Press a name like World or Tools to open or shut it. A dot means something inside is on, and a ring that it waits for Auto.",
     "Healing page: it only shows what your jobs can do.",
@@ -5547,6 +5570,7 @@ async function poll() {
     if (!$('panel-fishmarket').hidden) await loadMarket();
     if (!$('panel-combat').hidden) { await loadMet(); await loadRoutes(); }
     if (!$('panel-abilities').hidden) await loadLasts();
+    if (!$('panel-ws').hidden) await loadOverkill();
     if (!$('panel-crafting').hidden) await loadMake();
     if (!$('panel-craftmarket').hidden) await loadCraft();
     if (!$('panel-trends').hidden) await loadTrends();
