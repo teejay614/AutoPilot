@@ -12,11 +12,23 @@ A Windower 4 addon for FFXI that plays a job by itself, and folds in the display
 
 ## Tests
 
-- GitHub runs them on every pull request into `main` (`.github/workflows/tests.yml`). **A pull request by the owner merges by itself when they pass**, so opening one is shipping it.
+- GitHub runs them on every pull request into `main` (`.github/workflows/tests.yml`). **A pull request by the owner merges by itself when they pass,
+  and then gets a public release**, so opening one is shipping it.
 - Don't run the whole suite locally: it takes minutes. Push a branch and read the CI result.
   One test file is fine, like `python tests/run.py magic`, to find out why it failed. From a worktree, set `WINDOWER_LIBS` and `WINDOWER_RES` to Windower's `addons/libs` and `res`.
 - `tests/game.lua` is the pretend game. `tests/test_NAME.lua` runs with `python tests/run.py NAME`. Add or change a test with each change in behaviour.
 - `tests/page.py` checks the script of the editor page, `tests/upstream.py` the weekly look at the addons.
+
+## The version number
+
+- Every pull request gets its own version and its own release, also one with only tests, tools or notes. It raises `_addon.version` in `AutoPilot.lua`, and its What's new line goes under a new heading with that number, at the top of `NEWS` in `docs/index.html`. Never add to an older heading.
+  That line is also the text of the release. If a player would notice nothing, say so in it.
+- You choose how big the step is, and say why in one line of the pull request. A fix or a small change raises the last number (0.14.0 to 0.14.1).
+  A new feature raises the middle one (0.14.1 to 0.15.0). 1.0.0 is only for when the owner says so.
+- Other pull requests may merge before yours. So choose the number last: merge `origin/main`, take the next one up from there, then open the pull request.
+  If another one merges first, merge `origin/main` again and take the next one up. Keep their heading and lines, and put yours above.
+- `tools/release.py` stops a pull request whose version isn't higher than the one on `main`. After the merge it makes the tag and the release, with `AutoPilot.zip`.
+  Don't make, change or delete a tag or release by hand.
 
 ## How the code is built
 

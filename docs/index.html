@@ -5991,8 +5991,11 @@ function seenStart() { // the first time here, the page starts with the three st
 }
 
 // ---- what's new: shown at the top after an update until you press Got it. Somebody new doesn't get it.
-// Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
+// Newest first. Each pull request gets its own number here (CLAUDE.md, "The version number").
+// tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.14.0', items: [
+    "The version number now goes up with every update, and each one can be downloaded on its own. After an update this list shows only what is new to you. Much was added to 0.13 after it first came out: have a look through it under What's new."]},
   {version: '0.13', items: [
     "Your turn: press a spell, ability, weaponskill, item or Warp Ring yourself while Auto is on, and it goes next. AutoPilot finishes what it is on, waits until yours is used, then carries on with the rest, like your other trusts. The switch is on the Config page, under Fighting. In game: //ap yourturn off.",
     "Config page: every feature has its own switch, like the watch list, Omen, Limbus, Besieged or the Vana'diel clock. Press Choose, or type its name under Find a feature. In game: //ap use omen off.",
