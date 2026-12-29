@@ -70,6 +70,7 @@ D.hidden = {
     ["eshmun's ring"] = {cursnarecv = 20},
     ['geomancy pants'] = {fc = 10},
     ['runeist bandeau'] = {fc = 10},
+    ['piety bliaut +4'] = {acc = -45, macc = 45}, -- its text says Accuracy twice, and the second one is Magic Accuracy (the Japanese text has it right)
     ['fotia gorget'] = {wsd = 10, acc = 10}, ['fotia belt'] = {wsd = 10, acc = 10}, -- its latent effect works with every weapon skill
 }
 

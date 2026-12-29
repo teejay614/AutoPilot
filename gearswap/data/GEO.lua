@@ -68,7 +68,7 @@ function get_sets()
 		sub = "Enki Strap",
 	}
 
-	-- Wishlist: not in your gear yet (Lorg Mor), so 'Sleep' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
+	-- Need list: not in your gear yet (Lorg Mor), so 'Sleep' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c needs lists it
 	sets.Weapons.Sleep = { main = "Lorg Mor" }
 
 	--Shield used when not dual wield.

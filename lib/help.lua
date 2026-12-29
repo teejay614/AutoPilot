@@ -51,6 +51,7 @@ return {
     {'lowhp', 'safer gear when hurt', {'lowhp [on|off]'}},
     {'med', 'medicine', {'med [on|off]  use it for you', 'med <item> [on|off]  allow or block one', 'med add <item>', 'med list', 'med remove <item>'}},
     {'missions', 'which missions you finished', {'missions  how many in each storyline', 'missions <storyline>  what is left there, like missions promathia'}},
+    {'needs', 'the gear to go for on your job, best first', {'needs  the first 5, in chat', 'needs <job>  like needs war', 'needs full  the whole list, in a file', 'needs [on|off]  say it once after you change jobs'}},
     {'on / off', 'start or stop Auto', {'toggle  switch between them'}},
     {'order', 'what goes first', {'order <first> <second> ...  cura, curaga, cures, waltz, blue, removal_high, removal, removal_low, topup, songs, rolls, geo, runes, dispel, raise, medicine, food, trusts, abilities, burst, weaponskills, debuffs_high, debuffs, debuffs_low, buffs_high, buffs, buffs_low, combat'}},
     {'overlay', 'the in-game boxes', {'overlay countdown [on|off]  time left on your buffs and recasts', 'overlay foe [on|off]  debuffs on your target', 'overlay full', 'overlay geo [on|off]  your Indi, luopan and Entrust', 'overlay move  show all the boxes, to drag them. Again when you are done', 'overlay moves [on|off]  what enemies are about to do',

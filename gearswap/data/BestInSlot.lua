@@ -5,11 +5,11 @@ The sets in your job file stay as the goal. When the job loads, this:
   1. reads everything you own, with augments and ranks, from Windower
   2. fills each piece you do not own with the best piece you do own for that kind of set, counting set bonuses
   3. in TP mode, changes gear with your haste buffs and with how often you are actually hitting
-  4. lists the missing pieces that would help most, when you ask with //gs c wishlist
+  4. knows which pieces you miss: see the need list, //ap needs
 
 Commands:
-  //gs c wishlist        show or hide the missing gear box
-  //gs c wishlist full   write the whole list to data/wishlist/<JOB>.txt
+  //gs c needs           the need list: what to go for on this job. //gs c wishlist does the same
+  //gs c needs full      write the whole list to a file
   //gs c gearstatus      show haste, Dual Wield needed, hit rate and the TP gear in use
   //gs c autogear        turn the automatic TP gear on or off
   //gs c stats           show or hide your DT, haste, accuracy and hit rate in the gear box (see BestInSlot-Stats.lua)
@@ -32,6 +32,7 @@ BIS = {auto = true, tier = 'TP', dw_need = 0, ready = false, D = D}
 -- {cache = {}}: what is the same for every job, so it is only worked out once. Nothing is worn or shown then.
 local report = BIS_REPORT
 local cache = report and report.cache or {}
+local breathe = function() end -- lets the game go on, while the need list is made. See BIS.build
 
 -- Like coroutine.schedule, but not after you change jobs.
 local function later(fn, seconds) coroutine.schedule(function() if not BIS.stopped then fn() end end, seconds) end
@@ -162,7 +163,10 @@ local function plus(id) return tonumber(res.items[id].enl:match('%+(%d+)$')) or 
 local function index_items()
     if cache.by_name then return end
     cache.by_name, cache.families = by_name, families
+    local n = 0
     for id, item in pairs(res.items) do
+        n = n + 1
+        if n % 500 == 0 then breathe() end
         if type(item) == 'table' and item.slots and item.jobs and item.enl then
             by_name[item.enl:lower()] = by_name[item.enl:lower()] or id
             by_name[item.en:lower()] = id
@@ -195,6 +199,7 @@ local put_away = {}                            -- by slot: copies in bags you ca
 
 -- One item in a bag, with everything we can read about it. at is its place in that bag.
 local function read_copy(item, bag, at)
+    breathe()
     local ok, decoded = pcall(extdata.decode, item)
     decoded = item.known or ok and decoded or {} -- known: from an export, see tools/best_sets.py
     local copy = {id = item.id, name = res.items[item.id].en, bag = bag, at = at, augments = decoded.augments, rank = decoded.rank, path = decoded.path, unsure = item.known and item.known.unsure}
@@ -280,21 +285,20 @@ local function read_gear()
             end
         end
     end
-    pcall(function()
-        for slip_id, ids in pairs(GS.require('slips').get_player_items()) do
-            for _, id in ipairs(ids) do
-                elsewhere[id] = elsewhere[id] or res.items[slip_id].en
-                local r = res.items[id]
-                if report and r and r.slots and GS.check_wearable(id) then
-                    local copy = read_copy({id = id}, 'slip', id)
-                    copy.away = res.items[slip_id].en
-                    for slot in pairs(SLOTS) do
-                        if r.slots[slot] then put_away[slot] = put_away[slot] or {}; table.insert(put_away[slot], copy) end
-                    end
+    local ok, slips = pcall(function() return GS.require('slips').get_player_items() end)
+    for slip_id, ids in pairs(ok and slips or {}) do -- not in the pcall: breathe() can't stop there
+        for _, id in ipairs(ids) do
+            elsewhere[id] = elsewhere[id] or res.items[slip_id].en
+            local r = res.items[id]
+            if report and r and r.slots and GS.check_wearable(id) then
+                local copy = read_copy({id = id}, 'slip', id)
+                copy.away = res.items[slip_id].en
+                for slot in pairs(SLOTS) do
+                    if r.slots[slot] then put_away[slot] = put_away[slot] or {}; table.insert(put_away[slot], copy) end
                 end
             end
         end
-    end)
+    end
     return count
 end
 
@@ -443,6 +447,7 @@ local function solve(worn, open, sc, hands)
     for _ = 1, 3 do
         local changed = false
         for _, slot in ipairs(open) do
+            breathe()
             local best, best_score = worn[slot], score_set(worn, sc)
             local before = worn[slot]
             for _, copy in ipairs(candidates[slot]) do
@@ -589,25 +594,16 @@ local function classify(path)
 end
 
 ------------------------------------------------------------------------------------------------------------
--- The wishlist
+-- What a set names and you don't have
 ------------------------------------------------------------------------------------------------------------
-local wish, storage_wish = {}, {}
-BIS.wish, BIS.storage_wish = wish, storage_wish
+-- storage_wish: it is in a bag you can't wear from. BIS.no_weapon: weapons, shields and instruments, which are not scored. For //ap fit and //ap needs
+local storage_wish = {}
+BIS.no_weapon = {}
 
-local function add_wish(id, gain, sc, path, slot)
-    -- you can only ever hold one of a Rare item
-    if owned[id] and res.items[id].flags['Rare'] then return end
-    if elsewhere[id] then
-        storage_wish[id] = elsewhere[id]
-        return
-    end
-    wish[id] = wish[id] or {id = id, gain = 0, sets = 0, labels = {}, weapon = slot == 'main' or slot == 'sub' or slot == 'range'}
-    local entry = wish[id]
-    local label = sc and sc.label or path[1]
-    entry.sets = entry.sets + 1
-    entry.gain = entry.gain - (entry.labels[label] or 0)
-    entry.labels[label] = math.max(entry.labels[label] or 0, gain)
-    entry.gain = entry.gain + entry.labels[label]
+local function note_missing(id, slot)
+    if owned[id] then return end
+    if elsewhere[id] then storage_wish[id] = elsewhere[id]
+    elseif slot == 'main' or slot == 'sub' or slot == 'range' then BIS.no_weapon[id] = true end
 end
 
 ------------------------------------------------------------------------------------------------------------
@@ -698,15 +694,14 @@ local function fill_set(set, path)
             -- An older version may be far behind other gear you own, so let the scoring decide. Ability sets want
             -- that exact piece, so there any version will do.
             if have and sc and plus(have) < plus(id) then have = nil end
-            local copy, same = matching_copy(have or id, (have == id or not have) and augments or nil, used)
+            local copy = matching_copy(have or id, (have == id or not have) and augments or nil, used)
             local r = res.items[id]
             if copy then
                 used[copy] = true
                 worn[slot] = copy
                 set[key] = as_entry(copy, priority)
                 local top = top_version(id)
-                if not owned[top] and res.items[top].en ~= copy.name and r.jobs[player.main_job_id] then goals[slot] = goal_copy(top)
-                elseif not same then BIS.augment[res.items[id].en] = table.concat(augments, ', ') end
+                if not owned[top] and res.items[top].en ~= copy.name and r.jobs[player.main_job_id] then goals[slot] = goal_copy(top) end
             elseif r.jobs[player.main_job_id] then
                 set[key] = nil
                 local ranged_ammo = slot == 'ammo' and ((r.damage or 0) > 0 or r.ammo_type)
@@ -774,25 +769,13 @@ local function fill_set(set, path)
             else goals[slot] = goals[slot] or goal_copy(top_version(id), augments) end
         end
     end
-    for slot, goal in pairs(goals) do
-        local gain = 0
-        if sc then
-            local now = score_set(worn, sc)
-            local before = worn[slot]
-            worn[slot] = goal
-            local importance = sc.importance
-            if sc.caster and not CASTERS:contains(player.main_job) then importance = importance * .15 end
-            gain = math.max(0, score_set(worn, sc) - now) / math.max(now, sc.ref or 60) * 100 * importance
-            worn[slot] = before
-        end
-        add_wish(goal.id, gain, sc, path, slot)
-    end
+    for slot, goal in pairs(goals) do note_missing(goal.id, slot) end
 end
 
 local function walk(set, path, seen)
     if seen[set] then return end
     seen[set] = true
-    if #path > 0 then fill_set(set, path) end
+    if #path > 0 then breathe() fill_set(set, path) end
     local children = {}
     for key, value in pairs(set) do
         if not is_gear(key, value) and type(value) == 'table' and key ~= 'naked' and key ~= 'goals' then table.insert(children, key) end
@@ -1190,113 +1173,12 @@ function BIS.on_action(act)
 end
 
 ------------------------------------------------------------------------------------------------------------
--- Showing the wishlist
-------------------------------------------------------------------------------------------------------------
-local function labels(entry)
-    local out = {}
-    for label in pairs(entry.labels) do table.insert(out, label) end
-    table.sort(out)
-    local extra = #out - 2
-    return table.concat({out[1], out[2]}, ', ') .. (extra > 0 and ' and ' .. extra .. ' more' or '')
-end
-
-local function sorted_wishes(weapons)
-    local out = {}
-    for _, entry in pairs(wish) do if entry.weapon == weapons then table.insert(out, entry) end end
-    table.sort(out, function(a, b)
-        if a.gain ~= b.gain then return a.gain > b.gain end
-        if a.sets ~= b.sets then return a.sets > b.sets end
-        return a.id < b.id
-    end)
-    return out
-end
-
-local function rank_ups()
-    local out = {}
-    for id, copies in pairs(owned) do
-        local info = D.ranks[res.items[id].en:lower()]
-        if info and (copies[1].rank or 0) < info.max and BIS.in_use[id] then
-            table.insert(out, {name = res.items[id].en, rank = copies[1].rank or 0, max = info.max, left = info.max - (copies[1].rank or 0)})
-        end
-    end
-    table.sort(out, function(a, b) if a.left ~= b.left then return a.left > b.left end return a.name < b.name end)
-    return out
-end
-
-local function wish_line(entry)
-    if owned[entry.id] then return 'A second ' .. res.items[entry.id].en end
-    local have = owned_version(entry.id)
-    return res.items[entry.id].en .. (have and have ~= entry.id and ' (have ' .. (plus(have) > 0 and '+' .. plus(have) or 'NQ') .. ')' or '')
-end
-
-function BIS.wishlist_lines(full)
-    local lines, list, weapons = {}, sorted_wishes(false), sorted_wishes(true)
-    table.insert(lines, player.main_job .. ' - gear to go for')
-    for i, entry in ipairs(list) do
-        if not full and i > 8 then break end
-        table.insert(lines, ('%2d. %s - %s'):format(i, wish_line(entry), labels(entry)))
-    end
-    if #list + #weapons == 0 then table.insert(lines, 'Nothing missing.') end
-    if #weapons > 0 then
-        table.insert(lines, 'Weapons, shields and instruments:')
-        for i, entry in ipairs(weapons) do if full or i <= 4 then table.insert(lines, '  ' .. wish_line(entry)) end end
-    end
-    local moves = {}
-    for id, where in pairs(storage_wish) do table.insert(moves, res.items[id].en .. ' (' .. where .. ')') end
-    table.sort(moves)
-    if #moves > 0 then
-        table.insert(lines, 'You own these - move to a wardrobe:')
-        for i, text in ipairs(moves) do if full or i <= 4 then table.insert(lines, '  ' .. text) end end
-    end
-    local ranks = rank_ups()
-    if #ranks > 0 then
-        table.insert(lines, 'Rank up:')
-        for i, r in ipairs(ranks) do if full or i <= 4 then table.insert(lines, ('  %s R%d/%d'):format(r.name, r.rank, r.max)) end end
-    end
-    local augs = {}
-    for name, text in pairs(BIS.augment) do table.insert(augs, '  ' .. name .. ': ' .. text) end
-    table.sort(augs)
-    if #augs > 0 then
-        table.insert(lines, 'Augment:')
-        for i, text in ipairs(augs) do if full or i <= 2 then table.insert(lines, text) end end
-    end
-    if full then
-        local odd = {}
-        for name, where in pairs(BIS.unknown) do table.insert(odd, '  "' .. name .. '" in sets.' .. where) end
-        table.sort(odd)
-        if #odd > 0 then
-            table.insert(lines, 'Names in the job file that are not real items (typos?):')
-            for _, text in ipairs(odd) do table.insert(lines, text) end
-        end
-    end
-    return lines
-end
-
-local box -- only there when you ask for it
-local function show_wishlist()
-    if not box then
-        box = texts.new({pos = {x = 20, y = 260}, text = {font = 'Consolas', size = 10}, bg = {alpha = 170}, flags = {draggable = true}})
-    end
-    box:text(table.concat(BIS.wishlist_lines(false), '\n') .. '\n//gs c wishlist to show or hide')
-    box:show()
-    BIS.box_shown = true
-end
-
-local function write_wishlist()
-    local dir = lua_base_path .. 'data/wishlist/'
-    if not windower.dir_exists(dir) then windower.create_dir(dir) end
-    local f = io.open(dir .. player.main_job .. '.txt', 'w')
-    if not f then return say('Could not write to ' .. dir) end
-    f:write(table.concat(BIS.wishlist_lines(true), '\n'), '\n')
-    f:close()
-    say('Full list written to data/wishlist/' .. player.main_job .. '.txt')
-end
-
-------------------------------------------------------------------------------------------------------------
 -- Hooking into the job file
 ------------------------------------------------------------------------------------------------------------
-function BIS.build()
-    BIS.unknown, BIS.augment, BIS.in_use = {}, {}, {}
+-- pause: with it, it works in many small steps and has to run in a coroutine
+function BIS.build(pause)
+    breathe = pause or breathe
+    BIS.unknown = {}
     if report and not BIS.raw then -- the sets as the file has them, before anything is filled in
         BIS.raw = {}
         local function keep(set, path, seen)
@@ -1350,21 +1232,6 @@ function BIS.build()
     end
     build_missing_sets()
     build_tiers()
-    local seen = {}
-    local function note(set)
-        if seen[set] then return end
-        seen[set] = true
-        for key, value in pairs(set) do
-            if not is_gear(key, value) then
-                if type(value) == 'table' then note(value) end
-            else
-                local name = entry_parts(value)
-                local id = name and by_name[name:lower()]
-                if id then BIS.in_use[id] = true end
-            end
-        end
-    end
-    note(sets)
     BIS.ready = true
     return true
 end
@@ -1638,8 +1505,8 @@ local function best_set(slots, sc, pause, push, fixed, from)
                 end
                 worn[slot] = best
                 changed = changed or best ~= before
+                pause()
             end
-            pause()
             if not changed then break end
         end
         return worn, (score_set(worn, sc))
@@ -1680,6 +1547,7 @@ local function best_set(slots, sc, pause, push, fixed, from)
                         if score > best_score + 1e-6 then a, b, best_score = x, y, score end
                     end
                 end
+                pause()
             end
             best[one], best[two] = a, b
             pause()
@@ -1752,6 +1620,87 @@ local function runners_up(worn, slots, sc, worth, n)
     return out
 end
 
+-- For the need list: the same kinds of action, but only what to get for those that matter on this job. See BestInSlot-Need.lua
+local function need_rows(rows, goals, slots, needed_augments, pause)
+    local N, out, skills = include('BestInSlot-Need'), {}, {}
+    for _, set in pairs(type(sets.Weapons) == 'table' and sets.Weapons or {}) do
+        for slot, entry in pairs(type(set) == 'table' and gear_in(set) or {}) do
+            local name = SLOT_ID[slot] <= 2 and entry_parts(entry)
+            local r = name and res.items[by_name[name:lower()]]
+            if r and (r.damage or 0) > 1 and (r.skill or 0) > 0 then skills[r.skill] = true end
+        end
+    end
+    local tools = {score_set = score_set, goals_of = goals_of, pairs = PAIRS, slot_id = SLOT_ID, one_of = D.one_of, choices_for = choices_for,
+        rare = function(id) return res.items[id].flags['Rare'] end,
+        fits = function(copy, slot) return usable_filler(copy, slot) and not (copy.stats.right_only and slot == 'left_ear') and not cannot_combine(copy) end,
+        -- an Ambuscade cape is another cape with another sap on it
+        key = function(copy) return copy.id == D.cape_first + player.main_job_id - 1 and copy.id .. ' ' .. copy.augments[3] or tostring(copy.id) end}
+    local function own_effect(id) -- what a piece does that has no number, but not what only its set does
+        local what = effects(id).vague
+        local text = what and res.item_descriptions[id].en:gsub('[\r\n]+', ' '):gsub('"', '') or ''
+        local set, at = text:find('Set:', 1, true), what and text:find(what:sub(1, 12), 1, true)
+        return not (set and at and at > set) and what or nil
+    end
+    function tools.describe(copy, key, slot, now, other, sc, gain, with) -- other: what the other hand or ear has
+        local id, more = copy.id, {}
+        for stat in pairs(sc.w) do more[stat] = (copy.stats[stat] or 0) - (now and now.stats[stat] or 0) end
+        for stat, n in pairs(more) do if n * sc.w[stat] <= 0 then more[stat] = nil end end
+        local info = D.ranks[res.items[id].en:lower()]
+        local x = {id = id, key = key, slot = slot, name = copy.name, now = now and now.name or nil, gain = gain, with = with, stats = stats_text(more, sc, 4), max = info and info.max or nil,
+            from = D.one_of[copy.name] or D.gear.from[id], one = D.one_of[copy.name] and true or nil, augments = needed_augments(copy, sc),
+            look = now and base_name(now.id) ~= base_name(id) and own_effect(now.id) or nil}
+        if not copy.goal then
+            x.kind, x.away, x.max, x.from, x.one, x.augments = 'away', copy.away, nil, nil, nil, nil
+            return x
+        end
+        local mine = owned[id] and owned[id][1]
+        for _, other in ipairs(not mine and put_away[SLOT_ID[slot]] or {}) do if other.id == id then mine = other end end
+        if mine then
+            x.away, x.rank = mine.away, mine.rank
+            x.kind = info and (mine.rank or 0) < info.max and 'rank' or (x.augments or #(mine.augments or {}) > 0) and 'augments' or mine.away and 'away' or 'second'
+            if x.kind == 'second' and not (other and other.id == id) then return end -- you can wear it now, so there is nothing to get
+        else
+            local best
+            for _, other in ipairs(families[base_name(id)] or {}) do
+                if (owned[other] or elsewhere[other]) and plus(other) < plus(id) and (not best or plus(other) > plus(best)) then best = other end
+            end
+            x.kind, x.have = best and 'upgrade' or 'get', best and res.items[best].en or nil
+        end
+        return x
+    end
+    -- Better pieces of your own in a bag you can't equip from are looked at too: those only have to be moved
+    local all = {}
+    for _, from in ipairs({goals, put_away}) do
+        for slot, list in pairs(from) do
+            all[slot] = all[slot] or {}
+            for _, copy in ipairs(list) do table.insert(all[slot], copy) end
+        end
+    end
+    local todo, any = {}, false
+    for _, row in ipairs(rows) do
+        local ws = row.group == 'WS' and row.sets[1].path[2]
+        local info = ws and D.ws[ws]
+        local section, unit, counts, rare = N.wants(player.main_job, row.sc.label, info and ws, info and info[1], skills)
+        if section then
+            table.insert(todo, {row = row, section = section, unit = unit, counts = counts, rare = rare})
+            any = any or info and not rare
+        end
+    end
+    for _, job in ipairs(todo) do
+        local row, sc = job.row, job.row.sc
+        if not (job.rare and any) then
+            local solving = D.mix(sc, {})
+            local worn = capped_set(slots, solving, pause, row.fixed)
+            if next(worn) then
+                table.insert(out, {label = row.label, section = job.section, importance = (sc.importance or 1) * job.counts,
+                    get = N.look(tools, all, worn, slots, sc, job.unit, row.kept, pause)})
+            end
+        end
+        pause()
+    end
+    return out, N.jobs[player.main_job]
+end
+
 -- pause() is called often, so this can be spread over many frames. Returns a list with, for each kind of action:
 -- label, sets (which sets of the job file it is for, and how many % higher it scores than each), gear, total, and fetch: better pieces that are put away.
 function BIS.best(pause)
@@ -1814,6 +1763,7 @@ function BIS.best(pause)
     local function visit(set, path, seen)
         if seen[set] then return end
         seen[set] = true
+        pause()
         local sc = path[1] and classify(path)
         -- sets with only sets in them, like sets.Precast, are not worn by themselves
         -- sets for a job you are not on, like Blue Magic in a file for Red Mage with Blue Mage as support job, would only be noise
@@ -1847,6 +1797,7 @@ function BIS.best(pause)
 
     local goals, swaps
     if not report.next then goals, swaps = goal_pieces(true) end
+    pause()
     if goals and not next(goals) then goals = nil end
     -- Only the augments that do something for the set: any stat will do on a cape for Fast Cast
     local function needed_augments(copy, sc)
@@ -1925,6 +1876,7 @@ function BIS.best(pause)
         return best
     end
 
+    if report.need then return need_rows(rows, goals or {}, slots, needed_augments, pause) end
     local out = {}
     for _, row in ipairs(rows) do
         local sc = row.sc
@@ -2141,10 +2093,8 @@ end
 
 local job_command = self_command_custom
 function self_command_custom(command)
-    if command == 'wishlist' then
-        if BIS.box_shown then box:hide(); BIS.box_shown = false else show_wishlist() end
-    elseif command == 'wishlist full' then
-        write_wishlist()
+    if command == 'needs' or command == 'wishlist' then windower.send_command('ap needs')
+    elseif command == 'needs full' or command == 'wishlist full' then windower.send_command('ap needs full')
     elseif command == 'autogear' then
         BIS.auto = not BIS.auto
         BIS.refresh()

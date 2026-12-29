@@ -13,7 +13,7 @@ end
 parts.LIST = {
     {key = 'fighting', name = 'Fighting', displays = {'autora'}, commands = set([[on off toggle combat ja ws area lasts spam sc chain trust trusts med medicine food order hold
         run chase back side face fight range pull camp enemy enemies react reactions route routes follow pact bp skillup skill]])},
-    {key = 'gear', name = 'Changing my gear', commands = set('gear weapon gs gearswap fit best')},
+    {key = 'gear', name = 'Changing my gear', commands = set('gear weapon gs gearswap fit best needs need needlist')},
     {key = 'boxes', name = 'Boxes on screen', are = true, displays = {'foe', 'moves', 'party', 'geo', 'countdown', 'plan',
         'gear', 'skillchains', 'scoreboard', 'distance', 'tparty', 'pettp', 'battlemod'}, commands = {}},
     {key = 'fishing', name = 'Fishing', commands = set('fish fishing')},
@@ -116,7 +116,7 @@ end
 
 -- What the page may ask of each part. An order for a part that is off is refused, from a page that is still open on it.
 local ORDERS = {
-    fighting = {'auto', 'camp', 'route'}, gear = {'fit'}, fishing = {'fish', 'fishing', 'fishmarket'}, crafting = {'craft', 'crafting', 'craftmarket'}, prices = {'watch'},
+    fighting = {'auto', 'camp', 'route'}, gear = {'fit', 'needs'}, fishing = {'fish', 'fishing', 'fishmarket'}, crafting = {'craft', 'crafting', 'craftmarket'}, prices = {'watch'},
     bags = {'sell', 'sell-find', 'treasure', 'treasure-find', 'ask', 'use'}, world = {'journal', 'besieged'}, party = {'join'},
 }
 local SWITCHES = {gearswap = 'gear', callout = 'party'} -- on the page these are switched like a display

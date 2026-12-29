@@ -128,28 +128,28 @@ function get_sets()
 		range = "Mpaca's Bow",
 	}
 
-	-- Wishlist: not in your gear yet (Perun +1, Kustawi +1, Fomalhaut), so 'Fomalhaut' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
+	-- Need list: not in your gear yet (Perun +1, Kustawi +1, Fomalhaut), so 'Fomalhaut' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c needs lists it
 	sets.Weapons['Fomalhaut'] = {
 		main = { name = "Perun +1", augments = { 'Path: A' } },
 		sub = { name = "Kustawi +1", augments = { 'Path: A' } },
 		range = { name = "Fomalhaut", augments = { 'Path: A' } },
 	}
 
-	-- Wishlist: not in your gear yet (Kustawi +1, Annihilator), so 'Annihilator' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
+	-- Need list: not in your gear yet (Kustawi +1, Annihilator), so 'Annihilator' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c needs lists it
 	sets.Weapons['Annihilator'] = {
 		main = { name = "Gleti's Knife", augments = { 'Path: A' } },
 		sub = { name = "Kustawi +1", augments = { 'Path: A' } },
 		range = { name = "Annihilator", augments = { 'Path: A' } },
 	}
 
-	-- Wishlist: not in your gear yet (Perun +1, Gastraphetes), so 'Gastraphetes' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
+	-- Need list: not in your gear yet (Perun +1, Gastraphetes), so 'Gastraphetes' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c needs lists it
 	sets.Weapons['Gastraphetes'] = {
 		main = { name = "Perun +1", augments = { 'Path: A' } },
 		sub = { name = "Gleti's Knife", augments = { 'Path: A' } },
 		range = { name = "Gastraphetes", augments = { 'Path: A' } },
 	}
 
-	-- Wishlist: not in your gear yet (Perun +1, Kustawi +1, Fail-Not), so 'Fail-Not' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
+	-- Need list: not in your gear yet (Perun +1, Kustawi +1, Fail-Not), so 'Fail-Not' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c needs lists it
 	sets.Weapons['Fail-Not'] = {
 		main = { name = "Perun +1", augments = { 'Path: A' } },
 		sub = { name = "Kustawi +1", augments = { 'Path: A' } },
@@ -163,7 +163,7 @@ function get_sets()
 		goals = { range = { name = "Anarchy +2", augments = { 'Delay:+60', 'TP Bonus +1000' } } },
 	}
 
-	-- Wishlist: not in your gear yet (Perun +1, Kustawi +1, Yoichinoyumi), so 'Yoichinoyumi' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
+	-- Need list: not in your gear yet (Perun +1, Kustawi +1, Yoichinoyumi), so 'Yoichinoyumi' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c needs lists it
 	sets.Weapons['Yoichinoyumi'] = {
 		main = { name = "Perun +1", augments = { 'Path: A' } },
 		sub = { name = "Kustawi +1", augments = { 'Path: A' } },

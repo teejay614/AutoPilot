@@ -60,7 +60,7 @@ function get_sets()
 		sub = "Ikenga's Axe",
 	}
 
-	-- Wishlist: not in your gear yet (Pangu), so 'Pangu' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
+	-- Need list: not in your gear yet (Pangu), so 'Pangu' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c needs lists it
 	sets.Weapons['Pangu'] = {
 		main = "Pangu",
 		sub = "Ikenga's Axe",

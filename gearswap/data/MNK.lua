@@ -44,7 +44,7 @@ function get_sets()
 	-- ============================================================================
 
 	-- Weapon sets
-	-- Wishlist: not in your gear yet (Verethragna), so 'Verethragna' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
+	-- Need list: not in your gear yet (Verethragna), so 'Verethragna' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c needs lists it
 	sets.Weapons['Verethragna'] = { main = { name = "Verethragna", augments = { 'Path: A' } } }
 	sets.Weapons['Godhands'] = { main = { name = "Godhands", augments = { 'Path: A' } } }
 	sets.Weapons['Karambit'] = { main = "Karambit" }

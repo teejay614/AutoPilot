@@ -106,7 +106,7 @@ function get_sets()
 
 	sets.Weapons = {}
 
-	-- Wishlist: not in your gear yet (Burtgang), so 'Burtgang' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
+	-- Need list: not in your gear yet (Burtgang), so 'Burtgang' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c needs lists it
 	sets.Weapons['Burtgang'] = { main = { name = "Burtgang", augments = { 'Path: A' } } }
 
 	sets.Weapons['Malignance Sword'] = { main = "Malignance Sword" }
@@ -118,7 +118,7 @@ function get_sets()
 
 	sets.Weapons['Naegling'] = { main = "Naegling" }
 
-	-- Wishlist: not in your gear yet (Beryllium Mace +1), so 'Club' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
+	-- Need list: not in your gear yet (Beryllium Mace +1), so 'Club' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c needs lists it
 	sets.Weapons['Club'] = { main = "Beryllium Mace +1" }
 
 	sets.Weapons['Shining One'] = {

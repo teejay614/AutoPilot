@@ -3,15 +3,16 @@
     python tools/bis.py ideal.json
     python tools/gear_db.py fetch PAGES ideal.json      reads what is missing from BG Wiki into the folder PAGES
     python tools/gear_db.py build PAGES ideal.json      writes the file
+    python tools/gear_db.py where PAGES IDS.json        only looks up where these pieces come from, and adds that to the file. IDS.json is a list of item numbers
 
 Stats come from Windower's item list, so this only has what that leaves out: the numbers of the top augments, where a piece comes from,
 and which pieces are worth having for each job (tools/bis.py). Only such facts are taken over from BG Wiki, no text.
 Their robots.txt asks for 30 seconds between pages, so a whole fetch takes hours. It goes on where it stopped, and only reads a page once.
 """
-import html, json, pathlib, re, sys, time, urllib.error, urllib.parse, urllib.request
+import html, json, os, pathlib, re, sys, time, urllib.error, urllib.parse, urllib.request
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
-RES = REPO.parent.parent / 'res'
+RES = pathlib.Path(os.environ.get('WINDOWER_RES') or REPO.parent.parent / 'res')
 WAIT = 30.5
 SETS = ['Adhemar Attire Set', 'Kaykaus Attire Set', 'Amalric Attire Set', 'Argosy Armor Set', 'Souveran Armor Set', 'Lustratio Armor Set', 'Apogee Attire Set',
         'Carmine Armor Set', 'Emicho Armor Set', 'Rao Attire Set', 'Ryuo Attire Set']
@@ -196,7 +197,30 @@ def fetch(pages, ideal):
     names = items()
     jobs, uses = wanted(ideal, names)
     ids = sorted({i for v in jobs.values() for i in v}, key=lambda i: (-uses.get(i, 0), i))
-    todo = SETS + [NECKS] + [page_title(*names[i]) for i in ids if not kind_of(names[i][1], i)]
+    read_from_wiki(pages, SETS + [NECKS] + [page_title(*names[i]) for i in ids if not kind_of(names[i][1], i)])
+
+
+def where(pages, ids):
+    """Adds where these pieces come from to the file, and leaves the rest of it alone"""
+    names = items()
+    ids = [i for i in ids if not kind_of(names[i][1], i)]
+    read_from_wiki(pages, [page_title(*names[i]) for i in ids])
+    file = REPO / 'gearswap' / 'data' / 'BestInSlot-Gear.lua'
+    head, rest = file.read_text(encoding='utf-8').split('\nfrom = {\n')
+    old, rest = rest.split('\n},\n', 1)
+    lines, unread = {int(re.match(r'\s*\[(\d+)\]', x)[1]): x for x in old.split('\n')}, []
+    for i in ids:
+        text = read_page(pages, page_title(*names[i]))
+        found = text and source(text)
+        if found:
+            lines[i] = '    [%d] = %s, -- %s' % (i, lua(found), names[i][0])
+        else:
+            unread.append(names[i][1] + ('' if text else ' (not read)'))
+    file.write_text(head + '\nfrom = {\n' + '\n'.join(lines[i] for i in sorted(lines)) + '\n},\n' + rest, encoding='utf-8', newline='\n')
+    print(len(ids) - len(unread), 'found,', len(unread), 'without a source, like', ', '.join(unread[:20]))
+
+
+def read_from_wiki(pages, todo):
     pages.mkdir(exist_ok=True)
     todo = [t for t in todo if not page_file(pages, t).exists()]
     print(len(todo), 'pages,', round(len(todo) * WAIT / 60), 'minutes', flush=True)
@@ -259,7 +283,7 @@ def build(pages, ideal):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 4 or sys.argv[1] not in ('fetch', 'build'):
+    if len(sys.argv) != 4 or sys.argv[1] not in ('fetch', 'build', 'where'):
         sys.exit(__doc__)
     sys.stdout.reconfigure(errors='replace')
-    (fetch if sys.argv[1] == 'fetch' else build)(pathlib.Path(sys.argv[2]), json.loads(pathlib.Path(sys.argv[3]).read_text(encoding='utf-8')))
+    {'fetch': fetch, 'build': build, 'where': where}[sys.argv[1]](pathlib.Path(sys.argv[2]), json.loads(pathlib.Path(sys.argv[3]).read_text(encoding='utf-8')))

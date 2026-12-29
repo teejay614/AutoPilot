@@ -61,6 +61,7 @@ local settings = config.load({
     follow_gap = 2, -- yalms from the player you follow to stop at
     debuff_log = true, -- write how long debuffs last to data/debuffs.tsv
     heal_log = true, -- write down your cures, -nas and raises, and party deaths, to data/heals.tsv: see lib/heallog.lua
+    need_list = true, -- say what gear to go for, once after you change to a job: see lib/needlist.lua
     diary = true, -- write down what you do, a file for each day in data/diary: see lib/diary.lua
     original = '', -- the displays and tools you use Windower's own version of, like battlemod,omen
     show = {foe = true, moves = true, party = true, plan = false, geo = true, countdown = true, -- these boxes, then the displays in lib/displays.lua
@@ -968,6 +969,7 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     if not profile then load_profile() end
     local angler = windower.ffxi.get_player()
     if angler and switches.parts.on('fishing') then fisher.update(rod, now, angler.status) end
+    require('lib/needlist').tick(now)
     do -- a blood pact you asked for. Auto waits for it
         local pact = require('lib/pact')
         local text, still_now, problem = pact.step(now, not shared.casting and now >= shared.busy_until)
@@ -1477,6 +1479,10 @@ do
     commands.fit = function(args, a2, cmd)
         return require('lib/gearfit').command(a2, say)
     end
+    commands.needs = function(args, a2, cmd)
+        return require('lib/needlist').command(args)
+    end
+    commands.need, commands.needlist = commands.needs, commands.needs
     commands.export = function(args, a2, cmd)
         if a2 == 'gear' or a2 == 'all' then
             local problem = require('lib/gearfit').export(say)
@@ -2082,6 +2088,11 @@ local web_routes = {
         else problem = require('lib/gearfit').start(body ~= 'all' and body or nil) end
         return problem and 400 or 200, 'txt', problem or 'OK'
     end,
+    ['POST /needs'] = function(body) -- the need list, on the Gear page
+        local ask = json.decode(body)
+        local answer, problem = require('lib/needlist').page(type(ask) == 'table' and ask or {})
+        return answer and 200 or 400, answer and 'json' or 'txt', answer and json.encode(answer) or problem
+    end,
     ['POST /show'] = function(body) -- like "gear on"
         local key, state = body:match('^(%l+) (%l+)$')
         if key == 'gearswap' and (state == 'on' or state == 'off') then
@@ -2114,6 +2125,10 @@ local web_routes = {
     end,
 }
 switches.parts.guard(web_routes)
+require('lib/needlist').setup({say = say, now = os.clock, on = function() return switches.parts.on('gear') end, loud = function(on) -- whether it comes by itself, or changes that
+    if on ~= nil then settings.need_list = on switches.save() end
+    return settings.need_list
+end})
 
 -- What a part that you switch off has to stop, and what to do for one you switch on.
 switches.parts.setup({file = function() return switches.file end, settings = settings, save = function() switches.save() end,

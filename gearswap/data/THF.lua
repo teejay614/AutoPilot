@@ -45,7 +45,7 @@ function get_sets()
 	-- Weapon setup
 	sets.Weapons = {}
 
-	-- Wishlist: not in your gear yet (Aeneas), so 'Aeneas' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c wishlist lists it
+	-- Need list: not in your gear yet (Aeneas), so 'Aeneas' is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it. //gs c needs lists it
 	sets.Weapons['Aeneas'] = {
 		main = { name = "Aeneas", augments = { 'Path: A' } },
 		sub = "Gleti's Knife",
