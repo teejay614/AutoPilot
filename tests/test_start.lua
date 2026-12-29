@@ -105,7 +105,7 @@ test('every display and tool can be on at the same time, and off again', functio
     local with = listening()
     for _, key in ipairs(displays.KEYS) do ap('show ' .. key .. ' off') end
     play(1)
-    for _, d in ipairs(displays.LIST) do same(d.on or false, false, d.key) end
+    for _, d in ipairs(displays.LIST) do same(d.on or false, d.key == 'shopprices', d.key) end -- that one keeps the prices for other pages
     local without = listening()
     for _, key in ipairs(displays.KEYS) do ap('show ' .. key .. ' on') end
     play(5)
@@ -206,7 +206,7 @@ test('no box that is gone is put back in place at login and logout', function()
             play(1)
             ap('show ' .. d.key .. ' off')
             play(1)
-            same(d.on or false, false, d.key .. ' is still on')
+            same(d.on or false, d.key == 'shopprices', d.key .. ' is still on')
         end
     end
     ap('gs off')

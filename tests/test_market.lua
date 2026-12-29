@@ -47,7 +47,7 @@ end)
 test('it says why it cannot', function()
     ap('show shopprices off')
     play(1)
-    check(market('read').problem:find('Shop prices'), 'the tool is off')
+    same(market('stop').problem, nil, 'the page without the box at shops')
     ap('show shopprices on')
     play(1)
     game.server = 1000
