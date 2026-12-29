@@ -388,9 +388,9 @@ function fire(name, ...)
 end
 
 -- What is pressed or typed in the game itself, like /item "Warp Ring" <me>. Everyone who listens can change it or stop it.
--- Returns what is left for the game, or nil when it was stopped.
-function press(text)
-    local all, now = {}, text
+-- Returns what is left for the game, or nil when it was stopped. before: what an addon that loaded earlier made of it, '' when it stopped it.
+function press(text, before)
+    local all, now = {}, before or text
     for i, e in ipairs(events) do all[i] = e end
     for _, e in ipairs(all) do
         if e.name == 'outgoing text' then

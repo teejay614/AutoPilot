@@ -165,6 +165,13 @@ function snapshot.turn_time(turn)
     return id and res[list][id].cast_time or turn.kind == 'ra' and 10 or 3
 end
 
+-- Is this number, from what the game reports, the spell, ability or item you pressed? Yes for a name it doesn't know.
+function snapshot.is_turn(turn, id)
+    local ids = SPELL_OF[turn.kind] and ids_of(SPELL_OF[turn.kind], turn.name) or {}
+    for _, x in ipairs(ids) do if x == id then return true end end
+    return #ids == 0
+end
+
 -- Can you use what you pressed? For lib/yours.lua: {cant = why not, blocked = asleep and the like, recast = seconds,
 -- delay = seconds a ring has to be on, on_for = how long it is on, or nothing when it isn't}.
 function snapshot.for_turn(turn, now)

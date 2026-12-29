@@ -29,6 +29,7 @@ parts.PICKS = {fishing = {'fishing'}, farming = {'fighting', 'gear', 'boxes', 'b
 -- show = its key in settings.show, if it is a box, display or tool. where = who else keeps its switch. The others are in features_off.
 -- are = more than one thing. commands = its //ap commands. A new feature: a line here, one on the page, and parts.uses(key) where it works.
 parts.FEATURES = {
+    {key = 'yourturn', name = 'Your turn', part = 'fighting', where = 'your_turn'}, -- each character has its own
     {key = 'damagelog', name = 'Damage log', part = 'fighting', where = 'damage_log'}, -- each character has its own
     {key = 'autora', name = 'AutoRA', part = 'fighting', show = 'autora'},
     {key = 'gearswap', name = 'GearSwap', part = 'gear', where = 'gearswap'},
@@ -126,6 +127,7 @@ end
 
 -- The switches of features that are kept somewhere else. Each gives whether it is on.
 local ELSEWHERE = {
+    your_turn = function() return (given.settings and given.settings.your_turn) ~= false end,
     damage_log = function() return (given.settings and given.settings.damage_log) ~= false end,
     gearswap = function() return (given.settings and given.settings.gearswap) ~= false end,
     callout = function() return (given.settings and given.settings.callout) == true end,

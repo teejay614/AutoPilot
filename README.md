@@ -280,7 +280,7 @@ AutoPilot finishes what it is on, starts nothing new, and your command goes to t
 - Turn Auto off or change zones, and what was waiting is forgotten.
 
 It can't tell your keys from another separate addon that types commands by itself, so those go first too.
-The switch is under **Your turn** on the Settings page, or `//ap yourturn off`.
+The switch is on the Config page, under Fighting, and `//ap yourturn off` does the same.
 
 ## Medicine and food
 
@@ -1071,7 +1071,6 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 - **Find items** page: where something is on all your characters, what you have in more than one bag or on more than one character, using all of one item, and the spells you are missing. The answers are on the page instead of in chat.
 - **Choices** on the Config page, after pressing Choose: under each display and tool that is on, its own settings, such as the size and color of the text, what Battlemod shortens and leaves out, which enemies the scoreboard counts, what dupefind ignores, where AutoRA shoots from and what stops it,
   and which ailments are said in party chat. Buttons do the rest, like starting the scoreboard again or asking where Domain Invasion is. They work right away and are saved for this character.
-- **Your turn** on the Settings page: whether what you press by hand goes before what Auto would do next.
 - **Keys** on the Settings page: pick a key to start and stop Auto, and one to open this page. They start as none.
 - **Finding a problem** on the Settings page: write down how long debuffs last or what happens while you fish, for when something goes wrong.
 - **Order**: drag a row to move it in its list, or use its arrows. On a touch screen, drag it by its number.

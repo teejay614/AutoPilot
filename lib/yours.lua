@@ -38,7 +38,7 @@ local typed_at = -100  -- when that was last a command
 local last             -- your last command that is done: {key, till}
 local told             -- the last thing it said: {key, till}
 local worn = {}        -- by slot: {at, index, bag}, when the game said it is on
-yours.held = nil       -- the line that was just held back, so the built-in GearSwap leaves it alone too
+yours.held = nil       -- the line on its way now was held back, so the built-in GearSwap and tools leave it alone too
 
 local function clean(text) return (text:gsub('<wait[%s%d%.]*>', ''):gsub('^%s+', ''):gsub('%s+$', '')) end
 local function same_line(text) return clean(text):lower():gsub('%s+', ' ') end
@@ -85,13 +85,20 @@ local function say(turn, now, text)
     given.tell(turn.name .. ': ' .. text)
 end
 
+-- This one won't be used any more, or has been. GearSwap hears it once, so gear it put on for you can come off again.
+local function drop(t)
+    local done = t.done
+    t.done = nil
+    if done then done() end
+end
+
 -- This one is over. The one you pressed meanwhile is next.
 local function over(now, more)
     local t = shared.turn
     shared.turn = t.after
     if t.after then t.after.at = now end
     last = {key = t.key, till = now + (more or 0)}
-    if t.done then t.done() end
+    drop(t)
 end
 
 -- Is AutoPilot done with what it was on?
@@ -101,20 +108,24 @@ local function free(turn, now)
     return not turn.ran or now - turn.ran > 0.5
 end
 
--- Puts a command in line. Returns false when it can't work.
+-- Puts a command in line. Returns false when it can't work, and then the one that waited keeps its place.
 local function wait_for(turn, now)
     local t = shared.turn
+    if t and t.state == 'going' and not t.after then -- it may work by the time this one is over, so that is looked at then
+        t.after = turn
+        return true
+    end
+    local needs, problem = yours.check(turn, given.look(turn, now), now)
+    if problem then
+        say(turn, now, problem)
+        return false
+    end
     if t and t.state == 'going' then
+        drop(t.after)
         t.after = turn
         return true
     end
     if t then over(now) end
-    local needs, problem = yours.check(turn, given.look(turn, now), now)
-    if problem then
-        say(turn, now, problem)
-        if turn.done then turn.done() end
-        return false
-    end
     turn.needs = needs
     shared.turn = turn
     return true
@@ -142,11 +153,11 @@ local function ours(text, now)
     end
 end
 
--- A line on its way to the game. Returns true to hold it back.
-function yours.press(text, now)
+-- A line on its way to the game. Returns true to hold it back. modified and blocked: what another addon made of it before us.
+function yours.press(text, now, modified, blocked)
     yours.held = nil
-    if not given or ours(text, now) then return false end
-    local cmd = yours.parse(text)
+    if not given or ours(text, now) or blocked or modified == '' then return false end
+    local cmd = yours.parse(modified or text)
     if not cmd or not given.wanted() then return false end
     if known(cmd.key, now) then
         yours.held = text
@@ -188,6 +199,11 @@ function yours.use(name, now, done)
     if not given or not given.wanted() then return end
     local cmd = yours.parse('/item "' .. name .. '" <me>')
     if known(cmd.key, now) then return 'again' end
+    local t = shared.turn
+    if t and t.state == 'going' and t.kind == 'item' and given.delay(t.name) then -- it would go on over the ring you are using
+        say(cmd, now, 'you are using ' .. t.name .. '. Press it again after that')
+        return 'no'
+    end
     cmd.done = done
     return wait_for(new(cmd, 'waiting', now), now) and 'yes' or 'no'
 end
@@ -195,6 +211,14 @@ end
 -- Something you asked GearSwap for, like //gs c food: the same as pressing it.
 function yours.type(text, now)
     if not yours.press(text, now) then yours.input(text) end
+end
+
+-- A tool, like RollTracker, stopped this line and asks you to press it again. So it is over, and the next press counts.
+function yours.stopped(text, now)
+    local t, cmd = shared and shared.turn, yours.parse(text)
+    if not t or not cmd or t.key ~= cmd.key or t.state ~= 'going' or t.ends then return end
+    over(now)
+    last = nil
 end
 
 -- Watches the command that has its turn. Call it often.
@@ -241,10 +265,16 @@ function yours.send(now)
     yours.input(t.text)
 end
 
--- What happens in battle: did yours begin, stop or finish?
+-- What happens in battle: did yours begin, stop or finish? What AutoPilot was on can still land while you pick a target,
+-- and a trust it called too, so it looks at what it was.
 function yours.seen(a, me, now)
     local t = shared.turn
     if not t or a.actor_id ~= me or t.state == 'waiting' or t.kind == 'wear' then return end
+    local picking = t.state == 'pausing'
+    if BEGINS[a.category] then
+        local first = a.targets and a.targets[1] and a.targets[1].actions and a.targets[1].actions[1]
+        if picking and (a.param == STOPPED or not first or not given.is(t, first.param)) then return end
+    elseif (picking or t.kind == 'spell' or t.kind == 'item') and not given.is(t, a.param) then return end
     if BEGINS[a.category] and a.param == STOPPED then over(now, 1)
     elseif BEGINS[a.category] and a.param == STARTED or a.category == 7 then
         t.state, t.ends = 'going', now + given.time(t) + TO_START
@@ -279,6 +309,7 @@ function yours.stop(now, why)
     local t = shared.turn
     if not t then return end
     if t.state == 'waiting' and why then given.tell(('%s: not used, %s. Press it again'):format(t.name, why)) end
+    if t.after then drop(t.after) end
     t.after = nil
     over(now)
 end
@@ -311,5 +342,12 @@ windower.send_command = function(text, ...)
 end
 
 function yours.setup(g) given, shared = g, g.shared end
+
+-- Its switch, on the Config page and with //ap yourturn.
+function yours.switch(on, now)
+    given.settings.your_turn = on
+    if not on then yours.stop(now) end
+    given.save()
+end
 
 return yours

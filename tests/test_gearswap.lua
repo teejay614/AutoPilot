@@ -249,7 +249,7 @@ local function ready_to_warp()
     become('WAR', 'DRG')
     game.items.inventory[80] = {id = 0, count = 0, status = 0, slot = 80, bazaar = 0} -- the ring of the test before this
     local bag = game.items.wardrobe6
-    for at, name in pairs({[20] = 'Warp Ring', [21] = 'Moonlight Ring', [22] = 'Vengeful Ring'}) do
+    for at, name in pairs({[20] = 'Warp Ring', [21] = 'Moonlight Ring', [22] = 'Vengeful Ring', [23] = 'Dim. Ring (Holla)'}) do
         bag[at] = {id = id_of('items', name), count = 1, status = 0, slot = at, bazaar = 0}
     end
     ap('gearswap on')
@@ -295,6 +295,26 @@ test('//gs c warp with Auto on: the ring stays on until it is used, once, howeve
     act(ME, 9, 24931, ME, {message = 28, param = item})
     hand.play(7)
     same(hand.on, 20, 'the ring while you use it')
+    act(ME, 5, item, ME, {message = 0})
+    hand.play(8)
+    same(hand.on, 21, 'your own ring once it is used')
+    ap('off')
+end)
+
+test('//gs c warp and then //gs c holla: the second ring is put on, and used', function()
+    local hand = ready_to_warp()
+    ap('on')
+    command('gs c warp')
+    hand.play(2)
+    same(hand.on, 20, 'the first ring')
+    command('gs c holla')
+    hand.play(3)
+    same(hand.on, 23, 'the second ring')
+    check(wait_for('Dim. Ring', 12), 'it is not used')
+    same(did('Warp Ring'), nil, 'the first one is used')
+    local item = id_of('items', 'Dim. Ring (Holla)')
+    act(ME, 9, 24931, ME, {message = 28, param = item})
+    hand.play(3)
     act(ME, 5, item, ME, {message = 0})
     hand.play(8)
     same(hand.on, 21, 'your own ring once it is used')

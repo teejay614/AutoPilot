@@ -55,7 +55,7 @@ local function world()
                 else
                     local hears = fn
                     if name == 'outgoing text' then -- not what AutoPilot just held back, or it would be used twice
-                        hears = function(original, ...) if yours.held and yours.held == original then return true end return fn(original, ...) end
+                        hears = function(original, ...) if yours.held then return true end return fn(original, ...) end
                     end
                     id = windower.register_event(name, only_while_on(hears))
                     w.events[id] = true

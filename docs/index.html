@@ -1561,10 +1561,6 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <div class="head"><h2>Keys</h2><p class="note">Press one in the game instead of typing. They are for this character.</p></div>
         <div id="tool-keys"></div>
       </section>
-      <section class="card" id="turn-card" hidden>
-        <div class="head"><h2>Your turn</h2><p class="note">For a spell, ability, weaponskill or item you press while Auto is on, like a Warp Ring between two trusts. Only a cure for somebody about to die can still go before it.</p></div>
-        <div id="tool-turn"></div>
-      </section>
       <section class="card">
         <div class="head"><h2>Safety</h2></div>
         <ul class="options">
@@ -2304,6 +2300,9 @@ const PARTS = {
 // words: what else people call it. show: its display or tool in the game. page: where it is, and at: its cards there, when that page has more on it.
 // A new feature is a line here and one in lib/parts.lua.
 const FEATURES = [
+  {key: 'yourturn', name: 'Your turn', part: 'fighting', words: 'manual macro by hand queue wait warp ring interrupt trusts',
+    line: 'What you press by hand while Auto is on goes next, then Auto carries on.',
+    more: 'For a spell, ability, weaponskill or item, like a Warp Ring between two trusts. Only a cure for somebody about to die can still go before it. Each character has its own switch for this one.'},
   {key: 'damagelog', name: 'Damage log', part: 'fighting', words: 'compare outfits gear sets average',
     line: 'Writes down the damage you do and what you wore, to compare gear.',
     more: 'It is in data/damage. Compare your outfits, on the <button type="button" class="link" data-go="ws">Weaponskills page</button>, shows the averages. Each character has its own switch for this one.'},
@@ -3554,7 +3553,7 @@ function drawTools(all) {
     box.hidden = !help;
     if (help && box.kinds) { box.kinds = null; box.replaceChildren(el('summary', {textContent: 'More'}), help); }
   }
-  for (const key of ['follow', 'keys', 'turn', 'versions', 'trouble']) $(key + '-card').hidden = !all.some(t => t.key === key);
+  for (const key of ['follow', 'keys', 'versions', 'trouble']) $(key + '-card').hidden = !all.some(t => t.key === key);
   drawTools.others = all.find(t => t.key === 'versions')?.options || [];
   $('versions-none').hidden = drawTools.others.length > 0;
   $('best').hidden = !live || !game.job || !game.features?.includes('best');
@@ -3604,7 +3603,7 @@ const ALSO = {
   finder: 'findall bag inventory storage slip mog search where porter furniture dupe npc seals crests shami monisette rem chapter crystals', priorities: 'order first importance', settings: 'options preferences configure setup', logbook: 'log debug debugging trace packets events commands error problem export level', news: 'changes update version patch notes',
   // cards and settings
   auto: 'start stop on off toggle pause run begin', save: 'store', share: 'send friend discord', open: 'load import', download: 'export backup',
-  config: 'parts choose use enable disable displays tools addons only just setup', 'others-card': 'silmaril replace unload separate both twice', 'part-party': 'chat', 'turn-card': 'manual macro by hand queue wait warp ring interrupt', 'keys-card': 'hotkey keybind shortcut macro button bind', 'overlay-card': 'overlay hud window ui hide move box', 'overlay-place': 'move drag position', 'follow-card': 'multibox alt leader', 'pull-card': 'provoke voke ranged',
+  config: 'parts choose use enable disable displays tools addons only just setup', 'others-card': 'silmaril replace unload separate both twice', 'part-party': 'chat', 'keys-card': 'hotkey keybind shortcut macro button bind', 'overlay-card': 'overlay hud window ui hide move box', 'overlay-place': 'move drag position', 'follow-card': 'multibox alt leader', 'pull-card': 'provoke voke ranged',
   'camp-card': 'stay home spot return', 'route-card': 'path patrol roam wander whole zone loop waypoint walk record farm', engage: 'engage start fight assist target', assist: 'help follow tank', side: 'position behind back front', face: 'look turn', far: 'distance range yalms', 'removal-card': 'erase na cure healing waltz cleanse ailment status silence paralysis poison',
   'raise-card': 'dead revive reraise ko', 'helpers-card': 'divine seal devotion', 'dispel-card': 'finale remove enemy buff',
  
@@ -3643,7 +3642,7 @@ function searchRank(typed, things, most = 12) {
 const alsoFor = id => ALSO[id] || FEATURES.find(f => switchOf(f).id === id)?.words;
 const pageName = page => Object.values(MENU).map(pages => pages[page]).find(Boolean);
 const ownText = node => [...node.childNodes].map(n => n.nodeType === 3 ? n.textContent : n.matches?.('select, input, button, .when, .note, ul, .row, .unseen') ? '' : ownText(n)).join(' ').replace(/\s+/g, ' ').trim();
-const NEEDS_GAME = '#fit, #follow-card, #route-card, #keys-card, #turn-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #damage-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-journal, #panel-duties, #panel-besieged, #panel-hunts, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
+const NEEDS_GAME = '#fit, #follow-card, #route-card, #keys-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #damage-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-journal, #panel-duties, #panel-besieged, #panel-hunts, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
 // Why you can't see something right now, and the nearest place to go instead. Nothing when it is there to see.
 function whyHidden(at) {
   const panel = at.closest('.page'), page = panel?.id.slice(6), on = live && !!game.job;
@@ -5995,7 +5994,7 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. Each release needs its own here: tests/page.py checks that the addon's version is the first one.
 const NEWS = [
   {version: '0.13', items: [
-    "Your turn: press a spell, ability, weaponskill, item or Warp Ring yourself while Auto is on, and it goes next. AutoPilot finishes what it is on, waits until yours is used, then carries on with the rest, like your other trusts. The switch is under Your turn in Settings. In game: //ap yourturn off.",
+    "Your turn: press a spell, ability, weaponskill, item or Warp Ring yourself while Auto is on, and it goes next. AutoPilot finishes what it is on, waits until yours is used, then carries on with the rest, like your other trusts. The switch is on the Config page, under Fighting. In game: //ap yourturn off.",
     "Config page: every feature has its own switch, like the watch list, Omen, Limbus, Besieged or the Vana'diel clock. Press Choose, or type its name under Find a feature. In game: //ap use omen off.",
     "A feature that is off does nothing in the game. Its page says so and has a button to turn it on, and what you saved is kept. Fighting, magic and support come next.",
     "The watch list and Market trends no longer need the box of Shop prices. If you had Shop prices off, they start off too: turn them on under Prices on the Config page.",

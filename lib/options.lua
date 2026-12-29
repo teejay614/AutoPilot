@@ -435,10 +435,6 @@ local OWN = {
         return t
     end},
     {key = 'keys', name = 'Keys', of = function() return {key('auto_key', 'Start and stop Auto'), key('ui_key', 'Open this page')} end},
-    {key = 'turn', name = 'Your turn', of = function() return {
-        switch('your_turn', 'What I press by hand goes first', function() return ctx.settings.your_turn == true end, set('your_turn'),
-            'AutoPilot finishes what it is on, waits while yours is used, then carries on'),
-    } end},
     {key = 'versions', name = 'Whose version', of = function()
         local displays, t = require('lib/displays'), {}
         for _, d in ipairs(displays.LIST) do

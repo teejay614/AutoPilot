@@ -547,14 +547,15 @@ snapshot.setup({shared = shared, note = note, gear = gear, known = known, rod = 
 
 ------------------------------------------------------------------ acting
 
-require('lib/yours').setup({shared = shared, look = snapshot.for_turn, delay = snapshot.use_delay, time = snapshot.turn_time,
+require('lib/yours').setup({shared = shared, look = snapshot.for_turn, delay = snapshot.use_delay, time = snapshot.turn_time, is = snapshot.is_turn,
+    settings = settings, save = function() switches.save() end,
     tell = function(text) note(text) say(text) end,
     wanted = function() -- whether what you press now may have to wait
         local p = on and settings.your_turn and not fisher.busy(rod) and windower.ffxi.get_player()
         return p and (p.status == 0 or p.status == 1)
     end})
-windower.register_event('outgoing text', function(text)
-    if require('lib/yours').press(text, os.clock()) then return '' end -- an empty line, so other addons don't act on it either
+windower.register_event('outgoing text', function(text, modified, blocked)
+    if require('lib/yours').press(text, os.clock(), modified, blocked) then return '' end -- an empty line, so other addons don't act on it either
 end)
 
 acting.setup({shared = shared, note = note, pulling = pulling, casts = CASTS, ja_by_name = ja_by_name, trust_by_name = trust_by_name,
@@ -1772,9 +1773,7 @@ do
         return say('Diary ' .. (settings.diary and 'ON, see the Diary page in //ap ui' or 'OFF'))
     end
     commands.yourturn = function(args, a2)
-        settings.your_turn = on_off(a2, settings.your_turn)
-        if not settings.your_turn then require('lib/yours').stop(os.clock()) end
-        switches.save()
+        require('lib/yours').switch(on_off(a2, settings.your_turn), os.clock())
         return say('What you press by hand goes first ' .. (settings.your_turn and 'ON' or 'OFF'))
     end
     commands.log = function(args, a2, cmd)
@@ -2161,6 +2160,7 @@ switches.parts.setup({file = function() return switches.file end, settings = set
         gearswap = switches.turn_gearswap,
         callout = function(on) settings.callout = on switches.save() end,
         damage_log = function(on) settings.damage_log = on switches.save() end,
+        your_turn = function(on) require('lib/yours').switch(on, os.clock()) end,
     },
     stop = {
         fighting = function()
