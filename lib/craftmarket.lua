@@ -47,11 +47,15 @@ end
 
 local function sells(item) return item and item.flags and not item.flags['No Auction'] and not item.flags['No PC Trade'] end
 
+local function shop() -- what reads the prices, once it is there
+    local d = require('lib/displays').find('shopprices')
+    return d and d.on and d.env and d.env.look_up_prices and d.env or nil
+end
+
 -- body is '', or a craft and a part of it, like 'smithing 3', with 'read' or 'stop' behind it to do that. Without a craft it is the one you are best at.
 -- Returns what the page shows.
 function market.state(body, player, key_items, res)
-    local d = require('lib/displays').find('shopprices')
-    local tool = d and d.on and d.env and d.env.look_up_prices and d.env
+    local tool = shop()
     if not tool then return {problem = 'The prices are not there yet. Try again in a moment.'} end
     local server = tool.price_server()
     if not server then return {problem = "FFXIAH doesn't have your server."} end
@@ -103,6 +107,13 @@ function market.state(body, player, key_items, res)
     end
     local left = tool.prices_left('craft')
     return {server = server, craft = craft, band = band, skills = skills, recipes = list, items = items, left = left, resting = tool.prices_resting(), reading = left > 0 and reading or nil}
+end
+
+-- You switched it off: what it still wanted to read is forgotten.
+function market.stop()
+    local tool = shop()
+    if tool then tool.look_up_prices({}, 'craft') end
+    reading = nil
 end
 
 return market

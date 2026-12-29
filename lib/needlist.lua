@@ -1,6 +1,6 @@
 -- The need list: for the job you are on, the items that would raise what it does the most, section by section.
 -- lib/gearfit.lua finds what each kind of set would gain (BestInSlot-Need.lua), in the background. This picks from that, keeps the last answer
--- for each job in data/needs/, and says it. How it picks:
+-- for each job in data/needs/, a line for each set, and says it. How it picks:
 --   A gain is in percent of what the set is for: damage, healing, casting time. 4% more healing still isn't the same as 4% more damage,
 --   so the sections are never mixed in one ranking. Each has a list of its own, and the short list takes turns: a section that matters more to the job has more turns.
 --   In a section an item counts for how many of the sets it raises, and by how much. Once an item is on the list, the next ones only count for what they add to it.
@@ -8,9 +8,11 @@ local json = require('lib/json')
 local files = require('lib/files')
 local needlist = {SHORT = 5, LONG = 10}
 
-local FORMAT = 1 -- goes up when what is kept changes, so old answers are made again
+local FORMAT = 2 -- goes up when what is kept changes, so old answers are made again
 local LEAST = 2  -- percent in at least one set. Less hardly helps
-local WAIT = {job = 20, same = 6, retry = 60, check = 1800} -- seconds: after you change jobs, for your bags to stay the same, after it could not start, and between looks whether your gear changed
+-- Seconds: after you change jobs, for your bags to stay the same, after it could not start, after it went wrong, and between looks whether your gear changed
+local WAIT = {job = 20, same = 6, retry = 60, wrong = 600, check = 1800}
+local BUDGET = .003 -- seconds of a frame, for what nobody waits for
 
 needlist.SECTIONS = {
     {'melee', 'Hitting'}, {'ws', 'Weaponskills'}, {'ranged', 'Shooting'}, {'pet', 'Pet'}, {'healing', 'Healing'}, {'magic', 'Magic damage'}, {'enfeebling', 'Enfeebling'},
@@ -24,6 +26,7 @@ local PROJECT = {['Odyssey'] = true, ['Dynamis Divergence'] = true, ['Abjuration
     ['Reforged armor'] = true, ['Omen'] = true, ['Master Trial'] = true}
 local FROM = {Crafted = 'crafted', ['Abjuration, crafted'] = 'from an abjuration, crafted'}
 local DOUBT = .6 -- for a piece whose place is taken by one that does something without a number
+local OWNED = {rank = true, augments = true} -- you have it already, so buying it is no use
 local STATS_ONLY = {alive = true, idle = true} -- a percent means nothing there
 
 local function round(n) return math.floor(n * 10 + .5) / 10 end
@@ -107,7 +110,7 @@ function needlist.pick(found, no, worth)
             for _, x in ipairs(items) do
                 x.section, x.plain = NAMES[key].name, STATS_ONLY[key]
                 x.sells, x.price = worth(x.id)
-                x.project = PROJECT[x.from or ''] and not x.sells or nil
+                x.project = PROJECT[x.from or ''] and (not x.sells or OWNED[x.kind]) or nil
             end
             list.sections[#list.sections + 1] = {key = key, name = NAMES[key].name, share = share, items = items}
         end
@@ -159,8 +162,8 @@ function needlist.how(x)
     elseif x.kind == 'augments' then add('you have one, but not with ' .. (x.augments and table.concat(x.augments, ', ') or 'its best augments'))
     elseif x.kind == 'second' then add('a second one')
     elseif x.kind == 'upgrade' then add(x.sells and bought .. ', or made from your ' .. x.have or 'upgrade of your ' .. x.have) end
-    if x.sells and x.kind ~= 'upgrade' then add(bought) end
-    if x.from == 'Reforged armor' and x.sells then return parts[1]:sub(1, 1):upper() .. parts[1]:sub(2) end
+    if x.sells and x.kind ~= 'upgrade' and not OWNED[x.kind] then add(bought) end
+    if x.from == 'Reforged armor' and x.sells and not OWNED[x.kind] then return parts[1]:sub(1, 1):upper() .. parts[1]:sub(2) end
     if x.from then add(x.one and 'one ring to choose from ' .. x.from or FROM[x.from] or 'from ' .. x.from) elseif not x.sells and x.kind ~= 'rank' and x.kind ~= 'augments' then add('where to get it is not known here') end
     if x.project then add('a long project') end
     local text = table.concat(parts, ', ')
@@ -218,14 +221,15 @@ end
 
 local given -- see setup
 local kept = {} -- [job] = what was found, once it is read from its file
-local wanted, making, made_for, problem, told = nil, nil, nil, {}, {} -- what to make next, what is being made, and for whom; told[job]: said this session
+local wanted, making, made_for, problem, told = nil, nil, nil, {}, {} -- what to make next, {job, asked} that is being made, and for whom; told[job]: said this session
+local steps = {} -- things to do a little at a time, one after the other: see slowly()
 
 local function me() return windower.ffxi.get_player() end
 local function folder() return windower.addon_path .. 'data/needs/' end
 local function id_of(job) for id = 1, 22 do if require('resources').jobs[id].ens == job then return id end end end
 
 -- Another character logged in: nothing of the last one counts
-function needlist.forget(name) made_for, kept, told, problem, wanted = name, {}, {}, {}, nil end
+function needlist.forget(name) made_for, kept, told, problem, wanted, steps = name, {}, {}, {}, nil, {} end
 local function whose()
     local name = me() and me().name
     if name ~= made_for then needlist.forget(name) end
@@ -242,6 +246,20 @@ local function no_for(name, job)
     return {skip = type(t.skip[job]) == 'table' and t.skip[job] or {}, have = t.have}
 end
 
+-- Does f(pause) over a few frames. It has to call pause() often
+local function slowly(f) steps[#steps + 1] = coroutine.create(function() f(coroutine.yield) end) end
+local function step()
+    local till, work = os.clock() + BUDGET, steps[1]
+    repeat
+        local ok, why = coroutine.resume(work)
+        if not ok or coroutine.status(work) == 'dead' then
+            if steps[1] == work then table.remove(steps, 1) end
+            if not ok then given.say('Need list: ' .. tostring(why)) end
+            return
+        end
+    until os.clock() >= till
+end
+
 -- Whether a file has what is needed of it. It may be damaged, or from an older version
 local function sound(t)
     if type(t) ~= 'table' or t.format ~= FORMAT or type(t.rows) ~= 'table' or type(t.sections) ~= 'table' then return false end
@@ -253,11 +271,24 @@ local function sound(t)
     return true
 end
 
-local function answer_for(job)
+local function file_for(name, job) return folder() .. name .. '_' .. job .. '.jsonl' end
+-- The first line is about all of it, and each line after that is a set, so it can be read a little at a time
+local function read(path, pause)
+    local text, t = files.read(path), nil
+    for line in (text or ''):gmatch('[^\n]+') do
+        local x = json.decode(line)
+        if type(x) ~= 'table' then return false end
+        if t then t.rows[#t.rows + 1] = x else t = x t.rows = {} end
+        if pause then pause() end
+    end
+    return t and t.count == #t.rows and sound(t) and t or false
+end
+local function answer_for(job, pause)
     local name = whose()
     if name and kept[job] == nil then
-        local t = files.read_json(folder() .. name .. '_' .. job .. '.json')
-        kept[job] = sound(t) and t or false
+        local t = read(file_for(name, job), pause)
+        if whose() ~= name then return end -- it can take a few frames
+        if kept[job] == nil then kept[job] = t end
     end
     return kept[job] or nil
 end
@@ -280,10 +311,25 @@ local function keep(job, found, sign)
     found.rows, found.weapons, found.odd = json.list(found.rows), json.list(found.weapons), json.list(found.odd)
     windower.create_dir(windower.addon_path .. 'data')
     windower.create_dir(folder())
-    files.write(folder() .. made_for .. '_' .. job .. '.json', json.encode(found))
+    local path = file_for(made_for, job)
+    slowly(function(pause)
+        local lines = {}
+        local function add(t) lines[#lines + 1] = json.encode(t):gsub('\n *', ' ') pause() end -- text has no line ends of its own in it
+        local head = {count = #found.rows}
+        for k, v in pairs(found) do if k ~= 'rows' then head[k] = v end end
+        add(head)
+        for _, r in ipairs(found.rows) do add(r) end
+        files.write(path, table.concat(lines, '\n') .. '\n')
+    end)
 end
 
-local function fighting() local p = me() return p ~= nil and p.status == 1 end
+-- Also when you only stand by and heal: your party has a target then
+local function fighting()
+    local p = me()
+    if not p then return false end
+    local foe = windower.ffxi.get_mob_by_target('bt')
+    return p.status == 1 or p.in_combat == true or foe ~= nil and (foe.hpp or 0) > 0
+end
 
 -- Says the short list, once for each job in a session
 local function tell(job)
@@ -293,36 +339,52 @@ local function tell(job)
     for _, line in ipairs(needlist.lines(list)) do given.say(line) end
 end
 
-local hurry = false -- you asked for the one being made, so it goes faster and also while you fight
--- Starts making the list of a job. Returns why not
-local function make(job, asked)
+-- Starts making the list of a job. asked: you wait for it, so it goes faster and also while you fight. Returns why not
+local function make(job, asked, sign)
     local gearfit = require('lib/gearfit')
-    local name, sign = whose(), gearfit.sign(id_of(job))
-    local function calm() return hurry or not fighting(), hurry end
+    local name, mine = whose(), {job = job, asked = asked or false}
+    sign = sign or gearfit.sign(id_of(job))
+    local function calm() return mine.asked or not fighting(), mine.asked end
+    local function mine_now() return wanted and wanted.job == job and whose() == name end
     local why = gearfit.start(job, function(found)
-        making = nil
+        if making == mine then making = nil end
         if whose() ~= name then return end
-        if found.problem then problem[job] = found.problem
-        else
-            problem[job] = nil
-            keep(job, found, sign)
+        problem[job] = found.problem
+        if found.problem then
+            if mine_now() then wanted.from = given.now() + WAIT.wrong end
+            return
         end
-        if wanted and wanted.job == job then wanted.made = true end
-    end, function(what)
-        making = nil
+        keep(job, found, sign)
+        if mine_now() then wanted.made, wanted.from = true, given.now() end
+    end, function(what) -- it went wrong, or was stopped for something you asked for
+        if making == mine then making = nil end
+        if whose() ~= name then return end
         problem[job] = what
-        if wanted and wanted.job == job then wanted.from = given.now() + WAIT.retry end -- stopped for something you asked for: later
+        if mine_now() then wanted.from = given.now() + (what and WAIT.wrong or WAIT.retry) end
     end, 'need', calm)
-    if not why then making, hurry = job, asked or false end
+    if not why then making = mine end
     return why
 end
 
 -- setup: {say, now, on = whether the part that changes gear is on, loud = whether it comes by itself. loud(true) and loud(false) keep that}
 function needlist.setup(with) given = with end
 
+function needlist.stop() if making then require('lib/gearfit').stop() end end -- also when it is switched off
+
 local next_look = 0
+-- Whether the kept list is still right, and if not, makes it
+local function look(mine, pause)
+    local name, job = whose(), mine.job
+    local sign = require('lib/gearfit').sign(id_of(job), pause)
+    if not sign or wanted ~= mine or whose() ~= name then return end -- the bags are still loading, or you changed jobs meanwhile
+    if mine.sign ~= sign then mine.sign, mine.from = sign, given.now() + WAIT.same return end -- they come in one by one
+    local found = answer_for(job, pause)
+    if wanted ~= mine or whose() ~= name then return end
+    if found and found.sign == sign then mine.made, mine.from = true, given.now() elseif not making then make(job, false, sign) end
+end
 -- Called often. It does something at most once a second, and nothing while you fight. It sees by itself that you changed jobs or characters
 function needlist.tick(now)
+    if steps[1] then return step() end
     if now < next_look and next_look - now < 2 then return end
     next_look = now + 1
     local p = me()
@@ -333,17 +395,13 @@ function needlist.tick(now)
     if not wanted.made then
         if not given.loud() then return end
         wanted.from = now + WAIT.retry
-        local gearfit = require('lib/gearfit')
-        local found, sign = answer_for(job), gearfit.sign(id_of(job))
-        if not sign then return end -- the bags are still loading
-        if wanted.sign ~= sign then wanted.sign, wanted.from = sign, now + WAIT.same return end -- and they come in one by one
-        if found and found.sign == sign then wanted.made = true
-        else make(job) return end
+        local mine = wanted
+        return slowly(function(pause) look(mine, pause) end)
     end
     if not wanted.said then
         wanted.said, wanted.from = true, now + WAIT.check
         if not told[job] and given.loud() then tell(job) end
-    else wanted = {job = job, from = now, said = true} end -- look again whether your gear changed
+    else wanted = {job = job, from = now} end -- look again whether your gear changed
 end
 
 ------------------------------------------------------------------ what you ask for
@@ -381,14 +439,14 @@ end
 -- Makes it now, whether it is there or not. show() is called at the end. Returns why it can't
 function needlist.ask(job, show)
     problem[job] = nil
-    if making == job then hurry = true
+    if making and making.job == job then making.asked = true
     else
         local why = make(job, true)
         if why then return why end
     end
     if not show then return end
     local function wait()
-        if making == job then return coroutine.schedule(wait, .5) end
+        if making and making.job == job then return coroutine.schedule(wait, .5) end
         if me() then show() end
     end
     coroutine.schedule(wait, .5)
@@ -415,9 +473,10 @@ function needlist.page(ask)
     local why
     local found = answer_for(job)
     local old = found and not making and found.sign ~= require('lib/gearfit').sign(id_of(job)) or nil
-    if ask.make or not found and not problem[job] and making ~= job then why = needlist.ask(job) end
+    if ask.make or not found and not problem[job] and not (making and making.job == job) then why = needlist.ask(job) end
+    local waiting = why and require('lib/gearfit').busy() or nil -- something else you asked for goes first. The page asks again
     local list = needlist.list(job)
-    local out = {job = job, on = given.loud(), making = making, old = old, problem = why or problem[job], few = list and needlist.few(list)}
+    local out = {job = job, on = given.loud(), making = making and making.job, waiting = waiting, old = old, problem = not waiting and why or problem[job], few = list and needlist.few(list)}
     if list then
         out.made, out.weapons, out.odd, out.away, out.hidden = list.made, json.list(list.weapons), json.list(list.odd), json.list(list.away), json.list(list.hidden)
         local function row(x) return {key = x.key, id = x.id, name = x.name, section = x.section, slot = x.slot, reason = needlist.reason(x), stats = x.stats, how = needlist.how(x), look = needlist.doubt(x), with = x.with, sets = x.sets} end

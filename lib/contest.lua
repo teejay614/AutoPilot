@@ -56,6 +56,7 @@ local function over(c)
     return os.time() > c.ends + (c.status == ACCEPTING and 1211700 or 3900)
 end
 
+function contest.silent() return all().quiet == true end -- whether you switched the reminders off
 function contest.quiet(on)
     all().quiet = on
     write()

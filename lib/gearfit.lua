@@ -168,20 +168,47 @@ end
 -- For the need list: what it sells for and if it does, and a number that changes with what you own.
 function gearfit.worth(id) local yes = sells(res.items[id]) return yes, yes and price_of(id) or nil end
 gearfit.file_of, gearfit.path_of = file_of, path_of
-function gearfit.sign(job)
-    local a, b, gear = 1, 0, all_gear()
-    local function add(text) for i = 1, #text do a = (a + text:byte(i)) % 65521 b = (b + a) % 65521 end end
+local function sum_of(text, pause)
+    local n = 7
+    for i = 1, #text do
+        n = (n * 31 + text:byte(i)) % 2147483648
+        if pause and i % 1000 == 0 then pause() end
+    end
+    return n
+end
+local function read_file(path)
+    local f = path and io.open(path, 'rb')
+    if not f then return '' end
+    local text = f:read('*a')
+    f:close()
+    return text or ''
+end
+local rules -- of the files the scores come from: an update of AutoPilot can change them. Read once, as they only count once it is loaded again
+function gearfit.new_files() rules = nil end
+-- pause: given when nobody waits for it, to go in small steps. In what order things are in your bags makes no difference.
+function gearfit.sign(job, pause)
+    if not rules then
+        local n = 0
+        for _, name in ipairs({'', '-Data', '-Gear', '-Need'}) do
+            n = n + sum_of(read_file(FOLDER .. 'data/BestInSlot' .. name .. '.lua'), pause)
+            if pause then pause() end
+        end
+        rules = n
+    end
+    local total, gear = 0, all_gear()
     for _, g in ipairs(gear) do
         local r = res.items[g.item.id]
         if r.jobs[job] then
-            add(g.item.id .. g.bag)
-            if not r.cast_delay and type(g.item.extdata) == 'string' then add(g.item.extdata) end -- those with a use have a clock in it
+            local more = not r.cast_delay and type(g.item.extdata) == 'string' and g.item.extdata or '' -- those with a use have a clock in it
+            total = total + sum_of(g.item.id .. g.bag .. more)
+            if pause then pause() end
         end
     end
-    local me, file = windower.ffxi.get_player(), file_of(job)
-    local f = file and io.open(path_of(file), 'rb')
-    if f then add(f:read('*a')) f:close() end
-    return #gear > 0 and ('%d %d %d %d'):format(a, b, me.jobs[res.jobs[job].ens] or 0, me.nation or -1) or nil
+    local me = windower.ffxi.get_player()
+    if #gear == 0 or not me then return end
+    local file = file_of(job)
+    local own = sum_of(file and read_file(path_of(file)) or '', pause)
+    return ('%.0f %.0f %.0f %d %d'):format(total, own, rules, me.jobs[res.jobs[job].ens] or 0, me.nation or -1)
 end
 
 ------------------------------------------------------------------ the report
@@ -511,6 +538,9 @@ function gearfit.write(name, text)
 end
 
 local write = gearfit.write
+-- Whether you wait for a run. The need list also makes some nobody asked for
+local function waited_for(calm) return not calm or select(2, calm()) == true end
+function gearfit.busy() return run ~= nil end
 local function stop_run() -- the one that is busy. A quiet one says so to the need list, which tries again later
     local was = run
     run = nil
@@ -523,7 +553,7 @@ end
 function gearfit.start(only, done, failed, best, calm)
     local me = windower.ffxi.get_player()
     if not me then return 'Log in first' end
-    if run and not (run.calm and not calm) then return 'It is still checking your gear' end
+    if run and (waited_for(run.calm) or not waited_for(calm)) then return 'It is still checking your gear' end
     if #all_gear() == 0 then return 'Your bags are still loading. Try again in a moment' end
     stop_run()
     local jobs = {whole = not only}

@@ -8,7 +8,7 @@ local SIGHT = 50 -- yalms. Farther than this, what the game says about something
 -- id and name: of your zone. mobs: windower.ffxi.get_mob_array(). met: the lines of lib/met.lua. rows: from the hunt helper, or nil when it is off or not ready.
 -- on: whether the hunt helper is on.
 function zonenms.state(id, name, mobs, met, rows, on)
-    local out = {zone = name, hunt = on, hunting = hunt.AREAS[id] == true, rows = json.list(rows or hunt.places(id)), near = {}, killed = {}}
+    local out = {zone = name, hunt = on, hunting = #require('lib/nmlist').zone(id) > 0, rows = json.list(rows or hunt.places(id)), near = {}, killed = {}}
     for _, r in ipairs(out.rows) do if r.missing then json.list(r.missing) end end -- an empty one is still a list
     for _, m in pairs(mobs) do
         if m.spawn_type == 16 and m.valid_target and m.hpp > 0 and m.distance <= SIGHT * SIGHT then

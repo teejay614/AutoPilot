@@ -1,7 +1,9 @@
--- The hunt helper: the NMs in the Adoulin areas that leave a Treasure Box or a Treasure Chest. When they can be back, which enemy is their placeholder,
--- what you still miss from them, and your keys. This only decides what to say: displays/hunt/hunt.lua reads the game and shows it.
+-- The hunt helper: your favourite NMs, out of every NM in the game. When they can be back and which enemy is their placeholder. For the NMs in the Adoulin
+-- areas that leave a Treasure Box or a Treasure Chest, the ones in this file, also what you still miss from them, and your keys.
+-- All the others come from lib/nmlist.lua. This only decides what to say: displays/hunt/hunt.lua reads the game and shows it.
 -- The names and numbers are from the game's own files. The places, the times and what each one gives are what players wrote on wiki.ffo.jp.
 local json = require('lib/json')
+local nmlist = require('lib/nmlist')
 local hunt = {ADOULIN = 256, BOX_KEY = 1065, CHEST_KEY = 1066, CHEST = 180} -- where Shabi sells the keys, the keys, and seconds a box or chest stays
 
 local AGAIN, SURE = 17 * 60, 20 * 60   -- a timed NM can be back after the first, and should be after the second
@@ -12,6 +14,10 @@ local SAME = 60                        -- seconds in which a second message is a
 local TIMES = 10                       -- kill times to keep for each NM. The count goes on
 local BODY = 10                        -- seconds a dead one still lies there
 local AWAY = 300                       -- out of sight this long, and it is worth saying again that it is here
+local SOON = 3600                      -- a timer of another area is shown from this long before it runs out
+local LINES = 10                       -- NMs of your area in the box. The rest is a number
+local DROPS, ALL_DROPS = 12, 30        -- lines with drops for one NM, and for all of them together
+local DETAIL = 80                      -- letters of what it takes to make one appear. The Hunts page has the rest
 local DAY = 24 * 60                    -- minutes in Vana'diel. Each takes 2.4 seconds
 
 local STONES = {Regen = 30726, Refresh = 30727, Casting = 30728, ['Store TP'] = 30729, Counter = 30732, Inhibit = 30733, Velocity = 30734, Grit = 30737,
@@ -53,7 +59,7 @@ for _, area in ipairs(AREAS) do
     hunt.AREAS[area[1]] = true
     for i = 3, #area do
         local x = area[i]
-        local nm = {zone = area[1], area = area[2], name = x[1], id = 0x1000000 + area[1] * 4096 + x[2], placeholder = x[3] or nil, at = x[4], pieces = {x[5], x[6]},
+        local nm = {zone = area[1], area = area[2], name = x[1], id = 0x1000000 + area[1] * 4096 + x[2], key = tostring(0x1000000 + area[1] * 4096 + x[2]), placeholder = x[3] or nil, at = x[4], pieces = {x[5], x[6]},
             stone = STONES[x[7]], wait = x[8], advice = x[9], chest = area[1] >= 260 and area[1] <= 267 and 'Treasure Box' or 'Treasure Chest'}
         hunt.LIST[#hunt.LIST + 1], who[nm.id] = nm, nm
         if nm.placeholder then who[nm.id - 1] = nm end
@@ -62,60 +68,130 @@ end
 
 ------------------------------------------------------------------ what it remembers
 
--- From what was in the file, whatever that was. died and sold: [id] = date, had: [item id] = true, skip: [id] = true for the NMs you left out,
--- kills: [id] = {count, times = the last ones, the newest first} for the NMs you or your party killed.
--- seen is only kept until you reload.
+-- An NM is remembered by its key: its id for the ones in this file, and its zone and name for the others.
+local function is_key(key)
+    if type(key) ~= 'string' then return false end
+    local nm = who[tonumber(key)]
+    return nm ~= nil and nm.key == key or key:find('^%d+/.') ~= nil
+end
+
+-- From what was in the file, whatever that was. died: [key or a placeholder's id] = date, sold: [id] = date, had: [item id] = true,
+-- fav: [key] = true for your favourites. Without a choice they are the NMs in this file, less the ones an older version had in skip.
+-- kills: [key] = {count, times = the last ones, the newest first} for the NMs you or your party killed.
+-- seen and last (the id that died last, by key) are only kept until you reload.
 function hunt.state(raw)
     raw = type(raw) == 'table' and raw or {}
-    local s = {died = {}, sold = {}, had = {}, skip = {}, kills = {}, seen = {}}
+    local s = {died = {}, sold = {}, had = {}, fav = {}, kills = {}, seen = {}, last = {}}
     for _, part in ipairs({'died', 'sold', 'had'}) do
         for id, v in pairs(type(raw[part]) == 'table' and raw[part] or {}) do
-            if type(id) == 'string' and tonumber(id) and type(v) == (part == 'had' and 'boolean' or 'number') then s[part][id] = v end
+            if type(id) == 'string' and (tonumber(id) or part == 'died' and is_key(id)) and type(v) == (part == 'had' and 'boolean' or 'number') then s[part][id] = v end
         end
     end
-    for id, v in pairs(type(raw.skip) == 'table' and raw.skip or {}) do
-        local nm = type(id) == 'string' and v == true and who[tonumber(id)]
-        if nm and id == tostring(nm.id) then s.skip[id] = true end
+    if type(raw.fav) == 'table' then
+        for key, v in pairs(raw.fav) do if v == true and is_key(key) then s.fav[key] = true end end
+    else
+        local skip = type(raw.skip) == 'table' and raw.skip or {}
+        for _, nm in ipairs(hunt.LIST) do if skip[nm.key] ~= true then s.fav[nm.key] = true end end
     end
     for id, v in pairs(type(raw.kills) == 'table' and raw.kills or {}) do
-        local nm, times = type(id) == 'string' and who[tonumber(id)], {}
+        local times = {}
         for _, t in ipairs(type(v) == 'table' and type(v.times) == 'table' and v.times or {}) do
             if type(t) == 'number' and #times < TIMES then times[#times + 1] = t end
         end
-        if nm and id == tostring(nm.id) and #times > 0 then s.kills[id] = {count = math.max(type(v.count) == 'number' and v.count or 0, #times), times = times} end
+        if is_key(id) and #times > 0 then s.kills[id] = {count = math.max(type(v.count) == 'number' and v.count or 0, #times), times = times} end
     end
     return s
 end
 
--- Whether you hunt an NM: all of them, until you leave one out.
-local function hunted(nm, ctx) return not ctx.state.skip[tostring(nm.id)] end
+local function hunted(nm, ctx) return ctx.state.fav[nm.key] == true end
 
--- Puts an NM in your hunt or leaves it out, or all of an area without a name. False if there is no such NM.
+-- Every NM of a zone: the ones in this file, and the rest of the list.
+local function of_zone(zone)
+    local list = {}
+    for _, nm in ipairs(hunt.LIST) do if nm.zone == zone then list[#list + 1] = nm end end
+    for _, nm in ipairs(nmlist.zone(zone)) do if not nm.ours then list[#list + 1] = nm end end
+    return list
+end
+
+-- Your favourites: the ones in this file first, then by zone in the order of the list. Kept until you choose again, as this is asked every second.
+local function mine(state)
+    if state.mine then return state.mine end
+    local list, zones = {}, {}
+    for _, nm in ipairs(hunt.LIST) do if state.fav[nm.key] then list[#list + 1] = nm end end
+    for key in pairs(state.fav) do
+        local zone = key:match('^(%d+)/')
+        if zone then zones[tonumber(zone)] = true end
+    end
+    for _, zone in ipairs(nmlist.zones()) do
+        for _, nm in ipairs(zones[zone] and nmlist.zone(zone) or {}) do if state.fav[nm.key] then list[#list + 1] = nm end end
+    end
+    state.mine = list
+    return list
+end
+
+-- The keys of your favourites, for the Hunts page.
+function hunt.favourites(state)
+    local keys = {}
+    for i, nm in ipairs(mine(state)) do keys[i] = nm.key end
+    return keys
+end
+
+-- The NMs to look for in a zone: your favourites, and the ones in this file, so their timers are right when you add them again.
+function hunt.watched(state, zone)
+    local list = {}
+    for _, nm in ipairs(hunt.LIST) do if nm.zone == zone then list[#list + 1] = nm end end
+    for _, nm in ipairs(mine(state)) do if nm.zone == zone and nm.ids then list[#list + 1] = nm end end
+    return list
+end
+
+-- Makes an NM a favourite or takes it out, or all of an area without a name. Without an area it takes them all out. False if there is no such NM.
 function hunt.choose(state, zone, name, on)
     local found = false
-    for _, nm in ipairs(hunt.LIST) do
-        if nm.zone == zone and (name == nil or nm.name == name) then state.skip[tostring(nm.id)], found = not on or nil, true end
+    if zone == nil and name == nil and not on then
+        state.fav, found = {}, true
+    else
+        for _, nm in ipairs(type(zone) == 'number' and of_zone(zone) or {}) do
+            if name == nil or nm.name == name then state.fav[nm.key], found = on or nil, true end
+        end
     end
+    state.mine = nil
     return found
 end
 
--- Whether it is one of the NMs, by its id.
-function hunt.is(id) return who[id] ~= nil and who[id].id == id end
+-- An NM by its full number, or nil. The second is true when it is the placeholder of one in this file.
+local function by_id(id)
+    local nm = who[id]
+    if nm then return nm, nm.id ~= id end
+    nm = nmlist.by_id(id)
+    return nm and not nm.ours and nm or nil, false
+end
 
--- Something died. ours: you or your party killed it. True if it was one of the NMs or a placeholder.
-function hunt.died(state, id, date, ours)
-    local nm, key = who[id], tostring(id)
-    if not nm then return false end
-    if ours and id == nm.id then
-        local k = state.kills[key] or {count = 0, times = {}}
-        if not k.times[1] or math.abs(date - k.times[1]) >= SAME then
+-- Whether it is one of the NMs, by its id.
+function hunt.is(id)
+    local nm, placeholder = by_id(id)
+    return nm ~= nil and not placeholder
+end
+
+-- Something died. ours: you or your party killed it. name: what the game calls it, if it still knows. True if it was one of the NMs or a placeholder.
+-- Another name than ours means that number is something else now, since a game update.
+function hunt.died(state, id, date, ours, name)
+    local nm, placeholder = by_id(id)
+    if not nm or name and name ~= (placeholder and nm.placeholder or nm.name) then return false end
+    if placeholder then
+        state.died[tostring(id)] = date
+        return true
+    end
+    if ours then
+        local k = state.kills[nm.key] or {count = 0, times = {}}
+        if not k.times[1] or math.abs(date - k.times[1]) >= SAME or (state.last[nm.key] or id) ~= id then
             k.count = k.count + 1
             table.insert(k.times, 1, date)
             k.times[TIMES + 1] = nil
-            state.kills[key] = k
+            state.kills[nm.key] = k
         end
+        state.last[nm.key] = id
     end
-    state.died[tostring(id)] = date
+    state.died[nm.key] = date
     return true
 end
 
@@ -135,49 +211,169 @@ function hunt.bags(ctx, before, minute)
     return changed, used
 end
 
-local function yours(id, ctx) return ctx.have[id] or ctx.state.had[tostring(id)] end
+-- From the names of what is in your bags to {[name] = true}, in small letters. An upgraded piece counts for the ones below it too.
+function hunt.names(list)
+    local set = {}
+    for _, name in ipairs(list) do
+        name = name:lower()
+        local plain, plus = name:match('^(.-) %+(%d+)$')
+        set[name] = true
+        for i = 1, tonumber(plus) or 0 do set[plain .. ' +' .. i] = true end
+        if plain then set[plain] = true end
+    end
+    return set
+end
 
--- The names of what you still miss from an NM.
+local function yours(id, ctx) return ctx.have[id] or ctx.state.had[tostring(id)] or ctx.names and ctx.names[ctx.name(id):lower()] or false end
+
+-- The names of what you still miss from an NM. Nothing for one that isn't in this file: there is no list of what you want from it.
 function hunt.missing(nm, ctx)
     local list = {}
+    if not nm.pieces then return list end
     for _, id in ipairs({nm.pieces[1], nm.pieces[2], nm.stone}) do if not yours(id, ctx) then list[#list + 1] = ctx.name(id) end end
+    return list
+end
+
+-- Whether there is still something for you in it.
+local function wanted(nm, ctx) return not nm.pieces or #hunt.missing(nm, ctx) > 0 end
+
+-- Everything an NM drops: {{name, whether you have it}}. For the ones in this file first what is in their box or chest.
+local function drops(nm, ctx)
+    local list, seen = {}, {}
+    for _, id in ipairs(nm.pieces and {nm.pieces[1], nm.pieces[2], nm.stone} or {}) do
+        list[#list + 1] = {ctx.name(id), yours(id, ctx)}
+        seen[ctx.name(id)] = true
+    end
+    local more = nm.pieces and nmlist.by_id(nm.id) or nm
+    for name in (more.drops or ''):gmatch('[^,]+') do
+        name = name:match('^%s*(.-)%s*$')
+        if not seen[name] then list[#list + 1] = {name, ctx.names ~= nil and ctx.names[name:lower()] == true} end
+        seen[name] = true
+    end
     return list
 end
 
 ------------------------------------------------------------------ where it is
 
-local function clock(seconds) return ('%d:%02d'):format(math.floor(seconds / 60), seconds % 60) end
-local function since(id, ctx) -- seconds since it died, or nil
-    local died = ctx.state.died[tostring(id)]
+local function clock(seconds)
+    if seconds >= 3600 then return ('%d h %02d min'):format(math.floor(seconds / 3600), math.floor(seconds % 3600 / 60)) end
+    return ('%d:%02d'):format(math.floor(seconds / 60), seconds % 60)
+end
+local function ago(seconds)
+    local m = math.floor(math.max(0, seconds) / 60)
+    if m < 60 then return m .. ' min ago' end
+    if m < 1440 then return math.floor(m / 60) .. ' h ago' end
+    return m < 2880 and '1 day ago' or math.floor(m / 1440) .. ' days ago'
+end
+local function since(key, ctx) -- seconds since it died, or nil
+    local died = ctx.state.died[tostring(key)]
     return died and math.max(0, ctx.date - died)
 end
-local function near(id, ctx) return (since(id, ctx) or BODY) >= BODY and ctx.near[id] or nil end
+-- Where it is when it is near you, or nil. Some have several numbers. Just after its death it is its body.
+local function near(nm, ctx)
+    if (since(nm.key, ctx) or BODY) < BODY then return end
+    if nm.id then return ctx.near[nm.id] end
+    for _, id in ipairs(nm.ids) do if ctx.near[id] then return ctx.near[id] end end
+end
+local function placeholder_near(nm, ctx)
+    if nm.id then return (since(nm.id - 1, ctx) or BODY) >= BODY and ctx.near[nm.id - 1] or nil end
+    for _, id in ipairs(nm.holders) do if ctx.near[id] then return ctx.near[id] end end
+end
 
 -- Notes the NMs that are near you now.
 function hunt.look(ctx)
-    for _, nm in ipairs(hunt.LIST) do if near(nm.id, ctx) then ctx.state.seen[tostring(nm.id)] = ctx.date end end
+    for _, nm in ipairs(hunt.watched(ctx.state, ctx.zone)) do if near(nm, ctx) then ctx.state.seen[nm.key] = ctx.date end end
+end
+
+-- Whether its death says when it is back: not when there are several of it, or when another NM can come in its place.
+local function alone(nm) return #nm.ids <= 1 and not nm.shared end
+
+-- When a timed NM can be back: seconds after its death, the first and the last. nil when nobody knows.
+local function back(nm)
+    if nm.id then
+        if nm.placeholder then return end
+        return AGAIN, SURE, FORGET
+    end
+    if nm.kind == 'own' and nm.from and alone(nm) then return nm.from, math.max(nm.till, nm.from + SURE - AGAIN), nm.till + FORGET end
+end
+-- Seconds after its death that its placeholder can't bring it, or nil.
+local function wait(nm)
+    if nm.id then return nm.wait and nm.wait * 60 end
+    return nm.kind == 'holder' and alone(nm) and nm.from or nil
+end
+
+local NEEDS = {item = 'you make it appear', quest = 'for a quest or mission'}
+
+-- Two times in seconds, in the unit that reads best: '17 to 20 min'.
+local function span(from, till)
+    local size, unit = 60, 'min'
+    if from >= 2 * 86400 then size, unit = 86400, 'days' elseif from >= 2 * 3600 then size, unit = 3600, 'h' end
+    local function n(x) return ('%g'):format(math.floor(x / size * 10 + 0.5) / 10) end
+    return (n(from) == n(till) and n(from) or n(from) .. ' to ' .. n(till)) .. ' ' .. unit
+end
+
+-- How an NM comes back, in one or two lines, also when nobody has seen it die yet. What nobody wrote down is said to be not known.
+function hunt.how(nm)
+    local detail = nm.detail and nm.detail ~= '' and nm.detail or nil
+    if detail and #detail > DETAIL then detail = detail:sub(1, DETAIL):match('^(.*)%s') .. ' ...' end
+    if nm.id and not nm.placeholder then return {('timed, back %s after it dies'):format(span(AGAIN, SURE))} end
+    if nm.id or nm.kind == 'holder' then
+        local numbers, from = {}, nm.id and nm.wait and nm.wait * 60 or nm.kind and nm.from
+        for i, id in ipairs(nm.id and {nm.id - 1} or nm.holders) do if i <= 3 then numbers[i] = (' %03X'):format(id % 4096) end end
+        local which = nm.placeholder and nm.placeholder .. table.concat(numbers) .. (#(nm.holders or {}) > 3 and ' and more' or '') or 'not known'
+        return {'placeholder ' .. which .. (nm.id and (', back %s after you kill it'):format(span(PLACEHOLDER, PLACEHOLDER)) or ''),
+            from and ('can come again from %s after it died'):format(span(from, from)) or "how soon it can come again isn't known"}
+    end
+    if nm.kind == 'own' then
+        if not nm.from then return {('pops on its own%s, how soon isn\'t known'):format(detail and ' ' .. detail or '')} end
+        return {('timed, back %s after it dies%s%s'):format(span(nm.from, nm.till), detail and ', ' .. detail or '',
+            #nm.ids > 1 and ', and there are ' .. #nm.ids or nm.shared and ', and it shares that with another NM' or '')}
+    end
+    if nm.kind == 'item' then return {detail and 'it takes ' .. detail or "what it takes isn't known"} end
+    if nm.kind == 'quest' then return {detail and 'quest or mission: ' .. detail or "which quest or mission isn't known"} end
+    return {detail or "how it appears isn't known"}
+end
+
+-- Whether you are in one of the squares of the map where it comes, like F-9 for 'map 2, E/F-8/9'. Returns the words for it, or nil.
+-- The game says which square you are in but not which map, so in a zone with several it says so.
+local function in_square(nm, ctx)
+    if not ctx.square or nm.zone ~= ctx.zone then return end
+    for letters, numbers in nm.at:gmatch('([A-P][A-P/]*)%-(%d[%d/]*)') do
+        for letter in letters:gmatch('%a') do
+            for number in numbers:gmatch('%d+') do
+                if letter .. '-' .. number == ctx.square then
+                    local map = nm.at:match('map (%d+)')
+                    return ('you are in its square%s, but it isn\'t near you'):format(map and ' if this is map ' .. map or ctx.maps and ' if this is its map' or '')
+                end
+            end
+        end
+    end
 end
 
 -- What to say about an NM, and its colour: 'near', 'due' or 'wait'.
 function hunt.status(nm, ctx)
-    local age, seen = since(nm.id, ctx), ctx.state.seen[tostring(nm.id)]
-    if near(nm.id, ctx) then return 'here, ' .. near(nm.id, ctx), 'near' end
-    if seen and ctx.date - seen < SEEN and seen > (ctx.state.died[tostring(nm.id)] or 0) then return 'should be up', 'due' end
-    if nm.placeholder then
-        if nm.wait and age and age < nm.wait * 60 then return 'can come again in ' .. clock(nm.wait * 60 - age), 'wait' end
-        if near(nm.id - 1, ctx) then return 'placeholder here, ' .. near(nm.id - 1, ctx), 'near' end
-        local gone = since(nm.id - 1, ctx)
+    local age, seen, here = since(nm.key, ctx), ctx.state.seen[nm.key], near(nm, ctx)
+    if here then return 'here, ' .. here, 'near' end
+    if seen and ctx.date - seen < SEEN and seen > (ctx.state.died[nm.key] or 0) then return 'should be up', 'due' end
+    if nm.placeholder or nm.kind == 'holder' then
+        local long, there = wait(nm), placeholder_near(nm, ctx)
+        if long and age and age < long then return 'can come again in ' .. clock(long - age), 'wait' end
+        if there then return 'placeholder here, ' .. there, 'near' end
+        local gone = nm.id and since(nm.id - 1, ctx)
         if gone and gone < PLACEHOLDER then return 'placeholder back in ' .. clock(PLACEHOLDER - gone), 'wait' end
         return 'kill the placeholder', 'due'
     end
-    if not age or age >= FORGET then return 'time not known', 'wait' end
-    if age < AGAIN then return 'back in about ' .. clock(AGAIN - age), 'wait' end
-    return age < SURE and 'any time now' or 'should be up', 'due'
+    if NEEDS[nm.kind] then return NEEDS[nm.kind], 'wait' end
+    local from, till, forget = back(nm)
+    if not age or age >= (forget or FORGET) then return 'time not known', 'wait' end
+    if not from then return 'died ' .. ago(age), 'wait' end
+    if age < from then return 'back in about ' .. clock(from - age), 'wait' end
+    return age < till and 'any time now' or 'should be up', 'due'
 end
 
 -- Seconds a box or chest is still there, or nil.
 local function chest_left(nm, ctx)
-    local age = nm.zone == ctx.zone and since(nm.id, ctx)
+    local age = nm.chest and nm.zone == ctx.zone and since(nm.key, ctx)
     return age and age < hunt.CHEST and hunt.CHEST - age or nil
 end
 
@@ -192,40 +388,98 @@ local function key_line(ctx)
     return ('Keys  Box %s, Chest %s'):format(key(hunt.BOX_KEY), key(hunt.CHEST_KEY))
 end
 
--- Lines with the columns under each other. rows: {name, place, words, colour, more = a line under it}
+-- Lines with the columns under each other. rows: {name, place, words, colour, more = the lines under it: {text, colour}}
 local function columns(rows, out)
     local a, b = 0, 0
     for _, r in ipairs(rows) do a, b = math.max(a, #r[1]), math.max(b, #r[2]) end
     for _, r in ipairs(rows) do
         out[#out + 1] = {(' %-' .. a .. 's  %-' .. b .. 's  %s'):format(r[1], r[2], r[3]), r[4]}
-        if r.more then out[#out + 1] = {'   ' .. r.more} end
+        for _, l in ipairs(r.more or {}) do out[#out + 1] = {'   ' .. l[1], l[2]} end
     end
 end
 
--- Seconds after its death that an NM stays under Elsewhere. The August ones with a placeholder have no wait, so there is nothing to count.
-local function elsewhere_for(nm) return nm.wait and (nm.wait + 10) * 60 or nm.placeholder and 0 or 1800 end
+-- Whether a timer of another area is worth a line: only while it means something. The August ones with a placeholder have no wait, so there is nothing to count.
+local function elsewhere(nm, ctx)
+    local age = since(nm.key, ctx)
+    if not age then return false end
+    if nm.id then return age < (nm.wait and (nm.wait + 10) * 60 or nm.placeholder and 0 or 1800) end
+    local from, till = back(nm)
+    if from then return age >= from - SOON and age < till + 600 end
+    return wait(nm) ~= nil and age >= wait(nm) - SOON and age < wait(nm) + 600
+end
 
--- The box as {text, colour} for each line, or nil when there is nothing to show.
+local RANK = {near = 1, square = 2, due = 3, wait = 4}
+local NO_NEWS = {['time not known'] = 'no kill seen', [NEEDS.item] = 'needs an item'} -- the line under it says the rest
+
+-- Adds the drops of an NM to its lines. room: how many lines are left for all of them. Returns how many are left then.
+local function add_drops(more, list, room)
+    local show = #list > DROPS and DROPS or #list
+    if show > room then show = 0 end
+    local left, mine = #list - show, 0
+    for i, d in ipairs(list) do
+        if i <= show then more[#more + 1] = {d[1] .. (d[2] and ' (yours)' or ''), d[2] and 'have' or 'miss'}
+        elseif d[2] then mine = mine + 1 end
+    end
+    if left > 0 then
+        more[#more + 1] = {(show > 0 and 'and %d more' or '%d drops'):format(left) .. (mine > 0 and (', %d of them yours'):format(mine) or ''), 'miss'}
+    end
+    return room - show
+end
+
+-- The lines under the NMs of your area: whether you are in the right place, how each one comes back, and what it drops.
+-- ctx.drops: 'all', 'none', or else only for the ones you are close to. When you aren't close to any, it is the one that can come first.
+local function explain(here, ctx)
+    local first, close, room = here[1], false, ALL_DROPS
+    for _, r in ipairs(here) do
+        close = close or r.close
+        if RANK[r.rank] < RANK[first.rank] then first = r end
+    end
+    for _, r in ipairs(here) do
+        r.more = {}
+        if r.square then r.more[1] = {r.square, 'square'} end
+        for _, line in ipairs(hunt.how(r.nm)) do r.more[#r.more + 1] = {line} end
+        if ctx.drops ~= 'none' and (ctx.drops == 'all' or r.close or not close and r == first) then
+            room = add_drops(r.more, drops(r.nm, ctx), room)
+        elseif r.nm.pieces and #hunt.missing(r.nm, ctx) == 0 then r.more[#r.more + 1] = {'you have everything it gives', 'have'} end
+    end
+end
+
+-- The box as {text, colour} for each line, or nil when there is nothing to show. Only your favourites are in it, and in your area all of them:
+-- one that has nothing left for you stays until you take it out. The colours: near, square, due, wait, have and miss.
 function hunt.box(ctx)
     local chests, here, others, all = {}, {}, {}, 0
-    for _, nm in ipairs(hunt.LIST) do
-        local yes = hunted(nm, ctx)
-        local left, missing, age = yes and chest_left(nm, ctx), yes and hunt.missing(nm, ctx) or {}, since(nm.id, ctx)
+    local keys = ctx.zone == hunt.ADOULIN or hunt.AREAS[ctx.zone] -- whether your keys matter here
+    for _, nm in ipairs(mine(ctx.state)) do
+        local left, missing = chest_left(nm, ctx), hunt.missing(nm, ctx)
         if left then chests[#chests + 1] = {('%s  %s left'):format(nm.chest, clock(left)), 'due'} end
-        if #missing > 0 then
-            all = all + #missing
+        all = all + #missing
+        if nm.zone == ctx.zone then
             local words, colour = hunt.status(nm, ctx)
-            if nm.zone == ctx.zone then here[#here + 1] = {nm.name, nm.at, words, colour, more = table.concat(missing, ', ')}
-            elseif ctx.elsewhere and age and age < elsewhere_for(nm) then others[#others + 1] = {nm.name, nm.area, words, colour} end
+            local square = not near(nm, ctx) and in_square(nm, ctx) or nil
+            here[#here + 1] = {nm.name, nm.at, NO_NEWS[words] or words, colour, nm = nm, order = #here, square = square, close = colour == 'near' or square ~= nil,
+                rank = colour ~= 'near' and square and 'square' or colour}
+        elseif ctx.elsewhere and wanted(nm, ctx) and elsewhere(nm, ctx) then
+            local words, colour = hunt.status(nm, ctx)
+            others[#others + 1] = {nm.name, nm.area, words, colour}
+            keys = keys or nm.id
         end
     end
     if #chests + #here + #others == 0 and not (ctx.zone == hunt.ADOULIN and all > 0) then return end
-    local out = {{'Hunt: ' .. ctx.area}}
+    local out, rest = {{'Hunt: ' .. ctx.area}}, #here - LINES
+    if rest > 0 then
+        table.sort(here, function(a, b)
+            if a.rank ~= b.rank then return RANK[a.rank] < RANK[b.rank] end
+            return a.order < b.order
+        end)
+        for i = #here, LINES + 1, -1 do here[i] = nil end
+    end
     for _, line in ipairs(chests) do out[#out + 1] = line end
+    if #here > 0 then explain(here, ctx) end
     columns(here, out)
+    if rest > 0 then out[#out + 1] = {(' and %d more'):format(rest)} end
     if #others > 0 then out[#out + 1] = {'Elsewhere'} end
     columns(others, out)
-    out[#out + 1] = {key_line(ctx)}
+    if keys then out[#out + 1] = {key_line(ctx)} end
     return out
 end
 
@@ -238,7 +492,7 @@ function hunt.places(zone)
     return rows
 end
 
--- The same with what the box says about each. missing is left out until your bags were read. One you are done with is there too.
+-- The same with what the box says about each, and your other favourites there. missing is left out until your bags were read. One you are done with is there too.
 function hunt.here(ctx)
     local rows = hunt.places(ctx.zone)
     local by_name = {}
@@ -250,6 +504,12 @@ function hunt.here(ctx)
             r.missing = ctx.have and hunt.missing(nm, ctx) or nil
         end
     end
+    for _, nm in ipairs(mine(ctx.state)) do
+        if nm.zone == ctx.zone and nm.ids then
+            local words, colour = hunt.status(nm, ctx)
+            rows[#rows + 1] = {name = nm.name, at = nm.at ~= '' and nm.at or nil, placeholder = nm.placeholder, words = words, colour = colour}
+        end
+    end
     return rows
 end
 
@@ -257,16 +517,16 @@ end
 function hunt.news(ctx, told)
     told.here, told.back, told.chest = told.here or {}, told.back or {}, told.chest or {}
     local lines = {}
-    for _, nm in ipairs(hunt.LIST) do
-        local id, age, wanted = nm.id, since(nm.id, ctx), hunted(nm, ctx) and #hunt.missing(nm, ctx) > 0
-        local died = age and ctx.state.died[tostring(id)]
-        if near(id, ctx) then
+    local function each(nm)
+        local id, age, want = nm.key, since(nm.key, ctx), hunted(nm, ctx) and wanted(nm, ctx)
+        local died, from, till = age and ctx.state.died[id], back(nm)
+        if near(nm, ctx) then
             local last = told.here[id]
-            if wanted and (not last or ctx.date - last > AWAY or died and died >= last) then lines[#lines + 1] = ('%s is %s.'):format(nm.name, (hunt.status(nm, ctx))) end
+            if want and (not last or ctx.date - last > AWAY or died and died >= last) then lines[#lines + 1] = ('%s is %s.'):format(nm.name, (hunt.status(nm, ctx))) end
             told.here[id] = ctx.date
-        elseif wanted and died and not nm.placeholder and age >= AGAIN and age < SURE and told.back[id] ~= died and (told.here[id] or 0) <= died then
+        elseif want and died and from and age >= from and age < till and told.back[id] ~= died and (told.here[id] or 0) <= died then
             told.back[id] = died
-            lines[#lines + 1] = ('%s can be back any time now, in %s (%s).'):format(nm.name, nm.area, nm.at)
+            lines[#lines + 1] = ('%s can be back any time now, in %s%s.'):format(nm.name, nm.area, nm.at ~= '' and ' (' .. nm.at .. ')' or '')
         end
         local left = hunted(nm, ctx) and chest_left(nm, ctx)
         if left and left <= 60 and told.chest[id] ~= died then
@@ -274,19 +534,37 @@ function hunt.news(ctx, told)
             if (told.used or 0) < died then lines[#lines + 1] = ('the %s goes away in 1 minute.'):format(nm.chest) end
         end
     end
+    for _, nm in ipairs(hunt.LIST) do each(nm) end
+    for _, nm in ipairs(mine(ctx.state)) do if nm.ids then each(nm) end end
     return lines
 end
 
--- The lines of //hunt: what you miss and where to get it, the area with the most first. Only what you hunt.
+-- How an NM that isn't in this file appears, in a few words.
+local function appears(nm)
+    if nm.kind == 'holder' then
+        local first = nm.holders[1]
+        return 'from its placeholder' .. (nm.placeholder and ', ' .. nm.placeholder or '') .. (first and (' %03X'):format(first % 4096) or '')
+    end
+    local detail = nm.detail ~= '' and nm.detail or nil
+    if nm.kind == 'own' then return 'it appears by itself' .. (detail and ' ' .. detail or '') end
+    if nm.kind == 'item' then return 'you make it appear' .. (detail and ', with ' .. detail or '') end
+    if nm.kind == 'quest' then return 'for a quest or mission' .. (detail and ', ' .. detail or '') end
+    return detail or 'how it appears is not known'
+end
+
+-- The lines of //hunt: your favourites of this area, what you miss from the Adoulin ones and where to get it, the area with the most first,
+-- and how many other favourites you have.
 function hunt.list(ctx)
     local areas, by_area, pieces, stones, counted = {}, {}, 0, 0, {}
-    local mine = {}
-    for _, nm in ipairs(hunt.LIST) do if hunted(nm, ctx) then mine[#mine + 1] = nm end end
-    local out_of = #hunt.LIST - #mine
-    if #mine == 0 then return {('You left out all %d NMs. //hunt add <name> puts one back'):format(out_of)} end
-    local rest = out_of > 0 and ('%d of the NMs %s not in your hunt. The Hunts page shows which.'):format(out_of, out_of == 1 and 'is' or 'are')
-    for _, nm in ipairs(mine) do
-        for _, id in ipairs({nm.pieces[1], nm.pieces[2], nm.stone}) do
+    local all, out, ours, elsewhere_too = mine(ctx.state), {}, 0, 0
+    if #all == 0 then return {'You have no favourites. The Hunts page has every NM, or type //hunt add <name>'} end
+    for _, nm in ipairs(all) do
+        if nm.id then ours = ours + 1
+        elseif nm.zone == ctx.zone then out[#out + 1] = ('%s: %s%s: %s.'):format(nm.area, nm.name, nm.at ~= '' and ' (' .. nm.at .. ')' or '', appears(nm))
+        else elsewhere_too = elsewhere_too + 1 end
+    end
+    for _, nm in ipairs(all) do
+        for _, id in ipairs(nm.pieces and {nm.pieces[1], nm.pieces[2], nm.stone} or {}) do
             if not yours(id, ctx) then
                 local a = by_area[nm.zone]
                 if not a then
@@ -307,36 +585,63 @@ function hunt.list(ctx)
             lines[#lines + 1] = ('%s: %s (%s%s): %s.%s'):format(nm.area, nm.name, nm.at, how, table.concat(missing, ', '), nm.advice and ' ' .. nm.advice or '')
         end
     end
-    if #areas == 0 then return {'You have everything these NMs give.', rest or nil} end
     table.sort(areas, function(a, b)
         if a.count ~= b.count then return a.count > b.count end
         return a.order < b.order
     end)
-    local out = {('You miss %d pieces and %d Celestites.'):format(pieces, stones)}
-    for _, a in ipairs(areas) do for _, line in ipairs(a.lines) do out[#out + 1] = line end end
-    out[#out + 1] = rest or nil
+    if #areas > 0 then
+        out[#out + 1] = ('You miss %d pieces and %d Celestites.'):format(pieces, stones)
+        for _, a in ipairs(areas) do for _, line in ipairs(a.lines) do out[#out + 1] = line end end
+    elseif ours > 0 then out[#out + 1] = 'You have everything these NMs give.' end
+    local left = #hunt.LIST - ours
+    if ours > 0 and left > 0 then out[#out + 1] = ('%d of the %d Adoulin NMs %s not in your favourites'):format(left, #hunt.LIST, left == 1 and 'is' or 'are') end
+    if elsewhere_too > 0 then out[#out + 1] = ('%d more of your favourites %s in other areas. The Hunts page has them all'):format(elsewhere_too, elsewhere_too == 1 and 'is' or 'are') end
     return out
 end
 
+-- The NMs of a list with this text in their name, or only the ones with exactly this name.
+local function called(list, text)
+    local found, exact = {}, {}
+    for _, nm in ipairs(list) do
+        local name = nm.name:lower()
+        if name == text then exact[#exact + 1] = nm end
+        if name:find(text, 1, true) then found[#found + 1] = nm end
+    end
+    return #exact > 0 and exact or found
+end
+
 -- //hunt add and //hunt skip: an NM by its name or a part of it. Returns whether it was found, and what to say.
+-- To take one out it looks at your favourites, the ones of this area first. To add one: at this area, then at the ones in this file you had left out, then everywhere.
 function hunt.pick(ctx, text, on)
     text = text:lower():match('^%s*(.-)%s*$')
     local found, names = {}, {}
-    for _, nm in ipairs(hunt.LIST) do
-        if nm.name:lower() == text then
-            found = {nm}
-            break
+    if text == '' then return false, 'Which NM? Give its name' end
+    if on then
+        local out = {}
+        for _, nm in ipairs(hunt.LIST) do if not hunted(nm, ctx) then out[#out + 1] = nm end end
+        found = called(of_zone(ctx.zone), text)
+        if #found == 0 then found = called(out, text) end
+        if #found == 0 then
+            local every = {}
+            for _, zone in ipairs(nmlist.zones()) do for _, nm in ipairs(of_zone(zone)) do every[#every + 1] = nm end end
+            found = called(every, text)
         end
-        if text ~= '' and nm.name:lower():find(text, 1, true) then found[#found + 1] = nm end
+    else
+        local near_you = {}
+        for _, nm in ipairs(mine(ctx.state)) do if nm.zone == ctx.zone then near_you[#near_you + 1] = nm end end
+        found = called(near_you, text)
+        if #found == 0 then found = called(mine(ctx.state), text) end
+        if #found == 0 then return false, ('None of your favourites is called "%s". Check the name'):format(text) end
     end
-    if #found == 0 then return false, ('None of these NMs is called "%s". Check the name'):format(text) end
+    if #found == 0 then return false, ('No NM is called "%s". Check the name'):format(text) end
     if #found > 1 then
-        for i, nm in ipairs(found) do names[i] = nm.name end
-        return false, 'Which one? ' .. table.concat(names, ', ')
+        for i = 1, math.min(#found, 8) do names[i] = ('%s (%s)'):format(found[i].name, found[i].area) end
+        return false, 'Which one? ' .. table.concat(names, ', ') .. (#found > 8 and (' and %d more'):format(#found - 8) or '')
+            .. '. Type more of its name, or go to its area or the Hunts page'
     end
     local nm = found[1]
     hunt.choose(ctx.state, nm.zone, nm.name, on)
-    return true, ('%s in %s is %s your hunt'):format(nm.name, nm.area, on and 'in' or 'not in')
+    return true, ('%s in %s is %s a favourite'):format(nm.name, nm.area, on and 'now' or 'no longer')
 end
 
 -- How an NM comes back, in words that go after "Comes back".
@@ -349,31 +654,25 @@ end
 -- When an NM can be back: the first and the last moment. Nothing when that isn't known, or no longer means anything.
 -- One with a placeholder has only a first moment: after that it depends on the placeholder.
 local function window(nm, ctx)
-    local age, died = since(nm.id, ctx), ctx.state.died[tostring(nm.id)]
+    local age, died = since(nm.key, ctx), ctx.state.died[nm.key]
     if not age then return end
-    if nm.wait then return age < nm.wait * 60 and died + nm.wait * 60 or nil end
-    if not nm.placeholder and age < SURE then return died + AGAIN, died + SURE end
+    if wait(nm) then return age < wait(nm) and died + wait(nm) or nil end
+    local from, till = back(nm)
+    if from and age < till then return died + from, died + (nm.till or till) end
 end
 
-local function ago(seconds)
-    local m = math.floor(math.max(0, seconds) / 60)
-    if m < 60 then return m .. ' min ago' end
-    if m < 1440 then return math.floor(m / 60) .. ' h ago' end
-    return m < 2880 and '1 day ago' or math.floor(m / 1440) .. ' days ago'
-end
-
--- The lines of //hunt kills: your kills of the NMs you hunt and when the last one was, the latest first.
+-- The lines of //hunt kills: your kills of your favourites and when the last one was, the latest first.
 function hunt.kills(ctx)
     local rows, out = {}, {}
-    for i, nm in ipairs(hunt.LIST) do
-        local k, died = ctx.state.kills[tostring(nm.id)], ctx.state.died[tostring(nm.id)]
+    for i, nm in ipairs(mine(ctx.state)) do
+        local k, died = ctx.state.kills[nm.key], ctx.state.died[nm.key]
         local last = k and k.times[1] or died
-        if last and hunted(nm, ctx) then
+        if last then
             local words = k and ('%d %s, the last'):format(k.count, k.count == 1 and 'kill' or 'kills') or 'no kills. AutoPilot saw it die'
             rows[#rows + 1] = {last, i, ('%s: %s on %s (%s)'):format(nm.name, words, os.date('%d %b at %H:%M', last), ago(ctx.date - last))}
         end
     end
-    if #rows == 0 then return {'You have killed none of the NMs you hunt since AutoPilot started counting'} end
+    if #rows == 0 then return {'You have killed none of your favourites since AutoPilot started counting'} end
     table.sort(rows, function(a, b)
         if a[1] ~= b[1] then return a[1] > b[1] end
         return a[2] < b[2]
@@ -382,7 +681,30 @@ function hunt.kills(ctx)
     return out
 end
 
--- For the Hunts page: every area with its NMs, what is known about them and whether you hunt them.
+-- Your own kills in a row for the Hunts page.
+local function add_kills(r, nm, ctx)
+    local k = ctx.state.kills[nm.key]
+    r.killed, r.count, r.kills = ctx.state.died[nm.key], k and k.count or 0, json.list({})
+    for i, t in ipairs(k and k.times or {}) do r.kills[i] = t end
+    r.from, r.till = window(nm, ctx)
+    return r
+end
+
+-- For the Hunts page: the news of the NMs that aren't in this file. Only your favourites and the ones that died while you were near, as the page has the rest.
+function hunt.others(ctx)
+    local rows, have = {}, {}
+    local function add(nm)
+        if not nm or have[nm.key] then return end
+        have[nm.key] = true
+        local words, colour = hunt.status(nm, ctx)
+        rows[#rows + 1] = add_kills({key = nm.key, words = words, colour = colour}, nm, ctx)
+    end
+    for _, nm in ipairs(mine(ctx.state)) do if nm.ids then add(nm) end end
+    for key in pairs(ctx.state.died) do if key:find('/', 1, true) then add(nmlist.get(key)) end end
+    return rows
+end
+
+-- For the Hunts page: every Adoulin area with its NMs, what is known about them and whether you hunt them.
 -- gives has no have until your bags were read. killed: when it last died, whoever did it. count and kills: only your own.
 function hunt.areas(ctx)
     local areas = {}
@@ -393,14 +715,8 @@ function hunt.areas(ctx)
             areas[#areas + 1] = a
         end
         local words, colour = hunt.status(nm, ctx)
-        local r = {name = nm.name, at = nm.at, back = comes_back(nm), advice = nm.advice, chest = nm.chest, on = hunted(nm, ctx), words = words, colour = colour,
-            killed = ctx.state.died[tostring(nm.id)], count = 0, kills = json.list({}), gives = {}}
-        r.from, r.till = window(nm, ctx)
-        local k = ctx.state.kills[tostring(nm.id)]
-        if k then
-            r.count = k.count
-            for i, t in ipairs(k.times) do r.kills[i] = t end
-        end
+        local r = add_kills({key = nm.key, name = nm.name, at = nm.at, back = comes_back(nm), advice = nm.advice, chest = nm.chest, on = hunted(nm, ctx),
+            words = words, colour = colour, gives = {}}, nm, ctx)
         for i, id in ipairs({nm.pieces[1], nm.pieces[2], nm.stone}) do
             r.gives[i] = {name = ctx.name(id)}
             if ctx.have then r.gives[i].have = yours(id, ctx) == true end

@@ -148,6 +148,7 @@ function landed.action(a)
     hunted(a)
     local player = windower.ffxi.get_player()
     if not player or not a.targets or not a.targets[1] then return end
+    require('lib/damagelog').seen(a, player, os.clock()) -- before overkill, which then counts this hit
     require('lib/overkill').seen(a, player.id)
     require('lib/pact').seen(a, player.id)
     require('lib/skillup').seen(a, player.id)

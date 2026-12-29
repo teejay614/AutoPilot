@@ -146,7 +146,13 @@ put('safe', 2, 'Pumm. Calligae +3') -- not one of the best pieces, and without a
 put('safe', 3, "Cichol's Mantle") -- a cape with nothing on it yet
 
 local function lists() local n = 0 for _, line in ipairs(chat) do if line:find('Need list for', 1, true) then n = n + 1 end end return n end
-local function in_file(job) return json.decode(read_file(needs .. 'Tester_' .. job .. '.json')) end
+local function in_file(job) -- the first line is about all of it, and each set has its own
+    local out
+    for line in read_file(needs .. 'Tester_' .. job .. '.jsonl'):gmatch('[^\n]+') do
+        if out then table.insert(out.rows, json.decode(line)) else out = json.decode(line) out.rows = {} end
+    end
+    return out
+end
 local function page(ask) local code, text = browse('POST', '/needs', json.encode(ask)) return code == 200 and json.decode(text) or nil, text end
 
 test('it waits while you fight, and says nothing', function()
@@ -154,7 +160,7 @@ test('it waits while you fight, and says nothing', function()
     game.player.status = 1
     play(120)
     same(lists(), 0, 'lists in a fight')
-    check(not windower.file_exists(needs .. 'Tester_WAR.json'), 'it was made in a fight')
+    check(not windower.file_exists(needs .. 'Tester_WAR.jsonl'), 'it was made in a fight')
     game.player.status = 0
 end)
 
@@ -227,10 +233,10 @@ test('the page: the list by section, not interested, you have it, and back again
 end)
 
 test('a damaged file is made again', function()
-    for _, text in ipairs({'{"rows": [', '{"format": 1, "rows": [{"section": "melee", "get": 5}], "sections": {}}', '[]'}) do
+    for _, text in ipairs({'{"format": ', '{"format": 2, "sections": {}, "count": 1}\n{"section": "melee", "get": 5}', '{"format": 2, "sections": {}, "count": 3}\n', '[]', ''}) do
         fire('logout')
         game.player.name = 'Tester'
-        local f = io.open(needs .. 'Tester_WAR.json', 'wb')
+        local f = io.open(needs .. 'Tester_WAR.jsonl', 'wb')
         f:write(text)
         f:close()
         needlist.forget()
@@ -244,12 +250,12 @@ end)
 
 test('switched off it no longer comes by itself, but it is there when you ask', function()
     needlist.forget()
-    os.remove(needs .. 'Tester_WAR.json')
+    os.remove(needs .. 'Tester_WAR.jsonl')
     ap('needs off')
     clear()
     play(300)
     same(lists(), 0, 'lists')
-    check(not windower.file_exists(needs .. 'Tester_WAR.json'), 'it made one')
+    check(not windower.file_exists(needs .. 'Tester_WAR.jsonl'), 'it made one')
     same(page({job = 'WAR'}).on, false, 'the switch on the page')
     fit.stop()
     ap('needs')
@@ -268,4 +274,158 @@ test('the part that changes your gear is off: no need list', function()
     check(said('Changing my gear is off'), 'no word about the part')
     same(page({job = 'WAR'}), nil, 'the page')
     ap('use gear on')
+end)
+
+------------------------------------------------------------------ when something is in the way
+
+local gearfit = require('lib/gearfit')
+local function fresh(job) -- like after you log in: nothing said, nothing kept
+    if needlist.stop then needlist.stop() else fit.stop() end
+    stop_fighting()
+    needlist.forget()
+    for _, j in ipairs({'WAR', 'WHM'}) do os.remove(needs .. 'Tester_' .. j .. '.json') os.remove(needs .. 'Tester_' .. j .. '.jsonl') end
+    become(job or 'WAR', 'SAM')
+    clear()
+end
+-- Something in place of the work itself, which takes long
+local function instead(start, f)
+    local was = gearfit.start
+    gearfit.start = function(job, done, ...) return start(job, function(r) coroutine.schedule(function() done(r) end, 1) end, ...) end
+    local ok, why = pcall(f)
+    gearfit.start = was
+    if not ok then error(why, 0) end
+end
+local function found() return {job = 'WAR', rows = {{section = 'ws', label = 'Upheaval', importance = 1, get = {{key = '1', id = 1, slot = 'head', name = 'One', gain = 9, stats = 'STR+9', kind = 'get'}}}},
+    sections = {ws = 1}, weapons = {}, odd = {}} end
+
+local function slow_pc(f) -- each look at the clock takes time, so the work takes many frames as in the game
+    local clock, late = os.clock, 0
+    os.clock = function() late = late + .002 return clock() + late end
+    local ok, why = pcall(f)
+    os.clock = clock
+    if not ok then error(why, 0) end
+end
+
+test('asking for another job goes before the list it makes by itself', function()
+    fresh()
+    slow_pc(function()
+        for i = 1, 600 do play(.1) if gearfit.busy() then break end end
+        check(gearfit.busy(), 'it is not making WAR by itself')
+        ap('needs whm')
+    end)
+    check(not said('still checking'), 'it says it is busy')
+    check(said('Making the need list for WHM'), 'it does not make the one you asked for')
+end)
+
+test('the page: another job waits for the one you asked for, and says so', function()
+    fresh()
+    local a
+    slow_pc(function()
+        same(page({job = 'WAR'}).making, 'WAR', 'the first')
+        a = page({job = 'WHM', make = true})
+    end)
+    same(a.problem, nil, 'no problem')
+    same(a.waiting, true, 'it waits')
+    same(a.making, 'WAR', 'for this one')
+end)
+
+test('a run that went wrong is tried again later, and the list is still said', function()
+    fresh()
+    local runs = 0
+    instead(function(_, done) runs = runs + 1 done(runs == 1 and {problem = 'something'} or found()) end, function()
+        play(60)
+        same(runs, 1, 'runs')
+        same(lists(), 0, 'lists')
+        play(700)
+        same(runs, 2, 'runs later')
+        same(lists(), 1, 'lists later')
+    end)
+end)
+
+test('it is a fight too when you stand back: in combat, or your party has a target', function()
+    for _, how in ipairs({'in combat', 'a battle target'}) do
+        fresh()
+        instead(function(_, done) done(found()) end, function()
+            if how == 'in combat' then game.player.in_combat = true
+            else game.battle_target = add_mob({id = 17000900, name = 'Tiny Mandragora', hpp = 80}).id end
+            play(120)
+            same(lists(), 0, how)
+            stop_fighting()
+            play(60)
+            same(lists(), 1, 'after it, ' .. how)
+        end)
+    end
+end)
+
+test('after you log out and in again it says the list once more', function()
+    fresh()
+    instead(function(_, done) done(found()) end, function()
+        play(60)
+        same(lists(), 1, 'the first time')
+        clear()
+        fire('logout')
+        play(60)
+        same(lists(), 1, 'after logging in again')
+    end)
+end)
+
+test('the look at your bags and at the kept list is spread out', function()
+    fresh()
+    local parts = 0
+    local all = gearfit.sign(1)
+    same(gearfit.sign(1, function() parts = parts + 1 end), all, 'the same in steps')
+    check(parts > 10, 'steps: ' .. parts)
+    local big = found()
+    for i = 2, 60 do big.rows[i] = found().rows[1] for k = 2, 12 do big.rows[i].get[k] = big.rows[i].get[1] end end
+    instead(function(_, done) done(big) end, function() play(60) end)
+    needlist.forget()
+    local longest, decode, encode = 0, json.decode, json.encode
+    json.decode = function(text) longest = math.max(longest, #text) return decode(text) end
+    clear()
+    play(60)
+    json.decode = decode
+    same(lists(), 1, 'read back')
+    check(longest < 6000, 'it read this much at once: ' .. longest)
+end)
+
+test('moving gear about in a bag does not count as other gear, an update of AutoPilot does', function()
+    fresh()
+    local bag, before = game.items.wardrobe, gearfit.sign(1)
+    bag[4], bag[5] = bag[5], bag[4]
+    same(gearfit.sign(1), before, 'after moving')
+    bag[4], bag[5] = bag[5], bag[4]
+    local file = windower.addon_path .. 'gearswap/data/BestInSlot-Need.lua'
+    local text = read_file(file)
+    local function write(t) local f = io.open(file, 'wb') f:write(t) f:close() end
+    write((text:gsub('%d', function(n) return n == '9' and '0' or tostring(n + 1) end, 1)))
+    gearfit.new_files()
+    local after = gearfit.sign(1)
+    write(text)
+    gearfit.new_files()
+    check(after ~= before, 'the same after an update')
+end)
+
+test('a piece you have is not one you can buy', function()
+    local how = needlist.how({kind = 'rank', rank = 0, max = 25, sells = true, from = 'Dynamis Divergence', project = true, others = {}})
+    same(how, 'You have it at rank 0 of 25, from Dynamis Divergence, a long project', 'rank')
+    check(not needlist.how({kind = 'augments', sells = true, others = {}}):find('bought'), 'augments')
+    check(needlist.how({kind = 'get', sells = true, others = {}}):find('bought'), 'something you do not have')
+end)
+
+test('its own switch: off, it does nothing', function()
+    fresh()
+    instead(function(_, done) done(found()) end, function()
+        ap('use need list off')
+        check(said('Need list is off'), 'the switch')
+        clear()
+        play(120)
+        same(lists(), 0, 'lists')
+        ap('needs')
+        check(said('Need list is off'), 'the command')
+        local bad, why = page({job = 'WAR'})
+        check(not bad and why:find('Need list is off'), 'the page')
+        ap('use need list on')
+        play(60)
+        same(lists(), 1, 'on again')
+    end)
 end)
