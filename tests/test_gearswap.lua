@@ -535,6 +535,33 @@ test('the line about your gear, on the Logs page and not in chat: nothing for an
     if #errors > 0 then error(errors[1]) end
 end)
 
+test('a Jump is a hit, so it is done in your fighting gear, on every job without a set of its own for it', function()
+    local function told(job, support, name, status)
+        ap('gearswap off')
+        play(1)
+        become(job, support)
+        game.abilities = ids_of('job_abilities', {name})
+        game.player.status, game.mobs[ME].status = status, status
+        ap('gearswap on')
+        play(6)
+        local page = require('lib/logbook')
+        page.page('{"clear": true}')
+        local line = '/ja "' .. name .. '" ' .. ME
+        fire('outgoing text', line, line)
+        play(1)
+        for _, l in ipairs(page.page('{}').lines) do if l.kind == 'gear' then return l.text end end
+    end
+    local function mode(job) return read_file(windower.addon_path .. 'gearswap/data/' .. job .. '.lua'):match("\n%s*state%.OffenseMode:set%('(%w+)'") or 'TP' end
+    for _, status in ipairs({0, 1}) do -- the first hit from a distance, and in the fight
+        same(told('WAR', 'DRG', 'Jump', status), 'set OffenseMode.' .. mode('WAR') .. ' <me> (Jump)', 'Warrior')
+        same(told('SAM', 'DRG', 'High Jump', status), 'set OffenseMode.' .. mode('SAM') .. ' <me> (High Jump)', 'Samurai')
+        same(told('DRG', 'SAM', 'Jump', status), 'set JA.Jump <me>', 'Dragoon')
+    end
+    same(told('WAR', 'DRG', 'Super Jump', 1), nil, 'Super Jump does no damage')
+    game.player.status, game.mobs[ME].status = 0, 0
+    if #errors > 0 then error(errors[1]) end
+end)
+
 test('Corsair: Damage 1 holds both weak daggers, in every job mode', function()
     ap('gearswap off')
     play(1)

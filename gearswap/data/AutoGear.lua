@@ -785,8 +785,16 @@ local ABILITY_SETS = {CorsairRoll = 'PhantomRoll', CorsairShot = 'QuickDraw', Wa
     Flourish1 = 'Flourish', Flourish2 = 'Flourish', Flourish3 = 'Flourish',
     JobAbility = 'JA', Scholar = 'JA', Ward = 'JA', Rune = 'JA', Effusion = 'JA'}
 
+-- Abilities that hit the enemy as your weapon does, and give TP for it. Super Jump does neither.
+local JUMPS = S {'Jump', 'High Jump', 'Spirit Jump', 'Soul Jump'}
+
 local function ability_gear(l, spell)
     local root = ABILITY_SETS[spell.type]
+    if JUMPS:contains(spell.english) then -- what you fight in, under the set of the job file, if it has one
+        l:add('OffenseMode')
+        l:add('OffenseMode', state.OffenseMode.value)
+        l:aftermath('OffenseMode')
+    end
     l:add(root)
     if spell.name == 'Double-Up' then return l:add('PhantomRoll') end -- it reaches as far as the roll
     l:add(root, spell.english)

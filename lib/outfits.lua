@@ -212,6 +212,14 @@ local function count(set, items)
     return yes, no
 end
 
+-- Of two sets with the same gear in them, the one to name. Job files make others from the idle and fighting sets, so those two go first.
+local function better_name(a, b)
+    local base_a, base_b = a:find('^Idle') or a:find('^OffenseMode'), b:find('^Idle') or b:find('^OffenseMode')
+    if not base_a ~= not base_b then return base_a ~= nil end
+    if #a ~= #b then return #a < #b end
+    return a < b
+end
+
 -- The set of the job file that is most like this outfit, like 'WS.Savage Blade' or 'WS.Savage Blade (2 other)', or ''.
 -- GearSwap lays several sets on top of each other and doesn't say which, so this is worked out. what and first say what you did: the
 -- weaponskill or spell, and the kind of set for it, like WS.
@@ -230,7 +238,7 @@ function outfits.set_name(id, what, first, sets)
         if at ~= '' then yes, no = count(set, items) end
         if yes >= 3 and no <= 2 then
             local s = yes - 3 * no + (what ~= '' and at:lower():find(what:lower(), 1, true) and 4 or 0) + (at:sub(1, #first) == first and 4 or 0)
-            if not score or s > score or s == score and (#at < #best or #at == #best and at < best) then best, score, others = at, s, no end
+            if not score or s > score or s == score and better_name(at, best) then best, score, others = at, s, no end
         end
         for k, v in pairs(set) do
             if type(k) == 'string' and type(v) == 'table' and not slot_of(k) and k ~= 'goals' then look(v, at == '' and k or at .. '.' .. k, depth + 1) end
