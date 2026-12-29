@@ -102,6 +102,9 @@ D.set_bonus = {
     adhemar = {crit = {4, 6, 8, 10}}, kaykaus = {cure2 = {4, 6, 8, 10}}, amalric = {mab = {20, 30, 40, 50}}, argosy = {da = {4, 6, 8, 10}},
     souveran = {dt = {4, 6, 8, 10}}, lustratio = {wsd = {4, 6, 8, 10}},
     lethargy = {enfdur = {10, 20, 35, 50}}, -- with Composure
+    -- Adoulin, 2026. BG Wiki marks Slate's as not checked yet, and for Olorun it only has 4 to 10, so its middle steps are a guess.
+    -- It has no numbers for Ruwa, Nero, Caligo, Nzame and Rayless, so those count for nothing here.
+    egbesu = {refresh = {2, 3, 4, 5}}, slate = {refresh = {2, 3, 4, 5}}, olorun = {regen = {4, 6, 8, 10}},
 }
 -- Of these only the +1 pieces have it
 D.plus_one = {adhemar = true, kaykaus = true, amalric = true, argosy = true, souveran = true, lustratio = true}

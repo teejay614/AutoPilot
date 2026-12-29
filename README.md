@@ -1174,6 +1174,7 @@ Hold Shift with F9 to F12 to go back one. With the Ctrl+F11 and Ctrl+F12 modes, 
 
 `BestInSlot.lua` fills those sets from the gear you own, with BG Wiki's and the game's own numbers. It counts set bonuses, and while you fight it changes to more attack once
 your haste and accuracy are enough. Each time you change jobs it shows the gear you are missing for a while. Both files explain themselves at the top.
+The set bonuses of the Adoulin armour from 2026 are in it for Egbesu, Slate and Olorun. Ruwa, Nero, Nzame, Rayless and Caligo have one too, but BG Wiki has no numbers for it yet, so it isn't counted.
 
 ### Best sets from your gear
 
