@@ -2095,6 +2095,9 @@ local function action_message(data)
     -- Out of range, out of sight or too far away, about the one we just tried to waltz.
     if shared.attempt and shared.attempt.waltz and me and number(0x05, 4) == me.id and target == shared.attempt.waltz.id and (message == 4 or message == 5 or message == 78 or message == 154 or message == 217 or message == 328) then shared.attempt.told = true end
     if shared.attempt and shared.attempt.pull and me and number(0x05, 4) == me.id and support.PULL_REASONS[message] then shared.attempt.pull.message = message end
+    if shared.attempt and shared.attempt.attack and me and number(0x05, 4) == me.id and (target == shared.attempt.attack.id or target == me.id) then
+        shared.attempt.attack.why = support.PULL_REASONS[message] or shared.attempt.attack.why
+    end
     if me and target == me.id then
         local up = fishing.skill_up(message, param, number(0x11, 4), rod.fight and rod.fight.what)
         if up then
@@ -2107,7 +2110,12 @@ local function action_message(data)
     track.message(target, message, param, os.clock(), res, who)
     require('lib/area').message(target, message, param, os.clock())
     if settings.heal_log and me then require('lib/heallog').message(target, message, track.party_hp(me), me.main_job .. '/' .. (me.sub_job or ''), me.vitals.mpp) end
-    if message == 6 or message == 20 or message == 97 then status.forget(target) shared.hunter[target] = nil require('lib/met').died(target, os.time()) end -- it died, and its number is used again
+    if message == 6 or message == 20 or message == 97 then -- it died, and its number is used again
+        acting.died(target)
+        status.forget(target)
+        shared.hunter[target] = nil
+        require('lib/met').died(target, os.time())
+    end
 end
 
 windower.register_event('incoming chunk', function(id, data, _, injected)

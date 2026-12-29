@@ -349,6 +349,94 @@ test('with a pause set, it targets first and attacks after it', function()
     ap('fight wait 0')
 end)
 
+-- One free enemy that the game won't let you attack yet
+local function refused_setup()
+    begin()
+    game.mobs[5000] = nil
+    local m = add_mob({id = 5002, name = 'New Crab', far = 8})
+    ap('fight any')
+    return m
+end
+
+test('an enemy that just appeared is attacked again right away when the game ignores the first tries', function()
+    local m = refused_setup()
+    for try = 1, 5 do same(wait_for_attack(3), 5002, 'try ' .. try .. ', attacked') end
+    fight(m)
+    play(2)
+    local _, page = browse('POST', '/diary', '')
+    check(page:find('Attacked New Crab at try 5, %d+ s after the first'), 'the diary does not say it took five tries')
+end)
+
+test('the diary says why the game refused an attack, and nothing when the first try works', function()
+    local m = refused_setup()
+    same(wait_for_attack(3), 5002, 'attacked')
+    local message = '\0\0\0\0' .. bytes(ME, 4) .. bytes(m.id, 4) .. bytes(0, 8) .. bytes(0, 4) .. bytes(4, 2) .. '\0\0'
+    fire('incoming chunk', 0x029, message, message, false, false)
+    same(wait_for_attack(3), 5002, 'attacked again')
+    fight(m)
+    play(2)
+    local _, page = browse('POST', '/diary', '')
+    check(page:find('Attacked New Crab at try 2, %d+ s after the first: too far away'), 'the diary does not say why')
+
+    m = refused_setup()
+    m.name = 'Easy Crab'
+    same(wait_for_attack(3), 5002, 'attacked')
+    fight(m)
+    play(2)
+    _, page = browse('POST', '/diary', '')
+    check(not page:find('Attacked Easy Crab'), 'it writes about an attack that just worked')
+end)
+
+test('refused attacks from earlier fights do not count, as a new enemy gets the number of the dead one', function()
+    local m = refused_setup()
+    game.abilities = ids_of('job_abilities', {'Provoke'})
+    far(m, 3)
+    for round = 1, 6 do -- each time the first attack is refused, the second works, and Provoke follows at once
+        same(wait_for_attack(3), 5002, 'round ' .. round .. ', attacked')
+        same(wait_for_attack(3), 5002, 'round ' .. round .. ', attacked again')
+        fight(m)
+        play(1)
+        stop_fighting()
+        m.hpp, m.claim_id, m.status = 0, 0, 0
+        play(3)
+        m.hpp = 100
+    end
+end)
+
+test('the diary counts the tries for each enemy when two refuse at once', function()
+    local m = refused_setup()
+    m.name = 'Near Crab'
+    local other = add_mob({id = 5001, name = 'Next Crab', far = 9})
+    local tries = {[5001] = 0, [5002] = 0}
+    for _ = 1, 4 do
+        local id = wait_for_attack(3)
+        tries[id] = tries[id] + 1
+    end
+    check(tries[5001] == 2 and tries[5002] == 2, 'it does not take turns')
+    fight(other)
+    play(2)
+    local _, page = browse('POST', '/diary', '')
+    check(page:find('Attacked Next Crab at try 2'), 'the diary does not say so')
+end)
+
+test('tries from long ago are not in the diary', function()
+    local m = refused_setup()
+    m.name = 'Old Crab'
+    for _ = 1, 2 do same(wait_for_attack(3), 5002, 'attacked') end
+    ap('fight off')
+    play(70)
+    fight(m)
+    play(2)
+    local _, page = browse('POST', '/diary', '')
+    check(not page:find('Attacked Old Crab'), 'it counts them')
+end)
+
+test('an enemy that can not be attacked is left alone for a while', function()
+    refused_setup()
+    for _ = 1, 5 do wait_for_attack(3) end
+    same(wait_for_attack(8), nil, 'still trying')
+end)
+
 test('it runs in as soon as it attacks, before the game shows you fighting', function()
     begin()
     game.mobs[5000] = nil
@@ -659,6 +747,22 @@ test('a pulled enemy that never comes is attacked after a while', function()
     check(wait_for('^/ja "Provoke"', 3), 'it did not pull')
     claim(m)
     same(wait_for_attack(15), 5001, 'attacked')
+end)
+
+test('it walks back to camp when the pull kills the enemy', function()
+    local m = pull_setup(12)
+    for _, line in ipairs({'camp on', 'camp back on', 'run on', 'camp here'}) do ap(line) end
+    check(wait_for('^/ja "Provoke"', 3), 'it did not pull')
+    game.mobs[ME].x = -10 -- where it pulled from is away from camp
+    claim(m)
+    m.hpp = 0
+    local dead = '\0\0\0\0' .. bytes(ME, 4) .. bytes(m.id, 4) .. bytes(0, 8) .. bytes(0, 4) .. bytes(6, 2) .. '\0\0'
+    fire('incoming chunk', 0x029, dead, dead, false, false)
+    play(2)
+    local back = type(running) == 'number'
+    game.mobs[ME].x = 0
+    for _, line in ipairs({'camp off', 'run off', 'pull off'}) do ap(line) end
+    check(back, 'it stays where it pulled from')
 end)
 
 test('an enemy that just appeared is pulled again right away when the game ignores the first tries', function()

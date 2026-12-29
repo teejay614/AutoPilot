@@ -172,11 +172,12 @@ end
 ------------------------------------------------------------------ pulling
 
 support.PULL_WAIT = 12 -- seconds to wait for a pulled enemy to come to you before going to it
-support.PULL_TRIES = 5 -- a pull the game ignores is tried this many times right away, before a rest. So is an ability on the way to an enemy
+support.PULL_TRIES = 5 -- a pull or an attack the game ignores is tried this many times right away, before a rest. So is an ability on the way to an enemy
 -- What the game says when it refuses a pull, by the number of its message
 support.PULL_REASONS = {[4] = 'too far away', [78] = 'too far away', [154] = 'too far away', [198] = 'too far away', [313] = 'too far away', [328] = 'too far away',
     [5] = "you can't see it", [217] = "you can't see it", [72] = "it can't be used on this enemy", [155] = "it can't be used on this enemy",
-    [71] = "you can't do that now", [87] = "you can't use abilities now", [88] = "you can't use abilities now", [17] = "you can't cast now", [18] = "you can't cast now", [49] = "you can't cast now"}
+    [71] = "you can't do that now", [94] = 'it was too soon', [446] = "you can't attack it", [12] = 'somebody else has it',
+    [87] = "you can't use abilities now", [88] = "you can't use abilities now", [17] = "you can't cast now", [18] = "you can't cast now", [49] = "you can't cast now"}
 -- Says why a pull didn't work. pull = {name, enemy, far = yalms when it was sent, message = the game's reason, if it gave one}
 function support.pull_failed(pull)
     return ("%s didn't pull %s from %.1f yalms: %s"):format(pull.name, pull.enemy, pull.far, support.PULL_REASONS[pull.message] or "the game didn't say why")
