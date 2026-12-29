@@ -156,6 +156,11 @@ local function next_one(j, now)
     j.fetched, j.sent, j.at = 0, now, now + GAP
 end
 
+-- Stops once the synthesis that is going on is over.
+function crafter.finish(why)
+    if job and job.sent then job.ending = why else crafter.stop(why) end
+end
+
 -- Call this often. Returns what it is doing while it is, and a line for the chat when there is one.
 function crafter.step(now, player, me)
     local j = job
@@ -165,6 +170,7 @@ function crafter.step(now, player, me)
         elseif (me.x - j.x) ^ 2 + (me.y - j.y) ^ 2 > MOVED ^ 2 then crafter.stop('you moved')
         elseif j.sent then
             if now - j.sent > ANSWER then crafter.stop('the game did not answer') end
+        elseif j.ending then crafter.stop(j.ending)
         elseif j.made + j.broke >= j.want then crafter.stop('that was the number you wanted')
         elseif now >= j.at and player.status == 0 then next_one(j, now)
         elseif now - j.at > ANSWER then crafter.stop('you are still busy with the last one') end

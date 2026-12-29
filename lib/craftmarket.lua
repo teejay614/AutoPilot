@@ -52,7 +52,7 @@ local function sells(item) return item and item.flags and not item.flags['No Auc
 function market.state(body, player, key_items, res)
     local d = require('lib/displays').find('shopprices')
     local tool = d and d.on and d.env and d.env.look_up_prices and d.env
-    if not tool then return {problem = 'Switch on Shop prices under Settings first. It reads the prices.'} end
+    if not tool then return {problem = 'The prices are not there yet. Try again in a moment.'} end
     local server = tool.price_server()
     if not server then return {problem = "FFXIAH doesn't have your server."} end
     local name, band, what = body:match('^(%l+) (%d) ?(%l*)$')

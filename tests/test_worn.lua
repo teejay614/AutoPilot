@@ -288,7 +288,7 @@ test('page: it says what to do without GearSwap, or with a job file that does no
     same(require('lib/worn').state(nil, 'on').problem, "This job file doesn't read your gear. Add include('BestInSlot') as its last line.", 'another job file')
     ap('gearswap off')
     play(1)
-    same(page().problem, 'Your gear is only read while GearSwap is on. Switch it on under Settings.', 'GearSwap off')
+    same(page().problem, 'Your gear is only read while GearSwap is on. Switch it on under Changing my gear in Config.', 'GearSwap off')
     ap('gearswap on')
     play(4)
     local _, text = browse('GET', '/state')

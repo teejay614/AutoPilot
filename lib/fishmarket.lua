@@ -21,7 +21,7 @@ end
 -- what is 'read' to start, 'stop' to stop, or anything else to only look. Returns what the page shows.
 function market.state(what, catches, items)
     local tool = shop()
-    if not tool then return {problem = 'Switch on Shop prices under Settings first. It reads the prices.'} end
+    if not tool then return {problem = 'The prices are not there yet. Try again in a moment.'} end
     if not tool.price_server() then return {problem = "FFXIAH doesn't have your server."} end
     local ids = for_sale(catches, items)
     if what == 'read' then tool.look_up_prices(ids, 'fish') elseif what == 'stop' then tool.look_up_prices({}, 'fish') end

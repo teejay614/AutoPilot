@@ -437,7 +437,14 @@ end
 function ap(line) fire('addon command', words(line)) end                         -- //ap ...
 function command(line) return #fire('unhandled command', words(line)) > 0 end    -- // anything else
 
-function start_addon()
+-- The tests play as somebody who had AutoPilot already, so everything is on. start_addon(true) is somebody new.
+function start_addon(new)
+    local had = windower.addon_path .. 'data/settings.xml'
+    if not new and not windower.file_exists(had) then
+        local f = assert(io.open(had, 'wb'))
+        f:write('<?xml version="1.1" ?>\n<settings>\n    <global>\n        <web_port>2630</web_port>\n    </global>\n</settings>\n')
+        f:close()
+    end
     _addon = {}
     assert(loadfile(windower.addon_path .. 'AutoPilot.lua'))()
     fire('load')

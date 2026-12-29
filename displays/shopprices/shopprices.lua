@@ -45,6 +45,7 @@ local pages = {}        -- the watch list's own pages, read before the rest and 
 local queue, job, held = {}, nil, {} -- what to read, what it is reading, and the connection
 local next_page, rest_till, failures = 0, 0, 0
 local dirty, checked = false, 0
+local parts = autopilot.parts -- it is also there for other pages that show prices: the box needs Prices, and asking needs a part that uses them
 local new_sales = {}  -- lines for the price history that are not written yet, by server
 
 ------------------------------------------------------------------ prices we know
@@ -255,7 +256,7 @@ end
 
 -- One box, for the item you picked: what this NPC asks or pays, its single and stack price on FFXIAH and how fast they sell, and which pays more.
 function draw()
-    if not shop or hidden or not (open or pinned) then return box:hide() end
+    if not shop or hidden or not (open or pinned) or not parts.runs('shopprices') then return box:hide() end
     local lines = {paint('FFXIAH, ' .. (server() or ''), WHITE)}
     local row, mine, chosen = shown()
     if row then
@@ -307,6 +308,7 @@ end
 -- What you picked goes first, then the shop, then your items. Of each, every price for one before the stacks.
 local function fill_queue()
     queue = {}
+    if not parts.asks() then return end
     local asked = {}
     local function want(rows, only)
         for _, stack in ipairs({false, true}) do
@@ -343,7 +345,7 @@ end
 function read_page(id, stack, done) pages[#pages + 1] = {id = id, stack = stack, done = done} end -- for lib/watch.lua. Calls done(price), or done() if that failed
 function prices_resting() return os.clock() < rest_till end -- the site doesn't answer
 function prices_left(who)
-    if prices_resting() then return 0 end
+    if prices_resting() or not parts.asks() then return 0 end
     local n = 0
     for _, row in ipairs(extra[who or 'gear']) do
         for _, stack in ipairs({false, true}) do
@@ -355,6 +357,7 @@ function prices_left(who)
 end
 function price_info(id, stack) return price(id, stack) end
 function price_server() return server() end
+function may_ask() return parts.asks() end -- for lib/runprices.lua: false when no part that reads prices is on
 function each_price(f) -- calls f(id, stack, price) for every price it has on your server
     local mine = server()
     for k, p in pairs(prices) do
@@ -388,6 +391,18 @@ local function add(id, cost, slot)
     shop.rows[#shop.rows + 1] = {id = id, name = item.en, price = cost, stack = item.stack or 1, sells = on_auction(item), slot = slot}
 end
 
+local function u16(s, at) local a, b = s:byte(at, at + 1) return a + b * 256 end
+local function u32(s, at) return u16(s, at) + u16(s, at + 2) * 65536 end
+
+-- Without the box: only what the shop asks, which counts on the Craft market page.
+local function note_asks(id, data)
+    if not server() or id ~= 0x03C and id ~= 0x083 then return end
+    shop, open = {rows = {}}, false
+    if id == 0x03C then for at = 9, #data - 11, 12 do add(u16(data, at + 4), u32(data, at), u16(data, at + 6)) end
+    else for at = 5, math.min(#data - 7, 237), 8 do add(u16(data, at), u32(data, at + 4)) end end
+    shop = nil
+end
+
 local function show_shop()
     open, hidden, pinned, picked, failed = true, false, false, nil, {}
     read_bag()
@@ -405,8 +420,6 @@ local function leave()
     draw()
 end
 
-local function u16(s, at) local a, b = s:byte(at, at + 1) return a + b * 256 end
-local function u32(s, at) return u16(s, at) + u16(s, at + 2) * 65536 end
 
 -- The NPC says what it pays for one of what you picked.
 local function appraised(data)
@@ -420,6 +433,7 @@ local function appraised(data)
 end
 
 windower.register_event('incoming chunk', function(id, data)
+    if not parts.runs('shopprices') then return note_asks(id, data) end
     if id == 0x03D and server() then
         if not open then -- you are selling, so there is a shop
             shop = {rows = {}}
@@ -501,6 +515,12 @@ end
 
 windower.register_event('prerender', function()
     local now = os.clock()
+    if shop and not parts.runs('shopprices') then -- its box was switched off
+        shop, open, pinned, picked = nil, false, false, nil
+        fill_queue()
+        draw()
+    end
+    if queue[1] and not parts.asks() then queue = {} end
     if shop and now - checked > 0.2 then
         checked = now
         if not open then came_back(now)
