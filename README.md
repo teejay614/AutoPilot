@@ -398,6 +398,7 @@ are enough, and `//ap follow t` follows the player you target.
 
 The Zone page shows what BG Wiki knows about where you are: the fish and the skill each one needs, monsters and bosses with what they drop, people and quests. It changes when you zone.
 
+- Press a heading, like Fish or Bosses, to fold that section shut or open it again. Your browser remembers it, for every zone. People and Quests start shut.
 - Press Keep next to a fish to add it to your fishing list.
 - A name opens its page on BG Wiki. Names without a page there aren't links. The same goes for what quests give you. AH next to an item opens its prices on FFXIAH, for items the auction house takes.
 - The Adoulin NMs that leave a Treasure Box or Chest, like Ironhide Matamata, are under Bosses too. BG Wiki has them on pages of their own and mostly not in its list of the zone, so AutoPilot reads those pages as well.
