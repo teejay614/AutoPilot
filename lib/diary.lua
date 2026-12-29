@@ -19,9 +19,9 @@ local BAGS = {'inventory', 'safe', 'safe2', 'storage', 'locker', 'satchel', 'sac
     'wardrobe6', 'wardrobe7', 'wardrobe8'}
 
 local function set(...) local t = {} for _, n in ipairs({...}) do t[n] = true end return t end
-local DAMAGE = set(1, 2, 67, 77, 110, 157, 185, 187, 197, 227, 252, 264, 265, 274, 281, 317, 352, 353, 379, 576, 577, 747, 748, 800, 802)
+local DAMAGE = set(1, 2, 67, 77, 110, 157, 185, 187, 197, 227, 252, 264, 265, 274, 281, 317, 352, 353, 379, 522, 576, 577, 747, 748, 800, 802)
 local HEALS = set(7, 24, 102, 103, 238, 263, 306, 318)
-local MISS = set(15, 30, 31, 32, 63, 188, 354)
+local MISS = set(15, 30, 31, 32, 63, 158, 188, 324, 354)
 local MORE = set(163, 229) -- extra damage of a hit
 local CHAINS = {[767] = 'Radiance', [768] = 'Umbra'}
 for i, name in ipairs({'Light', 'Darkness', 'Gravitation', 'Fragmentation', 'Distortion', 'Fusion', 'Compression', 'Liquefaction', 'Induration', 'Reverberation',
@@ -129,6 +129,20 @@ local function doubled(actions)
     return rounds, doubles
 end
 
+-- Jumps, Weapon Bash and the like come in as weaponskills do, and their numbers are those of weaponskills too: Jump is Gale Axe.
+-- The game's message tells which it was. If none does, as when shadows took it all, it is a weaponskill only if you can use that one now.
+local function is_ability(act)
+    for _, t in ipairs(act.targets) do
+        for _, a in ipairs(t.actions or {}) do
+            local text = res.action_messages[a.message]
+            if text and text.en:find('${ability}', 1, true) then return true end
+            if text and text.en:find('${weapon_skill}', 1, true) then return false end
+        end
+    end
+    for _, id in ipairs((windower.ffxi.get_abilities() or {}).weapon_skills or {}) do if id == act.param then return false end end
+    return res.job_abilities[act.param] ~= nil
+end
+
 -- Something somebody did in battle. me and pet are from the game, pet may be nil.
 function diary.action(act, now, me, pet)
     local mine, pets = act.actor_id == me.id, pet and act.actor_id == pet.id
@@ -164,10 +178,12 @@ function diary.action(act, now, me, pet)
         end
     end
     local list = mine and first and ACTIONS[act.category]
+    if list == 'weapon_skills' and is_ability(act) then list = 'job_abilities' end
+    local skill = list == 'weapon_skills'
     local what = list and res[list][act.param]
     if not what then return end
-    if act.category == 3 and fights[first.id] then fights[first.id].skills = fights[first.id].skills + 1 end
-    note(act.category == 4 and 'spell' or act.category == 3 and 'weaponskill' or 'ability', ('%s %s%s%s%s%s'):format(act.category == 4 and 'Cast' or 'Used', what.en,
+    if skill and fights[first.id] then fights[first.id].skills = fights[first.id].skills + 1 end
+    note(act.category == 4 and 'spell' or skill and 'weaponskill' or 'ability', ('%s %s%s%s%s%s'):format(act.category == 4 and 'Cast' or 'Used', what.en,
         first.name == 'yourself' and act.category ~= 4 and others == 0 and '' or ' on ' .. first.name, others > 0 and (' and %d more'):format(others) or '',
         total.damage > 0 and ': ' .. commas(total.damage) .. ' damage' or total.healed > 0 and ': ' .. commas(total.healed) .. ' HP back' or total.misses > 0 and ': missed' or '',
         total.chain and ('. Skillchain %s: %s damage'):format(total.chain, commas(total.chained)) or ''), total.damage + (total.chained or 0))
