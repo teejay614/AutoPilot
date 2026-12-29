@@ -641,6 +641,16 @@ The Adoulin areas have 24 NMs that leave a Treasure Box or a Treasure Chest with
 - In game: `//hunt skip slime` leaves one out and `//hunt add slime` puts it back. `//hunt none` and `//hunt all` are for the area you are in.
 - Each character has its own choice, and it stays after a restart.
 
+**Kills and timers** on the same page shows the NMs you hunt that died while you were near: when, how long ago, when each can be back, and how often you killed it. AutoPilot notes them by itself.
+
+- Your kills are the ones by you or your party, trusts and pets too. One that somebody else kills sets the timer as well, but isn't counted as yours.
+- Under each NM are your last kill times. They stay for as long as the file does, also after a restart. The page shows the last 5, and AutoPilot keeps 10.
+- The count starts with this version. A death from before it still shows, but nobody knows whose kill it was.
+- When it can be back is only there for NMs where players know it: the 13 that come back by time, about 17 to 20 minutes after they die, and the 6 with a placeholder
+  that can't come in the first 30 minutes, or 45 for Duskblade Dullahan. For the other 5 it shows only the time since they died:
+  Ironshell Craklaw, Ravenous Snapweed, Ironhide Matamata, Swiftwing Tulfaire and Keenfang Raaz.
+- In game: `//hunt kills`.
+
 The box is only there while you hunt: where one of the NMs you hunt has something you miss, in Western Adoulin, and while a timer runs. Drag it to move it, or turn it off with `//hunt box`.
 
 It has limits. AutoPilot only sees an NM within about 50 yalms, and a timer is wrong if somebody else kills the NM while you are away.
@@ -688,7 +698,7 @@ Change that in [Config](#choosing-what-you-use) or with `//ap show <name>`. `//a
 | Whereisdi: where Domain Invasion is on your server, from [whereisdi.com](https://whereisdi.com) | on by itself | `//di`, `//di mireu` (when Mireu was last beaten), `//di show` and `//di hide` for a box, `//di chat` for a line in chat when it moves, `//di send` |
 | Shop prices: what the item you pick in an NPC's shop goes for on the auction house, from [FFXIAH](https://www.ffxiah.com) | on by itself | `//shop`, `//shop again`, `//shop stacks`, `//shop bag`, `//shop help` |
 | [Limbus](#limbus-and-assaults): where the ??? and the roaming NMs are in Temenos and Apollyon | on by itself | `//limbus`, `//limbus copy`, `//limbus box`, `//limbus tell` |
-| [Hunt helper](#hunt-helper): when the Adoulin NMs with a Treasure Box or Chest can be back, your keys and what you still miss | on by itself | `//hunt`, `//hunt skip <name>`, `//hunt add <name>`, `//hunt none`, `//hunt all`, `//hunt got <name>`, `//hunt miss <name>`, `//hunt box`, `//hunt tell` |
+| [Hunt helper](#hunt-helper): when the Adoulin NMs with a Treasure Box or Chest can be back, your keys and what you still miss | on by itself | `//hunt`, `//hunt skip <name>`, `//hunt add <name>`, `//hunt none`, `//hunt all`, `//hunt kills`, `//hunt got <name>`, `//hunt miss <name>`, `//hunt box`, `//hunt tell` |
 
 - Sold items are gone. With `//sellnpc auto on`, everything on that list is sold each time you open a shop. `//sellnpc auto list` shows it.
 - RollTracker stops your first Double-Up on a lucky roll, and your first Fold without a bust. Do it again if you mean it.
