@@ -19,11 +19,11 @@ local BAGS = {'inventory', 'safe', 'safe2', 'storage', 'locker', 'satchel', 'sac
     'wardrobe6', 'wardrobe7', 'wardrobe8'}
 
 local function set(...) local t = {} for _, n in ipairs({...}) do t[n] = true end return t end
-local DAMAGE = set(1, 2, 67, 77, 110, 157, 185, 187, 197, 227, 252, 264, 265, 274, 281, 317, 352, 353, 379, 522, 576, 577, 747, 748, 800, 802)
+local DAMAGE = set(1, 2, 67, 77, 110, 157, 185, 187, 197, 227, 252, 264, 265, 274, 281, 317, 352, 353, 379, 522, 576, 577, 736, 747, 748, 749, 800, 802, 803)
 local HEALS = set(7, 24, 102, 103, 238, 263, 306, 318)
 local MISS = set(15, 30, 31, 32, 63, 158, 188, 324, 354)
 local MORE = set(163, 229) -- extra damage of a hit
-local CHAINS = {[767] = 'Radiance', [768] = 'Umbra'}
+local CHAINS = {[302] = 'Cosmic Elucidation', [732] = 'Universal Enlightenment', [767] = 'Radiance', [768] = 'Umbra'}
 for i, name in ipairs({'Light', 'Darkness', 'Gravitation', 'Fragmentation', 'Distortion', 'Fusion', 'Compression', 'Liquefaction', 'Induration', 'Reverberation',
     'Transfixion', 'Scission', 'Detonation', 'Impaction'}) do CHAINS[287 + i] = name end
 -- What the game tells you got after a fight, and which of its two numbers it is
