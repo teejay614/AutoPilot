@@ -497,6 +497,20 @@ The Market trends page shows what just jumped or dipped in price on your server,
 - FFXIAH only lists the last 25 sales of an item. AutoPilot keeps every sale it reads for good, in `data/price_history_<server>_<year>.tsv`: the item number, 1 for a stack or 0 for one, the time and the price. It has no names of players.
   It only knows about things you had it read, so read a market now and then to keep its history complete.
 
+### Watch list
+
+The Watch list page keeps an eye on things you want to buy. Name an item and the most you'd pay, and go on playing. AutoPilot reads its page on [FFXIAH](https://www.ffxiah.com) for your server
+every 30 minutes, and tells you in chat. Only you see it. It never buys anything.
+
+- **Bazaars**: when somebody sells it for your price or less and was seen in the last day, with who, how many, the price, the zone and how long ago. Each one is said once, and again if the price changes.
+- **Auction house**: when it is back after there were none, and when one sold for your price or less in the last day. The auction house never shows what a seller asks, so it can't tell you that.
+- Without a price, you hear of every new bazaar and when it is back on the auction house. The first look is quiet then.
+- A whole stack: tick it to watch stacks on the auction house. Your price is then for the stack, and a bazaar counts if that many would cost no more.
+- The page shows it all: how many are for sale, the last sale, and the bazaars, the cheapest first. Green is your price or less.
+- FFXIAH may be some time behind the game, so a bazaar can be gone or sold out when you get there.
+- There is room for 20 things, for each server. Look every 15, 30, 60 or 120 minutes. Your list is in `data/watch.json`. The names of sellers are not kept.
+- [Shop prices](#shop-prices) has to be switched on, as it reads the pages. It sends nothing about you or what you'd pay.
+
 ### Vana'diel clock
 
 The Vana'diel clock page shows the time and day in the game, the moon, and what depends on them. It works without the game too, from your computer's clock.
@@ -644,6 +658,9 @@ or `//ap help trust` for everything about trusts.
 | `//ap tools` | Which [tools](#tools) are on |
 | `//ap missions`, `//ap quests` | How many [missions and quests](#missions-and-quests) you finished in each storyline or area |
 | `//ap missions promathia`, `//ap quests bastok` | What is left in that one |
+| `//ap watch` | Your [watch list](#watch-list), with how many are for sale and the cheapest bazaar |
+| `//ap watch add shard of mercy 350k` | Watch it, for up to that price. `watch add stack fire crystal 5000` for a stack. Add it again to change the price |
+| `//ap watch remove <item>`, `watch now`, `watch on` or `off` | Take it off, look right away, or start or stop looking |
 | `//ap besieged` | The [Besieged](#besieged) level of each beastman army and what it is doing |
 | `//ap besieged log`, `//ap besieged off` or `on` | The last 10 changes, or stop or start the lines in chat |
 | `//ap assault` | How many [assaults](#limbus-and-assaults) you finished, and which are left |
@@ -984,7 +1001,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `examples/settings/`: settings of the built-in addons people play with, laid out like `data/`. Copy a file into `data/` to use it.
 - `data/`: your remembered choices, and your fishing picks. Delete a character's file to go back to the profile.
   If a file there can't be read, like after a crash, AutoPilot says so in chat, starts a new one and keeps the old one with `.damaged` after its name.
-- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/colure.lua` your geomancy for its box, `lib/react.lua` picks the answer to a move, `lib/pact.lua` does blood pacts, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishlog.lua` keeps the fishing log, `lib/fishmarket.lua` has the prices of fish, `lib/craftmarket.lua` what crafts earn, `lib/crafter.lua` crafts, `lib/met.lua` the enemies you met, `lib/diary.lua` writes your diary, `lib/crafting.lua` how many you can make from your bags, `lib/recipes.lua` every recipe, `lib/trend.lua` where prices are going, `lib/contest.lua` remembers the Fish Ranking contest, `lib/besieged.lua` Besieged, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
+- `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/colure.lua` your geomancy for its box, `lib/react.lua` picks the answer to a move, `lib/pact.lua` does blood pacts, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishlog.lua` keeps the fishing log, `lib/fishmarket.lua` has the prices of fish, `lib/craftmarket.lua` what crafts earn, `lib/crafter.lua` crafts, `lib/met.lua` the enemies you met, `lib/diary.lua` writes your diary, `lib/crafting.lua` how many you can make from your bags, `lib/recipes.lua` every recipe, `lib/trend.lua` where prices are going, `lib/contest.lua` remembers the Fish Ranking contest, `lib/besieged.lua` Besieged, `lib/watch.lua` your watch list, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page, `lib/options.lua` describes every choice of the displays and tools for it, `lib/treasure.lua` and `lib/finder.lua` are behind the Treasure and Find items pages, `lib/keys.lua` sets your keys, `lib/magiccommands.lua` has the commands that change your magic, `lib/gearfit.lua` checks your gear against all your job files.
 - `displays/`: the displays and tools, by their own authors. `lib/displays.lua` runs each one apart from the rest. Their settings are in `data/`.
 - `gearswap/engine/`: GearSwap itself, unchanged. `lib/gearswap.lua` runs it apart from the rest. `gearswap/data/`: the job files and what they share.

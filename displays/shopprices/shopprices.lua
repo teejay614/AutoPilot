@@ -5,6 +5,7 @@ config = require('config')
 texts = require('texts')
 local res = require('resources')
 local https = require('lib/https')
+local json = require('lib/json')
 
 _addon.name = 'Shop prices'
 _addon.author = 'AutoPilot'
@@ -40,6 +41,7 @@ local npc = {}        -- what an NPC pays for one, by id. The game only says it 
 local failed = {}     -- the ids it could not read in this shop
 local slugs = {}      -- the name FFXIAH has for an item in its addresses, by id
 local extra = {gear = {}, fish = {}, craft = {}, runs = {}} -- what //ap export gear, the Fish market, Craft market and Diary pages want the price of
+local pages = {}        -- the watch list's own pages, read before the rest and never from memory: {id, stack, done}
 local queue, job, held = {}, nil, {} -- what to read, what it is reading, and the connection
 local next_page, rest_till, failures = 0, 0, 0
 local dirty, checked = false, 0
@@ -142,7 +144,10 @@ local function history(page)
     return list
 end
 
--- Reads the price of one item. Returns {median, rate, time, sales}, or nil, why not, and true if the site wants to be left alone.
+-- The bazaars it is in: {who as a link, price, count, zone, last seen}
+local function bazaars(page) return json.decode(page:match('Item%.bazaar = (%b[])') or '[]') or {} end
+
+-- Reads the price of one item. Returns {median, rate, time, sales, stock, bazaar}, or nil, why not, and true if the site wants to be left alone.
 local function look_up(id, stack, site)
     local name = slugs[id] or res.items[id].en:lower():gsub("'", ''):gsub('[^%w]+', '-'):gsub('^%-', ''):gsub('%-$', '')
     for _ = 1, 2 do -- the site sends you on if it calls the item something else
@@ -152,7 +157,8 @@ local function look_up(id, stack, site)
         if status == '200' then
             if not page:find('Item.sales', 1, true) then return nil, 'a page without prices' end
             slugs[id] = name
-            return {median = recent(page), rate = tonumber(page:match("sales%-rate'>([%d.]+)<")) or 0, time = os.time(), sales = history(page)}
+            return {median = recent(page), rate = tonumber(page:match("sales%-rate'>([%d.]+)<")) or 0, time = os.time(), sales = history(page),
+                stock = tonumber(page:match('<span class=.?stock.?>(%d+)<')), bazaar = bazaars(page)}
         elseif status == '301' or status == '302' then
             name = page:match('\r\n[Ll]ocation: [^\r\n]-/item/' .. id .. '/([%w%-_%%.]+)')
             if not name then return {median = 0, rate = 0, time = os.time()} end -- it doesn't know this item
@@ -334,6 +340,7 @@ function look_up_prices(ids, who)
     fill_queue()
     return prices_left(who)
 end
+function read_page(id, stack, done) pages[#pages + 1] = {id = id, stack = stack, done = done} end -- for lib/watch.lua. Calls done(price), or done() if that failed
 function prices_resting() return os.clock() < rest_till end -- the site doesn't answer
 function prices_left(who)
     if prices_resting() then return 0 end
@@ -485,6 +492,7 @@ local function finished(done, p, leave_alone)
         failed[done.id], failures = true, failures + 1
         if leave_alone or failures >= 3 then rest_till, failures, queue = os.clock() + REST, 0, {} end
     end
+    if done.done then done.done(p) end
     if #queue == 0 then save_prices() end
     draw()
 end
@@ -507,6 +515,10 @@ windower.register_event('prerender', function()
         job = nil
         hang_up()
         finished(done, ok and p or nil, leave_alone)
+    elseif pages[1] and now >= next_page and now >= rest_till then
+        local want, site = table.remove(pages, 1), SITES[server() or '']
+        if not site then return want.done() end
+        job = {id = want.id, key = key(want.id, want.stack), done = want.done, run = coroutine.create(function() return look_up(want.id, want.stack, site) end)}
     elseif queue[1] and now >= next_page and now >= rest_till then
         local want, site = table.remove(queue, 1), SITES[server() or '']
         if not site then return end
