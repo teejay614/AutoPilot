@@ -26,6 +26,7 @@ displays.LIST = {
     {key = 'whereisdi', name = 'Whereisdi', addon = 'whereisdi', commands = {di = true, whereisdi = true}, tool = true}, -- asks whereisdi.com, and tells it what you see
     {key = 'shopprices', name = 'Shop prices', addon = 'shopprices', commands = {shop = true, shopprices = true}, tool = true}, -- AutoPilot's own: asks ffxiah.com what things in a shop go for
     {key = 'limbus', name = 'Limbus', addon = 'limbus', commands = {limbus = true}, tool = true}, -- AutoPilot's own: where the ??? and the NMs are
+    {key = 'hunt', name = 'Hunt helper', addon = 'hunt', commands = {hunt = true}, tool = true}, -- AutoPilot's own: the Adoulin NMs, see lib/hunt.lua
 }
 
 displays.KEYS = {}

@@ -358,6 +358,13 @@ local OF = {
         number('size', 'Size of the text', 6, 30, read('box.text.size'), write('box.text.size', function(d, e, v) e.box:size(v) end)),
         percent('bg', 'Background, % solid', 0, read('box.bg.alpha'), write('box.bg.alpha', function(d, e, v) e.box:bg_alpha(v) end)),
     },
+    hunt = {
+        switch('show', 'A box while you hunt', read('show'), write('show', function(d, e) e.redraw() end), 'What you miss here, when each NM can be back, and your keys'),
+        switch('elsewhere', 'Timers from other areas in the box', read('elsewhere'), write('elsewhere', function(d, e) e.redraw() end)),
+        switch('tell', 'Say it in chat', read('tell'), write('tell'), 'When an NM is near you or can be back, and when a chest has a minute left'),
+        number('size', 'Size of the text', 6, 30, read('box.text.size'), write('box.text.size', function(d, e, v) e.box:size(v) end)),
+        percent('bg', 'Background, % solid', 0, read('box.bg.alpha'), write('box.bg.alpha', function(d, e, v) e.box:bg_alpha(v) end)),
+    },
     whereisdi = {
         switch('show', 'A box with where it is', function(d) return saved(d).show == true end, function(d, v)
             send(d, v and 'show' or 'hide')
