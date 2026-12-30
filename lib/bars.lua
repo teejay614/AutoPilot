@@ -12,7 +12,8 @@ local ELEMENTS = {[0] = 'Barfira', 'Barblizzara', 'Baraera', 'Barstonra', 'Barth
 local EFFECTS = {{'Sleep', 'Barsleepra'}, {'Poison', 'Barpoisonra'}, {'Paraly', 'Barparalyzra'}, {'Blind', 'Barblindra'}, {'Silence', 'Barsilencera'},
     {'Break', 'Barpetra'}, {'Virus', 'Barvira'}, {'Kurayami', 'Barblindra'}, {'Jubaku', 'Barparalyzra'}, {'Dokumori', 'Barpoisonra'}}
 
-local heard = {} -- heard[group] = {last = the barspell for its last spell, before = for the one before that, at = {[barspell] = when it was last needed}}
+local KEEP = 20 -- how many spells to remember of each group
+local heard = {} -- heard[group] = the last spells, oldest first: {name = the barspell against it, at, id = who cast it, dead = true once they died}
 
 function bars.clear() heard = {} end
 function bars.heard() return heard end
@@ -38,17 +39,34 @@ function bars.seen(a, now, res, who)
     if not name then return end
     local actor = who(a.actor_id)
     if not actor or not actor.enemy or not actor.watch then return end
-    local h = heard[group] or {at = {}}
+    local h = heard[group] or {}
     heard[group] = h
-    h.last, h.before, h.at[name] = name, h.last, now
+    h[#h + 1] = {name = name, at = now, id = a.actor_id}
+    if #h > KEEP then table.remove(h, 1) end
+end
+
+-- An enemy died: the barspell against its spells is no reason to wait any more.
+function bars.died(id)
+    for _, h in pairs(heard) do for _, c in ipairs(h) do if c.id == id then c.dead = true end end end
 end
 
 -- The barspell of this group you need now, or nil when nothing was cast lately. list: from bars.heard(). on: the one you have on now, if any.
+-- Enemies still alive count first. When all who cast are dead, it stays the one for the last spell, so you don't change it between two fights.
 function bars.want(list, group, now, on)
     local h = list and list[group]
-    if not h or now - h.at[h.last] > bars.FORGET then return end
-    if on and on ~= h.last and h.before ~= h.last and h.at[on] and now - h.at[on] <= bars.HOLD then return on end
-    return h.last
+    if not h then return end
+    local last, before, helps -- helps: the one you have on is against something a living enemy cast just now
+    for i = #h, 1, -1 do
+        local c = h[i]
+        if not c.dead and now - c.at <= bars.FORGET then
+            if not last then last = c elseif not before then before = c end
+            helps = helps or c.name == on and now - c.at <= bars.HOLD
+        end
+    end
+    last = last or h[#h]
+    if now - last.at > bars.FORGET then return end
+    if helps and on ~= last.name and before.name ~= last.name then return on end
+    return last.name
 end
 
 return bars
