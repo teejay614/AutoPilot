@@ -27,6 +27,7 @@
 local res = require('resources')
 local overkill = require('lib/overkill')
 local outfits = require('lib/outfits')
+local gearlog = require('lib/gearlog')
 local status = require('lib/status')
 local sums = require('lib/damagesums')
 local log = {MOST = 60e6} -- bytes
@@ -430,11 +431,13 @@ end
 local function forget()
     open, last, sent, food, rolls, levels = {}, {}, {}, nil, {}, {}
     outfits.forget()
+    gearlog.forget()
 end
 
 local NEWS = set(0x050, 0x01D, 0x01E, 0x01F, 0x020, 0x0F4, 0x029, 0x00A) -- the packets it reads
 function log.incoming(id, data, now)
-    outfits.incoming(id, data, now)
+    local place, where = outfits.incoming(id, data, now)
+    if place then gearlog.on(place, where, now) end
     if id == 0x0F4 then levels[number(data, 5, 2)] = data:byte(7) -- a wide scan
     elseif id == 0x029 then -- what /check says
         local message, level = number(data, 25, 2) % 32768, number(data, 13, 4)
@@ -443,11 +446,11 @@ function log.incoming(id, data, now)
 end
 
 function log.outgoing(id, data, now)
-    outfits.outgoing(id, data, now)
+    local player = windower.ffxi.get_player()
+    outfits.outgoing(id, data, now, player and function(place, where) gearlog.asked(place, where, now, player) end)
     if id ~= 0x01A then return end
     local category, what = number(data, 11, 2), number(data, 13, 2)
     if category ~= 7 and category ~= 9 then return end
-    local player = windower.ffxi.get_player()
     if player then sent[(category == 7 and 'ws' or 'ja') .. what] = {at = now, gear = outfits.asked(now), tp = player.vitals.tp} end
 end
 
@@ -462,6 +465,7 @@ function log.look(now)
     local player = windower.ffxi.get_player()
     if not player then return end
     outfits.look(now)
+    gearlog.look(player.name, now, require('lib/gearswap').sets(), given.gear_mode and given.gear_mode() or '')
     pet_id = (windower.ffxi.get_mob_by_target('pet') or {}).id
     sums.look(player.name, now)
 end
