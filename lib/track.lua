@@ -125,6 +125,9 @@ local function starts(a, now, res, actor, who)
         element = casts and ELEMENTS[it.element] or nil, on = on and (on.me and 'you' or on.name) or nil, me = on and on.me}
 end
 
+-- What this enemy is doing, or just did: its line in moves. For lib/movelog.lua
+function track.doing(id) return moves[id] end
+
 -- One action in battle, as Windower's action event gives it.
 function track.action(a, now, res, who)
     local actor = who(a.actor_id)

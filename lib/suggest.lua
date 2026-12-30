@@ -1,5 +1,6 @@
 -- Moves worth answering, from the ones enemies have already used on you. The Reactions page lists them, each added with one click.
--- This knows a short list of well-known ones. The page adds more from BG Wiki, for the monster families you have met.
+-- This knows a short list of well-known ones, and asks lib/movelog.lua what the others did to you.
+-- The page adds more from BG Wiki, for the monster families you have met.
 local suggest = {}
 
 -- turn = a gaze, so turning away works. stun = it has to be stopped. why = what it does, in a few words.
@@ -28,15 +29,20 @@ end
 
 -- From seen = track.pick's list ({who, name, spell}, the ones to show first first), the known moves not on rules yet.
 -- Each move once, with the first enemy seen using it: {who, name, act, why}. At most most.
-function suggest.pick(seen, rules, most)
+-- worth(who, move) says why one is worth stopping by what it did to you, or nil. Those have log = true and count for that enemy only:
+-- the same move from a weaker one may do nothing.
+function suggest.pick(seen, rules, most, worth)
     local out, done = {}, {}
     for _, m in ipairs(seen) do
         local k = suggest.KNOWN[m.name:lower()]
         if k and not done[m.name:lower()] and not listed(rules, m.who, m.name) then
             done[m.name:lower()] = true
             out[#out + 1] = {who = m.who, name = m.name, act = k.act, why = k.why}
-            if #out >= most then break end
+        elseif not k and worth and not listed(rules, m.who, m.name) then
+            local why = worth(m.who, m.name)
+            if why then out[#out + 1] = {who = m.who, name = m.name, act = 'stun', why = why, log = true} end
         end
+        if #out >= most then break end
     end
     return out
 end

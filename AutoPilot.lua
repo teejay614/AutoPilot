@@ -857,7 +857,9 @@ local function describe(s, text, ctx)
     for _, m in ipairs(s.enemies) do near[m.name] = true end
     if s.target then near[s.target.name] = true end
     d.seen, d.no_move = track.pick(near, 300), {} -- the page shows 40, and looks for moves worth answering in all of them
-    d.suggest = require('lib/suggest').pick(d.seen, profile.react.rules, 30)
+    local movelog, casts = require('lib/movelog'), (s.player.vitals.max_mp or 0) > 0
+    d.suggest = require('lib/suggest').pick(d.seen, profile.react.rules, 30, function(who, move) return movelog.worth(who, move, casts) end)
+    d.did = movelog.words -- what a move did to you so far
     for _, r in ipairs(profile.react.rules) do if not is_move(r.move) then d.no_move[#d.no_move + 1] = r.move end end
     d.fishing = {on = rod.on, line = fisher.line(rod), today = fish_day and fishing.tally(fish_day).caught or 0, rev = fish_rev,
         skill = fishing.skill_line(s.player), ups = fishing.ups, log = fishing.log.mark()}
@@ -985,6 +987,7 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     track.sweep(now) -- someone else's debuffs whose time is up
     if not profile then load_profile() end
     local angler = windower.ffxi.get_player()
+    require('lib/movelog').tick(now, angler and angler.buffs)
     if angler and switches.parts.on('fishing') then fisher.update(rod, now, angler.status) end
     require('lib/needlist').tick(now)
     require('lib/yours').step(now) -- what you pressed by hand goes before all of these
@@ -2362,6 +2365,7 @@ windower.register_event('zone change', function()
     require('lib/aggro').clear()
     require('lib/area').clear()
     require('lib/lasts').clear()
+    require('lib/movelog').clear()
     require('lib/overkill').clear()
     shared.chains = {}
     shared.busy_until, shared.busy_text = os.clock() + 5, 'Zoning'

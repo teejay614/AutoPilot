@@ -3114,11 +3114,11 @@ function drawReact(always) {
   $('seen-box').hidden = $('suggest-box').hidden = !live || !game.job;
   const ideas = suggestions(all);
   $('suggest-note').textContent = !ideas.length ? 'Nothing more to suggest from the moves your enemies have used.'
-    : `Moves you have met that are worth answering: gazes to turn away from, and moves to stun.${r.on ? '' : ' Reactions are off: switch them on at the top of the page.'}`;
-  $('suggest-list').replaceChildren(...ideas.map(m => el('li', {}, el('span', {}, el('span', {className: 'name', textContent: m.move}), el('span', {className: 'when', textContent: `${m.why}. Seen from ${m.enemy}${m.wiki ? ', from BG Wiki' : ''}`})),
-    el('span', {className: 'tools'}, button(m.act === 'turn' ? 'Turn away' : 'Stun', `${m.act === 'turn' ? 'Turn away from' : 'Stun'} ${m.move} from any enemy`, () => addReaction({move: m.move, act: m.act}))))));
+    : `Moves you have met that are worth answering, by what they did to you and what BG Wiki says: gazes to turn away from, and moves to stun.${r.on ? '' : ' Reactions are off: switch them on at the top of the page.'}`;
+  $('suggest-list').replaceChildren(...ideas.map(m => el('li', {}, el('span', {}, el('span', {className: 'name', textContent: m.move}), el('span', {className: 'when', textContent: whyAnswer(m)})),
+    el('span', {className: 'tools'}, button((m.act === 'turn' ? 'Turn away' : 'Stun') + (m.log ? ', only this enemy' : ''), `${m.act === 'turn' ? 'Turn away from' : 'Stun'} ${m.move} from ${m.log ? m.enemy : 'any enemy'}`, () => addReaction({move: m.move, act: m.act, ...(m.log && {enemy: m.enemy})}))))));
   const listed = (move, enemy) => r.rules.some(x => x.move.toLowerCase() === move.toLowerCase() && (x.enemy || '').toLowerCase() === (enemy || '').toLowerCase());
-  $('seen-list').replaceChildren(...seen.map(m => el('li', {}, el('span', {}, el('span', {className: 'name', textContent: m.move}), el('span', {className: 'when', textContent: `${m.enemy}${m.spell ? ', spell' : ''}`})),
+  $('seen-list').replaceChildren(...seen.map(m => el('li', {}, el('span', {}, el('span', {className: 'name', textContent: m.move}), el('span', {className: 'when', textContent: `${m.enemy}${m.spell ? ', spell' : ''}${m.did ? `: ${m.did}` : ''}`})),
     el('span', {className: 'tools'}, button('From anyone', `Answer ${m.move} from any enemy`, () => addReaction({move: m.move}), listed(m.move)), button('Only this enemy', `Answer ${m.move} only from ${m.enemy}`, () => addReaction({move: m.move, enemy: m.enemy}), listed(m.move, m.enemy))))));
   $('seen-empty').hidden = seen.length > 0;
 }
@@ -5437,24 +5437,35 @@ async function readFamilies(seen) {
   familyBusy = false;
   drawReact(true);
 }
-// What BG Wiki's line for a move says makes it worth answering: a gaze, or charm, petrify, sleep, terror, doom or death.
+// <moves> tests/moves.js runs this part by itself, with what it needs handed in.
+// What BG Wiki's line for a move says makes it worth answering: a gaze, or charm, petrify, sleep, terror, doom, death or amnesia,
+// all your buffs gone, or half your HP or more.
+const halves = effect => [...effect.matchAll(/(\d+)% of (?:\S+ )?max(?:imum)? HP/gi), ...effect.matchAll(/\bHP Down\s*\(-?(\d+)%/gi)].some(m => +m[1] >= 50);
 function worthAnswering(m) {
   const short = t => t.length > 60 ? t.slice(0, 57) + '\u2026' : t;
   if (m.gaze) return {act: 'turn', why: short('Gaze' + (m.effect ? ': ' + m.effect : ''))};
-  if (/charm|petrif|sleep|terror|doom|death/i.test(m.effect)) return {act: 'stun', why: short(m.effect)};
+  if (/charm|petrif|sleep|terror|doom|death|amnesia|full dispel/i.test(m.effect) || halves(m.effect)) return {act: 'stun', why: short(m.effect)};
 }
-// The moves to suggest: the ones AutoPilot knows from lib/suggest.lua first, then what BG Wiki says about the rest. Not ones on your list.
+// The moves to suggest: the ones from lib/suggest.lua first, which it knows or which did much to you, then what BG Wiki says about the rest. Not ones on your list.
+// One that did much to you is only suggested for that enemy. If BG Wiki says it is a gaze, turning away is better.
 function suggestions(seen) {
-  const rules = profile.react.rules, out = [...game.suggest || []], has = new Set(out.map(m => m.move.toLowerCase()));
+  const wikiOf = m => { const family = familyOf(m.enemy); return family && keptMoves(family)?.moves?.find(x => x.name.toLowerCase() === m.move.toLowerCase()); };
+  const own = m => { const wiki = m.log && wikiOf(m); return !wiki ? m : {...m, act: wiki.gaze ? 'turn' : m.act, says: wiki.effect}; };
+  const rules = profile.react.rules, out = (game.suggest || []).map(own), has = new Set(out.map(m => m.move.toLowerCase()));
   const listed = m => rules.some(x => x.move.toLowerCase() === m.move.toLowerCase() && (!x.enemy || x.enemy.toLowerCase() === m.enemy.toLowerCase()));
   for (const m of seen) {
     if (has.has(m.move.toLowerCase())) continue;
-    const family = familyOf(m.enemy), wiki = family && keptMoves(family)?.moves?.find(x => x.name.toLowerCase() === m.move.toLowerCase());
-    const worth = wiki && worthAnswering(wiki);
-    if (worth) { has.add(m.move.toLowerCase()); out.push({enemy: m.enemy, move: m.move, wiki: true, ...worth}); }
+    const wiki = wikiOf(m), worth = wiki && worthAnswering(wiki);
+    if (worth) { has.add(m.move.toLowerCase()); out.push({enemy: m.enemy, move: m.move, wiki: true, did: m.did, ...worth}); }
   }
   return out.filter(m => !listed(m));
 }
+// The line under a suggestion: why, from whom, and what the other of the two says, BG Wiki or your own log.
+function whyAnswer(m) {
+  const more = m.log ? m.says && `BG Wiki: ${m.says}` : m.wiki ? `From BG Wiki${m.did ? `. So far it ${m.did}` : ''}` : '';
+  return `${m.why}. Seen from ${m.enemy}.${more ? ` ${more.replace(/\.$/, '')}.` : ''}`;
+}
+// </moves>
 // "Cure" is Cure I to most people, so every tier has its number.
 function tierName(n) { return / [IVX]+$/.test(n) ? n : n + ' I'; }
 function drawLook() {
@@ -5464,7 +5475,7 @@ function drawLook() {
     : [`${look.name.toLowerCase() === look.family.toLowerCase() ? '' : look.name + ' is in the family '}${look.family}. From `, wikiLink('Category:' + look.family, 'BG Wiki'), '. Not every monster in a family uses every move, and players write the wiki, so some may be missing or wrong.']));
   $('look-list').replaceChildren(...moves.map(m => {
     const on = listed(m.name), add = (text, act, label) => button(text, label, () => addReaction({move: m.name, act}), on);
-    return el('li', {}, el('span', {}, el('span', {className: 'name', textContent: m.name + (m.boss ? ' (bosses only)' : '')}), el('span', {className: 'when', textContent: m.about}), el('span', {className: 'when', textContent: [m.effect, m.when].filter(Boolean).join(' ')})),
+    return el('li', {}, el('span', {}, el('span', {className: 'name', textContent: m.name + (m.boss ? ' (bosses only)' : '')}), el('span', {className: 'when', textContent: [m.about, worthAnswering(m)?.act === 'stun' && 'worth stunning'].filter(Boolean).join(' \u00b7 ')}), el('span', {className: 'when', textContent: [m.effect, m.when].filter(Boolean).join(' ')})),
       el('span', {className: 'tools'}, ...(on ? [button('On your list', `${m.name} is on your list`, () => {}, true)] : [...(m.gaze ? [add('Turn away', 'turn', `Turn away from ${m.name}`)] : []), add('Stun', 'stun', `Stun ${m.name}`)])));
   }));
 }
@@ -6386,7 +6397,7 @@ async function poll() {
       trusts: Object.fromEntries(rows.filter(x => x[0] === 'trust').map(x => [x[1], x[2]])), trustNote: find('trustnote')[1], trustFrom: rows.find(x => x[0] === 'trustfrom')?.slice(1), magicNote: find('magicnote')[1], castable: rows.find(x => x[0] === 'castable')?.slice(1), members: rows.filter(x => x[0] === 'member').map(x => ({name: x[1], trust: x[2] === 'trust'})), party: rows.filter(x => x[0] === 'party').map(x => x[1]),
       items: Object.fromEntries(rows.filter(x => x[0] === 'item').map(x => [x[1], +x[2]])),
       overlay: (([, main, foe, moves, party, placing, plan, geo, countdown]) => main && {main, countdown: countdown && countdown === '1', plan: plan && plan === '1', geo: geo && geo === '1', foe: foe === '1', moves: moves === '1', party: party === '1', placing: placing === '1'})(find('overlay')),
-      seen: rows.filter(x => x[0] === 'seen').map(x => ({enemy: x[1], move: x[2], spell: x[3] === 'spell'})), suggest: rows.filter(x => x[0] === 'suggest').map(x => ({enemy: x[1], move: x[2], act: x[3], why: x[4]})), noMove: rows.filter(x => x[0] === 'nomove').map(x => x[1]),
+      seen: rows.filter(x => x[0] === 'seen').map(x => ({enemy: x[1], move: x[2], spell: x[3] === 'spell', did: x[4] || ''})), suggest: rows.filter(x => x[0] === 'suggest').map(x => ({enemy: x[1], move: x[2], act: x[3], why: x[4], log: x[5] === 'log'})), noMove: rows.filter(x => x[0] === 'nomove').map(x => x[1]),
       fishing: {on: find('fishing')[1] === '1', line: find('fishing')[2], today: find('fishing')[3], rev: find('fishing')[4], skill: find('fishing')[5], log: find('fishing')[6], ups: rows.filter(x => x[0] === 'skillup').map(x => ({time: x[1], amount: x[2], what: x[3]}))},
       every: rows.some(x => x[0] === 'every') ? {...Object.fromEntries(rows.filter(x => x[0] === 'every').map(x => [x[1], {on: x[2] === '1', all: x[3] === '1'}])),
         low: {at: find('everylow')[1], till: find('everylow')[2], mode: find('everylow')[3]}} : null,
