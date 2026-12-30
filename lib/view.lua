@@ -37,6 +37,30 @@ end
 local GROUPS = {songs = 'Songs', rolls = 'Rolls', geo = 'Geomancy', runes = 'Runes', dispel = 'Dispel', react = 'Reactions', curaga = 'Curaga', topup = 'Top up', buffs_high = 'Buffs high', buffs_low = 'Buffs low', cures = 'Cures', removal = 'Status normal', removal_high = 'Status high', removal_low = 'Status low', cura = 'Cura', waltz = 'Waltzes', blue = 'Blue cures', raise = 'Raise', medicine = 'Medicine', food = 'Food', trusts = 'Trusts',
     abilities = 'Abilities', burst = 'Magic bursts', weaponskills = 'Weaponskills', debuffs = 'Debuffs', debuffs_high = 'Debuffs high', debuffs_low = 'Debuffs low', buffs = 'Buffs', combat = 'Combat'}
 
+-- The abilities that are on and that this job has, each once: yours in their order, then the ones that help your magic, like Light Arts.
+-- p = the profile as it is used, have = the names of every ability you have now.
+function view.abilities(p, have)
+    local can, out = {}, {}
+    for _, name in ipairs(have) do can[name] = true end
+    local function add(name)
+        if can[name] then out[#out + 1], can[name] = name, nil end
+    end
+    for _, a in ipairs(p.abilities) do if a.on then add(a.name) end end
+    for _, name in ipairs(p.magic.helpers.on and p.magic.helpers.list or {}) do add(name) end
+    return out
+end
+
+-- Names one after the other, on lines short enough to keep the box narrow.
+local WIDE, INDENT = 44, '    '
+local function lines_of(names)
+    local L = {}
+    for i, name in ipairs(names) do
+        local word, line = name .. (names[i + 1] and ',' or ''), L[#L]
+        if line and #line + 1 + #word <= WIDE then L[#L] = line .. ' ' .. word else L[#L + 1] = INDENT .. word end
+    end
+    return L
+end
+
 -- What the game box shows: 'small' is what it is doing, 'full' adds what is on in your order and the chain, 'timers' adds job abilities.
 function view.overlay(d, size)
     local L = {paint('head', 'AutoPilot ') .. (d.fights == false and '' or d.on and paint('good', 'ON') or paint('bad', 'OFF') .. paint('dim', '  //ap on to start')) .. ((d.setup or '') ~= '' and paint('info', '  ' .. d.setup) or '') .. ((d.hunter or '') ~= '' and paint('head', '  TH ' .. d.hunter) or '')}
@@ -47,11 +71,17 @@ function view.overlay(d, size)
     if size == 'small' then return table.concat(L, '\n') end
     local fishing = d.fishing and d.fishing.on
     if fishing then L[#L + 1] = paint('good', ' >  Fishing') .. paint('info', '  ' .. (d.fishing.about or '')) .. '\n    ' .. paint('info', d.fishing.bait or '') .. '\n    ' .. paint('dim', d.fishing.skill or '') end
-    for i, w in ipairs(d.working or {}) do -- {group, what it is up to, why it is held back}
+    local timed = {} -- the ones that get a line of their own further down
+    for _, a in ipairs(size == 'timers' and d.abilities or {}) do if a.known and a.on then timed[a.name] = true end end
+    for i, w in ipairs(d.working or {}) do -- {group, what it is up to, why it is held back, the names to put under it}
         local name = ('%2d  %-13s'):format(i, GROUPS[w[1]])
         if fishing then L[#L + 1] = paint('dim', name .. '  waits') -- nothing else may act while you fish
         elseif w[3] then L[#L + 1] = paint('bad', name .. '  held: ' .. w[3])
-        else L[#L + 1] = paint('good', w[2] and name or name:match('^(.-)%s*$')) .. (w[2] and paint('dim', '  ' .. w[2]) or '') end
+        else L[#L + 1] = paint('good', w[2] and name or name:match('^(.-)%s*$')) .. (w[2] and paint('dim', '  ' .. w[2]) or '')
+            local names = {}
+            for _, name in ipairs(w[4] or {}) do if not timed[name] then names[#names + 1] = name end end
+            for _, line in ipairs(lines_of(names)) do L[#L + 1] = paint('dim', line) end
+        end
     end
     if d.on and not fishing and d.working and #d.working == 0 and not (d.show and d.show.plan) then L[#L + 1] = paint('head', 'Nothing is switched on. Type //ap ui to choose') end
     local steps = view.steps(d)

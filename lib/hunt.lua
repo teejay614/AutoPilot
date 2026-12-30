@@ -316,22 +316,23 @@ local function span(from, till)
     return (n(from) == n(till) and n(from) or n(from) .. ' to ' .. n(till)) .. ' ' .. unit
 end
 
--- How an NM comes back, in one or two lines, also when nobody has seen it die yet. What nobody wrote down is said to be not known.
+-- How an NM comes back, in one or two short lines, also when nobody has seen it die yet.
+-- A placeholder's NM whose own wait nobody wrote down gets no line about that.
 function hunt.how(nm)
     local detail = nm.detail and nm.detail ~= '' and nm.detail or nil
     if detail and #detail > DETAIL then detail = detail:sub(1, DETAIL):match('^(.*)%s') .. ' ...' end
-    if nm.id and not nm.placeholder then return {('timed, back %s after it dies'):format(span(AGAIN, SURE))} end
+    if nm.id and not nm.placeholder then return {'respawn ' .. span(AGAIN, SURE)} end
     if nm.id or nm.kind == 'holder' then
         local numbers, from = {}, nm.id and nm.wait and nm.wait * 60 or nm.kind and nm.from
         for i, id in ipairs(nm.id and {nm.id - 1} or nm.holders) do if i <= 3 then numbers[i] = (' %03X'):format(id % 4096) end end
         local which = nm.placeholder and nm.placeholder .. table.concat(numbers) .. (#(nm.holders or {}) > 3 and ' and more' or '') or 'not known'
-        return {'placeholder ' .. which .. (nm.id and (', back %s after you kill it'):format(span(PLACEHOLDER, PLACEHOLDER)) or ''),
-            from and ('can come again from %s after it died'):format(span(from, from)) or "how soon it can come again isn't known"}
+        return {'placeholder ' .. which .. (nm.id and ', respawn ' .. span(PLACEHOLDER, PLACEHOLDER) or ''),
+            from and ('can pop again %s after it dies'):format(span(from, from))}
     end
     if nm.kind == 'own' then
         if not nm.from then return {('pops on its own%s, how soon isn\'t known'):format(detail and ' ' .. detail or '')} end
-        return {('timed, back %s after it dies%s%s'):format(span(nm.from, nm.till), detail and ', ' .. detail or '',
-            #nm.ids > 1 and ', and there are ' .. #nm.ids or nm.shared and ', and it shares that with another NM' or '')}
+        return {('respawn %s%s%s'):format(span(nm.from, nm.till), detail and ', ' .. detail or '',
+            #nm.ids > 1 and ', there are ' .. #nm.ids or nm.shared and ', shared with another NM' or '')}
     end
     if nm.kind == 'item' then return {detail and 'it takes ' .. detail or "what it takes isn't known"} end
     if nm.kind == 'quest' then return {detail and 'quest or mission: ' .. detail or "which quest or mission isn't known"} end
@@ -347,7 +348,7 @@ local function in_square(nm, ctx)
             for number in numbers:gmatch('%d+') do
                 if letter .. '-' .. number == ctx.square then
                     local map = nm.at:match('map (%d+)')
-                    return ('you are in its square%s, but it isn\'t near you'):format(map and ' if this is map ' .. map or ctx.maps and ' if this is its map' or '')
+                    return ('right square%s, but not near you'):format(map and ' if this is map ' .. map or ctx.maps and ' if this is its map' or '')
                 end
             end
         end
@@ -422,7 +423,7 @@ local function add_drops(more, list, room)
     if show > room then show = 0 end
     local left, mine = #list - show, 0
     for i, d in ipairs(list) do
-        if i <= show then more[#more + 1] = {d[1] .. (d[2] and ' (yours)' or ''), d[2] and 'have' or 'miss'}
+        if i <= show then more[#more + 1] = {d[1], d[2] and 'have' or 'miss'}
         elseif d[2] then mine = mine + 1 end
     end
     if left > 0 then
@@ -445,7 +446,7 @@ local function explain(here, ctx)
         for _, line in ipairs(hunt.how(r.nm)) do r.more[#r.more + 1] = {line} end
         if ctx.drops ~= 'none' and (ctx.drops == 'all' or r.close or not close and r == first) then
             room = add_drops(r.more, drops(r.nm, ctx), room)
-        elseif r.nm.pieces and #hunt.missing(r.nm, ctx) == 0 then r.more[#r.more + 1] = {'you have everything it gives', 'have'} end
+        elseif r.nm.pieces and #hunt.missing(r.nm, ctx) == 0 then r.more[#r.more + 1] = {'you have all its drops', 'have'} end
     end
 end
 
