@@ -347,12 +347,17 @@ Each rule is for a move or spell from any enemy, or only from one. The game tell
 enemy has. So it writes down each one it sees in `data/moves.tsv`, and the page lists them to pick from.
 
 **Suggested**, on the Reactions page, picks out the moves you have already met that are worth answering: gazes to turn away from, and moves
-to stun, like charm, petrify, sleep, terror or big damage to everyone near. One click adds each one as a rule for any enemy. It doesn't switch
+to stun, like charm, petrify, sleep, terror, amnesia, losing all your buffs or half your HP. It goes by what they did to you and by BG Wiki, and says why.
+One click adds each one as a rule: for any enemy, or only for that enemy when it is suggested for what it did to you. It doesn't switch
 reactions on for you. AutoPilot knows a short list of well-known ones, like Mortal Ray, Sleepga and Self-Destruct. For the rest, the page reads
 the BG Wiki page of each monster family you have met while you are on the Reactions page, one at a time, and keeps a copy for a week.
 
+Each enemy move or spell that reaches you is written down in `data/enemy_moves.tsv`: its damage and your max HP, the debuffs it gave you, how many buffs it took off,
+or that it was stopped, and by what you used. A move is suggested for that when it took 25% of your HP or more at once, left you helpless (or silenced, if you have MP), or took off 3 buffs or more.
+The effects are what changed in the 1.5 seconds after the move, so now and then one belongs to something else.
+
 To pick moves before you have seen them, use **Look up a monster's moves** on the Reactions page, or Moves next to a monster on the Zone page. It reads the
-monster's family page on BG Wiki when you ask and keeps a copy for a week. Gaze moves come first and can be added as turn away.
+monster's family page on BG Wiki when you ask and keeps a copy for a week. Gaze moves come first and can be added as turn away. The others that are worth stunning say so.
 
 It can't stun while you are casting, recovering from a spell, or running yourself. Some moves are over too fast, and some enemies can't be stunned.
 

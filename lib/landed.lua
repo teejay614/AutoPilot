@@ -155,6 +155,10 @@ function landed.action(a)
     require('lib/yours').seen(a, player.id, os.clock())
     require('lib/aggro').seen(a, os.clock())
     track.action(a, os.clock(), res, who)
+    require('lib/movelog').seen(a, {id = player.id, buffs = player.buffs, max_hp = player.vitals.max_hp}, os.clock(), who, function()
+        local zone = res.zones[windower.ffxi.get_info().zone]
+        return zone and zone.en or '', player.main_job .. '/' .. (player.sub_job or '')
+    end)
     require('lib/area').seen(a, os.clock(), res, who)
     require('lib/auras').action(a, os.clock(), who)
     if (a.category == 7 or a.category == 8) and profile and profile.react.on and a.actor_id ~= player.id then shared.last_tick = 0 end -- answer it right away
