@@ -2441,7 +2441,7 @@ Mirka|item|102|F-8||||Aster Yggrete Shard V||Idaraaja, Tumafyrig, Tinhaspa, Kuma
 Sinaa|item|100|I-11||||Aster Yggrete Shard III||Imbodla Necklace, Qaaxo Harness, Airlixir, Airlixir +1, Aster Yggzi III
 @268|Sih Gates|East Ulbuka Territory|Seekers of Adoulin
 Belligerent Acuex|holder|06D|I-11||Fulvous Jagil|||o|Celestite (Grit)
-Bruteforce Lyngbakr|own|01F|H-8|17-20||||o|Celestite (Conceal)
+Bruteforce Lyngbakr|own|01F|H-8/I-8|17-20||||o|Celestite (Conceal)
 Fomor Pioneer|quest|080|E-6||||Scaredy-Cats||
 Furious Arundmite|item|0E6|map 2, F-9||||Sliced Thread||Flax Sash, Respite Cloak
 @269|Moh Gates|East Ulbuka Territory|Seekers of Adoulin

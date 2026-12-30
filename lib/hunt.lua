@@ -33,7 +33,7 @@ local STONES = {Regen = 30726, Refresh = 30727, Casting = 30728, ['Store TP'] = 
 local AREAS = {
     {258, 'Rala Waterways', {'Stoneskin Slime', 0x025, false, 'D-8/D-9', 24317, 24327, 'Conceal'},
         {'Resilient Slug', 0x057, 'New Moon Bats', 'L-6/L-7', 24317, 24337, 'Inhibit', 30}},
-    {268, 'Sih Gates', {'Bruteforce Lyngbakr', 0x01F, false, 'H-8', 24345, 24347, 'Conceal'},
+    {268, 'Sih Gates', {'Bruteforce Lyngbakr', 0x01F, false, 'H-8/I-8', 24345, 24347, 'Conceal'},
         {'Belligerent Acuex', 0x06D, 'Fulvous Jagil', 'I-11', 24347, 24314, 'Grit', 30}},
     {269, 'Moh Gates', {'Counterspell Leech', 0x016, false, 'I-8/I-9', 24315, 24343, 'Conceal'},
         {'Ethereal Umbril', 0x049, 'Disturbed Matamata', 'F-7/G-7', 24343, 24324, 'Casting', 30, 'It can doom you. Bring Holy Water or someone with Cursna.'}},
@@ -477,12 +477,14 @@ end
 
 -- The lines under the NMs of your area: how each one comes back, and what it drops.
 -- ctx.drops: 'all', 'none', or else only for the ones you are close to, and the ones you have everything from.
--- When you aren't close to any, it is the nearest one that is due, or else the nearest.
+-- When you aren't close to any, it is the nearest one that is due, or else the nearest. One with a placeholder is always yellow, so that only
+-- counts as due here once you saw it die, or when it isn't known how far away they are.
 local function explain(here, ctx)
     local first, close, room = here[1], false, ALL_DROPS
     for _, r in ipairs(here) do
         close = close or r.close
-        if RANK[r[4]] < RANK[first[4]] then first = r end
+        local guess = r[4] == 'due' and (r.nm.placeholder or r.nm.kind == 'holder') and not since(r.nm.key, ctx) and here[1].far ~= math.huge
+        if not guess and RANK[r[4]] < RANK[first[4]] then first = r end
     end
     for _, r in ipairs(here) do
         r.more = {}

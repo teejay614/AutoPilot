@@ -734,6 +734,15 @@ test('drops only for the NM you are close to, for all, or for none', function()
     check(text(c):find('Respawn: 17'), 'how it comes back stays')
 end)
 
+test('the nearest one shows its drops, not one that is only yellow for its placeholder', function()
+    local c = ctx({zone = 268, area = 'Sih Gates', square = 'G-7', drops = 'close'})
+    check(said_under('Bruteforce Lyngbakr', c):find('Slate Mitts') and not said_under('Belligerent Acuex', c):find('Celestite'), 'near Lyngbakr: ' .. text(c))
+    c = ctx({zone = 268, area = 'Sih Gates', square = 'I-8', drops = 'close'})
+    check(said_under('Bruteforce Lyngbakr', c):find('Slate Mitts'), 'in its second place: ' .. text(c))
+    c = ctx({zone = 268, area = 'Sih Gates', square = 'I-12', drops = 'close'})
+    check(said_under('Belligerent Acuex', c):find('Celestite') and not said_under('Bruteforce Lyngbakr', c):find('Slate Mitts'), 'near Acuex: ' .. text(c))
+end)
+
 test('a long list of drops is cut short, and says so', function()
     local rows = {'@103|Valkurm Dunes||'}
     for i = 1, 6 do
