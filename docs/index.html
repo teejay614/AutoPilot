@@ -6217,6 +6217,9 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.26.0', items: [
+    "A profile can put you in a gear mode and a weapon mode by itself, like TP and Black Halo, when you switch to it, change to its job or log in.",
+    "Type //ap profile gear TP and //ap profile weapon Black Halo, or pick them on the Gear page. In a fight the weapon waits until it is over, to keep your TP."]},
   {version: '0.25.1', items: [
     "Gear in a wardrobe that was slow to load when you logged in was left out of your sets, so those slots never changed until you reloaded GearSwap. They are filled in now as soon as the wardrobe is there."]},
   {version: '0.25.0', items: [
