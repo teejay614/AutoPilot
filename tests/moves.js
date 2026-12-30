@@ -6,7 +6,7 @@ assert(part, 'The suggestions are not between // <moves> and // </moves>');
 const wiki = {Craklaw: {moves: [{name: 'Sundering Snip', effect: 'Deals 60% of Max HP, and applies Magic Defense Down.'}, {name: 'Rending Deluge', effect: 'Water damage, and Dispels 2-3 status enhancements'}]},
   Snapweed: {moves: [{name: 'Infaunal Flop', effect: 'HP Down (-50%), MP Down (-50%), Slow (-50%)'}, {name: 'Stink Bomb', effect: 'Damage, Blind (-50), and Paralyze'}]},
   Bugard: {moves: [{name: 'Awful Eye', gaze: true, effect: 'Inflicts STR Down'}]}};
-const load = (profile, game) => new Function('profile', 'game', 'familyOf', 'keptMoves', `${part[1]}; return {worthAnswering, suggestions, whyAnswer};`)(profile, game, name => name.split(' ').pop(), f => wiki[f]);
+const load = (profile, game) => new Function('profile', 'game', 'familyOf', 'keptMoves', `${part[1]}; return {worthAnswering, suggestions, whyAnswer, moveNotes};`)(profile, game, name => name.split(' ').pop(), f => wiki[f]);
 const none = {react: {rules: []}};
 
 // What BG Wiki's words are worth.
@@ -30,4 +30,9 @@ assert.strictEqual(page.whyAnswer({why: 'Gaze: Doom', enemy: 'Ahriman'}), 'Gaze:
 assert.strictEqual(load(none, {suggest: [{enemy: 'Bull Bugard', move: 'Awful Eye', act: 'stun', why: 'x', log: true}]}).suggestions([])[0].act, 'turn');
 page = load({react: {rules: [{move: 'sundering snip', enemy: 'ironshell craklaw'}, {move: 'Infaunal Flop'}]}}, {suggest: log});
 assert.deepStrictEqual(page.suggestions(seen), []);
+
+// The words for the box in game: one line for each move, also when BG Wiki has one for each job.
+assert.deepStrictEqual(load(none, {}).moveNotes([{name: 'Groundburst (NM only)', about: 'AoE', effect: 'Deals fire damage.'}, {name: 'Firespit (BLU, THF)', about: '1P \u00b7 physical', effect: '3-hit damage.'},
+  {name: 'Firespit (BLM)', about: '1P \u00b7 magical', effect: 'Deals fire damage.'}, {name: 'Awful Eye', gaze: true, about: '', effect: 'Inflicts STR Down'}, {name: 'Unknown', about: '', effect: ''}]),
+  [{name: 'Groundburst', note: 'Deals fire damage, area'}, {name: 'Firespit', note: '3-hit damage, one person, physical / Deals fire damage, one person, magical'}, {name: 'Awful Eye', note: 'Gaze: Inflicts STR Down'}]);
 console.log('The suggested moves are right');

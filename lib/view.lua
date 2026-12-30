@@ -155,14 +155,16 @@ function view.countdown(c)
     return #L > 0 and table.concat(L, '\n') or nil
 end
 
+-- list = from track.box, with note = what a move does, in a few words.
 function view.moves(list)
     if #list == 0 then return end
     local L = {}
     for _, m in ipairs(list) do
-        if m.state then L[#L + 1] = paint('dim', ('%s  %s %s'):format(m.who, m.name, m.state == 'done' and 'went off' or 'was stopped'))
+        if m.over then L[#L + 1] = paint('dim', m.who .. '  ' .. m.name .. (m.state == 'done' and ' went off' or m.state and ' was stopped' or ''))
         else
             L[#L + 1] = m.who .. '  ' .. tint(ELEMENT[m.element] or COLOR.head, m.name) .. (m.on and paint(m.me and 'bad' or 'dim', '  on ' .. m.on) or '') .. (m.left and paint('info', ('  %.0fs'):format(math.ceil(m.left))) or '')
         end
+        if m.note then L[#L + 1] = paint(m.over and 'dim' or 'info', '   ' .. m.note) end
     end
     return table.concat(L, '\n')
 end
@@ -251,7 +253,7 @@ end
 -- What the boxes show while you are placing them. The priority box shows the real thing.
 view.SAMPLES = {
     foe = view.foe({name = 'Target debuffs', hpp = 72, list = {{name = 'Paralyze II', left = 8, mine = true}, {name = 'Slow II', left = 95, mine = true}, {name = 'Dia III', left = 24, by = 'Joachim'}}}),
-    moves = view.moves({{who = 'Enemy moves', name = 'Blizzard IV', element = 'Ice', on = 'you', me = true, left = 3}, {who = 'Goblin', name = 'Bomb Toss'}}),
+    moves = view.moves({{who = 'Enemy moves', name = 'Blizzard IV', element = 'Ice', on = 'you', me = true, left = 3}, {who = 'Goblin', name = 'Bomb Toss', note = 'Fire damage, area', over = true, state = 'done'}}),
     geo = view.geo({{kind = 'Indi', name = 'Indi-Fury', does = 'Attack +', on = 'you', left = 154}, {kind = 'Luopan', name = 'Geo-Frailty', does = 'Defense -', on = 'Test Crab', hpp = 72, far = 8}, {kind = 'Entrust', name = 'Indi-Haste', does = 'Attack speed +', on = 'Joachim', left = 41, about = true}}),
     countdown = view.countdown({buffs = {{name = 'Haste', left = 38}, {name = 'Protect', left = 1604}}, recasts = {{name = 'Provoke', left = 7}, {name = 'Berserk', left = 212}}}),
     party = view.party({{name = 'You', effects = {{name = 'Silence', danger = true}, {name = 'Poison', cure = true}}}, {name = 'Joachim', effects = {{name = 'Bio', cure = true, aura = true}, {name = 'Defense Down'}}}}),
@@ -308,7 +310,7 @@ function view.message(d)
     L[#L + 1] = row('route', unpack(d.route or {})) -- the route you walk or record, see route.brief
     L[#L + 1] = row('pulls', unpack(d.pulls or {})) -- what you could pull with on these jobs
     for _, m in ipairs(d.near) do L[#L + 1] = row('near', m.id, m.name, m.yalms) end -- enemies around you, to pick from
-    L[#L + 1] = row('features', 'config', 'each_burst', 'boxes', 'food', 'wait', 'elemental', 'react', 'roles', 'lists', 'pull', 'route', 'tools', 'own', 'fit', 'best', 'bait', 'fishmarket', 'craftmarket', 'crafting', 'craft', 'met', 'nms', 'hunts', 'nmlist', 'mobid', 'lasts', 'overkill', 'damage', 'diary', 'runprices', 'trends', 'pricehistory', 'contest', 'duties', 'journal', 'besieged', 'watch', 'logbook', 'worn', 'setups', 'trustpresets', 'needs') -- what this version can do, for the page
+    L[#L + 1] = row('features', 'config', 'each_burst', 'boxes', 'food', 'wait', 'elemental', 'react', 'movenotes', 'roles', 'lists', 'pull', 'route', 'tools', 'own', 'fit', 'best', 'bait', 'fishmarket', 'craftmarket', 'crafting', 'craft', 'met', 'nms', 'hunts', 'nmlist', 'mobid', 'lasts', 'overkill', 'damage', 'diary', 'runprices', 'trends', 'pricehistory', 'contest', 'duties', 'journal', 'besieged', 'watch', 'logbook', 'worn', 'setups', 'trustpresets', 'needs') -- what this version can do, for the page
     L[#L + 1] = row('overlay', d.overlay, d.show.foe and 1 or 0, d.show.moves and 1 or 0, d.show.party and 1 or 0, d.placing and 1 or 0, d.show.plan and 1 or 0, d.show.geo and 1 or 0, d.show.countdown and 1 or 0)
     L[#L + 1] = row('setups', d.setup or '', unpack(d.setups or {})) -- the profile in use, '' for Main, and the others there are for this job
     L[#L + 1] = row('rev', d.rev) -- goes up whenever the profile changes, so the page knows to read it again

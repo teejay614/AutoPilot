@@ -3094,6 +3094,7 @@ function drawReact(always) {
   drawLookNear();
   const old = live && !!game.job && !game.features?.includes('react'), all = game.seen || [], seen = all.slice(0, 40), bad = game.noMove || [];
   readFamilies(all);
+  sendKeptNotes();
   const key = JSON.stringify([old, live && !!game.job, [...seen].sort((a, b) => (a.enemy + a.move).localeCompare(b.enemy + b.move)), bad, game.suggest, familiesRead]);
   if (!always && (key === seenKey || typing())) return; // only when something is new, so buttons don't jump about
   seenKey = key;
@@ -5409,7 +5410,23 @@ async function familyMoves(family) {
       try { localStorage.setItem('moves1:' + family, JSON.stringify(kept)); } catch {} // no room: it asks again next time
     } catch (e) { if (!kept) throw e; }
   }
+  sendNotes(family, kept);
   return kept;
+}
+// Hands what the moves of a family do to the game, for the box with enemy moves. Once for each time it was read.
+const notesSent = new Set();
+function sendNotes(family, kept) {
+  const key = family + kept?.read, moves = moveNotes(kept?.moves || []);
+  if (!live || !game.features?.includes('movenotes') || notesSent.has(key) || !moves.length) return;
+  notesSent.add(key);
+  post('movenotes', JSON.stringify({family, moves})).catch(() => notesSent.delete(key));
+}
+// The families read earlier, for a game that doesn't have them yet. Once, as soon as the game is there.
+let keptNotesSent = false;
+function sendKeptNotes() {
+  if (keptNotesSent || !live || !game.features?.includes('movenotes')) return;
+  keptNotesSent = true;
+  for (const family of FAMILIES) { const kept = keptMoves(family); if (kept) sendNotes(family, kept); }
 }
 // The family of an enemy by its name: Temenos Evil Weapon is an Evil Weapon. Or what the zone page said. Else nothing.
 const families = new Map(); // by zone and name, as reading the zone's copy each time is slow
@@ -5460,6 +5477,16 @@ function suggestions(seen) {
     if (worth) { has.add(m.move.toLowerCase()); out.push({enemy: m.enemy, move: m.move, wiki: true, did: m.did, ...worth}); }
   }
   return out.filter(m => !listed(m));
+}
+// A few words on what each move does. BG Wiki gives some a line for each job, like Firespit (BLM, WHM): those become one.
+function moveNotes(moves) {
+  const all = new Map();
+  for (const m of moves) {
+    const name = m.name.replace(/\s*\([^)]*\)\s*$/, ''), about = (m.about || '').split(' \u00b7 ').map(w => w === '1P' || w === 'Single Target' ? 'one person' : /^aoe$/i.test(w) ? 'area' : w).filter(Boolean);
+    const words = [(m.gaze ? 'Gaze: ' : '') + (m.effect || '').replace(/\.$/, ''), ...about].filter(Boolean).join(', ');
+    if (name && words) all.set(name, [...new Set([...all.get(name) || [], words])]);
+  }
+  return [...all].map(([name, words]) => ({name, note: words.join(' / ')}));
 }
 // The line under a suggestion: why, from whom, and what the other of the two says, BG Wiki or your own log.
 function whyAnswer(m) {
