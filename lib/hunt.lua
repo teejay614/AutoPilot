@@ -15,6 +15,8 @@ local TIMES = 10                       -- kill times to keep for each NM. The co
 local BODY = 10                        -- seconds a dead one still lies there
 local AWAY = 300                       -- out of sight this long, and it is worth saying again that it is here
 local SOON = 3600                      -- a timer of another area is shown from this long before it runs out
+local SETTLE = 5                       -- seconds out of a square of the map before the box goes by your new one
+local ALSO = 3                         -- due NMs that don't fit in the box, to name under it
 local LINES = 10                       -- NMs of your area in the box. The rest is a number
 local DROPS, ALL_DROPS = 12, 30        -- lines with drops for one NM, and for all of them together
 local DETAIL = 80                      -- letters of what it takes to make one appear. The Hunts page has the rest
@@ -339,18 +341,34 @@ function hunt.how(nm)
     return {detail or "how it appears isn't known"}
 end
 
--- Whether you are in one of the squares of the map where it comes, like F-9 for 'map 2, E/F-8/9'.
--- The game says which square you are in but not which map, so in a zone with several it can be the same square of another one.
-local function in_square(nm, ctx)
-    if not ctx.square or nm.zone ~= ctx.zone then return end
+-- How far a square of the map is from the nearest one where an NM comes, like F-9 for 'map 2, E/F-8/9': 0 in it, 1 next to it. Squared, as it is only compared.
+-- nil when either isn't known. The game says which square you are in but not which map by the numbers in this list, so in a zone with several maps
+-- it goes by the square alone.
+local function squares_away(nm, square)
+    local column, row = (square or ''):match('^(%u)%-(%d+)$')
+    if not column then return end
+    local best
     for letters, numbers in nm.at:gmatch('([A-P][A-P/]*)%-(%d[%d/]*)') do
         for letter in letters:gmatch('%a') do
             for number in numbers:gmatch('%d+') do
-                if letter .. '-' .. number == ctx.square then return true end
+                local far = (letter:byte() - column:byte()) ^ 2 + (tonumber(number) - tonumber(row)) ^ 2
+                if not best or far < best then best = far end
             end
         end
     end
-    return false
+    return best
+end
+
+-- The square the order of the box goes by: yours, once you have been out of the last one for a few seconds. So a fight on a border doesn't shuffle the lines.
+local function settled(ctx)
+    local at = ctx.state.place
+    if not at or at.zone ~= ctx.zone or not at.square then
+        at = {zone = ctx.zone, square = ctx.square}
+        ctx.state.place = at
+    elseif at.square == ctx.square then at.left = nil
+    elseif not at.left then at.left = ctx.date
+    elseif ctx.date - at.left >= SETTLE then at.square, at.left = ctx.square, nil end
+    return at.square
 end
 
 -- What its placeholder is doing, and its colour: 'here, 9 yalms S' or 'back in 1:20'. nil when there is nothing to say.
@@ -422,7 +440,7 @@ local function elsewhere(nm, ctx)
     return wait(nm) ~= nil and age >= wait(nm) - SOON and age < wait(nm) + 600
 end
 
-local RANK = {near = 1, square = 2, due = 3, wait = 4}
+local RANK = {near = 1, due = 2, wait = 3}
 
 -- What the line of an NM of your area says after its place: about the NM itself. Its placeholder has a line of its own under it.
 -- ToD is what players call the time it was defeated.
@@ -451,12 +469,12 @@ end
 
 -- The lines under the NMs of your area: how each one comes back, and what it drops.
 -- ctx.drops: 'all', 'none', or else only for the ones you are close to, and the ones you have everything from.
--- When you aren't close to any, it is the one that can come first.
+-- When you aren't close to any, it is the nearest one that is due, or else the nearest.
 local function explain(here, ctx)
     local first, close, room = here[1], false, ALL_DROPS
     for _, r in ipairs(here) do
         close = close or r.close
-        if RANK[r.rank] < RANK[first.rank] then first = r end
+        if RANK[r[4]] < RANK[first[4]] then first = r end
     end
     for _, r in ipairs(here) do
         r.more = {}
@@ -470,10 +488,51 @@ local function explain(here, ctx)
     end
 end
 
+-- Puts the NMs of your area in order: what the game sees near you first, an NM before a placeholder. Then the nearest by the squares of the map.
+-- Without a known distance they keep the order of the list, at the end, except that the due ones go first there when not all of them fit.
+local function arrange(here, square, ctx)
+    local full = #here > LINES
+    for i, r in ipairs(here) do
+        r.order, r.far = i, squares_away(r.nm, square) or math.huge
+        r.sight = near(r.nm, ctx) and 1 or r[4] == 'near' and 2 or 3
+    end
+    table.sort(here, function(a, b)
+        if a.sight ~= b.sight then return a.sight < b.sight end
+        if a.far ~= b.far then return a.far < b.far end
+        if full and a.far == math.huge and a[4] ~= b[4] then return RANK[a[4]] < RANK[b[4]] end
+        return a.order < b.order
+    end)
+end
+
+-- Takes out what doesn't fit, and returns the lines that say so: how many, and by name the due ones you saw alive or saw die.
+-- One from a placeholder is also yellow when nothing is known about it, so those are only counted.
+local function cut(here, ctx)
+    if #here <= LINES then return {} end
+    local rest, due, names = #here - LINES, 0, {}
+    for i = LINES + 1, #here do
+        local r = here[i]
+        if r[4] == 'due' then
+            local age = since(r.nm.key, ctx)
+            due = due + 1
+            if hunt.status(r.nm, ctx) == 'should be up' or age and age < (wait(r.nm) or 0) + FORGET then
+                names[#names + 1] = r[1] .. (r[2] ~= '' and ' ' .. r[2] or '')
+            end
+        end
+        here[i] = nil
+    end
+    local lines = {{(' and %d more'):format(rest) .. (due > 0 and (', %d of them due'):format(due) or '')}}
+    for i, name in ipairs(names) do
+        if i <= ALSO then lines[#lines + 1] = {UNDER .. name, 'due'} end
+    end
+    if #names > ALSO then lines[#lines + 1] = {UNDER .. ('and %d more that died or were seen'):format(#names - ALSO), 'due'} end
+    return lines
+end
+
 -- The box as {text, colour, mark} for each line, or nil when there is nothing to show. Only your favourites are in it, and in your area all of them:
 -- one that has nothing left for you stays until you take it out. The colours: near, due, wait, have and miss.
 function hunt.box(ctx)
     local chests, here, others, all = {}, {}, {}, 0
+    local square_now = settled(ctx) -- also in a zone without favourites, so it forgets the last one
     local keys = ctx.zone == hunt.ADOULIN or hunt.AREAS[ctx.zone] -- whether your keys matter here
     for _, nm in ipairs(mine(ctx.state)) do
         local left, missing = chest_left(nm, ctx), hunt.missing(nm, ctx)
@@ -481,9 +540,8 @@ function hunt.box(ctx)
         all = all + #missing
         if nm.zone == ctx.zone then
             local words, colour = hunt.status(nm, ctx)
-            local square = in_square(nm, ctx)
-            here[#here + 1] = {nm.name, nm.at, headline(nm, ctx, words), colour, nm = nm, order = #here, square = square, close = colour == 'near' or square,
-                rank = colour ~= 'near' and square and 'square' or colour}
+            local square = squares_away(nm, ctx.square) == 0
+            here[#here + 1] = {nm.name, nm.at, headline(nm, ctx, words), colour, nm = nm, square = square, close = colour == 'near' or square}
         elseif ctx.elsewhere and wanted(nm, ctx) and elsewhere(nm, ctx) then
             local words, colour = hunt.status(nm, ctx)
             others[#others + 1] = {nm.name, nm.area, words, colour}
@@ -491,19 +549,13 @@ function hunt.box(ctx)
         end
     end
     if #chests + #here + #others == 0 and not (ctx.zone == hunt.ADOULIN and all > 0) then return end
-    local out, rest = {{'Hunt: ' .. ctx.area}}, #here - LINES
-    if rest > 0 then
-        table.sort(here, function(a, b)
-            if a.rank ~= b.rank then return RANK[a.rank] < RANK[b.rank] end
-            return a.order < b.order
-        end)
-        for i = #here, LINES + 1, -1 do here[i] = nil end
-    end
+    arrange(here, square_now, ctx)
+    local out, rest = {{'Hunt: ' .. ctx.area}}, cut(here, ctx)
     for _, line in ipairs(chests) do out[#out + 1] = line end
     if #here > 0 then explain(here, ctx) end
     for i, r in ipairs(here) do r[1] = i .. '. ' .. r[1] end
     columns(here, out)
-    if rest > 0 then out[#out + 1] = {(' and %d more'):format(rest)} end
+    for _, line in ipairs(rest) do out[#out + 1] = line end
     if #others > 0 then out[#out + 1] = {'Elsewhere'} end
     columns(others, out)
     if keys then add_keys(out, ctx) end
