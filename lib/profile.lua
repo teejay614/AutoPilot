@@ -316,6 +316,12 @@ function profile.react(raw)
     return {on = raw.on == true, ws = raw.ws == true, rules = rules}
 end
 
+-- The name of a gear mode or weapon mode, or '' for none. It is only ever compared with those GearSwap has.
+function profile.mode_name(v)
+    v = type(v) == 'string' and v:match('^%s*(.-)%s*$') or ''
+    return #v <= 40 and not v:find('[%c;",]') and v or ''
+end
+
 -- Trusts, medicine, movement and magic, for any profile: missing parts get safe defaults.
 -- Pulling: what to use on an enemy to bring it to you, first that is ready. names.pulls = every ability and spell that can go on an enemy.
 local function pull(raw, names, dropped)
@@ -371,6 +377,7 @@ function profile.extras(raw, names, dropped)
         end
     end
 
+    local modes = type(raw.gear_modes) == 'table' and raw.gear_modes or {} -- see lib/gearmodes.lua
     local run = raw.chase == true -- what older profiles called it
     if type(v.run) == 'boolean' then run = v.run end
     local far = yalms(v.far, 1, 18, 2.5)
@@ -384,7 +391,7 @@ function profile.extras(raw, names, dropped)
         camp = v.camp == true, camp_range = yalms(v.camp_range, 5, 50, 25), camp_back = v.camp_back ~= false,
         enemies = enemies(v.enemies), pull = pull(v.pull, names, dropped)}
     return {trusts = trusts, medicine = medicine, move = move, magic = profile.magic(raw.magic, dropped), priority = profile.priority(raw.priority), react = profile.react(raw.react),
-        area = area.settings(raw.area)}
+        area = area.settings(raw.area), gear_modes = {gear = profile.mode_name(modes.gear), weapon = profile.mode_name(modes.weapon)}}
 end
 
 -- What a profile file somebody wrote by hand must have. Returns nil if it is all there, or what is wrong.
@@ -480,6 +487,7 @@ end
 function profile.encode(p, job, sub)
     return json.encode({app = 'AutoPilot', version = 1, job = job, sub = sub, abilities = json.list(p.abilities),
         ws = p.ws, chain = p.chain, low_hp = p.low_hp, trusts = p.trusts, medicine = p.medicine, move = p.move, magic = p.magic, priority = p.priority, react = p.react, area = p.area,
+        gear_modes = p.gear_modes,
         zone_off = p.zone_off ~= false}) .. '\n'
 end
 

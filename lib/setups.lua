@@ -3,12 +3,12 @@
 local json, files = require('lib/json'), require('lib/files')
 local setups = {}
 
-local given -- say(text), load() reads the profile in use again, text() is that profile as a file
+local given -- say(text), load() reads the profile in use again, text() is that profile as a file, mode(kind, name) is for its gear and weapon mode
 function setups.setup(g) given = g end
 setups.loaded = nil -- the file the profile in use was read from, like WAR_SAM@Sortie. Another one if its own is damaged
 
 local USAGE = 'Type //ap profile and a name to switch, or new, rename or delete and a name'
-local TAKEN = {main = true, new = true, rename = true, delete = true, list = true, next = true,
+local TAKEN = {main = true, new = true, rename = true, delete = true, list = true, next = true, gear = true, weapon = true,
     con = true, prn = true, aux = true, nul = true} -- the last four are names Windows keeps for itself
 local owner, chosen     -- whose choices these are, and the name in use for each job: {WAR_SAM = 'Sortie'}
 local listed, found = nil, {} -- the job the names in `found` are for
@@ -171,6 +171,7 @@ function setups.command(args)
         given.say('Profiles: ' .. table.concat(names, ', '))
         return given.say(USAGE)
     end
+    if (what == 'gear' or what == 'weapon') and not find(p, table.concat(args, ' ', 2)) then return given.mode(what, rest) end -- unless one has that name
     local _, text
     if what == 'next' then
         local now, at = setups.current(p), 0

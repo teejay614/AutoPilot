@@ -426,6 +426,14 @@ local OWN = {
         mode('gear', 'Gear', split(g.offense_modes), g.offense, 'offensemode')
         mode('weapon', 'Weapon', split(g.weapon_modes), g.weapon, 'weaponmode')
         for _, m in ipairs(g.more or {}) do mode(m.word, m.name, split(m.choices), m.value, m.word) end
+        local modes = require('lib/gearmodes')
+        for _, kind in ipairs({'gear', 'weapon'}) do
+            local choices, now = modes.choices(kind)
+            if choices then
+                t[#t + 1] = {id = 'profile_' .. kind, label = (kind == 'gear' and 'Gear' or 'Weapon') .. ' for this profile', kind = 'choice', choices = choices,
+                    note = 'Put on when you switch to this profile', get = function() return now end, set = function(_, v) return modes.choose(kind, v) end}
+            end
+        end
         for _, o in ipairs({
             gs('hold', 'Keep on what I am wearing, or let go', 'c hold', 'Press it again to go back to automatic.'), gs('auto', 'Automatic again', 'c auto', 'AutoPilot picks your gear again.'),
             gs('fish', 'Fishing rod on or off', 'c fish', 'Put your bait or lure on yourself. The rod stays on until you fight.'),

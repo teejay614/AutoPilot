@@ -292,7 +292,8 @@ local function save()
     f:write('},\n')
     f:write(('    ws_on = %s, ws_tp = %d, mode = %q, start_tp = %d, low_hp = %s,\n'):format(
         tostring(profile.ws.on), profile.ws.tp, profile.chain.mode, profile.chain.start_tp, tostring(profile.low_hp.on)))
-    f:write(('    extras = %q,\n'):format(json.encode({trusts = profile.trusts, medicine = profile.medicine, move = profile.move, magic = profile.magic, priority = profile.priority, react = profile.react, area = profile.area})))
+    f:write(('    extras = %q,\n'):format(json.encode({trusts = profile.trusts, medicine = profile.medicine, move = profile.move, magic = profile.magic, priority = profile.priority, react = profile.react, area = profile.area,
+        gear_modes = profile.gear_modes})))
     f:write(('    zone_off = %s,\n'):format(tostring(profile.zone_off ~= false)))
     if saved.first then f:write(('    first = %q,\n'):format(saved.first)) end
     f:write('}\n')
@@ -371,6 +372,7 @@ local function load_profile(quiet)
         if type(extras) == 'table' then
             extras.magic = extras.magic or profile.magic
             extras.react, extras.area = extras.react or profile.react, extras.area or profile.area
+            extras.gear_modes = extras.gear_modes or profile.gear_modes
             for k, v in pairs(profiles.extras(extras, known)) do profile[k] = v end
         end
         if s.zone_off ~= nil then profile.zone_off = s.zone_off end
@@ -386,6 +388,7 @@ local function load_profile(quiet)
         end
     end
     rev = rev + 1
+    require('lib/gearmodes').loaded()
     if not quiet then note('Loaded profile ' .. profile_name) end
 end
 
@@ -440,13 +443,14 @@ local function import_text(text, into)
     if not in_use then return true, text_back end -- you switched to another one while the page was saving
     -- The page saves as you edit, so keep what was learned about the game, and your place in a chain you didn't change.
     local learned, counts, pos, order = shared.refused, shared.refusals, shared.custom_pos, json.encode({profile.chain.mode, profile.chain.custom})
-    load_profile(true)
+    require('lib/gearmodes').saving(function() load_profile(true) end)
     shared.refused, shared.refusals = learned, counts
     if profile and json.encode({profile.chain.mode, profile.chain.custom}) == order then shared.custom_pos = pos end
     return profile ~= nil, text_back
 end
 
-require('lib/setups').setup({say = say, text = function() return export_text() end, load = function()
+require('lib/gearmodes').setup({profile = function() return profile end, save = save, say = say, note = note, gear = gear})
+require('lib/setups').setup({say = say, mode = require('lib/gearmodes').command, text = function() return export_text() end, load = function()
     local learned, counts = shared.refused, shared.refusals -- what was learned about the game is the same in every profile
     load_profile(true)
     shared.refused, shared.refusals = learned, counts
@@ -1056,6 +1060,7 @@ windower.register_event('prerender', require('lib/safety').guard(function()
         move(s)
         low_hp_gear(s)
     end
+    require('lib/gearmodes').step(s, on, shared.casting or fisher.busy(rod)) -- after the low HP gear, which goes first
     data = describe(s, require('lib/route').says(text, action, s), ctx)
     if now - last_draw > 0.2 then
         last_draw = now
@@ -2363,6 +2368,7 @@ windower.register_event('job change', function()
     profile, shared.casting, shared.powers, magic.seen, shared.speed = nil, nil, {}, {}, {}
     magic.roles.clear()
     gear.linked, gear.before_low, gear.more = false, nil, nil
+    gear.offense_modes, gear.weapon_modes = '', '' -- those of the job file you had
     windower.send_command('wait 4;gs c autopilot') -- a new support job doesn't start the job file again, so ask for its modes
 end)
 
@@ -2406,6 +2412,7 @@ windower.register_event('logout', function()
     set_on(false)
     displays.stop_all()
     profile, data, shared.chains, shared.hunter = nil, nil, {}, {}
+    gear.linked, gear.before_low, gear.offense_modes, gear.weapon_modes = false, nil, '', ''
     box:hide()
     placing = false
     track.clear()

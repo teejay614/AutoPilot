@@ -1067,6 +1067,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap profile` | The profiles you have for this job. See [Several profiles for one job](#several-profiles-for-one-job) |
 | `//ap profile sortie`, `//ap profile main`, `//ap profile next` | Switch to it, to the first one, or to the next, for a macro |
 | `//ap profile new Sortie` | Copy the one in use and switch to the copy. `rename` and `delete` work the same way |
+| `//ap profile gear TP`, `//ap profile weapon Black Halo` | The gear mode and weapon mode this profile puts you in. `off` leaves yours as it is |
 | `//ap import` | Load `profiles/JOB_SUB.json`, into Main if you have several |
 | `//ap reload` | Read the profile again after editing a file |
 
@@ -1133,6 +1134,9 @@ You can keep more than one profile for each job and support job, for different c
 - What you change, on the page or with a command, goes to the one in use. The others stay as they are.
 - Switch with the menu at the top of the page or `//ap profile sortie`. In a macro: `/console ap profile sortie`. Auto stays on or off as it was.
 - AutoPilot remembers the one in use for each job and support job. The box in game shows its name, unless it is Main.
+- A profile can also pick your gear and weapon mode, so you can't forget them. With the profile in use, type `//ap profile gear TP` and `//ap profile weapon Black Halo`, or pick them on the **Gear** page
+  under **Gear for this profile** and **Weapon for this profile**. They go on once, each time you switch to the profile, change to its job or log in. What you pick yourself after that stays.
+  In a fight the weapon waits until it is over, as another weapon empties your TP. `off`, or **Leave it as it is**, stops it. This needs [GearSwap](#changing-your-gear).
 - `//ap profile delete Sortie` moves its file to `backup/profiles`, so you can get it back. A `.lua` file beside it holds what you changed with commands. Main always stays.
 - Opened someone's file or link? Give it a name under **Profiles** and press **Create**, and it becomes a profile of its own.
 
