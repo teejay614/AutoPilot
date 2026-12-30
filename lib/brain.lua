@@ -413,8 +413,14 @@ function brain.decide(s, p)
         local action, text = groups.medicine()
         if action then return out(action, text) end
     end
+    local bar_asked = ctx.held.buffs or linking
     for _, name in ipairs(p.priority.order) do
         if not s.blocked or WHILE_BLOCKED[name] then
+            if not bar_asked and (name == 'cures' or name == 'curaga') then
+                bar_asked = true
+                local action, text = cast(magic.new_bar(s, p))
+                if action then return out(action, text) end
+            end
             local action, text = groups[name]()
             if action then return out(action, text) end
         end
