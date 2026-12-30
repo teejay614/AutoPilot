@@ -935,6 +935,53 @@ test('a Blood Pact wears sets.Precast.BP as it is used, for the delay gear, and 
     if #errors > 0 then error(errors[1]) end
 end)
 
+test('gear in a wardrobe that comes in late after you log in is not taken out of your sets', function()
+    ap('gearswap off')
+    play(1)
+    become('WHM', 'SCH')
+    game.player.buffs = {}
+    local was = {}
+    for name, bag in pairs(game.items) do
+        if type(bag) == 'table' and name ~= 'equipment' and name ~= 'treasure' then
+            was[name], game.items[name] = bag, {max = 80, count = 0, enabled = true}
+            for i = 1, 80 do game.items[name][i] = {id = 0, count = 0, status = 0, slot = i, bazaar = 0} end
+        end
+    end
+    local IDS = {wardrobe = 8, wardrobe5 = 13, wardrobe8 = 16}
+    local function put(bag, at, name) -- and the game says so
+        game.items[bag][at] = {id = id_of('items', name), count = 1, status = 0, slot = at, bazaar = 0}
+        local data = '\31\8\0\0' .. bytes(1, 4) .. bytes(id_of('items', name), 2) .. string.char(IDS[bag], at, 0, 0, 0, 0)
+        fire('incoming chunk', 0x01F, data, data, false, false)
+    end
+    for i, name in ipairs({'Daybreak', 'Maxentius', 'C. Palug Hammer', 'Gada', 'Bolelabunga', "Archduke's Shield", 'Ammurapi Shield', 'Crepuscular Pebble', 'Staunch Tathlum +1',
+        "Oshasha's Treatise", 'Hydrocera', 'Nyame Helm', 'Null Masque', 'Befouled Crown', 'Inyanga Tiara +2', 'Ebers Cap +2', 'Null Loop', 'Loricate Torque +1', "Cleric's Torque",
+        'Rep. Plat. Medal', 'Elite Royal Collar', 'Impatiens', 'Vadose Rod', "Bunzi's Rod"}) do put('wardrobe', i, name) end
+    ap('gearswap on')
+    play(8)
+    local function named(entry) return type(entry) == 'table' and entry.name or entry end
+    local function body() return named(require('lib/gearswap').sets().OffenseMode.DT.body) end
+    same(body(), nil, 'the body before that wardrobe is in')
+    same(named(require('lib/gearswap').sets().OffenseMode.DT.head), 'Nyame Helm', 'the head')
+    clear()
+    put('wardrobe5', 1, 'Nyame Mail')
+    play(6)
+    same(body(), 'Nyame Mail', 'the body once it is')
+    put('wardrobe8', 1, 'Nyame Flanchard')
+    play(6)
+    same(named(require('lib/gearswap').sets().OffenseMode.DT.legs), 'Nyame Flanchard', 'the legs, from a wardrobe that is later still')
+    same(body(), 'Nyame Mail', 'the body after that')
+    local on = false
+    for _, p in ipairs(packets_sent) do
+        if p.id == 0x050 and p.data:byte(6) == 5 then on = true end
+        if p.id == 0x051 then for k = 9, #p.data - 3, 4 do if p.data:byte(k) > 0 and p.data:byte(k + 1) == 5 then on = true end end end
+    end
+    ap('gearswap off')
+    play(1)
+    for name, bag in pairs(was) do game.items[name] = bag end
+    check(on, 'the body is not put on')
+    if #errors > 0 then error(errors[1]) end
+end)
+
 test('off again: it is gone, and //gs is not ours', function()
     ap('gearswap off')
     play(1)

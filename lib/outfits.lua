@@ -59,14 +59,18 @@ function outfits.incoming(id, data, now)
         if not at or not outfits.SLOTS[place] then return end
         on = on or from_game() or {}
         on[place], changed = at > 0 and bag * 256 + at or 0, now
+        return place, on[place]
     elseif id >= 0x01D and id <= 0x020 then read = {} end
 end
 
--- Gear that is asked for, by GearSwap or by hand.
-function outfits.outgoing(id, data, now)
+-- Gear that is asked for, by GearSwap or by hand. heard(place, where) is told each piece.
+function outfits.outgoing(id, data, now, heard)
     local function ask(at)
         local item, place, bag = data:byte(at), (data:byte(at + 1) or 99) + 1, data:byte(at + 2) or 0
-        if item and outfits.SLOTS[place] then wanted[place], changed = {item > 0 and bag * 256 + item or 0, now}, now end
+        if item and outfits.SLOTS[place] then
+            wanted[place], changed = {item > 0 and bag * 256 + item or 0, now}, now
+            if heard then heard(place, wanted[place][1]) end
+        end
     end
     if id == 0x050 then ask(5)
     elseif id == 0x051 then for i = 0, math.min(data:byte(5) or 0, 16) - 1 do ask(9 + i * 4) end end
@@ -105,6 +109,9 @@ local function piece(where)
     if (tonumber(more.rank) or 0) > 0 then extra = extra .. (extra ~= '' and ', ' or '') .. 'Rank ' .. more.rank end
     return {name = r.en:lower(), long = r.enl and r.enl:lower(), augments = more.augments, text = clean(r.en .. (extra ~= '' and ' [' .. extra .. ']' or ''))}
 end
+
+-- The name of the item at a place in your bags, with its augments. For the gear log (lib/gearlog.lua).
+function outfits.name(where) return piece(where).text end
 
 local LETTERS = '0123456789abcdefghijklmnopqrstuvwxyz'
 local function short(text) -- the same text always gives the same 7 letters

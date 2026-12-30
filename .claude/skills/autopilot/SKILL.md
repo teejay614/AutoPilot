@@ -38,6 +38,7 @@ The logs are the owner's own play, on this PC. They are in `data/` in the AutoPi
 | `damage/NAME_DATE.tsv` | the damage done to enemies, a file for each day: what it was, hits, misses, damage, TP, kill, buffs, effects on the enemy, and `outfit`, the id of what was worn. `lib/damagelog.lua` explains each column at the top |
 | `damage/NAME_outfits.tsv` | each outfit by its id: one column for each slot, with augments. Look an `outfit` of the damage log up here. Earlier ones may be in `.old` |
 | `damage/NAME_totals.tsv` | the averages the page shows: job, kind, what, outfit, set, last used, then uses, hits, misses, crits, damage, lines, sum of damage squared / uses, TP added up, lines with TP. The first line is how far the log was read. Weaponskills that were absorbed or had no effect are not in it |
+| `damage/NAME_gear.tsv` | each gear change: what was asked for, how long until it was on, what did not go on and what stayed instead, and slots the fighting set has nothing for |
 | `moves.tsv` | enemy moves seen, by enemy |
 | `enemy_moves.tsv` | each enemy move that reached you or was stopped: damage, max HP, debuffs it gave, buffs it took, what stopped it. `lib/movelog.lua` explains it |
 | `price_history_*.tsv`, `shop_prices.tsv` | auction house and shop prices (server Asura) |

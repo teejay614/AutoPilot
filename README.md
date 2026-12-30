@@ -1196,6 +1196,9 @@ It is on from the start. The switch is on the Config page, under Fighting, and `
 
 For numbers you can trust, use each outfit on the same kind of enemy, with the same food and buffs, and at about the same TP.
 
+`NAME_gear.tsv` has a line for each time your gear changed: what was asked for, how long it took, what the game did not put on and what stayed on instead,
+and the slots your fighting set has no gear for. Look there when a piece stays on or off and you don't know why. It starts over at 5 MB and keeps the last one as `.old`.
+
 The files are in `data/damage/` on your PC, and nothing is sent anywhere: `NAME_DATE.tsv` for each day, `NAME_outfits.tsv` with what is in each outfit, and `NAME_totals.tsv` with the averages.
 All days of a character together stay under 60 MB. A long day of fighting is about 1 MB, so that is some two months, and then the oldest day goes. The averages still count it.
 Names of other players and chat are never in it.

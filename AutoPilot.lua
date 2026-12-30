@@ -3,7 +3,7 @@
 
 _addon.name = 'AutoPilot'
 _addon.author = 'teejay614'
-_addon.version = '0.24.0'
+_addon.version = '0.25.1'
 _addon.commands = {'autopilot', 'ap'}
 
 local config = require('config')
@@ -2267,7 +2267,7 @@ require('lib/everyjob').setup({file = function() return switches.file end, setti
 require('lib/options').setup({settings = settings, save = function() switches.save() end, gear = gear, run = function(...) handle({...}) end, tracing = function() return rod.trace ~= nil end})
 windower.register_event('login', function() require('lib/keys').sync(settings) end)
 require('lib/diary').listen(function() return on end)
-require('lib/damagelog').listen({settings = settings, save = function() switches.save() end})
+require('lib/damagelog').listen({settings = settings, save = function() switches.save() end, gear_mode = function() return gear.offense end})
 windower.register_event('load', function()
     require('lib/updated').start(windower.addon_path, windower.get_dir, require('lib/files').read)
     require('lib/keys').sync(settings)
