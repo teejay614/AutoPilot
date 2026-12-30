@@ -6214,6 +6214,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.25.0', items: [
+    "The damage log now also writes down each time your gear changes: what was asked for, whether it went on, and which slots your fighting set has no gear for. It is in data/damage, in the file that ends in _gear.tsv."]},
   {version: '0.24.0', items: [
     "A buff can be cast only while you are not fighting, so Blink goes up before a pull and isn't cast again in the fight. Press Edit next to it on the Buffs page, or type `//ap buff rest blink on`."]},
   {version: '0.23.1', items: [
