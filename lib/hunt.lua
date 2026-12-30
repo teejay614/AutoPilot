@@ -11,7 +11,7 @@ local PLACEHOLDER = 180                -- seconds until a placeholder is back
 -- The August NMs with a placeholder: when it can bring them again, in seconds after they died. Nobody has measured it, and players say different times:
 -- 20 to 30 minutes, 30, or an hour. So it is only told, never counted down.
 local SAID, SAID_LAST = 20 * 60, 60 * 60
-local FORGET = 3 * 3600                -- a timed NM that died longer ago: anything can have happened since
+local FORGET = 3 * 3600                -- an NM without a sure time that died longer ago: anything can have happened since
 local SEEN = 30 * 60                   -- one you saw alive should still be up this long
 local SAME = 60                        -- seconds in which a second message is about the same kill
 local TIMES = 10                       -- kill times to keep for each NM. The count goes on
@@ -416,11 +416,15 @@ local function columns(rows, out)
     end
 end
 
--- Whether a timer of another area is worth a line: only while it means something. The August ones with a placeholder have no wait that is sure, so there is nothing to count.
+-- Whether it comes from a placeholder and nobody knows for sure how soon after its death: then there is nothing to count down to, only its ToD.
+local function unsure(nm) return (nm.placeholder ~= nil or nm.kind == 'holder') and not wait(nm) end
+
+-- Whether a timer of another area is worth a line: only while it means something. One without a sure wait stays for as long as you may be hunting it.
 local function elsewhere(nm, ctx)
     local age = since(nm.key, ctx)
     if not age then return false end
-    if nm.id then return age < (nm.wait and (nm.wait + 10) * 60 or nm.placeholder and 0 or 1800) end
+    if unsure(nm) then return age < FORGET end
+    if nm.id then return age < (nm.wait and (nm.wait + 10) * 60 or 1800) end
     local from, till = back(nm)
     if from then return age >= from - SOON and age < till + 600 end
     return wait(nm) ~= nil and age >= wait(nm) - SOON and age < wait(nm) + 600
@@ -490,6 +494,8 @@ function hunt.box(ctx)
                 rank = colour ~= 'near' and square and 'square' or colour}
         elseif ctx.elsewhere and wanted(nm, ctx) and elsewhere(nm, ctx) then
             local words, colour = hunt.status(nm, ctx)
+            local line = unsure(nm) and headline(nm, ctx, words) or words
+            if line ~= words then words, colour = line, 'wait' end -- its placeholder is no use to you here
             others[#others + 1] = {nm.name, nm.area, words, colour}
             keys = keys or nm.id
         end

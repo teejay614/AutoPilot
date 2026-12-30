@@ -687,6 +687,7 @@ The notorious monsters (NMs) of every zone in the game are on the Hunts page, un
 - When an NM is back by time, or after its placeholder, it counts down from when it died. If its time isn't known, there is no countdown.
 - An NM that there are several of in one zone, or that shares its timer with another NM, gets no countdown either.
 - Timers go on when you change zone, log out or restart. The ones from other zones are under Elsewhere. A long one only shows there in its last hour.
+  An NM from a placeholder whose time nobody knows for sure, like Ravenous Snapweed, stays there with its ToD for 3 hours after it died.
 - You get a line in chat when a favourite is near you, and when it can be back. `//hunt tell` stops that.
 - Drag the box to move it, or turn it off with `//hunt box`.
 
