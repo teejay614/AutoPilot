@@ -492,6 +492,7 @@ function snapshot.take(now)
     magic.roles.look(s, player, recasts, ja_by_name, pet, os.time())
     require('lib/auras').note(player.id, s.buffs, now) -- the game's list of your party leaves you out
     s.members, s.charmed = snapshot.read_members(player, me, s.buffs, now)
+    s.enemy_casts = require('lib/bars').heard()
     s.waltzes = magic.heal.waltzes(s, recasts, ja_by_name)
     s.trust_party = require('lib/trustpresets').plan(profile.trusts, spells_known, s.party, shared.fails) -- from this job's list, or your preset
     for _, name in ipairs(s.trust_party.list) do

@@ -1,6 +1,7 @@
 -- Healing and buffs: who needs what, and which spell to cast. It only decides. AutoPilot.lua reads the game and casts.
 -- s.members = you, your party and your alliance (ally = true): {target = '<p1>', id, name, job, me, trust, hpp, missing, status = {[buff id] = true}, x, y, far}
 -- s.spells[name] = {cost, recast, time} for every spell you can cast with these jobs. s.mp, s.no_magic, s.fighting, s.powers.
+local bars = require('lib/bars')
 local spells = require('lib/spells')
 local magic = {}
 
@@ -447,6 +448,18 @@ local function may_spread(s, p, x, rank)
     if p.magic.buffs.accession_keep and (s.charges or 0) < 2 then return false end -- the last one is for status effects and cures
     return not outranked(s, p, x, rank)
 end
+-- A barspell you ticked, or in its place the one against what the enemy casts, if you can cast that.
+local function fitting(s, b, x)
+    local def = spells.buffs[x.name]
+    if b.follow == false or not x.on or not s.enemy_casts or x.name:sub(1, 3) ~= 'Bar' or def.group ~= 'element' and def.group ~= 'status' then return x end
+    local on
+    for name, d in pairs(spells.buffs) do
+        if d.group == def.group then for _, id in ipairs(d.status) do if s.buffs[id] then on = name end end end
+    end
+    local name = bars.want(s.enemy_casts, def.group, s.now, on)
+    if not name or name == x.name or not best(s, spells.buffs[name].spells) then return x end
+    return {name = name, on = true, fight = x.fight, level = x.level}
+end
 function magic.buff(s, p, level) -- level: only these
     local b = p.magic.buffs
     if not b.on then return end
@@ -458,7 +471,7 @@ function magic.buff(s, p, level) -- level: only these
     for _, l in ipairs(magic.LEVELS) do
         local step = {}
         if b[l] ~= false then for _, x in ipairs(b.list) do if (x.level or 'normal') == l then step[#step + 1] = x end end end
-        for _, x in ipairs(by_rank(step, rank)) do list[#list + 1] = x end
+        for _, x in ipairs(by_rank(step, rank)) do list[#list + 1] = fitting(s, b, x) end
     end
     for _, x in ipairs(list) do
         local def = spells.buffs[x.name]

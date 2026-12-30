@@ -679,3 +679,88 @@ test('Healing Waltz: it keeps the TP for a skillchain that is open, but not when
     check((chance(4) or ''):find('^/ws'), 'Paralysis goes before the skillchain')
     check((chance(9) or ''):find('Healing Waltz'), 'Curse waits for the skillchain')
 end)
+
+-- Barspells follow what the enemy casts. 100 is Barfire, 102 Baraero, 105 Barwater, 110 Barsilence.
+local bars = require('lib/bars')
+local function barmage(casts) -- casts: {spell, when}, by an enemy you are fighting
+    bars.clear()
+    for _, c in ipairs(casts) do
+        bars.seen({actor_id = 9, category = 8, param = 24931, targets = {{id = 1, actions = {{message = 327, param = id_of('spells', c[1])}}}}}, c[2], require('resources'),
+            function() return {name = 'Mob', enemy = true, watch = c[3] ~= false} end)
+    end
+    local s = {now = 100, backoff = {}, buffs = {}, members = {{me = true, id = 1, name = 'Me', target = '<me>', hpp = 100, far = 0, x = 0, y = 0, status = {}}}, mp = 900, mpp = 90, hpp = 100,
+        fighting = true, have = {}, recast = {}, charges = 0, powers = {}, spells = {}, enemy_casts = bars.heard()}
+    for _, n in ipairs({'Barfira', 'Baraera', 'Barwatera', 'Barsleepra', 'Barsilencera'}) do s.spells[n] = {cost = 12, recast = 0, time = 2} end
+    local p = {magic = {helpers = {on = false, list = {}}, buffs = {on = true, mpp = 30, list = {{name = 'Barfira', on = true, level = 'low'}}}}}
+    return s, p
+end
+local function wearing(s, id) s.buffs, s.members[1].status = {[id] = true}, {[id] = true} end
+
+test('barspells: the one you ticked until the enemy casts, then the one against its spells', function()
+    local s, p = barmage({})
+    same(magic.buff(s, p).name, 'Barfira', 'nothing cast')
+    s, p = barmage({{'Aeroja', 90}})
+    wearing(s, 100)
+    local a = magic.buff(s, p, 'low')
+    same(a.name, 'Baraera', 'against Aeroja') same(a.buff, 'Baraera')
+    wearing(s, 102)
+    same(magic.buff(s, p), nil, 'it is on')
+    p.magic.buffs.follow = false
+    same(magic.buff(s, p).name, 'Barfira', 'switched off')
+end)
+
+test('barspells: two elements in turn do not make you cast all the time', function()
+    local s, p = barmage({{'Waterga IV', 80}, {'Aero V', 95}})
+    wearing(s, 105)
+    same(magic.buff(s, p), nil, 'one Aero, and water was just now')
+    s, p = barmage({{'Waterga IV', 80}, {'Aero V', 95}, {'Aeroja', 99}})
+    wearing(s, 105)
+    same(magic.buff(s, p).name, 'Baraera', 'two in a row')
+    s, p = barmage({{'Waterga IV', 60}, {'Aero V', 95}})
+    wearing(s, 105)
+    same(magic.buff(s, p).name, 'Baraera', 'water is long ago')
+end)
+
+test('barspells: status effects too, and only what counts', function()
+    local s, p = barmage({{'Silence', 95}})
+    same(magic.buff(s, p).name, 'Barfira', 'Silence says nothing about elements')
+    p.magic.buffs.list[1].name = 'Barsleepra'
+    same(magic.buff(s, p).name, 'Barsilencera', 'against Silence')
+    s, p = barmage({{'Aeroja', 95, false}})
+    same(magic.buff(s, p).name, 'Barfira', 'an enemy of somebody else')
+    s, p = barmage({{'Aeroja', 95}})
+    s.now = 95 + bars.FORGET + 1
+    same(magic.buff(s, p).name, 'Barfira', 'long ago')
+    s, p = barmage({{'Blizzard V', 95}})
+    same(magic.buff(s, p).name, 'Barfira', 'you do not know Barblizzara')
+    bars.clear()
+end)
+
+test('Accession: without a stratagem Regen is still cast, on one person at a time', function()
+    local s, p = scholar({'Regen'}, 0)
+    p.magic.buffs.list = {p.magic.buffs.list[2]}
+    local a = magic.buff(s, p)
+    same(a.name, 'Regen IV') same(a.spread, nil, 'spread') same(a.target, '<me>')
+    s.members[1].status[42] = true
+    same(magic.buff(s, p).target, '<p1>', 'then the next one')
+end)
+
+test('barspells: heard in the game, forgotten when you zone, and the switch is saved', function()
+    begin()
+    knows({'Barfira', 'Baraera'})
+    fight(mob)
+    begin_cast(mob.id, 'Aero V', ME)
+    ap('buff normal off') -- what the tests before left on
+    ap('buff low barfira')
+    ap('buff on')
+    same(wait_for('^/ma "Bar', 10), '/ma "Baraera" <me>', 'cast')
+    ap('buff normal on')
+    ap('buff off')
+    fire('zone change', 1, 2)
+    same(bars.want(bars.heard(), 'element', os.clock()), nil, 'after zoning')
+    local tidy = require('lib/profile').magic
+    same(tidy({buffs = {}}).buffs.follow, true, 'on by itself')
+    same(tidy({buffs = {follow = false}}).buffs.follow, false, 'off stays off')
+    ap('buff follow off')
+    check(said('always get the one you ticked'), 'it does not say so')
+end)
