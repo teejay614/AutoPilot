@@ -269,6 +269,10 @@ on the Healing and Buffs pages, and all of them start off.
   them alone if someone else is raising them. It can wait until the fight is over, and stops below 30% MP. Cures come first.
 - **Buffs**: pick the ones you want and they are cast again when they wear off, in the strongest version you have. Press Edit to choose
   who gets one (you, everyone, or only some people) and whether it is only for fights. Buffs stop below 30% MP, to save it for cures.
+  - **Barspells follow the enemy**: tick one barspell for an element, and one against a status effect if you like. When an enemy you are fighting starts to cast,
+    you get the one that helps against that spell instead: Baraera for Aeroja, Barsilencera for Silence. If it mixes them, the one you have on stays
+    while it still helps, until two spells in a row need the other. Three minutes after its last spell, the one you ticked counts again.
+    They keep the step (high, normal or low) of the one you ticked. Turn it off with **Barspells follow what the enemy casts** on the Buffs page.
   - Dark Knights can also pick the **Absorb** spells (the stats and accuracy) and **Drain II**, which uses Drain III too. These are cast on the
     enemy you are fighting, and again once the buff they give you is gone, but not within a minute. A sleeping enemy is left alone.
 - **Abilities that help**: Afflatus Solace, Light Arts, Addendum: White and Sublimation are kept up. Divine Seal is used right before
@@ -276,7 +280,7 @@ on the Healing and Buffs pages, and all of them start off.
   - **Accession** spreads one spell to your party, for double MP and one stratagem, while Light Arts or Addendum: White is up. It is used when
     several people share a status effect, when several are hurt and you have no Curaga ready, and for buffs you tick it for under Edit.
     The Buffs page lists those buffs under **Accession first**. The one at the top gets your stratagems first. While it is still needed, the ones below
-    are cast on one person at a time. You can also keep your last stratagem for status effects and cures.
+    are cast on one person at a time. Without a stratagem left, the spell is still cast, on one person at a time. You can also keep your last stratagem for status effects and cures.
   - **Martyr** heals a party member below 30% HP at once, for a quarter of your HP. Only while you are above 60% HP and cures are on.
   - **Devotion** gives MP to a party member below 30% MP, for a quarter of your HP. Only while you are above 70% HP. You can name who gets it.
 
@@ -958,6 +962,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap buff first reraise` | Cast it before the others |
 | `//ap buff mp 30` | Stop buffs below this MP% |
 | `//ap buff gather 3` | Protectra, Shellra, songs and rolls wait until this many of your party are close to you (up to 30 seconds) |
+| `//ap buff follow off` | Always cast the barspell you ticked, and not the one against what the enemy casts |
 | `//ap buff list` | Show your buffs |
 | `//ap helper on` or `off` | Use the abilities that help your magic |
 | `//ap helper divine seal on` | Pick one, or `off` to drop it |
