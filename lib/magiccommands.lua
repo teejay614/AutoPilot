@@ -354,6 +354,15 @@ function C.helper(args, a2, cmd)
         for n in pairs(spells.helpers) do names[#names + 1] = n end
         table.sort(names)
         if not a2 or a2 == 'on' or a2 == 'off' then h.on = on_off(a2, h.on)
+        elseif a2 == 'misery' then -- Misery in place of Solace while no other player is with you
+            h.misery = on_off(args[3] and args[3]:lower(), h.misery)
+            if h.misery then
+                set_now['Afflatus Solace'] = true
+                h.list = json.list({})
+                for _, n in ipairs(names) do if set_now[n] then h.list[#h.list + 1] = n end end
+            end
+            say('Afflatus Misery and Cura while no other player is in your party or alliance, and Solace when one is: ' .. (h.misery and 'ON' or 'OFF')
+                .. (h.misery and not h.on and '. Type //ap helper on too' or ''))
         elseif a2 ~= 'list' then
             local text, state = name_and_state(args, 2)
             local name = pick(names, text, function(x) return x end)

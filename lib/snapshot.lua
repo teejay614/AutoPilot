@@ -345,6 +345,20 @@ function snapshot.read_members(player, me, buffs, now)
     return out, charmed
 end
 
+-- Is no other player in your party or alliance? One in another area counts too. The game shows nobody who is out of sight, so then a trust goes by its name.
+local function alone()
+    local trusts = {}
+    for _, sp in pairs(trust_by_name) do trusts[plain(sp.party_name)] = true end
+    for place, m in pairs(windower.ffxi.get_party() or {}) do
+        if type(m) == 'table' and place ~= 'p0' and m.name and m.name ~= '' then
+            local trust = place:sub(1, 1) == 'p' and (m.mob and m.mob.is_npc or not m.mob and trusts[plain(m.name)])
+            if not trust then return false end
+        end
+    end
+    return true
+end
+local alone_before -- what it was when you last weren't fighting
+
 local function read_party(player)
     local party = windower.ffxi.get_party() or {}
     local out = {slots = {}, leader_id = party.party1_leader, count = 0, names = {}, ids = {[player.id] = true}, out = {}, others = {}}
@@ -459,6 +473,7 @@ function snapshot.take(now)
         if x and x.kind == 'ja' and (x.ja.range or 0) > 0 and not x.ja.type:find('^BloodPact') then s.reaches[a.name] = x.yalms end
     end
     for name in pairs(spells.helpers) do s.recast[name] = (recasts[ja_by_name[name].recast_id] or 0) end
+    s.recast['Afflatus Misery'] = recasts[ja_by_name['Afflatus Misery'].recast_id] or 0
     for _, name in ipairs(react.BASHES) do s.recast[name] = (recasts[ja_by_name[name].recast_id] or 0) end
     for name in pairs(attack.BOOSTS) do s.recast[name] = (recasts[ja_by_name[name].recast_id] or 0) end
     s.items = #profile.medicine.rules > 0 and count_items(now) or {}
@@ -480,6 +495,9 @@ function snapshot.take(now)
     s.camp = not s.route and profile.move.camp and profile.move.engage ~= 'off' and profile.move.engage ~= 'target' and shared.camp or nil
     s.enemies, s.threats = enemies, s.engaged and {} or threats
     s.fighting = s.drawn or #threats > 0
+    s.alone = alone()
+    if not s.fighting or alone_before == nil then alone_before = s.alone end
+    s.company_changed = s.alone ~= alone_before -- a player joined or left in this fight
     if profile.move.engage == 'assist' and profile.move.assist ~= '' then
         local friend = windower.ffxi.get_mob_by_name((profile.move.assist:lower():gsub('^%l', string.upper)))
         local enemy = friend and friend.status == 1 and (friend.target_index or 0) > 0 and windower.ffxi.get_mob_by_index(friend.target_index)

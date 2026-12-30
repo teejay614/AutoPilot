@@ -818,3 +818,104 @@ test('barspells: heard in the game, forgotten when you zone, and the switch is s
     ap('buff follow off')
     check(said('always get the one you ticked'), 'it does not say so')
 end)
+
+-- A White Mage with only trusts, who has both stances and the option for Misery on.
+local SOLACE, MISERY = 417, 418
+local function with_trusts()
+    begin()
+    fire('zone change', 291, 291)
+    game.abilities = ids_of('job_abilities', {'Afflatus Solace', 'Afflatus Misery'})
+    knows({'Cura', 'Cura II', 'Cura III'})
+    buddy.mob.is_npc, pal.mob.is_npc = true, true
+    for id, m in pairs(game.mobs) do if m.spawn_type == 16 and m ~= mob then game.mobs[id] = nil end end -- enemies of earlier tests
+    game.player.buffs = {}
+    for _, x in ipairs({'on', 'helper on', 'helper afflatus solace on', 'helper misery off', 'cura off', 'order cura curaga cures'}) do ap(x) end
+    clear()
+end
+local function stance(buff) game.player.buffs = {buff} play(1) clear() end
+
+test('Misery alone with trusts: only with the option on, and Solace again once a player joins', function()
+    with_trusts()
+    same(wait_for('Afflatus', 5), '/ja "Afflatus Solace" <me>', 'with the option off')
+    stance(SOLACE)
+    same(wait_for('Afflatus', 5), nil, 'with Solace on and the option off')
+    ap('helper misery on')
+    same(wait_for('Afflatus', 65), '/ja "Afflatus Misery" <me>', 'with the option on')
+    stance(MISERY)
+    same(wait_for('Afflatus', 65), nil, 'with Misery on')
+    pal.mob.is_npc = false
+    same(wait_for('Afflatus', 65), '/ja "Afflatus Solace" <me>', 'with a player in the party')
+    game.party.p2.mob, game.party.p2.zone = nil, 100
+    stance(MISERY)
+    same(wait_for('Afflatus', 65), '/ja "Afflatus Solace" <me>', 'with a player in another area')
+    game.party.p2 = nil
+    stance(SOLACE)
+    same(wait_for('Afflatus', 65), '/ja "Afflatus Misery" <me>', 'after the player left')
+    add_friend('a10', 7777, 'Stranger')
+    stance(MISERY)
+    same(wait_for('Afflatus', 65), '/ja "Afflatus Solace" <me>', 'with a player in the alliance')
+    game.party.a10 = nil
+    ap('helper misery off')
+end)
+
+test('Misery alone with trusts: in a fight it only changes when the party did, and waits for the recast', function()
+    with_trusts()
+    stance(SOLACE)
+    fight(mob)
+    play(1)
+    ap('helper misery on')
+    clear()
+    same(wait_for('Afflatus', 65), nil, 'changing in the fight')
+    stop_fighting()
+    mob.claim_id, mob.status = 0, 0
+    local recast = require('resources').job_abilities[id_of('job_abilities', 'Afflatus Misery')].recast_id
+    game.ability_recasts[recast] = 40
+    same(wait_for('Afflatus', 5), nil, 'while it recharges')
+    game.ability_recasts[recast] = 0
+    same(wait_for('Afflatus', 65), '/ja "Afflatus Misery" <me>', 'after the fight')
+    stance(MISERY)
+    fight(mob)
+    play(1)
+    pal.mob.is_npc = false
+    same(wait_for('Afflatus', 65), '/ja "Afflatus Solace" <me>', 'when a player joins in the fight')
+    stop_fighting()
+    mob.claim_id, mob.status = 0, 0
+    ap('helper misery off')
+end)
+
+test('Misery alone with trusts: Cura for several, Cure for someone in danger, and no Cura with a player', function()
+    local function several(danger)
+        with_trusts()
+        ap('cure on') ap('cure group off') ap('helper misery on')
+        stance(MISERY)
+        health(nil, 70) health(buddy, danger or 70) health(pal, 70)
+    end
+    several()
+    local line = check(wait_for('^/ma', 5), 'nothing with several hurt')
+    check(line:find('"Cura[ I]*"'), 'it typed ' .. line)
+    several(15)
+    line = check(wait_for('^/ma', 5), 'nothing with one in danger')
+    check(line:find('"Cure .*<p1>'), 'it typed ' .. line)
+    several()
+    pal.mob.is_npc = false
+    line = check(wait_for('^/ma', 5), 'nothing with a player there')
+    check(line:find('"Cure '), 'it typed ' .. line)
+    several()
+    ap('helper misery off')
+    line = check(wait_for('^/ma', 5), 'nothing with the option off')
+    check(line:find('"Cure '), 'it typed ' .. line)
+    ap('cure group on')
+    game.player.buffs = {}
+end)
+
+test('the option for Misery is off to begin with, is saved, and brings Solace with it', function()
+    local profiles, json = require('lib/profile'), require('lib/json')
+    same(profiles.magic({}).helpers.misery, false, 'to begin with')
+    begin()
+    ap('helper afflatus solace off')
+    ap('helper misery on')
+    local h = json.decode(select(2, browse('GET', '/profile'))).magic.helpers
+    same(h.misery, true, 'saved')
+    check(table.concat(h.list, ' '):find('Afflatus Solace'), 'Solace is not picked')
+    ap('helper misery off')
+end)
