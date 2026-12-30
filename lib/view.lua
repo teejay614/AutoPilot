@@ -199,7 +199,10 @@ local PLAN = {
     removal_high = {'Status high', function(p) return level(p, 'high', 'removal') end, 'healing'},
     removal = {'Status normal', function(p) return level(p, 'normal', 'removal') end, 'healing'},
     removal_low = {'Status low', function(p) return level(p, 'low', 'removal') end, 'healing'},
-    cura = {'Cura', function(p) local c = p.magic.cura return c.on, c.group_count .. ' below ' .. c.group_hpp .. '%' .. (c.misery and ', with Misery' or '') end, 'healing'},
+    cura = {'Cura', function(p)
+        local c, alone = p.magic.cura, p.magic.cures.on and require('lib/magic').misery_alone(p)
+        return c.on or alone, c.group_count .. ' below ' .. c.group_hpp .. '%' .. ((c.misery or not c.on) and ', with Misery' or '')
+    end, 'healing'},
     waltz = {'Waltzes', function(p) return p.magic.waltz.on, 'below ' .. p.magic.waltz.hpp .. '%' end, 'healing'},
     blue = {'Blue cures', function(p) return p.magic.blue.on, 'below ' .. p.magic.blue.hpp .. '%' end, 'healing'},
     songs = {'Songs', function(p) return p.magic.songs.on, table.concat(p.magic.songs.list, ', ') end, 'buffs'},

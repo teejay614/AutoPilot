@@ -124,11 +124,20 @@ local function cast(name, m, key, more)
     return a
 end
 
+-- Whether you have this ability and nothing stops you. It may still be recharging.
+function magic.can_use(s, name) return not s.no_ja and s.have[name] and ready(s, name) end
+-- Did you choose Afflatus Misery for when no other player is with you? It takes the place of Solace, so that one has to be picked.
+function magic.misery_alone(p)
+    local h = p.magic.helpers
+    if not h.on or not h.misery then return false end
+    for _, n in ipairs(h.list) do if n == 'Afflatus Solace' then return true end end
+    return false
+end
 -- Whether you picked this ability and can use it now.
 local function helps(s, p, name)
     local on
     for _, n in ipairs(p.magic.helpers.on and p.magic.helpers.list or {}) do if n == name then on = true end end
-    if not on or s.no_ja or not s.have[name] or not ready(s, name) then return false end
+    if not on or not magic.can_use(s, name) then return false end
     if name == 'Addendum: White' or name == 'Accession' then return (s.charges or 0) > 0 end -- they share a timer with the other stratagems
     return (s.recast[name] or 0) <= 0
 end
@@ -549,12 +558,28 @@ local function refreshes_self(s, p)
 end
 
 local STORE_TIME = 120 -- seconds Sublimation has to have been storing before it is worth using early
+-- Which Afflatus to use now, or nothing. A fight only changes the one that is on when a player joined or left in it.
+local function afflatus(s, p)
+    local solace, misery = s.buffs[spells.helpers['Afflatus Solace']], s.buffs[MISERY]
+    if not magic.misery_alone(p) then
+        if not solace and not misery and helps(s, p, 'Afflatus Solace') then return use('Afflatus Solace') end
+        return
+    end
+    local want = s.alone and s.have['Afflatus Misery'] and 'Afflatus Misery' or 'Afflatus Solace'
+    local on, other = solace, misery
+    if want == 'Afflatus Misery' then on, other = misery, solace end
+    if on or other and s.fighting and not s.company_changed then return end
+    if not magic.can_use(s, want) or (s.recast[want] or 0) > 0 then return end
+    if want == 'Afflatus Solace' then return use(want) end
+    return {kind = 'ja', name = want, buff = MISERY, helper = true}, 'Using Afflatus Misery, as no other player is with you'
+end
 -- Ones to keep up, like Afflatus Solace.
 function magic.upkeep(s, p)
     if s.buffs[INVISIBLE] and not s.fighting then return end
     local b = s.buffs
     local white, dark = b[LIGHT] or b[spells.helpers['Addendum: White']], b[DARK] or b[ADDENDUM_BLACK]
-    if not b[spells.helpers['Afflatus Solace']] and not b[MISERY] and helps(s, p, 'Afflatus Solace') then return use('Afflatus Solace') end
+    local stance, text = afflatus(s, p)
+    if stance then return stance, text end
     if not white and not dark and helps(s, p, 'Light Arts') then return use('Light Arts') end
     if b[LIGHT] and helps(s, p, 'Addendum: White') then return use('Addendum: White') end
     if helps(s, p, 'Sublimation') then

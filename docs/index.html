@@ -1808,7 +1808,7 @@ function magic(raw) {
       return o;
     }), accession: accessionOrder(b), accession_keep: b.accession_keep === true},
     ...roles(m),
-    helpers: {on: h.on === true, list: Object.keys(HELPERS).filter(n => Array.isArray(h.list) && h.list.includes(n)), martyr: num(h.martyr, 1, 99, 30), devotion: num(h.devotion, 1, 99, 30), devotion_to: people(h.devotion_to)},
+    helpers: {on: h.on === true, list: Object.keys(HELPERS).filter(n => Array.isArray(h.list) && h.list.includes(n)), misery: h.misery === true, martyr: num(h.martyr, 1, 99, 30), devotion: num(h.devotion, 1, 99, 30), devotion_to: people(h.devotion_to)},
     burst: {on: mb.on === true, count: num(mb.count, 1, 6, 2), mpp: num(mb.mpp, 0, 99, 20), debuffs: mb.debuffs === true, each: burstEach(mb.each), by: burstBy(mb.by), list: fill(mb.list, Object.keys(NUKES)).map(x => ({name: x.name, on: x.on === true, skip: NUKES[x.name].filter(n => Array.isArray(x.skip) && x.skip.includes(n))}))},
     debuffs: {on: d.on === true, high: d.high !== false, normal: d.normal !== false, low: d.low !== false, mpp: num(d.mpp, 0, 99, 40), hpp: num(d.hpp, 0, 99, 25), list: fill(d.list, Object.keys(DEBUFFS)).map(x => ({name: x.name, on: x.on === true, level: level(x, 'debuffs')}))},
     raise: {on: up.on === true, mpp: num(up.mpp, 0, 99, 30), fight: up.fight !== false, players: up.players !== false, alliance: up.alliance !== false, list: RAISES.filter(n => !up.list || typeof up.list !== 'object' || Array.isArray(up.list) && up.list.includes(n))},
@@ -5999,6 +5999,11 @@ function drawMagic() {
   drawLevels('buff-levels', m.buffs, used, 'buffs', x => named(buffName(x.name)), level => emptyLevel(level, 'buffs', Object.keys(BUFFS), n => can(BUFFS[n].jobs), b));
 
   const limits = n => {
+    if (n === 'Afflatus Solace') {
+      const box = el('input', {type: 'checkbox', checked: m.helpers.misery, onchange: e => { m.helpers.misery = e.target.checked; changed(); }});
+      return [el('div', {className: 'fields'}, el('label', {}, box, 'Afflatus Misery and Cura while no other player is with me'),
+        el('p', {className: 'note', textContent: 'For when you are alone or only have trusts. Several hurt people get Cura, as set under Cura above, and someone in danger still gets a Cure. When a player joins your party or alliance, it goes back to Solace.'}))];
+    }
     const key = {Martyr: 'martyr', Devotion: 'devotion'}[n];
     if (!key) return [];
     const at = el('input', {type: 'number', min: 1, max: 99, value: m.helpers[key], onchange: e => { m.helpers[key] = e.target.value ? e.target.valueAsNumber : undefined; profile.magic = magic(m); changed(); }});

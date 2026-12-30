@@ -91,7 +91,8 @@ end
 -- What to heal with this kind, or nil and what it is waiting for.
 function heal.choose(s, p, kind)
     local K, c, cures = heal.KINDS[kind], p.magic[kind], p.magic.cures
-    if not c.on or kind == 'cura' and c.misery and not s.buffs[MISERY] then return end
+    local alone = kind == 'cura' and not c.on and cures.on and s.alone and magic.misery_alone(p) -- Misery for when you are alone brings Cura with it
+    if not c.on and not alone or kind == 'cura' and (c.misery or alone) and not s.buffs[MISERY] then return end
     local x = seen_as(s, kind)
     if not have_any(x, K.single) and not have_any(x, K.area) then return end
     local limits = {hpp = c.hpp or cures.hpp, danger = c.danger or cures.danger, ally_hpp = math.min(cures.ally_hpp, c.hpp or cures.hpp), first = cures.first, first_hpp = cures.first_hpp}

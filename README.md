@@ -278,6 +278,12 @@ on the Healing and Buffs pages, and all of them start off.
     enemy you are fighting, and again once the buff they give you is gone, but not within a minute. A sleeping enemy is left alone.
 - **Abilities that help**: Afflatus Solace, Light Arts, Addendum: White and Sublimation are kept up. Divine Seal is used right before
   curing someone in danger, and Divine Caress right before removing a status effect.
+  - **Afflatus Misery when you are alone** is for a White Mage who fights with only trusts, or with nobody. It is off until you tick it under Afflatus Solace
+    on the Healing page, or type `//ap helper misery on`. Misery is then kept up in place of Solace. While it is up, Cura heals more after you have taken a hit,
+    the most after one of 200 damage, and that is used up by the next Cura. Auspice then also adds light damage to your own swings and accuracy when you miss,
+    if you keep Auspice up on the Buffs page. You go without what Solace gives, like the Stoneskin from its cures.
+    - Several hurt people get Cura, with the numbers under Cura, also while Enable Cura is off. Cures have to be on. Someone in danger still gets a Cure.
+    - As soon as a player is in your party or alliance, even in another area, it goes back to Solace and the usual cures. In a fight it only changes when a player joins or leaves.
   - **Accession** spreads one spell to your party, for double MP and one stratagem, while Light Arts or Addendum: White is up. It is used when
     several people share a status effect, when several are hurt and you have no Curaga ready, and for buffs you tick it for under Edit.
     The Buffs page lists those buffs under **Accession first**. The one at the top gets your stratagems first. While it is still needed, the ones below
@@ -971,6 +977,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap buff list` | Show your buffs |
 | `//ap helper on` or `off` | Use the abilities that help your magic |
 | `//ap helper divine seal on` | Pick one, or `off` to drop it |
+| `//ap helper misery on` | Afflatus Misery and Cura while no other player is in your party or alliance, and Solace when one is |
 | `//ap helper martyr 30` | Use Martyr on someone below this HP% |
 | `//ap helper devotion 30` | Use Devotion on someone below this MP% |
 | `//ap helper devotion who Bob` | Only give MP to these people. The same again undoes it |
