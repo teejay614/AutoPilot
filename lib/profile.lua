@@ -275,7 +275,8 @@ function profile.magic(raw, dropped)
         local def = type(x) == 'table' and type(x.name) == 'string' and spells.buffs[x.name]
         if def and not seen[x.name] then
             seen[x.name] = true
-            local entry = {name = x.name, on = x.on == true, fight = x.fight == true or nil, level = level(x, 'buffs'), accession = def.accession and x.accession == true or nil}
+            local entry = {name = x.name, on = x.on == true, fight = x.fight == true or nil, rest = x.rest == true and x.fight ~= true or nil, level = level(x, 'buffs'),
+                accession = def.accession and x.accession == true or nil}
             if def.to == 'one' then
                 entry.me, entry.everyone, entry.names = x.me ~= false, x.everyone == true, people(x.names)
             end

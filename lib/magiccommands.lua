@@ -183,11 +183,17 @@ function C.buff(args, a2, cmd)
         for i, n in ipairs(b.accession) do if n == x.name then table.remove(b.accession, i) break end end
         table.insert(b.accession, 1, x.name)
     elseif a2 == 'accession' and (not args[3] or args[3]:lower() == 'list') then a2 = 'accession' -- only show them, below
-    elseif a2 == 'fight' or a2 == 'first' or a2 == 'accession' then
+    elseif a2 == 'fight' or a2 == 'rest' or a2 == 'first' or a2 == 'accession' then
         local name, state = name_and_state(args, 3)
         local x = buff(name)
         if not x then return end
-        if a2 == 'fight' then x.fight = on_off(state, x.fight == true) or nil
+        if a2 == 'fight' then
+            x.fight = on_off(state, x.fight == true) or nil
+            if x.fight then x.rest = nil end
+        elseif a2 == 'rest' then -- the opposite of fight
+            if spells.buffs[x.name].enemy then return say(x.name .. ' needs an enemy, so it is only cast in fights') end
+            x.rest = on_off(state, x.rest == true) or nil
+            if x.rest then x.fight = nil end
         elseif a2 == 'accession' then
             if not spells.buffs[x.name].accession then return say('Accession doesn\'t work on ' .. x.name) end
             x.accession = on_off(state, x.accession == true) or nil
@@ -226,7 +232,8 @@ function C.buff(args, a2, cmd)
             if x.me then who[1] = 'you' end
             if x.everyone then who[#who + 1] = 'everyone' end
             for _, n in ipairs(x.names or {}) do who[#who + 1] = n end
-            names[#names + 1] = x.name .. (x.me ~= nil and ' (' .. (#who > 0 and table.concat(who, ', ') or 'nobody') .. ')' or '') .. (x.level ~= 'normal' and ' ' .. x.level or '') .. (x.fight and ' in fights' or '') .. (x.accession and ' with Accession' or '')
+            names[#names + 1] = x.name .. (x.me ~= nil and ' (' .. (#who > 0 and table.concat(who, ', ') or 'nobody') .. ')' or '') .. (x.level ~= 'normal' and ' ' .. x.level or '') .. (x.fight and ' in fights' or x.rest and ' out of fights' or '')
+                .. (x.accession and ' with Accession' or '')
         end
     end
     say(('Buffs %s, down to %d%% MP: %s'):format(b.on and 'ON' or 'OFF', b.mpp, #names > 0 and table.concat(names, ', ') or 'none picked yet'))
