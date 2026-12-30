@@ -6186,6 +6186,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.22.1', items: [
+    "Barspells change sooner in fights with several enemies: one that died no longer keeps its barspell on you while another casts something else."]},
   {version: '0.22.0', items: [
     "Barspells follow what the enemy casts. Tick one barspell for an element, and when the enemy starts casting Aeroja, you get Baraera instead. The ones against status effects do the same, like Barsilencera against Silence.",
     "Until the enemy casts something, you get the one you ticked. Turn it off on the Buffs page or with //ap buff follow off, to always get the one you ticked."]},
