@@ -6186,6 +6186,9 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.22.0', items: [
+    "Barspells follow what the enemy casts. Tick one barspell for an element, and when the enemy starts casting Aeroja, you get Baraera instead. The ones against status effects do the same, like Barsilencera against Silence.",
+    "Until the enemy casts something, you get the one you ticked. Turn it off on the Buffs page or with //ap buff follow off, to always get the one you ticked."]},
   {version: '0.21.0', items: [
     "Hunt box in the game: your favourites are in order of how close you are to where they come, the nearest first. The order changes as you move around the map. What the game sees near you still goes before the rest.",
     "With more than 10 favourites in a zone it shows the nearest 10. Under them it says how many of the others are due, and names up to 3 that you saw alive or saw die.",
