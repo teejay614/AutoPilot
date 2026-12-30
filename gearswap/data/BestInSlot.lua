@@ -2003,14 +2003,63 @@ function BIS.best(pause)
     return out
 end
 
-local function start(tries)
+-- How much gear you can put on. Quick: nothing about it is read.
+local function count_gear()
+    local all, count = windower.ffxi.get_items() or {}, 0
+    for _, bag in pairs(GS.equippable_item_bags) do
+        local list = all[bag.en:lower():gsub(' ', '')]
+        for _, item in pairs(type(list) == 'table' and list or {}) do
+            local r = type(item) == 'table' and item.id and item.id > 0 and res.items[item.id]
+            if r and r.slots and r.jobs and GS.check_wearable(item.id) then count = count + 1 end
+        end
+    end
+    return count
+end
+
+local job_get_sets = get_sets
+local before -- what was in sets before the job file filled them
+local function copy_sets(from, seen)
+    seen = seen or {}
+    if type(from) ~= 'table' or from == empty then return from end
+    if seen[from] then return seen[from] end
+    local out = setmetatable({}, getmetatable(from))
+    seen[from] = out
+    for key, value in pairs(from) do out[key] = copy_sets(value, seen) end
+    return out
+end
+
+-- The sets as the job file has them again, with nothing taken out.
+local function write_sets_again()
+    for key in pairs(sets) do sets[key] = nil end
+    for key, value in pairs(copy_sets(before)) do sets[key] = value end
+    if job_get_sets then job_get_sets() end
+    owned, by_slot, elsewhere, last_key = {}, {}, {}, nil
+end
+
+local start
+-- After you log in, the game sends your wardrobes one after the other. Gear in one that was still on its way was taken out of your sets,
+-- and then those slots never changed. So look again for a while, and fill the sets once more when there is more gear than before.
+local LOOK_EVERY, LOOKS = 5, 36 -- three minutes
+local function look_again(had, left)
+    if left == 0 then return end
+    later(function()
+        local ok, now = pcall(count_gear)
+        if not ok or now <= had then return look_again(had, left - 1) end
+        BIS.ready = false
+        write_sets_again()
+        start(12, left - 1)
+    end, LOOK_EVERY)
+end
+
+function start(tries, looks)
     local ok, done = pcall(BIS.build)
     if not ok then return say('Could not check your gear, so your job file is used as written. ' .. tostring(done)) end
     if not done then
-        if tries > 0 then later(function() start(tries - 1) end, 5) end
+        if tries > 0 then later(function() start(tries - 1, looks) end, 5) end
         return
     end
     later(BIS.refresh, 2.5)
+    look_again(count_gear(), looks)
 end
 
 -- The text without the numbers read_stats counts, and their names
@@ -2070,11 +2119,11 @@ function BIS.hides_tick(id, stats)
     return false
 end
 
-local job_get_sets = get_sets
 function get_sets()
+    before = not report and copy_sets(sets) or nil
     if job_get_sets then job_get_sets() end
     if report then return end
-    start(12)
+    start(12, LOOKS)
 end
 
 local job_buff_change = buff_change_custom
