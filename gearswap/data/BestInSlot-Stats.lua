@@ -10,14 +10,14 @@ BestInSlot-Stats: a few lines in the gear box, under your modes, about what you 
              A grey - before your first swing. Then Acc and Att, your accuracy and attack as the game counts them,
              asked as /checkparam does once your gear stays the same for a few seconds. Not again for a new buff alone,
              so they count your buffs as they were then. Grey while it waits
-  Crit       how many of your hits on this monster were critical hits, then the critical hit rate your Gear adds.
-             A grey - before your first hit
-  Double     how many of your attacks were double attacks, on any monster, then the Double Attack your Gear adds.
-             Triple too, once you had one. Grey for the first 20. Not on mages until they hit something
+  Crit       how many of your hits on this monster were critical hits. A grey - before your first hit
+  Double     how many of your attacks were double attacks, on any monster. Triple too, once you had one.
+             Grey for the first 20. Not on mages until they hit something
 With //gs c stats all, also:
   Accuracy, Attack, Defence: as the game counts them, also for your off hand and ranged weapon. Grey while it waits
   M.Acc      magic accuracy from gear and how many spells landed. On RDM, BLM, SCH and WHM: of your sets.Midcast.Enfeebling
   M.Attack, M.Defence, Melee, Ranged, Casting, Other: more from your gear, each line only when you wear some of it.
+             Melee has the critical hit rate (Crit) and Double Attack (DA) your gear adds.
              Stats with a cap are coloured like DT: Fast Cast 80%, Snapshot 70%, Subtle Blow 50% (75% with SB II),
              Cure Potency 50%, Cure II 30%, Magic Burst 40%, Crit damage 100%, Treasure Hunter 8 on Thief and 4 on other jobs,
              counting the 3 a Thief has (2 as a sub job), SIRD 102% with your merits,
@@ -281,23 +281,21 @@ local function hit_line(total)
     return label('Hit') .. first(colour, ('%d%%'):format(rate), acc)
 end
 
--- "Crit  22%  Gear 6%": how many of your hits on this monster were critical, then the critical hit rate your gear adds.
+-- "Crit  22%": how many of your hits on this monster were critical. What your gear adds is in the Melee line, with all.
 -- No cap, so no colour: grey for the first few hits, and a grey - before the first.
-local function crit_line(total)
+local function crit_line()
     local swings = BIS.swings
-    local gear = paint(GREY, 'Gear ') .. ('%g%%'):format(round(total.crit or 0))
-    if not (swings and (swings.hit or 0) >= 1 and swings.crit) then return label('Crit') .. first(GREY, '-', gear) end
-    return label('Crit') .. first(swings.hit < 10 and GREY or WHITE, ('%d%%'):format(swings.crit / swings.hit * 100), gear)
+    if not (swings and (swings.hit or 0) >= 1 and swings.crit) then return label('Crit') .. first(GREY, '-') end
+    return label('Crit') .. first(swings.hit < 10 and GREY or WHITE, ('%d%%'):format(swings.crit / swings.hit * 100))
 end
 
--- "Double  62%  Gear 66%": how many of your attacks swung twice, then the Double Attack your gear adds. Grey while there are too few to say.
-local function double_line(total)
+-- "Double  62%  Triple 5%": how many of your attacks swung twice, and three times once you had one. Grey while there are too few to say.
+local function double_line()
     local rounds = BIS.rounds
-    local gear = paint(GREY, 'Gear ') .. ('%g%%'):format(round(total.da or 0))
-    if not rounds or rounds.total < 1 then return label('Double') .. first(GREY, '-', gear) end
+    if not rounds or rounds.total < 1 then return label('Double') .. first(GREY, '-') end
     local colour = rounds.total < 20 and GREY or WHITE
-    if rounds.triple > 0 then gear = gear .. paint(GREY, '  Triple ') .. paint(colour, ('%d%%'):format(rounds.triple / rounds.total * 100)) end
-    return label('Double') .. first(colour, ('%d%%'):format(rounds.double / rounds.total * 100), gear)
+    local triple = rounds.triple > 0 and paint(GREY, 'Triple ') .. paint(colour, ('%d%%'):format(rounds.triple / rounds.total * 100)) or nil
+    return label('Double') .. first(colour, ('%d%%'):format(rounds.double / rounds.total * 100), triple)
 end
 
 -- Blue when it nearly always lands, white when it does not
@@ -352,8 +350,8 @@ function BIS.stats_tick(now, all)
     local out = {dt_line(total, all), haste_line(total), tick_line(w)}
     if all then for _, line in ipairs(param_lines(total)) do out[#out + 1] = line end end
     local caster = CASTERS[player.main_job]
-    local double = (not caster or BIS.rounds and BIS.rounds.total > 0) and double_line(total) or nil
-    local more, count = {hit_line(total), crit_line(total), double}, 3
+    local double = (not caster or BIS.rounds and BIS.rounds.total > 0) and double_line() or nil
+    local more, count = {hit_line(total), crit_line(), double}, 3
     if all then
         more = {more[1], more[2], double, not caster and macc_line(total) or nil, gear_line('M.Attack', total, MAGIC), gear_line('M.Defence', total, MAGIC_DEFENCE),
             gear_line('Melee', total, MELEE), gear_line('Ranged', total, RANGED), gear_line('Casting', total, CASTING),
