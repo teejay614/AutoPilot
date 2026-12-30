@@ -33,6 +33,7 @@ local BEGIN, STOPPED = 24931, 28787
 local LINGER = 15     -- seconds to keep showing one of yours that should have worn off, in case it lasts longer
 local FORGET = 180    -- seconds to keep one we know no time for
 local AFTER = 2.5     -- seconds to keep showing a move that went off or was interrupted
+local KEEP = 300      -- seconds to keep an enemy's last move in the box, if it doesn't start another
 local MOST = 5        -- moves to show at once
 local ELEMENTS = {[0] = 'Fire', 'Ice', 'Wind', 'Earth', 'Thunder', 'Water', 'Light', 'Dark'}
 
@@ -40,12 +41,13 @@ local STOPS = set({2, 7, 10, 19, 28, 193}) -- asleep, petrified, stunned or terr
 local REMEMBER = 1000 -- moves to remember, to pick from on the page
 
 local seen, known = {}, {} -- moves enemies have used, {who, name, spell, at = when, if it was since the addon was loaded}, the latest last. known[who and name] = that one
+local last = {} -- last[id] = the latest move of that enemy, the same table as in moves, for the box
 local foes, moves = {}, {} -- foes[id][buff] = {name, till, at, spell, mine, by = who cast it}, moves[id] = {who, name, spell, at, till, state, element, on}
 
 -- For the debuff log: what happened to one, how long it had been on, and how long it was expected to last.
 function track.log(event, id, buff, d, lasted) end -- AutoPilot.lua replaces this
 
-function track.clear() foes, moves = {}, {} track.colure.clear() end
+function track.clear() foes, moves, last = {}, {}, {} track.colure.clear() end
 function track.seen() return seen end
 function track.learned(who, name, spell) end -- a new one. AutoPilot.lua replaces this to write it down
 
@@ -77,7 +79,7 @@ function track.pick(near, most)
 end
 function track.forget(id, now)
     for buff, d in pairs(foes[id] or {}) do if now then track.log('died', id, buff, d, now - d.at) end end
-    foes[id], moves[id] = nil, nil
+    foes[id], moves[id], last[id] = nil, nil, nil
 end
 
 local function listed(t, v)
@@ -123,6 +125,7 @@ local function starts(a, now, res, actor, who)
     local on = t.id ~= a.actor_id and who(t.id) or nil
     moves[a.actor_id] = {id = a.actor_id, who = actor.name, name = it.en, spell = casts, at = now, till = now + (casts and (it.cast_time or 4) + 4 or 12), lands = casts and it.cast_time and now + it.cast_time or nil,
         element = casts and ELEMENTS[it.element] or nil, on = on and (on.me and 'you' or on.name) or nil, me = on and on.me}
+    last[a.actor_id] = moves[a.actor_id]
 end
 
 -- What this enemy is doing, or just did: its line in moves. For lib/movelog.lua
@@ -224,6 +227,27 @@ function track.moves(now)
         end
     end
     table.sort(out, function(a, b) if a.at ~= b.at then return a.at > b.at end return a.who < b.who end)
+    for i = #out, MOST + 1, -1 do out[i] = nil end
+    return out
+end
+
+-- For the box: the last move of each enemy, which stays until it starts another or dies. What is going on now comes first, then the newest.
+-- {who, name, spell, state, element, on, me, left, over = it isn't doing it any more}
+function track.box(now)
+    track.moves(now) -- lets go of the ones that are over, and works out the time left
+    local out = {}
+    for id, m in pairs(last) do
+        if now - m.at > KEEP then last[id] = nil
+        else
+            local over = m.state ~= nil or moves[id] ~= m
+            out[#out + 1] = {who = m.who, name = m.name, spell = m.spell, state = m.state, element = m.element, on = m.on, me = m.me, at = m.at, left = not over and m.left or nil, over = over}
+        end
+    end
+    table.sort(out, function(a, b)
+        if a.over ~= b.over then return b.over end
+        if a.at ~= b.at then return a.at > b.at end
+        return a.who < b.who
+    end)
     for i = #out, MOST + 1, -1 do out[i] = nil end
     return out
 end

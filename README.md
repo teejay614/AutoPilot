@@ -364,6 +364,9 @@ The effects are what changed in the 1.5 seconds after the move, so now and then 
 To pick moves before you have seen them, use **Look up a monster's moves** on the Reactions page, or Moves next to a monster on the Zone page. It reads the
 monster's family page on BG Wiki when you ask and keeps a copy for a week. Gaze moves come first and can be added as turn away. The others that are worth stunning say so.
 
+What it reads about a family is also shown in the box with enemy moves (`//ap overlay moves on`): a few words under each move, like *Deals fire damage, area*. They are kept in
+`data/move_notes.json`, so the page doesn't have to be open while you play. A move without any gets what it did to you before, if it hit you. Spells get no words.
+
 It can't stun while you are casting, recovering from a spell, or running yourself. Some moves are over too fast, and some enemies can't be stunned.
 
 ## Attack magic
@@ -851,7 +854,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap callout on` or `off` | Say in party chat when you are asleep, petrified, doomed and so on. `callout add paralysis`, `callout remove sleep`, `callout list`, `callout reset` |
 | `//ap overlay timers` | Same as full, plus your job abilities and their timers |
 | `//ap overlay foe [on\|off]` | Box with the debuffs on your target, the time left on each and who cast it. A `~` before the time means it is a guess: the game only says when your own debuffs wear off, so someone else's leaves the box when its time is up |
-| `//ap overlay moves [on\|off]` | Box with the moves and spells enemies are starting |
+| `//ap overlay moves [on\|off]` | Box with the moves and spells enemies are starting. Each enemy's last one stays until it starts another or dies, with a few words under a move about what it does |
 | `//ap overlay geo [on\|off]` | Box with your Indi spell and its time left, your luopan with its HP and distance, and who has your Entrust, each with the stat it changes. Only shows on Geomancer |
 | `//ap overlay countdown [on\|off]` | Timers: the time left on everything that is on you, and when your abilities and spells are ready again. Spells with a recast under 15 seconds are left out |
 | `//ap overlay party [on\|off]` | Box with the debuffs on your party and trusts. `(aura)` after one means it seems to come from an enemy's aura, so it will be back if you remove it while they stand there. The game doesn't say, so it goes by a debuff turning up with no enemy move behind it. It can miss one when an enemy is using moves at the same time, and can't tell for trusts |

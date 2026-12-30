@@ -887,7 +887,11 @@ local function draw_boxes(s)
     if placing then for k, v in pairs(view.SAMPLES) do text[k] = v end
     elseif s and switches.parts.on('boxes') then
         if settings.show.foe and s.target then text.foe = view.foe({name = s.target.name, hpp = s.target.hpp, list = track.foe(s.target.id, now)}) end
-        if settings.show.moves then text.moves = view.moves(track.moves(now)) end
+        if settings.show.moves then
+            local list = track.box(now)
+            for _, m in ipairs(list) do m.note = not m.spell and require('lib/movenotes').line(m.who, m.name) or nil end
+            text.moves = view.moves(list)
+        end
         if settings.show.geo then text.geo = view.geo(track.colure.list(s)) end
         if settings.show.countdown then text.countdown = view.countdown(require('lib/countdown').list(s, res, windower.ffxi.get_ability_recasts(), windower.ffxi.get_spell_recasts())) end
         if settings.show.party then
@@ -1923,6 +1927,10 @@ local web_routes = {
     ['POST /trusts'] = function(body)
         if not profile then return 400, 'txt', 'Log in first' end
         local problem = require('lib/trustpresets').change(json.decode(body))
+        return problem and 400 or 200, 'txt', problem or 'OK'
+    end,
+    ['POST /movenotes'] = function(body) -- what the moves of a monster family do, which the page read on BG Wiki
+        local problem = require('lib/movenotes').learn(json.decode(body))
         return problem and 400 or 200, 'txt', problem or 'OK'
     end,
     ['GET /routes'] = function() -- the routes you recorded, for the Combat page
