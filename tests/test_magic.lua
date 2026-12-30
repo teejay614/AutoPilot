@@ -246,6 +246,84 @@ test('Absorb: a resisted one is tried again, and one that shows no buff waits a 
     same(wait_for('Absorb', 40), nil, 'again too soon')
 end)
 
+-- The fight is over, and the enemy is nobody's any more. While it is still yours, you count as fighting.
+local function fight_over()
+    stop_fighting()
+    mob.claim_id, mob.status = 0, 0
+end
+-- A WHM out of combat who keeps Blink up. word: the command for when, like 'rest'.
+local function blinks(word)
+    begin()
+    become('WHM', 'SCH')
+    fight_over()
+    game.player.buffs = {}
+    ap('on') -- changing jobs switches it off
+    knows({'Blink'})
+    ap('buff off')
+    for _, x in ipairs({'accession blink off', 'blink on', 'fight blink off', 'rest blink off'}) do ap('buff ' .. x) end
+    if word then ap('buff ' .. word .. ' blink on') end
+    ap('buff on')
+    clear()
+end
+local function blink_lands()
+    begin_cast(ME, 'Blink', ME)
+    play(1)
+    end_cast(ME, 'Blink', ME, 230, 36)
+    game.player.buffs = {36}
+    clear()
+end
+
+test('a buff only while not fighting: before the fight, not in it, and again after it', function()
+    blinks('rest')
+    same(wait_for('"Blink"', 10), '/ma "Blink" <me>', 'before the fight')
+    blink_lands()
+    same(wait_for('"Blink"', 10), nil, 'while it is on')
+    fight(mob)
+    play(2)
+    game.player.buffs = {} -- the enemy strips it
+    clear()
+    same(wait_for('"Blink"', 80), nil, 'in the fight')
+    fight_over()
+    same(wait_for('"Blink"', 80), '/ma "Blink" <me>', 'after the fight')
+    game.player.buffs = {}
+end)
+
+test('a buff with neither choice is cast in a fight too, as before', function()
+    blinks()
+    fight(mob)
+    same(wait_for('"Blink"', 10), '/ma "Blink" <me>', 'in the fight')
+end)
+
+test('only while fighting and only while not fighting: one switches the other off, and both are saved', function()
+    local json, profiles = require('lib/json'), require('lib/profile')
+    local function blink()
+        for _, x in ipairs(json.decode(select(2, browse('GET', '/profile'))).magic.buffs.list) do if x.name == 'Blink' then return x end end
+    end
+    blinks()
+    ap('buff rest blink on')
+    same(blink().rest, true, 'rest')
+    check(said('Blink low out of fights'), 'the chat does not say it')
+    ap('buff fight blink on')
+    same(blink().fight, true, 'fight, once it is on')
+    same(blink().rest, nil, 'rest, once fight is on')
+    ap('buff rest blink on')
+    same(blink().rest, true, 'rest, once it is on')
+    same(blink().fight, nil, 'fight, once rest is on')
+    ap('buff rest blink off')
+    same(blink().rest, nil, 'rest, once it is off')
+    same(blink().fight, nil, 'fight, once rest is off')
+    local both = profiles.magic({buffs = {list = {{name = 'Blink', on = true, fight = true, rest = true}}}}).buffs.list[1]
+    same(both.fight, true, 'fight, with both in the file')
+    same(both.rest, nil, 'rest, with both in the file')
+end)
+
+test('a buff that needs an enemy can not be for outside fights', function()
+    begin()
+    become('DRK', 'SAM')
+    ap('buff rest absorb-str on')
+    check(said('needs an enemy'), 'it does not say why')
+end)
+
 test('Drain for extra HP: the weaker one when the stronger is not ready', function()
     begin()
     become('DRK', 'SAM')

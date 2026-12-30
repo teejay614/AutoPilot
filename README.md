@@ -268,7 +268,7 @@ on the Healing and Buffs pages, and all of them start off.
   ready. Pick any of Arise, Raise III, Raise II and Raise. It gives people two minutes to accept before trying again, and leaves
   them alone if someone else is raising them. It can wait until the fight is over, and stops below 30% MP. Cures come first.
 - **Buffs**: pick the ones you want and they are cast again when they wear off, in the strongest version you have. Press Edit to choose
-  who gets one (you, everyone, or only some people) and whether it is only for fights. Buffs stop below 30% MP, to save it for cures.
+  who gets one (you, everyone, or only some people) and whether it is only for fights, or only for outside them. Buffs stop below 30% MP, to save it for cures.
   - **Barspells follow the enemy**: tick one barspell for an element, and one against a status effect if you like. When an enemy you are fighting starts to cast,
     you get the one that helps against that spell instead: Baraera for Aeroja, Barsilencera for Silence. If it mixes them, the one you have on stays
     while it still helps, until two spells in a row need the other or the enemy it was for dies. Three minutes after its last spell, the one you ticked counts again.
@@ -960,6 +960,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap buff low off` | Turn off a whole step |
 | `//ap buff who haste everyone` | Who gets it: `me`, `everyone` or a name. The same again undoes it |
 | `//ap buff fight haste on` | Cast it only while fighting |
+| `//ap buff rest blink on` | Cast it only while not fighting. This and `fight` switch each other off |
 | `//ap buff accession regen on` | Spread it to your party with Accession |
 | `//ap buff accession first regen` | It gets Accession before the others. `//ap buff accession list` shows the order |
 | `//ap buff accession keep on` | Keep your last stratagem for status effects and cures |

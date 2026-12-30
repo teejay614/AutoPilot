@@ -425,13 +425,15 @@ local function by_rank(list, rank)
     for i, x in ipairs(ranked) do list[at[i]] = x end
     return list
 end
+-- Is now the time for this buff? fight: only while fighting. rest: only while not fighting.
+local function its_time(s, x) return s.fighting and not x.rest or not s.fighting and not x.fight end
 -- Does a buff higher on your Accession list need the stratagem? Ones with a party-wide version, like Protectra, never do.
 local function outranked(s, p, x, rank)
     local b = p.magic.buffs
     for _, y in ipairs(b.list) do
         local def = spells.buffs[y.name]
         local name = y.on and y.accession and rank[y.name] and rank[x.name] and rank[y.name] < rank[x.name] and b[y.level or 'normal'] ~= false
-            and (s.fighting or not y.fight) and not (def.area and best(s, def.area)) and best(s, def.spells)
+            and its_time(s, y) and not (def.area and best(s, def.area)) and best(s, def.spells)
         if name and spells.accession[name] and s.mp >= s.spells[name].cost * 2 then
             for _, m in ipairs(s.members) do
                 if m.hpp > 0 and not m.ally and m.far <= magic.REACH and wants(y, def, m) and not has(m, def.status) and ready(s, 'buff:' .. m.id .. ':' .. y.name)
@@ -458,7 +460,7 @@ local function fitting(s, b, x)
     end
     local name = bars.want(s.enemy_casts, def.group, s.now, on)
     if not name or not best(s, spells.buffs[name].spells) then return x end
-    return {name = name, on = true, fight = x.fight, level = x.level, pressing = bars.pressing(s.enemy_casts, def.group, s.now, name)}
+    return {name = name, on = true, fight = x.fight, rest = x.rest, level = x.level, pressing = bars.pressing(s.enemy_casts, def.group, s.now, name)}
 end
 function magic.buff(s, p, level, pressing) -- level: only these. pressing: only a barspell against what an enemy casts now
     local b = p.magic.buffs
@@ -482,7 +484,7 @@ function magic.buff(s, p, level, pressing) -- level: only these. pressing: only 
         if name and def.any and not usable(s, name) then -- a weaker one will do, like Utsusemi: Ichi
             for _, n in ipairs(def.spells) do if usable(s, n) then name = n break end end
         end
-        if name and (s.fighting or not x.fight) and (foe or not def.enemy) then
+        if name and its_time(s, x) and (foe or not def.enemy) then
             local key = ':' .. x.name
             local need, close = {}, {}
             for _, m in ipairs(s.members) do

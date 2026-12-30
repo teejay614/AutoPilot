@@ -1801,7 +1801,7 @@ function magic(raw) {
     removal: {on: r.on === true, waltz: r.waltz !== false, high: r.high !== false, normal: r.normal !== false, low: r.low !== false, list: [...list(r.list), ...REMOVALS.map(x => ({name: x.name}))].filter(x => REMOVALS.some(y => y.name === x.name) && firstRemoval(x.name)).map(x => ({name: x.name, on: x.on !== false, level: level(x, 'removal')}))},
     buffs: {on: b.on === true, high: b.high !== false, normal: b.normal !== false, low: b.low !== false, mpp: num(b.mpp, 0, 99, 30), gather: num(b.gather, 1, 6, 3), follow: b.follow !== false, list: list(b.list).filter(x => isText(x.name) && Object.hasOwn(BUFFS, x.name) && firstBuff(x.name)).map(x => {
       const o = {name: x.name, on: x.on === true};
-      if (x.fight === true) o.fight = true;
+      if (x.fight === true) o.fight = true; else if (x.rest === true) o.rest = true;
       o.level = level(x, 'buffs');
       if (BUFFS[x.name].accession && x.accession === true) o.accession = true;
       if (BUFFS[x.name].to === 'one') Object.assign(o, {me: x.me !== false, everyone: x.everyone === true, names: people(x.names)});
@@ -5953,9 +5953,10 @@ function drawMagic() {
       changed(); }});
     onOff.setAttribute('aria-label', `Cast ${name}`);
     const who = def.to === 'me' ? '' : [...(x.me ? ['me'] : []), ...(x.everyone ? ['everyone in my party'] : x.names)].join(', ');
-    const text = !x.on ? def.about : [def.to === 'me' ? def.about : who ? 'On ' + who : 'Nobody picked. Press Edit', ...(x.fight ? ['only while fighting'] : []), ...(x.accession && can(HELPERS.Accession.jobs) ? ['with Accession'] : [])].join(', ');
+    const text = !x.on ? def.about : [def.to === 'me' ? def.about : who ? 'On ' + who : 'Nobody picked. Press Edit', ...(x.fight ? ['only while fighting'] : x.rest ? ['only while not fighting'] : []), ...(x.accession && can(HELPERS.Accession.jobs) ? ['with Accession'] : [])].join(', ');
     const check = (checked, label, set, title) => { const e = el('input', {type: 'checkbox', checked, onchange: v => { set(v.target.checked); changed(); }}); if (title) e.setAttribute('aria-label', title); return el('label', {}, e, label); };
-    const fight = check(x.fight === true, 'Only while fighting', v => { if (v) x.fight = true; else delete x.fight; }, `${name} only while fighting`);
+    const fight = check(x.fight === true, 'Only while fighting', v => { delete x.rest; if (v) x.fight = true; else delete x.fight; }, `${name} only while fighting`);
+    const rest = check(x.rest === true, 'Only while not fighting', v => { delete x.fight; if (v) x.rest = true; else delete x.rest; }, `${name} only while not fighting`);
     let fields = [];
     if (open) {
       // Like the party list in the game: you, then the others in their order, so nobody moves when you tick them. Names from other parties go last.
@@ -5970,7 +5971,7 @@ function drawMagic() {
       fields = [el('div', {className: 'fields'}, ...(def.to === 'one' ? [el('fieldset', {}, el('legend', {textContent: 'Cast it on'}), el('div', {className: 'party'},
         Object.assign(check(x.everyone, 'Everyone in my party', v => x.everyone = v, `${name} on everyone`), {className: 'all'}), person(x.me, 'Me', game.name || '', v => x.me = v),
         ...members.map(n => person(x.names.some(y => same(y, n.name)), n.name, n.trust ? 'Trust' : '', pick(n.name))),
-        ...(x.everyone ? [] : away.map(n => person(true, n, members.length ? 'Not in your party' : '', pick(n))))), ...(x.everyone ? [] : [box]))] : []), fight,
+        ...(x.everyone ? [] : away.map(n => person(true, n, members.length ? 'Not in your party' : '', pick(n))))), ...(x.everyone ? [] : [box]))] : []), fight, rest,
         ...(def.accession && can(HELPERS.Accession.jobs) ? [check(x.accession === true, 'Spread it to my party with Accession', v => { if (v) x.accession = true; else delete x.accession; }, `${name} with Accession`)] : []))];
     }
     const edit = x.on && !def.enemy ? [el('span', {className: 'tools'}, button(open ? 'Close' : 'Edit', `${open ? 'Close' : 'Edit'} ${name}`, () => { openBuff = open ? null : name; draw(); }))] : [];
