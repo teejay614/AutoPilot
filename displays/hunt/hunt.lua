@@ -13,7 +13,7 @@ _addon.commands = {'hunt'}
 
 local SIGHT = 50      -- yalms. Farther than this, what the game says about something can be old
 local MOVED = 10      -- seconds after a change of area until your bags are sure to be all there
-local COLOURS = {near = '130,255,130', square = '130,200,255', due = '255,200,90', wait = '150,150,150', have = '110,205,110', miss = '150,150,150'}
+local COLOURS = {near = '130,255,130', due = '255,200,90', wait = '150,150,150', have = '110,205,110', miss = '150,150,150'}
 local DROPS = {close = 'only of the NM you are close to', all = 'of all your favourites here', none = 'not in the box'}
 local BAGS = {'inventory', 'safe', 'safe2', 'storage', 'locker', 'satchel', 'sack', 'case'}
 for i = 1, 8 do BAGS[#BAGS + 1] = 'wardrobe' .. (i > 1 and i or '') end
@@ -93,11 +93,10 @@ local function around(zone)
     return near
 end
 
--- The square of the map you are in, like 'H-8', and whether the zone has several maps. Nothing where the game doesn't know.
+-- The square of the map you are in, like 'H-8'. Nothing where the game doesn't know.
 local function square()
     local ok, at = pcall(windower.ffxi.get_position)
-    local known, map = pcall(windower.ffxi.get_map_data)
-    return ok and type(at) == 'string' and at:match('%u%-%d+') or nil, known and type(map) == 'number' and map ~= 0
+    return ok and type(at) == 'string' and at:match('%u%-%d+') or nil
 end
 
 -- Whether it notes what dies and counts down to when it is back. That has a switch of its own.
@@ -105,9 +104,8 @@ local function timing() return autopilot.parts.uses('killtimers') end
 
 local function context()
     local zone = windower.ffxi.get_info().zone
-    local at, maps = square()
     return {zone = zone, area = res.zones[zone] and res.zones[zone].en or '', state = state, have = have, near = around(zone), date = os.time(),
-        elsewhere = settings.elsewhere, drops = settings.drops, names = names, timers = timing(), square = at, maps = maps, name = function(id) return res.items[id].en end}
+        elsewhere = settings.elsewhere, drops = settings.drops, names = names, timers = timing(), square = square(), name = function(id) return res.items[id].en end}
 end
 
 -- What is in all your bags, or nil when they aren't there yet.
@@ -154,7 +152,11 @@ function draw(ctx)
     local lines = settings.show and ctx and hunt.box(ctx)
     if not lines then return box:hide() end
     local out = {}
-    for i, l in ipairs(lines) do out[i] = l[2] and '\\cs(' .. COLOURS[l[2]] .. ')' .. l[1] .. '\\cr' or l[1] end
+    local function paint(text, colour) return colour and text ~= '' and '\\cs(' .. COLOURS[colour] .. ')' .. text .. '\\cr' or text end
+    for i, l in ipairs(lines) do
+        local from, to = unpack(l.mark or {})
+        out[i] = from and paint(l[1]:sub(1, from - 1), l[2]) .. paint(l[1]:sub(from, to), 'near') .. paint(l[1]:sub(to + 1), l[2]) or paint(l[1], l[2])
+    end
     box:text(table.concat(out, '\n'))
     box:show()
 end

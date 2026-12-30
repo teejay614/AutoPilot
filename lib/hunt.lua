@@ -308,10 +308,10 @@ end
 
 local NEEDS = {item = 'you make it appear', quest = 'for a quest or mission'}
 
--- Two times in seconds, in the unit that reads best: '17 to 20 min'.
+-- Two times in seconds, in the unit that reads best: '17 to 20 minutes'.
 local function span(from, till)
-    local size, unit = 60, 'min'
-    if from >= 2 * 86400 then size, unit = 86400, 'days' elseif from >= 2 * 3600 then size, unit = 3600, 'h' end
+    local size, unit = 60, 'minutes'
+    if from >= 2 * 86400 then size, unit = 86400, 'days' elseif from >= 2 * 3600 then size, unit = 3600, 'hours' end
     local function n(x) return ('%g'):format(math.floor(x / size * 10 + 0.5) / 10) end
     return (n(from) == n(till) and n(from) or n(from) .. ' to ' .. n(till)) .. ' ' .. unit
 end
@@ -321,17 +321,17 @@ end
 function hunt.how(nm)
     local detail = nm.detail and nm.detail ~= '' and nm.detail or nil
     if detail and #detail > DETAIL then detail = detail:sub(1, DETAIL):match('^(.*)%s') .. ' ...' end
-    if nm.id and not nm.placeholder then return {'respawn ' .. span(AGAIN, SURE)} end
+    if nm.id and not nm.placeholder then return {'Respawn: ' .. span(AGAIN, SURE)} end
     if nm.id or nm.kind == 'holder' then
         local numbers, from = {}, nm.id and nm.wait and nm.wait * 60 or nm.kind and nm.from
         for i, id in ipairs(nm.id and {nm.id - 1} or nm.holders) do if i <= 3 then numbers[i] = (' %03X'):format(id % 4096) end end
-        local which = nm.placeholder and nm.placeholder .. table.concat(numbers) .. (#(nm.holders or {}) > 3 and ' and more' or '') or 'not known'
-        return {'placeholder ' .. which .. (nm.id and ', respawn ' .. span(PLACEHOLDER, PLACEHOLDER) or ''),
-            from and ('can pop again %s after it dies'):format(span(from, from))}
+        local which = nm.placeholder and nm.placeholder .. table.concat(numbers) .. (#(nm.holders or {}) > 3 and ' and more' or '') or 'Unknown'
+        return {'Placeholder: ' .. which .. (nm.id and '  Respawn: ' .. span(PLACEHOLDER, PLACEHOLDER) or ''),
+            from and ('Can pop again %s after its ToD'):format(span(from, from))}
     end
     if nm.kind == 'own' then
         if not nm.from then return {('pops on its own%s, how soon isn\'t known'):format(detail and ' ' .. detail or '')} end
-        return {('respawn %s%s%s'):format(span(nm.from, nm.till), detail and ', ' .. detail or '',
+        return {('Respawn: %s%s%s'):format(span(nm.from, nm.till), detail and ', ' .. detail or '',
             #nm.ids > 1 and ', there are ' .. #nm.ids or nm.shared and ', shared with another NM' or '')}
     end
     if nm.kind == 'item' then return {detail and 'it takes ' .. detail or "what it takes isn't known"} end
@@ -339,20 +339,26 @@ function hunt.how(nm)
     return {detail or "how it appears isn't known"}
 end
 
--- Whether you are in one of the squares of the map where it comes, like F-9 for 'map 2, E/F-8/9'. Returns the words for it, or nil.
--- The game says which square you are in but not which map, so in a zone with several it says so.
+-- Whether you are in one of the squares of the map where it comes, like F-9 for 'map 2, E/F-8/9'.
+-- The game says which square you are in but not which map, so in a zone with several it can be the same square of another one.
 local function in_square(nm, ctx)
     if not ctx.square or nm.zone ~= ctx.zone then return end
     for letters, numbers in nm.at:gmatch('([A-P][A-P/]*)%-(%d[%d/]*)') do
         for letter in letters:gmatch('%a') do
             for number in numbers:gmatch('%d+') do
-                if letter .. '-' .. number == ctx.square then
-                    local map = nm.at:match('map (%d+)')
-                    return ('right square%s, but not near you'):format(map and ' if this is map ' .. map or ctx.maps and ' if this is its map' or '')
-                end
+                if letter .. '-' .. number == ctx.square then return true end
             end
         end
     end
+    return false
+end
+
+-- What its placeholder is doing, and its colour: 'here, 9 yalms S' or 'back in 1:20'. nil when there is nothing to say.
+local function holder_now(nm, ctx)
+    if not nm.placeholder and nm.kind ~= 'holder' then return end
+    local there, gone = placeholder_near(nm, ctx), nm.id and since(nm.id - 1, ctx)
+    if there then return 'here, ' .. there, 'near' end
+    if gone and gone < PLACEHOLDER then return 'back in ' .. clock(PLACEHOLDER - gone), 'wait' end
 end
 
 -- What to say about an NM, and its colour: 'near', 'due' or 'wait'.
@@ -361,11 +367,9 @@ function hunt.status(nm, ctx)
     if here then return 'here, ' .. here, 'near' end
     if seen and ctx.date - seen < SEEN and seen > (ctx.state.died[nm.key] or 0) then return 'should be up', 'due' end
     if nm.placeholder or nm.kind == 'holder' then
-        local long, there = wait(nm), placeholder_near(nm, ctx)
+        local long, words, colour = wait(nm), holder_now(nm, ctx)
         if long and age and age < long then return 'can come again in ' .. clock(long - age), 'wait' end
-        if there then return 'placeholder here, ' .. there, 'near' end
-        local gone = nm.id and since(nm.id - 1, ctx)
-        if gone and gone < PLACEHOLDER then return 'placeholder back in ' .. clock(PLACEHOLDER - gone), 'wait' end
+        if words then return 'placeholder ' .. words, colour end
         return 'kill the placeholder', 'due'
     end
     if NEEDS[nm.kind] then return NEEDS[nm.kind], 'wait' end
@@ -385,22 +389,26 @@ end
 
 ------------------------------------------------------------------ what you see
 
-local function key_line(ctx)
-    local function key(id)
-        if ctx.have[id] then return 'yes' end
+local UNDER = '      ' -- in front of the lines under an NM and under Keys
+
+-- Your two keys, each on its own line: green when you have it, or else grey with when the next one is sold.
+local function add_keys(out, ctx)
+    out[#out + 1] = {'Keys'}
+    for _, id in ipairs({hunt.BOX_KEY, hunt.CHEST_KEY}) do
         local left = (ctx.state.sold[tostring(id)] or 0) - ctx.date
-        return left > 0 and ('no (sold again in %s)'):format(clock(left)) or 'no'
+        out[#out + 1] = {UNDER .. ctx.name(id) .. (not ctx.have[id] and left > 0 and '  sold again in ' .. clock(left) or ''), ctx.have[id] and 'have' or 'miss'}
     end
-    return ('Keys  Box %s, Chest %s'):format(key(hunt.BOX_KEY), key(hunt.CHEST_KEY))
 end
 
--- Lines with the columns under each other. rows: {name, place, words, colour, more = the lines under it: {text, colour}}
+-- Lines with the columns under each other. rows: {name, place, words, colour, more = the lines under it: {text, colour}, square = you are in its square}
+-- mark: the first and last letter of the place, to show it in green.
 local function columns(rows, out)
     local a, b = 0, 0
     for _, r in ipairs(rows) do a, b = math.max(a, #r[1]), math.max(b, #r[2]) end
     for _, r in ipairs(rows) do
-        out[#out + 1] = {(' %-' .. a .. 's  %-' .. b .. 's  %s'):format(r[1], r[2], r[3]), r[4]}
-        for _, l in ipairs(r.more or {}) do out[#out + 1] = {'   ' .. l[1], l[2]} end
+        local line = (' %-' .. a .. 's  %-' .. b .. 's  %s'):format(r[1], r[2], r[3]):gsub('%s+$', '')
+        out[#out + 1] = {line, r[4], mark = r.square and {a + 4, a + 3 + #r[2]} or nil}
+        for _, l in ipairs(r.more or {}) do out[#out + 1] = {UNDER .. l[1], l[2]} end
     end
 end
 
@@ -415,7 +423,16 @@ local function elsewhere(nm, ctx)
 end
 
 local RANK = {near = 1, square = 2, due = 3, wait = 4}
-local NO_NEWS = {['time not known'] = 'no kill seen', [NEEDS.item] = 'needs an item'} -- the line under it says the rest
+
+-- What the line of an NM of your area says after its place: about the NM itself. Its placeholder has a line of its own under it.
+-- ToD is what players call the time it was defeated.
+local function headline(nm, ctx, words)
+    if words == NEEDS.item then return 'needs an item' end -- the line under it says which
+    if not words:find('placeholder', 1, true) and words ~= 'time not known' and not words:find('^died ') then return words end
+    if untimed(ctx) then return '' end
+    local age = since(nm.key, ctx)
+    return 'ToD: ' .. (age and ago(age) or 'Unknown')
+end
 
 -- Adds the drops of an NM to its lines. room: how many lines are left for all of them. Returns how many are left then.
 local function add_drops(more, list, room)
@@ -432,8 +449,9 @@ local function add_drops(more, list, room)
     return room - show
 end
 
--- The lines under the NMs of your area: whether you are in the right place, how each one comes back, and what it drops.
--- ctx.drops: 'all', 'none', or else only for the ones you are close to. When you aren't close to any, it is the one that can come first.
+-- The lines under the NMs of your area: how each one comes back, and what it drops.
+-- ctx.drops: 'all', 'none', or else only for the ones you are close to, and the ones you have everything from.
+-- When you aren't close to any, it is the one that can come first.
 local function explain(here, ctx)
     local first, close, room = here[1], false, ALL_DROPS
     for _, r in ipairs(here) do
@@ -442,16 +460,18 @@ local function explain(here, ctx)
     end
     for _, r in ipairs(here) do
         r.more = {}
-        if r.square then r.more[1] = {r.square, 'square'} end
-        for _, line in ipairs(hunt.how(r.nm)) do r.more[#r.more + 1] = {line} end
-        if ctx.drops ~= 'none' and (ctx.drops == 'all' or r.close or not close and r == first) then
+        for i, line in ipairs(hunt.how(r.nm)) do r.more[i] = {line} end
+        local now, colour = holder_now(r.nm, ctx)
+        if now then r.more[1] = {r.more[1][1] .. '  ' .. now, colour == 'near' and 'near' or nil} end
+        local done = r.nm.pieces and #hunt.missing(r.nm, ctx) == 0
+        if ctx.drops ~= 'none' and (ctx.drops == 'all' or r.close or done or not close and r == first) then
             room = add_drops(r.more, drops(r.nm, ctx), room)
-        elseif r.nm.pieces and #hunt.missing(r.nm, ctx) == 0 then r.more[#r.more + 1] = {'you have all its drops', 'have'} end
+        elseif done then r.more[#r.more + 1] = {'you have all its drops', 'have'} end
     end
 end
 
--- The box as {text, colour} for each line, or nil when there is nothing to show. Only your favourites are in it, and in your area all of them:
--- one that has nothing left for you stays until you take it out. The colours: near, square, due, wait, have and miss.
+-- The box as {text, colour, mark} for each line, or nil when there is nothing to show. Only your favourites are in it, and in your area all of them:
+-- one that has nothing left for you stays until you take it out. The colours: near, due, wait, have and miss.
 function hunt.box(ctx)
     local chests, here, others, all = {}, {}, {}, 0
     local keys = ctx.zone == hunt.ADOULIN or hunt.AREAS[ctx.zone] -- whether your keys matter here
@@ -461,8 +481,8 @@ function hunt.box(ctx)
         all = all + #missing
         if nm.zone == ctx.zone then
             local words, colour = hunt.status(nm, ctx)
-            local square = not near(nm, ctx) and in_square(nm, ctx) or nil
-            here[#here + 1] = {nm.name, nm.at, NO_NEWS[words] or words, colour, nm = nm, order = #here, square = square, close = colour == 'near' or square ~= nil,
+            local square = in_square(nm, ctx)
+            here[#here + 1] = {nm.name, nm.at, headline(nm, ctx, words), colour, nm = nm, order = #here, square = square, close = colour == 'near' or square,
                 rank = colour ~= 'near' and square and 'square' or colour}
         elseif ctx.elsewhere and wanted(nm, ctx) and elsewhere(nm, ctx) then
             local words, colour = hunt.status(nm, ctx)
@@ -481,11 +501,12 @@ function hunt.box(ctx)
     end
     for _, line in ipairs(chests) do out[#out + 1] = line end
     if #here > 0 then explain(here, ctx) end
+    for i, r in ipairs(here) do r[1] = i .. '. ' .. r[1] end
     columns(here, out)
     if rest > 0 then out[#out + 1] = {(' and %d more'):format(rest)} end
     if #others > 0 then out[#out + 1] = {'Elsewhere'} end
     columns(others, out)
-    if keys then out[#out + 1] = {key_line(ctx)} end
+    if keys then add_keys(out, ctx) end
     return out
 end
 

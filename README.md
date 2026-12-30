@@ -676,11 +676,13 @@ The notorious monsters (NMs) of every zone in the game are on the Hunts page, un
 
 **The box in game**
 
-- It shows your favourites in your zone: where they are and when they can be back. Green is near you, yellow is due. It has room for 10, the near and due ones first, and says how many more there are.
+- It shows your favourites in your zone: where they are and when they can be back. They are numbered. Green is near you, yellow is due. It has room for 10, the near and due ones first, and says how many more there are.
 - Under each one it says how it comes back, also before you saw it die: how long its respawn takes, which placeholder to kill with its number, or which item or quest it takes.
-- It says "right square, but not near you" in blue when you are in the right place. In a zone with several maps it can't tell which one you are on, so it names the map it means.
+- ToD is the time of defeat: how long ago it died, or Unknown when you haven't seen that.
+- The placeholder's line says when it is back, or where it is when it is near you.
+- The place turns green when you are in its square of the map. In a zone with several maps it can't tell which one you are on, so check that it is the right map.
 - Everything it drops has a line of its own: green if you have it, grey if you don't. Upgraded pieces, Celestites you traded and what is on your storage slips count as yours.
-  Only the NM you are close to shows its drops, or else the one that can come first. `//hunt drops all` shows them for all your favourites there, `//hunt drops none` for none, and `//hunt drops close` puts it back.
+  Only the NM you are close to shows its drops, or else the one that can come first, and the ones you have everything from. `//hunt drops all` shows them for all your favourites there, `//hunt drops none` for none, and `//hunt drops close` puts it back.
 - A favourite you have everything from stays in the box until you take it out. The lines in chat leave it alone.
 - When an NM is back by time, or after its placeholder, it counts down from when it died. If its time isn't known, there is no countdown.
 - An NM that there are several of in one zone, or that shares its timer with another NM, gets no countdown either.
@@ -700,7 +702,7 @@ The notorious monsters (NMs) of every zone in the game are on the Hunts page, un
 - Some come back about 17 to 20 minutes after they die. The others take the place of one certain enemy, their placeholder, which is back 3 minutes after you kill it.
   `//hunt` gives its number too, as other enemies there have the same name.
 - After a kill it counts down the 3 minutes the box or chest stays, with a line in chat when a minute is left.
-- It shows whether you have an Orvail Box Key and an Orvail Chest Key, and when Shabi in Western Adoulin sells you the next one.
+- Under Keys are the Orvail Box Key and the Orvail Chest Key: green if you have it, grey if you don't. It says when Shabi in Western Adoulin sells you the next one.
 - What you have comes from your bags. It remembers each Celestite it has seen there, so it still counts after you trade it to Syndella. For one you traded before, type `//hunt got regen`. `//hunt miss regen` puts it back.
 
 **Kills and timers** on the page shows your favourites that died while you were near: when, how long ago, when each can be back, and how often you killed it. AutoPilot notes them by itself.
