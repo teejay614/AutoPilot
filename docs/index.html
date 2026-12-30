@@ -6183,6 +6183,10 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.21.0', items: [
+    "Hunt box in the game: your favourites are in order of how close you are to where they come, the nearest first. The order changes as you move around the map. What the game sees near you still goes before the rest.",
+    "With more than 10 favourites in a zone it shows the nearest 10. Under them it says how many of the others are due, and names up to 3 that you saw alive or saw die.",
+    "When you are close to none, the box shows the drops of the nearest one that is due."]},
   {version: '0.20.0', items: [
     "Reactions page: Suggested now also goes by what enemy moves did to you. A move that took a quarter of your HP, left you asleep, charmed or without abilities, or took off your buffs is suggested to stun, only for that enemy, and it says why.",
     "Reactions page: from BG Wiki it now also suggests moves that take half your HP or all your buffs, or give amnesia. Look up a monster's moves says which are worth stunning.",
