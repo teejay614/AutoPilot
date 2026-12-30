@@ -181,6 +181,13 @@ test('the last move stays in the box until the next one, with what it does', fun
     same(notes.of('Test Crab', 'Bubble Shower'), 'Water damage, area', 'kept')
 end)
 
+test('moves that are not on the page of their family have words of their own', function()
+    local notes = require('lib/movenotes')
+    same(notes.line('Sextuple Razool Ja', 'Ward Breach'), 'Takes Shell off', 'Ward Breach')
+    check(notes.line('Sextuple Razool Ja', 'Hurl Anathema'):find('Mute'), 'Hurl Anathema')
+    same(notes.line('Sextuple Razool Ja', 'Shield Breach'), nil, 'nobody knows this one')
+end)
+
 test('moves it has seen are remembered for the page', function()
     check(read_file(windower.addon_path .. 'data/moves.tsv'):find('Test Crab\tBubble Shower\tmove'), 'the move is not in the file')
     check(select(2, browse('GET', '/state')):find('Bubble Shower'), 'the page does not get it')

@@ -7,6 +7,12 @@ local movenotes = {}
 local LONGEST = 72 -- letters of a note in the box
 local MOST = 200   -- moves in one family
 
+-- Moves BG Wiki explains somewhere else than on the page of the family, like on the Ambuscade page. In our own words, by the move's name.
+local OWN = {
+    ['ward breach'] = 'Takes Shell off',
+    ['hurl anathema'] = 'Mute, Slow, Paralyze and Virus. Often on who silenced it',
+}
+
 local notes -- notes[family][move in small letters] = words
 
 function movenotes.path() return windower.addon_path .. 'data/move_notes.json' end
@@ -62,7 +68,7 @@ function movenotes.of(enemy, move)
             if not from or family < from then from = family end
         end
     end
-    if from then return notes[from][move] end
+    return OWN[move] or from and notes[from][move] or nil
 end
 
 -- The line under a move in the box, or nil.

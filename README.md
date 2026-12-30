@@ -365,7 +365,7 @@ To pick moves before you have seen them, use **Look up a monster's moves** on th
 monster's family page on BG Wiki when you ask and keeps a copy for a week. Gaze moves come first and can be added as turn away. The others that are worth stunning say so.
 
 What it reads about a family is also shown in the box with enemy moves (`//ap overlay moves on`): a few words under each move, like *Deals fire damage, area*. They are kept in
-`data/move_notes.json`, so the page doesn't have to be open while you play. A move without any gets what it did to you before, if it hit you. Spells get no words.
+`data/move_notes.json`, so the page doesn't have to be open while you play. AutoPilot knows a few others itself, like Ward Breach from Ambuscade. A move without any gets what it did to you before, if it hit you. Spells get no words.
 
 It can't stun while you are casting, recovering from a spell, or running yourself. Some moves are over too fast, and some enemies can't be stunned.
 
