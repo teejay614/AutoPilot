@@ -133,6 +133,23 @@ test('an NM with a placeholder: only the right one counts', function()
     same(after(CRAKLAW, 60), 'kill the placeholder', 'an August NM has no wait')
 end)
 
+test('right after you kill an August NM the box shows a running ToD and when players say it can pop again', function()
+    local SNAPWEED = by_name['Ravenous Snapweed']
+    local c = ctx({zone = SNAPWEED.zone, area = SNAPWEED.area, drops = 'none'})
+    local function line(seconds)
+        c.date = NOW + seconds
+        return text(c):match('Ravenous Snapweed[^\n]*\n[^\n]*\n[^\n]*')
+    end
+    hunt.died(c.state, SNAPWEED.id, NOW, true)
+    local under = '\n      Placeholder: Snapweed 0A6  Respawn: 3 minutes\n      Players say it can pop again 20 to 60 minutes after its ToD'
+    same(line(5), 'Ravenous Snapweed    J-10  ToD: 0:05 ago' .. under, 'at once')
+    same(line(51), 'Ravenous Snapweed    J-10  ToD: 0:51 ago' .. under, 'in the first minute')
+    same(line(3599), 'Ravenous Snapweed    J-10  ToD: 59:59 ago' .. under, 'in the first hour')
+    same(line(3600), 'Ravenous Snapweed    J-10  ToD: 1 h ago' .. under, 'after an hour')
+    hunt.died(c.state, SNAPWEED.id - 1, NOW + 4000)
+    check(line(4100):find('ToD: 1 h ago\n      Placeholder: Snapweed 0A6  Respawn: 3 minutes  back in 1:20\n', 1, true), line(4100))
+end)
+
 test('what is near you goes first, but not a body', function()
     local c = ctx({near = {[SLUG.id - 1] = '12 yalms N'}})
     same(hunt.status(SLUG, c), 'placeholder here, 12 yalms N', 'the placeholder')
@@ -485,6 +502,7 @@ test('the Hunts page: when it died, your kills and when it can be back', functio
     same(get(SLUG).till, nil, 'then it is up to the placeholder')
     same(get(CRAKLAW).from, nil, 'no known time')
     check(get(CRAKLAW).back:find('Nobody knows how soon'), 'it says so: ' .. get(CRAKLAW).back)
+    check(get(CRAKLAW).back:find('Players say after 20 to 60 minutes', 1, true), 'and what players say: ' .. get(CRAKLAW).back)
     c.date = NOW + 4 * 3600
     same(get(SLIME).from, nil, 'hours later there is no countdown')
     same(get(SLIME).killed, NOW - 600, 'but still when it died')
@@ -740,7 +758,7 @@ test('the first line of an NM is about itself, and its placeholder has its own',
     local c = ctx({drops = 'none'})
     hunt.died(c.state, SLUG.id, NOW - 3000)
     hunt.died(c.state, SLIME.id, NOW - 5 * 3600) check(text(c):find('D-8/D-9  ToD: 5 h ago', 1, true), text(c))
-    check(text(c):find('Resilient Slug   L-6/L-7  ToD: 50 min ago', 1, true), text(c))
+    check(text(c):find('Resilient Slug   L-6/L-7  ToD: 50:00 ago', 1, true), text(c))
     c.near = {[SLUG.id - 1] = '9 yalms S'}
     local l = under('Resilient', c)[1]
     check(l[1]:find('here, 9 yalms S$') and l[2] == 'near', l[1])
@@ -768,7 +786,7 @@ test('the box says how each NM comes back, before any kill was seen', function()
     same(how('Quester'), 'quest or mission: Yomi Okuri', 'a quest')
     same(how('Boss'), 'battlefield', 'another way')
     same(how('Riddle'), "how it appears isn't known", 'nothing at all')
-    same(table.concat(hunt.how(CRAKLAW), '|'), 'Placeholder: Hoary Craklaw 039  Respawn: 3 minutes', 'an August one')
+    same(table.concat(hunt.how(CRAKLAW), '|'), 'Placeholder: Hoary Craklaw 039  Respawn: 3 minutes|Players say it can pop again 20 to 60 minutes after its ToD', 'an August one')
     nmlist.read(EVERY)
 end)
 

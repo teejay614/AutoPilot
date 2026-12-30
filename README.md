@@ -678,7 +678,7 @@ The notorious monsters (NMs) of every zone in the game are on the Hunts page, un
 
 - It shows your favourites in your zone: where they are and when they can be back. They are numbered. Green is near you, yellow is due. It has room for 10, the near and due ones first, and says how many more there are.
 - Under each one it says how it comes back, also before you saw it die: how long its respawn takes, which placeholder to kill with its number, or which item or quest it takes.
-- ToD is the time of defeat: how long ago it died, or Unknown when you haven't seen that.
+- ToD is the time of defeat: how long ago it died, or Unknown when you haven't seen that. It starts right after the kill, and runs by the second in the first hour.
 - The placeholder's line says when it is back, or where it is when it is near you.
 - The place turns green when you are in its square of the map. In a zone with several maps it can't tell which one you are on, so check that it is the right map.
 - Everything it drops has a line of its own: green if you have it, grey if you don't. Upgraded pieces, Celestites you traded and what is on your storage slips count as yours.
@@ -701,6 +701,8 @@ The notorious monsters (NMs) of every zone in the game are on the Hunts page, un
 - `//hunt` lists what you still miss from each one.
 - Some come back about 17 to 20 minutes after they die. The others take the place of one certain enemy, their placeholder, which is back 3 minutes after you kill it.
   `//hunt` gives its number too, as other enemies there have the same name.
+- For five of those nobody knows how soon after a kill they can come back: Ravenous Snapweed, Ironshell Craklaw, Ironhide Matamata, Swiftwing Tulfaire and Keenfang Raaz.
+  Players say 20 to 60 minutes, and it can take a few hours. The box says so next to the running ToD, and doesn't count down to a guess.
 - After a kill it counts down the 3 minutes the box or chest stays, with a line in chat when a minute is left.
 - Under Keys are the Orvail Box Key and the Orvail Chest Key: green if you have it, grey if you don't. It says when Shabi in Western Adoulin sells you the next one.
 - What you have comes from your bags. It remembers each Celestite it has seen there, so it still counts after you trade it to Syndella. For one you traded before, type `//hunt got regen`. `//hunt miss regen` puts it back.

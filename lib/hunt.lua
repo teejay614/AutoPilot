@@ -8,6 +8,9 @@ local hunt = {ADOULIN = 256, BOX_KEY = 1065, CHEST_KEY = 1066, CHEST = 180} -- w
 
 local AGAIN, SURE = 17 * 60, 20 * 60   -- a timed NM can be back after the first, and should be after the second
 local PLACEHOLDER = 180                -- seconds until a placeholder is back
+-- The August NMs with a placeholder: when it can bring them again, in seconds after they died. Nobody has measured it, and players say different times:
+-- 20 to 30 minutes, 30, or an hour. So it is only told, never counted down.
+local SAID, SAID_LAST = 20 * 60, 60 * 60
 local FORGET = 3 * 3600                -- a timed NM that died longer ago: anything can have happened since
 local SEEN = 30 * 60                   -- one you saw alive should still be up this long
 local SAME = 60                        -- seconds in which a second message is about the same kill
@@ -317,7 +320,7 @@ local function span(from, till)
 end
 
 -- How an NM comes back, in one or two short lines, also when nobody has seen it die yet.
--- A placeholder's NM whose own wait nobody wrote down gets no line about that.
+-- A placeholder's NM whose own wait nobody wrote down gets no line about that, or for the August ones what players say.
 function hunt.how(nm)
     local detail = nm.detail and nm.detail ~= '' and nm.detail or nil
     if detail and #detail > DETAIL then detail = detail:sub(1, DETAIL):match('^(.*)%s') .. ' ...' end
@@ -327,7 +330,8 @@ function hunt.how(nm)
         for i, id in ipairs(nm.id and {nm.id - 1} or nm.holders) do if i <= 3 then numbers[i] = (' %03X'):format(id % 4096) end end
         local which = nm.placeholder and nm.placeholder .. table.concat(numbers) .. (#(nm.holders or {}) > 3 and ' and more' or '') or 'Unknown'
         return {'Placeholder: ' .. which .. (nm.id and '  Respawn: ' .. span(PLACEHOLDER, PLACEHOLDER) or ''),
-            from and ('Can pop again %s after its ToD'):format(span(from, from))}
+            from and ('Can pop again %s after its ToD'):format(span(from, from))
+                or nm.id and ('Players say it can pop again %s after its ToD'):format(span(SAID, SAID_LAST)) or nil}
     end
     if nm.kind == 'own' then
         if not nm.from then return {('pops on its own%s, how soon isn\'t known'):format(detail and ' ' .. detail or '')} end
@@ -412,7 +416,7 @@ local function columns(rows, out)
     end
 end
 
--- Whether a timer of another area is worth a line: only while it means something. The August ones with a placeholder have no wait, so there is nothing to count.
+-- Whether a timer of another area is worth a line: only while it means something. The August ones with a placeholder have no wait that is sure, so there is nothing to count.
 local function elsewhere(nm, ctx)
     local age = since(nm.key, ctx)
     if not age then return false end
@@ -425,13 +429,13 @@ end
 local RANK = {near = 1, square = 2, due = 3, wait = 4}
 
 -- What the line of an NM of your area says after its place: about the NM itself. Its placeholder has a line of its own under it.
--- ToD is what players call the time it was defeated.
+-- ToD is what players call the time it was defeated. In the first hour it runs by the second.
 local function headline(nm, ctx, words)
     if words == NEEDS.item then return 'needs an item' end -- the line under it says which
     if not words:find('placeholder', 1, true) and words ~= 'time not known' and not words:find('^died ') then return words end
     if untimed(ctx) then return '' end
     local age = since(nm.key, ctx)
-    return 'ToD: ' .. (age and ago(age) or 'Unknown')
+    return 'ToD: ' .. (not age and 'Unknown' or age < 3600 and clock(age) .. ' ago' or ago(age))
 end
 
 -- Adds the drops of an NM to its lines. room: how many lines are left for all of them. Returns how many are left then.
@@ -675,7 +679,7 @@ end
 local function comes_back(nm)
     if not nm.placeholder then return ('about %d to %d minutes after it dies'):format(AGAIN / 60, SURE / 60) end
     return ('sometimes when you kill its placeholder, %s %03X%s'):format(nm.placeholder, (nm.id - 1) % 4096,
-        nm.wait and (', but not in the first %d minutes after it died'):format(nm.wait) or '. Nobody knows how soon after it died')
+        nm.wait and (', but not in the first %d minutes after it died'):format(nm.wait) or ('. Nobody knows how soon after it died. Players say after %s'):format(span(SAID, SAID_LAST)))
 end
 
 -- When an NM can be back: the first and the last moment. Nothing when that isn't known, or no longer means anything.
