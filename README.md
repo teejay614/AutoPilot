@@ -271,7 +271,7 @@ on the Healing and Buffs pages, and all of them start off.
   who gets one (you, everyone, or only some people) and whether it is only for fights. Buffs stop below 30% MP, to save it for cures.
   - **Barspells follow the enemy**: tick one barspell for an element, and one against a status effect if you like. When an enemy you are fighting starts to cast,
     you get the one that helps against that spell instead: Baraera for Aeroja, Barsilencera for Silence. If it mixes them, the one you have on stays
-    while it still helps, until two spells in a row need the other. Three minutes after its last spell, the one you ticked counts again.
+    while it still helps, until two spells in a row need the other or the enemy it was for dies. Three minutes after its last spell, the one you ticked counts again.
     They keep the step (high, normal or low) of the one you ticked. Turn it off with **Barspells follow what the enemy casts** on the Buffs page.
   - Dark Knights can also pick the **Absorb** spells (the stats and accuracy) and **Drain II**, which uses Drain III too. These are cast on the
     enemy you are fighting, and again once the buff they give you is gone, but not within a minute. A sleeping enemy is left alone.

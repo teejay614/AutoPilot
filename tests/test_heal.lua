@@ -682,10 +682,10 @@ end)
 
 -- Barspells follow what the enemy casts. 100 is Barfire, 102 Baraero, 105 Barwater, 110 Barsilence.
 local bars = require('lib/bars')
-local function barmage(casts) -- casts: {spell, when}, by an enemy you are fighting
+local function barmage(casts) -- casts: {spell, when, false for an enemy of somebody else, the enemy's id}, by an enemy you are fighting
     bars.clear()
     for _, c in ipairs(casts) do
-        bars.seen({actor_id = 9, category = 8, param = 24931, targets = {{id = 1, actions = {{message = 327, param = id_of('spells', c[1])}}}}}, c[2], require('resources'),
+        bars.seen({actor_id = c[4] or 9, category = 8, param = 24931, targets = {{id = 1, actions = {{message = 327, param = id_of('spells', c[1])}}}}}, c[2], require('resources'),
             function() return {name = 'Mob', enemy = true, watch = c[3] ~= false} end)
     end
     local s = {now = 100, backoff = {}, buffs = {}, members = {{me = true, id = 1, name = 'Me', target = '<me>', hpp = 100, far = 0, x = 0, y = 0, status = {}}}, mp = 900, mpp = 90, hpp = 100,
@@ -719,6 +719,20 @@ test('barspells: two elements in turn do not make you cast all the time', functi
     s, p = barmage({{'Waterga IV', 60}, {'Aero V', 95}})
     wearing(s, 105)
     same(magic.buff(s, p).name, 'Baraera', 'water is long ago')
+end)
+
+test('barspells: a dead enemy does not keep its barspell on, but still counts when nobody else cast', function()
+    local s, p = barmage({{'Waterga IV', 80, true, 7}, {'Aeroja', 95, true, 8}})
+    wearing(s, 105)
+    same(magic.buff(s, p), nil, 'both alive, and water was just now')
+    bars.died(7)
+    same(magic.buff(s, p).name, 'Baraera', 'the one with water is dead')
+    wearing(s, 102)
+    bars.died(8)
+    same(magic.buff(s, p), nil, 'both dead: keep what is on until the next one casts')
+    s, p = barmage({{'Waterga IV', 90, true, 7}, {'Aeroja', 95, true, 8}})
+    bars.died(8)
+    same(magic.buff(s, p).name, 'Barwatera', 'the one still alive counts')
 end)
 
 test('barspells: status effects too, and only what counts', function()
@@ -756,6 +770,12 @@ test('barspells: heard in the game, forgotten when you zone, and the switch is s
     same(wait_for('^/ma "Bar', 10), '/ma "Baraera" <me>', 'cast')
     ap('buff normal on')
     ap('buff off')
+    local other = add_mob({id = 5001, name = 'Test Bat'})
+    fight(other)
+    begin_cast(other.id, 'Water V', ME)
+    same(bars.want(bars.heard(), 'element', os.clock(), 'Baraera'), 'Baraera', 'the crab is alive')
+    fire('incoming chunk', 0x029, bytes(0, 4) .. bytes(ME, 4) .. bytes(mob.id, 4) .. bytes(0, 12) .. bytes(6, 2) .. bytes(0, 2), '', false, false) -- it died
+    same(bars.want(bars.heard(), 'element', os.clock(), 'Baraera'), 'Barwatera', 'the crab died')
     fire('zone change', 1, 2)
     same(bars.want(bars.heard(), 'element', os.clock()), nil, 'after zoning')
     local tidy = require('lib/profile').magic

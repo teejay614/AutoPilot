@@ -2300,6 +2300,7 @@ local function action_message(data)
         require('lib/damagelog').died(target)
         require('lib/lasts').died(target, os.time())
         require('lib/overkill').died(target)
+        require('lib/bars').died(target)
     end
     status.message(target, message, param, os.clock())
     track.message(target, message, param, os.clock(), res, who)
