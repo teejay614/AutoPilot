@@ -856,6 +856,95 @@ test('a zone full of favourites does not fill your screen', function()
     nmlist.read(EVERY)
 end)
 
+-- The names in the box in their order, for a zone with these NMs: the lines of the list. at(square, seconds, near) moves you there.
+local function hunting(...)
+    nmlist.read('@103|Valkurm Dunes||\n' .. table.concat({...}, '\n') .. '\n')
+    local c = dunes({drops = 'none'})
+    hunt.choose(c.state, 258, nil, false)
+    hunt.choose(c.state, DUNES, nil, true)
+    local function order()
+        local names = {}
+        for _, l in ipairs(hunt.box(c)) do
+            local i, name = l[1]:match('^ (%d+)%. (%a+)')
+            if i then
+                names[#names + 1] = name
+                same(tonumber(i), #names, 'the number of ' .. name)
+            end
+        end
+        return table.concat(names, ' ')
+    end
+    return c, function(square, seconds, near)
+        c.square, c.date, c.near = square, NOW + seconds, near or {}
+        order() -- it looks every second: once when you get there, and once a while later
+        c.date = c.date + 10
+        return order()
+    end, order
+end
+local WEST, MIDDLE, EAST = 'West|own|001|map 2, C-7|60-60|||||', 'Middle|own|002|G/H-6, H-8|60-60|||||', 'East|own|003|M-8/M-9|60-60|||||'
+
+test('the nearest NM is first, and the order follows you around the map', function()
+    local _, at = hunting('Lost|own|004||60-60|||||', EAST, WEST, MIDDLE)
+    same(at('B-7', 0), 'West Middle East Lost', 'in the west')
+    same(at('N-8', 100), 'East Middle West Lost', 'in the east')
+    same(at('H-9', 200), 'Middle East West Lost', 'next to the nearest of its squares, and as far from the others: the order of the list')
+    same(at('H-15', 300), 'Middle East West Lost', 'far south')
+    same(at(nil, 400), 'Lost East West Middle', 'no square known: the order of the list')
+    nmlist.read(EVERY)
+end)
+
+test('what the game sees near you goes before a nearer square, and an NM before a placeholder', function()
+    local _, at = hunting(WEST, MIDDLE, EAST, 'Rare|holder|005|N-9|60-60|Crab|006|||')
+    same(at('C-7', 0, {[DUNES_AT + 3] = '40 yalms E', [DUNES_AT + 6] = '5 yalms E'}), 'East Rare West Middle', 'both near')
+    nmlist.read(EVERY)
+end)
+
+test('on the border of two squares the lines stay where they are', function()
+    local c, at, order = hunting('Left|own|001|F-8|60-60|||||', 'Right|own|002|I-8|60-60|||||')
+    same(at('G-8', 0), 'Left Right', 'at first')
+    for i = 1, 30 do
+        c.square, c.date = i % 4 == 0 and 'G-8' or 'H-8', NOW + 100 + i
+        same(order(), 'Left Right', 'second ' .. i)
+    end
+    for i, square in ipairs({'H-8', 'H-9', 'H-10', 'H-9', 'H-10', 'I-10'}) do c.square, c.date = square, NOW + 200 + i order() end
+    same(order(), 'Right Left', 'you ride on, a new square every second')
+    c.square, c.zone = 'G-8', 190
+    hunt.box(c)
+    c.zone = DUNES
+    same(order(), 'Left Right', 'at once after a change of zone')
+    nmlist.read(EVERY)
+end)
+
+test('more favourites than fit: the nearest ten, and it still says which others are due', function()
+    local rows = {}
+    for i = 1, 14 do rows[i] = ('Beast|own|%03X|%s-8|60-60|||||'):format(i, string.char(64 + i)):gsub('Beast', 'Beast' .. string.char(64 + i)) end
+    rows[15] = 'Rare|holder|020|P-8|60-60|Crab|021|||'
+    local c, at = hunting(unpack(rows))
+    check(at('A-8', 0):find('^BeastA BeastB .* BeastJ$'), 'the nearest ten')
+    local lines = hunt.box(c)
+    same(lines[#lines][1], ' and 5 more, 1 of them due', 'a placeholder nobody killed is only counted')
+    c.state.died['103/BeastM'] = c.date - 3700
+    lines = hunt.box(c)
+    same(lines[#lines - 1][1], ' and 5 more, 2 of them due', 'how many')
+    same(lines[#lines][1], '      BeastM M-8', 'which one, and where')
+    same(lines[#lines][2], 'due', 'its colour')
+    for _, x in ipairs({'K', 'L', 'N'}) do c.state.seen['103/Beast' .. x] = c.date - 60 end
+    lines = hunt.box(c)
+    same(lines[#lines][1], '      and 1 more that died or were seen', 'not a line for every one')
+    c.square, c.state.place = nil, nil
+    check(text(c):find(' 1. BeastK', 1, true), 'no square known: the due ones first')
+    nmlist.read(EVERY)
+end)
+
+test('close to none, the drops are of the nearest one that is due, or else the nearest', function()
+    local c, at = hunting('West|own|001|C-7|60-60|||||Fang', 'Middle|own|002|H-8|60-60|||||Claw', 'East|own|003|M-8|60-60|||||Tail')
+    c.drops = 'close'
+    at('N-8', 0)
+    check(text(c):find('Tail') and not text(c):find('Claw') and not text(c):find('Fang'), 'the nearest: ' .. text(c))
+    c.state.died['103/West'], c.state.died['103/Middle'] = c.date - 3700, c.date - 3700
+    check(text(c):find('Claw') and not text(c):find('Tail') and not text(c):find('Fang'), 'the nearest due one: ' .. text(c))
+    nmlist.read(EVERY)
+end)
+
 test('//hunt add finds an NM anywhere, and //hunt skip looks at your favourites', function()
     local c = dunes()
     local ok, words = hunt.pick(c, 'emperor', true)
