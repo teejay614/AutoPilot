@@ -457,10 +457,10 @@ local function fitting(s, b, x)
         if d.group == def.group then for _, id in ipairs(d.status) do if s.buffs[id] then on = name end end end
     end
     local name = bars.want(s.enemy_casts, def.group, s.now, on)
-    if not name or name == x.name or not best(s, spells.buffs[name].spells) then return x end
-    return {name = name, on = true, fight = x.fight, level = x.level}
+    if not name or not best(s, spells.buffs[name].spells) then return x end
+    return {name = name, on = true, fight = x.fight, level = x.level, pressing = bars.pressing(s.enemy_casts, def.group, s.now, name)}
 end
-function magic.buff(s, p, level) -- level: only these
+function magic.buff(s, p, level, pressing) -- level: only these. pressing: only a barspell against what an enemy casts now
     local b = p.magic.buffs
     if not b.on then return end
     local foe = s.foe -- for the ones that take something from an enemy, like Absorb-STR
@@ -471,7 +471,10 @@ function magic.buff(s, p, level) -- level: only these
     for _, l in ipairs(magic.LEVELS) do
         local step = {}
         if b[l] ~= false then for _, x in ipairs(b.list) do if (x.level or 'normal') == l then step[#step + 1] = x end end end
-        for _, x in ipairs(by_rank(step, rank)) do list[#list + 1] = fitting(s, b, x) end
+        for _, x in ipairs(by_rank(step, rank)) do
+            x = fitting(s, b, x)
+            if x.pressing or not pressing then list[#list + 1] = x end
+        end
     end
     for _, x in ipairs(list) do
         local def = spells.buffs[x.name]
@@ -518,6 +521,14 @@ function magic.buff(s, p, level) -- level: only these
         end
     end
     return nil, waiting
+end
+
+-- A barspell from the high step you need now and don't have on. It goes before a cure, as it makes the next hits smaller,
+-- but not while someone is in danger.
+function magic.new_bar(s, p)
+    if not s.fighting then return end
+    local _, _, in_danger = hurt(s, p)
+    if in_danger == 0 then return (magic.buff(s, p, 'high', true)) end
 end
 
 ------------------------------------------------------------------ job abilities that help

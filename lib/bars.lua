@@ -69,4 +69,12 @@ function bars.want(list, group, now, on)
     return last.name
 end
 
+-- Did an enemy that is still alive cast something this one helps against just now? Then it can't wait for its turn.
+function bars.pressing(list, group, now, name)
+    for _, c in ipairs(list and list[group] or {}) do
+        if c.name == name and not c.dead and now - c.at <= bars.HOLD then return true end
+    end
+    return false
+end
+
 return bars

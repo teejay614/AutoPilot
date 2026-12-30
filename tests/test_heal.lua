@@ -759,6 +759,40 @@ test('Accession: without a stratagem Regen is still cast, on one person at a tim
     same(magic.buff(s, p).target, '<p1>', 'then the next one')
 end)
 
+test('barspells: a new one in the high step goes before a cure, unless someone is in danger', function()
+    local function hurt_by_wind(step, hpp, wearing)
+        begin()
+        bars.clear()
+        knows({'Barfira', 'Baraera'})
+        game.player.buffs = wearing and {wearing} or {}
+        play(3) -- it looks which spells you know every now and then
+        ap('buff normal off') -- what the tests before left on
+        ap('buff ' .. step .. ' barfira')
+        ap('buff on')
+        ap('cure on')
+        fight(mob)
+        health(buddy, hpp)
+        begin_cast(mob.id, 'Aero V', ME)
+        return wait_for('^/ma', 10) or 'nothing'
+    end
+    same(hurt_by_wind('high', 60), '/ma "Baraera" <me>', 'Buddy at 60%')
+    check(hurt_by_wind('high', 30):find('"Cure'), 'Buddy at 30% has to wait')
+    check(hurt_by_wind('high', 60, 102):find('"Cure'), 'Baraera is on already')
+    check(hurt_by_wind('low', 60):find('"Cure'), 'in the low step it waits its turn')
+    begin()
+    bars.clear()
+    game.player.buffs = {}
+    ap('buff high barfira')
+    ap('buff on')
+    ap('cure on')
+    fight(mob)
+    health(buddy, 60)
+    check((wait_for('^/ma', 10) or 'nothing'):find('"Cure'), 'nothing was cast, so the cure goes first')
+    ap('buff normal on')
+    ap('buff off')
+    ap('cure off')
+end)
+
 test('barspells: heard in the game, forgotten when you zone, and the switch is saved', function()
     begin()
     knows({'Barfira', 'Baraera'})
