@@ -1837,6 +1837,8 @@ function pullSet(raw) {
   const list = (Array.isArray(v.with) ? v.with : []).filter(n => isText(n) && n.length <= 40 && !seen.has(n) && seen.add(n)).slice(0, MAX_PULLS);
   return {on: v.on === true, with: list};
 }
+// A gear or weapon mode of the job file, picked on the Gear page. '' leaves it as it is.
+const modeName = v => isText(v) && v.trim().length <= 40 && !/[\x00-\x1f\x7f;",]/.test(v.trim()) ? v.trim() : '';
 function extras(raw) {
   const t = obj(raw.trusts), m = obj(raw.medicine), v = obj(raw.move), list = l => Array.isArray(l) ? l : [], far = tenths(v.far, 1, 18, 2.5), near = Math.min(far - 1, tenths(v.near, 0, 17, 0)), seen = new Set();
   return {
@@ -1857,6 +1859,7 @@ function extras(raw) {
     priority: priority(raw.priority),
     react: reactions(raw.react),
     area: areaSet(raw.area),
+    gear_modes: {gear: modeName(obj(raw.gear_modes).gear), weapon: modeName(obj(raw.gear_modes).weapon)},
   };
 }
 
