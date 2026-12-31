@@ -18,7 +18,7 @@ parts.LIST = {
         'gear', 'skillchains', 'scoreboard', 'distance', 'tparty', 'pettp', 'battlemod'}, commands = {}},
     {key = 'fishing', name = 'Fishing', commands = set('fish fishing')},
     {key = 'crafting', name = 'Crafting', commands = set('craft')},
-    {key = 'prices', name = 'Prices', are = true, displays = {'shopprices'}, commands = set('watch')},
+    {key = 'prices', name = 'Prices', are = true, displays = {'shopprices'}, commands = set('watch auctions')},
     {key = 'bags', name = 'Bags and treasure', are = true, displays = {'sellnpc', 'treasury', 'findall', 'dupefind', 'pouches', 'spellcheck'}, commands = {}},
     {key = 'world', name = 'World', displays = {'omen', 'limbus', 'whereisdi', 'hunt'}, commands = set('missions mission quests quest assault assaults besieged')},
     {key = 'party', name = 'Party and chat', displays = {'autojoin', 'instals', 'rolltracker'}, commands = set('callout')},
@@ -82,6 +82,7 @@ parts.FEATURES = {
     {key = 'shopprices', name = 'Shop prices', part = 'prices', are = true, show = 'shopprices'},
     {key = 'trends', name = 'Market trends', part = 'prices', are = true},
     {key = 'watch', name = 'Watch list', part = 'prices', where = 'watch', commands = set('watch')},
+    {key = 'auctions', name = 'My auctions', part = 'prices', are = true, commands = set('auctions')},
     {key = 'sellnpc', name = 'SellNPC', part = 'bags', show = 'sellnpc'},
     {key = 'treasury', name = 'Treasury', part = 'bags', show = 'treasury'},
     {key = 'findall', name = 'findAll', part = 'bags', show = 'findall'},
@@ -335,7 +336,7 @@ end
 -- What the page may ask of each part or feature. An order for one that is off is refused, from a page that is still open on it.
 local ORDERS = {
     fighting = {'auto'}, camp = {'camp'}, routes = {'route'}, trusts = {'trusts'}, bestsets = {'fit'}, needs = {'needs'}, autofish = {'fish'}, fishing = {'fishing'}, fishlog = {'fishlog'}, fishmarket = {'fishmarket'},
-    autocraft = {'craft', 'crafting'}, craftmarket = {'craftmarket'}, watch = {'watch'},
+    autocraft = {'craft', 'crafting'}, craftmarket = {'craftmarket'}, watch = {'watch'}, auctions = {'auctions'},
     bags = {'sell', 'sell-find', 'treasure', 'treasure-find', 'ask', 'use'}, journal = {'journal'}, besieged = {'besieged'}, party = {'join'},
 }
 local SWITCHES = {gearswap = 'gear', callout = 'party'} -- on the page these are switched like a display

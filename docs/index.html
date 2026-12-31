@@ -993,6 +993,21 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       </section>
     </div>
 
+    <div class="page" id="panel-auctions" hidden>
+      <section class="card">
+        <div class="head"><h2>My auctions</h2>
+          <p class="note">What you have up on the auction house, and what sold. The game only says so at an auction counter, so open Sales Status there to see what is new. AutoPilot never puts up or takes back anything.</p></div>
+        <p class="note" id="auctions-note" role="status"></p>
+        <div id="auctions-all" hidden>
+          <h3>Up now</h3>
+          <div class="scroll"><table class="found-table" id="auctions-up"></table></div>
+          <h3>Sold or came back</h3>
+          <div class="scroll"><table class="found-table" id="auctions-over"></table></div>
+          <p class="note">The price is what you asked. A buyer may have paid more, and you see that when you take the gil out of the delivery box.</p>
+        </div>
+      </section>
+    </div>
+
     <dialog id="setup-window" class="window" aria-labelledby="setup-title">
       <div class="head"><h2 id="setup-title">Profiles</h2><button id="setup-close">Close</button></div>
       <section id="setup-own" hidden><p class="note">Keep a profile for each kind of content, and switch between them here or with <code>//ap profile</code> and its name. What you change goes to the one in use.</p>
@@ -1523,7 +1538,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           </li><!-- /part -->
           <li class="part" id="part-prices" data-part="prices">
             <label><input type="checkbox" class="switch" id="use-prices"> Prices</label>
-            <p class="note">Prices at shops, market trends and the watch list<span class="count" id="count-prices"></span></p>
+            <p class="note">Prices at shops, market trends, the watch list and your auctions<span class="count" id="count-prices"></span></p>
             <button type="button" class="open" data-go="trends" aria-label="Open Prices">Open</button>
             <details>
               <summary aria-label="Choose: Prices">Choose</summary>
@@ -2290,7 +2305,7 @@ const MENU = {
   Fighting: {combat: 'Combat', ws: 'Weaponskills', chain: 'Skillchain', abilities: 'Abilities', react: 'Reactions', gear: 'Gear'},
   Magic: {healing: 'Healing', buffs: 'Buffs', bursts: 'Magic bursts', debuffs: 'Debuffs', songs: 'Songs', rolls: 'Rolls', geo: 'Geomancy', runes: 'Runes'},
   Support: {trusts: 'Trusts', medicine: 'Medicine', food: 'Food'},
-  World: {fishing: 'Fishing', fishlog: 'Fishing log', fishmarket: 'Fish market', crafting: 'Crafting', craftmarket: 'Craft market', trends: 'Market trends', watch: 'Watch list', clock: "Vana'diel clock", journal: 'Missions and quests', duties: 'Limbus and assaults', besieged: 'Besieged', zone: 'Zone', hunts: 'Hunts', diary: 'Diary'},
+  World: {fishing: 'Fishing', fishlog: 'Fishing log', fishmarket: 'Fish market', crafting: 'Crafting', craftmarket: 'Craft market', trends: 'Market trends', watch: 'Watch list', auctions: 'My auctions', clock: "Vana'diel clock", journal: 'Missions and quests', duties: 'Limbus and assaults', besieged: 'Besieged', zone: 'Zone', hunts: 'Hunts', diary: 'Diary'},
   Tools: {selling: 'Selling', treasure: 'Treasure', invites: 'Party invites', finder: 'Find items'},
   Setup: {config: 'Config', priorities: 'Priorities', settings: 'Settings', logbook: 'Logs', news: "What's new"},
 };
@@ -2303,7 +2318,7 @@ const PARTS = {
   boxes: {name: 'Boxes on screen', are: true, pages: []},
   fishing: {name: 'Fishing', pages: ['fishing', 'fishlog', 'fishmarket'], opens: 'fishing'},
   crafting: {name: 'Crafting', pages: ['crafting', 'craftmarket'], opens: 'crafting'},
-  prices: {name: 'Prices', are: true, pages: ['trends', 'watch'], opens: 'trends'},
+  prices: {name: 'Prices', are: true, pages: ['trends', 'watch', 'auctions'], opens: 'trends'},
   bags: {name: 'Bags and treasure', are: true, pages: ['selling', 'treasure', 'finder']},
   world: {name: 'World', pages: ['clock', 'journal', 'duties', 'besieged', 'zone', 'hunts']},
   party: {name: 'Party and chat', pages: ['invites']},
@@ -2443,6 +2458,8 @@ const FEATURES = [
     line: 'Shows which prices are going up or down.'},
   {key: 'watch', name: 'Watch list', part: 'prices', page: 'watch', words: 'ffxiah auction ah bazaar buy',
     line: 'Tells you when something you want is for sale at your price.'},
+  {key: 'auctions', name: 'My auctions', part: 'prices', are: true, page: 'auctions', words: 'auction ah sold sell sale gil',
+    line: 'Shows what you have up on the auction house, and what sold.'},
   {key: 'sellnpc', name: 'SellNPC', part: 'bags', show: 'sellnpc', page: 'selling', words: 'sell vendor gil',
     line: 'Sells the items you picked when you open a shop.',
     more: 'Sell something once under its choices, or keep a list on the <button type="button" class="link" data-go="selling">Selling page</button>. Sold items are gone.'},
@@ -2754,6 +2771,7 @@ function showPage(page, top) {
   if (page === 'craftmarket') { drawCraft(); loadCraft(); }
   if (page === 'trends') { drawTrends(); loadTrends(); }
   if (page === 'watch') { drawWatch(); loadWatch(); }
+  if (page === 'auctions') { drawAuctions(); loadAuctions(); }
   if (page === 'fishlog') { drawFishLog(); loadFishLog(); }
   if (page === 'clock') { drawClock(); loadContest(); loadFishPlaces(); }
   if (page === 'journal') { drawJournal(); loadJournal(); }
@@ -3787,7 +3805,7 @@ const ALSO = {
   combat: 'fight attack engage move movement', needs: 'wishlist need list upgrade upgrades best next goals missing item to get bis', ws: 'ws weapon skill', chain: 'sc skill chain tp', abilities: 'ja job ability cooldown berserk', react: 'stun dodge gaze turn away tp move', gear: 'equipment armor sets gearswap augments', worn: 'regen refresh regain tick stats cap caps haste store tp double attack damage taken',
   healing: 'heal cure hp waltz curaga white mage whm', buffs: 'enhancing protect shell haste refresh regen phalanx', bursts: 'mb nuke elemental black mage blm magic damage', debuffs: 'enfeebling weaken dia slow paralyze',
   songs: 'brd bard sing march minuet', rolls: 'cor corsair double up quick draw', geo: 'geo geomancer indi luopan entrust bubble', runes: 'run rune fencer', trusts: 'npc party alter ego cipher summon preset every job role',
-  medicine: 'potion ether echo drops remedy item use', food: 'eat meal', fishing: 'fish rod', fishlog: 'history statistics stats', fishmarket: 'price auction ah gil money', crafting: 'recipe synth synthesis make how many ingredients crystal craft', craftmarket: 'price auction ah gil money profit recipe synth synthesis crafting woodworking smithing goldsmithing clothcraft leathercraft bonecraft alchemy cooking', trends: 'stock market price auction ah gil rising falling jump dip up down', watch: 'watcher watchlist alert notify wanted buy bazaar price auction ah gil ffxiah', clock: 'time moon day weather boat ship ferry airship guild',
+  medicine: 'potion ether echo drops remedy item use', food: 'eat meal', fishing: 'fish rod', fishlog: 'history statistics stats', fishmarket: 'price auction ah gil money', crafting: 'recipe synth synthesis make how many ingredients crystal craft', craftmarket: 'price auction ah gil money profit recipe synth synthesis crafting woodworking smithing goldsmithing clothcraft leathercraft bonecraft alchemy cooking', trends: 'stock market price auction ah gil rising falling jump dip up down', watch: 'watcher watchlist alert notify wanted buy bazaar price auction ah gil ffxiah', auctions: 'auction ah sold sell selling sale sales status gil', clock: 'time moon day weather boat ship ferry airship guild',
   journal: 'story progress storyline', duties: 'temenos apollyon nyzul salvage', diary: 'history log play kills gil items statistics stats day transactions farming run runs profit keys per hour', besieged: 'al zahbi whitegate mamool ja troll undead swarm astral candescence level', zone: 'map area monsters nm drops wiki', hunts: 'hunt helper nm nms notorious monster boss favourite star respawn window lottery treasure box chest adoulin celestite placeholder timer choose', selling: 'auto sell npc vendor shop gil junk', treasure: 'loot lot pass drop pool treasury', invites: 'join accept autojoin whitelist blacklist',
   finder: 'findall bag inventory storage slip mog search where porter furniture dupe npc seals crests shami monisette rem chapter crystals', priorities: 'order first importance', settings: 'options preferences configure setup', logbook: 'log debug debugging trace packets events commands error problem export level', news: 'changes update version patch notes',
   // cards and settings
@@ -3830,7 +3848,7 @@ function searchRank(typed, things, most = 12) {
 const alsoFor = id => ALSO[id] || FEATURES.find(f => switchOf(f).id === id)?.words || EVERY.find(x => 'every-' + x.key === id)?.words;
 const pageName = page => Object.values(MENU).map(pages => pages[page]).find(Boolean);
 const ownText = node => [...node.childNodes].map(n => n.nodeType === 3 ? n.textContent : n.matches?.('select, input, button, .when, .note, ul, .row, .unseen') ? '' : ownText(n)).join(' ').replace(/\s+/g, ' ').trim();
-const NEEDS_GAME = '#every-card, #fit, #needs, #follow-card, #route-card, #keys-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #damage-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-journal, #panel-duties, #panel-besieged, #panel-hunts, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
+const NEEDS_GAME = '#every-card, #fit, #needs, #follow-card, #route-card, #keys-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #damage-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-auctions, #panel-journal, #panel-duties, #panel-besieged, #panel-hunts, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
 // Why you can't see something right now, and the nearest place to go instead. Nothing when it is there to see.
 function whyHidden(at) {
   const panel = at.closest('.page'), page = panel?.id.slice(6), on = live && !!game.job;
@@ -4540,6 +4558,27 @@ $('watch-add').onsubmit = async e => {
   $('watch-name').value = $('watch-most').value = ''; $('watch-full').checked = false;
   $('watch-name').focus();
 };
+
+// ---- my auctions: what you have up, and what sold or came back
+let auctions = null;
+async function loadAuctions() {
+  if (!live || !game.job || !game.features?.includes('auctions')) return drawAuctions();
+  try { auctions = JSON.parse(await post('auctions', '')); } catch { }
+  drawAuctions();
+}
+function drawAuctions() {
+  if ($('panel-auctions').hidden) return;
+  const a = live && game.job ? auctions : null;
+  const why = !live ? 'Type //ap ui in game to use this.' : !game.job ? 'Log in to a character to use this.' : !game.features?.includes('auctions') ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.' : !a ? 'Looking…' : '';
+  const text = why || (a.checked ? `Last seen at a counter ${agoText(a.checked)}. ${a.up.length} of ${a.slots} up.` : 'Open Sales Status at an auction counter once, so AutoPilot knows what you have up.');
+  if ($('auctions-note').textContent !== text) $('auctions-note').textContent = text;
+  $('auctions-all').hidden = !!why || !a.checked;
+  if (why) return;
+  const item = x => el('span', {}, `${x.count.toLocaleString()} `, el('a', {href: AUCTION + x.id + (x.full ? '?stack=1' : ''), target: '_blank', rel: 'noopener noreferrer', textContent: x.name}));
+  const fill = (id, head, rows, none) => $(id).replaceChildren(...(rows.length ? [cells(head, 'th'), ...rows.map(r => cells(r))] : [cells([[none, 'text']])]));
+  fill('auctions-up', [['Item', 'text'], ['Your price'], ['Put up']], a.up.map(x => [[item(x), 'text'], [x.price.toLocaleString()], [agoText(x.at)]]), 'Nothing.');
+  fill('auctions-over', [['Item', 'text'], ['Your price'], ['What happened', 'text'], ['Seen']], a.over.map(x => [[item(x), 'text'], [x.price.toLocaleString()], [x.how === 'sold' ? 'Sold' : 'Not sold', 'text'], [agoText(x.found)]]), 'Nothing yet.');
+}
 
 // ---- the Vana'diel clock: worked out from your computer's clock, after www.pyogenes.com/ffxi/timer/v2.html
 // A day in the game is 57 minutes 36 seconds. Days are counted from the game's year 0, so day % 8 is the weekday.
@@ -6505,6 +6544,7 @@ async function poll() {
     if (pageOpen('craftmarket')) await loadCraft();
     if (pageOpen('trends')) await loadTrends();
     if (pageOpen('watch')) await loadWatch();
+    if (pageOpen('auctions')) await loadAuctions();
     if (pageOpen('clock')) await loadContest();
     if (pageOpen('duties')) await loadDuties();
     if (pageOpen('besieged')) await loadBesieged();
@@ -6555,7 +6595,7 @@ function showGame(g, message) {
   $('auto').textContent = g && game.on ? 'Auto is ON' : 'Auto is OFF';
   $('auto').className = g && game.on ? 'on' : '';
   $('emblem').classList.toggle('on', !!(g && game.on));
-  if (!g) { game = {}; $('worn').hidden = true; drawFishing(); drawFishNote(); drawFishLog(); market = null; drawMarket(); craft = null; craftAt = 0; drawCraft(); trends = null; trendsAt = 0; drawTrends(); watching = null; drawWatch(); contest = null; contestAt = 0; drawClock(); duties = null; dutiesAt = 0; drawDuties(); besieged = null; besiegedAt = 0; drawBesieged(); drawLogbook(); journal = null; journalAt = 0; drawJournal(); lists = null; drawLists(); drawTools([]); if (zoneOpen()) drawZone(); hunts = null; drawHunts(); }
+  if (!g) { game = {}; $('worn').hidden = true; drawFishing(); drawFishNote(); drawFishLog(); market = null; drawMarket(); craft = null; craftAt = 0; drawCraft(); trends = null; trendsAt = 0; drawTrends(); watching = null; drawWatch(); auctions = null; drawAuctions(); contest = null; contestAt = 0; drawClock(); duties = null; dutiesAt = 0; drawDuties(); besieged = null; besiegedAt = 0; drawBesieged(); drawLogbook(); journal = null; journalAt = 0; drawJournal(); lists = null; drawLists(); drawTools([]); if (zoneOpen()) drawZone(); hunts = null; drawHunts(); }
   $('auto').hidden = $('now-chain').hidden = partIsOff('fighting', partsNow);
   drawOverlay(); drawConfig(); drawMenu(); drawOff(); drawFinder();
   const uses = JSON.stringify(usesNow);
