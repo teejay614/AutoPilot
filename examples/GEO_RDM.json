@@ -78,11 +78,6 @@
       "high": true,
       "list": [
         {
-          "level": "high",
-          "name": "Reraise",
-          "on": true
-        },
-        {
           "everyone": false,
           "level": "normal",
           "me": true,
@@ -112,6 +107,11 @@
           "me": true,
           "name": "Shell",
           "names": [],
+          "on": true
+        },
+        {
+          "level": "high",
+          "name": "Reraise",
           "on": true
         },
         {
@@ -323,98 +323,123 @@
       "top_mpp": 50
     },
     "debuffs": {
+      "high": true,
       "hpp": 25,
       "list": [
         {
+          "level": "high",
           "name": "Dia",
           "on": true
         },
         {
+          "level": "high",
           "name": "Slow",
           "on": true
         },
         {
+          "level": "high",
           "name": "Paralyze",
           "on": true
         },
         {
+          "level": "high",
           "name": "Silence",
           "on": false
         },
         {
+          "level": "high",
           "name": "Addle",
           "on": false
         },
         {
+          "level": "normal",
           "name": "Blind",
           "on": false
         },
         {
+          "level": "normal",
           "name": "Distract",
           "on": false
         },
         {
+          "level": "normal",
           "name": "Frazzle",
           "on": false
         },
         {
+          "level": "low",
           "name": "Inundation",
           "on": false
         },
         {
+          "level": "normal",
           "name": "Gravity",
           "on": false
         },
         {
+          "level": "low",
           "name": "Poison",
           "on": false
         },
         {
+          "level": "high",
           "name": "Bio",
           "on": false
         },
         {
+          "level": "low",
           "name": "Flash",
           "on": false
         },
         {
+          "level": "high",
           "name": "Elegy",
           "on": false
         },
         {
+          "level": "normal",
           "name": "Requiem",
           "on": false
         },
         {
+          "level": "high",
           "name": "Nocturne",
           "on": false
         },
         {
+          "level": "low",
           "name": "Burn",
           "on": false
         },
         {
+          "level": "low",
           "name": "Frost",
           "on": false
         },
         {
+          "level": "low",
           "name": "Choke",
           "on": false
         },
         {
+          "level": "low",
           "name": "Rasp",
           "on": false
         },
         {
+          "level": "low",
           "name": "Shock",
           "on": false
         },
         {
+          "level": "low",
           "name": "Drown",
           "on": false
         }
       ],
+      "low": true,
       "mpp": 40,
+      "normal": true,
       "on": false
     },
     "dispel": {
@@ -431,14 +456,13 @@
       "cycle_at": 40,
       "dematerialize": true,
       "ecliptic": true,
-      "engaged": true,
       "entrust": "STR",
       "entrust_to": "",
-      "fight": false,
-      "geo": "Frailty",
+      "fight": true,
+      "geo": "Torpor",
       "geo_to": "",
       "hpp": 10,
-      "indi": "",
+      "indi": "Fury",
       "on": true
     },
     "helpers": {
@@ -677,6 +701,7 @@
       "curaga",
       "burst",
       "cura",
+      "buffs_high",
       "waltz",
       "blue",
       "removal_high",
@@ -687,9 +712,10 @@
       "songs",
       "runes",
       "dispel",
+      "debuffs_high",
       "debuffs",
+      "debuffs_low",
       "raise",
-      "buffs_high",
       "buffs",
       "buffs_low",
       "trusts",

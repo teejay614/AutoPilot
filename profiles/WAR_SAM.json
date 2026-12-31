@@ -36,7 +36,7 @@
   "chain": {
     "aeonic": {"Sword": true},
     "custom": {
-      "Great Axe": ["Full Break", "Upheaval", "King's Justice", "Upheaval"]
+      "Great Axe": []
     },
     "mode": "custom",
     "off": {},
@@ -58,7 +58,9 @@
       "skip": []
     },
     "buffs": {
+      "gather": 3,
       "high": true,
+      "leave": true,
       "list": [],
       "low": true,
       "mpp": 30,
@@ -168,36 +170,39 @@
       "top_mpp": 50
     },
     "debuffs": {
+      "high": true,
       "hpp": 25,
       "list": [
-        {"name": "Dia", "on": false},
-        {"name": "Slow", "on": false},
-        {"name": "Paralyze", "on": false},
-        {"name": "Silence", "on": false},
-        {"name": "Addle", "on": false},
-        {"name": "Blind", "on": false},
-        {"name": "Distract", "on": false},
-        {"name": "Frazzle", "on": false},
-        {"name": "Inundation", "on": false},
-        {"name": "Gravity", "on": false},
-        {"name": "Poison", "on": false},
-        {"name": "Bio", "on": false},
-        {"name": "Flash", "on": false},
-        {"name": "Elegy", "on": false},
-        {"name": "Requiem", "on": false},
-        {"name": "Nocturne", "on": false},
-        {"name": "Burn", "on": false},
-        {"name": "Frost", "on": false},
-        {"name": "Choke", "on": false},
-        {"name": "Rasp", "on": false},
-        {"name": "Shock", "on": false},
-        {"name": "Drown", "on": false}
+        {"level": "high", "name": "Dia", "on": false},
+        {"level": "high", "name": "Slow", "on": false},
+        {"level": "high", "name": "Paralyze", "on": false},
+        {"level": "high", "name": "Silence", "on": false},
+        {"level": "high", "name": "Addle", "on": false},
+        {"level": "normal", "name": "Blind", "on": false},
+        {"level": "normal", "name": "Distract", "on": false},
+        {"level": "normal", "name": "Frazzle", "on": false},
+        {"level": "low", "name": "Inundation", "on": false},
+        {"level": "normal", "name": "Gravity", "on": false},
+        {"level": "low", "name": "Poison", "on": false},
+        {"level": "high", "name": "Bio", "on": false},
+        {"level": "low", "name": "Flash", "on": false},
+        {"level": "high", "name": "Elegy", "on": false},
+        {"level": "normal", "name": "Requiem", "on": false},
+        {"level": "high", "name": "Nocturne", "on": false},
+        {"level": "low", "name": "Burn", "on": false},
+        {"level": "low", "name": "Frost", "on": false},
+        {"level": "low", "name": "Choke", "on": false},
+        {"level": "low", "name": "Rasp", "on": false},
+        {"level": "low", "name": "Shock", "on": false},
+        {"level": "low", "name": "Drown", "on": false}
       ],
+      "low": true,
       "mpp": 40,
+      "normal": true,
       "on": false
     },
     "dispel": {"mpp": 20, "on": false},
-    "geo": {"arcana": true, "arcana_at": 10, "blaze": true, "circle": true, "circle_at": 6, "cycle": true, "cycle_at": 40, "dematerialize": true, "ecliptic": true, "entrust": "", "entrust_to": "", "fight": false, "geo": "", "geo_to": "", "hpp": 10, "indi": "", "on": false},
+    "geo": {"arcana": true, "arcana_at": 10, "blaze": true, "circle": true, "circle_at": 6, "cycle": true, "cycle_at": 40, "dematerialize": true, "ecliptic": true, "engaged": false, "entrust": "", "entrust_to": "", "fight": false, "geo": "", "geo_to": "", "hpp": 10, "indi": "", "on": false},
     "helpers": {
       "devotion": 30,
       "devotion_to": [],
@@ -297,16 +302,20 @@
     "camp_back": true,
     "camp_range": 25,
     "close": true,
-    "enemies": [],
-    "engage": "off",
-    "face": false,
+    "enemies": [
+      {"mob": "Sinewy Matamata"},
+      {"mob": "Ironhide Matamata"},
+      {"mob": "Stoneskin Slime"}
+    ],
+    "engage": "list",
+    "face": true,
     "far": 2.5,
     "near": 0,
     "pull": {
       "on": false,
       "with": []
     },
-    "range": 20,
+    "range": 30,
     "run": true,
     "side": "any",
     "wait": 1
@@ -325,7 +334,7 @@
         "when": "HP"
       }
     ],
-    "order": ["cura", "curaga", "cures", "waltz", "blue", "removal_high", "removal", "removal_low", "topup", "raise", "trusts", "medicine", "food", "rolls", "songs", "geo", "runes", "abilities", "dispel", "burst", "weaponskills", "debuffs", "buffs_high", "buffs", "buffs_low", "combat"]
+    "order": ["cura", "curaga", "cures", "waltz", "blue", "removal_high", "removal", "removal_low", "topup", "raise", "trusts", "medicine", "food", "rolls", "songs", "geo", "runes", "abilities", "dispel", "burst", "weaponskills", "debuffs_high", "debuffs", "debuffs_low", "buffs_high", "buffs", "buffs_low", "combat"]
   },
   "react": {
     "on": false,
