@@ -1042,6 +1042,9 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     gearswap.sync(settings.gearswap and switches.parts.on('gear'), now, tell)
     if switches.parts.uses('watch') then require('lib/watch').step(now, say)
     elseif switches.parts.on('prices') then require('lib/watch').again(now) end
+    if switches.parts.uses('auctions') and windower.ffxi.get_player() then
+        require('lib/myauctions').step(now, windower.ffxi.get_player().name, say, require('lib/diary').auction)
+    end
     acting.check_attempt(s)
     acting.check_cast(now)
     check_ws(s)

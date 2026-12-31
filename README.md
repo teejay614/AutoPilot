@@ -75,7 +75,7 @@ AutoPilot has nine parts with 70 features in them, and you can switch off what y
 - In game: `//ap use fishing on` or `off`, `//ap use watch list off`, `//ap use just fishing` and `//ap use everything`. `//ap use` says what is on, and what is off inside. The names are those on the page.
 - Everything switches all nine parts on. A feature that you switched off yourself stays off.
 - Your choice is the same for all your characters, except for the damage log, which each of them has its own switch for. If you had AutoPilot already, everything is on until you change it. If it is new to you, everything is off until you choose.
-- The fish market and the craft market still read their prices with Prices off. When both of them, Shop prices, Market trends and the watch list are off, AutoPilot asks FFXIAH for nothing.
+- The fish market and the craft market still read their prices with Prices off. When both of them, Shop prices, Market trends, the watch list and My auctions are off, AutoPilot asks FFXIAH for nothing.
 
 ### The same for every job
 
@@ -633,8 +633,10 @@ every 30 minutes, and tells you in chat. Only you see it. It never buys anything
 The My auctions page shows what you have up on the auction house, for how much and since when, and the last 50 that sold or came back.
 
 - The game only says how your auctions are doing at an auction counter. Open Sales Status there, and AutoPilot reads along. What is new since last time gets a line in chat, and one in your [diary](#diary) if that is on.
+- While you play, it reads the pages of what you have up on [FFXIAH](https://www.ffxiah.com), each every 30 minutes, and tells you the same way when one of yours sold, with what the buyer paid. FFXIAH may be some time behind the game.
+  If it doesn't say who sold something, the page only shows that it may be yours. Your name is not sent, and no names of sellers are kept.
 - The first time, it also learns what you put up before.
-- The price is what you asked. A buyer may have paid more: the gil is in your delivery box.
+- What you hear of at a counter first only has the price you asked. A buyer may have paid more: the gil is in your delivery box.
 - What you put up or took back while playing on another PC, it learns at the next counter.
 - Each character has its own list, in `data/NAME_auctions.json`. It never puts up, takes back or buys anything.
 

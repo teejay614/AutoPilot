@@ -1,5 +1,14 @@
 -- My auctions: what you have up, and what sold or came back, as the auction counter tells it.
 start_addon()
+game.server = 28 -- Bismarck here
+local site = {} -- [id, or 'id stack'] = {{price, minutes ago, who}}, the newest first
+ffxiah = function(path)
+    local sales = {}
+    for i, s in ipairs(site[path:match('^/item/(%d+)') .. (path:find('stack=1') and ' stack' or '')] or {}) do
+        sales[i] = ('{"saleon":%d,"price":%d%s}'):format(os.time() - s[2] * 60, s[1], s[3] and ',"seller_name":"' .. s[3] .. '"' or '')
+    end
+    return 'HTTP/1.1 200 OK\r\n\r\n<script>Item.sales = [' .. table.concat(sales, ',') .. '];Item.bazaar = [];</script>'
+end
 local json = require('lib/json')
 local ore, crystal = id_of('items', 'Copper Ore'), id_of('items', 'Fire Crystal')
 local ON, SOLD, BACK = 0x03, 0x0A, 0x0B
@@ -97,4 +106,75 @@ test('off: it reads nothing', function()
     check(not said('Sold on'), 'it said something')
     same(browse('POST', '/auctions', ''), 400, 'the page')
     ap('use my auctions on')
+end)
+
+local function fresh() -- nothing up, nothing sold, and nothing read
+    site = {}
+    os.remove(windower.addon_path .. 'data/Tester_auctions.json')
+    package.loaded['lib/myauctions'] = nil
+    play(3)
+    clear()
+end
+local HOUR = 3600
+
+test('FFXIAH: your sale is said once with what was paid, and the counter does not say it again', function()
+    fresh()
+    slot(0, ON, crystal, 0, 20000, os.time() - 5 * HOUR)
+    site[crystal .. ' stack'] = {{21000, 10, 'Tester'}, {22000, 20, 'Somebody'}, {21000, 600, 'Tester'}}
+    play(10)
+    check(said('Sold on the auction house: 12 Fire Crystal for 21,000 gil, 10 min ago'), 'in chat')
+    check(diary():find('12 Fire Crystal for 21,000 gil', 1, true), 'in the diary')
+    same(#state().up, 0, 'still up') same(#state().over, 1, 'over') same(state().over[1].paid, 21000, 'paid')
+    clear()
+    slot(0, SOLD, crystal, 0, 20000)
+    same(#state().over, 1, 'over after the counter')
+    check(not said('Sold on'), 'said twice')
+end)
+
+test('FFXIAH: a sale by somebody else, from before, or below your price is not yours', function()
+    fresh()
+    slot(0, ON, ore, 1, 500, os.time() - HOUR)
+    site[tostring(ore)] = {{600, 5, 'Somebody'}, {400, 6, 'Tester'}, {600, 90, 'Tester'}}
+    play(10)
+    check(#asked > 0, 'it asked nothing')
+    same(#state().over, 0, 'over') same(state().up[1].maybe, nil, 'maybe')
+end)
+
+test('FFXIAH: without the name of the seller it only says it may be yours, on the page', function()
+    fresh()
+    slot(0, ON, ore, 1, 500, os.time() - HOUR)
+    site[tostring(ore)] = {{600, 5}}
+    play(10)
+    same(#state().over, 0, 'over') same(state().up[1].maybe.price, 600, 'maybe')
+    check(not said('Sold on'), 'in chat')
+end)
+
+test('FFXIAH: two of the same, and the counter says it was the other one', function()
+    fresh()
+    slot(0, ON, ore, 1, 500, os.time() - 2 * HOUR)
+    slot(1, ON, ore, 1, 500, os.time() - HOUR)
+    site[tostring(ore)] = {{500, 5, 'Tester'}}
+    play(10)
+    same(#state().up, 1, 'up') same(#state().over, 1, 'over')
+    slot(0, ON, ore, 1, 500)
+    slot(1, SOLD, ore, 1, 500)
+    same(#state().up, 1, 'up after the counter') same(#state().over, 1, 'over after the counter')
+    slot(0, SOLD, ore, 1, 500)
+    same(#state().over, 2, 'when the other one sells too')
+end)
+
+test('FFXIAH: each page once in 30 minutes, and none with nothing up', function()
+    fresh()
+    local n = #asked
+    play(10)
+    same(#asked, n, 'with nothing up')
+    slot(0, ON, ore, 1, 500) slot(1, ON, ore, 1, 600)
+    play(60)
+    same(#asked, n + 1, 'one page for two of the same')
+    ap('use my auctions off')
+    slot(2, ON, crystal, 1, 600)
+    play(10)
+    same(#asked, n + 1, 'switched off')
+    ap('use my auctions on')
+    if #errors > 0 then error(errors[1]) end
 end)

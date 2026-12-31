@@ -257,7 +257,7 @@ function parts.profile(p)
 end
 -- May read prices on FFXIAH
 function parts.asks()
-    for _, key in ipairs({'fishmarket', 'craftmarket', 'shopprices', 'trends', 'watch'}) do if parts.uses(key) then return true end end
+    for _, key in ipairs({'fishmarket', 'craftmarket', 'shopprices', 'trends', 'watch', 'auctions'}) do if parts.uses(key) then return true end end
     return false
 end
 function parts.of(display) return by_display[display] end
