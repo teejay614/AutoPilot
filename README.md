@@ -61,7 +61,7 @@ AutoPilot has nine parts with 70 features in them, and you can switch off what y
 | **Crafting** | Crafting and the craft market |
 | **Prices** | Prices at shops, market trends, the watch list and your auctions |
 | **Bags and treasure** | SellNPC, Treasury, findAll, dupefind, Pouches, SpellCheck and your [currencies](#currencies) |
-| **World** | The clock, missions and quests, Limbus, Omen, the hunt helper and its Hunts page, Besieged, the zone page and Domain Invasion |
+| **World** | The clock, missions and quests, Odyssey, Limbus, assaults, Omen, the hunt helper and its Hunts page, Besieged, the zone page and Domain Invasion |
 | **Party and chat** | Party invites, instaLS, RollTracker and ailments in party chat |
 
 - A part that is off does nothing in the game, its commands say that it is off, and its pages leave the menu. Your settings for it are kept, so it is as you left it when you switch it on again.
@@ -721,9 +721,9 @@ The Besieged page shows the level of the Mamool Ja Savages, the Troll Mercenarie
 - Under it is a log of those changes with the time you got them. It keeps the last 200 for each server in `data/besieged.json`. `//ap besieged log` says the last 10 in chat.
 - The game sends this when you change zones or open its region map, so it is as new as the last time you did. If you stay in one zone for long, open the region map to hear the latest.
 
-### Limbus and assaults
+### Limbus
 
-**Limbus:** when a ??? or one of the roaming NMs is within 50 yalms of you in Temenos or Apollyon, AutoPilot says in chat what it is, on which floor and in what direction.
+When a ??? or one of the roaming NMs is within 50 yalms of you in Temenos or Apollyon, AutoPilot says in chat what it is, on which floor and in what direction.
 
 - A box shows the floor you are on and what was found, only while you are in Limbus. Green is what is near you right now. Drag it to move it.
 - `//limbus` lists everything found on your server, also when you are somewhere else. Your characters share the list.
@@ -734,16 +734,21 @@ The Besieged page shows the level of the Mamool Ja Savages, the Troll Mercenarie
   Reports can be old or miss things, as somebody has to send them in. They are not in the box in game, `//limbus` or the copy for Discord. Turn them off under World in Config: press Choose, then Choices under Limbus.
 - If you load AutoPilot in the middle of a floor in Apollyon, the floor can be wrong until you go to the next one.
 
-**Assaults:** the page shows all 50, which ones you finished and the rank each one needs. Each name opens its page on BG Wiki. `//ap assault` says it in chat, and you get a line when you finish a new one.
+### Assaults
+
+The Assaults page shows all 50, which ones you finished and the rank each one needs. Each name opens its page on BG Wiki. `//ap assault` says it in chat, and you get a line when you finish a new one.
 The game sends this each time you change zones, so change zones once on each character. Nyzul Isle isn't in it.
 
-**Sheol Gaol:** the page shows the 17 bosses by Atonement, which you have beaten, which are left and what to beat next. `//ap gaol` says it in chat, and `//ap gaol 2` lists all of one Atonement.
+### Odyssey
 
-- It fills itself in. Each boss gives a key item the first time, "information on" and its name, so what you beat long ago counts too.
+The Odyssey page shows the 17 bosses of Sheol Gaol by Atonement: which you have beaten, at what Vengeance level, your RP, which are left and what to beat next. `//ap gaol` says it in chat, and `//ap gaol 2` lists all of one Atonement.
+
+- Which ones you have beaten fills itself in. Each boss gives a key item the first time, "information on" and its name, so what you beat long ago counts too.
 - You can have beaten a later Atonement before an earlier one, as only the party leader needs to have opened it. To open one yourself, you need all of the ones before.
-- The game doesn't tell AutoPilot your Vengeance level. It can only work out the least it can be, from the rank of that boss's gear in your bags: above rank 15 needs V15, above 20 needs V20 and above 25 needs V25.
-  So it says "at least V15" or "at least V20". Only V25 is certain, as there is nothing above it. Without such gear it says the level isn't known.
-- For your real levels, ask the Pilgrim Moogle in Rabao, the ??? at G-6.
+- **For your Vengeance levels and RP,** talk to the Pilgrim Moogle in Rabao (the ??? at G-6), choose "Give me a status report" and then "Sheol: Gaol". AutoPilot saves what he says, for each character. Once is enough.
+- After that it keeps the levels up to date by itself: pick a boss and its level in the Gaol, and when it dies that level is saved, if it is higher. This only works for the one who picks the fight.
+  Did somebody else in your party pick it? Then ask the moogle again. The RP is always from the last time you asked.
+- Until you asked the moogle, it works out the least the level can be from the rank of that boss's gear in your bags: above rank 15 needs V15, above 20 needs V20 and above 25 needs V25. So it says "at least V15".
 
 ### Hunt helper
 
@@ -868,7 +873,7 @@ Change that in [Config](#choosing-what-you-use) or with `//ap show <name>`. `//a
 | Treasury: lots on, passes or drops items by your lists, and stacks your bag | `//ap show treasury` | `//tr lot add <item>`, `//tr pass add <item>`, `//tr lot list`, `//tr lotall`, `//tr passall`, `//tr help` |
 | Whereisdi: where Domain Invasion is on your server, from [whereisdi.com](https://whereisdi.com) | on by itself | `//di`, `//di mireu` (when Mireu was last beaten), `//di show` and `//di hide` for a box, `//di chat` for a line in chat when it moves, `//di send` |
 | Shop prices: what the item you pick in an NPC's shop goes for on the auction house, from [FFXIAH](https://www.ffxiah.com) | on by itself | `//shop`, `//shop again`, `//shop stacks`, `//shop bag`, `//shop help` |
-| [Limbus](#limbus-and-assaults): where the ??? and the roaming NMs are in Temenos and Apollyon | on by itself | `//limbus`, `//limbus copy`, `//limbus box`, `//limbus tell` |
+| [Limbus](#limbus): where the ??? and the roaming NMs are in Temenos and Apollyon | on by itself | `//limbus`, `//limbus copy`, `//limbus box`, `//limbus tell` |
 | [Hunt helper](#hunt-helper): your favourite NMs of any zone, when they can be back, and what the Adoulin ones still have for you | on by itself | `//hunt`, `//hunt skip <name>`, `//hunt add <name>`, `//hunt none`, `//hunt all`, `//hunt kills`, `//hunt drops`, `//hunt got <name>`, `//hunt miss <name>`, `//hunt box`, `//hunt tell` |
 
 - Sold items are gone. With `//sellnpc auto on`, everything on that list is sold each time you open a shop. `//sellnpc auto list` shows it.
@@ -934,9 +939,9 @@ or `//ap help trust` for everything about trusts.
 | `//ap watch remove <item>`, `watch now`, `watch on` or `off` | Take it off, look right away, or start or stop looking |
 | `//ap besieged` | The [Besieged](#besieged) level of each beastman army and what it is doing |
 | `//ap besieged log`, `//ap besieged off` or `on` | The last 10 changes, or stop or start the lines in chat |
-| `//ap assault` | How many [assaults](#limbus-and-assaults) you finished, and which are left |
+| `//ap assault` | How many [assaults](#assaults) you finished, and which are left |
 | `//ap assault lebros` | All ten of one area, with the rank each one needs |
-| `//ap gaol`, `//ap gaol 2` | Which bosses in [Sheol Gaol](#limbus-and-assaults) you have beaten and what is next, or all of one Atonement |
+| `//ap gaol`, `//ap gaol 2` | Which bosses in [Sheol Gaol](#odyssey) you have beaten, at what level, and what is next, or all of one Atonement |
 | `//ap show omen`, `autojoin`, `autora`, `rolltracker`, `instals`, `sellnpc`, `dupefind`, `findall`, `pouches`, `spellcheck`, `treasury`, `whereisdi`, `shopprices`, `limbus`, `hunt` | Turn a tool on or off |
 | `//ap scoreboard reset`, `//ap equipviewer size 32` | The displays' own commands, once they are on. `//sb`, `//ev` and `//sc` do the same |
 | `//ap show list` | Which displays are on |

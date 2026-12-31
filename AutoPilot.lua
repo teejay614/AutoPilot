@@ -2365,6 +2365,7 @@ local function action_message(data)
         status.forget(target)
         shared.hunter[target] = nil
         require('lib/met').died(target, os.time())
+        if switches.parts.uses('gaol') then require('lib/gaol').died(target, say) end
     end
 end
 
@@ -2378,6 +2379,8 @@ windower.register_event('incoming chunk', function(id, data, _, injected)
         if switches.parts.uses('journal') then require('lib/journal').incoming(data) end
     elseif id == 0x05E and not injected then -- the map of the regions
         if switches.parts.uses('besieged') then require('lib/besieged').incoming(data, say) end
+    elseif id == 0x05C and not injected then -- the answer to a menu, like the Pilgrim Moogle's
+        if switches.parts.uses('gaol') then require('lib/gaol').incoming(data, os.time(), say) end
     elseif id == 0x04C and not injected then -- the auction house
         local me = switches.parts.uses('auctions') and windower.ffxi.get_player()
         if me then require('lib/myauctions').incoming(data, me.name, os.time(), say, require('lib/diary').auction) end
@@ -2401,6 +2404,7 @@ windower.register_event('incoming text', function(text) if switches.parts.on('fi
 windower.register_event('outgoing chunk', function(id, data, _, injected)
     if switches.parts.on('fishing') then fisher.outgoing(rod, id, data, injected) end
     if not injected and switches.parts.uses('following') then follow.outgoing(id) end
+    if not injected and switches.parts.uses('gaol') then require('lib/gaol').outgoing(id, data) end
 end)
 
 -- Your characters in other game windows: one walked into a zone line, or asks to be followed.
@@ -2433,6 +2437,7 @@ windower.register_event('zone change', function()
     require('lib/lasts').clear()
     require('lib/movelog').clear()
     require('lib/overkill').clear()
+    require('lib/gaol').left()
     shared.chains = {}
     shared.busy_until, shared.busy_text = os.clock() + 5, 'Zoning'
     shared.backoff, shared.fails, shared.attempt, shared.trust_fails, shared.fighting, shared.left, shared.leaving = {}, {}, nil, 0, nil, nil, nil
