@@ -996,14 +996,14 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
     <div class="page" id="panel-auctions" hidden>
       <section class="card">
         <div class="head"><h2>My auctions</h2>
-          <p class="note">What you have up on the auction house, and what sold. The game only says so at an auction counter, so open Sales Status there to see what is new. AutoPilot never puts up or takes back anything.</p></div>
+          <p class="note">What you have up on the auction house, and what sold. The game only says so at an auction counter, when you open Sales Status. In between, AutoPilot looks for your sales on FFXIAH every 30 minutes. It never puts up or takes back anything.</p></div>
         <p class="note" id="auctions-note" role="status"></p>
         <div id="auctions-all" hidden>
           <h3>Up now</h3>
           <div class="scroll"><table class="found-table" id="auctions-up"></table></div>
           <h3>Sold or came back</h3>
           <div class="scroll"><table class="found-table" id="auctions-over"></table></div>
-          <p class="note">The price is what you asked. A buyer may have paid more, and you see that when you take the gil out of the delivery box.</p>
+          <p class="note">FFXIAH may be some time behind the game. What you hear of at a counter has no price it sold for: the gil is in your delivery box.</p>
         </div>
       </section>
     </div>
@@ -2462,7 +2462,7 @@ const FEATURES = [
     line: 'Shows which prices are going up or down.'},
   {key: 'watch', name: 'Watch list', part: 'prices', page: 'watch', words: 'ffxiah auction ah bazaar buy',
     line: 'Tells you when something you want is for sale at your price.'},
-  {key: 'auctions', name: 'My auctions', part: 'prices', are: true, page: 'auctions', words: 'auction ah sold sell sale gil',
+  {key: 'auctions', name: 'My auctions', part: 'prices', are: true, page: 'auctions', words: 'ffxiah auction ah sold sell sale gil',
     line: 'Shows what you have up on the auction house, and what sold.'},
   {key: 'sellnpc', name: 'SellNPC', part: 'bags', show: 'sellnpc', page: 'selling', words: 'sell vendor gil',
     line: 'Sells the items you picked when you open a shop.',
@@ -4580,8 +4580,8 @@ function drawAuctions() {
   if (why) return;
   const item = x => el('span', {}, `${x.count.toLocaleString()} `, el('a', {href: AUCTION + x.id + (x.full ? '?stack=1' : ''), target: '_blank', rel: 'noopener noreferrer', textContent: x.name}));
   const fill = (id, head, rows, none) => $(id).replaceChildren(...(rows.length ? [cells(head, 'th'), ...rows.map(r => cells(r))] : [cells([[none, 'text']])]));
-  fill('auctions-up', [['Item', 'text'], ['Your price'], ['Put up']], a.up.map(x => [[item(x), 'text'], [x.price.toLocaleString()], [agoText(x.at)]]), 'Nothing.');
-  fill('auctions-over', [['Item', 'text'], ['Your price'], ['What happened', 'text'], ['Seen']], a.over.map(x => [[item(x), 'text'], [x.price.toLocaleString()], [x.how === 'sold' ? 'Sold' : 'Not sold', 'text'], [agoText(x.found)]]), 'Nothing yet.');
+  fill('auctions-up', [['Item', 'text'], ['Your price'], ['Put up']], a.up.map(x => [[el('span', {}, item(x), ...(x.maybe ? [el('br'), el('small', {textContent: `One sold for ${x.maybe.price.toLocaleString()} gil, ${agoText(x.maybe.time)}. It may be yours.`})] : [])), 'text'], [x.price.toLocaleString()], [agoText(x.at)]]), 'Nothing.');
+  fill('auctions-over', [['Item', 'text'], ['Your price'], ['Sold for'], ['What happened', 'text'], ['When']], a.over.map(x => [[item(x), 'text'], [x.price.toLocaleString()], [x.paid ? x.paid.toLocaleString() : '–'], [x.how === 'sold' ? 'Sold' : 'Not sold', 'text'], [agoText(x.found)]]), 'Nothing yet.');
 }
 
 // ---- the Vana'diel clock: worked out from your computer's clock, after www.pyogenes.com/ffxi/timer/v2.html

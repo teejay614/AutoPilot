@@ -135,12 +135,12 @@ local function recent(page)
     return math.floor((list[math.ceil(#list / 2)] + list[math.floor(#list / 2) + 1]) / 2)
 end
 
--- The last sales with their time, the oldest first.
+-- The last sales with their time and who sold it, if it says so, the oldest first. The names are never written to a file.
 local function history(page)
     local list = {}
     for sale in (page:match('Item%.sales = (%b[])') or ''):gmatch('%b{}') do
         local when, gil = sale:match('"saleon":"?(%d+)'), sale:match('"price":"?(%d+)')
-        if when and gil then table.insert(list, 1, {tonumber(when), tonumber(gil)}) end
+        if when and gil then table.insert(list, 1, {tonumber(when), tonumber(gil), sale:match('"seller_name":"([^"]+)"')}) end
     end
     return list
 end

@@ -96,5 +96,5 @@ assert.strictEqual(found('zoning'), 'zoneoff'); assert.strictEqual(found('healin
 const older = uses(); delete older.chainbox;
 assert.strictEqual(knowsAll(older), null); assert.strictEqual(knowsAll({}), null); assert.deepStrictEqual(knowsAll(uses('omen')), uses('omen'));
 assert.strictEqual(found("vana'diel"), 'clock'); assert.strictEqual(found('vanadiel'), 'clock'); assert.strictEqual(found('xyz'), '');
-assert.strictEqual(found('ffxiah'), 'fishmarket craftmarket shopprices trends watch'); assert.strictEqual(found('dps'), 'scoreboard');
+assert.strictEqual(found('ffxiah'), 'fishmarket craftmarket shopprices trends watch auctions'); assert.strictEqual(found('dps'), 'scoreboard');
 console.log('The Config page and the addon agree about the parts and features');
