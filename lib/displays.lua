@@ -7,7 +7,7 @@ local displays = {}
 displays.LIST = {
     {key = 'gear', name = 'Equipment', addon = 'equipviewer', commands = {ev = true, equipviewer = true}},
     {key = 'skillchains', name = 'Skillchains', addon = 'skillchains', commands = {sc = true, skillchains = true}},
-    {key = 'scoreboard', name = 'Scoreboard', addon = 'scoreboard', commands = {sb = true, scoreboard = true}, look = 'display'},
+    {key = 'scoreboard', name = 'Scoreboard', addon = 'scoreboard', commands = {sb = true, scoreboard = true}, look = 'display', lines = 'lib/scorebox'},
     {key = 'distance', name = 'Distance', addon = 'distanceplus', commands = {dp = true, distance = true, distanceplus = true}},
     {key = 'tparty', name = 'Party TP', addon = 'tparty', commands = {tparty = true}},
     {key = 'pettp', name = 'Pet', addon = 'pettp', commands = {pettp = true, ptp = true}},
@@ -127,7 +127,7 @@ local function world(d)
         if type(path) ~= 'string' then path, defaults = settings_path(d), path end
         local s, key
         if d.look then -- its box looks like AutoPilot's own: see lib/boxlook.lua
-            s, key = require('lib/boxlook').load(libs.config, path, defaults, d.look)
+            s, key = require('lib/boxlook').load(libs.config, path, defaults, d.look, d.lines and require(d.lines))
             d.refresh[#d.refresh + 1] = {s, key}
         else s = libs.config.load(path, defaults) end
         d.settings[#d.settings + 1] = s
@@ -187,6 +187,7 @@ local function start(d)
     local ok, err = pcall(function()
         take_over(d)
         world(d).require(d.addon)
+        if d.lines then require(d.lines).setup(d.env) end -- we write what its box says
         d.on = true
         for _, s in ipairs(d.settings) do displays.libs.config.reload(s) end -- what happens when an addon loads
     end)
