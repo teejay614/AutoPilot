@@ -385,11 +385,14 @@ end
 -- Someone in your party whose job does this buff better (spells.better), close enough to give it to m. You go ahead
 -- when you have that job yourself, when they are gone, or when m has gone LEAVE_FOR seconds without it, as they may not cast it at all.
 magic.LEAVE_FOR = 45
+-- Haste is theirs for as long as a player with that job is up, wherever they are in the area. One you cast yourself is weaker, and casting it on everyone takes long.
+magic.THEIRS = {[':Haste'] = true}
 local left = {} -- [member id .. buff] = when we started leaving it to them
 local function leave_to(s, jobs, m, key)
     local who
     for _, o in ipairs(jobs and s.members or {}) do
         if o.me and jobs[o.job] then who = nil break end
+        if magic.THEIRS[key] and not o.me and not o.ally and not o.trust and o.hpp > 0 and jobs[o.job] then return o end
         if not who and not o.me and not o.ally and o.hpp > 0 and jobs[o.job] and (o.id == m.id or apart(o, m) <= magic.REACH) then who = o end
     end
     local k = m.id .. key

@@ -239,15 +239,36 @@ local function party_job(id, job)
     fire('incoming chunk', 0x0DD, string.char(0xDD, 0, 0, 0) .. bytes(id, 4) .. ('\0'):rep(0x22 - 8) .. string.char(job) .. ('\0'):rep(5) .. 'Buddy\0', '', false)
 end
 
-test('buffs: Haste is left to a Red Mage in the party, until they never cast it', function()
+test('buffs: Haste is left to a Red Mage in the party for as long as they are there', function()
     begin()
+    buddy.mob.is_npc = false
     party_job(BUDDY, 5)
     ap('buff haste on')
     ap('buff who haste Buddy')
     ap('buff who haste me') -- not on you, only on Buddy
     ap('buff on')
-    same(wait_for('"Haste" <p1>', 30), nil, 'Haste on Buddy while a Red Mage is there')
-    same(wait_for('"Haste" <p1>', 30), '/ma "Haste" <p1>', 'Haste once the Red Mage left it too long')
+    same(wait_for('"Haste" <p1>', 90), nil, 'Haste on Buddy while a Red Mage is there')
+    party_job(BUDDY, 1) -- now a Warrior
+    same(wait_for('"Haste" <p1>', 30), '/ma "Haste" <p1>', 'Haste without a Red Mage')
+end)
+
+test('buffs: who keeps Haste from you: a Red Mage who is up and a player, also far away', function()
+    local function cast(change)
+        local function member(id, me, job) return {me = me, id = id, name = 'M' .. id, job = job, target = me and '<me>' or '<p' .. id - 1 .. '>', hpp = 100, far = 0, x = 0, y = 0, status = {}} end
+        local s = {now = 5000, backoff = {}, buffs = {}, members = {member(1, true, 'WHM'), member(2, nil, 'WAR'), member(3, nil, 'RDM')}, mp = 900, mpp = 90, hpp = 100,
+            have = {}, recast = {}, spells = {Haste = {cost = 40, recast = 0, time = 3}}}
+        change(s.members[3], s)
+        local p = {magic = {helpers = {on = false, list = {}}, buffs = {on = true, mpp = 30, list = {{name = 'Haste', on = true, level = 'normal', me = true, everyone = true, names = {}}}}}}
+        magic.buff(s, p)
+        s.now = 5000 + magic.LEAVE_FOR + 1
+        return (magic.buff(s, p) or {}).name
+    end
+    same(cast(function() end), nil, 'a Red Mage')
+    same(cast(function(m) m.x, m.far = 45, 45 end), nil, 'far away')
+    same(cast(function(m) m.hpp = 0 end), 'Haste', 'knocked out')
+    same(cast(function(m) m.job = 'BLM' end), 'Haste', 'none')
+    same(cast(function(m) m.trust = true end), 'Haste', 'a trust that never casts it')
+    same(cast(function(_, s) s.members[1].job = 'RDM' end), 'Haste', 'you are the Red Mage')
 end)
 
 test('buffs: buff leave off casts it anyway, and a job that does nothing better changes nothing', function()
