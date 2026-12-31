@@ -63,7 +63,7 @@ test('gear any level allows says nothing about Vengeance', function()
     same(boss('Bumba').level, nil, 'level')
     clear()
     ap('gaol')
-    check(not said('Vengeance, from') and said('Pilgrim Moogle in Rabao'), 'it made something up')
+    check(not said('Vengeance: ') and said('ask the Pilgrim Moogle in Rabao'), 'it made something up')
 end)
 
 test('gear of a higher rank gives the least it can be', function()
@@ -76,7 +76,7 @@ test('gear of a higher rank gives the least it can be', function()
     same(boss('Kalunga').level, nil, 'that is only about its own boss')
     clear()
     ap('gaol')
-    check(said('from the rank of your gear: Bumba at least V20'), 'not said')
+    check(said('Vengeance: Bumba at least V20'), 'not said')
 end)
 
 test('only V25 is known for sure, as there is nothing above it', function()
@@ -108,4 +108,114 @@ test('each piece of gear belongs to the right boss', function()
     end
     same(seen, 60, 'pieces')
     game.items.sack[70] = nil
+end)
+
+-- What the game's own menus send, as read from their scripts (December 2026).
+local ORDER = {'Dealan-dhe', 'Sgili', 'U Bnai', 'Gogmagog', 'Aristaeus', 'Raskovniche', 'Marmorkrebs', 'Gigelorum', 'Procne', 'Henwen',
+    'Xevioso', 'Ngai', 'Kalunga', 'Ongo', 'Mboze', 'Arebati', 'Bumba'}
+local function ask(option, zone, menu, automatic)
+    local data = bytes(0, 4) .. bytes(17789000, 4) .. bytes(option, 4) .. bytes(100, 2) .. bytes(automatic or 1, 2) .. bytes(zone or 247, 2) .. bytes(menu or 2001, 2)
+    fire('outgoing chunk', 0x05B, data, data, false, false)
+end
+local function answer(numbers)
+    local data = bytes(0, 4)
+    for i = 1, 8 do data = data .. bytes(numbers[i] or 0, 4) end
+    fire('incoming chunk', 0x05C, data, data, false, false)
+end
+local function moogle(levels, rp, zone, menu) -- all three parts of his report
+    local all = {}
+    for i, name in ipairs(ORDER) do all[i] = (levels[name] or 0) + 32 + (rp and rp[name] or 0) * 128 end -- 32 is a part we don't know
+    for n, option in ipairs({8, 9, 10}) do
+        ask(option, zone, menu)
+        answer({unpack(all, n * 7 - 6, math.min(n * 7, 17))})
+    end
+end
+local function pick(name, level)
+    local boss
+    for i, x in ipairs(ORDER) do if x == name then boss = i - 1 end end
+    local data = bytes(0, 4) .. bytes(0, 12) .. bytes(17789000, 4) .. bytes(boss + level * 256 + 2 * 65536, 4) .. bytes(298, 2) .. bytes(1001, 2) .. bytes(100, 2) .. bytes(1, 2)
+    fire('outgoing chunk', 0x05C, data, data, false, false)
+end
+local function dies(name)
+    game.mobs[17800001] = {id = 17800001, index = 5, name = name, hpp = 0, status = 3, x = 0, y = 0, z = 0, spawn_type = 16}
+    local data = bytes(0, 4) .. bytes(1, 4) .. bytes(17800001, 4) .. bytes(0, 8) .. bytes(1, 2) .. bytes(5, 2) .. bytes(6, 2) .. bytes(0, 2)
+    fire('incoming chunk', 0x029, data, data, false, false)
+    game.mobs[17800001] = nil
+end
+
+test('a fight you picked and won is the least your level can be, until the moogle told', function()
+    key_items(3237, 3253)
+    clear()
+    pick('Sgili', 7)
+    same(boss('Sgili').level, nil, 'not before you won')
+    dies('Gogmagog')
+    same(boss('Sgili').level, nil, 'something else died')
+    dies('Sgili')
+    same(boss('Sgili').level, 7, 'level') same(boss('Sgili').sure, false, 'you may have beaten a higher one before')
+    check(said('Sgili beaten at V7'), 'not said')
+end)
+
+test('menus that are not the moogle\'s report change nothing', function()
+    moogle({Ongo = 9}, nil, 246)
+    moogle({Ongo = 9}, nil, 247, 2000)
+    ask(8, 247, 2001, 0)
+    answer({9, 9, 9, 9, 9, 9, 9})
+    answer({9, 9, 9, 9, 9, 9, 9})
+    same(boss('Ongo').level, nil, 'level') same(state().told, nil, 'told')
+end)
+
+test('half a report, or numbers that make no sense, are not saved', function()
+    ask(9) answer({5, 5, 5, 5, 5, 5, 5})
+    ask(10) answer({5, 5, 5})
+    same(state().told, nil, 'half of it')
+    moogle({Bumba = 31})
+    same(state().told, nil, 'V31')
+end)
+
+test('the moogle tells all the levels and RP, by the right boss', function()
+    clear()
+    local levels, rp = {}, {}
+    for i, name in ipairs(ORDER) do levels[name], rp[name] = i, i * 1000 end
+    rp.Bumba = 50000
+    moogle(levels, rp)
+    check(said('Your Vengeance levels are saved'), 'not said')
+    for i, name in ipairs(ORDER) do
+        if name ~= 'Gogmagog' and name ~= 'Bumba' then same(boss(name).level, i, name) same(boss(name).sure, true, name .. ' sure') end
+        same(boss(name).rp, rp[name], name .. ' RP')
+    end
+    check(state().told:find('^%d+ %a+ %d%d%d%d$'), 'the day: ' .. tostring(state().told))
+    clear()
+    ap('gaol 3')
+    check(said('beaten  Xevioso %(V11%), 11000 RP'), 'not in chat')
+    clear()
+    moogle(levels, rp)
+    check(not said('are saved'), 'the same again is no news')
+end)
+
+test('gear that shows a higher level than the saved one counts', function()
+    gear('inventory', 73, 21431, 26) -- Coiste Bodhar
+    same(boss('Gogmagog').level, 25, 'its gear is rank 26')
+    same(boss('Gogmagog').rank, 26, 'and it says why')
+end)
+
+test('a higher win goes up, a lower one or one after zoning does not', function()
+    clear()
+    pick('Ngai', 15) dies('Ngai')
+    same(boss('Ngai').level, 15, 'up') same(boss('Ngai').sure, true, 'sure') same(boss('Ngai').rp, 12000, 'the RP stays')
+    check(said('Ngai beaten at V15'), 'not said')
+    clear()
+    pick('Ngai', 10) dies('Ngai')
+    same(boss('Ngai').level, 15, 'never down') check(not said('beaten at'), 'no news')
+    pick('Ngai', 20)
+    fire('zone change', 247, 298)
+    dies('Ngai')
+    same(boss('Ngai').level, 15, 'you left')
+end)
+
+test('a boss you beat at V0 says so', function()
+    moogle({})
+    same(boss('Sgili').level, 0, 'level')
+    clear()
+    ap('gaol 1')
+    check(said('beaten  Sgili %(V0%)'), 'not in chat')
 end)
