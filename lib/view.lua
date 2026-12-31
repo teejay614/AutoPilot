@@ -61,31 +61,30 @@ local function lines_of(names)
     return L
 end
 
--- What the game box shows: 'small' is what it is doing, 'full' adds what is on in your order and the chain, 'timers' adds job abilities.
-function view.overlay(d, size)
+-- What the game box shows: always what it is doing, and what you ticked: shows = {list, names, chain, timers}, see lib/mainbox.lua.
+function view.overlay(d, shows)
     local L = {paint('head', 'AutoPilot ') .. (d.fights == false and '' or d.on and paint('good', 'ON') or paint('bad', 'OFF') .. paint('dim', '  //ap on to start')) .. ((d.setup or '') ~= '' and paint('info', '  ' .. d.setup) or '') .. ((d.hunter or '') ~= '' and paint('head', '  TH ' .. d.hunter) or '')}
     if d.fishing and d.fishing.on then L[#L + 1] = paint('info', d.fishing.line)
     elseif d.on then L[#L + 1] = paint('info', d.note) end
     if d.fights == false and d.craft and d.craft.on then L[#L + 1] = paint('info', d.craft.line) end -- without Fighting the box is only there for this
     if d.route and d.route[1] == 'record' then L[#L + 1] = paint('info', ('Recording %s, %s'):format(d.route[2], d.route[3])) end
-    if size == 'small' then return table.concat(L, '\n') end
     local fishing = d.fishing and d.fishing.on
-    if fishing then L[#L + 1] = paint('good', ' >  Fishing') .. paint('info', '  ' .. (d.fishing.about or '')) .. '\n    ' .. paint('info', d.fishing.bait or '') .. '\n    ' .. paint('dim', d.fishing.skill or '') end
+    if fishing and shows.list then L[#L + 1] = paint('good', ' >  Fishing') .. paint('info', '  ' .. (d.fishing.about or '')) .. '\n    ' .. paint('info', d.fishing.bait or '') .. '\n    ' .. paint('dim', d.fishing.skill or '') end
     local timed = {} -- the ones that get a line of their own further down
-    for _, a in ipairs(size == 'timers' and d.abilities or {}) do if a.known and a.on then timed[a.name] = true end end
-    for i, w in ipairs(d.working or {}) do -- {group, what it is up to, why it is held back, the names to put under it}
+    for _, a in ipairs(shows.timers and d.abilities or {}) do if a.known and a.on then timed[a.name] = true end end
+    for i, w in ipairs(shows.list and d.working or {}) do -- {group, what it is up to, why it is held back, the names to put under it}
         local name = ('%2d  %-13s'):format(i, GROUPS[w[1]])
         if fishing then L[#L + 1] = paint('dim', name .. '  waits') -- nothing else may act while you fish
         elseif w[3] then L[#L + 1] = paint('bad', name .. '  held: ' .. w[3])
         else L[#L + 1] = paint('good', w[2] and name or name:match('^(.-)%s*$')) .. (w[2] and paint('dim', '  ' .. w[2]) or '')
             local names = {}
-            for _, name in ipairs(w[4] or {}) do if not timed[name] then names[#names + 1] = name end end
+            for _, name in ipairs(shows.names and w[4] or {}) do if not timed[name] then names[#names + 1] = name end end
             for _, line in ipairs(lines_of(names)) do L[#L + 1] = paint('dim', line) end
         end
     end
-    if d.on and not fishing and d.working and #d.working == 0 and not (d.show and d.show.plan) then L[#L + 1] = paint('head', 'Nothing is switched on. Type //ap ui to choose') end
+    if shows.list and d.on and not fishing and d.working and #d.working == 0 and not (d.show and d.show.plan) then L[#L + 1] = paint('head', 'Nothing is switched on. Type //ap ui to choose') end
     local steps = view.steps(d)
-    if d.on and steps[1] and steps[1].state == 'done' then -- only while a chain is going
+    if shows.chain and d.on and steps[1] and steps[1].state == 'done' then -- only while a chain is going
         for i, r in ipairs(steps) do
             local line = r.name .. (i > 1 and '  ' .. r.result or '')
             if r.state == 'done' then L[#L + 1] = paint('good', ' Done  ' .. line)
@@ -93,7 +92,7 @@ function view.overlay(d, size)
             else L[#L + 1] = paint('dim', ' Then  ' .. line) end
         end
     end
-    if size == 'timers' then
+    if shows.timers then
         for _, a in ipairs(d.abilities) do
             if a.known and a.on then
                 local c = a.state == 'active' and 'good' or a.state == 'ready' and 'info' or 'dim'
@@ -314,7 +313,7 @@ function view.message(d)
     L[#L + 1] = row('pulls', unpack(d.pulls or {})) -- what you could pull with on these jobs
     for _, m in ipairs(d.near) do L[#L + 1] = row('near', m.id, m.name, m.yalms) end -- enemies around you, to pick from
     L[#L + 1] = row('features', 'config', 'each_burst', 'boxes', 'food', 'wait', 'elemental', 'react', 'movenotes', 'roles', 'lists', 'pull', 'route', 'tools', 'own', 'fit', 'best', 'bait', 'fishmarket', 'craftmarket', 'crafting', 'craft', 'met', 'nms', 'hunts', 'nmlist', 'mobid', 'lasts', 'overkill', 'damage', 'diary', 'gil', 'runprices', 'trends', 'pricehistory', 'auctions', 'contest', 'duties', 'journal', 'besieged', 'watch', 'logbook', 'worn', 'setups', 'trustpresets', 'needs') -- what this version can do, for the page
-    L[#L + 1] = row('overlay', d.overlay, d.show.foe and 1 or 0, d.show.moves and 1 or 0, d.show.party and 1 or 0, d.placing and 1 or 0, d.show.plan and 1 or 0, d.show.geo and 1 or 0, d.show.countdown and 1 or 0)
+    L[#L + 1] = row('overlay', d.overlay, d.show.foe and 1 or 0, d.show.moves and 1 or 0, d.show.party and 1 or 0, d.placing and 1 or 0, d.show.plan and 1 or 0, d.show.geo and 1 or 0, d.show.countdown and 1 or 0, d.box_shows)
     L[#L + 1] = row('setups', d.setup or '', unpack(d.setups or {})) -- the profile in use, '' for Main, and the others there are for this job
     L[#L + 1] = row('rev', d.rev) -- goes up whenever the profile changes, so the page knows to read it again
     L[#L + 1] = row('opts', d.chase and 1 or 0, d.low_hp and 1 or 0, d.low_hp_at)

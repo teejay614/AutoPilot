@@ -1577,6 +1577,20 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           </ul>
         </fieldset>
       </section>
+      <section class="card" id="overlay-card" hidden>
+        <div class="head"><h2>Overlay</h2><p class="note">The main box in the game. It always says what AutoPilot is doing, and below that what you tick here. The other boxes are under <button type="button" class="link" data-at="part-boxes">Boxes on screen</button>.</p></div>
+        <ul class="options" id="overlay-main"></ul>
+        <p class="note notice" id="overlay-old" hidden>This needs the new version of the addon. Type //lua reload AutoPilot in game.</p>
+        <fieldset id="overlay-fields">
+          <p class="note" style="margin:20px 0 12px">What it shows, for the character you are on:</p>
+          <ul class="options">
+            <li><label><input type="checkbox" class="switch" id="overlay-list"> List of priorities</label><p class="note indent" id="overlay-list-text"></p></li>
+            <li><label><input type="checkbox" class="switch" id="overlay-names"> Ability names</label><p class="note indent">Names the abilities that are on, under Abilities in that list.</p></li>
+            <li><label><input type="checkbox" class="switch" id="overlay-chain"> Skillchain steps</label><p class="note indent">What is done and what comes next, while a skillchain is going.</p></li>
+            <li><label><input type="checkbox" class="switch" id="overlay-timers"> Ability timers</label><p class="note indent">Each ability that is on, and when it is ready again.</p></li>
+          </ul>
+        </fieldset>
+      </section>
       <section class="card" id="every-card" hidden>
         <div class="head"><h2>The same for every job</h2><p class="note" id="every-text">Set these once. They count on every job and for all your characters.</p></div>
         <div class="row notice" id="every-own" hidden><p class="note" style="margin:0"></p><button type="button" id="every-all">Use these everywhere</button></div>
@@ -1591,14 +1605,6 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       </section>
     </div>
     <div class="page" id="panel-settings" hidden>
-      <section class="card" id="overlay-card">
-        <div class="head"><h2>Main box</h2><p class="note">The box in the game that says what AutoPilot is doing. The other boxes are on <button type="button" class="link" data-at="part-boxes">Config</button>.</p></div>
-        <p class="note notice" id="overlay-old" hidden></p>
-        <p class="note notice" id="overlay-away" hidden>The main box is off. Turn it on under <button type="button" class="link" data-at="every-card">The same for every job</button>.</p>
-        <fieldset id="overlay-fields">
-          <label class="field">What it shows <select id="overlay-main"><option value="full">What it is doing and what is on</option><option value="small">Only what it is doing</option><option value="timers">Everything, with ability timers</option><option value="off" hidden>Nothing</option></select></label>
-        </fieldset>
-      </section>
       <section class="card" id="keys-card" hidden>
         <div class="head"><h2>Keys</h2><p class="note">Press one in the game instead of typing. They are for this character.</p></div>
         <div id="tool-keys"></div>
@@ -2543,7 +2549,7 @@ function offOn(page, on, uses) {
 const EVERY = [
   {key: 'zoneoff', name: 'Turn Auto off when I zone', per: 'job', words: 'stop zoning', line: 'You turn it on again yourself in the new zone.'},
   {key: 'lowhp', name: 'Low HP gear', per: 'job', words: 'safety dt defense safe safer emergency danger hurt', line: 'Changes to safer gear when your HP is low.'},
-  {key: 'mainbox', name: 'Main box', per: 'character', page: 'settings', words: 'overlay hud hide', line: 'Shows in the game what AutoPilot is doing.'},
+  {key: 'mainbox', name: 'Main box', per: 'character', words: 'overlay hud hide priority list order skillchain steps ability names timers small full', line: 'Shows in the game what AutoPilot is doing.'},
   {key: 'diary', name: 'Diary', per: 'character', page: 'diary', words: 'history journal', line: 'Writes down what you do each day.'},
   {key: 'heallog', name: 'Healing log', per: 'character', words: 'heals overheal', line: 'Writes down your cures and raises, to look over later.'},
   {key: 'debufflog', name: 'Debuff log', per: 'character', words: 'duration', line: 'Writes down how long debuffs last, to look over later.'},
@@ -2581,7 +2587,7 @@ for (const x of EVERY) {
     li.append(el('div', {className: 'row indent', id: 'low-fields'}, field('Below HP %', 'low-at', {type: 'number', min: 1, max: 99}), field('Gear mode', 'low-mode', {type: 'text', size: 8, maxLength: 30}),
       field('Until HP %', 'low-till', {type: 'number', min: 2, max: 100})));
   }
-  $('every-list').append(li);
+  $(x.key === 'mainbox' ? 'overlay-main' : 'every-list').append(li); // the main box is in the Overlay card, with what it shows
 }
 for (const id of ['at', 'mode', 'till']) $('low-' + id).onchange = e => setEvery(`lowhp ${id} ${e.target.value.trim()}`);
 $('every-all').onclick = () => setEvery('all');
@@ -2821,7 +2827,8 @@ function drawConfig() {
 // The settings for every job: how they are now, and which are still of this job or character alone.
 function drawEvery(ready) {
   const e = game.every, own = e ? EVERY.filter(x => e[x.key] && !e[x.key].all) : [];
-  $('every-card').hidden = !ready || !!lookedFor && !lookedFor.some(x => EVERY.includes(x));
+  $('every-card').hidden = !ready || !!lookedFor && !lookedFor.some(x => EVERY.includes(x) && x.key !== 'mainbox');
+  $('overlay-card').hidden = !ready || !e || !!lookedFor && !lookedFor.some(x => x.key === 'mainbox');
   $('every-text').textContent = e ? 'Set these once. They count on every job and for all your characters.' : 'This needs the new version of the addon. Type //lua reload AutoPilot in game.';
   $('every-list').hidden = !e;
   if (!e) return void ($('every-own').hidden = true);
@@ -3852,7 +3859,7 @@ function searchRank(typed, things, most = 12) {
 const alsoFor = id => ALSO[id] || FEATURES.find(f => switchOf(f).id === id)?.words || EVERY.find(x => 'every-' + x.key === id)?.words;
 const pageName = page => Object.values(MENU).map(pages => pages[page]).find(Boolean);
 const ownText = node => [...node.childNodes].map(n => n.nodeType === 3 ? n.textContent : n.matches?.('select, input, button, .when, .note, ul, .row, .unseen') ? '' : ownText(n)).join(' ').replace(/\s+/g, ' ').trim();
-const NEEDS_GAME = '#every-card, #fit, #needs, #follow-card, #route-card, #keys-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #damage-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-auctions, #panel-journal, #panel-duties, #panel-besieged, #panel-hunts, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
+const NEEDS_GAME = '#every-card, #overlay-card, #fit, #needs, #follow-card, #route-card, #keys-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #damage-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-auctions, #panel-journal, #panel-duties, #panel-besieged, #panel-hunts, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
 // Why you can't see something right now, and the nearest place to go instead. Nothing when it is there to see.
 function whyHidden(at) {
   const panel = at.closest('.page'), page = panel?.id.slice(6), on = live && !!game.job;
@@ -3909,7 +3916,7 @@ function findable() {
   return all;
 }
 function goTo(at) {
-  if (lookedFor && ($('parts-card').contains(at) || $('every-card').contains(at))) { $('feature-find').value = ''; findFeature(); } // it may be hidden by what you looked for
+  if (lookedFor && ($('parts-card').contains(at) || $('every-card').contains(at) || $('overlay-card').contains(at))) { $('feature-find').value = ''; findFeature(); } // it may be hidden by what you looked for
   if ($('setup-window').contains(at)) { openSetups(); return at.focus(); }
   const hidden = whyHidden(at);
   if (hidden) { at = hidden.to; status(hidden.why + '.'); }
@@ -6536,7 +6543,7 @@ async function poll() {
     game = {name, job, features: rows.find(x => x[0] === 'features')?.slice(1) || [], on: on === '1', weapon: find('gear')[1], skill: find('gear')[5], ranged: find('gear')[6] || '', have: rows.filter(x => x[0] === 'skill').map(x => x[1]),
       trusts: Object.fromEntries(rows.filter(x => x[0] === 'trust').map(x => [x[1], x[2]])), trustNote: find('trustnote')[1], trustFrom: rows.find(x => x[0] === 'trustfrom')?.slice(1), magicNote: find('magicnote')[1], castable: rows.find(x => x[0] === 'castable')?.slice(1), members: rows.filter(x => x[0] === 'member').map(x => ({name: x[1], trust: x[2] === 'trust'})), party: rows.filter(x => x[0] === 'party').map(x => x[1]),
       items: Object.fromEntries(rows.filter(x => x[0] === 'item').map(x => [x[1], +x[2]])),
-      overlay: (([, main, foe, moves, party, placing, plan, geo, countdown]) => main && {main, countdown: countdown && countdown === '1', plan: plan && plan === '1', geo: geo && geo === '1', foe: foe === '1', moves: moves === '1', party: party === '1', placing: placing === '1'})(find('overlay')),
+      overlay: (([, main, foe, moves, party, placing, plan, geo, countdown, shows]) => main && {main, shows: shows && shows.split(','), countdown: countdown && countdown === '1', plan: plan && plan === '1', geo: geo && geo === '1', foe: foe === '1', moves: moves === '1', party: party === '1', placing: placing === '1'})(find('overlay')),
       seen: rows.filter(x => x[0] === 'seen').map(x => ({enemy: x[1], move: x[2], spell: x[3] === 'spell', did: x[4] || ''})), suggest: rows.filter(x => x[0] === 'suggest').map(x => ({enemy: x[1], move: x[2], act: x[3], why: x[4], log: x[5] === 'log'})), noMove: rows.filter(x => x[0] === 'nomove').map(x => x[1]),
       fishing: {on: find('fishing')[1] === '1', line: find('fishing')[2], today: find('fishing')[3], rev: find('fishing')[4], skill: find('fishing')[5], log: find('fishing')[6], ups: rows.filter(x => x[0] === 'skillup').map(x => ({time: x[1], amount: x[2], what: x[3]}))},
       every: rows.some(x => x[0] === 'every') ? {...Object.fromEntries(rows.filter(x => x[0] === 'every').map(x => [x[1], {on: x[2] === '1', all: x[3] === '1'}])),
@@ -6638,17 +6645,19 @@ async function post(path, body) {
 $('camp-here').onclick = () => post('camp', '').then(() => { status('Camp set where you are.', 'good'); return poll(); }, e => status(e.message, 'bad'));
 $('fish-go').onclick = () => post('fish', game.fishing?.on ? 'off' : 'on').then(poll, e => status(e.message + '.', 'bad'));
 const setOverlay = text => post('overlay', text).then(poll, e => { status(e.message, 'bad'); drawOverlay(); });
+const BOX_SHOWS = ['list', 'names', 'chain', 'timers']; // as in lib/mainbox.lua
 function drawOverlay() {
-  const o = game.overlay, ready = live && !!o;
-  $('overlay-old').hidden = ready;
-  $('overlay-old').textContent = live && game.job ? 'These need the new version of the addon. Type //lua reload AutoPilot in game, then they can be changed here.' : 'Connect to your game to change these. Type //ap ui in game.';
-  const away = ready && !!game.every && o.main === 'off'; // an older addon hides it with the choice here
-  $('overlay-fields').disabled = !ready || away; $('overlay-away').hidden = !away;
-  if (document.activeElement !== $('overlay-main')) $('overlay-main').value = o?.main || 'full';
+  const o = game.overlay, shows = live && o?.shows, own = !!o?.plan && !partIsOff('boxes', partsNow); // own: the list has a box of its own
+  $('overlay-old').hidden = !!shows;
+  $('overlay-fields').disabled = !shows || o.main === 'off';
+  for (const key of BOX_SHOWS) $('overlay-' + key).checked = !!shows && shows.includes(key);
+  $('overlay-list').disabled = own; $('overlay-names').disabled = own || !shows || !shows.includes('list');
+  const text = own ? 'It has a box of its own now. Turn off Priority list under Boxes on screen to have it here.' : 'What is on, in its order, with what each is up to or why it waits.';
+  if ($('overlay-list-text').textContent !== text) $('overlay-list-text').textContent = text;
   $('overlay-place').textContent = o?.placing ? 'Done placing' : 'Place the boxes';
   $('overlay-hint').textContent = o?.placing ? 'Examples are showing in game. Drag each one where you want it.' : 'Shows examples in game, so you can drag them.';
 }
-$('overlay-main').onchange = e => setOverlay(e.target.value);
+for (const key of BOX_SHOWS) $('overlay-' + key).onchange = e => setOverlay(`${key} ${e.target.checked ? 'on' : 'off'}`);
 $('overlay-place').onclick = () => setOverlay(`move ${game.overlay?.placing ? 'off' : 'on'}`);
 $('step-auto-go').onclick = () => $('auto').click();
 $('auto').onclick = () => post('auto', game.on ? 'off' : 'on').then(poll, e => status(e.message, 'bad'));

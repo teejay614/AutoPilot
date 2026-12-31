@@ -77,15 +77,27 @@ AutoPilot has nine parts with 70 features in them, and you can switch off what y
 - Your choice is the same for all your characters, except for the damage log, which each of them has its own switch for. If you had AutoPilot already, everything is on until you change it. If it is new to you, everything is off until you choose.
 - The fish market and the craft market still read their prices with Prices off. When both of them, Shop prices, Market trends, the watch list and My auctions are off, AutoPilot asks FFXIAH for nothing.
 
+### Overlay
+
+Also on the Config page: the main box in the game. It always says what AutoPilot is doing, and you tick what comes below that:
+
+| Tick | What it shows |
+|---|---|
+| **List of priorities** | What is on, in its order, with what each is up to or why it waits |
+| **Ability names** | The names of the abilities that are on, under Abilities in that list |
+| **Skillchain steps** | What is done and what comes next, while a skillchain is going |
+| **Ability timers** | Each ability that is on, and when it is ready again |
+
+**Main box** switches the whole box on or off, for all your characters. The ticks are for the character you are on.
+
 ### The same for every job
 
-Under the parts, the Config page has the settings you only want to set once:
+Below that, the Config page has the settings you only want to set once:
 
 | Setting | What it does |
 |---|---|
 | **Turn Auto off when I zone** | You turn it on again yourself in the new zone |
 | **Low HP gear** | Changes to safer gear when your HP is low: below which HP%, to which gear mode, and until which HP% |
-| **Main box** | Shows in the game what AutoPilot is doing. What it shows is under Settings |
 | **Diary** | Writes down what you do each day |
 | **Healing log**, **Debuff log** | Write down your cures and raises, and how long debuffs last |
 | **Enemy records** | Learns how long enemies last and how much HP they have, to save abilities for the ones that last and to pick area weaponskills. Off, area weaponskills go by how many enemies there are, and what you chose for an enemy yourself still counts |
@@ -890,6 +902,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap show list` | Which displays are on |
 | `//ap callout on` or `off` | Say in party chat when you are asleep, petrified, doomed and so on. `callout add paralysis`, `callout remove sleep`, `callout list`, `callout reset` |
 | `//ap overlay timers` | Same as full, plus your job abilities and their timers |
+| `//ap overlay list [on\|off]`, `names`, `chain`, `timers on` or `off` | Only that part of the main box: the list of priorities, the ability names in it, the skillchain steps, or the ability timers. `full`, `small` and `timers` set them all at once |
 | `//ap overlay foe [on\|off]` | Box with the debuffs on your target, the time left on each and who cast it. A `~` before the time means it is a guess: the game only says when your own debuffs wear off, so someone else's leaves the box when its time is up |
 | `//ap overlay moves [on\|off]` | Box with the moves and spells enemies are starting. Each enemy's last one stays until it starts another or dies, with a few words under a move about what it does |
 | `//ap overlay geo [on\|off]` | Box with your Indi spell and its time left, your luopan with its HP and distance, and who has your Entrust, each with the stat it changes. Only shows on Geomancer |
