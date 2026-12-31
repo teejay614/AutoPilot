@@ -1,6 +1,7 @@
 -- Healing and buffs: who needs what, and which spell to cast. It only decides. AutoPilot.lua reads the game and casts.
 -- s.members = you, your party and your alliance (ally = true): {target = '<p1>', id, name, job, me, trust, hpp, missing, status = {[buff id] = true}, x, y, far}
 -- s.spells[name] = {cost, recast, time} for every spell you can cast with these jobs. s.mp, s.no_magic, s.fighting, s.powers.
+local asking = require('lib/asking')
 local bars = require('lib/bars')
 local spells = require('lib/spells')
 local magic = {}
@@ -586,7 +587,7 @@ function magic.upkeep(s, p)
     if helps(s, p, 'Sublimation') then
         local refresh = refreshes_self(s, p)
         if b[SUB_FULL] and (s.mpp < 50 or refresh and s.mpp < 100) or b[SUB_ON] and s.mpp < 20 and (s.stored or 0) >= STORE_TIME then return use('Sublimation', 'Using Sublimation for MP') end
-        if not b[SUB_ON] and not b[SUB_FULL] and not b[REFRESHING] and not refresh and s.hpp > 60 then return use('Sublimation', 'Storing MP with Sublimation') end
+        if not b[SUB_ON] and not b[SUB_FULL] and not b[REFRESHING] and not refresh and s.hpp > 60 and not asking.holds(s, p) then return use('Sublimation', 'Storing MP with Sublimation') end
     end
     if s.hpp > 70 and helps(s, p, 'Devotion') then
         local h, best_for = p.magic.helpers, nil

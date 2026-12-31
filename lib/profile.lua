@@ -193,7 +193,8 @@ function profile.magic(raw, dropped)
         who = {me = w.me ~= false, players = w.players ~= false, trusts = w.trusts ~= false, alliance = w.alliance ~= false},
         removal = {on = r.on == true, high = r.high ~= false, normal = r.normal ~= false, low = r.low ~= false, waltz = r.waltz ~= false, list = json.list({})}, -- waltz: Healing Waltz when no spell does it
         buffs = {on = b.on == true, high = b.high ~= false, normal = b.normal ~= false, low = b.low ~= false, mpp = number(b.mpp, 0, 99, 30), leave = b.leave ~= false, follow = b.follow ~= false, gather = number(b.gather, 1, 6, 3), list = json.list({}),
-            accession = json.list({}), accession_keep = b.accession_keep == true},
+            accession = json.list({}), accession_keep = b.accession_keep == true,
+            ask = b.ask == true}, -- ask in party chat for Refresh and Ballad: see lib/asking.lua
         helpers = {on = h.on == true, list = json.list({}), misery = h.misery == true, martyr = number(h.martyr, 1, 99, 30), devotion = number(h.devotion, 1, 99, 30), devotion_to = people(h.devotion_to)},
         raise = {on = up.on == true, mpp = number(up.mpp, 0, 99, 30), fight = up.fight ~= false, players = up.players ~= false, alliance = up.alliance ~= false, list = json.list({})},
     }

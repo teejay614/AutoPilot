@@ -1294,6 +1294,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <label class="field" style="margin-bottom:14px">Stop below MP %, to save it for cures <input type="number" id="buffs-mpp" min="0" max="99"></label>
         <label class="field" style="margin-bottom:14px" title="Protectra, Shellra, songs and rolls wait until this many of your party are close to you, or all of you if there are fewer. After 30 seconds they go ahead anyway.">Party-wide ones wait until this many are close <input type="number" id="buffs-gather" min="1" max="6"></label>
         <p id="buffs-follow-line" style="margin:0 0 14px"><label title="Tick one barspell. When the enemy casts Aero, you get Baraera instead, and so on. Until it casts, you get the one you ticked."><input type="checkbox" class="switch" id="buffs-follow"> Barspells follow what the enemy casts</label></p>
+        <p style="margin:0 0 14px"><label title="Asks a Red Mage for Refresh and a Bard for Ballad, with the game's auto-translate words. At most twice when nothing comes, 3 minutes apart."><input type="checkbox" class="switch" id="buffs-ask"> Ask in party chat for Refresh and Ballad when I have none</label></p>
         <div id="buffs" class="kinds"></div>
         <div id="buffs-missing" class="missing" hidden><h3>You can't cast these right now</h3><div id="buffs-missing-list" class="kinds"></div></div>
       </section>
@@ -1833,7 +1834,7 @@ function magic(raw) {
       if (BUFFS[x.name].accession && x.accession === true) o.accession = true;
       if (BUFFS[x.name].to === 'one') Object.assign(o, {me: x.me !== false, everyone: x.everyone === true, names: people(x.names)});
       return o;
-    }), accession: accessionOrder(b), accession_keep: b.accession_keep === true},
+    }), accession: accessionOrder(b), accession_keep: b.accession_keep === true, ask: b.ask === true},
     ...roles(m),
     helpers: {on: h.on === true, list: Object.keys(HELPERS).filter(n => Array.isArray(h.list) && h.list.includes(n)), misery: h.misery === true, martyr: num(h.martyr, 1, 99, 30), devotion: num(h.devotion, 1, 99, 30), devotion_to: people(h.devotion_to)},
     burst: {on: mb.on === true, count: num(mb.count, 1, 6, 2), mpp: num(mb.mpp, 0, 99, 20), debuffs: mb.debuffs === true, each: burstEach(mb.each), by: burstBy(mb.by), list: fill(mb.list, Object.keys(NUKES)).map(x => ({name: x.name, on: x.on === true, skip: NUKES[x.name].filter(n => Array.isArray(x.skip) && x.skip.includes(n))}))},
@@ -6006,6 +6007,7 @@ function drawMagic() {
   }));
 
   $('buffs-on').checked = m.buffs.on; $('buffs-mpp').value = m.buffs.mpp; $('buffs-gather').value = m.buffs.gather;
+  $('buffs-ask').checked = m.buffs.ask === true;
   $('buffs-follow').checked = m.buffs.follow; $('buffs-follow-line').hidden = !Object.keys(BUFFS).some(n => n.startsWith('Bar') && can(BUFFS[n].jobs));
   const item = name => {
     const def = BUFFS[name], listed = b.find(x => x.name === name), x = listed || magic({buffs: {list: [{name}]}}).buffs.list[0], open = x.on && openBuff === name;
@@ -6215,6 +6217,7 @@ for (const k of ['up', 'down', 'seal', 'ebullience']) $('each-' + k).onchange = 
 for (const k in BURST_BY) $('by-' + k).onchange = e => { profile.magic.burst.by[k] = e.target.value; changed(); };
 $('each-copy').onclick = () => { const b = profile.magic.burst; b.each = burstEach(b.each.map(() => b.each[burstAt])); changed(); };
 $('burst-debuffs').onchange = e => { profile.magic.burst.debuffs = e.target.checked; changed(); };
+$('buffs-ask').onchange = e => { profile.magic.buffs.ask = e.target.checked; changed(); };
 $('buffs-follow').onchange = e => { profile.magic.buffs.follow = e.target.checked; changed(); };
 $('accession-keep').onchange = e => { profile.magic.buffs.accession_keep = e.target.checked; changed(); };
 $('removal-waltz').onchange = e => { profile.magic.removal.waltz = e.target.checked; changed(); };
