@@ -226,6 +226,10 @@ Solo chains need 1000 TP again before the window shuts (about 10 seconds at firs
 If TP comes too slowly the chain ends early and it plans a new one.
 Chains of 3 or more steps wait for 2000 TP first, unless you gave the first step of your own chain its own TP. If TP stops rising for 10 seconds, they start with what you have.
 
+An enemy that is nearly dead gets your strongest weaponskill instead of the start of a new chain, and without waiting for 2000 TP. That is for your own order and for planned chains.
+Nearly dead is when two of that weaponskill would take what it has left. It goes by what your weaponskills did to that kind of enemy before, so a new kind gets your chain as always.
+A chain that is already going is finished first. `//ap sc finish off` stops it, or the switch on the Weaponskills page.
+
 Each weapon type has its own chain. Aeonic weapons such as Chango are supported: with aftermath up, Upheaval can
 follow Light and make Radiance. With the game connected, the page goes by the weapon you are holding.
 
@@ -973,6 +977,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap chain full break > upheaval > ukko's fury` | Your own order for the weapon you are holding |
 | `//ap chain clear` | Remove that order |
 | `//ap sc tp 2000` | TP to open chains of 3 or more steps |
+| `//ap sc finish on` or `off` | Your strongest weaponskill for a nearly dead enemy, instead of starting a new chain |
 | `//ap spam upheaval` | Repeat one weaponskill, no skillchains. The same again goes back to skillchains |
 | `//ap spam`, `spam on`, `spam off` | The same, with the last one you picked or your top favourite |
 

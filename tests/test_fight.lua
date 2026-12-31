@@ -732,6 +732,42 @@ test('your choices are still there after changing jobs', function()
     same(found and found.on, false, 'Aggressor')
 end)
 
+test('a nearly dead enemy gets your strongest weaponskill, not the start of a new chain', function()
+    begin()
+    local overkill = require('lib/overkill')
+    local left, does, hp = overkill.left, overkill.does, 100000
+    overkill.left = function() return hp end
+    overkill.does = function(ws) return ({['Full Break'] = 4000, Upheaval = 25000, ["Ukko's Fury"] = 15000})[ws] end
+    ap("chain full break > upheaval > ukko's fury")
+    ap('sc custom')
+    ap('ja off')
+    ap('ws tp 1000')
+    fight(mob)
+    clear()
+    v.tp = 1500
+    no_ws(3, 'the chain waits for 2000 TP while it has a lot of HP')
+    v.tp = 2000
+    same(wait_for('^/ws', 3), '/ws "Full Break" <t>', 'typed with a lot of HP left')
+    v.tp = 0
+    play(15)
+    clear()
+    hp = 40000
+    v.tp = 1000
+    same(wait_for('^/ws', 3), '/ws "Upheaval" <t>', 'typed when it is nearly dead')
+    v.tp = 0
+    play(15)
+    clear()
+    ap('sc finish off')
+    v.tp = 1500
+    no_ws(3, 'switched off, the chain waits again')
+    ap('sc finish on')
+    overkill.does = function(ws) return ws == 'Upheaval' and 25000 or nil end
+    no_ws(3, 'nothing is known about the first step yet')
+    overkill.left, overkill.does = left, does
+    ap('chain clear') ap('sc auto') ap('ja on')
+    stop_fighting()
+end)
+
 test('an ability kept for when you lose hate waits until the enemy turns on someone else', function()
     begin()
     game.abilities = ids_of('job_abilities', {'Provoke'})

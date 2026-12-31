@@ -7,6 +7,7 @@ local heal = require('lib/heal')
 local react = require('lib/react')
 local roles = require('lib/roles')
 local area = require('lib/area')
+local finish = require('lib/finish')
 local brain = {}
 
 local JA_TIME = 1.2        -- seconds one job ability costs
@@ -170,7 +171,7 @@ local function weaponskill(s, p, ctx, time_left, opens_in)
         if s.tp_ceiling then need = math.min(need, s.tp_ceiling) end
         label = ctx.steps and (#ctx.path .. '-step chain, opening with ' .. nxt.name) or nxt.name
         if ctx.custom then label = ('your chain, step %d: %s'):format(ctx.custom.pos, nxt.name) end
-        if ctx.area_why then label = label .. ': ' .. ctx.area_why end
+        if ctx.area_why or ctx.finish then label = label .. ': ' .. (ctx.area_why or ctx.finish) end
         if s.tp < need then return nil, ('Building TP to %d for %s'):format(need, label) end
         if ctx.wait_for then return nil, 'Chain done, letting the window close' end
     end
@@ -184,7 +185,7 @@ local function weaponskill(s, p, ctx, time_left, opens_in)
 end
 
 function brain.decide(s, p)
-    local ctx = area.plan(s, p, brain.plan(s, p)) -- with several enemies close, one that hits them all
+    local ctx = area.plan(s, p, finish.plan(s, p, brain.plan(s, p))) -- with several enemies close, one that hits them all
     ctx.held = support.holds(s, p)
     s.no_ja = s.blocked or ctx.held.abilities
     local function out(action, note) return action, note, ctx end

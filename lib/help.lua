@@ -80,7 +80,7 @@ return {
         'route start [name]  walk it, with Auto on', 'route list', 'route rename <old name> to <new name>', 'route delete <name>', 'route cancel  throw away what you are recording'}},
     {'run', 'run to your enemy', {'run [on|off]', 'run close  get close enough to hit', 'run <yalms>  stop at your own distance'}},
     {'rune', 'keep runes up', {'rune [on|off]', 'rune <rune> [rune] [rune]  like rune ignis ignis lux', 'rune fight [on|off]  only in fights'}},
-    {'sc', 'skillchains', {'sc auto|custom|2-6|off  which kind', 'sc tp <1000-3000>  TP to open chains of 3 or more steps'}},
+    {'sc', 'skillchains', {'sc auto|custom|2-6|off  which kind', 'sc tp <1000-3000>  TP to open chains of 3 or more steps', 'sc finish [on|off]  your strongest weaponskill for a nearly dead enemy'}},
     {'show', 'equipment, skillchain, damage, distance and TP displays, and a shorter battle log', {'show <gear|skillchains|scoreboard|distance|tparty|pettp|battlemod|all> [on|off]', 'show list', 'show <name> original|ours  use Windower\'s own version of it, or AutoPilot\'s',
         'scoreboard [on|off]  also skillchains and equipviewer', 'scoreboard reset  once it is on. Every command: scoreboard help', 'battlemod [on|off]  a shorter battle log. battlemod help lists its choices', 'distance [on|off]  how far away your target is. distance gun, bow, xbow or magic colors it by range', 'tparty [on|off]  everyone\'s TP at the party list, and your target\'s HP%. tparty tp or tparty hp for one of them', 'pettp [on|off]  your pet\'s HP, MP and TP', '//sb, //sc, //ev, //dp and //bm work too'}},
     {'side', 'where to stand', {'side any|behind|front|left|right'}},

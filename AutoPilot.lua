@@ -1477,13 +1477,17 @@ do
         if a2 == 'tp' and tonumber(args[3]) then
             profile.chain.start_tp = tp_value(args[3])
             say('Long chains open at ' .. profile.chain.start_tp .. ' TP')
+        elseif a2 == 'finish' then
+            local finish = on_off(args[3], profile.chain.finish ~= false)
+            if finish then profile.chain.finish = nil else profile.chain.finish = false end -- only kept when it is off
+            say('Your strongest weaponskill for a nearly dead enemy, instead of a new chain: ' .. (finish and 'ON' or 'OFF'))
         elseif a2 == 'off' or a2 == 'auto' or a2 == 'custom' or (n and n >= 2 and n <= chain.MAX_STEPS and n % 1 == 0) then
             profile.chain.mode = a2
             local _, skill = snapshot.main_weapon()
             if a2 ~= 'off' and skill then profile.chain.off[skill] = nil end
             say('Skillchains: ' .. view.chain_label(a2))
         else
-            return say('Use //ap sc off, auto, custom, or 2 to 6')
+            return say('Use //ap sc off, auto, custom, finish, or 2 to 6')
         end
         save()
     end
