@@ -138,7 +138,7 @@ test('a command of a part that is off says so', function()
     says('craft stop', 'crafting', 'Crafting is')
     for _, x in ipairs({'watch', 'shop', 'show shopprices on'}) do says(x, 'prices', 'Prices are') end
     for _, x in ipairs({'sellnpc', 'tr list', 'find x', 'df'}) do says(x, 'bags', 'Bags and treasure are') end
-    for _, x in ipairs({'missions', 'quest x', 'assaults', 'besieged on', 'omen', 'di', 'hunt', 'limbus'}) do says(x, 'world', 'World is') end
+    for _, x in ipairs({'missions', 'quest x', 'assaults', 'gaol', 'besieged on', 'omen', 'di', 'hunt', 'limbus'}) do says(x, 'world', 'World is') end
     for _, x in ipairs({'callout on', 'aj', 'rt', 'show instals on'}) do says(x, 'party', 'Party and chat is') end
     for _, x in ipairs({'gs Normal,Auto', 'gsmodes offense a b', 'gsmore a=b=c=d', 'overlay full', 'overlay off', 'show', 'show list', 'tools', 'help fish', 'ui', 'use fishing on', 'zone', 'lowhp', 'profile', 'export', 'nonsense', ''}) do says(x) end
     fresh()

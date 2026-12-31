@@ -213,7 +213,7 @@ section.card { scroll-margin-top: calc(var(--head, 60px) + 16px); transition: bo
 #panel-journal details { border-top: 1px solid var(--line); } #panel-journal summary { padding: 9px 0; cursor: pointer; } #panel-journal summary span { color: var(--dim); margin-left: 8px; font-variant-numeric: tabular-nums; } #panel-journal details ul { list-style: none; margin: 0 0 12px; padding: 0; columns: 260px; column-gap: 24px; } #panel-journal li { padding: 3px 0; break-inside: avoid; } #panel-journal li:is(.done, .gone) { color: var(--dim); } #journal-find { flex: 1 1 220px; min-width: 0; }
 #panel-logbook .wide { overflow: auto; max-height: 65vh; } #panel-logbook td { text-align: left; vertical-align: top; } #panel-logbook td:not(:last-child) { white-space: nowrap; } #panel-logbook td:last-child { overflow-wrap: anywhere; }
 #watch-add { align-items: flex-end; margin-top: 14px; } #watch-list { list-style: none; margin: 6px 0 14px; padding: 0; } #watch-list > li { border-top: 1px solid var(--line); padding: 12px 0; } #watch-list > li:first-child { border-top: 0; } #watch-list .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; } #watch-list .top > span { flex: 1 1 auto; } #watch-list p { margin: 4px 0 0; } #watch-list ul { margin: 4px 0 0; padding-left: 18px; } #watch-list .good { color: var(--good); }
-#panel-besieged .bad { color: var(--bad); } :is(#panel-duties, #panel-besieged) .found-table :is(th, td) { text-align: left; } :is(#panel-duties, #panel-besieged) .wide { overflow-x: auto; } #limbus-others { margin-top: 20px; } #limbus-others h3 { margin: 0 0 6px; font-size: 14px; } #assault-areas { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-top: 14px; } #assault-areas h3 { margin: 0 0 6px; font-size: 14px; } #assault-areas ul { list-style: none; margin: 0; padding: 0; } #assault-areas li { padding: 3px 0; } #assault-areas li.done { color: var(--dim); } #assault-areas small { color: var(--dim); }
+#panel-besieged .bad { color: var(--bad); } :is(#panel-duties, #panel-besieged) .found-table :is(th, td) { text-align: left; } :is(#panel-duties, #panel-besieged) .wide { overflow-x: auto; } #limbus-others { margin-top: 20px; } #limbus-others h3 { margin: 0 0 6px; font-size: 14px; } #gaol-levels { margin-top: 14px; } :is(#assault-areas, #gaol-areas) { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-top: 14px; } :is(#assault-areas, #gaol-areas) h3 { margin: 0 0 6px; font-size: 14px; } :is(#assault-areas, #gaol-areas) ul { list-style: none; margin: 0; padding: 0; } :is(#assault-areas, #gaol-areas) li { padding: 3px 0; } :is(#assault-areas, #gaol-areas) li.done { color: var(--dim); } :is(#assault-areas, #gaol-areas) small { color: var(--dim); }
 #panel-clock .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; margin: 0; } #panel-clock .facts dt { color: var(--dim); } #panel-clock .facts dd { margin: 0; } #clock-more { margin-top: 18px !important; }
 #panel-clock .found-table :is(th, td) { text-align: left; font-variant-numeric: tabular-nums; } #panel-clock .wide { overflow-x: auto; } #panel-clock .found-table td:not(:last-child) { white-space: nowrap; } #clock-guilds td:last-child { min-width: 150px; } #panel-clock .good { color: var(--good); font-weight: 600; } #contest-keep { margin-top: 14px; }
 #market-all .row, #craft-pick, #craft-all .row { align-items: center; margin-top: 12px; } :is(#market-by, #craft-names, #craft-by) { margin: 0; } :is(#market-table, #craft-table, #make-table) .when { display: block; font-size: 13px; color: var(--dim); }
@@ -1122,6 +1122,12 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       <section class="card" id="assault-card">
         <div class="head"><h2>Assaults</h2><p class="note" id="assault-note" role="status"></p></div>
         <div id="assault-areas"></div>
+      </section>
+      <section class="card" id="gaol-card">
+        <div class="head"><h2>Sheol Gaol</h2><p class="note" id="gaol-note" role="status"></p></div>
+        <p id="gaol-next" hidden></p>
+        <div id="gaol-areas"></div>
+        <p class="note" id="gaol-levels" hidden>The game doesn't tell AutoPilot your Vengeance level (V). It works out the least it can be from the best rank of that boss's gear in your bags: above rank 15 needs V15, above 20 needs V20 and above 25 needs V25. For your real levels, ask the Pilgrim Moogle in Rabao, the ??? at G-6.</p>
       </section>
     </div>
 
@@ -2506,6 +2512,8 @@ const FEATURES = [
     more: 'It says on which floor of Temenos or Apollyon it is. The list is on the <button type="button" class="link" data-go="duties">Limbus and assaults page</button>, or type //limbus.'},
   {key: 'assaults', name: 'Assaults', part: 'world', are: true, page: 'duties', at: ['assault-card'], words: 'assault nyzul',
     line: 'Keeps track of which assaults you have finished.'},
+  {key: 'gaol', name: 'Sheol Gaol', part: 'world', page: 'duties', at: ['gaol-card'], words: 'odyssey atonement vengeance bumba',
+    line: 'Shows which bosses in Sheol Gaol you have beaten, and what is next.'},
   {key: 'besieged', name: 'Besieged', part: 'world', page: 'besieged', words: 'al zahbi mamool troll undead',
     line: 'Follows the beastmen armies and tells you when they march.'},
   {key: 'whereisdi', name: 'Domain Invasion', part: 'world', show: 'whereisdi', words: 'di whereisdi escha reisenjima',
@@ -3821,7 +3829,7 @@ const ALSO = {
   healing: 'heal cure hp waltz curaga white mage whm', buffs: 'enhancing protect shell haste refresh regen phalanx', bursts: 'mb nuke elemental black mage blm magic damage', debuffs: 'enfeebling weaken dia slow paralyze',
   songs: 'brd bard sing march minuet', rolls: 'cor corsair double up quick draw', geo: 'geo geomancer indi luopan entrust bubble', runes: 'run rune fencer', trusts: 'npc party alter ego cipher summon preset every job role',
   medicine: 'potion ether echo drops remedy item use', food: 'eat meal', fishing: 'fish rod', fishlog: 'history statistics stats', fishmarket: 'price auction ah gil money', crafting: 'recipe synth synthesis make how many ingredients crystal craft', craftmarket: 'price auction ah gil money profit recipe synth synthesis crafting woodworking smithing goldsmithing clothcraft leathercraft bonecraft alchemy cooking', trends: 'stock market price auction ah gil rising falling jump dip up down', watch: 'watcher watchlist alert notify wanted buy bazaar price auction ah gil ffxiah', auctions: 'auction ah sold sell selling sale sales status gil', clock: 'time moon day weather boat ship ferry airship guild',
-  journal: 'story progress storyline', duties: 'temenos apollyon nyzul salvage', diary: 'history log play kills gil items statistics stats day transactions farming run runs profit keys per hour', besieged: 'al zahbi whitegate mamool ja troll undead swarm astral candescence level', zone: 'map area monsters nm drops wiki', hunts: 'hunt helper nm nms notorious monster boss favourite star respawn window lottery treasure box chest adoulin celestite placeholder timer choose', selling: 'auto sell npc vendor shop gil junk', treasure: 'loot lot pass drop pool treasury', invites: 'join accept autojoin whitelist blacklist',
+  journal: 'story progress storyline', duties: 'temenos apollyon nyzul salvage odyssey sheol gaol atonement vengeance', diary: 'history log play kills gil items statistics stats day transactions farming run runs profit keys per hour', besieged: 'al zahbi whitegate mamool ja troll undead swarm astral candescence level', zone: 'map area monsters nm drops wiki', hunts: 'hunt helper nm nms notorious monster boss favourite star respawn window lottery treasure box chest adoulin celestite placeholder timer choose', selling: 'auto sell npc vendor shop gil junk', treasure: 'loot lot pass drop pool treasury', invites: 'join accept autojoin whitelist blacklist',
   finder: 'findall bag inventory storage slip mog search where porter furniture dupe npc seals crests shami monisette rem chapter crystals', priorities: 'order first importance', settings: 'options preferences configure setup', logbook: 'log debug debugging trace packets events commands error problem export level', news: 'changes update version patch notes',
   // cards and settings
   auto: 'start stop on off toggle pause run begin', save: 'store', share: 'send friend discord', open: 'load import', download: 'export backup',
@@ -4712,7 +4720,7 @@ setInterval(drawClock, 1000);
 
 // ---- Limbus and assaults: what the addon found near you, and what the game's quest log says is done
 const ASSAULT_PAGES = {'Requiem': 'Requiem (Assault)', 'The Price Is Right': 'The Price is Right', 'Lamia No. 13': 'Lamia No.13'}; // where the wiki uses another name than the game
-let duties = null, dutiesAt = 0, dutiesDrawn = '';
+let duties = null, dutiesAt = 0, dutiesDrawn = '', gaolDrawn = '';
 async function loadDuties() {
   if (!live || !game.job || !game.features?.includes('duties') || Date.now() - dutiesAt < 3000) return;
   dutiesAt = Date.now();
@@ -4737,6 +4745,17 @@ function drawDuties() {
     fillTable('limbus-others-list', ['What', 'Where', 'Last seen'], others.list.map(f => [f.name, `${f.area} ${f.spot}`, [f.ago, 'dim']]));
   }
   say('assault-note', why || (a.known ? `${a.done} of ${a.total} done. Each area has one for every rank. Each name opens its page on BG Wiki.` : 'Change zones once. Then the game tells which ones you finished.'));
+  const g = why ? null : duties.gaol;
+  say('gaol-note', why || (!g ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.' : g.known ? `${g.done} of ${g.total} beaten, from your key items. Each name opens its page on BG Wiki.` : "The game didn't tell your key items yet. Wait a moment."));
+  say('gaol-next', g?.next || '');
+  $('gaol-levels').hidden = !g?.known;
+  const bosses = JSON.stringify(g?.areas || []);
+  if (bosses !== gaolDrawn) {
+    gaolDrawn = bosses;
+    $('gaol-areas').replaceChildren(...(g?.areas || []).map(area => el('div', {}, el('h3', {textContent: `${area.name}, ${area.done} of ${area.list.length}`}),
+      el('ul', {}, ...area.list.map(x => el('li', {className: x.done ? 'done' : ''}, `${x.done ? '✓ Beaten' : '○ To do'}: `, wikiLink(x.name, x.name), ' ',
+        el('small', {textContent: !x.done ? '' : x.level ? `${x.sure ? '' : 'at least '}V${x.level}, gear at rank ${x.rank}` : 'level not known'})))))));
+  }
   const now = JSON.stringify(a?.areas || []);
   if (now === dutiesDrawn) return;
   dutiesDrawn = now;
@@ -6446,7 +6465,7 @@ const NEWS = [
     "Whereisdi can say in chat when Domain Invasion moves: //di chat, or its switch in Config. Asking the site no longer makes the game stand still for a moment.",
     "Search is at the top of every page now. It knows other words for things, like hotkey or dps, finds spells, abilities, food and trusts, and tells you what to do first when a setting isn't there yet. Press / to use it.",
     "Missions and quests page: what you finished, what you are doing and what is left, for every storyline and area. In game: //ap missions and //ap quests.",
-    "Limbus and assaults page. AutoPilot tells you when a ??? or a roaming NM is near you in Temenos or Apollyon, with the floor, and can copy the list for Discord. The page also has what other players reported on your server, from Vana Portal. It also shows which assaults you finished and which are left.",
+    "Limbus and assaults page. AutoPilot tells you when a ??? or a roaming NM is near you in Temenos or Apollyon, with the floor, and can copy the list for Discord. The page also has what other players reported on your server, from Vana Portal. It also shows which assaults you finished and which are left, and the same for the bosses in Sheol Gaol, with the least your Vengeance level can be.",
     "Vana'diel clock page: the time, day and moon, guild shops, ferries and airships. It also shows the Fish Ranking fish, once you talked to Chenon in Selbina, and reminds you in chat when there is a new one to ask about.",
     "Set the TP for each weaponskill right beside it, on the Skillchain page. In your own chain the later steps wait for theirs too.",
     "Your lockstyle set goes back on when you change only your support job.",

@@ -20,7 +20,7 @@ parts.LIST = {
     {key = 'crafting', name = 'Crafting', commands = set('craft')},
     {key = 'prices', name = 'Prices', are = true, displays = {'shopprices'}, commands = set('watch auctions')},
     {key = 'bags', name = 'Bags and treasure', are = true, displays = {'sellnpc', 'treasury', 'findall', 'dupefind', 'pouches', 'spellcheck'}, commands = {}},
-    {key = 'world', name = 'World', displays = {'omen', 'limbus', 'whereisdi', 'hunt'}, commands = set('missions mission quests quest assault assaults besieged')},
+    {key = 'world', name = 'World', displays = {'omen', 'limbus', 'whereisdi', 'hunt'}, commands = set('missions mission quests quest assault assaults gaol besieged')},
     {key = 'party', name = 'Party and chat', displays = {'autojoin', 'instals', 'rolltracker'}, commands = set('callout')},
 }
 parts.PICKS = {fishing = {'fishing'}, farming = {'fighting', 'gear', 'boxes', 'bags'}, prices = {'prices'}} -- //ap use just ...
@@ -94,6 +94,7 @@ parts.FEATURES = {
     {key = 'omen', name = 'Omen', part = 'world', show = 'omen'},
     {key = 'limbus', name = 'Limbus', part = 'world', show = 'limbus'},
     {key = 'assaults', name = 'Assaults', part = 'world', are = true, commands = set('assault assaults')},
+    {key = 'gaol', name = 'Sheol Gaol', part = 'world', commands = set('gaol')},
     {key = 'besieged', name = 'Besieged', part = 'world', commands = set('besieged')},
     {key = 'whereisdi', name = 'Domain Invasion', part = 'world', show = 'whereisdi'},
     {key = 'journal', name = 'Missions and quests', part = 'world', are = true, commands = set('missions mission quests quest')},

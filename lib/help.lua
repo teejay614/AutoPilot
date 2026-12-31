@@ -38,6 +38,7 @@ return {
     {'follow', 'follow another player, also through zone lines', {'follow <name>  run after them, Auto on or off', 'follow t  the player you target', 'follow off', 'follow on  the last one again',
         'follow <1-20>  how many yalms away to stop', 'follow me  your characters in other game windows follow you. follow me off stops them'}},
     {'food', 'food', {'food [on|off]  eat for you when no food is active', 'food <name> [on|off]  allow or block one', 'food add <name>', 'food list', 'food remove <name>'}},
+    {'gaol', 'which bosses in Sheol Gaol you have beaten', {'gaol  how many, what is left and what is next', 'gaol <1-4>  all of one Atonement'}},
     {'gear', 'change the GearSwap gear mode', {'gear <mode>'}},
     {'gearswap', 'change your gear for you, without the GearSwap addon', {'gearswap [on|off]  off goes back to the separate addon, if you have it', 'gs  your gear modes and keys', 'gs warp  also holla, dem, mea and use <item>', 'gs reload  read your job file again', 'gs sets <word>  your sets. All commands: gearswap/data/AutoGear.lua', '//gs c warp  works too, and so does everything else with //gs'}},
     {'geo', 'Indi, Geo and Entrust', {'geo [on|off]', 'geo indi <spell|off>  like geo indi fury', 'geo luopan <spell|off> [> name]  like geo luopan frailty', 'geo entrust <spell|off> > <name>', 'geo circle|blaze|dematerialize|ecliptic|cycle|arcana|fight [on|off]', 'geo engaged [on|off]  only when you engage yourself', 'geo list'}},
