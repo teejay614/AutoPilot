@@ -2582,7 +2582,7 @@ const FEATURES = [
   {key: 'rolltracker', name: 'RollTracker', part: 'party', show: 'rolltracker', words: 'cor corsair rolls bust double-up',
     line: "Tells you each Corsair roll's bonus and chance to bust.",
     more: 'Corsair rolls in chat right away: the bonus, who got it and the chance to bust. Stops the first Double-Up on a lucky roll, so press it again if you mean it.'},
-  {key: 'callout', name: 'Ailments in party chat', part: 'party', are: true, show: 'callout', words: 'callout sleep doom announce silence',
+  {key: 'callout', name: 'Ailments in party chat', part: 'party', are: true, show: 'callout', words: 'callout sleep doom announce silence dispel erase enemy buff',
     line: "Tells your party when you can't act, so someone can help.",
     more: 'Says in party chat when you are asleep, petrified, terrorized, charmed, doomed, silenced or have amnesia, so someone can help. Only with other players in your party, and once in 30 seconds for each.'},
 ];
@@ -6526,6 +6526,9 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.41.0', items: [
+    "Party chat can ask for Dispel when the enemy you fight has put a buff on itself, and for Erase when you need it, if a player in your party can do it. Type `//ap callout on`, then `//ap callout add dispel` and `//ap callout add erase`.",
+    "Ailments in party chat: your party gets 5 seconds to help before it says anything. Doom and charm are still said right away."]},
   {version: '0.40.1', items: [
     "Diary: exemplar points you get in a chain are counted right. It wrote down the number of the chain instead, like 1, 2 and 3. Lines from before stay as they were."]},
   {version: '0.40.0', items: [

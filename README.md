@@ -901,6 +901,10 @@ Change that in [Config](#choosing-what-you-use) or with `//ap show <name>`. `//a
   and the first time it signs that up with the site. `//di send` stops the sending and starts it again. The game doesn't wait for the site: the answer comes a moment later. `//di show` and `//di chat` ask once a minute.
   `//di chat` starts off. Only you see those lines.
 - **Ailments in party chat** (`//ap callout on`) says it in party chat when you are asleep, petrified, charmed, doomed, silenced and so on, so someone can help. You pick which ones. Only with other players in your party, and once in 30 seconds for each.
+  - It gives them 5 seconds to help first, and says nothing if it is gone by then. Doom and charm are said right away.
+  - `//ap callout add erase` asks for Erase when you have something it takes off, and `//ap callout add dispel` asks for Dispel when the enemy you fight
+    has put a buff on itself, like `Locus Ghost Crab used Metallic Body: Stoneskin. Dispel, please`. Not once it is below 15% HP. You can tick both on the page too.
+  - It only asks for those two if a player in your party has a job that can do it, as main or support job. If it doesn't know their jobs, it asks.
 - Some addons can't move in: XIPivot, ModernXI, XIris and Guildwork have parts of their own outside Lua. Keep loading those separately.
 
 ### Shop prices
@@ -949,7 +953,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap show omen`, `autojoin`, `autora`, `rolltracker`, `instals`, `sellnpc`, `dupefind`, `findall`, `pouches`, `spellcheck`, `treasury`, `whereisdi`, `shopprices`, `limbus`, `hunt` | Turn a tool on or off |
 | `//ap scoreboard reset`, `//ap equipviewer size 32` | The displays' own commands, once they are on. `//sb`, `//ev` and `//sc` do the same |
 | `//ap show list` | Which displays are on |
-| `//ap callout on` or `off` | Say in party chat when you are asleep, petrified, doomed and so on. `callout add paralysis`, `callout remove sleep`, `callout list`, `callout reset` |
+| `//ap callout on` or `off` | Say in party chat when you are asleep, petrified, doomed and so on. `callout add paralysis`, `callout add dispel`, `callout add erase`, `callout remove sleep`, `callout list`, `callout reset` |
 | `//ap overlay timers` | Same as full, plus your job abilities and their timers |
 | `//ap overlay list [on\|off]`, `names`, `chain`, `timers on` or `off` | Only that part of the main box: the list of priorities, the ability names in it, the skillchain steps, or the ability timers. `full`, `small` and `timers` set them all at once |
 | `//ap overlay history [on\|off]`, `//ap overlay history 8` | The last things you did, in the main box, and how many lines of them, 3 to 15. `full`, `small` and `timers` switch it off, as they set all the parts |
