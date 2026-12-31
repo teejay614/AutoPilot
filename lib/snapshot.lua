@@ -278,6 +278,29 @@ local function read_charges(player, recasts)
     return most - math.ceil((recasts[231] or 0) / (240 / most) - 0.01)
 end
 
+-- How many tomahawks and ninjutsu tools you can use, by item id, checked once a second. Nothing while your bags are not all there, like after zoning.
+local stock, stock_at
+local function count_supplies(now)
+    local supplies = require('lib/supplies')
+    if supplies.loading(now) then stock, stock_at = nil, nil return end
+    if stock_at and now - stock_at < 1 and now >= stock_at then return stock end
+    local counts, any = {}, false
+    for n in pairs(WEARABLE) do
+        local slots = windower.ffxi.get_items(n)
+        if type(slots) == 'table' and (n == 0 or slots.enabled ~= false) then
+            for _, x in ipairs(slots) do
+                if type(x) == 'table' and x.id and x.id > 0 then
+                    if n == 0 then any = true end
+                    -- 0 is in the bag and 5 is on you. The others are in your bazaar
+                    if supplies.IDS[x.id] and (n == 0 or supplies.WORN[x.id]) and (x.status == 0 or x.status == 5) then counts[x.id] = (counts[x.id] or 0) + x.count end
+                end
+            end
+        end
+    end
+    stock, stock_at = any and counts or nil, now -- nothing at all in your inventory: the game didn't send it yet
+    return stock
+end
+
 -- The moves enemies are in the middle of, and how you could target each one.
 local function read_acting(s, now)
     local profile = given.profile()
@@ -605,6 +628,7 @@ function snapshot.take(now)
             s.pull_moves[name] = m
         end
     end
+    require('lib/supplies').look(s, profile, count_supplies(now))
     require('lib/lasts').look(s)
     require('lib/overkill').look(s)
     return s
