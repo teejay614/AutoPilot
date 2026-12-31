@@ -2365,6 +2365,9 @@ local function action_message(data)
             note(('Fishing skill +%.1f'):format(up.amount / 10))
         end
     end
+    if me and (target == me.id or number(0x05, 4) == me.id) and res.action_messages[message] then
+        require('lib/trustwhy').line(shared.attempt, res.action_messages[message].en)
+    end
     if track.died(message) then
         require('lib/damagelog').died(target)
         require('lib/lasts').died(target, os.time())
@@ -2414,7 +2417,10 @@ windower.register_event('incoming chunk', function(id, data, _, injected)
     return changed
 end)
 
-windower.register_event('incoming text', function(text) if switches.parts.on('fishing') then fisher.heard(rod, text) end end) -- why a fish got away
+windower.register_event('incoming text', function(text, _, mode)
+    if switches.parts.on('fishing') then fisher.heard(rod, text) end -- why a fish got away
+    require('lib/trustwhy').heard(shared.attempt, text, mode)
+end)
 
 windower.register_event('outgoing chunk', function(id, data, _, injected)
     if switches.parts.on('fishing') then fisher.outgoing(rod, id, data, injected) end

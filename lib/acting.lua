@@ -120,7 +120,7 @@ function acting.act(action, s)
         local wait = trust_by_name[action.name].cast_time + 3
         windower.chat.input('/ma "' .. action.name .. '" <me>')
         shared.busy_until, shared.busy_text, shared.hold_until = s.now + wait, 'Calling ' .. action.name, s.now + wait
-        shared.attempt = {name = action.name, at = s.now, wait = wait - 0.2, worked = function(x)
+        shared.attempt = {name = action.name, at = s.now, wait = wait - 0.2, trust = true, worked = function(x)
             local state = support.trust_state(action.name, x)
             return state == 'here' or state:sub(1, 8) == 'ready in'
         end}
@@ -240,7 +240,7 @@ function acting.check_attempt(s)
         shared.fails[n] = nil
         if shared.attempt.key then shared.fails[shared.attempt.key] = nil end
         if shared.attempt.waltz then magic.heal.reached(shared.attempt.waltz) end
-        if trust_by_name[n] then shared.trust_fails = 0 end
+        if trust_by_name[n] then shared.trust_fails = 0 require('lib/trustwhy').came(n) end
     elseif shared.attempt.waltz and magic.heal.refuse(shared.attempt.waltz, s.now, shared.attempt.told) then -- left out until they come closer
         note(("%s can't reach %s, waiting for them to come closer"):format(n, shared.attempt.waltz.who))
     elseif shared.attempt.key then acting.rest(shared.attempt.key, s.now, 2, 10) -- a waltz: somebody else goes first
@@ -264,7 +264,9 @@ function acting.check_attempt(s)
         if trust_by_name[n] then -- probably not allowed here, so give the others a rest too
             shared.trust_fails = shared.trust_fails + 1
             shared.backoff['#trust'] = s.now + math.min(60, 5 * shared.trust_fails)
-            if shared.trust_fails == 1 then note('Couldn\'t call ' .. n .. '. It will try again') end
+            local why, new = require('lib/trustwhy').refused(shared.attempt)
+            if new then require('lib/diary').no_trust(n, why) end
+            if new or shared.trust_fails == 1 then note(('Couldn\'t call %s: %s'):format(n, why)) end
         end
         s.backoff = shared.backoff
     end
