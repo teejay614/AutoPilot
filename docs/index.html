@@ -216,6 +216,7 @@ section.card { scroll-margin-top: calc(var(--head, 60px) + 16px); transition: bo
 #panel-besieged .bad { color: var(--bad); } :is(#panel-duties, #panel-besieged) .found-table :is(th, td) { text-align: left; } :is(#panel-duties, #panel-besieged) .wide { overflow-x: auto; } #limbus-others { margin-top: 20px; } #limbus-others h3 { margin: 0 0 6px; font-size: 14px; } #gaol-levels { margin-top: 14px; } :is(#assault-areas, #gaol-areas) { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-top: 14px; } :is(#assault-areas, #gaol-areas) h3 { margin: 0 0 6px; font-size: 14px; } :is(#assault-areas, #gaol-areas) ul { list-style: none; margin: 0; padding: 0; } :is(#assault-areas, #gaol-areas) li { padding: 3px 0; } :is(#assault-areas, #gaol-areas) li.done { color: var(--dim); } :is(#assault-areas, #gaol-areas) small { color: var(--dim); }
 #panel-clock .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; margin: 0; } #panel-clock .facts dt { color: var(--dim); } #panel-clock .facts dd { margin: 0; } #clock-more { margin-top: 18px !important; }
 #panel-clock .found-table :is(th, td) { text-align: left; font-variant-numeric: tabular-nums; } #panel-clock .wide { overflow-x: auto; } #panel-clock .found-table td:not(:last-child) { white-space: nowrap; } #clock-guilds td:last-child { min-width: 150px; } #panel-clock .good { color: var(--good); font-weight: 600; } #contest-keep { margin-top: 14px; }
+#panel-clock .travel { table-layout: fixed; min-width: 600px; } .travel th:nth-child(2) { width: 44px; } .travel th:nth-child(5) { width: 80px; } #panel-clock .wide + h3 { margin-top: 22px; }
 #market-all .row, #craft-pick, #craft-all .row { align-items: center; margin-top: 12px; } :is(#market-by, #craft-names, #craft-by) { margin: 0; } :is(#market-table, #craft-table, #make-table) .when { display: block; font-size: 13px; color: var(--dim); }
 .server { margin-right: auto; font-size: 13px; font-weight: 600; padding: 3px 11px; border-radius: 99px; background: var(--accent-soft); color: var(--text); border: 1px solid var(--accent); } .move { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--dim); } .move.up { color: var(--good); } .move.down { color: var(--bad); } .move svg { width: 64px; height: 20px; margin-right: 8px; vertical-align: middle; overflow: visible; } .move polyline { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 button.move { background: none; border: 0; padding: 4px 6px; margin: -4px -6px; font-weight: inherit; border-radius: 6px; } button.move:hover { background: var(--raised); text-decoration: underline; }
@@ -1154,7 +1155,10 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       </section>
       <section class="card">
         <div class="head"><h2>Ferries and airships</h2></div>
-        <div class="wide"><table class="found-table" id="clock-boats"></table></div>
+        <h3>Ferries</h3>
+        <div class="wide"><table class="found-table travel" id="clock-boats"></table></div>
+        <h3>Airships</h3>
+        <div class="wide"><table class="found-table travel" id="clock-airships"></table></div>
         <p class="note" style="margin-top: 14px">After <a href="https://www.pyogenes.com/ffxi/timer/v2.html" target="_blank" rel="noopener noreferrer">FFXI Time Information by Pyogenes</a>. This page goes by your computer's clock.</p>
       </section>
     </div>
@@ -4611,9 +4615,10 @@ const MOONS = ['New Moon', 'Waxing Crescent', 'Waxing Crescent', 'First Quarter'
 // name, where, opens, closes, the weekday it is shut
 const GUILDS = [['Fishing', 'Port Windurst, Selbina', 3, 18, 5], ['Alchemy', 'Bastok Mines', 8, 23, 6], ['Bonecraft', 'Windurst Woods', 8, 23, 3], ['Clothcraft', 'Windurst Woods, Selbina', 6, 21, 0], ['Cooking', 'Windurst Waters', 5, 20, 7],
   ['Goldsmithing', 'Bastok Markets, Mhaura', 8, 23, 4], ['Leathercraft', "Southern San d'Oria", 3, 18, 4], ['Smithing', "Metalworks, Northern San d'Oria, Mhaura", 8, 23, 2], ['Woodworking', "Northern San d'Oria", 6, 21, 0]];
-// route, the first departure of the day, hours between them, how many hours you can board before
-const BOATS = [['Selbina – Mhaura', 0, 8, 4 / 3], ['Mhaura – Whitegate', 4, 8, 4 / 3], ['Whitegate – Nashmau', 0, 8, 3], ["Jeuno to San d'Oria", 7 / 6, 6, 1], ['Jeuno to Bastok', 25 / 6, 6, 1], ['Jeuno to Windurst', 8 / 3, 6, 1], ['Jeuno to Kazham', 67 / 12, 6, 1],
-  ["San d'Oria to Jeuno", 25 / 6, 6, 1], ['Bastok to Jeuno', 7 / 6, 6, 1], ['Windurst to Jeuno', 23 / 4, 6, 1], ['Kazham to Jeuno', 8 / 3, 6, 1]];
+// from, to, the first departure of the day, hours between them, how many hours you can board before. A ferry leaves both ends at once.
+const FERRIES = [['Selbina', 'Mhaura', 0, 8, 4 / 3], ['Mhaura', 'Whitegate', 4, 8, 4 / 3], ['Whitegate', 'Nashmau', 0, 8, 3]].flatMap(([from, to, ...times]) => [[from, to, ...times], [to, from, ...times]]);
+const AIRSHIPS = [['Jeuno', "San d'Oria", 7 / 6, 6, 1], ['Jeuno', 'Bastok', 25 / 6, 6, 1], ['Jeuno', 'Windurst', 8 / 3, 6, 1], ['Jeuno', 'Kazham', 67 / 12, 6, 1],
+  ["San d'Oria", 'Jeuno', 25 / 6, 6, 1], ['Bastok', 'Jeuno', 7 / 6, 6, 1], ['Windurst', 'Jeuno', 23 / 4, 6, 1], ['Kazham', 'Jeuno', 8 / 3, 6, 1]];
 const vanaAt = (day, hour = 0) => V_DAY0 + day * V_DAY + hour * V_HOUR; // when that is on Earth
 // from is how many days the 84 day cycle has gone on since the new moon began. A phase is 7 days, but the last quarter has one more.
 function moonOf(day) {
@@ -4635,7 +4640,7 @@ function guildNow([, , opens, closes, shut], now) {
   if (open) return {open, at: vanaAt(v.day, closes)};
   for (let day = v.day; ; day++) if (day % 8 !== shut && vanaAt(day, opens) > now) return {open, at: vanaAt(day, opens)};
 }
-function boatNow([, first, every, board], now) {
+function boatNow([, , first, every, board], now) {
   const start = vanaAt(vana(now).day, first), n = Math.ceil((now - start) / (every * V_HOUR)), at = start + n * every * V_HOUR;
   return {at, hour: ((first + n * every) % 24 + 24) % 24, boards: at - board * V_HOUR, aboard: now >= at - board * V_HOUR};
 }
@@ -4684,7 +4689,8 @@ function drawClock() {
   const moonIn = from => vanaAt(v.day + (from - m.from + 84) % 84 + (m.from === from ? 84 : 0)), tally = Date.UTC(2002, 5, 23, 15) + Math.ceil((now - Date.UTC(2002, 5, 23, 15)) / WEEK) * WEEK;
   fillFacts('clock-more', [['Next new moon', `${onDate(moonIn(0))}, in ${howLong(moonIn(0) - now)}`], ['Next full moon', `${onDate(moonIn(42))}, in ${howLong(moonIn(42) - now)}`], ['Conquest tally', `${onDate(tally)}, in ${howLong(tally - now)}`]]);
   fillTable('clock-guilds', ['Guild', 'Now', '', 'Hours', 'Shut on', 'Where'], GUILDS.map(g => { const s = guildNow(g, now); return [g[0], s.open ? ['Open', 'good'] : ['Closed', 'dim'], `${s.open ? 'closes' : 'opens'} in ${howLong(s.at - now)}`, `${vHour(g[2])}–${vHour(g[3])}`, [V_DAYS[g[4]], 'vday', g[4]], [g[1], 'dim']]; }));
-  fillTable('clock-boats', ['Route', 'Leaves in', 'At', 'Boarding'], BOATS.map(b => { const s = boatNow(b, now); return [b[0], howLong(s.at - now), vHour(s.hour), s.aboard ? ['Now', 'good'] : [`in ${howLong(s.boards - now)}`, 'dim']]; }));
+  const board = (id, rides) => fillTable(id, ['Leaving from', '', 'Destination', 'Leaves in', 'At', 'Boarding'], rides.map(b => { const s = boatNow(b, now); return [b[0], ['→', 'dim'], b[1], howLong(s.at - now), vHour(s.hour), s.aboard ? ['Now', 'good'] : [`in ${howLong(s.boards - now)}`, 'dim']]; }));
+  board('clock-boats', FERRIES); board('clock-airships', AIRSHIPS);
   drawContest(now);
 }
 let contest = null, contestAt = 0;

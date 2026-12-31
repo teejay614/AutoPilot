@@ -681,7 +681,7 @@ The Vana'diel clock page shows the time and day in the game, the moon, and what 
 
 - The next eight days: when each begins in your own time, and its moon. Also the next new moon and full moon.
 - Guild shops: open or closed, for how much longer, and the day each one is shut.
-- Ferries and airships: when the next one leaves, and whether you can board now.
+- Ferries and airships: where each one leaves from and goes to, when the next one leaves, and whether you can board now.
 - The next conquest tally.
 - Fish Ranking: the fish that Chenon in Selbina (H-9) takes for the contest, whether size or weight counts, whether the greatest or the smallest wins, and how long it takes them.
   Nobody publishes which fish is next and no order is known, so talk to Chenon once in each contest. AutoPilot remembers the answer for every character on that server.
