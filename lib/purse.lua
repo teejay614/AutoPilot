@@ -1,5 +1,5 @@
--- How much gil you have: now, and at the end of each day, with what came in and went out. The diary (lib/diary.lua) counts it, so
--- with the diary off nothing is kept. Each character has its own, in data/NAME_gil.json.
+-- How much gil you have: now, and at the end of each day, with what came in and went out. The diary (lib/diary.lua) counts it. With the
+-- diary off the currencies (lib/currencies.lua) do, less often, and with both off nothing is kept. Each character has its own, in data/NAME_gil.json.
 local json = require('lib/json')
 local files = require('lib/files')
 local purse = {KEEP = 400} -- days
