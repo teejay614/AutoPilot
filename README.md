@@ -59,7 +59,7 @@ AutoPilot has nine parts with 70 features in them, and you can switch off what y
 | **Boxes on screen** | Debuffs, enemy moves, geomancy, timers and the [displays](#displays) |
 | **Fishing** | The fishing, its log and the fish market |
 | **Crafting** | Crafting and the craft market |
-| **Prices** | Prices at shops, market trends and the watch list |
+| **Prices** | Prices at shops, market trends, the watch list and your auctions |
 | **Bags and treasure** | SellNPC, Treasury, findAll, dupefind, Pouches and SpellCheck |
 | **World** | The clock, missions and quests, Limbus, Omen, the hunt helper and its Hunts page, Besieged, the zone page and Domain Invasion |
 | **Party and chat** | Party invites, instaLS, RollTracker and ailments in party chat |
@@ -628,6 +628,16 @@ every 30 minutes, and tells you in chat. Only you see it. It never buys anything
 - There is room for 20 things, for each server. Look every 15, 30, 60 or 120 minutes. Your list is in `data/watch.json`. The names of sellers are not kept.
 - It works without the box of [Shop prices](#shop-prices). It sends nothing about you or what you'd pay.
 
+### My auctions
+
+The My auctions page shows what you have up on the auction house, for how much and since when, and the last 50 that sold or came back.
+
+- The game only says how your auctions are doing at an auction counter. Open Sales Status there, and AutoPilot reads along. What is new since last time gets a line in chat, and one in your [diary](#diary) if that is on.
+- The first time, it also learns what you put up before.
+- The price is what you asked. A buyer may have paid more: the gil is in your delivery box.
+- What you put up or took back while playing on another PC, it learns at the next counter.
+- Each character has its own list, in `data/NAME_auctions.json`. It never puts up, takes back or buys anything.
+
 ### Vana'diel clock
 
 The Vana'diel clock page shows the time and day in the game, the moon, and what depends on them. It works without the game too, from your computer's clock.
@@ -858,6 +868,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap tools` | Which [tools](#tools) are on |
 | `//ap missions`, `//ap quests` | How many [missions and quests](#missions-and-quests) you finished in each storyline or area |
 | `//ap missions promathia`, `//ap quests bastok` | What is left in that one |
+| `//ap auctions` | [What you had up](#my-auctions) on the auction house when you last looked at a counter |
 | `//ap watch` | Your [watch list](#watch-list), with how many are for sale and the cheapest bazaar |
 | `//ap watch add shard of mercy 350k` | Watch it, for up to that price. `watch add stack fire crystal 5000` for a stack. Add it again to change the price |
 | `//ap watch remove <item>`, `watch now`, `watch on` or `off` | Take it off, look right away, or start or stop looking |

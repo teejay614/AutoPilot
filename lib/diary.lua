@@ -362,6 +362,9 @@ function diary.late(name, tries, seconds, why)
     note('session', ('Attacked %s at try %d, %d s after the first: %s'):format(name, tries, math.floor(seconds + .5), why or "the game didn't say why"))
 end
 
+-- One of your auctions sold or came back. The gil is not counted here: that is when you take it out of the delivery box.
+function diary.auction(text) note('trade', text) end
+
 -- Writes down everything that is still going on.
 local function wrap_up()
     for id in pairs(fights) do finish(id, 'left') end

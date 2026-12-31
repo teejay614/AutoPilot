@@ -2,6 +2,7 @@
 return {
     {'area', 'a weaponskill that hits them all when you fight several enemies, if that does more', {'area [on|off]', 'area <2-10>  from how many enemies', 'area use <name>  which one for its weapon, like area use fell cleave'}},
     {'assault', 'which assaults you finished', {'assault  how many, and what is left', 'assault <area>  all ten of one, like assault lebros'}},
+    {'auctions', 'what you have up on the auction house', {'auctions  what was up when you last opened Sales Status at a counter. The My auctions page in //ap ui also shows what sold'}},
     {'back', 'back away when an enemy is too close', {'back <yalms>  back away when closer than this (0 = never)'}},
     {'besieged', 'the level of each beastman army, and what it is doing', {'besieged  how it is now', 'besieged log  the last 10 changes', 'besieged [on|off]  say it in chat when something changes'}},
     {'best', 'the best set you can make for each kind of action', {'best  every job', 'best <job>  like best war', 'best use <job>  put them in your job file. It saves the old one first', 'best use all  for every job', 'best undo <job>  put the old file back'}},

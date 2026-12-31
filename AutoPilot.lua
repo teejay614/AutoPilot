@@ -1501,6 +1501,10 @@ do
     commands.watch = function(args, a2, cmd)
         return require('lib/watch').command(args, say)
     end
+    commands.auctions = function(args, a2, cmd)
+        local me = windower.ffxi.get_player()
+        if me then return require('lib/myauctions').command(me.name, say) end
+    end
     commands.besieged = function(args, a2, cmd)
         return require('lib/besieged').command(a2, say)
     end
@@ -2043,6 +2047,11 @@ local web_routes = {
         local state, problem = require('lib/watch').page(body)
         return state and 200 or 400, state and 'json' or 'txt', state and json.encode(state) or problem
     end,
+    ['POST /auctions'] = function() -- the My auctions page
+        local me = windower.ffxi.get_player()
+        if not me then return 400, 'txt', 'Log in to a character first' end
+        return 200, 'json', json.encode(require('lib/myauctions').state(me.name))
+    end,
     ['GET /besieged'] = function() return 200, 'json', json.encode(require('lib/besieged').state()) end,
     ['POST /besieged'] = function(body) -- 'on' or 'off', for the lines in chat
         if body ~= 'on' and body ~= 'off' then return 400, 'text', 'on or off' end
@@ -2342,6 +2351,9 @@ windower.register_event('incoming chunk', function(id, data, _, injected)
         if switches.parts.uses('journal') then require('lib/journal').incoming(data) end
     elseif id == 0x05E and not injected then -- the map of the regions
         if switches.parts.uses('besieged') then require('lib/besieged').incoming(data, say) end
+    elseif id == 0x04C and not injected then -- the auction house
+        local me = switches.parts.uses('auctions') and windower.ffxi.get_player()
+        if me then require('lib/myauctions').incoming(data, me.name, os.time(), say, require('lib/diary').auction) end
     elseif id == 0x029 and not injected then action_message(data) end
     if not injected then require('lib/crafter').incoming(id, data, os.clock()) end
     local fishes = switches.parts.on('fishing')
