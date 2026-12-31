@@ -201,6 +201,26 @@ test('walks and zones', function()
     healthy()
 end)
 
+test('your gil: what you have now, and what came in and went out today', function()
+    local function gil() return require('lib/json').decode(select(2, browse('POST', '/gil', ''))).days end
+    game.items.gil = 10000 news() play(12) -- it may just have zoned
+    local before = gil()[1]
+    same(before.date, today, 'the day') same(before.gil, 10000, 'gil now')
+    game.items.gil = 12500 news()
+    game.items.gil = 12000 news()
+    local d = gil()[1]
+    same(d.gil, 12000, 'gil now') same(d.got - before.got, 2500, 'in') same(d.spent - before.spent, 500, 'out')
+    play(12)
+    local f = assert(io.open(windower.addon_path .. 'data/Tester_gil.json', 'rb'), 'no file')
+    check(f:read('*a'):find('12000'), 'not in the file') f:close()
+    require('lib/purse').saw('Tester', '2999-01-01', 13000, 1000)
+    local list = gil()
+    same(list[1].gil .. ' ' .. list[1].got .. ' ' .. list[2].gil, '13000 1000 12000', 'a new day')
+    require('lib/purse').clear('Tester', '2999-01-01')
+    same(gil()[1].date, today, 'after clearing that day')
+    healthy()
+end)
+
 test('the page gets only what is new, and the size of each day', function()
     local text = ask()
     local name, date, from, to, on, days = text:match('^(%a+)\t([%d-]+)\t(%d+)\t(%d+)\t(%a+)\t([^\n]*)\n')

@@ -1974,6 +1974,11 @@ local web_routes = {
         local text, problem = require('lib/everyjob').ask(body)
         return text and 200 or 400, 'txt', text or problem
     end,
+    ['POST /gil'] = function() -- your gil for each day, on the Diary page
+        local me = windower.ffxi.get_player()
+        if not me then return 400, 'txt', 'Log in to a character first' end
+        return 200, 'json', json.encode(require('lib/purse').state(me.name))
+    end,
     ['POST /diary'] = function(body) -- the Diary page
         local text, problem = require('lib/diary').page(body, windower.ffxi.get_player())
         return text and 200 or 400, 'txt', text or problem
