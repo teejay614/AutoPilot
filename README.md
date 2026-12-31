@@ -310,7 +310,8 @@ on the Healing and Buffs pages, and all of them start off.
   - **Accession** spreads one spell to your party, for double MP and one stratagem, while Light Arts or Addendum: White is up. It is used when
     several people share a status effect, when several are hurt and you have no Curaga ready, and for buffs you tick it for under Edit.
     The Buffs page lists those buffs under **Accession first**. The one at the top gets your stratagems first. While it is still needed, the ones below
-    are cast on one person at a time. Without a stratagem left, the spell is still cast, on one person at a time. You can also keep your last stratagem for status effects and cures.
+    wait. Without a stratagem left, a buff for your party waits for the next one, for up to 3 minutes, and then goes round one person at a time.
+    Buffs you only cast on yourself, like Stoneskin, don't wait: you get them at once. You can also keep your last stratagem for status effects and cures.
   - **Martyr** heals a party member below 30% HP at once, for a quarter of your HP. Only while you are above 60% HP and cures are on.
   - **Devotion** gives MP to a party member below 30% MP, for a quarter of your HP. Only while you are above 70% HP. You can name who gets it.
 
