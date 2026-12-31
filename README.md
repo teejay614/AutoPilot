@@ -855,6 +855,8 @@ AutoPilot comes with seven well known addons, so you don't need them separately.
 - Which lines Battlemod leaves out, and its colors, are under its Choices in Config. The files are in `data/battlemod/`, and a job can have its own, like `filters/filters-WAR.xml`. ModernXI's combat log does the same job, so use one of the two.
 - The scoreboard shows the 5 names with the most damage, as Name, DPS, Pct and Total. A skillchain has a line of its own. Set a filter, and the box says which enemies count. Under its Choices in Config you can have more names, and bring back the lines for its clock, for the enemies and for the alliance's DPS. If you had it before, this is changed once, and a number of names you chose yourself stays.
 - The scoreboard has the same font and background as AutoPilot's own boxes. If you had it before, that is changed once, and a font or background you chose yourself stays.
+- The Skillchains box stays on screen, and says "No skillchain open" when there is none. It hides in cutscenes, while you talk to an NPC and while you zone. To see it only during a skillchain, switch off "Stay on screen without a skillchain" under its Choices in Config.
+- The Skillchains box has the same text size, background and border as AutoPilot's own boxes too. If you had it before, that is changed once, and a size or background you chose yourself stays.
 - They work with Auto on or off. Which ones are on is the same for all your characters. Their own choices are saved for each character, and neither is in the profile. They start once you are logged in.
 
 ## Tools

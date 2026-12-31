@@ -97,3 +97,56 @@ test('the size and background on the page still work', function()
     on()
     looks('Consolas', 16, 102, 4)
 end)
+
+-- Skillchains has the same font already, but its text was bigger, on a solid background without a border.
+local chains = windower.addon_path .. 'data/skillchains.xml'
+local function chainbox_looks(size, solid, padding)
+    local s = displays.find('skillchains').env.settings.display
+    for _, b in pairs(boxes) do
+        if b.text and b.text:find('No skillchain open') then
+            same(b.font, 'Consolas', 'font')
+            same(b.size, size, 'size')
+            same(b.solid, solid, 'background')
+            same(b.padding, padding, 'padding')
+            return s
+        end
+    end
+    error('there is no skillchain box')
+end
+local function had_chains(size, solid) -- the file of somebody who had it before
+    ap('show skillchains off') play(1)
+    local f = assert(io.open(chains, 'wb'))
+    f:write(([[<?xml version="1.1" ?>
+<settings>
+    <global><display>
+        <bg><alpha>%d</alpha><visible>true</visible></bg><padding>0</padding><pos><x>0</x><y>0</y></pos>
+        <text><font>Consolas</font><size>%d</size></text>
+    </display></global>
+    <tester><display><pos><x>78</x><y>629</y></pos></display></tester>
+</settings>
+]]):format(solid, size))
+    f:close()
+    ap('show skillchains on') play(3)
+end
+
+test('the skillchain box looks the same too, for somebody new', function()
+    ap('show skillchains on') play(3)
+    chainbox_looks(10, 150, 4)
+end)
+
+test('the skillchain box you had is changed, and stays where it was', function()
+    had_chains(12, 255)
+    local s = chainbox_looks(10, 150, 4)
+    same(s.pos.x, 78, 'x')
+    same(s.pos.y, 629, 'y')
+end)
+
+test('a size and background you chose yourself stay on the skillchain box', function()
+    had_chains(16, 90)
+    chainbox_looks(16, 90, 4)
+end)
+
+test('the background of the skillchain box can be picked on the page', function()
+    same(browse('POST', '/tool', require('lib/json').encode({key = 'skillchains', id = 'bg', value = 100})), 200, 'bg')
+    chainbox_looks(16, 255, 4)
+end)

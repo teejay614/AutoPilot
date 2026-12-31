@@ -9,7 +9,7 @@ local FONT, SIZE, SOLID, PADDING = 'Consolas', 10, 150, 4 -- the same as box in 
 -- Returns them, and what to give config.unregister when the display stops.
 function boxlook.load(config, path, defaults, name, lines)
     local box = defaults[name]
-    local font, size, solid, padding = box.text.font:lower(), box.text.size, box.bg.alpha, box.padding or 0 -- how it came
+    local font, size, solid, padding = box.text.font:lower(), box.text.size, box.bg.alpha or 255, box.padding or 0 -- how it came. A box is solid if it says nothing
     box.text.font, box.text.size, box.bg.alpha, box.padding = FONT, SIZE, SOLID, PADDING
     defaults.took_look = false
     local came = {}
