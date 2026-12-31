@@ -988,6 +988,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap ws use raging rush off` | Never pick this one. `on` allows it again |
 | `//ap ja berserk off` | Turn an ability off or `on` |
 | `//ap ja berserk calm` | Only use it out of combat. `always` uses it in and out of combat, `fight` goes back to fights |
+| `//ap ja provoke hate` | Only use it when the enemy you fight turns on someone else in your party, so it is ready for your next pull. `fight` goes back. Any ability can have it, also on the Abilities page |
 | `//ap ja on` or `off` | All abilities at once. Your choices are kept |
 | `//ap lasts` | How long the enemies you fought last, for abilities you [save for the ones that do](#starter-profiles) |
 | `//ap lasts sinewy matamata long` | Always use those abilities on it. `short` always saves them, `auto` goes by the time. Without a name it is your target |
