@@ -178,6 +178,9 @@ function C.buff(args, a2, cmd)
             x.level, x.on = a2, true
         end
     elseif a2 == 'accession' and args[3] and args[3]:lower() == 'keep' then b.accession_keep = on_off(args[4] and args[4]:lower(), b.accession_keep)
+    elseif a2 == 'accession' and args[3] and args[3]:lower() == 'gather' then
+        b.accession_gather = on_off(args[4] and args[4]:lower(), b.accession_gather)
+        say('Saying "Gather together. Accession" in party chat before a buff is spread, when somebody is too far away, ' .. (b.accession_gather and 'ON' or 'OFF'))
     elseif a2 == 'accession' and args[3] and args[3]:lower() == 'first' then -- this one gets a stratagem before the others
         local x = buff(table.concat(args, ' ', 4))
         if not x then return end

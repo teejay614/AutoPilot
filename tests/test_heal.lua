@@ -619,13 +619,109 @@ test('Accession: buffs you only cast on yourself, and the other buffs, do not wa
     same(a.name, 'Stoneskin', 'goes on while Regen waits') same(a.spread, nil, 'on you')
 end)
 
+-- Three players: M2 is close to you and M3 is not, unless you say how far. Only Regen is kept up, and calling them in is on.
+local clock = 10000 -- it remembers its last line, so each test starts much later
+local function spread_out(far)
+    local s, p = scholar({'Regen'}, 2)
+    clock = clock + 1000
+    s.now, p.magic.buffs.accession_gather, p.magic.buffs.list = clock, true, {p.magic.buffs.list[2]}
+    s.members[3] = {id = 3, name = 'M3', target = '<p2>', hpp = 100, far = far or 15, x = far or 15, y = 0, status = {}}
+    return s, p, s.members[3]
+end
+local GATHER = string.char(0xFD, 2, 2, 0x13, 0x07, 0xFD) .. ' ' .. string.char(0xFD, 2, 2, 0x1F, 0xAE, 0xFD) -- "Gather together." and "Accession"
+
+test('Accession: calls the party in once, waits a few seconds, and then spreads it anyway', function()
+    local s, p = spread_out()
+    local a, why = magic.buff(s, p)
+    same(a, nil, 'cast at once') same(why, 'Calling your party in to spread Regen IV', 'why')
+    same(magic.call_line(), GATHER, 'the line') same(magic.call_line(), nil, 'the line again')
+    s.now = clock + magic.CALL_WAIT - 1
+    same(magic.buff(s, p), nil, 'still waits')
+    s.now = clock + magic.CALL_WAIT
+    same(magic.buff(s, p).spread, true, 'nobody came')
+    s.now = clock + magic.CALL_GAP - 1
+    same(magic.buff(s, p).spread, true, 'within the minute') same(magic.call_line(), nil, 'a second line within the minute')
+    s.now = clock + magic.CALL_GAP
+    same(magic.buff(s, p), nil, 'a minute later') same(magic.call_line(), GATHER, 'a minute later')
+end)
+
+test('Accession: as soon as they are close, it goes', function()
+    local s, p, m = spread_out()
+    magic.buff(s, p) magic.call_line()
+    s.members[2].x, s.members[2].far, s.now = 11, 11, clock + 1
+    same(magic.buff(s, p), nil, 'the close one steps away meanwhile')
+    s.members[2].x, s.members[2].far, m.x, m.far = 0, 0, 5, 5
+    same(magic.buff(s, p).spread, true, 'all close')
+end)
+
+test('Accession: nobody is called when there is no need or no use', function()
+    local function quiet(what, change, far, busy)
+        local s, p, m = spread_out(far)
+        if change then change(s, p, m) end
+        local a = magic.buff(s, p, nil, nil, busy)
+        same(magic.call_line(), nil, what)
+        return a
+    end
+    same(quiet('switched off', function(_, p) p.magic.buffs.accession_gather = false end).spread, true, 'switched off')
+    same(quiet('all close', nil, 10).spread, true, 'all close')
+    same(quiet('it is a trust', function(_, _, m) m.trust = true end).spread, true, 'a trust')
+    same(quiet('another party', function(_, _, m) m.ally = true end).spread, true, 'another party')
+    same(quiet('they have it', function(_, _, m) m.status[42] = true end).spread, true, 'they have it')
+    same(quiet('knocked out', function(_, _, m) m.hpp = 0 end).spread, true, 'knocked out')
+    same(quiet('much too far to come', nil, 45).spread, true, 'much too far to come')
+    same(quiet('Accession is on already', function(s) s.buffs[366] = true end).spread, true, 'Accession is on already')
+    same(quiet('you are running', nil, nil, true).name, 'Regen IV', 'you are running')
+    same(quiet('no stratagem', function(s) s.charges, s.recast.Accession = 0, 60 end), nil, 'no stratagem')
+    same(quiet('the last stratagem is kept', function(s, p) s.charges, p.magic.buffs.accession_keep = 1, true end), nil, 'the last stratagem is kept')
+    same(quiet('not ticked for Accession', function(_, p) p.magic.buffs.list[1].accession = nil end).spread, nil, 'not ticked')
+end)
+
+test('Accession: other buffs go on while it waits for the party', function()
+    local s, p = spread_out()
+    p.magic.buffs.list[2] = {name = 'Stoneskin', on = true, level = 'normal'}
+    same(magic.buff(s, p).name, 'Stoneskin', 'cast meanwhile')
+    same(magic.call_line(), GATHER, 'the line')
+end)
+
+test('Accession: cures and removals that spread never call anybody', function()
+    local s, p = spread_out()
+    p.magic.buffs.list = {}
+    p.magic.cures = {on = true, hpp = 75, danger = 40, over = 30, group = true, group_hpp = 80, group_count = 2, group_over = 200, ally_hpp = 75, first = {}, first_hpp = 85, skip = {}}
+    p.magic.who = {me = true, players = true, trusts = true, alliance = true}
+    s.spells = {['Cure IV'] = {cost = 88, recast = 0, time = 2}}
+    for _, m in ipairs(s.members) do m.hpp, m.missing = 50, 700 end
+    local a = magic.curaga(s, p) or magic.cure(s, p)
+    same(a.name, 'Cure IV', 'cure') same(magic.call_line(), nil, 'for a cure')
+end)
+
+test('Accession: the command, the line in party chat, and then Accession', function()
+    begin()
+    become('WHM', 'SCH')
+    party_effects({[BUDDY] = {}, [PAL] = {}})
+    game.player.buffs = {358}
+    game.abilities = ids_of('job_abilities', {'Light Arts', 'Accession'})
+    knows({'Regen'})
+    pal.mob.x, pal.mob.distance = 15, 225
+    for _, x in ipairs({'on', 'cure off', 'status off', 'raise off', 'helper on', 'helper accession on', 'buff off', 'buff regen on', 'buff fight regen off', 'buff accession regen on'}) do ap(x) end
+    ap('buff accession gather on')
+    check(said('"Gather together. Accession" in party chat'), 'it says so')
+    clear()
+    ap('buff on')
+    same(wait_for('^/', 5), '/p ' .. GATHER, 'first')
+    same(wait_for('^/', magic.CALL_WAIT - 2), nil, 'while they come')
+    same(wait_for('^/', 5), '/ja "Accession" <me>', 'then')
+    for _, x in ipairs({'buff off', 'buff accession gather off', 'buff accession regen off', 'buff fight regen on', 'buff regen off', 'helper accession off', 'helper off'}) do ap(x) end
+    game.player.buffs = {}
+end)
+
 test('Accession: the order is saved, only holds what is ticked, and new ones go last', function()
     local tidy = require('lib/profile').magic
-    local function buffs(order) return tidy({buffs = {accession = order, accession_keep = true, list = {
+    local function buffs(order) return tidy({buffs = {accession = order, accession_keep = true, accession_gather = true, list = {
         {name = 'Haste', on = true, accession = true}, {name = 'Blink', on = true, accession = true}, {name = 'Regen', on = true, accession = true}, {name = 'Protect', on = true}}}}).buffs end
     local b = buffs({'Regen', 'Protect', 'Regen', 'Nonsense', 5})
     same(table.concat(b.accession, ' '), 'Regen Blink', 'order')
-    same(b.accession_keep, true, 'kept')
+    same(b.accession_keep, true, 'kept') same(b.accession_gather, true, 'calling them in')
+    same(tidy({}).buffs.accession_gather, false, 'off until you switch it on')
     begin()
     ap('buff accession blink on')
     ap('buff accession first regen')

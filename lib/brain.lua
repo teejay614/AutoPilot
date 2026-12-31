@@ -300,7 +300,7 @@ function brain.decide(s, p)
     for group, level in pairs({buffs_high = 'high', buffs = 'normal', buffs_low = 'low'}) do
         groups[group] = function()
             if ctx.held.buffs or linking or geo_next then return end -- a long cast would make us miss the link
-            return cast(magic.buff(s, p, level))
+            return cast(magic.buff(s, p, level, nil, arriving or s.moving or s.blocked or ctx.held.abilities))
         end
     end
     -- Songs, rolls, geomancy and runes. An ability goes right away, a spell needs you to stand still.

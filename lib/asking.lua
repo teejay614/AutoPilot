@@ -10,7 +10,8 @@ asking.HOLD = 300 -- seconds Sublimation waits for a Red Mage, as Refresh does n
 
 local SUB_ON, SUB_FULL = 187, 188
 -- The game's own auto-translate words, so everyone reads them in their language: their number is in Windower's res/auto_translates.lua.
-local function word(id) return string.char(0xFD, 2, 2, math.floor(id / 256), id % 256, 0xFD) end
+function asking.word(id) return string.char(0xFD, 2, 2, math.floor(id / 256), id % 256, 0xFD) end
+local word = asking.word
 -- own: when you can cast one of these yourself, you don't need to ask. A White Mage has Haste, but a Red Mage's is better.
 asking.THINGS = {
     {name = 'Refresh', job = 'RDM', status = {43}, word = word(6966), own = {'Refresh', 'Refresh II', 'Refresh III'}},
