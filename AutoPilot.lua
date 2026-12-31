@@ -1145,7 +1145,7 @@ end
 local function tp_value(text) return math.max(1000, math.min(3000, math.floor(tonumber(text)))) end
 
 local HELP = require('lib/help')
-local SAME = {routes = 'route', bp = 'pact', skill = 'skillup', pacts = 'pact', tool = 'tools', omen = 'tools', autojoin = 'tools', aj = 'tools', autora = 'tools', ara = 'tools', rolltracker = 'tools', rt = 'tools', instals = 'tools', sellnpc = 'tools', dupefind = 'tools', dupe = 'tools', df = 'tools', findall = 'tools', find = 'tools', pouches = 'tools', spellcheck = 'tools', treasury = 'tools', tr = 'tools', whereisdi = 'tools', di = 'tools', shop = 'tools', shopprices = 'tools', limbus = 'tools', hunt = 'tools', assaults = 'assault', mission = 'missions', quest = 'quests', gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', bm = 'show', battlemod = 'show', dp = 'show', distance = 'show', distanceplus = 'show', tparty = 'show', pettp = 'show', ptp = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', waltzes = 'waltz', songs = 'song', sing = 'song', rolls = 'roll', geomancy = 'geo', runes = 'rune', defaults = 'default', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
+local SAME = {routes = 'route', bp = 'pact', skill = 'skillup', pacts = 'pact', tool = 'tools', omen = 'tools', autojoin = 'tools', aj = 'tools', autora = 'tools', ara = 'tools', rolltracker = 'tools', rt = 'tools', instals = 'tools', sellnpc = 'tools', dupefind = 'tools', dupe = 'tools', df = 'tools', findall = 'tools', find = 'tools', pouches = 'tools', spellcheck = 'tools', treasury = 'tools', tr = 'tools', whereisdi = 'tools', di = 'tools', shop = 'tools', shopprices = 'tools', limbus = 'tools', hunt = 'tools', assaults = 'assault', mission = 'missions', quest = 'quests', need = 'needs', needlist = 'needs', profiles = 'profile', gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', bm = 'show', battlemod = 'show', dp = 'show', distance = 'show', distanceplus = 'show', tparty = 'show', pettp = 'show', ptp = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', waltzes = 'waltz', songs = 'song', sing = 'song', rolls = 'roll', geomancy = 'geo', runes = 'rune', defaults = 'default', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
 local GREEN = 158
 
 local function help(word)
@@ -1933,6 +1933,7 @@ end
 local for_sale -- names and numbers of what the auction house takes, made when the page first asks
 local web_routes = {
     ['GET /examples.js'] = page_file('examples.js', 'js'),
+    ['GET /commands.js'] = page_file('commands.js', 'js'),
     ['GET /'] = page_file('index.html', 'html'),
     ['GET /data.js'] = page_file('data.js', 'js'),
     ['GET /state'] = function()

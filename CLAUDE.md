@@ -77,6 +77,7 @@ Keep to this when adding to it. It is what makes the addon testable without the 
 - **A new command**: add a function to `commands` (or `early`, if it works before a profile is loaded) just above `handle()` in `AutoPilot.lua`.
   Each gets `(args, a2, cmd)`, and one that changes the profile ends with `save()`. If the work belongs to a module, give the module a `command(...)` function
   and keep the one in `AutoPilot.lua` to a line or two, as `assault`, `besieged`, `pact` and `follow` do. Commands that change your magic are in `lib/magiccommands.lua`.
+  Tell about it in `lib/help.lua`, give it a group and an example in `tools/commands.py`, and run that for the Commands page.
 - **A new decision** (when to cast, use or wait): in `brain` or the module it asks, with a test in `tests/test_fight.lua`, `test_magic.lua` or `test_heal.lua` that builds the situation in the pretend game.
 - **A new display or tool**: in `displays/`, run by `lib/displays.lua`, with its choices in `lib/options.lua` so the editor page can show them.
 - **New game data** (spells, items, abilities): change the script in `tools/` that makes the file, and run it. Don't edit what it makes.
@@ -95,6 +96,7 @@ These are known and are not mistakes to copy:
 ## Files not to change by hand
 
 - `docs/data.js`, `lib/items.lua`, `lib/spells.lua`: made by `tools/make_site_data.py`.
+- `docs/commands.js`: made by `tools/commands.py`. Run it after a change to a command, `lib/help.lua` or the list in `lib/displays.lua`, or the tests stop you.
 - `profiles/JOB.lua` and `docs/examples.js`: made by `tools/starters.py`. `examples/` comes from `tools/examples.py`.
 - `displays/` and `gearswap/engine/` are other people's addons. Keep our changes to them small, as the weekly job (`tools/upstream.py`) brings in their authors' changes
   and stops on lines we changed too. If you bring something in by hand, change `seen` in `tools/upstream.json`.
