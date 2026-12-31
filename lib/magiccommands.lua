@@ -162,7 +162,7 @@ function C.buff(args, a2, cmd)
         say(('Protectra, Shellra, songs and rolls wait until %d of your party are close to you, for up to %d seconds'):format(b.gather, magic.GATHER_WAIT))
     elseif a2 == 'leave' then
         b.leave = on_off(args[3] and args[3]:lower(), b.leave ~= false)
-        say('Leaving buffs to a job that does them better ' .. (b.leave and 'ON' or 'OFF') .. ': Protect to a PLD, Haste and Refresh to a RDM, Regen to a SCH, for up to ' .. magic.LEAVE_FOR .. ' seconds')
+        say('Leaving buffs to a job that does them better ' .. (b.leave and 'ON' or 'OFF') .. ': Protect to a PLD, Haste and Refresh to a RDM, Regen to a SCH, for up to ' .. magic.LEAVE_FOR .. ' seconds. Haste for as long as a RDM player is there')
     elseif a2 == 'follow' then
         b.follow = on_off(args[3] and args[3]:lower(), b.follow ~= false)
         say(b.follow and 'Barspells follow what the enemy casts. Until it casts, you get the one you ticked' or 'Barspells don\'t follow the enemy. You always get the one you ticked')
