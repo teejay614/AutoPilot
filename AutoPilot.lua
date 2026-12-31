@@ -43,6 +43,7 @@ local settings = config.load({
     web_port = 2630,  -- the browser page; each extra game window uses the next number
     overlay = 'full', -- full, small, timers or off
     box_shows = '', -- what you ticked for the main box, like list,chain. Empty goes by overlay: see lib/mainbox.lua
+    box_history = 5, -- how many recent actions the main box shows, 3 to 15, once you tick them: see lib/history.lua
     one_list = false, -- the main box shows what is on since 0.9, so the box that only did that was switched off once
     gear_shown = false, -- the equipment display starts on since 0.9, so it was switched on once
     gearswap = true, -- run the GearSwap in gearswap/ instead of the separate addon
@@ -844,7 +845,7 @@ local function describe(s, text, ctx)
         heals = magic.heal.have(s), castable = magic.castable(s), curaga = magic.best(s, {'Curaga', 'Curaga II', 'Curaga III', 'Curaga IV', 'Curaga V'}) ~= nil, members = s.members, slots = s.party.slots, leader_id = s.party.leader_id, magic_note = magic.note(s, profile),
         ws_on = profile.ws.on, ws_tp = profile.ws.tp, mode = ctx.mode or profile.chain.mode, start_tp = profile.chain.start_tp,
         custom_note = s.custom_note, weapon_skill = s.weapon_skill, ranged_skill = s.ranged_skill,
-        overlay = require('lib/everyjob').box(), box_shows = require('lib/mainbox').text(settings), every = require('lib/everyjob').rows(), every_low = require('lib/everyjob').low_hp(), show = settings.show, displays = displays.KEYS, gearswap = settings.gearswap, callout = settings.callout, placing = placing,
+        overlay = require('lib/everyjob').box(), box_shows = require('lib/mainbox').text(settings), box_history = require('lib/mainbox').lines(settings), every = require('lib/everyjob').rows(), every_low = require('lib/everyjob').low_hp(), show = settings.show, displays = displays.KEYS, gearswap = settings.gearswap, callout = settings.callout, placing = placing,
         near = {}, trusts = {}, trust_party = s.trust_party, trust_note = support.trust_note(s, profile), medicine = {}, party = s.trusts_out,
         chase = profile.move.run, low_hp = require('lib/everyjob').low_hp().on, low_hp_at = require('lib/everyjob').low_hp().hpp, log = log, abilities = {}, have = {}, weaponskills = {}, window = ''}
     if ctx.live then
@@ -982,7 +983,10 @@ local function draw()
         data.fishing.about = ('%s%s. %d of 200 today'):format(table.concat(f, ', ', 1, math.min(3, #f)), #f > 3 and ' and ' .. #f - 3 .. ' more' or '', data.fishing.today)
         data.fishing.bait = fisher.bait_left(rod)
     end
-    box:text(view.overlay(data, require('lib/mainbox').shows(settings)))
+    local mainbox = require('lib/mainbox')
+    local shows = mainbox.shows(settings)
+    data.history = shows.history and require('lib/history').lines(mainbox.lines(settings)) or nil
+    box:text(view.overlay(data, shows))
     box:show()
 end
 
@@ -1109,8 +1113,9 @@ local function set_overlay(what, state, quiet)
         if there ~= (what ~= 'off') then every.set('mainbox', what ~= 'off') end
     elseif require('lib/mainbox').NAMES[what] then
         local mainbox = require('lib/mainbox')
-        mainbox.turn(settings, what, on_off(state, mainbox.shows(settings)[what]))
-        if not quiet then say(mainbox.NAMES[what] .. ' in the main box ' .. (mainbox.shows(settings)[what] and 'ON' or 'OFF')) end
+        local lines = what == 'history' and tonumber(state) and mainbox.lines(settings, state) -- a number is how many, and ticks it too
+        mainbox.turn(settings, what, lines and true or on_off(state, mainbox.shows(settings)[what]))
+        if not quiet then say(mainbox.NAMES[what] .. ' in the main box ' .. (mainbox.shows(settings)[what] and 'ON' or 'OFF') .. (lines and ', ' .. lines .. ' lines' or '')) end
     elseif BOX_NAMES[what] then
         settings.show[what] = on_off(state, settings.show[what])
         if not quiet then say(BOX_NAMES[what] .. (settings.show[what] and ' ON' or ' OFF')) end
@@ -1961,7 +1966,7 @@ local web_routes = {
         return worked and 200 or 400, 'txt', text or 'OK'
     end,
     ['POST /overlay'] = function(body)
-        local what, state = body:match('^(%l+) ?(%l*)$')
+        local what, state = body:match('^(%l+) ?(%w*)$')
         if not set_overlay(what, state ~= '' and state or nil, true) then return 400, 'txt', 'Unknown overlay setting' end
         return 200, 'txt', 'OK'
     end,
@@ -2431,6 +2436,7 @@ windower.register_event('logout', function()
     require('lib/route').close()
     require('lib/needlist').stop()
     require('lib/needlist').forget()
+    require('lib/history').clear()
     fishing.new_session() -- the next character has its own
     follow.stop()
     require('lib/pact').stop()

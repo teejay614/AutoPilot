@@ -87,6 +87,11 @@ Also on the Config page: the main box in the game. It always says what AutoPilot
 | **Ability names** | The names of the abilities that are on, under Abilities in that list |
 | **Skillchain steps** | What is done and what comes next, while a skillchain is going |
 | **Ability timers** | Each ability that is on, and when it is ready again |
+| **Recent actions** | The last weaponskills, abilities, spells and items you used, with the time and what came of it. Off until you tick it |
+
+Recent actions has the oldest at the top and the newest at the bottom, like `21:04:12 Savage Blade  12,345`. What you press by hand is in it as well as what AutoPilot does.
+Ordinary swings and shots are not, and neither is what never went off, like an interrupted spell. If the same thing misses or is resisted again and again, it stays one line, with `x3` behind it.
+It shows 5 lines. Choose 3 to 15 beside the tick, or type `//ap overlay history 8`.
 
 **Main box** switches the whole box on or off, for all your characters. The ticks are for the character you are on.
 
@@ -896,6 +901,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap callout on` or `off` | Say in party chat when you are asleep, petrified, doomed and so on. `callout add paralysis`, `callout remove sleep`, `callout list`, `callout reset` |
 | `//ap overlay timers` | Same as full, plus your job abilities and their timers |
 | `//ap overlay list [on\|off]`, `names`, `chain`, `timers on` or `off` | Only that part of the main box: the list of priorities, the ability names in it, the skillchain steps, or the ability timers. `full`, `small` and `timers` set them all at once |
+| `//ap overlay history [on\|off]`, `//ap overlay history 8` | The last things you did, in the main box, and how many lines of them, 3 to 15. `full`, `small` and `timers` switch it off, as they set all the parts |
 | `//ap overlay foe [on\|off]` | Box with the debuffs on your target, the time left on each and who cast it. A `~` before the time means it is a guess: the game only says when your own debuffs wear off, so someone else's leaves the box when its time is up |
 | `//ap overlay moves [on\|off]` | Box with the moves and spells enemies are starting. Each enemy's last one stays until it starts another or dies, with a few words under a move about what it does |
 | `//ap overlay geo [on\|off]` | Box with your Indi spell and its time left, your luopan with its HP and distance, and who has your Entrust, each with the stat it changes. Only shows on Geomancer |
