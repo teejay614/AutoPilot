@@ -467,6 +467,7 @@ function profile.clean(raw, names)
     local c = type(raw.chain) == 'table' and raw.chain or {}
     p.chain = {mode = MODES[tostring(c.mode)] and tostring(c.mode) or 'auto', start_tp = number(c.start_tp, 1000, 3000, 2000),
         custom = by_key(c.custom, 12, names.skills), aeonic = {}, off = {}, spam = {}}
+    if c.finish == false then p.chain.finish = false end -- on unless you switched it off: see lib/finish.lua
     for k, v in pairs(type(c.off) == 'table' and c.off or {}) do
         if names.skills[k] and v == true then p.chain.off[k] = true end
     end
