@@ -67,7 +67,8 @@ assert.deepStrictEqual(off('watch', all, uses('watch')), [undefined, 'watch', tr
 assert.deepStrictEqual(off('watch', fishing, uses('watch')), ['prices', 'watch', true]);
 assert.deepStrictEqual(off('watch', fishing, uses()), ['prices', '', true], 'only its part is off');
 assert.deepStrictEqual(off('duties', all, uses('limbus')), [undefined, 'limbus', false]);
-assert.deepStrictEqual(off('duties', all, uses('limbus', 'assaults')), [undefined, 'limbus assaults', true]);
+assert.deepStrictEqual(off('duties', all, uses('limbus', 'assaults')), [undefined, 'limbus assaults', false]);
+assert.deepStrictEqual(off('duties', all, uses('limbus', 'assaults', 'gaol')), [undefined, 'limbus assaults gaol', true]);
 assert.deepStrictEqual(off('config', fishing, uses('watch')), [undefined, '', false]);
 assert.deepStrictEqual(off('hunts', all, uses('killtimers')), [undefined, 'killtimers', false], 'only its card is off');
 assert.deepStrictEqual(off('hunts', all, uses('hunts')), [undefined, 'hunts', true], 'the whole page goes with Hunts');

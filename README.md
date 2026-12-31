@@ -714,6 +714,14 @@ The Besieged page shows the level of the Mamool Ja Savages, the Troll Mercenarie
 **Assaults:** the page shows all 50, which ones you finished and the rank each one needs. Each name opens its page on BG Wiki. `//ap assault` says it in chat, and you get a line when you finish a new one.
 The game sends this each time you change zones, so change zones once on each character. Nyzul Isle isn't in it.
 
+**Sheol Gaol:** the page shows the 17 bosses by Atonement, which you have beaten, which are left and what to beat next. `//ap gaol` says it in chat, and `//ap gaol 2` lists all of one Atonement.
+
+- It fills itself in. Each boss gives a key item the first time, "information on" and its name, so what you beat long ago counts too.
+- You can have beaten a later Atonement before an earlier one, as only the party leader needs to have opened it. To open one yourself, you need all of the ones before.
+- The game doesn't tell AutoPilot your Vengeance level. It can only work out the least it can be, from the rank of that boss's gear in your bags: above rank 15 needs V15, above 20 needs V20 and above 25 needs V25.
+  So it says "at least V15" or "at least V20". Only V25 is certain, as there is nothing above it. Without such gear it says the level isn't known.
+- For your real levels, ask the Pilgrim Moogle in Rabao, the ??? at G-6.
+
 ### Hunt helper
 
 The notorious monsters (NMs) of every zone in the game are on the Hunts page, under World. Press the star of the ones you hunt. A box in game then keeps track of those favourites for you, and of nothing else.
@@ -905,6 +913,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap besieged log`, `//ap besieged off` or `on` | The last 10 changes, or stop or start the lines in chat |
 | `//ap assault` | How many [assaults](#limbus-and-assaults) you finished, and which are left |
 | `//ap assault lebros` | All ten of one area, with the rank each one needs |
+| `//ap gaol`, `//ap gaol 2` | Which bosses in [Sheol Gaol](#limbus-and-assaults) you have beaten and what is next, or all of one Atonement |
 | `//ap show omen`, `autojoin`, `autora`, `rolltracker`, `instals`, `sellnpc`, `dupefind`, `findall`, `pouches`, `spellcheck`, `treasury`, `whereisdi`, `shopprices`, `limbus`, `hunt` | Turn a tool on or off |
 | `//ap scoreboard reset`, `//ap equipviewer size 32` | The displays' own commands, once they are on. `//sb`, `//ev` and `//sc` do the same |
 | `//ap show list` | Which displays are on |

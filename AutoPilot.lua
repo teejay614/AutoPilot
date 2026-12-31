@@ -1512,6 +1512,9 @@ do
         return require('lib/assault').command(a2, say)
     end
     commands.assaults = commands.assault
+    commands.gaol = function(args, a2, cmd)
+        return require('lib/gaol').command(a2, say)
+    end
     commands.watch = function(args, a2, cmd)
         return require('lib/watch').command(args, say)
     end
@@ -2072,14 +2075,14 @@ local web_routes = {
         require('lib/besieged').quiet(body == 'off')
         return 200, 'json', json.encode(require('lib/besieged').state())
     end,
-    ['GET /duties'] = function() -- your assaults, and what was found in Limbus
+    ['GET /duties'] = function() -- your assaults and Sheol Gaol, and what was found in Limbus
         local d = displays.find('limbus')
         local limbus = {on = d.on == true}
         if d.on then
             d.env.read_again()
             limbus.here, limbus.finds, limbus.others = d.env.here(), json.list(d.env.known()), d.env.others()
         end
-        return 200, 'json', json.encode({assaults = require('lib/assault').state(), limbus = limbus})
+        return 200, 'json', json.encode({assaults = require('lib/assault').state(), gaol = require('lib/gaol').state(), limbus = limbus})
     end,
     ['GET /bait'] = function() -- what you have with you, for the Fishing page
         local items, names = windower.ffxi.get_items(), {}
