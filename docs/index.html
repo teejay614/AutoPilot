@@ -6283,6 +6283,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.35.1', items: [
+    "Hunt box in the game: ToD keeps running by the second after the first hour, like \"ToD: 1:05:32 ago\". It used to stop at \"1 h ago\" until the next hour. After a day it says how many days."]},
   {version: '0.35.0', items: [
     "The main box in the game can now show the last things you did: weaponskills, abilities, spells and items, by hand or by AutoPilot, with the time and what came of it. The newest is at the bottom.",
     "It is off until you want it. Tick Recent actions under Overlay on the Config page, or type `//ap overlay history on`. It shows 5 lines, and you can choose 3 to 15, like `//ap overlay history 8`."]},
