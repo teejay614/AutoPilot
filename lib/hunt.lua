@@ -323,20 +323,23 @@ end
 
 -- How an NM comes back, in one or two short lines, also when nobody has seen it die yet.
 -- A placeholder's NM whose own wait nobody wrote down gets no line about that, or for the August ones what players say.
-function hunt.how(nm)
+-- short: leave out how long it takes, so there may be no line at all.
+function hunt.how(nm, short)
     local detail = nm.detail and nm.detail ~= '' and nm.detail or nil
     if detail and #detail > DETAIL then detail = detail:sub(1, DETAIL):match('^(.*)%s') .. ' ...' end
-    if nm.id and not nm.placeholder then return {'Respawn: ' .. span(AGAIN, SURE)} end
+    if nm.id and not nm.placeholder then return short and {} or {'Respawn: ' .. span(AGAIN, SURE)} end
     if nm.id or nm.kind == 'holder' then
         local numbers, from = {}, nm.id and nm.wait and nm.wait * 60 or nm.kind and nm.from
         for i, id in ipairs(nm.id and {nm.id - 1} or nm.holders) do if i <= 3 then numbers[i] = (' %03X'):format(id % 4096) end end
         local which = nm.placeholder and nm.placeholder .. table.concat(numbers) .. (#(nm.holders or {}) > 3 and ' and more' or '') or 'Unknown'
+        if short then return {'Placeholder: ' .. which} end
         return {'Placeholder: ' .. which .. (nm.id and '  Respawn: ' .. span(PLACEHOLDER, PLACEHOLDER) or ''),
             from and ('Can pop again %s after its ToD'):format(span(from, from))
                 or nm.id and ('Players say it can pop again %s after its ToD'):format(span(SAID, SAID_LAST)) or nil}
     end
     if nm.kind == 'own' then
         if not nm.from then return {('pops on its own%s, how soon isn\'t known'):format(detail and ' ' .. detail or '')} end
+        if short then return {} end
         return {('Respawn: %s%s%s'):format(span(nm.from, nm.till), detail and ', ' .. detail or '',
             #nm.ids > 1 and ', there are ' .. #nm.ids or nm.shared and ', shared with another NM' or '')}
     end
@@ -479,7 +482,7 @@ local function add_drops(more, list, room)
 end
 
 -- The lines under the NMs of your area: how each one comes back, and what it drops.
--- ctx.drops: 'all', 'none', or else only for the ones you are close to, and the ones you have everything from.
+-- ctx.respawn: also how long each one takes. ctx.drops: 'all', 'none', or else only for the ones you are close to, and the ones you have everything from.
 -- When you aren't close to any, it is the nearest one that is due, or else the nearest. One with a placeholder is always yellow, so that only
 -- counts as due here once you saw it die, or when it isn't known how far away they are.
 local function explain(here, ctx)
@@ -491,9 +494,9 @@ local function explain(here, ctx)
     end
     for _, r in ipairs(here) do
         r.more = {}
-        for i, line in ipairs(hunt.how(r.nm)) do r.more[i] = {line} end
+        for i, line in ipairs(hunt.how(r.nm, not ctx.respawn)) do r.more[i] = {line} end
         local now, colour = holder_now(r.nm, ctx)
-        if now then r.more[1] = {r.more[1][1] .. '  ' .. now, colour == 'near' and 'near' or nil} end
+        if now and r.more[1] then r.more[1] = {r.more[1][1] .. '  ' .. now, colour == 'near' and 'near' or nil} end
         local done = r.nm.pieces and #hunt.missing(r.nm, ctx) == 0
         if ctx.drops ~= 'none' and (ctx.drops == 'all' or r.close or done or not close and r == first) then
             room = add_drops(r.more, drops(r.nm, ctx), room)
