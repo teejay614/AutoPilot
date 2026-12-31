@@ -1045,6 +1045,7 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     if switches.parts.uses('auctions') and windower.ffxi.get_player() then
         require('lib/myauctions').step(now, windower.ffxi.get_player().name, say, require('lib/diary').auction)
     end
+    for _, line in ipairs(require('lib/supplies').news(s)) do tell(line) end -- low on tomahawks or ninjutsu tools
     acting.check_attempt(s)
     acting.check_cast(now)
     check_ws(s)
@@ -2358,7 +2359,10 @@ windower.register_event('incoming chunk', function(id, data, _, injected)
         local me = switches.parts.uses('auctions') and windower.ffxi.get_player()
         if me then require('lib/myauctions').incoming(data, me.name, os.time(), say, require('lib/diary').auction) end
     elseif id == 0x029 and not injected then action_message(data) end
-    if not injected then require('lib/crafter').incoming(id, data, os.clock()) end
+    if not injected then
+        require('lib/crafter').incoming(id, data, os.clock())
+        require('lib/supplies').incoming(id, data, os.clock())
+    end
     local fishes = switches.parts.on('fishing')
     local changed = fishes and fisher.incoming(rod, id, data) or nil
     local news = fishing.contest.incoming(id, data, res.items) -- what Chenon says about Fish Ranking
