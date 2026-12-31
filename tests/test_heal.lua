@@ -461,6 +461,42 @@ test('status effects: Dia before Burn, and Burn waits when low is off', function
     same(wait_for('^/ma', 3), '/ma "Erase" <p1>', 'with low on')
 end)
 
+test('status effects: what an aura puts on you is left alone in a fight, as it comes straight back', function()
+    local auras = require('lib/auras')
+    local SLOW, PARALYSIS, DOOM, DIA = 13, 4, 15, 134
+    -- What is cast on Buddy, who has all of these. silent = these came without an enemy doing something. after = seconds since then.
+    local function cast(effects, silent, fighting, after)
+        auras.clear()
+        local on = {[33] = true}
+        auras.note(BUDDY, on, 100)
+        for _, b in ipairs(effects) do on[b] = true end
+        if #silent < #effects then
+            auras.struck(BUDDY, 110)
+            auras.note(BUDDY, on, 110)
+            for _, b in ipairs(silent) do on[b] = nil end
+            auras.note(BUDDY, on, 111)
+            for _, b in ipairs(silent) do on[b] = true end
+        end
+        auras.note(BUDDY, on, 120)
+        local p = {magic = require('lib/profile').magic({removal = {on = true}})}
+        for _, row in ipairs(p.magic.removal.list) do row.on = true end
+        local spells = {}
+        for _, name in ipairs({'Erase', 'Paralyna', 'Cursna'}) do spells[name] = {cost = 20, recast = 0, time = 2} end
+        local s = {now = 120 + (after or 5), backoff = {}, buffs = {}, have = {}, mp = 900, mpp = 90, hpp = 100, spells = spells, fighting = fighting, members = {
+            {me = true, id = ME, name = 'Tester', target = '<me>', hpp = 100, far = 0, x = 0, y = 0, status = {}},
+            {id = BUDDY, name = 'Buddy', target = '<p1>', hpp = 100, far = 0, x = 0, y = 0, status = on}}}
+        return (magic.remove(s, p) or {}).name
+    end
+    same(cast({SLOW}, {SLOW}, true), nil, 'Slow from an aura')
+    same(cast({SLOW}, {SLOW}, true, 0.3), nil, 'just now, when it could still be a move')
+    same(cast({PARALYSIS}, {PARALYSIS}, true), nil, 'Paralysis from an aura')
+    same(cast({SLOW}, {}, true), 'Erase', 'Slow from a move')
+    same(cast({SLOW, DIA}, {SLOW}, true), 'Erase', 'Dia from a spell, next to an aura')
+    same(cast({SLOW}, {SLOW}, false), 'Erase', 'still there after the fight')
+    same(cast({DOOM}, {DOOM}, true), 'Cursna', 'Doom is never left')
+    auras.clear()
+end)
+
 test('charm: a charmed player is put to sleep, left alone while asleep, and woken once it is over', function()
     begin()
     knows({'Cure', 'Sleep', 'Repose', 'Paralyna'})

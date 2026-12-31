@@ -4,6 +4,7 @@
 local asking = require('lib/asking')
 local bars = require('lib/bars')
 local spells = require('lib/spells')
+local auras = require('lib/auras')
 local magic = {}
 
 magic.REACH, magic.AREA = 20, 10 -- yalms: how far a spell goes, and how far it spreads
@@ -338,6 +339,15 @@ local function calm(s, p)
     return nil, magic.best(s, removal.Charm.spells) and waiting or nil
 end
 
+-- Do they have one of these that is worth a spell? What an aura gives is back in a moment, for as long as the fight lasts.
+-- Doom always is, as leaving it kills them.
+local function worth_removing(s, m, rule)
+    for _, id in ipairs(rule.status) do
+        if m.status[id] and not (s.fighting and rule.name ~= 'Doom' and auras.silent(m.id, id)) then return true end
+    end
+    return false
+end
+
 function magic.remove(s, p, level) -- level: only these
     local r = p.magic.removal
     if not r.on or level and r[level] == false then return end
@@ -353,7 +363,7 @@ function magic.remove(s, p, level) -- level: only these
         local asleep = row.name == 'Sleep' -- magic.wake does these, with the cures
         local ill = {}
         for _, m in ipairs(row.on and not asleep and row.name ~= 'Charm' and (not level or (row.level or 'normal') == level) and all or {}) do
-            if has(m, rule.status) and not (m.ally and rule.spell == 'Erase') and ready(s, 'remove:' .. m.id .. ':' .. row.name) then ill[#ill + 1] = m end
+            if worth_removing(s, m, rule) and not (m.ally and rule.spell == 'Erase') and ready(s, 'remove:' .. m.id .. ':' .. row.name) then ill[#ill + 1] = m end
         end
         local m, spell = ill[1], rule.spell
         if m then

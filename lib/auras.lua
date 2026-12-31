@@ -53,6 +53,9 @@ function auras.only(ids, me)
     for id in pairs(on) do if not ids[id] and id ~= me then on[id], since[id] = nil, nil end end
 end
 
+-- Did it come without a reason so far? Also in the first moment, when has() doesn't know yet because the move may still be on its way.
+function auras.silent(id, buff) return ALWAYS[buff] or since[id] ~= nil and since[id][buff] ~= nil end
+
 -- Is this debuff on them from an aura?
 function auras.has(id, buff, now)
     local at = since[id] and since[id][buff]

@@ -280,6 +280,7 @@ on the Healing and Buffs pages, and all of them start off.
 - **Who to look after**: you, players in your party, trusts, and the rest of your alliance. This is for cures and removing status effects.
   Your own party goes first unless someone in the alliance is in danger. Curaga, Erase and buffs only work on your own party.
 - **Remove status effects**: Cursna, Stona, Paralyna, Erase and so on, in the order of the list. Sleep is woken with a cure.
+  In a fight it leaves what an enemy's aura puts on you or your party, as that comes straight back. Doom is always removed, and the rest once the fight is over.
   A Dancer uses Healing Waltz, for 200 TP, and other jobs with Dancer as support job do when no spell of theirs is ready. It takes off one effect and the game picks which.
   It can't take off Doom, Petrification, songs or helixes, and leaves what an aura puts on you, as that comes straight back.
   While a skillchain is open it keeps your TP for that, unless the effect is under High. If nothing came off, it waits longer before each new try.
