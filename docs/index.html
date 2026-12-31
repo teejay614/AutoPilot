@@ -6286,6 +6286,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.36.0', items: [
+    "AutoPilot can ask in party chat for Refresh and Haste when a Red Mage is with you, and for Ballad when a Bard is. It asks once your party has fought for a minute, and then every minute until you have it, with auto-translate. Switch it on with `//ap buff ask on` or on the Buffs page."]},
   {version: '0.35.3', items: [
     "Buffs you ticked for Accession, like Aurorastorm and Regen, now wait for a stratagem and reach your whole party at once. They used to go round one person at a time. After 3 minutes without a stratagem they still do."]},
   {version: '0.35.2', items: [
