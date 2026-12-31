@@ -7,7 +7,7 @@ local displays = {}
 displays.LIST = {
     {key = 'gear', name = 'Equipment', addon = 'equipviewer', commands = {ev = true, equipviewer = true}},
     {key = 'skillchains', name = 'Skillchains', addon = 'skillchains', commands = {sc = true, skillchains = true}},
-    {key = 'scoreboard', name = 'Scoreboard', addon = 'scoreboard', commands = {sb = true, scoreboard = true}},
+    {key = 'scoreboard', name = 'Scoreboard', addon = 'scoreboard', commands = {sb = true, scoreboard = true}, look = 'display'},
     {key = 'distance', name = 'Distance', addon = 'distanceplus', commands = {dp = true, distance = true, distanceplus = true}},
     {key = 'tparty', name = 'Party TP', addon = 'tparty', commands = {tparty = true}},
     {key = 'pettp', name = 'Pet', addon = 'pettp', commands = {pettp = true, ptp = true}},
@@ -125,7 +125,11 @@ local function world(d)
 
     env.config = setmetatable({load = function(path, defaults)
         if type(path) ~= 'string' then path, defaults = settings_path(d), path end
-        local s = libs.config.load(path, defaults)
+        local s, key
+        if d.look then -- its box looks like AutoPilot's own: see lib/boxlook.lua
+            s, key = require('lib/boxlook').load(libs.config, path, defaults, d.look)
+            d.refresh[#d.refresh + 1] = {s, key}
+        else s = libs.config.load(path, defaults) end
         d.settings[#d.settings + 1] = s
         return s
     end, register = function(settings, fn, ...)

@@ -180,6 +180,10 @@ windower = quiet({
             boxes[name] = boxes[name] or {}
             boxes[name].shown = shown
         end,
+        set_font = function(name, font) boxes[name] = boxes[name] or {} boxes[name].font = font end, -- how it looks
+        set_font_size = function(name, size) boxes[name] = boxes[name] or {} boxes[name].size = size end,
+        set_bg_color = function(name, alpha) boxes[name] = boxes[name] or {} boxes[name].solid = alpha end,
+        set_bg_border_size = function(name, padding) boxes[name] = boxes[name] or {} boxes[name].padding = padding end,
         delete = function(name) boxes[name] = nil end,
         get_location = function() return 0, 0 end, -- for the mouse: where a box is and how big
         get_extents = function() return 100, 20 end,

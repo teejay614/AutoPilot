@@ -788,6 +788,7 @@ AutoPilot comes with seven well known addons, so you don't need them separately.
 - Turning one on closes the separate addon, because two would draw over each other. Take the separate ones out of the Windower launcher, or they load again next time.
 - Distance is green when a mage's spells reach your target. On COR it shows your shooting range: green is good, blue is best. On RNG, say what you shoot with first: `//ap distance gun`, `bow` or `xbow`.
 - Which lines Battlemod leaves out, and its colors, are under its Choices in Config. The files are in `data/battlemod/`, and a job can have its own, like `filters/filters-WAR.xml`. ModernXI's combat log does the same job, so use one of the two.
+- The scoreboard has the same font and background as AutoPilot's own boxes. If you had it before, that is changed once, and a font or background you chose yourself stays.
 - They work with Auto on or off. Which ones are on is the same for all your characters. Their own choices are saved for each character, and neither is in the profile. They start once you are logged in.
 
 ## Tools
