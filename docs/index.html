@@ -1588,6 +1588,8 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
             <li><label><input type="checkbox" class="switch" id="overlay-names"> Ability names</label><p class="note indent">Names the abilities that are on, under Abilities in that list.</p></li>
             <li><label><input type="checkbox" class="switch" id="overlay-chain"> Skillchain steps</label><p class="note indent">What is done and what comes next, while a skillchain is going.</p></li>
             <li><label><input type="checkbox" class="switch" id="overlay-timers"> Ability timers</label><p class="note indent">Each ability that is on, and when it is ready again.</p></li>
+            <li id="overlay-history-row"><label><input type="checkbox" class="switch" id="overlay-history"> Recent actions</label><p class="note indent">The last weaponskills, abilities, spells and items you used, by hand or by AutoPilot. The newest is at the bottom.</p>
+              <label class="field indent" style="margin-top:8px">How many lines, 3 to 15 <input type="number" id="overlay-lines" min="3" max="15"></label></li>
           </ul>
         </fieldset>
       </section>
@@ -2549,7 +2551,7 @@ function offOn(page, on, uses) {
 const EVERY = [
   {key: 'zoneoff', name: 'Turn Auto off when I zone', per: 'job', words: 'stop zoning', line: 'You turn it on again yourself in the new zone.'},
   {key: 'lowhp', name: 'Low HP gear', per: 'job', words: 'safety dt defense safe safer emergency danger hurt', line: 'Changes to safer gear when your HP is low.'},
-  {key: 'mainbox', name: 'Main box', per: 'character', words: 'overlay hud hide priority list order skillchain steps ability names timers small full', line: 'Shows in the game what AutoPilot is doing.'},
+  {key: 'mainbox', name: 'Main box', per: 'character', words: 'overlay hud hide priority list order skillchain steps ability names timers recent actions history log small full', line: 'Shows in the game what AutoPilot is doing.'},
   {key: 'diary', name: 'Diary', per: 'character', page: 'diary', words: 'history journal', line: 'Writes down what you do each day.'},
   {key: 'heallog', name: 'Healing log', per: 'character', words: 'heals overheal', line: 'Writes down your cures and raises, to look over later.'},
   {key: 'debufflog', name: 'Debuff log', per: 'character', words: 'duration', line: 'Writes down how long debuffs last, to look over later.'},
@@ -6548,7 +6550,7 @@ async function poll() {
     game = {name, job, features: rows.find(x => x[0] === 'features')?.slice(1) || [], on: on === '1', weapon: find('gear')[1], skill: find('gear')[5], ranged: find('gear')[6] || '', have: rows.filter(x => x[0] === 'skill').map(x => x[1]),
       trusts: Object.fromEntries(rows.filter(x => x[0] === 'trust').map(x => [x[1], x[2]])), trustNote: find('trustnote')[1], trustFrom: rows.find(x => x[0] === 'trustfrom')?.slice(1), magicNote: find('magicnote')[1], castable: rows.find(x => x[0] === 'castable')?.slice(1), members: rows.filter(x => x[0] === 'member').map(x => ({name: x[1], trust: x[2] === 'trust'})), party: rows.filter(x => x[0] === 'party').map(x => x[1]),
       items: Object.fromEntries(rows.filter(x => x[0] === 'item').map(x => [x[1], +x[2]])),
-      overlay: (([, main, foe, moves, party, placing, plan, geo, countdown, shows]) => main && {main, shows: shows && shows.split(','), countdown: countdown && countdown === '1', plan: plan && plan === '1', geo: geo && geo === '1', foe: foe === '1', moves: moves === '1', party: party === '1', placing: placing === '1'})(find('overlay')),
+      overlay: (([, main, foe, moves, party, placing, plan, geo, countdown, shows, lines]) => main && {main, lines: +lines || 0, shows: shows && shows.split(','), countdown: countdown && countdown === '1', plan: plan && plan === '1', geo: geo && geo === '1', foe: foe === '1', moves: moves === '1', party: party === '1', placing: placing === '1'})(find('overlay')),
       seen: rows.filter(x => x[0] === 'seen').map(x => ({enemy: x[1], move: x[2], spell: x[3] === 'spell', did: x[4] || ''})), suggest: rows.filter(x => x[0] === 'suggest').map(x => ({enemy: x[1], move: x[2], act: x[3], why: x[4], log: x[5] === 'log'})), noMove: rows.filter(x => x[0] === 'nomove').map(x => x[1]),
       fishing: {on: find('fishing')[1] === '1', line: find('fishing')[2], today: find('fishing')[3], rev: find('fishing')[4], skill: find('fishing')[5], log: find('fishing')[6], ups: rows.filter(x => x[0] === 'skillup').map(x => ({time: x[1], amount: x[2], what: x[3]}))},
       every: rows.some(x => x[0] === 'every') ? {...Object.fromEntries(rows.filter(x => x[0] === 'every').map(x => [x[1], {on: x[2] === '1', all: x[3] === '1'}])),
@@ -6650,19 +6652,23 @@ async function post(path, body) {
 $('camp-here').onclick = () => post('camp', '').then(() => { status('Camp set where you are.', 'good'); return poll(); }, e => status(e.message, 'bad'));
 $('fish-go').onclick = () => post('fish', game.fishing?.on ? 'off' : 'on').then(poll, e => status(e.message + '.', 'bad'));
 const setOverlay = text => post('overlay', text).then(poll, e => { status(e.message, 'bad'); drawOverlay(); });
-const BOX_SHOWS = ['list', 'names', 'chain', 'timers']; // as in lib/mainbox.lua
+const BOX_SHOWS = ['list', 'names', 'chain', 'timers', 'history']; // as in lib/mainbox.lua
 function drawOverlay() {
   const o = game.overlay, shows = live && o?.shows, own = !!o?.plan && !partIsOff('boxes', partsNow); // own: the list has a box of its own
   $('overlay-old').hidden = !!shows;
   $('overlay-fields').disabled = !shows || o.main === 'off';
   for (const key of BOX_SHOWS) $('overlay-' + key).checked = !!shows && shows.includes(key);
   $('overlay-list').disabled = own; $('overlay-names').disabled = own || !shows || !shows.includes('list');
+  $('overlay-history-row').hidden = !!shows && !o.lines; // an addon from before it had this
+  $('overlay-lines').disabled = !shows || !shows.includes('history');
+  if (document.activeElement !== $('overlay-lines')) $('overlay-lines').value = o?.lines || 5;
   const text = own ? 'It has a box of its own now. Turn off Priority list under Boxes on screen to have it here.' : 'What is on, in its order, with what each is up to or why it waits.';
   if ($('overlay-list-text').textContent !== text) $('overlay-list-text').textContent = text;
   $('overlay-place').textContent = o?.placing ? 'Done placing' : 'Place the boxes';
   $('overlay-hint').textContent = o?.placing ? 'Examples are showing in game. Drag each one where you want it.' : 'Shows examples in game, so you can drag them.';
 }
 for (const key of BOX_SHOWS) $('overlay-' + key).onchange = e => setOverlay(`${key} ${e.target.checked ? 'on' : 'off'}`);
+$('overlay-lines').onchange = e => { const n = Math.round(+e.target.value); if (n) setOverlay(`history ${Math.max(3, Math.min(15, n))}`); else drawOverlay(); };
 $('overlay-place').onclick = () => setOverlay(`move ${game.overlay?.placing ? 'off' : 'on'}`);
 $('step-auto-go').onclick = () => $('auto').click();
 $('auto').onclick = () => post('auto', game.on ? 'off' : 'on').then(poll, e => status(e.message, 'bad'));

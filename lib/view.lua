@@ -61,13 +61,16 @@ local function lines_of(names)
     return L
 end
 
--- What the game box shows: always what it is doing, and what you ticked: shows = {list, names, chain, timers}, see lib/mainbox.lua.
+-- What the game box shows: always what it is doing, and what you ticked: shows = {list, names, chain, timers, history}, see lib/mainbox.lua.
 function view.overlay(d, shows)
     local L = {paint('head', 'AutoPilot ') .. (d.fights == false and '' or d.on and paint('good', 'ON') or paint('bad', 'OFF') .. paint('dim', '  //ap on to start')) .. ((d.setup or '') ~= '' and paint('info', '  ' .. d.setup) or '') .. ((d.hunter or '') ~= '' and paint('head', '  TH ' .. d.hunter) or '')}
     if d.fishing and d.fishing.on then L[#L + 1] = paint('info', d.fishing.line)
     elseif d.on then L[#L + 1] = paint('info', d.note) end
     if d.fights == false and d.craft and d.craft.on then L[#L + 1] = paint('info', d.craft.line) end -- without Fighting the box is only there for this
     if d.route and d.route[1] == 'record' then L[#L + 1] = paint('info', ('Recording %s, %s'):format(d.route[2], d.route[3])) end
+    for _, h in ipairs(shows.history and d.history or {}) do -- what you did, the newest at the bottom
+        L[#L + 1] = paint('dim', h.time) .. ' ' .. paint('info', h.name) .. (h.result ~= '' and '  ' .. paint(h.bad and 'bad' or 'good', h.result) or '')
+    end
     local fishing = d.fishing and d.fishing.on
     if fishing and shows.list then L[#L + 1] = paint('good', ' >  Fishing') .. paint('info', '  ' .. (d.fishing.about or '')) .. '\n    ' .. paint('info', d.fishing.bait or '') .. '\n    ' .. paint('dim', d.fishing.skill or '') end
     local timed = {} -- the ones that get a line of their own further down
@@ -313,7 +316,7 @@ function view.message(d)
     L[#L + 1] = row('pulls', unpack(d.pulls or {})) -- what you could pull with on these jobs
     for _, m in ipairs(d.near) do L[#L + 1] = row('near', m.id, m.name, m.yalms) end -- enemies around you, to pick from
     L[#L + 1] = row('features', 'config', 'each_burst', 'boxes', 'food', 'wait', 'elemental', 'react', 'movenotes', 'roles', 'lists', 'pull', 'route', 'tools', 'own', 'fit', 'best', 'bait', 'fishmarket', 'craftmarket', 'crafting', 'craft', 'met', 'nms', 'hunts', 'nmlist', 'mobid', 'lasts', 'overkill', 'damage', 'diary', 'gil', 'runprices', 'trends', 'pricehistory', 'auctions', 'contest', 'duties', 'journal', 'besieged', 'watch', 'logbook', 'worn', 'setups', 'trustpresets', 'needs') -- what this version can do, for the page
-    L[#L + 1] = row('overlay', d.overlay, d.show.foe and 1 or 0, d.show.moves and 1 or 0, d.show.party and 1 or 0, d.placing and 1 or 0, d.show.plan and 1 or 0, d.show.geo and 1 or 0, d.show.countdown and 1 or 0, d.box_shows)
+    L[#L + 1] = row('overlay', d.overlay, d.show.foe and 1 or 0, d.show.moves and 1 or 0, d.show.party and 1 or 0, d.placing and 1 or 0, d.show.plan and 1 or 0, d.show.geo and 1 or 0, d.show.countdown and 1 or 0, d.box_shows, d.box_history)
     L[#L + 1] = row('setups', d.setup or '', unpack(d.setups or {})) -- the profile in use, '' for Main, and the others there are for this job
     L[#L + 1] = row('rev', d.rev) -- goes up whenever the profile changes, so the page knows to read it again
     L[#L + 1] = row('opts', d.chase and 1 or 0, d.low_hp and 1 or 0, d.low_hp_at)

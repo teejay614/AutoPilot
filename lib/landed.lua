@@ -18,6 +18,8 @@ local given, shared, note, rest, rod, who, CASTS, spell_by_name, trust_by_name
 function landed.setup(g)
     given, shared, note, rest, rod, who = g, g.shared, g.note, g.rest, g.rod, g.who
     CASTS, spell_by_name, trust_by_name = g.casts, g.spell_by_name, g.trust_by_name
+    local diary = require('lib/diary')
+    require('lib/history').setup({res = res, who = who, is_ability = diary.is_ability, outcome = diary.outcome})
 end
 
 local function set(list)
@@ -153,6 +155,7 @@ function landed.action(a)
     require('lib/pact').seen(a, player.id)
     require('lib/skillup').seen(a, player.id)
     require('lib/yours').seen(a, player.id, os.clock())
+    require('lib/history').seen(a, player.id, os.time())
     require('lib/aggro').seen(a, os.clock())
     track.action(a, os.clock(), res, who)
     require('lib/movelog').seen(a, {id = player.id, buffs = player.buffs, max_hp = player.vitals.max_hp}, os.clock(), who, function()
