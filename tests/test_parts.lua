@@ -444,13 +444,16 @@ test('Party and chat off: no ailments in party chat', function()
     ap('callout on')
     ap('use party off')
     clear()
+    game.player.buffs = {2}
     fire('gain buff', 2)
-    play(0.5)
+    play(6)
     same(did('^/p '), nil, 'something in party chat')
     ap('use party on')
+    game.player.buffs = {2}
     fire('gain buff', 2)
-    play(0.5)
+    play(6)
     check(did('^/p '), 'nothing in party chat')
+    game.player.buffs = {}
     ap('callout off')
     game.party.p1, game.mobs[7001], game.party.party1_count = nil, nil, 1
 end)

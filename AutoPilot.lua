@@ -102,6 +102,10 @@ windower.register_event('login', switches.use) -- after Windower put this charac
 
 -- An ailment that stops you goes in party chat, if you switched that on
 windower.register_event('gain buff', function(id) if switches.parts.uses('callout') then require('lib/callout').gain(id, settings, res, os.clock()) end end)
+windower.register_event('action', function(a) -- and a buff on the enemy, to ask for Dispel
+    if switches.parts.uses('callout') then require('lib/callout').foe(a, settings, res, os.clock(), require('lib/roles').takes_off) end
+end)
+windower.register_event('prerender', function() if switches.parts.uses('callout') then require('lib/callout').step(settings, os.clock()) end end)
 
 -- Saves settings.xml for this character, and the switches for all of them.
 function switches.save()
