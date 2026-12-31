@@ -23,6 +23,7 @@ settings = config.load({
     show = true,      -- the box
     tell = true,      -- say it in chat
     elsewhere = true, -- timers from other areas in the box
+    respawn = false,  -- how long each one takes to come back, in the box
     drops = 'close',  -- whose drops are in the box: close, all or none
     box = {pos = {x = 560, y = 400}, text = {font = 'Consolas', size = 10}, bg = {alpha = 190}, padding = 6, flags = {draggable = true}},
 })
@@ -107,7 +108,7 @@ local function timing() return autopilot.parts.uses('killtimers') end
 local function context()
     local zone = windower.ffxi.get_info().zone
     return {zone = zone, area = res.zones[zone] and res.zones[zone].en or '', state = state, have = have, near = around(zone), ours = claims, date = os.time(),
-        elsewhere = settings.elsewhere, drops = settings.drops, names = names, timers = timing(), square = square(), name = function(id) return res.items[id].en end}
+        elsewhere = settings.elsewhere, respawn = settings.respawn, drops = settings.drops, names = names, timers = timing(), square = square(), name = function(id) return res.items[id].en end}
 end
 
 -- What is in all your bags, or nil when they aren't there yet.

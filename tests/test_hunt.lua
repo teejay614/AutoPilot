@@ -21,7 +21,7 @@ local function have(...)
     return t
 end
 local function ctx(more)
-    local c = {zone = RALA, area = 'Rala Waterways', state = hunt.state(), have = {}, near = {}, date = NOW, elsewhere = true, name = function(id) return res.items[id].en end}
+    local c = {zone = RALA, area = 'Rala Waterways', state = hunt.state(), have = {}, near = {}, date = NOW, elsewhere = true, respawn = true, name = function(id) return res.items[id].en end}
     for k, v in pairs(more or {}) do c[k] = v end
     return c
 end
@@ -226,6 +226,17 @@ test('the box shows what you miss here, timers elsewhere, and your keys', functi
         '      Orvail Chest Key  sold again in 14:20'}, '\n'), 'the box')
     c.elsewhere = false
     check(not text(c):find('Elsewhere'), 'elsewhere is off')
+end)
+
+test('without how long each one takes, the box keeps countdowns, ToD, placeholders and drops', function()
+    local c = ctx({respawn = false, near = {[SLIME.id] = '23 yalms NE'}, have = have(24317, 1065)})
+    hunt.died(c.state, SLUG.id - 1, NOW - 100)
+    hunt.died(c.state, WORM.id, NOW - 650)
+    local all = text(c)
+    check(not all:find('Respawn:') and not all:find('pop again'), all)
+    check(all:find('here, 23 yalms NE\n      Nero Leggings\n', 1, true), 'its drops: ' .. all)
+    check(all:find('ToD: Unknown\n      Placeholder: New Moon Bats 056  back in 1:20\n', 1, true), 'its placeholder: ' .. all)
+    check(all:find('Runic Worm  Dho Gates  back in about 6:10', 1, true), 'its countdown: ' .. all)
 end)
 
 test('a favourite with nothing left for you stays in it, and says so', function()
@@ -1100,7 +1111,7 @@ test('something else with that number is not the NM', function()
     add_mob({id = SLUG.id, name = 'Something', x = 10, y = 0})
     add_mob({id = SLUG.id - 1, name = 'New Moon Bats', x = 0, y = 12})
     play(2)
-    check(box():find('Placeholder: New Moon Bats 056  Respawn: 3 minutes  here, 12 yalms N', 1, true), box())
+    check(box():find('Placeholder: New Moon Bats 056  here, 12 yalms N', 1, true), box())
     game.mobs[SLUG.id], game.mobs[SLUG.id - 1] = nil, nil
 end)
 

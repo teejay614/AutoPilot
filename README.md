@@ -734,7 +734,8 @@ The notorious monsters (NMs) of every zone in the game are on the Hunts page, un
 - The nearest one is first, and the order changes as you move around the map. What the game sees near you, within 50 yalms, goes before the rest. After that it counts the squares of the map between you and the nearest place of each NM.
   It waits until you have been in another square for 5 seconds, so the lines don't jump when you fight on a border. An NM whose place isn't known is at the end.
 - It has room for the nearest 10. Under them it says how many more there are and how many of those are due. It names up to 3 due ones that you saw alive or saw die.
-- Under each one it says how it comes back, also before you saw it die: how long its respawn takes, which placeholder to kill with its number, or which item or quest it takes.
+- Under each one it says how to get it, also before you saw it die: which placeholder to kill with its number, or which item or quest it takes.
+- How long each one takes to come back is left out, to keep the box short. Switch on **How long each one takes to come back** with the Hunt helper's choices in [Config](#choosing-what-you-use) to have that too.
 - ToD is the time of defeat: how long ago it died, or Unknown when you haven't seen that. It starts right after the kill, and runs by the second, like `1:05:32 ago`. After a day it says how many days.
 - The placeholder's line says when it is back, or where it is when it is near you.
 - The place turns green when you are in its square of the map. In a zone with several maps it can't tell which one you are on, so check that it is the right map. The order goes by the square alone there.
