@@ -1073,6 +1073,10 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           <div class="head"><h2>The day in short</h2></div>
           <div id="diary-sums"></div>
         </section>
+        <section class="card" id="diary-gil-card" hidden>
+          <div class="head"><h2>Your gil</h2><p class="note">What you had at the end of each day, and what came in and went out while you played. Gil on your other characters is not in it.</p></div>
+          <div class="wide"><table class="found-table" id="diary-gil"></table></div>
+        </section>
         <section class="card">
           <div class="head"><h2>Everything, newest first</h2></div>
           <div class="row" style="align-items: end">
@@ -5036,6 +5040,11 @@ function runGil(run, prices) {
 // </runs>
 const DIARY_KINDS = {'': 'Everything', 'kill fight hurt down': 'Fights', 'weaponskill spell ability': 'What you used', 'item trade': 'Items and gil', 'craft fish': 'Crafting and fishing', points: 'Points and skill', 'travel talk': 'Where you went', session: 'Jobs and Auto'};
 let diary = {who: '', day: '', at: 0, on: false, days: [], rows: []}, diaryBusy = false, diaryShown = 100, diaryDrawn = '';
+let purse = null; // how much gil you had each day, the newest first
+async function loadGil() {
+  if (!game.features?.includes('gil')) return;
+  try { purse = JSON.parse(await post('gil', '')).days; } catch { }
+}
 async function loadDiary(ask) {
   if (!live || !game.job || !game.features?.includes('diary')) return drawDiary();
   if (diaryBusy) { if (ask) setTimeout(() => loadDiary(ask), 200); return; } // a button you press waits its turn
@@ -5047,6 +5056,7 @@ async function loadDiary(ask) {
     const more = !ask && who === diary.who && day === diary.day && +start === diary.at;
     diary = {who, day, at: +end, on: on === 'on', days: days ? days.split(',').map(d => { const [date, size] = d.split(':'); return {date, size: +size}; }) : [], rows: more ? diary.rows.concat(rows) : rows};
   } catch (e) { if (ask) status(e.message + '.', 'bad'); } finally { diaryBusy = false; }
+  await loadGil();
   drawDiary();
   await loadRunPrices();
 }
@@ -5106,7 +5116,7 @@ function drawDiary() {
   $('diary-switch').hidden = $('diary-pick').hidden = !known; $('diary-all').hidden = !rows.length;
   $('diary-note').textContent = why || (!known ? 'Looking…' : !diary.on ? 'The diary is off, so nothing new is written down.' : rows.length ? '' : 'Nothing on this day yet.');
   const words = $('diary-find').value.trim().toLowerCase().split(/\s+/).filter(Boolean), kinds = $('diary-kind').value;
-  const key = JSON.stringify([why, diary.who, diary.day, diary.at, diary.on, diary.days, words, kinds, diaryShown, runPrices]);
+  const key = JSON.stringify([why, diary.who, diary.day, diary.at, diary.on, diary.days, words, kinds, diaryShown, runPrices, purse]);
   if (key === diaryDrawn) return; // so what you select or scroll stays put
   diaryDrawn = key;
   if (!known) return;
@@ -5135,9 +5145,12 @@ function drawDiary() {
     }
   }
   const big = n => Math.round(n).toLocaleString();
+  const had = purse?.findIndex(d => d.date === diary.day) ?? -1; // the first one is what you have now
+  $('diary-gil-card').hidden = !purse?.length;
+  $('diary-gil').replaceChildren(...(purse?.length ? [cells([['Day'], ['Gil'], ['In'], ['Out']], 'th'), ...purse.slice(0, 30).map(d => cells([[dayName(d.date)], [big(d.gil)], [big(d.got)], [big(d.spent)]]))] : []));
   $('diary-tiles').replaceChildren(...[
     ['Defeated', big(kills), foes.size ? `${foes.size} ${foes.size === 1 ? 'kind' : 'kinds'} of enemy` : ''], ['Damage', big(damage), 'you and your pet'], ...(attacks ? [['Double attack', `${Math.round(doubles / attacks * 100)}%`, `${big(doubles)} of ${big(attacks)} attacks`]] : []), ['Knocked out', big(down), ''], ['Travelled', big(walked), 'yalms'],
-    ['Gil in', big(gilIn), ''], ['Gil out', big(gilOut), ''], ...DIARY_POINTS.filter(p => got.get(p)).map(p => [p[0].toUpperCase() + p.slice(1), big(got.get(p)), ''])
+    ...(had < 0 ? [] : [[had ? 'Gil at the end' : 'Gil now', big(purse[had].gil), '']]), ['Gil in', big(gilIn), ''], ['Gil out', big(gilOut), ''], ...DIARY_POINTS.filter(p => got.get(p)).map(p => [p[0].toUpperCase() + p.slice(1), big(got.get(p)), ''])
   ].map(([name, value, more]) => el('div', {}, el('dt', {textContent: name}), el('dd', {textContent: value}), el('dd', {textContent: more || '\u00a0'}))));
   const lists = [['Enemies defeated', [...foes]], ['Items', [...got].filter(([name, n]) => n && !DIARY_POINTS.includes(name))], ['Used most', [...used]]].filter(([, list]) => list.length);
   $('diary-sums-card').hidden = !lists.length;
@@ -6261,6 +6274,10 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.29.0', items: [
+    "Diary page: Your gil shows how much you have now, and what you had at the end of each day, with the gil that came in and went out."]},
+  {version: '0.28.1', items: [
+    "Nothing changes in the game. The weekly look at other addons no longer tells of new versions of XIris, as it is not part of AutoPilot."]},
   {version: '0.28.0', items: [
     "The hunt helper can post in your own Slack when a favourite NM is near you, when you fight it, when it dies and when it can be back. Type //hunt slack with a link you make in Slack. The README says how."]},
   {version: '0.27.1', items: [
