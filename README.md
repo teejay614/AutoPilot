@@ -299,6 +299,11 @@ on the Healing and Buffs pages, and all of them start off.
     while it still helps, until two spells in a row need the other or the enemy it was for dies. Three minutes after its last spell, the one you ticked counts again.
     They keep the step (high, normal or low) of the one you ticked. In the high step, one you need right now also goes before cures,
     unless someone is in danger (below 40% HP, or what you set for cures). Turn it off with **Barspells follow what the enemy casts** on the Buffs page.
+  - **Ask for Refresh, Haste and Ballad**, on the Buffs page or with `//ap buff ask on`, asks in party chat for what you go without: a Red Mage for Refresh and Haste,
+    a Bard for Ballad, all in one line. It uses the game's auto-translate words. It starts once your party has been fighting for a minute, and asks again every minute
+    until you have it. Going to the next enemy within 15 seconds counts as the same fight. Trusts are not asked, nor for a buff you keep up on yourself, unless you leave it to them.
+    Refresh does nothing while Sublimation is on, so Sublimation waits up to 5 minutes for the Red Mage. After that it goes on, and Refresh is not asked for while it is on.
+    It is off until you switch it on, and only works while Auto is on.
   - Dark Knights can also pick the **Absorb** spells (the stats and accuracy) and **Drain II**, which uses Drain III too. These are cast on the
     enemy you are fighting, and again once the buff they give you is gone, but not within a minute. A sleeping enemy is left alone.
 - **Abilities that help**: Afflatus Solace, Light Arts, Addendum: White and Sublimation are kept up. Divine Seal is used right before
@@ -1028,6 +1033,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap buff first reraise` | Cast it before the others |
 | `//ap buff mp 30` | Stop buffs below this MP% |
 | `//ap buff gather 3` | Protectra, Shellra, songs and rolls wait until this many of your party are close to you (up to 30 seconds) |
+| `//ap buff ask on` | In a fight, ask in party chat for Refresh and Haste when a RDM is with you, and for Ballad when a BRD is |
 | `//ap buff follow off` | Always cast the barspell you ticked, and not the one against what the enemy casts |
 | `//ap buff list` | Show your buffs |
 | `//ap helper on` or `off` | Use the abilities that help your magic |
