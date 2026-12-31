@@ -1057,7 +1057,7 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     watch_tp(s)
     local action, text, ctx = nil, 'Fighting is off', {path = {}, held = {}}
     if switches.parts.on('fighting') then action, text, ctx = brain.decide(s, switches.parts.profile(profile)) end
-    if switches.parts.on('fighting') then -- asks a Red Mage for Refresh and a Bard for Ballad, if you switched that on
+    if switches.parts.on('fighting') then -- asks a Red Mage for Refresh and Haste and a Bard for Ballad, if you switched that on
         local please = require('lib/asking').step(s, switches.parts.profile(profile))
         if please then windower.chat.input('/p ' .. please) end
     end

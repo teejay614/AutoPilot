@@ -1,25 +1,39 @@
--- Asks in party chat for Refresh when a Red Mage is with you, and for Ballad when a Bard is, while you go without.
+-- Asks in party chat for Refresh and Haste when a Red Mage is with you, and for Ballad when a Bard is, while you go without in a fight.
 -- It only decides what to say and when. AutoPilot.lua sends it. Off until you switch it on.
 local asking = {}
 
+asking.FIGHT = 60 -- seconds your party has to be fighting first
+asking.GAP = 15 -- seconds between two enemies that still count as the same fight
 asking.PATIENCE = 20 -- seconds you have to be without it first, as they may be about to cast it again
-asking.WAIT = 180 -- seconds before asking for the same thing again
-asking.HOLD = 60 -- seconds Sublimation waits for an answer, as Refresh does nothing while it is on
-asking.MOST = 2 -- how often it asks in a row when nothing comes. Getting it once starts the count again
+asking.WAIT = 60 -- seconds between two lines, until you have it
+asking.HOLD = 300 -- seconds Sublimation waits for a Red Mage, as Refresh does nothing while it is on
 
 local SUB_ON, SUB_FULL = 187, 188
 -- The game's own auto-translate words, so everyone reads them in their language: their number is in Windower's res/auto_translates.lua.
 local function word(id) return string.char(0xFD, 2, 2, math.floor(id / 256), id % 256, 0xFD) end
+-- own: when you can cast one of these yourself, you don't need to ask. A White Mage has Haste, but a Red Mage's is better.
 asking.THINGS = {
-    {name = 'Refresh', job = 'RDM', status = 43, word = word(6966), own = {'Refresh', 'Refresh II', 'Refresh III'}},
-    {name = 'Ballad', job = 'BRD', status = 196, word = word(7182), own = {"Mage's Ballad", "Mage's Ballad II", "Mage's Ballad III"}},
+    {name = 'Refresh', job = 'RDM', status = {43}, word = word(6966), own = {'Refresh', 'Refresh II', 'Refresh III'}},
+    {name = 'Haste', job = 'RDM', status = {33, 580}, word = word(6917), own = {'Haste II'}},
+    {name = 'Ballad', job = 'BRD', status = {196}, word = word(7182), own = {"Mage's Ballad", "Mage's Ballad II", "Mage's Ballad III"}},
 }
 
-local state = {} -- [name] = {since, asked, times, who}: without it since when, last asked when, how often, and who could give it
+local state, fight, said = {}, nil, nil -- state[name] = {since, who, gave_up}: without it since when, who could give it, and whether Sublimation waited long enough
 
--- The player in your party who could give you this, or nil when you have it, can cast it yourself, or nobody can.
-local function giver(s, x)
-    if s.buffs[x.status] then return end
+local function has(s, x)
+    for _, id in ipairs(x.status) do if s.buffs[id] then return true end end
+    return false
+end
+-- Do you keep this up on yourself, by your own Buffs page? Not when you leave buffs to a job that does them better.
+local function own_buff(p, name)
+    local b = p.magic.buffs
+    if b.leave ~= false then return false end
+    for _, x in ipairs(b.on and b.list or {}) do if x.name == name and x.on and x.me and b[x.level or 'normal'] ~= false then return true end end
+    return false
+end
+-- The player in your party who could give you this, or nil when you have it, cast it yourself, or nobody can.
+local function giver(s, p, x)
+    if has(s, x) or own_buff(p, x.name) then return end
     for _, n in ipairs(x.own) do if s.spells[n] then return end end
     for _, m in ipairs(s.members) do
         if not m.me and not m.trust and not m.ally and m.hpp > 0 and m.job == x.job then return m end
@@ -28,43 +42,46 @@ end
 
 local function wanted(s, p) return p.magic.buffs.ask and s.on and not s.town and s.hpp > 0 end
 
--- Should Sublimation wait? Yes for a short while when a Red Mage may still answer.
+-- Should Sublimation wait? Yes for up to HOLD seconds while a Red Mage may still cast Refresh on you.
 function asking.holds(s, p)
     local x = asking.THINGS[1]
-    if not wanted(s, p) or not giver(s, x) then return false end
+    if not wanted(s, p) or not giver(s, p, x) then return false end
     local st = state[x.name]
-    if not st or not st.since then return true end
-    return st.times < asking.MOST and s.now - st.since < asking.PATIENCE + asking.HOLD
-        or st.asked ~= nil and s.now >= st.asked and s.now - st.asked < asking.HOLD
+    return not (st and st.gave_up)
 end
 
--- What to say in party chat now, or nil. One line for both.
+-- What to say in party chat now, or nil. One line for all you are missing.
 function asking.step(s, p)
+    if s.fighting then
+        if not fight or s.now < fight.last or s.now - fight.last > asking.GAP then fight = {since = s.now} end
+        fight.last = s.now
+    end
     if not wanted(s, p) then
         for _, st in pairs(state) do st.since = nil end
         return
     end
+    if said and s.now < said then said = nil end -- the clock started again
+    local time = s.fighting and s.now - fight.since >= asking.FIGHT and (not said or s.now - said >= asking.WAIT)
     local words = {}
     for _, x in ipairs(asking.THINGS) do
-        local st = state[x.name] or {times = 0}
+        local st = state[x.name] or {}
         state[x.name] = st
-        local m = giver(s, x)
-        if s.buffs[x.status] then st.times, st.asked = 0, nil end
-        if m and st.who ~= m.id then st.who, st.times, st.since = m.id, 0, nil end -- somebody new to ask, but still not sooner than WAIT
-        if st.asked and s.now < st.asked then st.asked = nil end -- the clock started again
-        local useless = x.name == 'Refresh' and (s.buffs[SUB_ON] or s.buffs[SUB_FULL])
-        if not m or useless then st.since = nil
+        local m = giver(s, p, x)
+        if has(s, x) or m and st.who ~= m.id then st.gave_up = nil end
+        if m then st.who = m.id end
+        if not m or x.name == 'Refresh' and (s.buffs[SUB_ON] or s.buffs[SUB_FULL]) then st.since = nil
         else
             st.since = st.since and st.since <= s.now and st.since or s.now
-            if s.now - st.since >= asking.PATIENCE and st.times < asking.MOST and (not st.asked or s.now - st.asked >= asking.WAIT) then
-                words[#words + 1] = x.word
-                st.asked, st.times = s.now, st.times + 1
-            end
+            if s.now - st.since >= asking.HOLD then st.gave_up = true end
+            if time and s.now - st.since >= asking.PATIENCE then words[#words + 1] = x.word end
         end
     end
-    if #words > 0 then return table.concat(words, ' + ') .. ' please' end
+    if #words > 0 then
+        said = s.now
+        return table.concat(words, ' + ') .. ' please'
+    end
 end
 
-function asking.clear() state = {} end
+function asking.clear() state, fight, said = {}, nil, nil end
 
 return asking
