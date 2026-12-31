@@ -2,6 +2,7 @@
 -- A line is: time, kind, zone, what happened, a number (damage or yalms) and what you got or lost, like "+3 Copper Ore;-120 gil".
 -- Many small things make one line: a whole fight, a walk, all the arrows you shot. What people say is never in it.
 local res = require('resources')
+local purse = require('lib/purse')
 local diary = {MOST = 3000000} -- bytes of one day the page gets, the newest
 
 local STEP = 0.5     -- seconds between two looks at where you are
@@ -54,6 +55,7 @@ local function plural(n, one) return ('%s %s%s'):format(commas(n), one, n == 1 a
 
 -- Writes what is new to the file.
 function diary.save()
+    purse.save()
     if not owner or #lines == 0 then return end
     windower.create_dir(windower.addon_path .. 'data/diary')
     local f = io.open(path(owner, day), 'ab')
@@ -224,6 +226,7 @@ local function compare(now)
     if not new then return end
     local old = base
     base = new
+    purse.saw(owner, os.date('%Y-%m-%d'), new.gil, old and new.gil - old.gil or 0)
     if not old then return end
     local ids, gained, lost, gets, n = {}, {}, {}, {}, 0
     for id in pairs(new) do ids[id] = true end
@@ -498,6 +501,7 @@ function diary.page(body, me)
     elseif body:find('^clear ') then
         local what = body:match('^clear (all)$') or body:match('^clear (%d%d%d%d%-%d%d%-%d%d)$')
         if not what then return nil, 'Clear a day or all' end
+        purse.clear(me.name, what)
         if diary.clear(me.name, what) == 0 then return nil, 'There is nothing to clear' end
     end
     return diary.read(me.name, body, require('lib/everyjob').on('diary'))

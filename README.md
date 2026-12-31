@@ -1185,6 +1185,7 @@ The Diary page has what you do in game, a page for each day, with the day in sho
   The game only gives an enemy's HP in %, so AutoPilot works out the rest from the damage everyone did. One that dies from full HP says nothing about waste until you have killed that kind more slowly.
   Your average over the last 50 is on the Weaponskills page. It counts with the diary off too, but not with Enemy records off, and is kept in `data/NAME_overkill.json`.
 - What you get, buy, sell, trade, craft, fish up or throw away, and the gil that came or went with it. Things you use up bit by bit, like arrows and bait, are one line once you stop.
+- Your gil: how much you have now, and a list of the last 30 days with what you had at the end of each, and what came in and went out. It is for the character you play, starts on the day you get this, and is kept in `data/NAME_gil.json`.
 - Farming runs has a row for each run: kills and points an hour, how much of the time you waited between fights, and about what it made or cost in gil. Click one for the details.
   A run is three or more enemies defeated in one zone, without leaving it and without a break of over 10 minutes. It works for earlier days too.
   A key counts for the run you used it in, at what you paid for it that day. If the diary of that day doesn't say what it cost, it is named and not counted. So is an item without a price.
