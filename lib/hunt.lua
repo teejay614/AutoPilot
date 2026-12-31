@@ -451,13 +451,16 @@ end
 local RANK = {near = 1, due = 2, wait = 3}
 
 -- What the line of an NM of your area says after its place: about the NM itself. Its placeholder has a line of its own under it.
--- ToD is what players call the time it was defeated. In the first hour it runs by the second.
+-- ToD is what players call the time it was defeated. It runs by the second for a day.
 local function headline(nm, ctx, words)
     if words == NEEDS.item then return 'needs an item' end -- the line under it says which
     if not words:find('placeholder', 1, true) and words ~= 'time not known' and not words:find('^died ') then return words end
     if untimed(ctx) then return '' end
     local age = since(nm.key, ctx)
-    return 'ToD: ' .. (not age and 'Unknown' or age < 3600 and clock(age) .. ' ago' or ago(age))
+    if not age then return 'ToD: Unknown' end
+    if age < 3600 then return 'ToD: ' .. clock(age) .. ' ago' end
+    if age >= 86400 then return 'ToD: ' .. ago(age) end
+    return ('ToD: %d:%02d:%02d ago'):format(math.floor(age / 3600), math.floor(age % 3600 / 60), age % 60)
 end
 
 -- Adds the drops of an NM to its lines. room: how many lines are left for all of them. Returns how many are left then.

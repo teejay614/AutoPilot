@@ -145,9 +145,10 @@ test('right after you kill an August NM the box shows a running ToD and when pla
     same(line(5), 'Ravenous Snapweed    J-10  ToD: 0:05 ago' .. under, 'at once')
     same(line(51), 'Ravenous Snapweed    J-10  ToD: 0:51 ago' .. under, 'in the first minute')
     same(line(3599), 'Ravenous Snapweed    J-10  ToD: 59:59 ago' .. under, 'in the first hour')
-    same(line(3600), 'Ravenous Snapweed    J-10  ToD: 1 h ago' .. under, 'after an hour')
+    same(line(3600), 'Ravenous Snapweed    J-10  ToD: 1:00:00 ago' .. under, 'after an hour')
+    same(line(3932), 'Ravenous Snapweed    J-10  ToD: 1:05:32 ago' .. under, 'it keeps running')
     hunt.died(c.state, SNAPWEED.id - 1, NOW + 4000)
-    check(line(4100):find('ToD: 1 h ago\n      Placeholder: Snapweed 0A6  Respawn: 3 minutes  back in 1:20\n', 1, true), line(4100))
+    check(line(4100):find('ToD: 1:08:20 ago\n      Placeholder: Snapweed 0A6  Respawn: 3 minutes  back in 1:20\n', 1, true), line(4100))
 end)
 
 test('an August NM you killed stays in the box after you leave its zone, with its ToD, for 3 hours', function()
@@ -171,7 +172,7 @@ test('an August NM you killed stays in the box after you leave its zone, with it
     c.state.seen = {}
     check(go(SNAPWEED.zone, SNAPWEED.area, 2400):find('J-10  ToD: 40:00 ago', 1, true), 'back in its zone')
     check(not text(c):find('Elsewhere'), 'only once there')
-    check(away(3 * 3600 - 1):find(row .. '2 h ago', 1, true), 'nearly 3 hours')
+    check(away(3 * 3600 - 1):find(row .. '2:59:59 ago', 1, true), 'nearly 3 hours')
     same(away(3 * 3600), '', 'after 3 hours')
     c.timers = false
     same(away(51), '', 'the kill timers are off')
@@ -796,7 +797,10 @@ end)
 test('the first line of an NM is about itself, and its placeholder has its own', function()
     local c = ctx({drops = 'none'})
     hunt.died(c.state, SLUG.id, NOW - 3000)
-    hunt.died(c.state, SLIME.id, NOW - 5 * 3600) check(text(c):find('D-8/D-9  ToD: 5 h ago', 1, true), text(c))
+    hunt.died(c.state, SLIME.id, NOW - 5 * 3600) check(text(c):find('D-8/D-9  ToD: 5:00:00 ago', 1, true), text(c))
+    hunt.died(c.state, SLIME.id, NOW - 86399) check(text(c):find('ToD: 23:59:59 ago', 1, true), text(c))
+    hunt.died(c.state, SLIME.id, NOW - 86400) check(text(c):find('ToD: 1 day ago', 1, true), text(c))
+    hunt.died(c.state, SLIME.id, NOW - 5 * 3600)
     check(text(c):find('Resilient Slug   L-6/L-7  ToD: 50:00 ago', 1, true), text(c))
     c.near = {[SLUG.id - 1] = '9 yalms S'}
     local l = under('Resilient', c)[1]
