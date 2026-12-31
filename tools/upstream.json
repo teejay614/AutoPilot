@@ -21,7 +21,5 @@
     "Treasury": {"ours": "displays/treasury", "repo": "Windower/Lua", "branch": "dev", "path": "addons/Treasury", "seen": "d4838ad5517e2bcb5c1dff9ef2dc1807211f1a08"},
     "Whereisdi": {"ours": "displays/whereisdi", "repo": "aphung/whereisdi", "branch": "main", "path": "", "seen": "49e4f34563ae195af38c8eeaa4e1cc09113665fe"}
   },
-  "downloads": {
-    "XIris": {"repo": "KraturLabs/XIris", "seen": "v1.0.21"}
-  }
+  "downloads": {}
 }
