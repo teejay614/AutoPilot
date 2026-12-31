@@ -1443,3 +1443,111 @@ test('Kill timers has its own switch, and Hunts goes on without it', function()
     ap('use hunts on')
     same(parts.uses('killtimers'), true, 'on again')
 end)
+
+------------------------------------------------------------------ Slack
+
+local LINK, SLACK_FILE = 'https://hooks.slack.com/services/T0AB/B0CD/efGH12', windower.addon_path .. 'data/slack.txt'
+local function posted(pattern)
+    for _, p in ipairs(slacked) do
+        local text = json.decode(p.body).text
+        if text:find(pattern) then return text end
+    end
+end
+local function forget_posts() for i = #slacked, 1, -1 do slacked[i] = nil end end
+
+test('what goes to Slack about one NM: it is up, you fight it, you killed it, it can be back', function()
+    local c, told = ctx({ours = {}}), {}
+    local function news(after)
+        c.date = NOW + after
+        local _, posts = hunt.news(c, told)
+        local t = {}
+        for i, p in ipairs(posts) do t[i] = (p.ping and '! ' or '') .. p.text end
+        return table.concat(t, '|')
+    end
+    hunt.died(c.state, SLIME.id, NOW - 9000, true)
+    same(news(0), '', 'an old death')
+    c.near[SLIME.id] = '23 yalms NE'
+    same(news(1), '! Stoneskin Slime is up near you, 23 yalms NE, in Rala Waterways (D-8/D-9).', 'up')
+    same(news(2), '', 'up again')
+    c.ours[SLIME.id] = true
+    same(news(3), 'You are fighting Stoneskin Slime, in Rala Waterways (D-8/D-9).', 'the fight')
+    c.ours[SLIME.id] = false
+    same(news(4), '', 'the claim is lost')
+    c.ours[SLIME.id] = true
+    same(news(5), '', 'the claim is back')
+    hunt.died(c.state, SLIME.id, NOW + 60, true)
+    same(news(60), 'You killed Stoneskin Slime, in Rala Waterways (D-8/D-9).', 'the kill')
+    hunt.died(c.state, SLIME.id, NOW + 61, true)
+    same(news(61), '', 'the kill again')
+    c.near[SLIME.id], c.ours[SLIME.id] = nil, nil
+    same(news(61 + 17 * 60), '! Stoneskin Slime can be back any time now, in Rala Waterways (D-8/D-9).', 'back')
+    c.near[SLIME.id], c.ours[SLIME.id] = '5 yalms N', true
+    check(news(1200):find('^! .-up near you.-|You are fighting'), 'the next one')
+    hunt.died(c.state, SLIME.id, NOW + 1300, false)
+    check(news(1300):find('^Somebody else killed Stoneskin Slime'), 'not yours')
+end)
+
+test('nothing goes to Slack about an NM that is no favourite', function()
+    local c, told = ctx({ours = {[SLIME.id] = true}, near = {[SLIME.id] = '5 yalms N'}}), {}
+    hunt.choose(c.state, nil, nil, false)
+    same(#select(2, hunt.news(c, told)), 0, 'near')
+    hunt.died(c.state, SLIME.id, NOW + 60, true)
+    c.date = NOW + 61
+    same(#select(2, hunt.news(c, told)), 0, 'dead')
+end)
+
+test('//hunt slack: the link, a test, and an NM that comes up', function()
+    ap('use everything')
+    game.mobs[SLIME.id] = nil
+    go(RALA)
+    browse('POST', '/hunts', json.encode({zone = RALA, on = true}))
+    forget_posts() clear()
+    command('hunt slack https://example.com/services/T0/B0/x')
+    play(1)
+    check(said('not a Slack link'), 'another site')
+    command('hunt slack test')
+    play(1)
+    check(said('there is no link yet') and #slacked == 0, 'without a link')
+    command('hunt slack ' .. LINK)
+    play(3)
+    same(read_file(SLACK_FILE), LINK, 'the file')
+    check(said('Slack has it') and posted('AutoPilot can post here'), 'the test')
+    same(slacked[1].path, '/services/T0AB/B0CD/efGH12', 'where it goes')
+    check(not said('efGH12'), 'the link is in chat')
+
+    forget_posts()
+    play(310) -- it was near you in an earlier test
+    add_mob({id = SLIME.id, name = 'Stoneskin Slime', x = 10, y = 0, claim_id = 0})
+    play(4)
+    check(posted('^<!channel> Stoneskin Slime is up near you, 10 yalms E'), 'up')
+    game.mobs[SLIME.id].claim_id = ME
+    play(4)
+    check(posted('^You are fighting Stoneskin Slime'), 'the fight')
+    die(SLIME.id)
+    play(4)
+    check(posted('^You killed Stoneskin Slime'), 'the kill')
+    same(#slacked, 3, 'how many')
+    game.mobs[SLIME.id] = nil
+end)
+
+test('Slack that does not answer is tried again, and a link it does not know is said once', function()
+    forget_posts() clear()
+    slack_says = '500 Oops'
+    command('hunt slack test')
+    play(30)
+    same(#slacked, 2, 'tried again')
+    slack_says = '200 OK'
+    play(30)
+    check(#slacked == 3 and said('Slack has it'), 'the third time')
+    slack_says = '404 Not Found'
+    command('hunt slack test')
+    play(60)
+    check(#slacked == 4 and said('does not take your link'), 'a wrong link')
+    slack_says = '200 OK'
+    command('hunt slack off')
+    play(1)
+    same(read_file(SLACK_FILE), nil, 'the link is gone')
+    command('hunt slack test')
+    play(5)
+    same(#slacked, 4, 'nothing more is sent')
+end)

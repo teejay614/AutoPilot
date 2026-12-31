@@ -713,6 +713,17 @@ The notorious monsters (NMs) of every zone in the game are on the Hunts page, un
 - You get a line in chat when a favourite is near you, and when it can be back. `//hunt tell` stops that.
 - Drag the box to move it, or turn it off with `//hunt box`.
 
+**Messages in Slack**, for when you are away from the keyboard
+
+- AutoPilot can post in your own Slack when a favourite is near you, when you start to fight it, when it dies, and when it can be back. It is off until you give it a link.
+- The first and the last ping the whole channel (`@channel`), so your phone can make a sound. The other two are only a line. Make a channel of your own for it if others don't want that.
+- In Slack, make an app at [api.slack.com/apps](https://api.slack.com/apps), turn on Incoming Webhooks and add one for your channel. Copy its link.
+- Type `//hunt slack ` with the link behind it, or save the link in a text file `data/slack.txt` in the AutoPilot folder and type `//hunt slack test`. A test appears in your channel.
+- Keep the link to yourself: whoever has it can post in your channel. It stays on your PC, in that file. `//hunt slack off` deletes it.
+- It only sees an NM within 50 yalms, so stay close to where it comes. The game and AutoPilot have to be running.
+- An NM you have everything from is left out, as in chat. One whose time nobody knows, like Ravenous Snapweed, gets no message that it can be back. Without Kill timers there is none about its death or that either.
+- `//hunt tell` only turns off the lines in chat, not the ones in Slack.
+
 **In game**
 
 - `//hunt add emperor` makes an NM a favourite and `//hunt skip emperor` takes it out. It looks in your zone first.

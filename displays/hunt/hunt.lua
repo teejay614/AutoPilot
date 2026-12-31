@@ -1,10 +1,11 @@
 -- The hunt helper: reads the game for lib/hunt.lua, draws the box and answers //hunt. Runs inside AutoPilot, see lib/displays.lua.
--- It only looks at what the game already gave you, up to 50 yalms away: it asks the game nothing, and tells nobody.
+-- It only looks at what the game already gave you, up to 50 yalms away: it asks the game nothing. It tells nobody, except your own Slack if you give it a link.
 config = require('config')
 texts = require('texts')
 local hunt = require('lib/hunt')
 local files = require('lib/files')
 local json = require('lib/json')
+local slack = require('lib/slack')
 local res = require('resources')
 
 _addon.name = 'Hunt'
@@ -35,6 +36,7 @@ local looked = 0
 local claims = {}              -- [id] = whether your party had the claim of an NM when you last saw it
 
 local function say(text) windower.add_to_chat(207, 'Hunt: ' .. text) end
+slack.setup(autopilot.data .. 'slack.txt', say)
 local function path() return autopilot.data .. owner .. '_hunt.json' end
 local function save() files.write(path(), json.encode({died = state.died, sold = state.sold, had = state.had, fav = state.fav, kills = state.kills})) end
 
@@ -104,7 +106,7 @@ local function timing() return autopilot.parts.uses('killtimers') end
 
 local function context()
     local zone = windower.ffxi.get_info().zone
-    return {zone = zone, area = res.zones[zone] and res.zones[zone].en or '', state = state, have = have, near = around(zone), date = os.time(),
+    return {zone = zone, area = res.zones[zone] and res.zones[zone].en or '', state = state, have = have, near = around(zone), ours = claims, date = os.time(),
         elsewhere = settings.elsewhere, drops = settings.drops, names = names, timers = timing(), square = square(), name = function(id) return res.items[id].en end}
 end
 
@@ -197,12 +199,15 @@ end
 
 windower.register_event('prerender', function()
     local now = os.clock()
+    slack.step(now)
     if now - looked < 1 then return end
     looked = now
     if loading or not ready() then return box:hide() end
     local ctx = context()
     hunt.look(ctx)
-    for _, line in ipairs(hunt.news(ctx, told)) do if settings.tell then say(line) end end
+    local lines, posts = hunt.news(ctx, told)
+    for _, line in ipairs(lines) do if settings.tell then say(line) end end
+    for _, p in ipairs(posts) do slack.post(p.text, p.ping) end
     draw(ctx)
 end)
 
@@ -233,6 +238,7 @@ windower.register_event('addon command', function(what, ...)
         config.save(settings)
         redraw()
         say((what == 'box' and 'the box is ' or 'telling you in chat is ') .. (settings[key] and 'ON' or 'OFF'))
+    elseif what == 'slack' then slack.command(text)
     elseif what == 'drops' then
         if text ~= '' and not DROPS[text:lower()] then return say('like this: //hunt drops close, //hunt drops all or //hunt drops none') end
         settings.drops = text ~= '' and text:lower() or ({close = 'all', all = 'none'})[settings.drops] or 'close'
@@ -241,6 +247,7 @@ windower.register_event('addon command', function(what, ...)
         say('drops: ' .. DROPS[settings.drops])
     elseif what == 'help' then
         say('//hunt lists what you miss and where to get it. //hunt box and //hunt tell turn the box and the lines in chat on or off')
+        say('//hunt slack <link> posts in your own Slack when a favourite is near you, when you fight it, when it dies and when it can be back. //hunt slack test, //hunt slack off')
         say('//hunt drops close, all or none: whose drops are in the box')
         say('//hunt got <name> counts something as yours, like //hunt got regen. //hunt miss <name> puts it back')
         say('//hunt kills says how often you killed each of your favourites, and when')

@@ -263,6 +263,8 @@ end
 asked, ffxiah = {}, function() end
 -- whereisdi.com: every request is kept in `web`, and the site says DI is at `di_at`, or nothing at all when that is nil.
 web, di_at = {}, 'Reisenjima in progress'
+-- Slack: every post is kept in `slacked`, and it answers `slack_says`, or nothing at all when that is nil.
+slacked, slack_says = {}, '200 OK'
 local function whereisdi(request)
     local method, path = request:match('^(%u+) (%S+)')
     web[#web + 1] = {url = 'https://api.whereisdi.com' .. path, method = method, body = request:match('\r\n\r\n(.*)$'), text = request}
@@ -287,6 +289,9 @@ package.preload.ssl = function()
                     if answer == nil then answer = whereisdi(request) or false end
                     if not answer then return nil, 'wantread', '' end
                     n = 1000
+                elseif not answer and request:find('\r\nHost: hooks%.slack%.com\r\n') then
+                    slacked[#slacked + 1] = {path = request:match('^POST (%S+)'), body = request:match('\r\n\r\n(.*)$')}
+                    answer = slack_says and 'HTTP/1.1 ' .. slack_says .. '\r\n\r\nok' or false
                 elseif not answer then
                     local path, site = request:match('^GET (%S+)'), request:match('Cookie: sid=(%d+)')
                     if request:find('\r\nHost: vana%-portal%.com\r\n') then path = 'vana-portal' .. path end

@@ -604,20 +604,44 @@ function hunt.here(ctx)
     return rows
 end
 
--- What is new, for chat. told is a table it keeps: here[id] = when you last had it near you, back[id] and chest[id] = the death it was about, used = when you last used a key.
+-- What is new, for chat, and for Slack: {{text, ping}}. ctx.ours: [id] = true for what your party has the claim of.
+-- told is a table it keeps: here[id] = when you last had it near you, back[id] and chest[id] = the death it was about, used = when you last used a key,
+-- fight[id] = when you last had its claim, dead[id] = the last death it knows of.
 function hunt.news(ctx, told)
     told.here, told.back, told.chest = told.here or {}, told.back or {}, told.chest or {}
-    local lines = {}
+    told.fight, told.dead = told.fight or {}, told.dead or {}
+    local lines, posts = {}, {}
+    local function post(text, ping) posts[#posts + 1] = {text = text, ping = ping} end
+    local function claimed(nm)
+        for _, id in ipairs(nm.ids or {nm.id}) do if ctx.near[id] and ctx.ours and ctx.ours[id] then return true end end
+    end
     local function each(nm)
         local id, age, want = nm.key, since(nm.key, ctx), hunted(nm, ctx) and wanted(nm, ctx)
         local died, from, till = age and ctx.state.died[id], back(nm)
+        local place = nm.area .. (nm.at and nm.at ~= '' and ' (' .. nm.at .. ')' or '')
+        local before = told.dead[id]
+        if before and died and died - before >= SAME and want then
+            local k = ctx.state.kills[id]
+            local ours = k and math.abs(died - k.times[1]) < SAME
+            post(('%s %s, in %s.'):format(ours and 'You killed' or 'Somebody else killed', nm.name, place))
+        end
+        told.dead[id] = died or before or 0
         if near(nm, ctx) then
             local last = told.here[id]
-            if want and (not last or ctx.date - last > AWAY or died and died >= last) then lines[#lines + 1] = ('%s is %s.'):format(nm.name, (hunt.status(nm, ctx))) end
+            if want and (not last or ctx.date - last > AWAY or died and died >= last) then
+                lines[#lines + 1] = ('%s is %s.'):format(nm.name, (hunt.status(nm, ctx)))
+                post(('%s is up near you, %s, in %s.'):format(nm.name, near(nm, ctx), place), true)
+            end
             told.here[id] = ctx.date
+            if claimed(nm) then
+                local fought = told.fight[id]
+                if want and (not fought or ctx.date - fought > AWAY or died and died >= fought) then post(('You are fighting %s, in %s.'):format(nm.name, place)) end
+                told.fight[id] = ctx.date
+            end
         elseif want and died and from and age >= from and age < till and told.back[id] ~= died and (told.here[id] or 0) <= died then
             told.back[id] = died
             lines[#lines + 1] = ('%s can be back any time now, in %s%s.'):format(nm.name, nm.area, nm.at ~= '' and ' (' .. nm.at .. ')' or '')
+            post(lines[#lines], true)
         end
         local left = hunted(nm, ctx) and chest_left(nm, ctx)
         if left and left <= 60 and told.chest[id] ~= died then
@@ -627,7 +651,7 @@ function hunt.news(ctx, told)
     end
     for _, nm in ipairs(hunt.LIST) do each(nm) end
     for _, nm in ipairs(mine(ctx.state)) do if nm.ids then each(nm) end end
-    return lines
+    return lines, posts
 end
 
 -- How an NM that isn't in this file appears, in a few words.
