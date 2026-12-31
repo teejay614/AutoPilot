@@ -6288,6 +6288,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.36.1', items: [
+    "Haste is now left to a Red Mage for as long as one is in your party and on their feet. You cast it on the party when there is none. You used to take over after 45 seconds."]},
   {version: '0.36.0', items: [
     "AutoPilot can ask in party chat for Refresh and Haste when a Red Mage is with you, and for Ballad when a Bard is. It asks once your party has fought for a minute, and then every minute until you have it, with auto-translate. Switch it on with `//ap buff ask on` or on the Buffs page."]},
   {version: '0.35.3', items: [

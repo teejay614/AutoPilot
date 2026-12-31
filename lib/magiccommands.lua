@@ -162,7 +162,7 @@ function C.buff(args, a2, cmd)
         say(('Protectra, Shellra, songs and rolls wait until %d of your party are close to you, for up to %d seconds'):format(b.gather, magic.GATHER_WAIT))
     elseif a2 == 'leave' then
         b.leave = on_off(args[3] and args[3]:lower(), b.leave ~= false)
-        say('Leaving buffs to a job that does them better ' .. (b.leave and 'ON' or 'OFF') .. ': Protect to a PLD, Haste and Refresh to a RDM, Regen to a SCH, for up to ' .. magic.LEAVE_FOR .. ' seconds')
+        say('Leaving buffs to a job that does them better ' .. (b.leave and 'ON' or 'OFF') .. ': Protect to a PLD, Haste and Refresh to a RDM, Regen to a SCH, for up to ' .. magic.LEAVE_FOR .. ' seconds. Haste for as long as a RDM player is there')
     elseif a2 == 'ask' then
         b.ask = on_off(args[3] and args[3]:lower(), b.ask)
         say('Asking in party chat for Refresh and Haste from a RDM and Ballad from a BRD, in fights of over a minute, ' .. (b.ask and 'ON' or 'OFF'))

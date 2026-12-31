@@ -292,6 +292,8 @@ on the Healing and Buffs pages, and all of them start off.
   them alone if someone else is raising them. It can wait until the fight is over, and stops below 30% MP. Cures come first.
 - **Buffs**: pick the ones you want and they are cast again when they wear off, in the strongest version you have. Press Edit to choose
   who gets one (you, everyone, or only some people) and whether it is only for fights, or only for outside them. Buffs stop below 30% MP, to save it for cures.
+  - **Leaving buffs to others**: Protect is left to a Paladin, Refresh to a Red Mage and Regen to a Scholar, until somebody has gone 45 seconds without it.
+    Haste is left to a Red Mage for as long as a player with that job is in your party and on their feet. Without one, you cast it. `//ap buff leave off` stops all of this.
   - **Barspells follow the enemy**: tick one barspell for an element, and one against a status effect if you like. When an enemy you are fighting starts to cast,
     you get the one that helps against that spell instead: Baraera for Aeroja, Barsilencera for Silence. If it mixes them, the one you have on stays
     while it still helps, until two spells in a row need the other or the enemy it was for dies. Three minutes after its last spell, the one you ticked counts again.
