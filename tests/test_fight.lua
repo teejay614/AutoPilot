@@ -999,6 +999,7 @@ test('a Provoke the game refuses on the way is tried again soon, but not faster 
 end)
 
 test('abilities with a short reach still wait until you are there', function()
+    carry(78, 'Thr. Tomahawk', 99)
     run_in(15, {'Shield Bash', 'Tomahawk'})
     same(wait_for('^/ja', 2), nil, 'typed at 15 yalms')
     far(mob, 9)

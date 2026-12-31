@@ -493,6 +493,7 @@ function magic.buff(s, p, level, pressing) -- level: only these. pressing: only 
         if name and def.any and not usable(s, name) then -- a weaker one will do, like Utsusemi: Ichi
             for _, n in ipairs(def.spells) do if usable(s, n) then name = n break end end
         end
+        if name and s.spells[name].out then name = nil end -- no ninjutsu tools left. Every version uses the same ones
         if name and its_time(s, x) and (foe or not def.enemy) then
             local key = ':' .. x.name
             local need, close = {}, {}
@@ -623,6 +624,10 @@ function magic.note(s, p)
     if not ready(s, '#magic') then return 'The game is refusing spells, trying again soon.' end
     if s.buffs[INVISIBLE] and not s.fighting then return 'Waiting: you are Invisible.' end
     if (m.debuffs.on or m.burst.on) and not ready(s, '#enemy') then return 'The game is refusing spells on the enemy, trying again soon.' end
+    for _, x in ipairs(m.buffs.on and m.buffs.list or {}) do
+        local name = x.on and m.buffs[x.level or 'normal'] ~= false and best(s, spells.buffs[x.name].spells)
+        if name and s.spells[name].out then return ("Can't cast %s: %s."):format(x.name, s.spells[name].out) end
+    end
     return ''
 end
 
