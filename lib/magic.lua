@@ -146,6 +146,12 @@ end
 local function can_spread(s, p)
     return s.buffs[ACCESSION] or (s.buffs[LIGHT] or s.buffs[spells.helpers['Addendum: White']]) and helps(s, p, 'Accession')
 end
+-- Whether you could spread with one more stratagem, so waiting for it makes sense.
+local function will_spread(s, p)
+    if not (s.buffs[LIGHT] or s.buffs[spells.helpers['Addendum: White']]) or not p.magic.helpers.on or not magic.can_use(s, 'Accession') then return false end
+    for _, n in ipairs(p.magic.helpers.list) do if n == 'Accession' then return true end end
+    return false
+end
 
 ------------------------------------------------------------------ cures
 
@@ -460,6 +466,17 @@ local function may_spread(s, p, x, rank)
     if p.magic.buffs.accession_keep and (s.charges or 0) < 2 then return false end -- the last one is for status effects and cures
     return not outranked(s, p, x, rank)
 end
+-- A buff for the party that you ticked Accession for waits for a stratagem, as going round one by one takes long and costs more MP.
+-- After SPREAD_WAIT seconds it goes round anyway, like when cures keep taking the stratagems.
+magic.SPREAD_WAIT = 180
+local spreading = {} -- [buff] = {since, last}: when it started waiting, and when it last asked
+local function wait_to_spread(s, p, name)
+    if not will_spread(s, p) then return false end
+    local w = spreading[name]
+    if not w or s.now < w.last or s.now - w.last > 30 then w = {since = s.now} spreading[name] = w end
+    w.last = s.now
+    return s.now - w.since < magic.SPREAD_WAIT
+end
 -- A barspell you ticked, or in its place the one against what the enemy casts, if you can cast that.
 local function fitting(s, b, x)
     local def = spells.buffs[x.name]
@@ -478,7 +495,7 @@ function magic.buff(s, p, level, pressing) -- level: only these. pressing: only 
     local foe = s.foe -- for the ones that take something from an enemy, like Absorb-STR
     if foe and (foe.far > magic.REACH or foe.hpp <= 0 or not ready(s, '#enemy') or has(foe, magic.SLEEP)) then foe = nil end
     local taken = {} -- taken: who already gets one of a kind, like Haste before Flurry
-    local waiting -- a party-wide one waiting for the party to gather. The others still go.
+    local waiting -- one waiting for the party to gather, or for a stratagem. The others still go.
     local list, rank = {}, ranks(b)
     for _, l in ipairs(magic.LEVELS) do
         local step = {}
@@ -527,8 +544,11 @@ function magic.buff(s, p, level, pressing) -- level: only these. pressing: only 
                 elseif area and #close > 1 then
                     if usable(s, area) then return cast(area, s.members[1], 'buff:' .. s.members[1].id .. key, more) end
                 elseif usable(s, name) then
-                    if x.accession and spells.accession[name] and usable(s, name, 2) and others_lack(s, need[1], def) and may_spread(s, p, x, rank) then more.spread = true end
-                    return cast(name, need[1], 'buff:' .. need[1].id .. key, more)
+                    local spread, hold = x.accession and spells.accession[name] and usable(s, name, 2) and others_lack(s, need[1], def), nil
+                    if spread and may_spread(s, p, x, rank) then more.spread, spreading[x.name] = true, nil
+                    elseif spread and def.to ~= 'me' and not area then hold = wait_to_spread(s, p, x.name) end
+                    if not hold then return cast(name, need[1], 'buff:' .. need[1].id .. key, more) end
+                    waiting = waiting or 'Waiting for a stratagem to spread ' .. name
                 end
             end
         end

@@ -518,6 +518,50 @@ test('Accession: the last stratagem is kept when you ask for that', function()
     same(magic.buff(s, p).spread, true, 'with two')
 end)
 
+test('Accession: a buff for the party waits for a stratagem, and does not go round one at a time', function()
+    local s, p = scholar({'Regen'}, 0)
+    p.magic.buffs.list = {p.magic.buffs.list[2]}
+    local a, why = magic.buff(s, p)
+    same(a, nil, 'cast without a stratagem') same(why, 'Waiting for a stratagem to spread Regen IV', 'why')
+    s.now, s.charges = 180, 1
+    same(magic.buff(s, p).spread, true, 'spread once one is back')
+    s.charges, p.magic.buffs.accession_keep = 1, true
+    same(magic.buff(s, p), nil, 'the kept one does not count')
+    s.members[2].status[42] = true
+    same(magic.buff(s, p).name, 'Regen IV', 'only you need it')
+end)
+
+test('Accession: it only waits when a stratagem can come, and not for ever', function()
+    local function lone(charges)
+        local s, p = scholar({'Regen'}, charges)
+        p.magic.buffs.list = {p.magic.buffs.list[2]}
+        return s, p
+    end
+    local s, p = lone(0)
+    s.buffs = {}
+    same(magic.buff(s, p).name, 'Regen IV', 'without Light Arts')
+    s, p = lone(0)
+    p.magic.helpers.list = {}
+    same(magic.buff(s, p).name, 'Regen IV', 'with Accession switched off')
+    s, p = lone(0)
+    s.mp = 100
+    same(magic.buff(s, p).name, 'Regen IV', 'without the MP to spread it')
+    s, p = lone(0)
+    s.now = 1000
+    same(magic.buff(s, p), nil, 'waits')
+    for t = 1010, 1000 + magic.SPREAD_WAIT - 10, 10 do s.now = t same(magic.buff(s, p), nil, 'still waits') end
+    s.now = 1000 + magic.SPREAD_WAIT
+    local a = magic.buff(s, p)
+    same(a.name, 'Regen IV', 'goes ahead') same(a.spread, nil, 'on one person')
+end)
+
+test('Accession: buffs you only cast on yourself, and the other buffs, do not wait', function()
+    local s, p = scholar({'Regen', 'Stoneskin'}, 0)
+    p.magic.buffs.list = {p.magic.buffs.list[2], p.magic.buffs.list[1]}
+    local a = magic.buff(s, p)
+    same(a.name, 'Stoneskin', 'goes on while Regen waits') same(a.spread, nil, 'on you')
+end)
+
 test('Accession: the order is saved, only holds what is ticked, and new ones go last', function()
     local tidy = require('lib/profile').magic
     local function buffs(order) return tidy({buffs = {accession = order, accession_keep = true, list = {
@@ -750,9 +794,9 @@ test('barspells: status effects too, and only what counts', function()
     bars.clear()
 end)
 
-test('Accession: without a stratagem Regen is still cast, on one person at a time', function()
+test('Accession: with the ability switched off Regen is still cast, on one person at a time', function()
     local s, p = scholar({'Regen'}, 0)
-    p.magic.buffs.list = {p.magic.buffs.list[2]}
+    p.magic.buffs.list, p.magic.helpers.list = {p.magic.buffs.list[2]}, {}
     local a = magic.buff(s, p)
     same(a.name, 'Regen IV') same(a.spread, nil, 'spread') same(a.target, '<me>')
     s.members[1].status[42] = true

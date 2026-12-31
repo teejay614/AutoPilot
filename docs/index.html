@@ -1282,7 +1282,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <p class="reset"><button data-reset="buffs">Default</button></p>
       </section>
       <section class="card" id="accession-card">
-        <div class="head"><h2>Accession first</h2><p class="note">The buffs you ticked Accession for. The one nearest the top gets your stratagems first. While it is still needed, the ones below are cast on one person at a time.</p></div>
+        <div class="head"><h2>Accession first</h2><p class="note">The buffs you ticked Accession for. The one nearest the top gets your stratagems first. While it is still needed, the ones below wait, for up to 3 minutes. Ones only for yourself, like Stoneskin, are cast on you meanwhile.</p></div>
         <ol id="accession-order" class="list"></ol>
         <p class="note" id="accession-empty">None yet. Press Edit on a buff below and tick Spread it to my party with Accession.</p>
         <p class="note" id="accession-off" hidden>Accession is switched off under Abilities that help on the Healing page.</p>
@@ -6286,6 +6286,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.35.3', items: [
+    "Buffs you ticked for Accession, like Aurorastorm and Regen, now wait for a stratagem and reach your whole party at once. They used to go round one person at a time. After 3 minutes without a stratagem they still do."]},
   {version: '0.35.2', items: [
     "Hunt box in the game: shorter. It no longer says how long each NM takes to come back, like \"Respawn: 17 to 20 minutes\" or \"Can pop again 30 minutes after its ToD\". The countdowns, ToD, placeholders and drops stay. Want those lines back? Switch on \"How long each one takes to come back\" with the Hunt helper's choices on the Config page."]},
   {version: '0.35.1', items: [
