@@ -1378,10 +1378,17 @@ do
         local name, state = name_and_state(args, 2)
         local when = ({calm = 'calm', always = 'always', fight = ''})[(args[#args] or ''):lower()]
         if when and #args > 2 then name = table.concat(args, ' ', 2, #args - 1) end
+        local hate = #args > 2 and args[#args]:lower() == 'hate'
+        if hate then name = table.concat(args, ' ', 2, #args - 1) end
         local a = pick(profile.abilities, name, function(x) return x.name end)
         if not a then return say('No ability called ' .. name .. ' in this profile') end
+        if hate then
+            a.hate, a.when = true, nil
+            say(a.name .. ' is only used when the enemy turns on somebody else in your party' .. (a.on and '' or ' (it is off)'))
+            return save()
+        end
         if when and #args > 2 then
-            a.when = when ~= '' and when or nil
+            a.when, a.hate = when ~= '' and when or nil, nil
             say(a.name .. ' is used ' .. ({calm = 'only out of combat', always = 'in or out of combat', [''] = magic.roles.ANYTIME[a.name] and 'in or out of combat' or 'in combat'})[when] .. (a.on and '' or ', once you switch it on'))
             return save()
         end

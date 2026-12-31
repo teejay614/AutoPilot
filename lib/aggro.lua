@@ -32,6 +32,16 @@ function aggro.on(id, ids, now)
     return false
 end
 
+aggro.LOST = 8 -- seconds a swing at somebody else tells who it is after
+
+-- Whether enemy id is after somebody else in your party: the last thing it did was to them and not to you.
+function aggro.lost(id, me, ids, now)
+    local x = seen[id]
+    if not x or now - x.at > aggro.LOST or now < x.at or x.on[me] then return false end
+    for target in pairs(x.on) do if ids[target] then return true end end
+    return false
+end
+
 -- Forget everything, as on zoning.
 function aggro.clear() seen, count = {}, 0 end
 

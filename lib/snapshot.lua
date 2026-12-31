@@ -560,6 +560,7 @@ function snapshot.take(now)
     if not t then aimed = {at = 0} end
     if t and t.spawn_type == 16 and t.valid_target and t.hpp > 0 then
         s.target = t
+        s.lost_hate = require('lib/aggro').lost(t.id, player.id, s.party.ids, now) -- it is hitting somebody else in your party
         if aimed.id ~= t.id then aimed = {id = t.id, at = now} end
         s.target_at = aimed.at
         s.distance = math.sqrt(t.distance)

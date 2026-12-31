@@ -1955,7 +1955,7 @@ function clean(raw) {
       if (typeof a.lasts === 'number') o.lasts = num(a.lasts, 1, 600);
       if (['always', 'calm'].includes(a.when)) o.when = a.when;
       if (a.timing === 'before_ws') o.timing = 'before_ws';
-      for (const k of ['chain_only', 'fuel', 'enemy']) if (a[k] === true) o[k] = true;
+      for (const k of ['chain_only', 'fuel', 'enemy', 'hate']) if (a[k] === true) o[k] = true;
       if (typeof a.behind === 'boolean') o.behind = a.behind;
       if (Array.isArray(a.blocked_by)) o.blocked_by = a.blocked_by.filter(Number.isInteger);
       return o;
@@ -2211,6 +2211,7 @@ function when(a) {
   if (RUNE_FIRST.includes(a.name)) t.push('with a rune up');
   if (a.timing && a.when !== 'calm') t.push('right before a weaponskill');
   if (fromBehind(a)) t.push("when you're behind the enemy");
+  if (a.hate && a.when !== 'calm') t.push('only when the enemy turns on someone else');
   if (a.chain_only && a.when !== 'calm') t.push('only if the chain continues');
   if (a.fuel && a.when !== 'calm') t.push('held until a long chain starts');
   t.push(a.when === 'calm' ? 'only out of combat' : a.when === 'always' || ANYTIME.includes(a.name) ? 'in or out of combat' : 'in combat');
@@ -2256,7 +2257,7 @@ function drawAbilities() {
           ...[...(ANYTIME.includes(a.name) ? [] : [['', 'In combat']]), [ANYTIME.includes(a.name) ? '' : 'always', 'In or out of combat'], ['calm', 'Only out of combat']]
             .map(([value, textContent]) => el('option', {value, textContent, selected: value === (a.when === 'always' && ANYTIME.includes(a.name) ? '' : a.when || '')})))),
         ...(a.when === 'calm' ? [] : [check('timing', 'Right before a weaponskill', 'before_ws')]),
-        el('label', {}, el('input', {type: 'checkbox', checked: fromBehind(a), onchange: e => { a.behind = e.target.checked; changed(); }}), "Only when you're behind the enemy"), ...(a.when === 'calm' ? [] : [check('chain_only', 'Only if the chain continues (2000+ TP)'), check('fuel', 'Hold until a 3+ step chain starts')]), check('enemy', 'Used on the enemy'))] : []));
+        el('label', {}, el('input', {type: 'checkbox', checked: fromBehind(a), onchange: e => { a.behind = e.target.checked; changed(); }}), "Only when you're behind the enemy"), ...(a.when === 'calm' ? [] : [check('chain_only', 'Only if the chain continues (2000+ TP)'), check('fuel', 'Hold until a 3+ step chain starts'), check('hate', 'Only when the enemy turns on someone else in your party')]), check('enemy', 'Used on the enemy'))] : []));
   };
   // Shown A to Z. The profile keeps its own order, because that decides which one goes first.
   const byName = (a, b) => a.localeCompare(b), {job, sub} = profile;
