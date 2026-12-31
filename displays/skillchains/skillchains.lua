@@ -286,9 +286,10 @@ windower.register_event('prerender', function()
         reson.name = res[reson.res][reson.id].name
         reson.props = reson.props or not reson.bound and colorize(reson.active) or 'Chainbound Lv.%d':format(reson.bound)
         reson.elements = reson.elements or reson.step > 1 and settings.Show.burst[info.job] and '(%s)':format(colorize(sc_info[reson.active[1]])) or ''
+        idle(false) -- AutoPilot's, from lib/chainbox.lua
         skill_props:update(reson)
         skill_props:show()
-    elseif not visible then
+    elseif not visible and not idle(true) then
         skill_props:hide()
     end
 end)

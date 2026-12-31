@@ -217,11 +217,13 @@ local OF = {
         toggle('cutscene', 'Hide in cutscenes', read('hide_on_cutscene'), 'hideoncutscene'),
     },
     skillchains = {
+        switch('stay', 'Stay on screen without a skillchain', read('stay'), write('stay'), 'It still hides in cutscenes and while zoning'),
         chain_part('weapon', 'Weaponskills that close the chain'), chain_part('spell', 'Spells that close it'), chain_part('pet', 'Pet moves that close it'),
         chain_part('burst', 'Elements to burst'), chain_part('props', 'Properties of the chain'), chain_part('step', 'Which step it is'), chain_part('timer', 'Time left'),
         switch('color', 'Colors', read('color'), write('color')),
         switch('aeonic', "Count on other people's Aeonic weapons", read('aeonic'), write('aeonic')),
         number('size', 'Size of the text', 8, 30, read('display.text.size'), write('display.text.size', function(_, e, v) e.skill_props:size(v) end)),
+        percent('bg', 'Background, % solid', 0, read('display.bg.alpha'), write('display.bg.alpha', function(_, e, v) e.skill_props:bg_alpha(v) end)),
         color('textcolor', 'Color of the text', 'display.text', function(d, ...) d.env.skill_props:color(...) end),
         {id = 'move', label = 'Move the box', act = function(d) send(d, 'move') return 'Drag the box in the game, then press this again.' end},
     },

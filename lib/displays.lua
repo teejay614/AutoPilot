@@ -6,7 +6,7 @@ local displays = {}
 
 displays.LIST = {
     {key = 'gear', name = 'Equipment', addon = 'equipviewer', commands = {ev = true, equipviewer = true}},
-    {key = 'skillchains', name = 'Skillchains', addon = 'skillchains', commands = {sc = true, skillchains = true}},
+    {key = 'skillchains', name = 'Skillchains', addon = 'skillchains', commands = {sc = true, skillchains = true}, look = 'display', lines = 'lib/chainbox'},
     {key = 'scoreboard', name = 'Scoreboard', addon = 'scoreboard', commands = {sb = true, scoreboard = true}, look = 'display', lines = 'lib/scorebox'},
     {key = 'distance', name = 'Distance', addon = 'distanceplus', commands = {dp = true, distance = true, distanceplus = true}},
     {key = 'tparty', name = 'Party TP', addon = 'tparty', commands = {tparty = true}},
