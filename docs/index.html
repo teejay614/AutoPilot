@@ -6283,6 +6283,9 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.35.0', items: [
+    "The main box in the game can now show the last things you did: weaponskills, abilities, spells and items, by hand or by AutoPilot, with the time and what came of it. The newest is at the bottom.",
+    "It is off until you want it. Tick Recent actions under Overlay on the Config page, or type `//ap overlay history on`. It shows 5 lines, and you can choose 3 to 15, like `//ap overlay history 8`."]},
   {version: '0.34.0', items: [
     "The scoreboard is simpler: the 5 names with the most damage, as Name, DPS, Pct and Total. Under its Choices on the Config page you can bring back the other lines and have more names."]},
   {version: '0.33.0', items: [
