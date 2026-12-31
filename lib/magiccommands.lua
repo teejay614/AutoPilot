@@ -163,6 +163,9 @@ function C.buff(args, a2, cmd)
     elseif a2 == 'leave' then
         b.leave = on_off(args[3] and args[3]:lower(), b.leave ~= false)
         say('Leaving buffs to a job that does them better ' .. (b.leave and 'ON' or 'OFF') .. ': Protect to a PLD, Haste and Refresh to a RDM, Regen to a SCH, for up to ' .. magic.LEAVE_FOR .. ' seconds')
+    elseif a2 == 'ask' then
+        b.ask = on_off(args[3] and args[3]:lower(), b.ask)
+        say('Asking in party chat for Refresh and Haste from a RDM and Ballad from a BRD, in fights of over a minute, ' .. (b.ask and 'ON' or 'OFF'))
     elseif a2 == 'follow' then
         b.follow = on_off(args[3] and args[3]:lower(), b.follow ~= false)
         say(b.follow and 'Barspells follow what the enemy casts. Until it casts, you get the one you ticked' or 'Barspells don\'t follow the enemy. You always get the one you ticked')
