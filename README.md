@@ -297,6 +297,10 @@ on the Healing and Buffs pages, and all of them start off.
     while it still helps, until two spells in a row need the other or the enemy it was for dies. Three minutes after its last spell, the one you ticked counts again.
     They keep the step (high, normal or low) of the one you ticked. In the high step, one you need right now also goes before cures,
     unless someone is in danger (below 40% HP, or what you set for cures). Turn it off with **Barspells follow what the enemy casts** on the Buffs page.
+  - **Ask for Refresh and Ballad**, on the Buffs page or with `//ap buff ask on`, asks in party chat when you go without: a Red Mage for Refresh, a Bard for Ballad,
+    or both in one line. It uses the game's auto-translate words. It waits 20 seconds first, asks again after 3 minutes, and stops after two times without an answer.
+    Trusts are not asked, nor for what you can cast yourself. Refresh does nothing while Sublimation is on, so Sublimation waits up to a minute for an answer,
+    and while it is on you only ask for Ballad. It is off until you switch it on, and only works while Auto is on, outside towns.
   - Dark Knights can also pick the **Absorb** spells (the stats and accuracy) and **Drain II**, which uses Drain III too. These are cast on the
     enemy you are fighting, and again once the buff they give you is gone, but not within a minute. A sleeping enemy is left alone.
 - **Abilities that help**: Afflatus Solace, Light Arts, Addendum: White and Sublimation are kept up. Divine Seal is used right before
@@ -311,10 +315,6 @@ on the Healing and Buffs pages, and all of them start off.
     several people share a status effect, when several are hurt and you have no Curaga ready, and for buffs you tick it for under Edit.
     The Buffs page lists those buffs under **Accession first**. The one at the top gets your stratagems first. While it is still needed, the ones below
     are cast on one person at a time. Without a stratagem left, the spell is still cast, on one person at a time. You can also keep your last stratagem for status effects and cures.
-  - **Ask for Refresh and Ballad**, on the Buffs page or with `//ap buff ask on`, asks in party chat when you go without: a Red Mage for Refresh, a Bard for Ballad,
-    or both in one line. It uses the game's auto-translate words. It waits 20 seconds first, asks again after 3 minutes, and stops after two times without an answer.
-    Trusts are not asked, nor for what you can cast yourself. Refresh does nothing while Sublimation is on, so Sublimation waits up to a minute for an answer,
-    and while it is on you only ask for Ballad. It is off until you switch it on, and only works while Auto is on, outside towns.
   - **Martyr** heals a party member below 30% HP at once, for a quarter of your HP. Only while you are above 60% HP and cures are on.
   - **Devotion** gives MP to a party member below 30% MP, for a quarter of your HP. Only while you are above 70% HP. You can name who gets it.
 
