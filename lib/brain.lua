@@ -70,6 +70,14 @@ local function pick_ability(s, p, ctx, timing)
     end
 end
 
+local WORTH = 2 -- a skillchain of this level is worth leaving your own order for, like Fusion or Light
+
+-- Whether somebody else had a part in this skillchain, or in opening one.
+local function with_others(c, me)
+    for _, h in ipairs(c.history or {}) do if h.who ~= me then return true end end
+    return false
+end
+
 -- Follow the player's own weaponskill order. Returns false if there isn't one for this weapon.
 local function plan_custom(s, ctx, c, opt)
     local list = s.custom
@@ -86,6 +94,14 @@ local function plan_custom(s, ctx, c, opt)
             ctx.live = c
         else
             pos = 1
+        end
+    end
+    if c and not ctx.live and with_others(c, s.player.name) then
+        -- Somebody else used one in between, and your next step doesn't go on it: close it with one that does.
+        local path = chain.continue(c.props, c.step, 1, s.ws, opt)
+        if path[1] and path[1].level >= WORTH then
+            ctx.live, ctx.path, ctx.more_steps = c, path, false
+            return true
         end
     end
     for i = pos, #full do ctx.path[#ctx.path + 1] = full[i] end

@@ -118,6 +118,35 @@ test('an order of your own with nothing in it closes them too, as the page says'
     ap('sc auto')
 end)
 
+test("a chain of your own closes off somebody else's weaponskill when your next step does not fit", function()
+    begin()
+    game.weapon_skills = ids_of('weapon_skills', {'Upheaval', "King's Justice", 'Full Break'})
+    ap("chain full break > upheaval > king's justice")
+    ap('sc custom')
+    ap('ja off')
+    add_friend('p1', BUDDY, 'Buddy')
+    fight(mob)
+    clear()
+    v.tp = 1000
+    no_ws(2, 'your chain opens at 2000 TP')
+    end_ws(BUDDY, "King's Justice", mob.id) -- Fragmentation: Upheaval makes Light, Full Break only Distortion
+    same(wait_for('^/ws', 8), '/ws "Upheaval" <t>', 'closing Buddy')
+    v.tp = 0
+    play(15)
+    clear()
+    v.tp = 1000
+    end_ws(BUDDY, 'Armor Break', mob.id) -- Impaction: nothing of yours goes on that
+    no_ws(6, 'nothing fits on Armor Break')
+    play(10)
+    clear()
+    end_ws(ME, "King's Justice", mob.id) -- your own by hand: your chain goes on as you made it
+    v.tp = 2000
+    same(wait_for('^/ws', 8), '/ws "Full Break" <t>', 'your order after your own')
+    ap('chain clear') ap('sc auto') ap('ja on')
+    stop_fighting()
+    game.party.p1, game.mobs[BUDDY], game.party.party1_count = nil, nil, 1
+end)
+
 test('a chain of your own goes in your order', function()
     begin()
     ap("chain full break > upheaval > ukko's fury")
