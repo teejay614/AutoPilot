@@ -226,7 +226,7 @@ local OF = {
         {id = 'move', label = 'Move the box', act = function(d) send(d, 'move') return 'Drag the box in the game, then press this again.' end},
     },
     scoreboard = {
-        number('numplayers', 'Players on the list', 1, 18, read('numplayers'), function(d, v) send(d, 'set', 'numplayers', tostring(v)) end),
+        number('numplayers', 'Names on the list', 1, 18, read('numplayers'), function(d, v) send(d, 'set', 'numplayers', tostring(v)) end),
         number('size', 'Size of the text', 6, 24, read('display.text.size'), write('display.text.size', refresh)),
         percent('bg', 'Background, % solid', 0, read('display.bg.alpha'), write('display.bg.alpha', refresh)),
         color('textcolor', 'Color of the text', 'display.text', refresh), color('bgcolor', 'Color of the background', 'display.bg', refresh),
@@ -240,6 +240,8 @@ local OF = {
             for _, name in ipairs(v) do d.env.dps_db:add_filter((name:gsub('%p', '%%%0'))) end
         end, 'Empty counts all of them. A part of the name is enough. Until you log out', 'Name of an enemy'),
         score('combinepets', 'Add pets together'), score('creditpetdamagetoowner', "Count a pet's damage for its owner"),
+        switch('showstatus', 'Whether it is counting, and for how long', read('showstatus'), write('showstatus')),
+        switch('showmobs', 'Say that all enemies count', read('showmobs'), write('showmobs'), 'With a filter on, the box always says which ones count'),
         score('showallidps', 'Damage per second of the alliance'), score('showfellow', 'Adventuring fellow'),
         score('resetfilters', 'Forget the filters at a reset'), score('oneperline', 'One player on each line of a report'), score('compactsc', 'Short skillchain damage'),
         pick('stat', 'Look something up', 'Pick a number', function()

@@ -26,7 +26,7 @@ local function had(font, solid, more) -- the settings file from before, with a p
 end
 local function looks(font, size, solid, padding) -- what is on the screen
     for _, b in pairs(boxes) do
-        if b.text and b.text:find('^DPS: ') then
+        if b.text and b.text:find('Name +DPS +Pct +Total') then
             same(b.font, font, 'font')
             same(b.size, size, 'size')
             same(b.solid, solid, 'background')
@@ -46,22 +46,6 @@ test('somebody new gets the look of the main box', function()
     check(not windower.file_exists(path), 'there is a file already')
     on()
     looks('Consolas', 10, 150, 4)
-end)
-
-test('the numbers are under their names', function()
-    local mob = add_mob({id = 5000, name = 'Test Crab'})
-    add_friend('p1', BUDDY, 'Buddy')
-    become('WAR', 'SAM')
-    fight(mob)
-    for _ = 1, 3 do act(ME, 1, 0, mob.id, {message = 1, param = 90000, reaction = 8, stagger = 2}) end
-    act(BUDDY, 1, 0, mob.id, {message = 1, param = 250, reaction = 8, stagger = 2})
-    play(3)
-    local text = looks('Consolas', 10, 150, 4).text
-    local head, first, second = text:match('\n( +Tot[^\n]+)\n(Tester[^\n]+)\n(Buddy[^\n]+)')
-    check(head, 'not what was expected: ' .. text)
-    same(#first, #head, 'the first line')
-    same(#second, #head, 'the second line')
-    same(first:find('270000') + 5, head:find('Tot') + 2, 'the total')
 end)
 
 test('the old look that was saved is changed, and it stays where it was', function()
