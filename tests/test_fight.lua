@@ -718,6 +718,28 @@ test('a trust that did not come out is called again before it attacks', function
     ap('fight off')
 end)
 
+test('the diary says why a trust did not come out, in the words of the game', function()
+    begin()
+    knows({'Kupipi'})
+    ap('diary on')
+    ap('trust add Kupipi')
+    ap('trust on')
+    local function diary() local _, page = browse('POST', '/diary', '') return page end
+    local function line(text, mode) fire('incoming text', text, text, mode, mode, false) end
+    check(wait_for('^/ma "Kupipi"', 4), 'it did not call')
+    line('Buddy : i cannot use my trust here', 13)
+    line('Unable to see the target.', 123)
+    line('You are unable to use Trust magic at this time.', 123)
+    play(8)
+    check(diary():find("Couldn't call Kupipi: You are unable to use Trust magic at this time.", 1, true), 'the reason is not in it')
+    check(not diary():find('i cannot use my trust', 1, true), 'what somebody said is in it')
+    check(wait_for('^/ma "Kupipi"', 15), 'it did not call again')
+    play(8)
+    check(diary():find("Couldn't call Kupipi: the game didn't say why", 1, true), 'no line when the game says nothing')
+    ap('trust off')
+    ap('trust clear')
+end)
+
 test('it does not wait for a trust when an enemy is on you', function()
     begin()
     knows({'Kupipi'})

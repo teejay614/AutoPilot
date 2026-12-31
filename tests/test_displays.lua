@@ -22,6 +22,49 @@ test('Skillchains shows what you can do next', function()
     check(on_screen('Ukko\'s Fury.*Light'), "it does not offer Ukko's Fury for Light")
 end)
 
+test('the skillchain box stays on screen when there is no skillchain', function()
+    local NONE = 'No skillchain open'
+    local function pick(value) same(browse('POST', '/tool', require('lib/json').encode({key = 'skillchains', id = 'stay', value = value})), 200, 'stay') play(0.5) end
+    check(not on_screen(NONE), 'it says there is none while there is one')
+    play(15) -- its time is up
+    check(on_screen(NONE), 'the box is gone')
+    check(not on_screen('Step:'), 'the old chain is still there')
+    end_ws(BUDDY, 'Upheaval', mob.id)
+    play(0.5)
+    check(on_screen('Step: 1.*Upheaval'), 'the next chain is not shown')
+    check(not on_screen(NONE), 'it still says there is none')
+    pick(false)
+    check(on_screen('Step: 1.*Upheaval'), 'without staying it does not show a chain')
+    play(15)
+    check(not on_screen(NONE) and not on_screen('Step:'), 'it stays while that is off')
+    command('sc move') -- the box to drag, with its own words
+    play(0.5)
+    check(on_screen('Click and drag'), 'it cannot be moved')
+    command('sc move')
+    pick(true)
+    check(on_screen(NONE), 'it does not come back')
+end)
+
+test('the skillchain box hides in cutscenes, while zoning and when you log out', function()
+    local NONE = 'No skillchain open'
+    local function gone(why) play(0.5) check(not on_screen(NONE), 'it is there ' .. why) end
+    local function back(why) play(0.5) check(on_screen(NONE), 'it is not back after ' .. why) end
+    local status = game.player.status
+    game.player.status = 4
+    gone('in a cutscene')
+    game.player.status = status
+    back('a cutscene')
+    local me = game.mobs[ME]
+    game.mobs[ME] = nil
+    gone('while zoning')
+    game.mobs[ME] = me
+    back('zoning')
+    game.logged_in = false
+    gone('when logged out')
+    game.logged_in = true
+    back('logging in')
+end)
+
 test('Scoreboard counts damage', function()
     for _ = 1, 3 do act(ME, 1, 0, mob.id, {message = 1, param = 500, reaction = 8, stagger = 2}) end
     act(BUDDY, 1, 0, mob.id, {message = 1, param = 250, reaction = 8, stagger = 2})

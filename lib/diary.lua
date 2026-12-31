@@ -362,6 +362,9 @@ function diary.late(name, tries, seconds, why)
     note('session', ('Attacked %s at try %d, %d s after the first: %s'):format(name, tries, math.floor(seconds + .5), why or "the game didn't say why"))
 end
 
+-- A trust didn't come out. why: the game's reason.
+function diary.no_trust(name, why) note('session', ("Couldn't call %s: %s"):format(name, why)) end
+
 -- One of your auctions sold or came back. The gil is not counted here: that is when you take it out of the delivery box.
 function diary.auction(text) note('trade', text) end
 
