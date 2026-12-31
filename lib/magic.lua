@@ -477,6 +477,28 @@ local function wait_to_spread(s, p, name)
     w.last = s.now
     return s.now - w.since < magic.SPREAD_WAIT
 end
+-- Calls your party in before Accession spreads a buff, if you switched that on. Only for players who go without it and are too far from
+-- the one it is cast on, but near enough to come. busy: Accession can't be used this moment, so there is nobody to call yet.
+magic.CALL_WAIT, magic.CALL_GAP, magic.CALL_REACH = 6, 60, 30 -- seconds to wait for them, seconds between two lines, yalms
+local call -- {name, at, line}: the last one, for which buff and when, and the line until AutoPilot.lua has said it
+local function called(s, name) return call and call.name == name and s.now >= call.at and s.now - call.at < magic.CALL_WAIT end
+local function wait_for_party(s, p, name, on, def, busy)
+    if not p.magic.buffs.accession_gather or s.buffs[ACCESSION] or busy then return false end
+    local away = false
+    for _, m in ipairs(s.members) do
+        if not m.me and not m.trust and not m.ally and m.hpp > 0 and m.far <= magic.CALL_REACH and apart(m, on) > magic.AREA and not has(m, def.status) then away = true end
+    end
+    if not away then return false end
+    if call and s.now >= call.at and s.now - call.at < magic.CALL_GAP then return called(s, name) end
+    call = {name = name, at = s.now, line = asking.word(4871) .. ' ' .. asking.word(8110)} -- "Gather together. Accession"
+    return true
+end
+-- What to say in party chat now, once, or nil.
+function magic.call_line()
+    local line = call and call.line
+    if line then call.line = nil end
+    return line
+end
 -- A barspell you ticked, or in its place the one against what the enemy casts, if you can cast that.
 local function fitting(s, b, x)
     local def = spells.buffs[x.name]
@@ -489,7 +511,8 @@ local function fitting(s, b, x)
     if not name or not best(s, spells.buffs[name].spells) then return x end
     return {name = name, on = true, fight = x.fight, rest = x.rest, level = x.level, pressing = bars.pressing(s.enemy_casts, def.group, s.now, name)}
 end
-function magic.buff(s, p, level, pressing) -- level: only these. pressing: only a barspell against what an enemy casts now
+-- level: only these. pressing: only a barspell against what an enemy casts now. busy: you can't use an ability this moment
+function magic.buff(s, p, level, pressing, busy)
     local b = p.magic.buffs
     if not b.on then return end
     local foe = s.foe -- for the ones that take something from an enemy, like Absorb-STR
@@ -544,11 +567,14 @@ function magic.buff(s, p, level, pressing) -- level: only these. pressing: only 
                 elseif area and #close > 1 then
                     if usable(s, area) then return cast(area, s.members[1], 'buff:' .. s.members[1].id .. key, more) end
                 elseif usable(s, name) then
-                    local spread, hold = x.accession and spells.accession[name] and usable(s, name, 2) and others_lack(s, need[1], def), nil
-                    if spread and may_spread(s, p, x, rank) then more.spread, spreading[x.name] = true, nil
+                    local lacks, calling, hold = others_lack(s, need[1], def), false, nil
+                    local spread = x.accession and spells.accession[name] and usable(s, name, 2) and (lacks or called(s, x.name)) -- called: they are on their way
+                    if spread and may_spread(s, p, x, rank) then
+                        more.spread, spreading[x.name] = lacks or nil, nil
+                        calling = not x.pressing and wait_for_party(s, p, x.name, need[1], def, busy)
                     elseif spread and def.to ~= 'me' and not area then hold = wait_to_spread(s, p, x.name) end
-                    if not hold then return cast(name, need[1], 'buff:' .. need[1].id .. key, more) end
-                    waiting = waiting or 'Waiting for a stratagem to spread ' .. name
+                    if not hold and not calling then return cast(name, need[1], 'buff:' .. need[1].id .. key, more) end
+                    waiting = waiting or (calling and 'Calling your party in to spread ' or 'Waiting for a stratagem to spread ') .. name
                 end
             end
         end

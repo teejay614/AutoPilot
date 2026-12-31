@@ -1287,6 +1287,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <p class="note" id="accession-empty">None yet. Press Edit on a buff below and tick Spread it to my party with Accession.</p>
         <p class="note" id="accession-off" hidden>Accession is switched off under Abilities that help on the Healing page.</p>
         <p style="margin:14px 0 0"><label><input type="checkbox" class="switch" id="accession-keep"> Keep my last stratagem for status effects and cures</label></p>
+        <p style="margin:14px 0 0"><label title="Says &quot;Gather together. Accession&quot; with the game's auto-translate words, when another player who needs the buff is too far away. Then it waits up to 6 seconds for them. Never before a cure, and once a minute at most."><input type="checkbox" class="switch" id="accession-gather"> Call my party in first, in party chat</label></p>
       </section>
       <section class="card" id="buffs-card">
         <div class="head"><h2>Buffs</h2><label><input type="checkbox" class="switch" id="buffs-on"> Enable buffs</label>
@@ -1834,7 +1835,7 @@ function magic(raw) {
       if (BUFFS[x.name].accession && x.accession === true) o.accession = true;
       if (BUFFS[x.name].to === 'one') Object.assign(o, {me: x.me !== false, everyone: x.everyone === true, names: people(x.names)});
       return o;
-    }), accession: accessionOrder(b), accession_keep: b.accession_keep === true, ask: b.ask === true},
+    }), accession: accessionOrder(b), accession_keep: b.accession_keep === true, accession_gather: b.accession_gather === true, ask: b.ask === true},
     ...roles(m),
     helpers: {on: h.on === true, list: Object.keys(HELPERS).filter(n => Array.isArray(h.list) && h.list.includes(n)), misery: h.misery === true, martyr: num(h.martyr, 1, 99, 30), devotion: num(h.devotion, 1, 99, 30), devotion_to: people(h.devotion_to)},
     burst: {on: mb.on === true, count: num(mb.count, 1, 6, 2), mpp: num(mb.mpp, 0, 99, 20), debuffs: mb.debuffs === true, each: burstEach(mb.each), by: burstBy(mb.by), list: fill(mb.list, Object.keys(NUKES)).map(x => ({name: x.name, on: x.on === true, skip: NUKES[x.name].filter(n => Array.isArray(x.skip) && x.skip.includes(n))}))},
@@ -6058,7 +6059,7 @@ function drawMagic() {
   const swap = (i, by) => { const x = spread.indexOf(ranked[i]), y = spread.indexOf(ranked[i + by]); [spread[x], spread[y]] = [spread[y], spread[x]]; changed(); };
   $('accession-card').hidden = !can(HELPERS.Accession.jobs) || !used.some(x => BUFFS[x.name].accession);
   $('accession-empty').hidden = ranked.length > 0; $('accession-off').hidden = !ranked.length || healingUses(m.helpers, 'Accession');
-  $('accession-keep').checked = m.buffs.accession_keep === true;
+  $('accession-keep').checked = m.buffs.accession_keep === true; $('accession-gather').checked = m.buffs.accession_gather === true;
   $('accession-order').replaceChildren(...ranked.map((n, i) => el('li', {}, el('span', {className: 'num', textContent: i + 1}), named(buffName(n)), el('span', {className: 'tools'},
     button('↑', `Move ${n} up for Accession`, () => swap(i, -1), i === 0), button('↓', `Move ${n} down for Accession`, () => swap(i, 1), i === ranked.length - 1)))));
   sortable('accession-order', spread, ranked);
@@ -6220,6 +6221,7 @@ $('burst-debuffs').onchange = e => { profile.magic.burst.debuffs = e.target.chec
 $('buffs-ask').onchange = e => { profile.magic.buffs.ask = e.target.checked; changed(); };
 $('buffs-follow').onchange = e => { profile.magic.buffs.follow = e.target.checked; changed(); };
 $('accession-keep').onchange = e => { profile.magic.buffs.accession_keep = e.target.checked; changed(); };
+$('accession-gather').onchange = e => { profile.magic.buffs.accession_gather = e.target.checked; changed(); };
 $('removal-waltz').onchange = e => { profile.magic.removal.waltz = e.target.checked; changed(); };
 for (const k of ['cures', 'removal', 'raise', 'buffs', 'helpers', 'burst', 'debuffs']) $(k + '-on').onchange = e => { profile.magic[k].on = e.target.checked; changed(); };
 for (const k of ['players', 'alliance', 'fight']) $('raise-' + k).onchange = e => { profile.magic.raise[k] = e.target.checked; changed(); };

@@ -317,6 +317,9 @@ on the Healing and Buffs pages, and all of them start off.
     The Buffs page lists those buffs under **Accession first**. The one at the top gets your stratagems first. While it is still needed, the ones below
     wait. Without a stratagem left, a buff for your party waits for the next one, for up to 3 minutes, and then goes round one person at a time.
     Buffs you only cast on yourself, like Stoneskin, don't wait: you get them at once. You can also keep your last stratagem for status effects and cures.
+    With **Call my party in first**, it says "Gather together. Accession" in party chat before it spreads a buff, in the game's auto-translate words.
+    It only does that when another player who needs the buff is too far away to get it, but within 30 yalms of you, and once a minute at most.
+    It waits until they are close, or 6 seconds, and then spreads it anyway. Cures and removing status effects never wait for this. It is off until you switch it on.
   - **Martyr** heals a party member below 30% HP at once, for a quarter of your HP. Only while you are above 60% HP and cures are on.
   - **Devotion** gives MP to a party member below 30% MP, for a quarter of your HP. Only while you are above 70% HP. You can name who gets it.
 
@@ -1028,6 +1031,7 @@ or `//ap help trust` for everything about trusts.
 | `//ap buff accession regen on` | Spread it to your party with Accession |
 | `//ap buff accession first regen` | It gets Accession before the others. `//ap buff accession list` shows the order |
 | `//ap buff accession keep on` | Keep your last stratagem for status effects and cures |
+| `//ap buff accession gather on` | Say "Gather together. Accession" in party chat first, when somebody who needs the buff is too far away |
 | `//ap buff first reraise` | Cast it before the others |
 | `//ap buff mp 30` | Stop buffs below this MP% |
 | `//ap buff gather 3` | Protectra, Shellra, songs and rolls wait until this many of your party are close to you (up to 30 seconds) |
