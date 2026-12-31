@@ -680,7 +680,7 @@ The My auctions page shows what you have up on the auction house, for how much a
 The Vana'diel clock page shows the time and day in the game, the moon, and what depends on them. It works without the game too, from your computer's clock.
 
 - The next eight days: when each begins in your own time, and its moon. Also the next new moon and full moon.
-- Guild shops: open or closed, for how much longer, and the day each one is shut.
+- Guild shops: open or closed, for how much longer, and their hours. That is every town, the ferries, Bibiki Bay and Carpenters' Landing, and also the Tenshodo and the goblin chip and linkshell sellers.
 - Ferries and airships: where each one leaves from and goes to, when the next one leaves, and whether you can board now.
 - The next conquest tally.
 - Fish Ranking: the fish that Chenon in Selbina (H-9) takes for the contest, whether size or weight counts, whether the greatest or the smallest wins, and how long it takes them.
