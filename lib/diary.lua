@@ -29,7 +29,7 @@ for i, name in ipairs({'Light', 'Darkness', 'Gravitation', 'Fragmentation', 'Dis
     'Transfixion', 'Scission', 'Detonation', 'Impaction'}) do CHAINS[287 + i] = name end
 -- What the game tells you got after a fight, and which of its two numbers it is
 local POINTS = {[8] = {'experience points', 1}, [105] = {'experience points', 2}, [253] = {'experience points', 1}, [371] = {'limit points', 1}, [372] = {'limit points', 1},
-    [718] = {'capacity points', 1}, [735] = {'capacity points', 2}, [809] = {'exemplar points', 1}, [810] = {'exemplar points', 2}, [692] = {'sparks', 1}, [694] = {'sparks', 1},
+    [718] = {'capacity points', 1}, [735] = {'capacity points', 2}, [809] = {'exemplar points', 1}, [810] = {'exemplar points', 1}, [692] = {'sparks', 1}, [694] = {'sparks', 1},
     [707] = {'sparks', 1}, [741] = {'Unity accolades', 1}}
 local ACTIONS = {[3] = 'weapon_skills', [4] = 'spells', [5] = 'items', [6] = 'job_abilities', [14] = 'job_abilities', [15] = 'job_abilities'}
 

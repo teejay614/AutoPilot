@@ -73,6 +73,16 @@ test('a fight is one line, with your damage, hits and weaponskills and what it d
     healthy()
 end)
 
+test('exemplar points in a chain are the points, not the number of the chain', function()
+    gains(809, 448)
+    play(5)
+    wrote('points\t[^\t]*\tGot 448 exemplar points\t\t%+448 exemplar points')
+    gains(810, 537, 6)
+    play(5)
+    wrote('points\t[^\t]*\tGot 537 exemplar points\t\t%+537 exemplar points')
+    healthy()
+end)
+
 test('a weaponskill says how much HP the enemy had, and the kill what was wasted', function()
     local sword = id_of('weapon_skills', 'Savage Blade')
     ap('on') ap('fight off') ap('run off')
