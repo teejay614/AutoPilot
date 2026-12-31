@@ -89,6 +89,7 @@ parts.FEATURES = {
     {key = 'dupefind', name = 'dupefind', part = 'bags', show = 'dupefind'},
     {key = 'pouches', name = 'Pouches', part = 'bags', show = 'pouches'},
     {key = 'spellcheck', name = 'SpellCheck', part = 'bags', show = 'spellcheck'},
+    {key = 'currencies', name = 'Currencies', part = 'bags', are = true},
     {key = 'hunts', name = 'Hunts', part = 'world', are = true, show = 'hunt'},
     {key = 'killtimers', name = 'Kill timers', part = 'world', are = true, needs = 'hunts'}, -- see displays/hunt/hunt.lua
     {key = 'omen', name = 'Omen', part = 'world', show = 'omen'},
@@ -337,7 +338,7 @@ end
 -- What the page may ask of each part or feature. An order for one that is off is refused, from a page that is still open on it.
 local ORDERS = {
     fighting = {'auto'}, camp = {'camp'}, routes = {'route'}, trusts = {'trusts'}, bestsets = {'fit'}, needs = {'needs'}, autofish = {'fish'}, fishing = {'fishing'}, fishlog = {'fishlog'}, fishmarket = {'fishmarket'},
-    autocraft = {'craft', 'crafting'}, craftmarket = {'craftmarket'}, watch = {'watch'}, auctions = {'auctions'},
+    autocraft = {'craft', 'crafting'}, craftmarket = {'craftmarket'}, watch = {'watch'}, auctions = {'auctions'}, currencies = {'currencies'},
     bags = {'sell', 'sell-find', 'treasure', 'treasure-find', 'ask', 'use'}, journal = {'journal'}, besieged = {'besieged'}, party = {'join'},
 }
 local SWITCHES = {gearswap = 'gear', callout = 'party'} -- on the page these are switched like a display

@@ -60,7 +60,7 @@ AutoPilot has nine parts with 70 features in them, and you can switch off what y
 | **Fishing** | The fishing, its log and the fish market |
 | **Crafting** | Crafting and the craft market |
 | **Prices** | Prices at shops, market trends, the watch list and your auctions |
-| **Bags and treasure** | SellNPC, Treasury, findAll, dupefind, Pouches and SpellCheck |
+| **Bags and treasure** | SellNPC, Treasury, findAll, dupefind, Pouches, SpellCheck and your [currencies](#currencies) |
 | **World** | The clock, missions and quests, Limbus, Omen, the hunt helper and its Hunts page, Besieged, the zone page and Domain Invasion |
 | **Party and chat** | Party invites, instaLS, RollTracker and ailments in party chat |
 
@@ -675,6 +675,18 @@ The My auctions page shows what you have up on the auction house, for how much a
 - What you put up or took back while playing on another PC, it learns at the next counter.
 - Each character has its own list, in `data/NAME_auctions.json`. It never puts up, takes back or buys anything.
 
+### Currencies
+
+The Currencies page shows your gil, gallimaufry and everything else in the game's two currency menus: how much you have, and how much more or less that is than yesterday, 7 days and 30 days ago.
+
+- Click one for its chart. The line is what you had. The bars under it are what you earned (up) and spent (down) each day, or each week when you look at a long time. A week or more without earning any is shaded, and it says how long ago you last earned some.
+- It counts from the day you get this version. Before that nobody kept it, so the charts fill up as you play.
+- It asks the game for the same numbers as the currency menu does, a few seconds after you log in or zone, then every 10 minutes, and every minute while you have the page open. The page says how old the numbers are. When you open the menu yourself, it reads along.
+- If you earn and spend some between two looks, it only sees the difference. What changed while AutoPilot wasn't running counts on the day it sees it.
+- When the game closes, an open page keeps the last numbers and says so.
+- Each character has its own, in `data/NAME_currencies.json`, with up to 400 days of changes for each currency. Your gil is with the [diary](#diary). Two PCs each keep their own.
+- Turn it off under Bags and treasure on the Config page, or with `//ap use currencies off`.
+
 ### Vana'diel clock
 
 The Vana'diel clock page shows the time and day in the game, the moon, and what depends on them. It works without the game too, from your computer's clock.
@@ -1249,7 +1261,7 @@ The Diary page has what you do in game, a page for each day, with the day in sho
   The game only gives an enemy's HP in %, so AutoPilot works out the rest from the damage everyone did. One that dies from full HP says nothing about waste until you have killed that kind more slowly.
   Your average over the last 50 is on the Weaponskills page. It counts with the diary off too, but not with Enemy records off, and is kept in `data/NAME_overkill.json`.
 - What you get, buy, sell, trade, craft, fish up or throw away, and the gil that came or went with it. Things you use up bit by bit, like arrows and bait, are one line once you stop.
-- Your gil: how much you have now, and a list of the last 30 days with what you had at the end of each, and what came in and went out. It is for the character you play, starts on the day you get this, and is kept in `data/NAME_gil.json`.
+- Your gil: how much you have now, and a list of the last 30 days with what you had at the end of each, and what came in and went out. It is for the character you play, starts on the day you get this, and is kept in `data/NAME_gil.json`. The [Currencies](#currencies) page has a chart of it, and keeps counting it with the diary off.
 - Farming runs has a row for each run: kills and points an hour, how much of the time you waited between fights, and about what it made or cost in gil. Click one for the details.
   A run is three or more enemies defeated in one zone, without leaving it and without a break of over 10 minutes. It works for earlier days too.
   A key counts for the run you used it in, at what you paid for it that day. If the diary of that day doesn't say what it cost, it is named and not counted. So is an item without a price.

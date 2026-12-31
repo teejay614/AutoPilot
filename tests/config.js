@@ -57,7 +57,7 @@ assert.deepStrictEqual(pages.filter(p => pageIsOff(p, null)), [], 'without a gam
 assert.strictEqual(partOf('ws'), 'fighting'); assert.strictEqual(partOf('config'), undefined);
 assert(partIsOff('world', fishing) && !partIsOff('fishing', fishing) && !partIsOff('world', null) && !partIsOff(undefined, fishing));
 assert.strictEqual(pickOf(fishing), 'just fishing'); assert.strictEqual(pickOf(on(['fishing', 'bags'])), undefined); assert.strictEqual(pickOf(null), undefined);
-assert.strictEqual(countOn('bags', {findall: true, pouches: true, foe: true, treasury: false}), '2 of 6 on');
+assert.strictEqual(countOn('bags', {findall: true, pouches: true, foe: true, treasury: false}), '2 of 7 on');
 
 // A page whose feature is off says so. One with more on it only loses the card.
 const all = on(Object.keys(PARTS)), uses = (...off) => Object.fromEntries(FEATURES.map(f => [f.key, !off.includes(f.key)]));

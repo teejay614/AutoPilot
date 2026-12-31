@@ -1050,6 +1050,7 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     if switches.parts.uses('auctions') and windower.ffxi.get_player() then
         require('lib/myauctions').step(now, windower.ffxi.get_player().name, say, require('lib/diary').auction)
     end
+    if switches.parts.uses('currencies') and angler then require('lib/currencies').step(now, angler, windower.ffxi.get_info().zone) end
     for _, line in ipairs(require('lib/supplies').news(s)) do tell(line) end -- low on tomahawks or ninjutsu tools
     acting.check_attempt(s)
     acting.check_cast(now)
@@ -2073,6 +2074,11 @@ local web_routes = {
         if not me then return 400, 'txt', 'Log in to a character first' end
         return 200, 'json', json.encode(require('lib/myauctions').state(me.name))
     end,
+    ['POST /currencies'] = function() -- the Currencies page
+        local me = windower.ffxi.get_player()
+        if not me then return 400, 'txt', 'Log in to a character first' end
+        return 200, 'json', json.encode(require('lib/currencies').state(me.name))
+    end,
     ['GET /besieged'] = function() return 200, 'json', json.encode(require('lib/besieged').state()) end,
     ['POST /besieged'] = function(body) -- 'on' or 'off', for the lines in chat
         if body ~= 'on' and body ~= 'off' then return 400, 'text', 'on or off' end
@@ -2375,6 +2381,9 @@ windower.register_event('incoming chunk', function(id, data, _, injected)
     elseif id == 0x04C and not injected then -- the auction house
         local me = switches.parts.uses('auctions') and windower.ffxi.get_player()
         if me then require('lib/myauctions').incoming(data, me.name, os.time(), say, require('lib/diary').auction) end
+    elseif (id == 0x113 or id == 0x118) and not injected then -- the two currency menus
+        local me = switches.parts.uses('currencies') and windower.ffxi.get_player()
+        if me then require('lib/currencies').incoming(id, data, me.name, os.time()) end
     elseif id == 0x029 and not injected then action_message(data) end
     if not injected then
         require('lib/crafter').incoming(id, data, os.clock())

@@ -232,6 +232,10 @@ button.move { background: none; border: 0; padding: 4px 6px; margin: -4px -6px; 
 #setup-new { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 16px 0 10px; } #setup-new .field { flex: 1 1 220px; } #setup-new input { width: 100%; }
 #history { width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 20px; } #history::backdrop { background: #0009; } #history .row { align-items: center; margin: 14px 0; } #history .picker { margin: 0; }
 #history-chart .line { fill: none; stroke: var(--c-caught); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; } #history-chart .spot { fill: var(--c-caught); stroke: var(--panel); stroke-width: 2; } #history-chart .cross { stroke: var(--dim); } #history-chart svg { touch-action: pan-y; } #history details { margin-top: 12px; } #history .found-table :is(th, td) { text-align: right; font-variant-numeric: tabular-nums; } #history .found-table :is(th, td):first-child { text-align: left; }
+#money-chart .line { fill: none; stroke: var(--c-caught); stroke-width: 2; stroke-linejoin: round; } #money-chart .spot { fill: var(--c-caught); stroke: var(--panel); stroke-width: 2; } #money-chart .cross { stroke: var(--dim); } #money-chart .earned { fill: var(--c-caught); } #money-chart .spent { fill: var(--c-lost); } #money-chart .zero { stroke: var(--edge); } #money-chart .quiet { fill: var(--text); fill-opacity: .07; } #money-chart svg { touch-action: pan-y; } .key.quiet { background: color-mix(in srgb, var(--text) 14%, transparent); }
+#money-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; } #money-tiles:empty { display: none; } #money-tiles button { display: block; text-align: left; padding: 12px 16px; border-radius: 12px; font-weight: 400; } #money-tiles b { display: block; font-size: 26px; font-weight: 650; line-height: 1.25; } #money-tiles small { display: block; font-size: 13px; color: var(--dim); }
+#money-one .picker { margin: 0; } #money-one details { margin-top: 12px; } #money-one .row, #money-all .row { align-items: center; margin-bottom: 12px; } #money-says { margin: 0 0 12px; } #money-chart + .legend { margin-top: 8px; }
+:is(#money-table, #money-days) :is(th, td) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } :is(#money-table, #money-days) :is(th, td):first-child { text-align: left; white-space: normal; } #money-table .same { color: var(--dim); } #money-table tr.group th { padding-top: 18px; color: var(--text); font-weight: 650; } #money-table tr[aria-current] { background: var(--accent-soft); }
 #craft-table td .loss { color: var(--bad); } #trend-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 16px; } #trend-lists .card { margin: 0; min-width: 0; } #trend-lists .found-table td:first-child small { display: block; color: var(--dim); } #trend-more { margin-top: 16px; }
 #bait .count { color: var(--dim); font-size: 14px; text-align: right; } #bait .count.bad { color: var(--bad); }
 #bait-have { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } #bait-have button { font-size: 14px; } #bait-with { margin-top: 14px; }
@@ -1034,6 +1038,27 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       <details id="history-more"><summary>Show the numbers</summary><div class="scroll"><table class="found-table" id="history-table"></table></div></details>
     </dialog>
 
+    <div class="page" id="panel-currencies" hidden>
+      <section class="card">
+        <div class="head"><h2>Currencies</h2><p class="note" id="money-note" role="status"></p></div>
+        <div id="money-tiles"></div>
+      </section>
+      <section class="card" id="money-one" hidden>
+        <div class="head"><h2 id="money-name"></h2></div>
+        <div class="row"><div class="picker" id="money-span" role="group" aria-label="How far back"></div></div>
+        <p id="money-says"></p>
+        <div class="chart" id="money-chart"></div>
+        <p class="legend" id="money-legend"><span><i class="key" style="--key: var(--c-caught)"></i>What you had, and earned</span><span><i class="key" style="--key: var(--c-lost)"></i>Spent</span><span><i class="key quiet"></i>A week or more without earning any</span></p>
+        <details id="money-more"><summary>Show the numbers</summary><div class="scroll"><table class="found-table" id="money-days"></table></div></details>
+      </section>
+      <section class="card" id="money-all" hidden>
+        <div class="head"><h2>Everything you have</h2><p class="note">Click one for its chart. Today, 7 days and 30 days are how much it went up or down.</p></div>
+        <div class="row"><input type="search" id="money-find" placeholder="Find a currency" aria-label="Find a currency">
+          <label><input type="checkbox" id="money-none"> Also what I have none of</label></div>
+        <div class="scroll"><table class="found-table" id="money-table"></table></div>
+      </section>
+    </div>
+
     <div class="page" id="panel-journal" hidden>
       <section class="card">
         <div class="head"><h2>Missions and quests</h2><p class="note" id="journal-note" role="status"></p></div>
@@ -1570,7 +1595,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
           </li><!-- /part -->
           <li class="part" id="part-bags" data-part="bags">
             <label><input type="checkbox" class="switch" id="use-bags"> Bags and treasure</label>
-            <p class="note">Selling, treasure, and finding or using items<span class="count" id="count-bags"></span></p>
+            <p class="note">Selling, treasure, currencies, and finding or using items<span class="count" id="count-bags"></span></p>
             <details>
               <summary aria-label="Choose: Bags and treasure">Choose</summary>
               <p class="note">Small addons that come with AutoPilot. Their own commands work as before.</p>
@@ -2336,7 +2361,7 @@ const MENU = {
   Fighting: {combat: 'Combat', ws: 'Weaponskills', chain: 'Skillchain', abilities: 'Abilities', react: 'Reactions', gear: 'Gear'},
   Magic: {healing: 'Healing', buffs: 'Buffs', bursts: 'Magic bursts', debuffs: 'Debuffs', songs: 'Songs', rolls: 'Rolls', geo: 'Geomancy', runes: 'Runes'},
   Support: {trusts: 'Trusts', medicine: 'Medicine', food: 'Food'},
-  World: {fishing: 'Fishing', fishlog: 'Fishing log', fishmarket: 'Fish market', crafting: 'Crafting', craftmarket: 'Craft market', trends: 'Market trends', watch: 'Watch list', auctions: 'My auctions', clock: "Vana'diel clock", journal: 'Missions and quests', duties: 'Limbus and assaults', besieged: 'Besieged', zone: 'Zone', hunts: 'Hunts', diary: 'Diary'},
+  World: {fishing: 'Fishing', fishlog: 'Fishing log', fishmarket: 'Fish market', crafting: 'Crafting', craftmarket: 'Craft market', trends: 'Market trends', watch: 'Watch list', auctions: 'My auctions', currencies: 'Currencies', clock: "Vana'diel clock", journal: 'Missions and quests', duties: 'Limbus and assaults', besieged: 'Besieged', zone: 'Zone', hunts: 'Hunts', diary: 'Diary'},
   Tools: {selling: 'Selling', treasure: 'Treasure', invites: 'Party invites', finder: 'Find items'},
   Setup: {config: 'Config', priorities: 'Priorities', settings: 'Settings', logbook: 'Logs', news: "What's new"},
 };
@@ -2350,7 +2375,7 @@ const PARTS = {
   fishing: {name: 'Fishing', pages: ['fishing', 'fishlog', 'fishmarket'], opens: 'fishing'},
   crafting: {name: 'Crafting', pages: ['crafting', 'craftmarket'], opens: 'crafting'},
   prices: {name: 'Prices', are: true, pages: ['trends', 'watch', 'auctions'], opens: 'trends'},
-  bags: {name: 'Bags and treasure', are: true, pages: ['selling', 'treasure', 'finder']},
+  bags: {name: 'Bags and treasure', are: true, pages: ['selling', 'treasure', 'finder', 'currencies']},
   world: {name: 'World', pages: ['clock', 'journal', 'duties', 'besieged', 'zone', 'hunts']},
   party: {name: 'Party and chat', pages: ['invites']},
 };
@@ -2509,6 +2534,9 @@ const FEATURES = [
   {key: 'spellcheck', name: 'SpellCheck', part: 'bags', show: 'spellcheck', page: 'finder', words: 'missing scrolls learn magic',
     line: 'Lists the spells you are missing.',
     more: 'See them on the <button type="button" class="link" data-go="finder">Find items page</button>, or type //spellcheck whm.'},
+  {key: 'currencies', name: 'Currencies', part: 'bags', are: true, page: 'currencies', words: 'currency gil gallimaufry sparks points money history trend chart',
+    line: 'Keeps how much you have of every currency, day by day.',
+    more: 'It asks the game for your two currency menus every 10 minutes. Your gil is kept with the diary too.'},
   {key: 'hunts', name: 'Hunts', part: 'world', are: true, show: 'hunt', page: 'hunts', words: 'hunt helper adoulin nm chest keys',
     line: 'Tells you which NMs near you have something you miss.',
     more: 'For your favourite NMs of any zone: how each one comes back and when, and what it drops. For the Adoulin ones also your keys. Type //hunt for the whole list. Pick your favourites on the <button type="button" class="link" data-go="hunts">Hunts page</button>.'},
@@ -2805,6 +2833,7 @@ function showPage(page, top) {
   if (page === 'trends') { drawTrends(); loadTrends(); }
   if (page === 'watch') { drawWatch(); loadWatch(); }
   if (page === 'auctions') { drawAuctions(); loadAuctions(); }
+  if (page === 'currencies') { drawMoney(); loadMoney(true); }
   if (page === 'fishlog') { drawFishLog(); loadFishLog(); }
   if (page === 'clock') { drawClock(); loadContest(); loadFishPlaces(); }
   if (page === 'journal') { drawJournal(); loadJournal(); }
@@ -3839,7 +3868,7 @@ const ALSO = {
   combat: 'fight attack engage move movement', needs: 'wishlist need list upgrade upgrades best next goals missing item to get bis', ws: 'ws weapon skill', chain: 'sc skill chain tp', abilities: 'ja job ability cooldown berserk', react: 'stun dodge gaze turn away tp move', gear: 'equipment armor sets gearswap augments', worn: 'regen refresh regain tick stats cap caps haste store tp double attack damage taken',
   healing: 'heal cure hp waltz curaga white mage whm', buffs: 'enhancing protect shell haste refresh regen phalanx', bursts: 'mb nuke elemental black mage blm magic damage', debuffs: 'enfeebling weaken dia slow paralyze',
   songs: 'brd bard sing march minuet', rolls: 'cor corsair double up quick draw', geo: 'geo geomancer indi luopan entrust bubble', runes: 'run rune fencer', trusts: 'npc party alter ego cipher summon preset every job role',
-  medicine: 'potion ether echo drops remedy item use', food: 'eat meal', fishing: 'fish rod', fishlog: 'history statistics stats', fishmarket: 'price auction ah gil money', crafting: 'recipe synth synthesis make how many ingredients crystal craft', craftmarket: 'price auction ah gil money profit recipe synth synthesis crafting woodworking smithing goldsmithing clothcraft leathercraft bonecraft alchemy cooking', trends: 'stock market price auction ah gil rising falling jump dip up down', watch: 'watcher watchlist alert notify wanted buy bazaar price auction ah gil ffxiah', auctions: 'auction ah sold sell selling sale sales status gil', clock: 'time moon day weather boat ship ferry airship guild',
+  medicine: 'potion ether echo drops remedy item use', food: 'eat meal', fishing: 'fish rod', fishlog: 'history statistics stats', fishmarket: 'price auction ah gil money', crafting: 'recipe synth synthesis make how many ingredients crystal craft', craftmarket: 'price auction ah gil money profit recipe synth synthesis crafting woodworking smithing goldsmithing clothcraft leathercraft bonecraft alchemy cooking', trends: 'stock market price auction ah gil rising falling jump dip up down', watch: 'watcher watchlist alert notify wanted buy bazaar price auction ah gil ffxiah', auctions: 'auction ah sold sell selling sale sales status gil', currencies: 'currency money gil gallimaufry sparks accolades bayld cruor segments hallmarks seals points history trend graph chart sortie', clock: 'time moon day weather boat ship ferry airship guild',
   journal: 'story progress storyline', duties: 'temenos apollyon nyzul salvage odyssey sheol gaol atonement vengeance', diary: 'history log play kills gil items statistics stats day transactions farming run runs profit keys per hour', besieged: 'al zahbi whitegate mamool ja troll undead swarm astral candescence level', zone: 'map area monsters nm drops wiki', hunts: 'hunt helper nm nms notorious monster boss favourite star respawn window lottery treasure box chest adoulin celestite placeholder timer choose', selling: 'auto sell npc vendor shop gil junk', treasure: 'loot lot pass drop pool treasury', invites: 'join accept autojoin whitelist blacklist',
   finder: 'findall bag inventory storage slip mog search where porter furniture dupe npc seals crests shami monisette rem chapter crystals', priorities: 'order first importance', settings: 'options preferences configure setup', logbook: 'log debug debugging trace packets events commands error problem export level', news: 'changes update version patch notes',
   // cards and settings
@@ -3882,7 +3911,7 @@ function searchRank(typed, things, most = 12) {
 const alsoFor = id => ALSO[id] || FEATURES.find(f => switchOf(f).id === id)?.words || EVERY.find(x => 'every-' + x.key === id)?.words;
 const pageName = page => Object.values(MENU).map(pages => pages[page]).find(Boolean);
 const ownText = node => [...node.childNodes].map(n => n.nodeType === 3 ? n.textContent : n.matches?.('select, input, button, .when, .note, ul, .row, .unseen') ? '' : ownText(n)).join(' ').replace(/\s+/g, ' ').trim();
-const NEEDS_GAME = '#every-card, #overlay-card, #fit, #needs, #follow-card, #route-card, #keys-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #damage-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-auctions, #panel-journal, #panel-duties, #panel-besieged, #panel-hunts, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
+const NEEDS_GAME = '#every-card, #overlay-card, #fit, #needs, #follow-card, #route-card, #keys-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #damage-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-auctions, #panel-currencies, #panel-journal, #panel-duties, #panel-besieged, #panel-hunts, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
 // Why you can't see something right now, and the nearest place to go instead. Nothing when it is there to see.
 function whyHidden(at) {
   const panel = at.closest('.page'), page = panel?.id.slice(6), on = live && !!game.job;
@@ -4613,6 +4642,167 @@ function drawAuctions() {
   fill('auctions-up', [['Item', 'text'], ['Your price'], ['Put up']], a.up.map(x => [[el('span', {}, item(x), ...(x.maybe ? [el('br'), el('small', {textContent: `One sold for ${x.maybe.price.toLocaleString()} gil, ${agoText(x.maybe.time)}. It may be yours.`})] : [])), 'text'], [x.price.toLocaleString()], [agoText(x.at)]]), 'Nothing.');
   fill('auctions-over', [['Item', 'text'], ['Your price'], ['Sold for'], ['What happened', 'text'], ['When']], a.over.map(x => [[item(x), 'text'], [x.price.toLocaleString()], [x.paid ? x.paid.toLocaleString() : '–'], [x.how === 'sold' ? 'Sold' : 'Not sold', 'text'], [agoText(x.found)]]), 'Nothing yet.');
 }
+
+// ---- currencies: what you have of each, and how that went
+// <money> tests/money.js runs this part by itself, so nothing in it may need the page.
+// A day is a number here, so days can be counted. The game's side writes only the days something changed: [date, had at the end, earned, spent].
+const dayNumber = date => Math.round(Date.parse(date + 'T00:00Z') / 864e5), dayDate = n => new Date(n * 864e5).toISOString().slice(0, 10);
+const before = d => d[1] - d[2] + d[3]; // what you had when that day began
+// What you had at the end of that day. Before the first one it is what you started with.
+function hadOn(days, day) {
+  let had = before(days[0]);
+  for (const d of days) { if (dayNumber(d[0]) > day) break; had = d[1]; }
+  return had;
+}
+// How much more or less you have than so many days ago. 1 is today only.
+const changeIn = (days, today, span) => days.at(-1)[1] - hadOn(days, today - span);
+// Every day of the last so many, also those without a change, but none from before AutoPilot counted.
+function everyDay(days, today, span) {
+  const first = dayNumber(days[0][0]), at = new Map(days.map(d => [dayNumber(d[0]), d])), out = [];
+  for (let day = Math.min(today, Math.max(first, span ? today - span + 1 : first)), had = hadOn(days, day - 1); day <= today; day++) {
+    const d = at.get(day);
+    if (d) had = d[1];
+    out.push({day, had, earned: d?.[2] || 0, spent: d?.[3] || 0});
+  }
+  return out;
+}
+// The times of a week or longer in which you earned none: {from, to}, both days of it.
+function quietTimes(list) {
+  const out = [];
+  let from = null;
+  for (const d of [...list, null]) {
+    if (d && !d.earned) { from ??= d.day; continue; }
+    const to = d ? d.day - 1 : list.at(-1)?.day;
+    if (from != null && to - from >= 6) out.push({from, to});
+    from = null;
+  }
+  return out;
+}
+// The bars: a day each, or a week each when there are many days. The last one ends today.
+function moneyBars(list, most = 100) {
+  const size = list.length > most ? 7 : 1, out = [];
+  for (let end = list.length; end > 0; end -= size) {
+    const part = list.slice(Math.max(0, end - size), end);
+    out.unshift({from: part[0].day, to: part.at(-1).day, earned: part.reduce((n, d) => n + d.earned, 0), spent: part.reduce((n, d) => n + d.spent, 0), had: part.at(-1).had});
+  }
+  return out;
+}
+const lastEarned = days => { const d = days.findLast(d => d[2] > 0); return d ? dayNumber(d[0]) : null; };
+// </money>
+const MONEY_SPANS = {month: ['30 days', 30], season: ['90 days', 90], all: ['Everything', 0]};
+let money = null, moneyAt = 0, moneyPick = null, moneySpan = 'month', moneyDrawn = '';
+async function loadMoney(now = false) {
+  if (!live || !game.job || !game.features?.includes('currencies')) return drawMoney();
+  if (!now && money && Date.now() - moneyAt < 15000) return drawMoney(); // it is a long list
+  moneyAt = Date.now();
+  try { money = JSON.parse(await post('currencies', '')); } catch { }
+  drawMoney();
+}
+const more = n => n > 0 ? '+' + n.toLocaleString() : n < 0 ? '−' + (-n).toLocaleString() : '0';
+const fullDay = day => dayName(dayDate(day)), daysAgo = n => n === 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`;
+function pickMoney(name) { moneyPick = name; drawMoney(); $('money-one').scrollIntoView({block: 'nearest'}); }
+function drawMoney() {
+  if ($('panel-currencies').hidden) return;
+  const m = money, on = live && !!game.job, old = on && !game.features?.includes('currencies');
+  const why = old ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.' : m ? '' : !live ? 'Type //ap ui in game to use this.' : !game.job ? 'Log in to a character to use this.' : 'Looking…';
+  const today = m && dayNumber(m.today), first = m?.rows.length ? m.since ? dayNumber(m.since) : dayNumber(m.rows[0].days[0][0]) : null, counted = first != null ? today - first : 0;
+  const note = why || [on ? '' : `${live ? 'You are not logged in' : 'The game is not connected'}, so these are the last numbers of ${m.name}.`,
+    m.at ? `The game said this ${agoText(m.at)}.${on ? ' It is asked every 10 minutes, and every minute while you look here.' : ''}` : 'The game has not told your currencies yet. It is asked soon after you log in or zone.',
+    first == null ? '' : counted ? `AutoPilot counts since ${fullDay(first)}, so the changes and charts start there.` : 'AutoPilot started counting today, so the changes and charts fill up from here.'].filter(Boolean).join(' ');
+  if ($('money-note').textContent !== note) $('money-note').textContent = note;
+  const rows = why ? [] : m.rows;
+  $('money-one').hidden = $('money-all').hidden = !rows.length;
+  if (!rows.length) { moneyDrawn = ''; return $('money-tiles').replaceChildren(); }
+  const pick = rows.find(r => r.name === moneyPick) || rows.find(r => r.name === 'Gallimaufry' && r.days.at(-1)[1]) || rows[0];
+  const words = $('money-find').value.trim().toLowerCase(), none = $('money-none').checked;
+  const key = JSON.stringify([m.today, m.name, rows, pick.name, moneySpan, words, none, $('money-chart').clientWidth]);
+  if (key === moneyDrawn) return; // so it doesn't take the box beside the mouse away
+  moneyDrawn = key;
+  const held = document.activeElement?.closest?.('#money-table, #money-tiles') && document.activeElement.dataset.money;
+  $('money-tiles').replaceChildren(...['Gil', 'Gallimaufry'].map(name => rows.find(r => r.name === name)).filter(Boolean).map(r => {
+    const last = lastEarned(r.days);
+    const b = el('button', {onclick: () => pickMoney(r.name)}, r.name, el('b', {textContent: r.days.at(-1)[1].toLocaleString()}),
+      el('small', {textContent: `Today ${more(changeIn(r.days, today, 1))}, 7 days ${more(changeIn(r.days, today, 7))}, 30 days ${more(changeIn(r.days, today, 30))}`}),
+      el('small', {textContent: last == null ? 'None earned yet since it counts' : `Last earned ${daysAgo(today - last)}`}));
+    b.setAttribute('aria-pressed', r === pick); b.dataset.money = r.name;
+    return b;
+  }));
+  const seen = rows.filter(r => r.name.toLowerCase().includes(words) && (none || words || r.days.at(-1)[1] || r.days.length > 1));
+  const moved = n => [el('span', {className: n ? '' : 'same', textContent: more(n)})], table = [cells([['Currency'], ['You have'], ['Today'], ['7 days'], ['30 days'], ['Last earned']], 'th')];
+  for (const group of new Set(['Gil', 'Endgame', ...seen.map(r => r.group)].filter(g => seen.some(r => r.group === g)))) {
+    if (group !== 'Gil') table.push(el('tr', {className: 'group'}, el('th', {colSpan: 6, textContent: group})));
+    for (const r of seen.filter(r => r.group === group)) {
+      const last = lastEarned(r.days), name = el('button', {className: 'link', textContent: r.name, onclick: () => pickMoney(r.name)});
+      name.dataset.money = r.name;
+      const tr = cells([[name], [r.days.at(-1)[1].toLocaleString()], ...[1, 7, 30].map(n => [moved(changeIn(r.days, today, n))[0]]), [last == null ? '–' : daysAgo(today - last)]]);
+      if (r === pick) tr.setAttribute('aria-current', 'true');
+      table.push(tr);
+    }
+  }
+  $('money-table').replaceChildren(...(seen.length ? table : [cells([[words ? 'No currency has that in its name.' : 'Nothing yet.']])]));
+  if (held) [...document.querySelectorAll('[data-money]')].find(b => b.dataset.money === held)?.focus({preventScroll: true});
+  drawMoneyOne(pick, today);
+}
+function drawMoneyOne(r, today) {
+  $('money-name').textContent = r.name;
+  $('money-span').replaceChildren(...Object.entries(MONEY_SPANS).map(([k, [textContent]]) => { const b = el('button', {textContent, onclick: () => { moneySpan = k; drawMoney(); $('money-span').querySelector('[aria-pressed=true]').focus(); }}); b.setAttribute('aria-pressed', k === moneySpan); return b; }));
+  const list = everyDay(r.days, today, MONEY_SPANS[moneySpan][1]), bars = moneyBars(list), sum = k => list.reduce((n, d) => n + d[k], 0), last = lastEarned(r.days);
+  const since = list.length === 1 ? 'Today' : `In ${list.length} days`, idle = last == null ? null : today - last;
+  $('money-says').textContent = `You have ${r.days.at(-1)[1].toLocaleString()}. ${since} you earned ${sum('earned').toLocaleString()} and spent ${sum('spent').toLocaleString()}. `
+    + (last == null ? 'You have not earned any since AutoPilot counts.' : idle ? `You last earned some ${daysAgo(idle)}.` : 'You earned some today.');
+  const some = list.length > 1;
+  $('money-chart').hidden = $('money-legend').hidden = !some; $('money-more').hidden = false;
+  if (some) drawMoneyChart($('money-chart'), list, bars, r.name);
+  else $('money-says').textContent += ' The chart starts tomorrow, when there are two days to draw.';
+  $('money-days').replaceChildren(cells([['Day'], ['You had'], ['Earned'], ['Spent']], 'th'), ...list.filter((d, i) => d.earned || d.spent || !i || i === list.length - 1).reverse().map(d => cells([[fullDay(d.day)], [d.had.toLocaleString()], [d.earned.toLocaleString()], [d.spent.toLocaleString()]])));
+}
+// Two charts under each other with the same days: what you had, and under it what came in (up) and went out (down).
+function drawMoneyChart(box, list, bars, name) {
+  const short = n => { const a = Math.abs(n); return a >= 1e6 ? +(n / 1e6).toFixed(2) + 'm' : a >= 1e4 ? +(n / 1e3).toFixed(1) + 'k' : n.toLocaleString(); };
+  const step = (range, parts) => { const rough = Math.max(1, range / parts), digit = 10 ** Math.floor(Math.log10(rough)); return [1, 2, 5, 10].map(n => n * digit).find(n => n >= rough); };
+  const W = Math.max(280, box.clientWidth), left = 58, right = 12, t1 = 18, h1 = 150, t2 = t1 + h1 + 34, h2 = 90, H = t2 + h2 + 26, wide = (W - left - right) / list.length, d0 = list[0].day;
+  const x = day => left + (day - d0) * wide; // where that day begins
+  const had = list.map(d => d.had), start = list[0].had - list[0].earned + list[0].spent, low = Math.min(start, ...had), high = Math.max(start, ...had);
+  const tick = step(high - low || Math.abs(high) * .2, 3), from = Math.floor(low / tick - (high === low && low ? 1 : 0)) * tick, to = Math.max(from + tick, Math.ceil(high / tick) * tick), y = v => t1 + h1 * (1 - (v - from) / (to - from));
+  const up = Math.max(0, ...bars.map(b => b.earned)), down = Math.max(0, ...bars.map(b => b.spent)), most = up + down || 1, zero = t2 + h2 * (up || down ? up / most : 1), size = v => h2 * v / most;
+  const pic = svg('svg', {viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', tabindex: 0, 'aria-label': `${name}: what you had, and what you earned and spent. The left and right arrow keys go through the days.`}), tip = el('div', {className: 'tip', hidden: true});
+  for (const q of quietTimes(list)) { // no earnings for a week or more
+    const w = x(q.to + 1) - x(q.from), n = q.to - q.from + 1;
+    pic.append(svg('rect', {class: 'quiet', x: x(q.from), y: t1, width: w, height: t2 + h2 - t1}));
+    if (w > 110) pic.append(svg('text', {x: x(q.from) + w / 2, y: t1 + h1 + 20, 'text-anchor': 'middle'}, `${n} days without any`));
+  }
+  for (let v = from; v <= to + tick / 2; v += tick) pic.append(svg('line', {class: 'grid', x1: left, x2: W - right, y1: y(v), y2: y(v)}), svg('text', {x: left - 8, y: y(v) + 4, 'text-anchor': 'end'}, short(Math.round(v))));
+  pic.append(svg('path', {class: 'line', d: `M${left} ${y(start).toFixed(1)}` + list.map(d => `V${y(d.had).toFixed(1)}H${x(d.day + 1).toFixed(1)}`).join('')})); // flat until something changes
+  for (const b of bars) {
+    const at = x(b.from), w = x(b.to + 1) - at, gap = w > 6 ? 2 : w > 3 ? 1 : 0, bar = {x: at + gap / 2 + Math.max(0, w - gap - 24) / 2, width: Math.min(24, w - gap), rx: Math.min(3, w / 4)};
+    if (b.earned) pic.append(svg('rect', {class: 'earned', ...bar, y: zero - Math.max(2, size(b.earned)), height: Math.max(2, size(b.earned))}));
+    if (b.spent) pic.append(svg('rect', {class: 'spent', ...bar, y: zero, height: Math.max(2, size(b.spent))}));
+  }
+  pic.append(svg('line', {class: 'zero', x1: left, x2: W - right, y1: zero, y2: zero}), svg('text', {x: left - 8, y: zero + 4, 'text-anchor': 'end'}, '0'));
+  if (size(up) > 16) pic.append(svg('text', {x: left - 8, y: t2 + 4, 'text-anchor': 'end'}, '+' + short(up)));
+  if (size(down) > 16) pic.append(svg('text', {x: left - 8, y: t2 + h2 + 4, 'text-anchor': 'end'}, '−' + short(down)));
+  const marks = Math.min(list.length, Math.max(2, Math.min(6, Math.floor(W / 130)))), how = {timeZone: 'UTC', month: 'short', ...(list.length > 300 ? {year: 'numeric'} : {day: 'numeric'})};
+  for (let i = 0; i < marks; i++) { const day = d0 + Math.round((list.length - 1) * i / (marks - 1)); pic.append(svg('text', {x: x(day) + wide / 2, y: H - 4, 'text-anchor': i === 0 ? 'start' : i === marks - 1 ? 'end' : 'middle'}, new Date(day * 864e5).toLocaleDateString([], how))); }
+  const cross = svg('line', {class: 'cross', y1: t1, y2: t2 + h2, visibility: 'hidden'}), spot = svg('circle', {class: 'spot', r: 5, visibility: 'hidden'});
+  pic.append(cross, spot);
+  let at = bars.length - 1;
+  const show = i => {
+    at = Math.max(0, Math.min(bars.length - 1, i));
+    const b = bars[at], px = (x(b.from) + x(b.to + 1)) / 2, line = (n, text) => el('div', {}, el('b', {textContent: n.toLocaleString()}), text);
+    cross.setAttribute('x1', px); cross.setAttribute('x2', px); spot.setAttribute('cx', px); spot.setAttribute('cy', y(b.had));
+    if (b.to > b.from) spot.setAttribute('cx', x(b.to + 1)), cross.setAttribute('x1', x(b.to + 1)), cross.setAttribute('x2', x(b.to + 1));
+    for (const e of [cross, spot]) e.setAttribute('visibility', 'visible');
+    tip.replaceChildren(el('div', {textContent: b.to > b.from ? `${fullDay(b.from)} to ${fullDay(b.to)}` : fullDay(b.from)}), line(b.had, 'at the end'), line(b.earned, 'earned'), line(b.spent, 'spent')); tip.hidden = false;
+    tip.style.left = px > W / 2 ? '' : px + 12 + 'px'; tip.style.right = px > W / 2 ? W - px + 12 + 'px' : '';
+  };
+  const hide = () => { tip.hidden = true; for (const e of [cross, spot]) e.setAttribute('visibility', 'hidden'); };
+  pic.onpointermove = pic.onpointerdown = e => { const b = pic.getBoundingClientRect(), day = d0 + ((e.clientX - b.left) * W / b.width - left) / wide, i = bars.findIndex(b => day < b.to + 1); show(i < 0 ? bars.length - 1 : i); };
+  pic.onpointerleave = pic.onblur = hide; pic.onfocus = () => show(at);
+  pic.onkeydown = e => { const step = {ArrowLeft: -1, ArrowRight: 1}[e.key]; if (step) { e.preventDefault(); show(at + step); } };
+  box.replaceChildren(pic, tip);
+}
+$('money-find').oninput = $('money-none').onchange = drawMoney;
+addEventListener('resize', drawMoney);
 
 // ---- the Vana'diel clock: worked out from your computer's clock, after www.pyogenes.com/ffxi/timer/v2.html
 // A day in the game is 57 minutes 36 seconds. Days are counted from the game's year 0, so day % 8 is the weekday.
@@ -6650,6 +6840,7 @@ async function poll() {
     if (pageOpen('trends')) await loadTrends();
     if (pageOpen('watch')) await loadWatch();
     if (pageOpen('auctions')) await loadAuctions();
+    if (pageOpen('currencies')) await loadMoney();
     if (pageOpen('clock')) await loadContest();
     if (pageOpen('duties')) await loadDuties();
     if (pageOpen('besieged')) await loadBesieged();
@@ -6700,7 +6891,7 @@ function showGame(g, message) {
   $('auto').textContent = g && game.on ? 'Auto is ON' : 'Auto is OFF';
   $('auto').className = g && game.on ? 'on' : '';
   $('emblem').classList.toggle('on', !!(g && game.on));
-  if (!g) { game = {}; $('worn').hidden = true; drawFishing(); drawFishNote(); drawFishLog(); market = null; drawMarket(); craft = null; craftAt = 0; drawCraft(); trends = null; trendsAt = 0; drawTrends(); watching = null; drawWatch(); auctions = null; drawAuctions(); contest = null; contestAt = 0; drawClock(); duties = null; dutiesAt = 0; drawDuties(); besieged = null; besiegedAt = 0; drawBesieged(); drawLogbook(); journal = null; journalAt = 0; drawJournal(); lists = null; drawLists(); drawTools([]); if (zoneOpen()) drawZone(); hunts = null; drawHunts(); }
+  if (!g) { game = {}; $('worn').hidden = true; drawFishing(); drawFishNote(); drawFishLog(); market = null; drawMarket(); craft = null; craftAt = 0; drawCraft(); trends = null; trendsAt = 0; drawTrends(); watching = null; drawWatch(); auctions = null; drawAuctions(); drawMoney(); contest = null; contestAt = 0; drawClock(); duties = null; dutiesAt = 0; drawDuties(); besieged = null; besiegedAt = 0; drawBesieged(); drawLogbook(); journal = null; journalAt = 0; drawJournal(); lists = null; drawLists(); drawTools([]); if (zoneOpen()) drawZone(); hunts = null; drawHunts(); }
   $('auto').hidden = $('now-chain').hidden = partIsOff('fighting', partsNow);
   drawOverlay(); drawConfig(); drawMenu(); drawOff(); drawFinder();
   const uses = JSON.stringify(usesNow);
