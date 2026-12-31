@@ -48,6 +48,7 @@ function brain.ability_state(a, s, p, ctx)
     if a.when == 'calm' and (s.engaged or s.fighting) then return false, 'ready (out of combat)' end -- also while your party fights
     if a.when == 'calm' and s.buffs[magic.INVISIBLE] then return false, 'you are Invisible' end
     if a.when ~= 'always' and a.when ~= 'calm' and not s.engaged and not roles.ANYTIME[a.name] and not (roles.IN_FIGHTS[a.name] and s.fighting) then return false, 'ready (in combat)' end
+    if a.hate and a.when ~= 'calm' and not s.lost_hate then return false, 'when you lose hate' end
     if a.tp and s.tp < a.tp then return false, 'at ' .. a.tp .. ' TP' end
     if a.max_tp and s.tp >= a.max_tp then return false, 'below ' .. a.max_tp .. ' TP' end
     local waits = roles.waits(a, s, p) or roles.saved(a, s)

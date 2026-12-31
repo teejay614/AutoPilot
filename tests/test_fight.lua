@@ -768,6 +768,33 @@ test('a nearly dead enemy gets your strongest weaponskill, not the start of a ne
     stop_fighting()
 end)
 
+test('an ability kept for when you lose hate waits until the enemy turns on someone else', function()
+    begin()
+    game.abilities = ids_of('job_abilities', {'Provoke'})
+    add_friend('p1', BUDDY, 'Buddy')
+    ap('ja provoke on')
+    ap('ja provoke hate')
+    fight(mob)
+    clear()
+    local function swings(at) act(mob.id, 1, 0, at, {message = 1, param = 50}) end
+    swings(ME)
+    same(wait_for('^/ja "Provoke"', 3), nil, 'Provoke while it hits you')
+    swings(7999)
+    same(wait_for('^/ja "Provoke"', 3), nil, 'Provoke while it hits a stranger')
+    swings(BUDDY)
+    same(wait_for('^/ja "Provoke"', 2), '/ja "Provoke" <t>', 'typed when it turns on Buddy')
+    play(3)
+    clear()
+    swings(BUDDY)
+    swings(ME)
+    same(wait_for('^/ja "Provoke"', 3), nil, 'Provoke once it is back on you')
+    ap('ja provoke fight')
+    check(wait_for('^/ja "Provoke"', 3), 'back to using it in any fight')
+    stop_fighting()
+    ap('ja provoke off')
+    game.party.p1, game.mobs[BUDDY], game.party.party1_count = nil, nil, 1
+end)
+
 ------------------------------------------------------------------ pulling
 
 local function pull_setup(far_away)

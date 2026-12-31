@@ -435,6 +435,7 @@ function profile.clean(raw, names)
                 lasts = number(a.lasts, 1, 600), -- seconds, see lib/lasts.lua
                 when = (a.when == 'always' or a.when == 'calm') and a.when or nil, -- calm: only out of combat. Nothing: in combat
                 timing = TIMING[a.timing] and a.timing or nil, chain_only = a.chain_only == true or nil, fuel = a.fuel == true or nil,
+                hate = a.hate == true or nil, -- only while the enemy is hitting somebody else in your party
                 enemy = a.enemy == true or nil, blocked_by = #blocked > 0 and blocked or nil}
             if type(a.behind) == 'boolean' then p.abilities[#p.abilities].behind = a.behind end
         elseif type(a) == 'table' then
