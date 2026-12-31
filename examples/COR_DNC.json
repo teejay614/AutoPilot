@@ -3,7 +3,7 @@
     {
       "buff": 467,
       "name": "Triple Shot",
-      "on": true
+      "on": false
     },
     {
       "name": "Random Deal",
@@ -269,98 +269,123 @@
       "top_mpp": 50
     },
     "debuffs": {
+      "high": true,
       "hpp": 25,
       "list": [
         {
+          "level": "high",
           "name": "Dia",
           "on": false
         },
         {
+          "level": "high",
           "name": "Slow",
           "on": false
         },
         {
+          "level": "high",
           "name": "Paralyze",
           "on": false
         },
         {
+          "level": "high",
           "name": "Silence",
           "on": false
         },
         {
+          "level": "high",
           "name": "Addle",
           "on": false
         },
         {
+          "level": "normal",
           "name": "Blind",
           "on": false
         },
         {
+          "level": "normal",
           "name": "Distract",
           "on": false
         },
         {
+          "level": "normal",
           "name": "Frazzle",
           "on": false
         },
         {
+          "level": "low",
           "name": "Inundation",
           "on": false
         },
         {
+          "level": "normal",
           "name": "Gravity",
           "on": false
         },
         {
+          "level": "low",
           "name": "Poison",
           "on": false
         },
         {
+          "level": "high",
           "name": "Bio",
           "on": false
         },
         {
+          "level": "low",
           "name": "Flash",
           "on": false
         },
         {
+          "level": "high",
           "name": "Elegy",
           "on": false
         },
         {
+          "level": "normal",
           "name": "Requiem",
           "on": false
         },
         {
+          "level": "high",
           "name": "Nocturne",
           "on": false
         },
         {
+          "level": "low",
           "name": "Burn",
           "on": false
         },
         {
+          "level": "low",
           "name": "Frost",
           "on": false
         },
         {
+          "level": "low",
           "name": "Choke",
           "on": false
         },
         {
+          "level": "low",
           "name": "Rasp",
           "on": false
         },
         {
+          "level": "low",
           "name": "Shock",
           "on": false
         },
         {
+          "level": "low",
           "name": "Drown",
           "on": false
         }
       ],
+      "low": true,
       "mpp": 40,
+      "normal": true,
       "on": false
     },
     "dispel": {
@@ -377,6 +402,7 @@
       "cycle_at": 40,
       "dematerialize": true,
       "ecliptic": true,
+      "engaged": false,
       "entrust": "",
       "entrust_to": "",
       "fight": false,
@@ -502,7 +528,7 @@
         "Chaos Roll",
         "Samurai Roll"
       ],
-      "on": false,
+      "on": true,
       "shot": "",
       "snake": true,
       "upto": 5,
@@ -529,12 +555,12 @@
     },
     "waltz": {
       "danger": 40,
-      "group": false,
+      "group": true,
       "group_count": 3,
       "group_hpp": 80,
       "group_over": 30,
       "hpp": 75,
-      "on": false,
+      "on": true,
       "over": 30,
       "skip": []
     },
@@ -619,7 +645,9 @@
       "runes",
       "abilities",
       "dispel",
+      "debuffs_high",
       "debuffs",
+      "debuffs_low",
       "raise",
       "burst",
       "buffs_high",

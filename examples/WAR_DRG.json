@@ -88,6 +88,12 @@
     }
   ],
   "app": "AutoPilot",
+  "area": {
+    "auto": true,
+    "count": 3,
+    "on": true,
+    "pick": {}
+  },
   "chain": {
     "aeonic": {},
     "custom": {},
@@ -116,7 +122,11 @@
       "skip": []
     },
     "buffs": {
+      "accession": [],
+      "accession_keep": false,
+      "gather": 3,
       "high": true,
+      "leave": true,
       "list": [],
       "low": true,
       "mpp": 30,
@@ -311,98 +321,123 @@
       "top_mpp": 50
     },
     "debuffs": {
+      "high": true,
       "hpp": 25,
       "list": [
         {
+          "level": "high",
           "name": "Dia",
           "on": false
         },
         {
+          "level": "high",
           "name": "Slow",
           "on": false
         },
         {
+          "level": "high",
           "name": "Paralyze",
           "on": false
         },
         {
+          "level": "high",
           "name": "Silence",
           "on": false
         },
         {
+          "level": "high",
           "name": "Addle",
           "on": false
         },
         {
+          "level": "normal",
           "name": "Blind",
           "on": false
         },
         {
+          "level": "normal",
           "name": "Distract",
           "on": false
         },
         {
+          "level": "normal",
           "name": "Frazzle",
           "on": false
         },
         {
+          "level": "low",
           "name": "Inundation",
           "on": false
         },
         {
+          "level": "normal",
           "name": "Gravity",
           "on": false
         },
         {
+          "level": "low",
           "name": "Poison",
           "on": false
         },
         {
+          "level": "high",
           "name": "Bio",
           "on": false
         },
         {
+          "level": "low",
           "name": "Flash",
           "on": false
         },
         {
+          "level": "high",
           "name": "Elegy",
           "on": false
         },
         {
+          "level": "normal",
           "name": "Requiem",
           "on": false
         },
         {
+          "level": "high",
           "name": "Nocturne",
           "on": false
         },
         {
+          "level": "low",
           "name": "Burn",
           "on": false
         },
         {
+          "level": "low",
           "name": "Frost",
           "on": false
         },
         {
+          "level": "low",
           "name": "Choke",
           "on": false
         },
         {
+          "level": "low",
           "name": "Rasp",
           "on": false
         },
         {
+          "level": "low",
           "name": "Shock",
           "on": false
         },
         {
+          "level": "low",
           "name": "Drown",
           "on": false
         }
       ],
+      "low": true,
       "mpp": 40,
+      "normal": true,
       "on": false
     },
     "dispel": {
@@ -419,6 +454,7 @@
       "cycle_at": 40,
       "dematerialize": true,
       "ecliptic": true,
+      "engaged": false,
       "entrust": "",
       "entrust_to": "",
       "fight": false,
@@ -530,11 +566,37 @@
           "level": "low",
           "name": "Lowered stats",
           "on": true
+        },
+        {
+          "level": "high",
+          "name": "Charm",
+          "on": true
+        },
+        {
+          "level": "low",
+          "name": "Flash",
+          "on": true
+        },
+        {
+          "level": "low",
+          "name": "Burn, Frost and the like",
+          "on": true
+        },
+        {
+          "level": "low",
+          "name": "Requiem",
+          "on": true
+        },
+        {
+          "level": "low",
+          "name": "Nocturne",
+          "on": true
         }
       ],
       "low": true,
       "normal": true,
-      "on": false
+      "on": false,
+      "waltz": true
     },
     "rolls": {
       "crooked": true,
@@ -615,8 +677,21 @@
     "camp_back": true,
     "camp_range": 25,
     "close": true,
-    "enemies": [],
-    "engage": "off",
+    "enemies": [
+      {
+        "mob": "snapweed"
+      },
+      {
+        "mob": "ravenous snapweed"
+      },
+      {
+        "mob": "new moon bats"
+      },
+      {
+        "mob": "Resilient Slug"
+      }
+    ],
+    "engage": "list",
     "face": true,
     "far": 2.5,
     "near": 0,
@@ -641,11 +716,11 @@
       }
     ],
     "order": [
+      "trusts",
       "combat",
       "weaponskills",
       "abilities",
       "food",
-      "medicine",
       "cura",
       "curaga",
       "cures",
@@ -660,13 +735,15 @@
       "geo",
       "runes",
       "dispel",
+      "debuffs_high",
       "debuffs",
+      "debuffs_low",
       "raise",
       "burst",
       "buffs_high",
       "buffs",
       "buffs_low",
-      "trusts"
+      "medicine"
     ]
   },
   "react": {
@@ -676,8 +753,14 @@
   },
   "sub": "DRG",
   "trusts": {
-    "list": [],
-    "on": false
+    "list": [
+      "Cornelia",
+      "Ulmia",
+      "Joachim",
+      "Koru-Moru",
+      "Monberaux"
+    ],
+    "on": true
   },
   "version": 1,
   "ws": {

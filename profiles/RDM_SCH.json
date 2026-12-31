@@ -1,459 +1,397 @@
 {
-  "app": "AutoPilot",
-  "job": "RDM",
   "abilities": [
-    {
-      "name": "Composure",
-      "on": true,
-      "buff": 419,
-      "when": "always"
-    },
-    {
-      "name": "Saboteur",
-      "on": true,
-      "buff": 454
-    },
-    {
-      "name": "Convert",
-      "on": true,
-      "below": 10
-    },
-    {
-      "name": "Spontaneity",
-      "on": false,
-      "buff": 230
-    },
-    {
-      "name": "Chainspell",
-      "on": false,
-      "buff": 48
-    },
-    {
-      "name": "Stymie",
-      "on": true,
-      "buff": 494
-    },
-    {
-      "name": "Tabula Rasa",
-      "on": true,
-      "buff": 377
-    },
-    {
-      "name": "Perpetuance",
-      "on": true
-    }
+    {"buff": 419, "name": "Composure", "on": true, "when": "always"},
+    {"buff": 454, "name": "Saboteur", "on": false},
+    {"below": 10, "name": "Convert", "on": true},
+    {"buff": 230, "name": "Spontaneity", "on": false},
+    {"buff": 48, "name": "Chainspell", "on": false},
+    {"buff": 494, "name": "Stymie", "on": false},
+    {"buff": 377, "name": "Tabula Rasa", "on": true},
+    {"name": "Perpetuance", "on": true}
   ],
-  "ws": {
-    "on": true,
-    "tp": 1000,
-    "prefer": {
-      "Sword": [
-        "Savage Blade",
-        "Chant du Cygne",
-        "Death Blossom",
-        "Knights of Round",
-        "Imperator",
-        "Seraph Blade",
-        "Requiescat",
-        "Vorpal Blade"
-      ],
-      "Dagger": [
-        "Evisceration",
-        "Mercy Stroke",
-        "Exenterator"
-      ],
-      "Club": [
-        "Black Halo",
-        "Judgment",
-        "True Strike"
-      ],
-      "Staff": [
-        "Shattersoul",
-        "Retribution",
-        "Full Swing"
-      ]
-    },
-    "prefer_by_mode": {},
-    "avoid": [
-      "Cyclone",
-      "Aeolian Edge",
-      "Circle Blade",
-      "Shockwave",
-      "Fell Cleave",
-      "Spinning Scythe",
-      "Sonic Thrust",
-      "Spinning Attack",
-      "Earth Crusher",
-      "Cataclysm",
-      "Flaming Arrow",
-      "Piercing Arrow",
-      "Dulling Arrow",
-      "Sidewinder",
-      "Blast Arrow",
-      "Arching Arrow",
-      "Empyreal Arrow",
-      "Namas Arrow",
-      "Refulgent Arrow",
-      "Jishnu's Radiance",
-      "Apex Arrow",
-      "Sarv",
-      "Hot Shot",
-      "Split Shot",
-      "Sniper Shot",
-      "Slug Shot",
-      "Blast Shot",
-      "Heavy Shot",
-      "Detonator",
-      "Coronach",
-      "Trueflight",
-      "Leaden Salute",
-      "Numbing Shot",
-      "Wildfire",
-      "Last Stand",
-      "Terminus"
-    ]
-  },
+  "app": "AutoPilot",
   "chain": {
+    "aeonic": {},
+    "custom": {},
     "mode": "auto",
+    "off": {},
+    "spam": {},
     "start_tp": 2000
   },
-  "low_hp": {
-    "on": false,
-    "hpp": 50,
-    "restore": 80,
-    "mode": "DT"
-  },
+  "job": "RDM",
+  "low_hp": {"hpp": 50, "mode": "DT", "on": false, "restore": 80},
   "magic": {
-    "cures": {
-      "on": true,
-      "hpp": 75,
+    "blue": {
       "danger": 40,
-      "over": 30,
-      "first_hpp": 85,
       "group": false,
-      "group_hpp": 80,
       "group_count": 3,
-      "group_over": 30,
-      "skip": [
-        "Cure V",
-        "Cure VI"
-      ]
-    },
-    "removal": {
-      "on": true,
-      "list": [
-        {
-          "name": "Doom",
-          "on": true,
-          "level": "high"
-        },
-        {
-          "name": "Curse",
-          "on": true,
-          "level": "high"
-        },
-        {
-          "name": "Petrification",
-          "on": true,
-          "level": "high"
-        },
-        {
-          "name": "Max HP Down",
-          "on": true,
-          "level": "high"
-        },
-        {
-          "name": "Sleep",
-          "on": true,
-          "level": "normal"
-        },
-        {
-          "name": "Paralysis",
-          "on": true,
-          "level": "normal"
-        },
-        {
-          "name": "Silence",
-          "on": true,
-          "level": "normal"
-        },
-        {
-          "name": "Slow and Elegy",
-          "on": true,
-          "level": "normal"
-        },
-        {
-          "name": "Poison",
-          "on": true,
-          "level": "normal"
-        },
-        {
-          "name": "Blindness",
-          "on": true,
-          "level": "normal"
-        },
-        {
-          "name": "Disease and Plague",
-          "on": true,
-          "level": "normal"
-        },
-        {
-          "name": "Bind and Weight",
-          "on": true,
-          "level": "normal"
-        },
-        {
-          "name": "Addle",
-          "on": true,
-          "level": "normal"
-        },
-        {
-          "name": "Dia, Bio and other damage",
-          "on": true,
-          "level": "normal"
-        },
-        {
-          "name": "Max MP and TP Down",
-          "on": true,
-          "level": "normal"
-        },
-        {
-          "name": "Lowered stats",
-          "on": true,
-          "level": "low"
-        }
-      ],
-      "high": true,
-      "normal": true,
-      "low": true
-    },
-    "raise": {
-      "on": true,
-      "players": true,
-      "alliance": false,
-      "list": [
-        "Raise II"
-      ]
+      "group_hpp": 75,
+      "group_over": 10,
+      "hpp": 75,
+      "on": false,
+      "over": 30,
+      "skip": []
     },
     "buffs": {
-      "on": false,
-      "mpp": 30,
+      "gather": 3,
+      "high": true,
+      "leave": true,
       "list": [
         {
-          "name": "Haste",
-          "on": true,
+          "everyone": true,
+          "level": "normal",
           "me": true,
-          "everyone": true
+          "name": "Haste",
+          "names": [],
+          "on": true
         },
         {
+          "everyone": false,
+          "level": "normal",
+          "me": true,
           "name": "Refresh",
-          "on": true,
-          "me": true
-        },
-        {
-          "name": "Phalanx",
+          "names": [],
           "on": true
         },
+        {"level": "low", "name": "Phalanx", "on": true},
+        {"fight": true, "level": "low", "name": "Temper", "on": true},
+        {"fight": true, "level": "low", "name": "Boost-STR", "on": true},
+        {"fight": true, "level": "low", "name": "Enblizzard", "on": true},
         {
-          "name": "Temper",
-          "on": true,
-          "fight": true
-        },
-        {
-          "name": "Boost-STR",
-          "on": true,
-          "fight": true
-        },
-        {
-          "name": "Enblizzard",
-          "on": true,
-          "fight": true
-        },
-        {
+          "everyone": false,
+          "level": "normal",
+          "me": true,
           "name": "Protect",
-          "on": true,
-          "me": true
+          "names": [],
+          "on": true
         },
         {
+          "everyone": false,
+          "level": "normal",
+          "me": true,
           "name": "Shell",
-          "on": true,
-          "me": true
+          "names": [],
+          "on": true
         },
+        {"level": "low", "name": "Stoneskin", "on": true},
+        {"level": "low", "name": "Aquaveil", "on": true},
+        {"level": "low", "name": "Blink", "on": true},
         {
-          "name": "Stoneskin",
+          "everyone": false,
+          "level": "low",
+          "me": true,
+          "name": "Regen",
+          "names": [],
           "on": true
         },
         {
-          "name": "Aquaveil",
-          "on": true
-        },
-        {
-          "name": "Blink",
+          "everyone": false,
+          "level": "low",
+          "me": true,
+          "name": "Aurorastorm",
+          "names": [],
           "on": true
         }
-      ]
-    },
-    "helpers": {
-      "on": true,
-      "list": [
-        "Accession",
-        "Addendum: White",
-        "Light Arts",
-        "Sublimation"
-      ]
-    },
-    "debuffs": {
-      "on": false,
-      "mpp": 40,
-      "hpp": 25,
-      "list": [
-        {
-          "name": "Dia",
-          "on": true
-        },
-        {
-          "name": "Frazzle",
-          "on": true
-        },
-        {
-          "name": "Distract",
-          "on": true
-        },
-        {
-          "name": "Slow",
-          "on": true
-        },
-        {
-          "name": "Paralyze",
-          "on": true
-        },
-        {
-          "name": "Blind",
-          "on": true
-        },
-        {
-          "name": "Addle",
-          "on": true
-        }
-      ]
+      ],
+      "low": true,
+      "mpp": 30,
+      "normal": true,
+      "on": true
     },
     "burst": {
-      "on": true,
+      "by": {"Darkness": "Ice", "Distortion": "Ice", "Fragmentation": "Thunder", "Fusion": "Fire", "Gravitation": "Earth", "Light": "Thunder"},
       "count": 1,
-      "mpp": 20,
+      "debuffs": false,
+      "each": [
+        {"delay": 0, "down": true, "ebullience": true, "element": "Thunder", "high": 100, "low": 0, "mode": "any", "seal": true, "tier": 2, "type": "nuke", "up": true, "within": 10},
+        {"delay": 0, "down": false, "ebullience": false, "element": "Thunder", "high": 100, "low": 0, "mode": "list", "seal": false, "tier": 0, "type": "nuke", "up": false, "within": 10},
+        {"delay": 0, "down": false, "ebullience": false, "element": "Thunder", "high": 100, "low": 0, "mode": "list", "seal": false, "tier": 0, "type": "nuke", "up": false, "within": 10},
+        {"delay": 0, "down": false, "ebullience": false, "element": "Thunder", "high": 100, "low": 0, "mode": "list", "seal": false, "tier": 0, "type": "nuke", "up": false, "within": 10},
+        {"delay": 0, "down": false, "ebullience": false, "element": "Thunder", "high": 100, "low": 0, "mode": "list", "seal": false, "tier": 0, "type": "nuke", "up": false, "within": 10},
+        {"delay": 0, "down": false, "ebullience": false, "element": "Thunder", "high": 100, "low": 0, "mode": "list", "seal": false, "tier": 0, "type": "nuke", "up": false, "within": 10}
+      ],
       "list": [
         {
           "name": "Thunder",
-          "on": true
+          "on": true,
+          "skip": []
         },
         {
           "name": "Blizzard",
-          "on": true
+          "on": true,
+          "skip": []
         },
         {
           "name": "Fire",
-          "on": true
+          "on": true,
+          "skip": []
         },
         {
           "name": "Aero",
-          "on": true
+          "on": true,
+          "skip": []
         },
         {
           "name": "Water",
-          "on": true
+          "on": true,
+          "skip": []
         },
         {
           "name": "Stone",
-          "on": true
+          "on": true,
+          "skip": []
+        },
+        {
+          "name": "Holy",
+          "on": false,
+          "skip": []
+        },
+        {
+          "name": "Banish",
+          "on": false,
+          "skip": []
+        },
+        {
+          "name": "Helix",
+          "on": false,
+          "skip": []
+        },
+        {
+          "name": "Comet",
+          "on": false,
+          "skip": []
+        },
+        {
+          "name": "Drain",
+          "on": false,
+          "skip": []
+        },
+        {
+          "name": "Aspir",
+          "on": false,
+          "skip": []
         }
       ],
-      "each": [
-        {
-          "mode": "any",
-          "type": "nuke",
-          "tier": 2,
-          "up": true,
-          "down": true,
-          "seal": true,
-          "ebullience": true
-        }
-      ]
+      "mpp": 20,
+      "on": true
     },
-    "who": {
-      "me": true,
-      "players": true,
-      "trusts": true,
-      "alliance": false
-    }
+    "cura": {
+      "group_count": 3,
+      "group_hpp": 75,
+      "group_over": 10,
+      "misery": true,
+      "on": false,
+      "skip": []
+    },
+    "cures": {
+      "ally_hpp": 75,
+      "danger": 40,
+      "first": [],
+      "first_hpp": 85,
+      "group": false,
+      "group_count": 3,
+      "group_hpp": 80,
+      "group_over": 30,
+      "hpp": 75,
+      "on": true,
+      "over": 30,
+      "skip": ["Cure V", "Cure VI"],
+      "top": false,
+      "top_hpp": 92,
+      "top_mpp": 50
+    },
+    "debuffs": {
+      "high": true,
+      "hpp": 25,
+      "list": [
+        {"level": "high", "name": "Dia", "on": true},
+        {"level": "normal", "name": "Frazzle", "on": true},
+        {"level": "normal", "name": "Distract", "on": true},
+        {"level": "high", "name": "Slow", "on": true},
+        {"level": "high", "name": "Paralyze", "on": true},
+        {"level": "normal", "name": "Blind", "on": true},
+        {"level": "high", "name": "Addle", "on": true},
+        {"level": "high", "name": "Silence", "on": false},
+        {"level": "low", "name": "Inundation", "on": false},
+        {"level": "normal", "name": "Gravity", "on": false},
+        {"level": "low", "name": "Poison", "on": false},
+        {"level": "high", "name": "Bio", "on": false},
+        {"level": "low", "name": "Flash", "on": false},
+        {"level": "high", "name": "Elegy", "on": false},
+        {"level": "normal", "name": "Requiem", "on": false},
+        {"level": "high", "name": "Nocturne", "on": false},
+        {"level": "low", "name": "Burn", "on": false},
+        {"level": "low", "name": "Frost", "on": false},
+        {"level": "low", "name": "Choke", "on": false},
+        {"level": "low", "name": "Rasp", "on": false},
+        {"level": "low", "name": "Shock", "on": false},
+        {"level": "low", "name": "Drown", "on": false}
+      ],
+      "low": true,
+      "mpp": 40,
+      "normal": true,
+      "on": true
+    },
+    "dispel": {"mpp": 20, "on": false},
+    "geo": {"arcana": true, "arcana_at": 10, "blaze": true, "circle": true, "circle_at": 6, "cycle": true, "cycle_at": 40, "dematerialize": true, "ecliptic": true, "engaged": false, "entrust": "", "entrust_to": "", "fight": false, "geo": "", "geo_to": "", "hpp": 10, "indi": "", "on": false},
+    "helpers": {
+      "devotion": 30,
+      "devotion_to": [],
+      "list": ["Accession", "Addendum: White", "Light Arts", "Sublimation"],
+      "martyr": 30,
+      "on": true
+    },
+    "raise": {
+      "alliance": false,
+      "fight": true,
+      "list": ["Raise II"],
+      "mpp": 30,
+      "on": true,
+      "players": true
+    },
+    "removal": {
+      "high": true,
+      "list": [
+        {"level": "high", "name": "Doom", "on": true},
+        {"level": "high", "name": "Curse", "on": true},
+        {"level": "high", "name": "Petrification", "on": true},
+        {"level": "high", "name": "Max HP Down", "on": true},
+        {"level": "normal", "name": "Sleep", "on": true},
+        {"level": "normal", "name": "Paralysis", "on": true},
+        {"level": "normal", "name": "Silence", "on": true},
+        {"level": "normal", "name": "Slow and Elegy", "on": true},
+        {"level": "normal", "name": "Poison", "on": true},
+        {"level": "normal", "name": "Blindness", "on": true},
+        {"level": "normal", "name": "Disease and Plague", "on": true},
+        {"level": "normal", "name": "Bind and Weight", "on": true},
+        {"level": "normal", "name": "Addle", "on": true},
+        {"level": "normal", "name": "Dia, Bio and other damage", "on": true},
+        {"level": "normal", "name": "Max MP and TP Down", "on": true},
+        {"level": "low", "name": "Lowered stats", "on": true}
+      ],
+      "low": true,
+      "normal": true,
+      "on": true
+    },
+    "rolls": {
+      "crooked": true,
+      "fight": false,
+      "fold": true,
+      "list": [],
+      "on": false,
+      "shot": "",
+      "snake": true,
+      "upto": 5,
+      "who": []
+    },
+    "runes": {
+      "fight": true,
+      "list": [],
+      "on": false
+    },
+    "songs": {
+      "base": 2,
+      "clarion": true,
+      "count": 2,
+      "dummies": [],
+      "fight": false,
+      "list": [],
+      "marcato": true,
+      "nitro": true,
+      "on": false,
+      "others": true,
+      "renew": 65,
+      "solo": []
+    },
+    "waltz": {
+      "danger": 40,
+      "group": false,
+      "group_count": 3,
+      "group_hpp": 80,
+      "group_over": 30,
+      "hpp": 75,
+      "on": false,
+      "over": 30,
+      "skip": []
+    },
+    "who": {"alliance": false, "me": true, "players": true, "trusts": true}
   },
   "medicine": {
+    "food": false,
     "on": false,
     "rules": [
       {
+        "cures": ["Doom"],
         "item": "Holy Water",
-        "on": true,
-        "cures": [
-          "Doom"
-        ]
+        "on": true
       },
       {
+        "cures": ["Paralysis"],
         "item": "Remedy",
-        "on": true,
-        "cures": [
-          "Paralysis"
-        ]
+        "on": true
       },
       {
+        "cures": ["Silence"],
         "item": "Echo Drops",
-        "on": true,
-        "cures": [
-          "Silence"
-        ]
+        "on": true
       },
-      {
-        "item": "Tropical Crepe",
-        "on": true,
-        "food": true
-      }
+      {"food": true, "item": "Tropical Crepe", "on": true}
     ]
   },
-  "sub": "SCH",
   "move": {
-    "run": true,
+    "assist": "",
+    "camp": false,
+    "camp_back": true,
+    "camp_range": 25,
+    "close": true,
+    "enemies": [],
+    "engage": "off",
     "face": true,
-    "close": true
+    "far": 2.5,
+    "near": 0,
+    "pull": {
+      "on": false,
+      "with": []
+    },
+    "range": 20,
+    "run": true,
+    "side": "any",
+    "wait": 1
   },
   "priority": {
-    "order": [
-      "cures",
-      "combat",
-      "burst",
-      "abilities",
-      "debuffs",
-      "raise",
-      "removal_high",
-      "removal",
-      "removal_low",
-      "food",
-      "medicine",
-      "cura",
-      "curaga",
-      "waltz",
-      "blue",
-      "topup",
-      "rolls",
-      "songs",
-      "geo",
-      "runes",
-      "dispel",
-      "buffs_high",
-      "buffs",
-      "buffs_low",
-      "trusts",
-      "weaponskills"
-    ],
     "abilities": true,
-    "combat": true
+    "combat": true,
+    "hold": [
+      {
+        "stop": ["weaponskills"],
+        "when": "Doom"
+      }
+    ],
+    "order": ["buffs_high", "buffs", "buffs_low", "debuffs_high", "debuffs", "debuffs_low", "cures", "combat", "burst", "abilities", "raise", "removal_high", "removal", "cura", "curaga", "waltz", "blue", "removal_low", "rolls", "songs", "geo", "runes", "food", "medicine", "topup", "dispel", "trusts", "weaponskills"]
   },
-  "version": 1
+  "react": {
+    "on": false,
+    "rules": [],
+    "ws": false
+  },
+  "sub": "SCH",
+  "trusts": {
+    "list": [],
+    "on": false
+  },
+  "version": 1,
+  "ws": {
+    "avoid": ["Cyclone", "Aeolian Edge", "Circle Blade", "Shockwave", "Fell Cleave", "Spinning Scythe", "Sonic Thrust", "Spinning Attack", "Earth Crusher", "Cataclysm", "Flaming Arrow", "Piercing Arrow", "Dulling Arrow", "Sidewinder", "Blast Arrow", "Arching Arrow", "Empyreal Arrow", "Namas Arrow", "Refulgent Arrow", "Jishnu's Radiance", "Apex Arrow", "Sarv", "Hot Shot", "Split Shot", "Sniper Shot", "Slug Shot", "Blast Shot", "Heavy Shot", "Detonator", "Coronach", "Trueflight", "Leaden Salute", "Numbing Shot", "Wildfire", "Last Stand", "Terminus"],
+    "on": true,
+    "prefer": {
+      "Club": ["Black Halo", "Judgment", "True Strike"],
+      "Dagger": ["Evisceration", "Mercy Stroke", "Exenterator"],
+      "Staff": ["Shattersoul", "Retribution", "Full Swing"],
+      "Sword": ["Savage Blade", "Chant du Cygne", "Death Blossom", "Knights of Round", "Imperator", "Seraph Blade", "Requiescat", "Vorpal Blade"]
+    },
+    "prefer_by_mode": {},
+    "tp": 1000,
+    "tp_by": {}
+  },
+  "zone_off": true
 }

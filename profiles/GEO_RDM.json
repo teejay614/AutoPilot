@@ -37,7 +37,6 @@
     "buffs": {
       "high": true,
       "list": [
-        {"level": "high", "name": "Reraise", "on": true},
         {
           "everyone": false,
           "level": "normal",
@@ -70,6 +69,7 @@
           "names": [],
           "on": true
         },
+        {"level": "high", "name": "Reraise", "on": true},
         {"level": "low", "name": "Stoneskin", "on": true},
         {"level": "low", "name": "Blink", "on": true},
         {"level": "low", "name": "Aquaveil", "on": true}
@@ -182,36 +182,39 @@
       "top_mpp": 50
     },
     "debuffs": {
+      "high": true,
       "hpp": 25,
       "list": [
-        {"name": "Dia", "on": true},
-        {"name": "Slow", "on": true},
-        {"name": "Paralyze", "on": true},
-        {"name": "Silence", "on": false},
-        {"name": "Addle", "on": false},
-        {"name": "Blind", "on": false},
-        {"name": "Distract", "on": false},
-        {"name": "Frazzle", "on": false},
-        {"name": "Inundation", "on": false},
-        {"name": "Gravity", "on": false},
-        {"name": "Poison", "on": false},
-        {"name": "Bio", "on": false},
-        {"name": "Flash", "on": false},
-        {"name": "Elegy", "on": false},
-        {"name": "Requiem", "on": false},
-        {"name": "Nocturne", "on": false},
-        {"name": "Burn", "on": false},
-        {"name": "Frost", "on": false},
-        {"name": "Choke", "on": false},
-        {"name": "Rasp", "on": false},
-        {"name": "Shock", "on": false},
-        {"name": "Drown", "on": false}
+        {"level": "high", "name": "Dia", "on": true},
+        {"level": "high", "name": "Slow", "on": true},
+        {"level": "high", "name": "Paralyze", "on": true},
+        {"level": "high", "name": "Silence", "on": false},
+        {"level": "high", "name": "Addle", "on": false},
+        {"level": "normal", "name": "Blind", "on": false},
+        {"level": "normal", "name": "Distract", "on": false},
+        {"level": "normal", "name": "Frazzle", "on": false},
+        {"level": "low", "name": "Inundation", "on": false},
+        {"level": "normal", "name": "Gravity", "on": false},
+        {"level": "low", "name": "Poison", "on": false},
+        {"level": "high", "name": "Bio", "on": false},
+        {"level": "low", "name": "Flash", "on": false},
+        {"level": "high", "name": "Elegy", "on": false},
+        {"level": "normal", "name": "Requiem", "on": false},
+        {"level": "high", "name": "Nocturne", "on": false},
+        {"level": "low", "name": "Burn", "on": false},
+        {"level": "low", "name": "Frost", "on": false},
+        {"level": "low", "name": "Choke", "on": false},
+        {"level": "low", "name": "Rasp", "on": false},
+        {"level": "low", "name": "Shock", "on": false},
+        {"level": "low", "name": "Drown", "on": false}
       ],
+      "low": true,
       "mpp": 40,
+      "normal": true,
       "on": false
     },
     "dispel": {"mpp": 20, "on": false},
-    "geo": {"arcana": true, "arcana_at": 10, "blaze": true, "circle": true, "circle_at": 6, "cycle": true, "cycle_at": 40, "dematerialize": true, "ecliptic": true, "engaged": true, "entrust": "STR", "entrust_to": "", "fight": false, "geo": "Frailty", "geo_to": "", "hpp": 10, "indi": "", "on": true},
+    "geo": {"arcana": true, "arcana_at": 10, "blaze": true, "circle": true, "circle_at": 6, "cycle": true, "cycle_at": 40, "dematerialize": true, "ecliptic": true, "entrust": "STR", "entrust_to": "", "fight": true, "geo": "Torpor", "geo_to": "", "hpp": 10, "indi": "Fury", "on": true},
     "helpers": {
       "devotion": 30,
       "devotion_to": [],
@@ -345,7 +348,7 @@
         "when": "Doom"
       }
     ],
-    "order": ["food", "medicine", "abilities", "geo", "cures", "curaga", "burst", "cura", "waltz", "blue", "removal_high", "removal", "removal_low", "topup", "rolls", "songs", "runes", "dispel", "debuffs", "raise", "buffs_high", "buffs", "buffs_low", "trusts", "weaponskills", "combat"]
+    "order": ["food", "medicine", "abilities", "geo", "cures", "curaga", "burst", "cura", "buffs_high", "waltz", "blue", "removal_high", "removal", "removal_low", "topup", "rolls", "songs", "runes", "dispel", "debuffs_high", "debuffs", "debuffs_low", "raise", "buffs", "buffs_low", "trusts", "weaponskills", "combat"]
   },
   "react": {
     "on": false,
