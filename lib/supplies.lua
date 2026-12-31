@@ -1,0 +1,110 @@
+-- What some abilities and spells use up: tomahawks, angons and ninjutsu tools. Says when you are low or out, and holds back what you can't use.
+-- It only looks at tables. lib/snapshot.lua counts your bags, and AutoPilot.lua says the lines.
+local spells = require('lib/spells')
+local supplies = {}
+
+supplies.LOW = 25 -- about a quarter of a stack of 99
+local SLOW = 30   -- seconds after zoning to believe your bags anyway, if the game never said it was done with them
+
+-- Those are worn in your ammo slot, so your wardrobes count for them too.
+local ABILITIES = {Tomahawk = {id = 18258, name = 'Throwing Tomahawks'}, Angon = {id = 18259, name = 'Angons'}}
+local INO, SHIKA, CHO = {id = 2971, name = 'Inoshishinofuda'}, {id = 2972, name = 'Shikanofuda'}, {id = 2973, name = 'Chonofuda'}
+-- The tool of each ninjutsu, whether Ichi, Ni or San, and the one a main job Ninja can use in its place.
+local TOOLS = {
+    Katon = {id = 1161, name = 'Uchitake', any = INO}, Hyoton = {id = 1164, name = 'Tsurara', any = INO}, Huton = {id = 1167, name = 'Kawahori-Ogi', any = INO},
+    Doton = {id = 1170, name = 'Makibishi', any = INO}, Raiton = {id = 1173, name = 'Hiraishin', any = INO}, Suiton = {id = 1176, name = 'Mizu-Deppo', any = INO},
+    Utsusemi = {id = 1179, name = 'Shihei', any = SHIKA}, Myoshu = {id = 2642, name = 'Kabenro', any = SHIKA}, Kakka = {id = 2644, name = 'Ryuno', any = SHIKA},
+    Migawari = {id = 2970, name = 'Mokujin', any = SHIKA}, Gekka = {id = 8803, name = 'Ranka', any = SHIKA}, Yain = {id = 8804, name = 'Furusumi', any = SHIKA},
+    Jubaku = {id = 1182, name = 'Jusatsu', any = CHO}, Hojo = {id = 1185, name = 'Kaginawa', any = CHO}, Kurayami = {id = 1188, name = 'Sairui-Ran', any = CHO},
+    Dokumori = {id = 1191, name = 'Kodoku', any = CHO}, Aisha = {id = 2555, name = 'Soshi', any = CHO}, Yurin = {id = 2643, name = 'Jinko', any = CHO},
+}
+supplies.WORN = {[18258] = true, [18259] = true}
+supplies.IDS = {[INO.id] = true, [SHIKA.id] = true, [CHO.id] = true} -- everything worth counting
+for _, list in ipairs({ABILITIES, TOOLS}) do for _, x in pairs(list) do supplies.IDS[x.id] = true end end
+
+local function tool(spell) return TOOLS[spell:match('^(%a+): ') or ''] end
+
+local loading         -- since when the game is sending your bags again, or nil
+local told, who = {}, nil -- [item id] = 'low' or 'out': what was said about it, for the character called who
+
+-- Zoning empties your bags, and the game fills them again bit by bit.
+function supplies.incoming(id, data, now)
+    if id == 0x00A or id == 0x00B then loading = now
+    elseif id == 0x01D and data:byte(5) == 1 then loading = nil end -- it sent all of them
+end
+function supplies.loading(now)
+    if loading and (now - loading > SLOW or now < loading) then loading = nil end
+    return loading ~= nil
+end
+
+-- What is switched on, can be used on this job, and uses something up: {name, item, any = the other tool, cast = it is a spell}.
+function supplies.wanted(s, p)
+    local out, seen = {}, {}
+    local function add(name, item, cast)
+        if not item or seen[item.id] then return end
+        seen[item.id] = true
+        out[#out + 1] = {name = name, item = item, any = cast and s.player.main_job == 'NIN' and item.any or nil, cast = cast}
+    end
+    if p.priority.abilities ~= false then
+        for _, a in ipairs(p.abilities) do if a.on and s.have[a.name] then add(a.name, ABILITIES[a.name]) end end
+    end
+    local b = p.magic.buffs
+    for _, x in ipairs(b.on and b.list or {}) do
+        local def = x.on and b[x.level or 'normal'] ~= false and spells.buffs[x.name]
+        for _, name in ipairs(def and def.spells or {}) do if s.spells[name] then add(x.name, tool(name), true) end end
+    end
+    for name, m in pairs(s.pull_moves or {}) do -- what you pull with
+        if m.known then add(name:match('^%a+'), m.kind == 'ja' and ABILITIES[name] or m.kind == 'spell' and tool(name), m.kind == 'spell') end
+    end
+    return out
+end
+
+-- Notes what you are out of: s.out[ability] says why it can't be used, and those spells and pulls are held back.
+-- counts: {[item id] = how many}, or nil while your bags are not known.
+function supplies.look(s, p, counts)
+    s.out, s.supplies = {}, {}
+    if not counts then return end
+    local ninja = s.player.main_job == 'NIN'
+    local function short(item, cast)
+        if not item or (counts[item.id] or 0) > 0 or cast and ninja and (counts[item.any.id] or 0) > 0 then return end
+        return 'out of ' .. item.name
+    end
+    for _, x in ipairs(supplies.wanted(s, p)) do -- before the pulls are held back
+        x.count, x.others = counts[x.item.id] or 0, x.any and counts[x.any.id] or 0
+        s.supplies[#s.supplies + 1] = x
+    end
+    for name, item in pairs(ABILITIES) do s.out[name] = short(item) end
+    for name, sp in pairs(s.spells) do sp.out = short(tool(name), true) end
+    for name, m in pairs(s.pull_moves or {}) do
+        if m.kind == 'ja' and s.out[name] or m.kind == 'spell' and short(tool(name), true) then m.known, m.ready, m.recharging = false, false, false end
+    end
+end
+
+-- The lines to say now. Each is said once, and again only after you had more than LOW in between.
+function supplies.news(s)
+    local lines = {}
+    if who ~= s.player.name then told, who = {}, s.player.name end
+    for _, x in ipairs(s.supplies or {}) do
+        local item, any, total = x.item, x.any, x.count + x.others
+        if any and x.others > supplies.LOW then told[any.id] = nil end
+        if total > supplies.LOW then told[item.id] = nil
+        elseif not s.on then -- it is said when Auto starts
+        elseif total == 0 then
+            if told[item.id] ~= 'out' then
+                lines[#lines + 1] = ("Out of %s, can't %s %s"):format(item.name .. (any and ' and ' .. any.name or ''), x.cast and 'cast' or 'use', x.name)
+            end
+            told[item.id] = 'out'
+        else
+            local both = x.count > 0 and x.others > 0
+            local main = x.count > 0 and item or any -- several ninjutsu can live off the same tool: that is said once
+            if not told[main.id] and not told[item.id] then
+                lines[#lines + 1] = ('Low on %s: %d left'):format(both and item.name .. ' and ' .. any.name or main.name, total)
+            end
+            told[item.id] = told[item.id] or 'low'
+            if x.others > 0 then told[any.id] = told[any.id] or 'low' end
+        end
+    end
+    return lines
+end
+
+return supplies

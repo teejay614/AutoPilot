@@ -40,6 +40,7 @@ function brain.ability_state(a, s, p, ctx)
     for _, id in ipairs(a.blocked_by or {}) do
         if s.buffs[id] then return false, 'not needed' end
     end
+    if s.out and s.out[a.name] then return false, s.out[a.name] end -- no tomahawks left, see lib/supplies.lua
     local recast = s.recast[a.name] or 0
     if recast > 0 then return false, ('%d:%02d'):format(math.floor(recast / 60), math.floor(recast % 60)) end
     if s.backoff[a.name] and s.backoff[a.name] > s.now then return false, 'retrying' end
