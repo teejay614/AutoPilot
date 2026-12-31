@@ -499,7 +499,7 @@ end
 local function callouts(settings)
     local known, on = require('lib/callout').known(settings)
     local choices = {}
-    for i, name in ipairs(known) do choices[i] = {name, name:sub(1, 1):upper() .. name:sub(2)} end
+    for i, name in ipairs(known) do choices[i] = {name, require('lib/callout').LABEL[name] or name:sub(1, 1):upper() .. name:sub(2)} end
     return {key = 'callout', name = 'Ailments in party chat', actions = json.list({}),
         options = {{id = 'list', label = 'Say these', kind = 'several', choices = choices, value = json.list(on)}}}
 end

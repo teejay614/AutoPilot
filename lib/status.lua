@@ -72,11 +72,20 @@ end
 
 -- Jobs in your party, for leaving a buff to a job that does it better (lib/magic.lua).
 -- Players: from packet 0x0DD, the game's update about one party member. Trusts aren't in it, so the ones we know go by name.
-local jobs = {}
+local jobs, both = {}, {} -- main job, and {main, support}
 local TRUSTS = {Trion = 'PLD', Curilla = 'PLD', Rahal = 'PLD', Valaineral = 'PLD', ArkEV = 'PLD', ['Ark Angel EV'] = 'PLD', ['Koru-Moru'] = 'RDM'}
 function status.member(data, names) -- names: res.jobs
     local id, job = number(data, 5, 4), data:byte(0x23)
-    if id ~= 0 and job and names[job] then jobs[id] = names[job].ens end
+    if id ~= 0 and job and names[job] then
+        jobs[id] = names[job].ens
+        local sub = names[data:byte(0x25)]
+        both[id] = job ~= 0 and {jobs[id], sub and sub.ens} or nil -- 0: they are anonymous
+    end
+end
+-- Whether they have one of these jobs, {WHM = true}, as main or support job. nil when we don't know their jobs.
+function status.has_job(id, wanted)
+    local b = both[id]
+    if b then return wanted[b[1]] or b[2] and wanted[b[2]] or false end
 end
 function status.job(id, name) return jobs[id] or TRUSTS[name] end
 
