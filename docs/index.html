@@ -6722,6 +6722,10 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.85.3', items: [
+    "A mistyped word after a switch no longer flips it. //ap ws 1500 used to turn your weaponskills off in the middle of a fight. Now nothing changes, and chat says how to type it, like //ap ws tp 1500. The same goes for run, face, trust, zone, lowhp, the logs, the boxes and the switches of your magic.",
+    "The commands a profile starts with no longer run again when you reload the addon while you are in the game, so what you changed by hand since then stays. They still run when you log in, change job or switch to the profile.",
+    "//ap overlay on works now: it brings the main box back as it was before //ap overlay off."]},
   {version: '0.85.2', items: [
     "Warrior: the job file that comes with AutoPilot puts on more gear that makes Berserk and Blood Rage last longer, if you have it: Agoge Calligae +3 and Cichol's Mantle for Berserk, and Boii Lorica +2 for Blood Rage. It is only on for the moment you use them."]},
   {version: '0.85.1', items: [
@@ -6742,8 +6746,6 @@ const NEWS = [
     "When somebody in your party leaves or loses their connection, a trust takes their place as soon as the game allows it. AutoPilot used to give up on it too early."]},
   {version: '0.81.0', items: [
     "AutoPilot can say thank you in party chat when a player Erases something off you: //ap callout add thanks"]},
-  {version: '0.80.6', items: [
-    "Asking for Dispel in party chat says what the enemy used too: {Dispel} {please} Crab used {Metallic Body}: {Stoneskin}"]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
