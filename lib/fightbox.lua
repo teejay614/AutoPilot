@@ -303,22 +303,19 @@ local function party_all(d, wide)
     return L
 end
 
--- Your party's buffs: what most of you have, green when it is all of you, and under a line who misses one. b: from lib/partybuffs.lua
+-- Your party's buffs: what most of you have, two on a line, green when it is all of you, and under a line who misses one. b: from lib/partybuffs.lua
 -- Returns the lines, and after which of them that line goes.
 local function buffs_column(b, room)
-    local L, NAME, most = {{{'PARTY BUFFS', 'head'}}}, longest(b.list), 5 -- lines with the heading, for what you have
-    local line
+    local L, NAME, half = {{{'PARTY BUFFS', 'head'}}}, longest(b.list), math.ceil(room / 2)
+    local fits = 8 -- buffs, two on a line
     for i, x in ipairs(b.all) do
-        local rest = #b.all - i + 1
-        if not line or width(line) + 2 + #x[1] > room - (#L == most and rest > 1 and 4 or 0) then
-            if #L == most then line[#line + 1] = {' +' .. rest, 'dim'} break end
-            line = {{line and '    ' or 'All ', 'dim'}}
-            L[#L + 1] = line
-        else line[#line + 1] = {', ', 'dim'} end
-        line[#line + 1] = {x[1], x.some and 'gold' or 'good'}
+        local more = i == fits and #b.all > fits -- the last place says how many more there are
+        local one = more and {'+' .. #b.all - i + 1 .. ' more', 'dim'} or {x[1], x.some and 'gold' or 'good'}
+        if i % 2 == 1 then L[#L + 1] = {{b.all[i + 1] and left(one[1], half) or one[1], one[2]}} else L[#L][2] = one end
+        if more then break end
     end
-    if not line then return {L[1], {{'-', 'dim'}}} end
-    local cuts = b.sure > 1 and {#L} or nil
+    if not L[2] then return {L[1], {{'-', 'dim'}}} end
+    local cuts = b.list[1] and {#L} or nil
     for _, m in ipairs(b.list) do
         local one = {{left(m.name, NAME) .. ' '}, {'no ', 'dim'}}
         for i, name in ipairs(m.missing) do
@@ -330,7 +327,6 @@ local function buffs_column(b, room)
         end
         L[#L + 1] = one
     end
-    if cuts and not b.list[1] then L[#L + 1] = {{'Everyone has them all', 'dim'}} end
     return L, cuts
 end
 
