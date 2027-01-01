@@ -1871,6 +1871,7 @@ do
         every.set('heallog', on_off(a2, every.on('heallog')))
         return say('Heal log ' .. (every.on('heallog') and 'ON, in data/heals.tsv' or 'OFF') .. ', for all your characters')
     end
+    commands.partylog = function(args, a2) require('lib/partylog').switch(on_off(a2, require('lib/partylog').on()), say) end
     commands.damagelog = function(args) require('lib/damagelog').command(args, say) end
     commands.diary = function(args, a2)
         if a2 == 'on' or a2 == 'off' then require('lib/diary').page(a2, windower.ffxi.get_player() or {name = ''}) end
@@ -2376,6 +2377,7 @@ require('lib/inviting').setup({say = say, trust_by_name = trust_by_name, send = 
 windower.register_event('login', function() require('lib/keys').sync(settings) end)
 require('lib/diary').listen(function() return on end)
 require('lib/damagelog').listen({settings = settings, save = function() switches.save() end, gear_mode = function() return gear.offense end})
+require('lib/partylog').listen()
 windower.register_event('load', function()
     require('lib/updated').start(windower.addon_path, windower.get_dir, require('lib/files').read)
     require('lib/keys').sync(settings)
@@ -2417,6 +2419,7 @@ local function action_message(data)
     end
     if track.died(message) then
         require('lib/damagelog').died(target)
+        require('lib/partylog').died(number(0x05, 4), target, message, os.clock())
         require('lib/lasts').died(target, os.time())
         require('lib/overkill').died(target)
         require('lib/bars').died(target)

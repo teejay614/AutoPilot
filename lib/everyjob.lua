@@ -3,13 +3,14 @@
 -- What a job or character had is never changed or thrown away.
 local every = {}
 
--- In the order of the page. per = whose own it is until then. Enemy records had no switch before.
+-- In the order of the page. per = whose own it is until then. Enemy records and the party log never had one of their own.
 every.LIST = {
     {key = 'zoneoff', name = 'Turn Auto off when I zone', per = 'job'},
     {key = 'lowhp', name = 'Low HP gear', per = 'job'},
     {key = 'mainbox', name = 'Main box', per = 'character'},
     {key = 'diary', name = 'Diary', per = 'character'},
     {key = 'heallog', name = 'Healing log', per = 'character'},
+    {key = 'partylog', name = 'Party log'},
     {key = 'debufflog', name = 'Debuff log', per = 'character'},
     {key = 'records', name = 'Enemy records'},
 }
@@ -40,6 +41,7 @@ local OWN = { -- what this job or character has itself
     diary = function() return (given.settings or {}).diary ~= false end,
     heallog = function() return (given.settings or {}).heal_log ~= false end,
     debufflog = function() return (given.settings or {}).debuff_log ~= false end,
+    partylog = function() return true end,
     records = function() return true end,
 }
 

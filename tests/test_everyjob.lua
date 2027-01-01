@@ -1,7 +1,7 @@
 -- The settings that are the same for every job: what a job or character has today stays, until you change one. Then it counts everywhere.
 local every, parts = require('lib/everyjob'), require('lib/parts')
 local json, me, v = require('lib/json'), game.mobs[ME], game.player.vitals
-local KEYS = {'zoneoff', 'lowhp', 'mainbox', 'diary', 'heallog', 'debufflog', 'records'}
+local KEYS = {'zoneoff', 'lowhp', 'mainbox', 'diary', 'heallog', 'partylog', 'debufflog', 'records'}
 
 ------------------------------------------------------------------ without a game
 
@@ -106,7 +106,7 @@ local function shows(key, on, all) return state():find(('\nevery\t%s\t%d\t%d\n')
 
 test('each has a line for the page, and the same names as //ap use', function()
     for _, key in ipairs(KEYS) do check(state():find('\nevery\t' .. key .. '\t'), key .. ' is not told') end
-    for name, key in pairs({['diary'] = 'diary', ['low hp gear'] = 'lowhp', ['main box'] = 'mainbox', ['enemy records'] = 'records', ['healing log'] = 'heallog',
+    for name, key in pairs({['diary'] = 'diary', ['low hp gear'] = 'lowhp', ['main box'] = 'mainbox', ['enemy records'] = 'records', ['healing log'] = 'heallog', ['party log'] = 'partylog',
         ['debuff log'] = 'debufflog', ['turn auto off when i zone'] = 'zoneoff'}) do
         local was = every.on(key)
         clear() ap('use ' .. name .. ' ' .. (was and 'off' or 'on'))
