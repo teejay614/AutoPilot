@@ -5,14 +5,38 @@ local magic = require('lib/magic')
 local REFRESH, HASTE, BALLAD = asking.THINGS[1].word, asking.THINGS[2].word, asking.THINGS[3].word
 local PLEASE = ' ' .. asking.PLEASE
 
-test('asking: every word is one the game translates, and none has the sign for a new line in it', function()
-    local list = {asking.PLEASE}
-    for _, x in ipairs(asking.THINGS) do list[#list + 1] = x.word end
-    for i, w in ipairs(list) do
-        same(#w, 6, 'length of ' .. i)
-        check(not w:find('[\r\n%z]'), 'a sign that cuts the line in ' .. i)
+-- The longest line the game takes in chat, with the /p in it. An auto-translate word is six letters of it, however long it looks.
+local LONGEST = 120
+
+test('asking: every mix of buffs fits in one line of chat', function()
+    local n, longest = #asking.THINGS, 0
+    for mix = 1, 2 ^ n - 1 do
+        local words, left = {}, mix
+        for _, x in ipairs(asking.THINGS) do
+            if left % 2 == 1 then words[#words + 1] = x.word end
+            left = math.floor(left / 2)
+        end
+        local line = '/p ' .. asking.line(words)
+        check(#line <= LONGEST, 'mix ' .. mix .. ' is ' .. #line .. ' long')
+        check(line:sub(-#PLEASE) == PLEASE, 'mix ' .. mix .. ' does not end politely')
+        longest = math.max(longest, #line)
     end
-    same(asking.PLEASE, string.char(0xFD, 2, 2, 0x12, 0x01, 0xFD), 'Can I have it?')
+    same(longest, 3 + n * 6 + (n - 1) * 3 + #PLEASE, 'all of them at once')
+end)
+
+test('asking: the words are the ones the game has, for English and Japanese players', function()
+    local all = require('resources').auto_translates
+    local function is(w, name)
+        same(#w, 6, name) same(w:sub(1, 3), string.char(0xFD, 2, 2), name) same(w:byte(6), 0xFD, name)
+        check(w:byte(5) ~= 0, name .. ' ends in a zero, which the game writes in another way')
+        local x = all[w:byte(4) * 256 + w:byte(5)]
+        check(x and x.en and x.ja, name .. ' is not in the list of the game')
+        return x.en
+    end
+    for _, x in ipairs(asking.THINGS) do is(x.word, x.name) end
+    same(is(asking.PLEASE:sub(1, 6), 'the question'), 'Can I have it?', 'the question')
+    same(is(asking.PLEASE:sub(8, 13), 'please'), 'please', 'please')
+    same(asking.PLEASE:sub(14), '?', 'the end')
 end)
 
 -- You have Haste here unless a test takes it off, so most of them are about Refresh.
