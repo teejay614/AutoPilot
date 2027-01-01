@@ -22,7 +22,8 @@ fightbox.LETTERS = WIDE.you + WIDE.foe + WIDE.debuff + WIDE.left + PARTY + 2 * S
 -- And of each column, for lib/arrange.lua. supplies is the box of what you are low on.
 fightbox.ACROSS = {you = WIDE.you, foe = WIDE.foe, debuffs = WIDE.debuff + WIDE.left, party = PARTY, damage = SCORES, taken = SCORES, chain = CHAIN, points = SCORES, gear = GEAR, supplies = SCORES}
 -- With every card the same size: letters across, which fits eight beside each other at 1920, and lines.
-fightbox.SAME, fightbox.DEEP = 27, 8
+fightbox.SAME, fightbox.DEEP = 25, 8
+local NARROW = {age = 4, result = 8, you = 25, foe = 25, debuff = 12, left = 7, tight = true} -- and then the name gets what the result leaves
 -- The same as ACROSS, for when they are. What you are low on is not one of them.
 function fightbox.across(same)
     if not same then return fightbox.ACROSS end
@@ -172,6 +173,11 @@ local function left(text, room) return ('%-' .. room .. 's'):format(cut(text, ro
 local function right(text, room) return ('%' .. room .. 's'):format(cut(text, room)) end
 
 local function past(size, age, name, result, color, grey, letters)
+    if size.tight then
+        local what = cut(result, size.result)
+        local room = size.you - size.age - #what
+        return {{('%3s '):format(ago(age)), 'dim'}, {left(cut(name, what ~= '' and room - 1 or room), room), grey and 'dim' or 'white'}, {what, grey and 'dim' or color}}
+    end
     return {{('%3s  '):format(ago(age)), 'dim'}, {left(name, letters or size.name), grey and 'dim' or 'white'}, {right(result, size.result), grey and 'dim' or color}}
 end
 
@@ -195,7 +201,7 @@ local function short(result) return result:match('[%d,]+ HP$') or result:match('
 
 local function you(d, size)
     local L = {{{'YOU', 'head'}, {'  TP ' .. commas(d.tp)}, {d.mpp and ('  MP %d%%'):format(d.mpp) or ''}}}
-    for i, words in ipairs(wrap(brief(d.note or ''), size.you - size.age)) do L[#L + 1] = {{i == 1 and 'Now  ' or '     ', 'good'}, {words, 'good'}} end
+    for i, words in ipairs(wrap(brief(d.note or ''), size.you - size.age)) do L[#L + 1] = {{left(i == 1 and 'Now' or '', size.age), 'good'}, {words, 'good'}} end
     for _, a in ipairs(d.acts) do
         if #L <= FITS then L[#L + 1] = past(size, d.now - a.at, a.name, short(a.result), a.bad and 'bad' or 'white') end
     end
@@ -209,7 +215,8 @@ local function foe(d, size)
     local name = not d.foe and 'NO ENEMY' or (there and '' or 'LAST: ') .. d.foe:upper()
     local L = {{{cut(name, size.foe - #about - #more), there and 'head' or 'dim'}, {about}, {more, 'dim'}}, {}}
     if d.doing then
-        L[2] = {{'Now  ', 'act'}, {left(d.doing.name, size.short or size.name), 'act'}, {right(d.doing.on, size.result), 'act'}}
+        if size.tight then L[2] = past(size, 0, d.doing.name, d.doing.on, 'act') L[2][1], L[2][2][2] = {'Now ', 'act'}, 'act'
+        else L[2] = {{'Now  ', 'act'}, {left(d.doing.name, size.short or size.name), 'act'}, {right(d.doing.on, size.result), 'act'}} end
     end
     for _, m in ipairs(d.moves) do L[#L + 1] = past(size, d.now - m.at, m.name, m.result, m.kind == 'hurt' and 'bad' or m.kind or 'dim', not there, size.short) end
     return L
@@ -397,6 +404,16 @@ local function gear_column(g, wide)
     return L, cuts
 end
 
+-- The four skillchains that matter most get a colour of their own.
+local BIG = {Light = '255,240,130', Radiance = '255,240,130', Darkness = '205,150,255', Umbra = '205,150,255'}
+function fightbox.big(name) return BIG[name] end
+
+-- What is on the enemy now, in capitals when it is one of those four. Before the second weaponskill it is only what the first one has.
+function fightbox.made(c, room)
+    local color = c.step ~= 1 and BIG[c.name]
+    return {color and c.name:upper() or cut(c.name, room), color or nil}
+end
+
 local function using(d, w) return brief(d.note or ''):find('Using ' .. w.name, 1, true) and 'USING' or 'NEXT' end
 
 -- The elements to burst, on as many lines as they need when the box can grow. Each line after the first starts below the first element.
@@ -410,16 +427,18 @@ local function chain_column(d, grows, wide)
     local c, CHAIN = d.chain, wide or CHAIN
     if not c then return {{{'SKILLCHAIN', 'head'}}, {{'-', 'dim'}}} end
     if c.burst then
-        local L = {{{'MAGIC BURST  ', 'head'}, {('%.1fs'):format(c.burst), 'good'}}, {{cut(c.name, CHAIN)}}}
+        local L = {{{'MAGIC BURST  ', 'head'}, {('%.1fs'):format(c.burst), 'good'}}, {fightbox.made(c, CHAIN)}}
         for _, words in ipairs(elements(c.elements, CHAIN, grows)) do L[#L + 1] = {{words, 'info'}} end
         return L
     end
-    local L = {{{'SKILLCHAIN ' .. c.step .. '  ', 'head'}, c.wait and {('WAIT %.1fs'):format(c.wait), 'bad'} or {('GO %.1fs'):format(c.go), 'good'}}, {{cut(c.name, CHAIN)}}}
+    local L = {{{(wide and 'CHAIN step ' or 'SKILLCHAIN step ') .. c.step .. (wide and '  ' or ' '), 'head'}, c.wait and {('WAIT %.1fs'):format(c.wait), 'bad'} or {('GO %.1fs'):format(c.go), 'good'}}, {fightbox.made(c, CHAIN)}}
     local fits = c.magic and FITS - 2 or FITS - 1
     for i, w in ipairs(c.links) do
         if i == fits and #c.links > fits then L[#L + 1] = {{('  +%d more'):format(#c.links - i + 1), 'dim'}} break end
         local makes = ('%d %s'):format(w.level, w.result)
-        L[#L + 1] = {{(w.next and '> ' or '  ') .. left(w.name, 14) .. ' ', w.next and 'good' or 'white'}, {cut(makes, CHAIN - 17), w.next and 'good' or 'white'}}
+        local name = 14
+        if wide then makes = cut(w.result, 11) name = CHAIN - 3 - #makes end -- there the colour says how good it is
+        L[#L + 1] = {{(w.next and '> ' or '  ') .. left(w.name, name) .. ' ', w.next and 'good' or 'white'}, {cut(makes, CHAIN - 3 - name), BIG[w.result] or w.next and 'good' or 'white'}}
     end
     if #c.links == 0 then L[3] = {{'  nothing of yours goes on', 'dim'}} end
     if c.magic then
@@ -440,7 +459,7 @@ local function skillchain(d, LINKS)
         L[1] = {{'SKILLCHAIN  ', 'head'}, c.wait and {('WAIT %.1fs'):format(c.wait), 'bad'} or {('GO %.1fs'):format(c.go), 'good'}, {'   ' .. cut(c.name, 30)}, {'   step ' .. c.step, 'dim'}}
         for i = 1, math.min(LINKS, #c.links) do
             local w = c.links[i]
-            local line = {{(w.next and ' >  ' or '    ') .. ('%-19s'):format(cut(w.name, 18)), w.next and 'good' or 'white'}, {('Lv.%d %s'):format(w.level, w.result)}}
+            local line = {{(w.next and ' >  ' or '    ') .. ('%-19s'):format(cut(w.name, 18)), w.next and 'good' or 'white'}, {('Lv.%d %s'):format(w.level, w.result), BIG[w.result]}}
             if w.next then line[3] = {'   ' .. using(d, w), 'good'} end
             if i == LINKS and #c.links > LINKS then line[#line + 1] = {('   +%d more'):format(#c.links - LINKS), 'dim'} end
             L[#L + 1] = line
@@ -512,7 +531,8 @@ local EXAMPLE = {chain = {name = 'Fusion', step = 1, go = 6.5, links = {{name = 
 -- same: every card as wide and as high, only for when each is on its own.
 function fightbox.strip(top, d, apart, example, same)
     same = same and apart
-    local list = {{you(d, WIDE), WIDE.you, 'you'}, {foe(d, WIDE), WIDE.foe, 'foe'}, {debuffs(d, WIDE), WIDE.debuff + WIDE.left, 'debuffs'}, {(apart and party_all or party)(d), PARTY, 'party'}}
+    local size = same and NARROW or WIDE
+    local list = {{you(d, size), WIDE.you, 'you'}, {foe(d, size), WIDE.foe, 'foe'}, {debuffs(d, WIDE), WIDE.debuff + WIDE.left, 'debuffs'}, {(apart and party_all or party)(d), PARTY, 'party'}}
     if d.scores then
         list[#list + 1] = {add_low(names({}, 'DAMAGE', 'DPS', d.scores, fightbox.DEALT), apart and d.low, same and fightbox.DEEP or FITS + 1, same and fightbox.SAME or SCORES), SCORES, 'damage'}
         local more = others(d)
