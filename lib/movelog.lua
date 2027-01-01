@@ -124,7 +124,7 @@ function movelog.seen(a, me, now, who, place)
     for _, t in ipairs(a.targets) do
         if t.id == me.id then
             local o, zone, job = diary.outcome(t), place()
-            local x = {zone = zone, job = job, enemy = actor.name, move = it.en, kind = c == 4 and 'spell' or 'move', damage = o.damage, max = me.max_hp or 0, gave = '', took = 0,
+            local x = {id = a.actor_id, zone = zone, job = job, enemy = actor.name, move = it.en, kind = c == 4 and 'spell' or 'move', damage = o.damage, max = me.max_hp or 0, gave = '', took = 0,
                 result = o.hits == 0 and o.misses > 0 and 'missed' or 'landed'}
             local before = {}
             for _, id in ipairs(me.buffs or {}) do before[id] = (before[id] or 0) + 1 end
@@ -152,11 +152,14 @@ function movelog.tick(now, buffs)
         local w = table.remove(waiting, 1)
         if buffs then w.line.gave, w.line.took = changes(w.before, buffs) end
         write(w.line)
+        require('lib/fightbox').heard(w.line, now)
     end
     for id, b in pairs(begun) do
         if b.m.state == 'stopped' then
             local mine = used and used.on == id and used.at >= b.m.at and now - used.at <= JUST and used.name or nil
-            write({zone = b.zone, job = b.job, enemy = b.m.who, move = b.m.name, kind = b.m.spell and 'spell' or 'move', result = 'stopped', damage = 0, max = 0, gave = '', took = 0, by = mine})
+            local line = {id = id, zone = b.zone, job = b.job, enemy = b.m.who, move = b.m.name, kind = b.m.spell and 'spell' or 'move', result = 'stopped', damage = 0, max = 0, gave = '', took = 0, by = mine}
+            write(line)
+            require('lib/fightbox').heard(line, now)
         end
         if b.m.state or now > b.m.till then begun[id] = nil end
     end

@@ -47,8 +47,8 @@ local function result(a, me, what, list)
     return (on:sub(1, NAME) .. (healed > 0 and ' ' .. commas(healed) .. ' HP' or '')):gsub('^ ', '') .. ''
 end
 
--- Somebody did something. me = your id, at = the time of day, from os.time().
-function history.seen(a, me, at)
+-- Somebody did something. me = your id, at = the time of day, from os.time(), now = the clock.
+function history.seen(a, me, at, now)
     local list = a.actor_id == me and LISTS[a.category]
     if not list or not a.targets[1] then return end
     if list == 'weapon_skills' and given.is_ability(a) then list = 'job_abilities' end
@@ -59,11 +59,18 @@ function history.seen(a, me, at)
     if owner ~= me then owner, rows = me, {} end -- another character has its own
     local last, time = rows[#rows], os.date('%H:%M:%S', at)
     if bad and last and last.bad and last.name == what.en and last.result == said then -- the same try again: one line for all of them
-        last.time, last.times = time, last.times + 1
+        last.time, last.times, last.at = time, last.times + 1, now
         return
     end
-    rows[#rows + 1] = {time = time, name = what.en, result = said, bad = bad or false, times = 1}
+    rows[#rows + 1] = {time = time, name = what.en, result = said, bad = bad or false, times = 1, at = now}
     if #rows > history.MOST then table.remove(rows, 1) end
+end
+
+-- The newest so many, the newest of them first, for the fight window: {at, name, result, bad}
+function history.recent(count)
+    local out = {}
+    for i = #rows, math.max(1, #rows - count + 1), -1 do out[#out + 1] = rows[i] end
+    return out
 end
 
 -- The newest so many, the oldest of them first: {time, name, result, bad}, short enough for the box.
