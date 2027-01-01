@@ -6697,6 +6697,9 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.64.1', items: [
+    "The wide and the small fight window have a box around each part now, in place of one dark sheet with lines in the text.",
+    "Drag them as before: all the boxes move together."]},
   {version: '0.64.0', items: [
     "A new small box on your screen, Running low, shows what you are out of or nearly out of: Throwing Tomahawks, Angons, ninjutsu tools, and the medicine and food you switched on.",
     "It only shows when there is something in it. `//ap overlay move` lets you drag it, and `//ap overlay supplies off` hides it."]},
@@ -6722,11 +6725,6 @@ const NEWS = [
     "To keep them on your screen with Auto off, untick \"Hide my boxes when I turn Auto off\" on the Config page."]},
   {version: '0.57.0', items: [
     "The fight window can leave out who takes the most damage and who heals the most: //ap overlay fight taken and //ap overlay fight heals, or the two ticks on the Config page. Your damage stays. The same again brings them back."]},
-  {version: '0.56.0', items: [
-    "The lines between the columns of the wide fight window stay straight now, and it stays the same width when a skillchain starts.",
-    "Your gear is in it: your weapon, gear mode and Treasure Hunter, damage taken, haste, HP, MP and TP each tick, and your hit, crit, double and triple attack rates. F9, F11 and F12 work as before. Your equipment sits at its right end.",
-    "Who takes the most damage is in it as well, and damage, damage taken and heals each say how much a second and the total.",
-    "It is wider for that. If it would go over your party list, it moves left once by itself. //ap overlay fight gear and //ap overlay fight equipment leave those out, and so do two ticks on the Config page."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
