@@ -305,10 +305,10 @@ local function back(nm)
     end
     if nm.kind == 'own' and nm.from and alone(nm) then return nm.from, math.max(nm.till, nm.from + SURE - AGAIN), nm.till + FORGET end
 end
--- Seconds after its death that its placeholder can't bring it, or nil.
+-- Seconds after its death that its placeholder can't bring it, or nil. Not when it is only what some players saw: that is told, and never counted down.
 local function wait(nm)
     if nm.id then return nm.wait and nm.wait * 60 end
-    return nm.kind == 'holder' and alone(nm) and nm.from or nil
+    return nm.kind == 'holder' and alone(nm) and not nm.about and nm.from or nil
 end
 
 local NEEDS = {item = 'you make it appear', quest = 'for a quest or mission'}
@@ -334,7 +334,7 @@ function hunt.how(nm, short)
         local which = nm.placeholder and nm.placeholder .. table.concat(numbers) .. (#(nm.holders or {}) > 3 and ' and more' or '') or 'Unknown'
         if short then return {'Placeholder: ' .. which} end
         return {'Placeholder: ' .. which .. (nm.id and '  Respawn: ' .. span(PLACEHOLDER, PLACEHOLDER) or ''),
-            from and ('Can pop again %s after its ToD'):format(span(from, from))
+            from and (nm.about and 'Players say it can pop again about %s after its ToD' or 'Can pop again %s after its ToD'):format(span(from, from))
                 or nm.id and ('Players say it can pop again %s after its ToD'):format(span(SAID, SAID_LAST)) or nil}
     end
     if nm.kind == 'own' then

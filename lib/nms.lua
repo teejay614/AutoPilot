@@ -2,8 +2,9 @@
 -- Which NMs there are, how they appear, places, times and drops are facts players gathered on BG Wiki (https://www.bg-wiki.com). None of its text is here.
 -- Regions, placeholders and what the wiki leaves out are from LandSandBoat (https://github.com/LandSandBoat/server), copyright the LandSandBoat developers,
 -- free software under the GNU General Public License, version 3: see LICENSE. The numbers of the enemies are from the game's own files.
+-- How long some with a placeholder stay away is from players on https://wiki.ffo.jp, see tools/nm_waits.py: the list of those is by hikaruoshino, MIT licence.
 -- A zone: @number|name|region|expansion. Then its NMs: name|kind|numbers|place|minutes until it is back, first-last|placeholders|their numbers|
--- what it takes to make it appear, or when|s: shares its timer, o: lib/hunt.lua knows more|drops. Empty is not known.
+-- what it takes to make it appear, or when|s: shares its timer, o: lib/hunt.lua knows more, a: a time some players saw|drops. Empty is not known.
 return [[
 @100|West Ronfaure|Ronfaure|Original areas
 Amanita|own|06F|H-7|60-70|||||Tenax Strap
@@ -37,18 +38,18 @@ Prickly Sheep|item|1E2 1E3 1E4 1E5|||||Voidwalker: Clear abyssite||
 Slumbering Samwell|own|0D5|H-7||||||Samwell's Shank
 Stachysaurus|item|1E6 1E7 1E8|E-5, I-11, L-8||||Voidwatch: White stratum abyssite V, Voidstone||Hreysti Helm, Ogier's Gauntlets, Brego Helm, Riftsand, Crystal Petrifact
 Tammuz|item|1DC|||||Voidwalker: Colorful abyssite||Repelling Collar
-Tumbling Truffle|holder|0FB|K-6||Poison Funguar|0FA|||Fungus Hat
+Tumbling Truffle|holder|0FB|K-6|18-18|Poison Funguar|0FA||a|Fungus Hat
 Void Hare|item|1DE 1DF 1E0 1E1|||||Voidwalker: Clear abyssite||
 Yilbegan|item|1DA|||||Voidwalker: Black abyssite||Agrona's Leggings, Galdr Ring, Lucky Coin, Zilant Ring, Coral Fragment, Demon Horn, Earth Ore, Ice Ore, Mythril Ore, Petrified Log, Darksteel Ingot, Platinum Ingot, Scarlet Kadife, Wind Ore
 @103|Valkurm Dunes|Zulkheim|Original areas
 Doman|quest|1CF|B-7||||Yomi Okuri||
-Golden Bat|holder|1CC|B-8, C-6/7||Giant Bat|1CA|||Night Cape, Fiend Blood
+Golden Bat|holder|1CC|B-8, C-6/7|5-5|Giant Bat|1CA|||Night Cape, Fiend Blood
 Hippomaritimus|own|0F7|H/I-9|60-90|||||Channeling Robe
 Ig-Alima|item|1FC 1FD 1FE|F-8, K-7, K-8||||Voidwatch: White stratum abyssite VI, Voidstone||Borealis, Hoarfrost Blade, Ogier's Surcoat, Wroth Scythe, Dhampyr Sword, Heavy Metal, Riftdross, Riftcinder, Crystal Petrifact
 Marchelute|quest|1CE|B-8||||Messenger from Beyond||Tavnazia Pass
 Metal Shears|own|039|J-6|60-70|||||Stately Crab Sh.
 Onryo|quest|1D0|B-7||||Yomi Okuri||
-Valkurm Emperor|holder|14E|E/F-8/9||Damselfly|14A|||Empress Hairpin
+Valkurm Emperor|holder|14E|E/F-8/9|15-15|Damselfly|14A||a|Empress Hairpin
 Valkurm Imperator|item|22B 22C 22D|D-6, E-8, K-9||||Unity, 1,500 accolades||Imp. Wing Hairpin, Imp. Wing Hair. +1, Regal Pumps, Regal Pumps +1, Imperator's Coffer, Imperator's Wing
 @104|Jugner Forest|Norvallen|Original areas
 Belphoebe|item|1F0 1F1 1F2|F-9, I-7, J-5||||Voidwatch: Crimson stratum abyssite III, Voidstone||Tefnut Wand, Carabineer Dagger, Crystal Petrifact
@@ -62,7 +63,7 @@ Giollemitte B Feroun|quest|1D2|F-5||||A Timely Visit||
 King Arthro|own|010|G-5|1260-1440|||||Velocious Belt, Magic Cuisses
 Krabkatoa|item|1E5|||||Voidwalker: Blue abyssite||Acubens Helm, Karka Ring, Krabkatoa Shell, Igneous Barnacle
 Meteormauler Zhagtegg|own|0D6|G-12|1260-1260|||||Garde Pick
-Panzer Percival|holder|181 1BA|L-6/7, J-5||Stag Beetle|17D 1B5|||Neckchopper
+Panzer Percival|holder|181 1BA|L-6/7, J-5|60-60|Stag Beetle|17D 1B5|||Neckchopper
 Quagmire Pugil|item|1E8 1E9 1EA 1EB|||||Voidwalker: Clear abyssite||
 Sappy Sycamore|own|15B|J-6/7|60-70|||||Seeker Earring
 Skeleton Esquire|quest|1D3|F-5||||A Timely Visit||
@@ -93,7 +94,7 @@ Sturmtiger|quest|190|||||Chasing Quotas||
 Suparna|quest|191|J-11||||San d'Oria Mission 9-1||
 Suparna Fledgling|other|192|||||with Suparna||
 Thunor|item|1A9|||||Voidwalker: Clear abyssite||
-Tottering Toby|holder|0B4|G-6/7||Stalking Sapling|099|||Stumbling Sandals
+Tottering Toby|holder|0B4|G-6/7|10-10|Stalking Sapling|099||a|Stumbling Sandals
 Urd|item|1A1|||||Voidwalker: Colorful abyssite||Choreia Earring
 Vegnix Greenthumb|quest|19E|F-5||||Crystalline Mission 3 - Gatherer of Light (I)||
 Verthandi|item|1A0|||||Voidwalker: Yellow abyssite||Veela Ring, Verthandi's Gem, Ethereal Squama, Eye of Verthandi
@@ -134,7 +135,7 @@ Prickly Sheep|item|1B0 1B1 1B2 1B3|||||Voidwalker: Clear abyssite||
 Rampaging Ram|holder|12E|H/I-6, H/I-8||Tremor Ram||||Rampaging Horn, Ram Horn, Ram Skin
 Sleepy Mabel|item|200 201 202|F-5, G-9, H-8||||Unity, 400 accolades||Damani Horn, Damani Horn +1, Mouflon Ring, Acipayam Belt, Mabel's Coffer, Sleepy Mabel's Fur, Indi-Haste, Strength Potion, Mary's Milk, Midrium Ore, Red Rock
 Steelfleece Baldarich|holder|12F|H/I-6, H/I-8|1260-1440|Rampaging Ram||||Viking Shield, Rampaging Horn, Ram Horn, Ram Skin
-Stray Mary|holder|0D3 15D|F-6/8, G-6/8||Mad Sheep|0CF 158|||Mary's Horn, Mary's Milk
+Stray Mary|holder|0D3 15D|F-6/8, G-6/8|40-40|Mad Sheep|0CF 158||a|Mary's Horn, Mary's Milk
 Tammuz|item|1AA|||||Voidwalker: Colorful abyssite||Repelling Collar
 Thunderhead||1A7|F-7||||||
 Void Hare|item|1AC 1AD 1AE 1AF|||||Voidwalker: Clear abyssite||
@@ -142,22 +143,22 @@ Yilbegan|item|1A8|||||Voidwalker: Black abyssite||Agrona's Leggings, Galdr Ring,
 @109|Pashhow Marshlands|Derfland|Original areas
 Ballistosporer||1E6|I-6||||||
 Blobdingnag|item|1E8|||||Voidwalker: Orange abyssite||Blobnag Ring, Beguiling Collar, Muculent Ingot, Baby Blobdingnag
-Bloodpool Vorax|holder|153|E/F-5||Thread Leech|14E|||Bloodbead Amulet, Beastman Blood, Fiend Blood, Carbuncle's Ruby
+Bloodpool Vorax|holder|153|E/F-5|16-16|Thread Leech|14E||a|Bloodbead Amulet, Beastman Blood, Fiend Blood, Carbuncle's Ruby
 Bo'Who Warmonger|own|1A8|K-10|1260-1260|||||Tortoise Shield
 Globster|item|1F5 1F6 1F7 1F8|||||Voidwalker: Clear abyssite||
 Ground Guzzler|item|1F1 1F2 1F3 1F4|||||Voidwalker: Clear abyssite||
-Jolly Green|holder|0D1|I-7/8, J-8||Goobbue|0D0|||Shaman's Belt
+Jolly Green|holder|0D1|I-7/8, J-8|20-20|Goobbue|0D0|||Shaman's Belt
 Joyous Green|item|1FC 1FD 1FE|H-9, I-6, J-9||||Unity, 1,800 accolades||Acuity Belt, Acuity Belt +1, Canto Necklace, Canto Necklace +1, Joyous's Coffer, Joyous's Moss
 Lamprey Lord|item|1F0|||||Voidwalker: Colorful abyssite||Hirudinea Earring
 Murk-veined Baneberry|item|1F9 1FA 1FB|E-10, J-8, K-5||||Voidwatch: Indigo stratum abyssite III, Voidstone||Jing. Great Sword, Rancor Collar, Crystal Petrifact
-Ni'Zho Bladebender|holder|075|E-12, J-9||Veteran Quadav|03C 06D|||Muffle Earring
+Ni'Zho Bladebender|holder|075|E-12, J-9|15-15|Veteran Quadav|03C 06D||a|Muffle Earring
 Shoggoth|item|1EF|||||Voidwalker: Colorful abyssite||Jinx Ampulla
 Toxic Tamlyn|own|12E|G-8||||||Mahogany Htwd.
 Yilbegan|item|1E7|||||Voidwalker: Black abyssite||Agrona's Leggings, Galdr Ring, Lucky Coin, Zilant Ring, Coral Fragment, Demon Horn, Earth Ore, Ice Ore, Mythril Ore, Petrified Log, Darksteel Ingot, Platinum Ingot, Scarlet Kadife, Wind Ore
 @110|Rolanberry Fields|Derfland|Original areas
 Aither|item|1DE|||||Voidwalker: Clear abyssite||
 Beorht|item|1E3|||||Voidwalker: Clear abyssite||
-Black Triple Stars|holder|0C4 0D8|I-9/10||Midnight Wings|0C0 0D4|from 18:00 to 6:00||Beastman Blood
+Black Triple Stars|holder|0C4 0D8|I-9/10|45-45|Midnight Wings|0C0 0D4|from 18:00 to 6:00|a|Beastman Blood
 Chuglix Berrypaws|quest|1D9|D-11||||Crystalline Mission 3||
 Deorc|item|1DF|||||Voidwalker: Clear abyssite||
 Drooling Daisy|holder|1CC|D-11|20-20|Ochu|1CB|||Dodge Headband
@@ -232,9 +233,9 @@ Chesma|item|1CE|F-5, G-8, I-5||||Voidwalker: Colorful abyssite||Halting Stole
 Dawon|item|1CC|||||Voidwalker: Grey abyssite||Succor Ring, Leonine Mask, Pelt of Dawon
 Goblin Archaeologist|item|1C3|I-6||||||Gold Beastcoin
 Habrok|own|02D|F-11||||in wind weather||Besieger Mantle
-Herbage Hunter|holder|184|G-5||Canyon Crawler|183|||Precision Bandana
+Herbage Hunter|holder|184|G-5|30-30|Canyon Crawler|183||a|Precision Bandana
 Prickly Sheep|item|1D3 1D4 1D5 1D6|||||Voidwalker: Clear abyssite||
-Serpopard Ishtar|holder|073 0F2|H-5/6, H/I-8||Wild Dhalmel|070 0EE|||Cerulean Pendant, Dhalmel Hide, Dhalmel Meat, Giant Femur, Papaka Grass, Sage
+Serpopard Ishtar|holder|073 0F2|H-5/6, H/I-8|26-26|Wild Dhalmel|070 0EE||a|Cerulean Pendant, Dhalmel Hide, Dhalmel Meat, Giant Femur, Papaka Grass, Sage
 Serpopard Ninlil|item|223 224 225|E-9, H-8, I-9||||Unity, 400 accolades||Narmar Boomerang, Nekhen Ring, Cloud Hairpin, Cloud Hairpin +1, Ninlil's Coffer, Ninlil's Bone
 Smierc|item|1D7 1D8 1D9|I-9, I-12, J-6||||Voidwatch: White stratum abyssite V, Voidstone||Devourer, Praeco Doublet, Athos's Gloves, Riftsand, Crystal Petrifact
 Tammuz|item|1CD|||||Voidwalker: Colorful abyssite||Repelling Collar
@@ -245,13 +246,13 @@ Yilbegan|item|1CB|||||Voidwalker: Black abyssite||Agrona's Leggings, Galdr Ring,
 Abyssdiver|item|1FA 1FB 1FC|H-7, K-6, K-9||||Unity, 1,500 accolades||Wingcutter, Wingcutter +1, Macabre Gaunt., Macabre Gaunt. +1, Abyssdiver's Coffer, Abyssdiver Feather
 Backoo|own|045|E-9|50-60|||by day||Mandra Scale
 Botulus Rex|item|1F7 1F8 1F9|H-9, J-9, F-9||||Voidwatch: White stratum abyssite VI, Voidstone||Gerra's Staff, Supernal Knife, Asteria, Athos's Tabard, Rubeus Jacket, Beaivi's Scepter, Riftcinder, Riftdross, Heavy Metal, Crystal Petrifact
-Buburimboo|holder|1CB|K-7||Shoal Pugil|1CA|||Buburimu Gorget
-Helldiver|holder|16B|K/L-9||Zu|16A|||Wingedge
+Buburimboo|holder|1CB|K-7|15-15|Shoal Pugil|1CA||a|Buburimu Gorget
+Helldiver|holder|16B|K/L-9|30-30|Zu|16A||a|Wingedge
 Wake Warder Wanda|own|0BC|G/H-9|60-60|||||Melampus Staff
 @119|Meriphataud Mountains|Aragoneu|Original areas
 Chonchon|own|052|E/F-9|90-120|||||Headlong Belt
 Coo Keja the Unseen|own|132|K-7/8|1260-1260|||||Ajase Beads
-Daggerclaw Dracos|holder|0B2|K-10/11||Raptor|0AF|||Sonic Knuckles
+Daggerclaw Dracos|holder|0B2|K-10/11|30-30|Raptor|0AF||a|Sonic Knuckles
 Farruca Fly|item|1E0|||||Voidwalker: Colorful abyssite||Alert Ring
 Jyeshtha|item|1E1|||||Voidwalker: Colorful abyssite||Fatality Belt
 Lord Asag|item|1EA 1EB 1EC|D-5, E-4, H-11||||Voidwatch: Jade stratum abyssite III, Voidstone||Tonatiuh Axe, Cadushi Grip, Crystal Petrifact
@@ -296,7 +297,7 @@ Kaggen|item|150 151 152|G-6, H-6, I-7||||Voidwatch: White stratum abyssite III, 
 Kraken|other|005 006|||||fished up||Egret Fishing Rod
 Qoofim|own|11D|G-6|60-120|||||Sylph Earring
 Seed Mandragora|quest|14B 14C 14D 14E 14F 1D4 1D5 1D6 1D7 1D8 1D9|||||Crystalline Mission 4 - Gatherer of Light (II)||
-Slippery Sucker|holder|04D|H-8||Giant Ranger, Giant Ascetic, Giant Trapper, Giant Hunter|040 041 042 044|||Mystique Earring
+Slippery Sucker|holder|04D|H-8|16-16|Giant Ranger, Giant Ascetic, Giant Trapper, Giant Hunter|040 041 042 044||a|Mystique Earring
 Trickster Kinetix|holder|0E1|G-7||Dancing Weapon|0E0|||Tabar
 @127|Behemoth's Dominion|Qufim|Original areas
 Ancient Weapon|quest|029|G-9||||Zilart Mission 5 - Headstone Pilgrimage||
@@ -359,12 +360,12 @@ Orcish Panzer|own|08E|H-8|60-70|||||
 @142|Yughott Grotto|Ronfaure|Original areas
 Ashmaker Gotblut|holder|054|G/H-9||Orcish Grunt, Orcish Stonechucker|050 051|||Hermit's Wand, Priest's Robe
 @143|Palborough Mines|Gustaberg|Original areas
-Be'Hya Hundredwall|holder|13A|map 3, J-9||Old Quadav, Copper Quadav|138 139|||Qdv. Silv. Ingot
+Be'Hya Hundredwall|holder|13A|map 3, J-9|20-20|Old Quadav, Copper Quadav|138 139||a|Qdv. Silv. Ingot
 Bu'Ghi Howlblade|holder|0ED|map 2, I-7||Copper Beetle|0EC|||Marine Shield, Scale Gorget
 Ni'Ghu Nestfender|quest|176|map 3, G-10||||The Talekeeper's Truth||Mottled Qdv. Egg
 No'Mho Crimsonarmor|own|169|map 3, G-10|1260-1440|||||Bonze's Circlet, Pixie Mace
 Qu'Vho Deathhurler|own|088|map 2, H-6||||||Guerilla Gloves
-Zi'Ghi Boneeater|holder|108|map 3, H-7/8||Veteran Quadav|105|||Braveheart, Coarse Gauntlets
+Zi'Ghi Boneeater|holder|108|map 3, H-7/8|16-16|Veteran Quadav|105||a|Braveheart, Coarse Gauntlets
 @144|Waughroon Shrine|Gustaberg|Original areas
 Bi'Fho Jestergrin|other|0AC 0B3 0BA 229 230 237 23E 245 24C 253 25A 261 268 26F 276 27D 284 28B|||||battlefield||
 Da'Shu Knightslayer|other|009 00D 011|||||battlefield||
@@ -383,11 +384,11 @@ The Waughroon Kid|other|0C4 0C6 0C8|||||battlefield||
 Yo'Bhu Hideousmask|other|0A9 0B0 0B7 226 22D 234 23B 242 249 250 257 25E 265 26C 273 27A 281 288|||||battlefield||
 @145|Giddeus|Sarutabaruta|Original areas
 Eyy Mon the Ironbreaker|own|006|map 2, G-7|5-5|||||Aspir Knife
-Hoo Mjuu the Torrent|holder|17B|H-10||Yagudo Mendicant|179|||Monster Signa, Zealot's Mitts
+Hoo Mjuu the Torrent|holder|17B|H-10|60-60|Yagudo Mendicant|179||a|Monster Signa, Zealot's Mitts
 Juu Duzu the Whirlwind|holder|0A4|J-12||Yagudo Persecutor|0A0|||Hunter's Longbow, Light Soleas
 Quu Xijo the Illusory|own|107|G-12|60-70|||||Ephemeral Cloth
 Vaa Huja the Erudite|quest|1BB|||||Dark Legacy||
-Vuu Puqu the Beguiler|holder|1BA|H/I-14||Yagudo Piper|1B9|||Bird Whistle, Bonze's Circlet
+Vuu Puqu the Beguiler|holder|1BA|H/I-14|20-20|Yagudo Piper|1B9|||Bird Whistle, Bonze's Circlet
 Zhuu Buxu the Silent|own|007 1EB|H-7|5-5|||||Parana Shield
 @146|Balga's Dais|Sarutabaruta|Original areas
 Aa Nawu the Thunderblade|other|089 090 097 191 198 19F 1A6 1AD 1B4 1BB 1C2 1C9 1D0 1D7 1DE 1E5 1EC 1F3|||||battlefield||
@@ -417,12 +418,12 @@ Bi'Gho Headtaker|holder|017|G-6/7||Brass Quadav|016|||Plantbane, Power Crossbow
 Da'Dha Hundredmask|holder|063|F/G-9||Copper Quadav|062|||Mithran Scimitar, Parrying Knife
 De'Vyu Headhunter|own|111|I-9/10|15-15|||||Bdx. Chest Key, Quadav Charm
 Ga'Bhu Unvanquished|holder|12A|J-5||Emerald Quadav|129|||Duel Rapier, Valkyrie's Mask
-Ge'Dha Evileye|holder|07A|E-10/11||Old Quadav|077|||Faerie Tunic, Holy Phial
+Ge'Dha Evileye|holder|07A|E-10/11|20-20|Old Quadav|077||a|Faerie Tunic, Holy Phial
 Go'Bhu Gascon|own|0DF|F-6|20-20|||||Bdx. Chest Key, Qdv. Augury Shell
 Magnes Quadav|quest|1C8 1CA|||||For the Birds||
 Mimic|other|1C7|||||failed lockpicking attempt||Bdx. Coffer Key
 Nickel Quadav|quest|1C9 1CB|||||For the Birds||
-Zo'Khu Blackcloud|holder|0EC|F-11||Zircon Quadav|0EA|||Faerie Shield, Marine Hat
+Zo'Khu Blackcloud|holder|0EC|F-11|20-20|Zircon Quadav|0EA||a|Faerie Shield, Marine Hat
 @148|Qulun Dome|Derfland|Original areas
 Adaman Quadav|own|010|I-6|20-20|||||Drk. Testimony
 De'Pha Unscarred|quest|017|F-8||||An Affable Adamantking?||
@@ -441,7 +442,7 @@ Blubbery Bulge|holder|190|E-10||Davoi Mush|18F|||Slime Oil
 Deloknok|quest|1C0|||||The First Meeting||
 Dirtyhanded Gochakzuk|own|1A9|H-8|5-5|||||Curse Wand
 Gavotvut|quest|1BD|K-9/10||||The Doorman||
-Hawkeyed Dnatbat|holder|02F|L-9||Orcish Cursemaker|028 02B|||Archer's Knife, Assassin's Bow
+Hawkeyed Dnatbat|holder|02F|L-9|20-20|Orcish Cursemaker|028 02B||a|Archer's Knife, Assassin's Bow
 Hematic Cyst|quest|1C4|J-11||||Tea with a Tonberry?||
 One-eyed Gwajboj|quest|1C2|||||Under Oath||Well Weight
 Poisonhand Gnadgad|holder|07C|G-6||Orcish Beastrider, Orcish Nightraider, Orcish Impaler|067 068 076|||Jujitsu Gi, Jujitsu Sitabaki
@@ -465,7 +466,7 @@ Siegebreaker Wujroj|quest|0C1|||||An Understanding Overlord?||
 Huu Xalmo the Savage|quest|1AC|map 4, H-8||||True Strength||Xalmo Feather
 Lii Jixa the Somnolist|own|0B8|map 2, I-8|90-90|||||Ceres' Spica
 Mee Deggi the Punisher|holder|058|map 6, H-8||Yagudo Drummer, Yagudo Interrogator|056 057|||Impact Knuckles, Ochimusha Kote
-Moo Ouzi the Swiftblade|holder|068|H/I-9||Yagudo Theologist|065|||Barbarian's Sword, Demonic Sword
+Moo Ouzi the Swiftblade|holder|068|H/I-9|20-20|Yagudo Theologist|065||a|Barbarian's Sword, Demonic Sword
 Odontotyrannus|quest|1AD|H-8||||A Boy's Dream||Odontotyrannus
 Quu Domi the Gallant|holder|09E|map 5, H-8||Yagudo Herald, Yagudo Oracle|09B 09C|||Sarutobi Kyahan, Strider Sword
 Saa Doyi the Fervid|own|013|H-8|60-90|||||T. Tama-hagane
@@ -523,7 +524,7 @@ Henchman Moogle|other|02F 030 031 032 033 034 035 036 037 039 03A 03B 03C 03D 03
 @166|Ranguemont Pass|Fauregandi|Original areas
 Arcus Blades|item|09F|||||Epiphany, Strange Apparatus||
 Gloom Eye|holder|034|F-8/9|60-90|Seeker Bats|030|||Wit Pendant
-Hyakume|holder|054|J-8||Hecteyes||||Booster Earring
+Hyakume|holder|054|J-8|18-18|Hecteyes|||a|Booster Earring
 Metallic Slime|quest|09E|||||Blighted Gloom||
 Mucoid Mass|own|05D|J-10|90-100|||||Spellcaster's Ecu
 Taisaijin|other|040|G/H-9||||Taisai turns into it when left alone||Spelunker's Hat, Refresh, Refresh II
@@ -575,16 +576,16 @@ Vrtra|own|133|map 3, K-9|4320-7200|||||Reviler's Helm, Cashmere Wool, Damascene 
 Celaeno|item|13F 140 141|H-4, I-12, J-8||||Voidwatch: Indigo stratum abyssite IV, Voidstone||Anhur Robe, Phineus' Gun, Langeleik, Celaeno's Cloth, Silver Mirror, Riftsand, Crystal Petrifact
 Chocoboleech|item|13D|J-6, F-9, E-10||||Fresh Blood||Gassan
 Geyser Lizard|holder|006|E-7, H-3, F-8, E-10||||||Steam Scale Mail
-Teporingo|holder|020|H/I-9||Hoarder Hare|01F|||Succubus Grip
+Teporingo|holder|020|H/I-9|10-10|Hoarder Hare|01F||a|Succubus Grip
 @192|Inner Horutoto Ruins|Sarutabaruta|Original areas
 Maltha|own|065|F-9, G-10|90-120|||||Trailer's Tunica
-Nocuous Weapon|holder|099|map 3, I-9||Boggart|095 097|||Disciple Grip
-Slendlix Spindlethumb|holder|089|D-11||Goblin Leecher|087|||Circe's Hat
+Nocuous Weapon|holder|099|map 3, I-9|15-15|Boggart|095 097||a|Disciple Grip
+Slendlix Spindlethumb|holder|089|D-11|15-15|Goblin Leecher|087||a|Circe's Hat
 @193|Ordelle's Caves|Zulkheim|Original areas
 Agar Agar|own|09D|map 2, G/H-8||||||Soarer Earring
 Aroma Leech|item|18C|||||||Balm Sachet, Mille. Sachet, Olibanum Sachet, Attar Sachet, Sweet Sachet, Civet Sachet, Musk Sachet, Black Drop, Blue Drop, Clear Drop, Green Drop, Purple Drop, Red Drop, White Drop, Yellow Drop
 Bombast|own|184|map 3, G-9|60-90|||||Ardent Earring
-Donggu|holder|039|map 2, H-7||Fly Agaric||||Fidelity Earring
+Donggu|holder|039|map 2, H-7|15-15|Fly Agaric||||Fidelity Earring
 Gerwitz's Axe|quest|187|||||Dark Puppet||Gerwitz's Axe
 Gerwitz's Soul|quest|189|||||Dark Puppet||
 Gerwitz's Sword|quest|188|||||Dark Puppet||Gerwitz's Sword
@@ -594,10 +595,10 @@ Morbolger|own|17F|map 3, H-10|60-120|||||Morbolger Vine
 Necroplasm|quest|18A|||||Eco-Warrior (San d'Oria)||
 Polevik|quest|186|||||Sharpening the Sword||
 @194|Outer Horutoto Ruins|Sarutabaruta|Original areas
-Ah Puch|holder|03F|map 5, G-7/8||Ghoul||||Spiro Staff
+Ah Puch|holder|03F|map 5, G-7/8|30-30|Ghoul|||a|Spiro Staff
 Bomb King|own|0FE 12E 132|map 2, J-6, I-7, G-7|8-8||||s|Bomb Ring
 Custom Cardian|quest|16C 16D 16E 16F 170 171 172 173 174 175 176 177 178 179 17A|||||Kupo Mission 6||
-Desmodont|holder|01E|G-6||Stink Bats||||Fidelity Mantle
+Desmodont|holder|01E|G-6|15-15|Stink Bats||||Fidelity Mantle
 Doppelganger Dio|own|100 130 134|map 2, J-6, I-7, G-7|8-8||||s|Cruel Scythe
 Doppelganger Gog|own|0FF 12F 133|map 2, J-6, I-7, G-7|8-8||||s|Cruel Spear
 Jack of Batons|quest|166|||||Windurst Mission 6-1||Jack of Batons
@@ -662,14 +663,14 @@ Leech King|own|1CD|map 2, K-10|60-120||||s|Bloodbead Earring, Carbuncle's Ruby, 
 Lesath|own|16D|G/H-9|60-180|||||Esse Earring
 Lost Soul|quest|1E2|||||Equipped for All Occasions||
 Ogbunabali|item|1E3 1E4 1E5|||||Voidwatch: Jade stratum abyssite II, Voidstone||Pipilaka Belt, Mantodea Harpe, Crystal Petrifact
-Trembler Tabitha|holder|036|F-8||Maze Maker|034|||Grimy Brz. Sheet
+Trembler Tabitha|holder|036|F-8|15-15|Maze Maker|034|||Grimy Brz. Sheet
 Wyrmfly|quest|1DD 1DE 1DF|||||Eco-Warrior (Windurst)||
 @200|Garlaige Citadel|Aragoneu|Original areas
 Chandelier|quest|075|I-6||||Hitting the Marquisate||Chandelier Coal
 Frogamander|own|0B7|map 3, H-8|120-120|||||Selemnus Belt
 Guardian Statue|quest|0E3|G-8||||Peace for the Spirit||Nail Puller
 Hazmat|holder|068|map 2, I-8||Explosure|063|||Promptitude Solea
-Hovering Hotpot|holder|0D4|map 3, J-8||Fallen Major, Fallen Mage|0D0 0D2|||Sleight Kukri
+Hovering Hotpot|holder|0D4|map 3, J-8|10-10|Fallen Major, Fallen Mage|0D0 0D2|||Sleight Kukri
 Mephitas|item|13D 13E 13F|I-6, G-7, H-8||||Unity, 2,100 accolades||Mephitas's Ring +1, Mephitas's Ring, Ternion Dagger +1, Ternion Dagger, Mephitas's Coffer, Mephitas's Claw, Venomous Claw
 Old Two-Wings|own|05A|map 2, G-7/8|1260-1440|||||Bat Cape, Fiend Blood
 Roly-Poly|item|13A 13B 13C|||||Voidwatch: White stratum abyssite II, Voidstone||Wiglen Gorget, Putrid Cuspid, Silver Mirror, Riftsand, Crystal Petrifact
@@ -744,7 +745,7 @@ Cactrot Veloz|item|1A6 1A7 1A8|G-10, I-5, J-9||||Unity, 1,800 accolades||Arete d
 Centurio XII-I|own|0D4|G-9/10, H-9/10|1260-1260|||||Intruder Earring
 Decurio I-III|quest|16B|||||A Craftsman's Work||
 Donnergugi|holder|06C|I-5/6||Sand Beetle|067|||Thunder Coral
-Dune Widow|holder|0EC|G-8||Giant Spider|0EB|||Spider Torque, Spider Web
+Dune Widow|holder|0EC|G-8|60-60|Giant Spider|0EB|||Spider Torque, Spider Web
 Nandi|own|137|F-8|60-70|||||Rathe Earring
 Sabotender Corrido|own|0BE|H-10|120-120|||||Aptant: Ishis, Aptant: Tachus
 Tsuchigumo|quest|16C 16D|H-5/6||||20 in Pirate Years||
@@ -759,7 +760,7 @@ Guardian Treant|quest|006|L-10||||Forge Your Destiny||
 Holey Horror|own|1E0 1E1 1E2|||||from 17:00 to 7:00||
 Huwasi|own|07E|F-9, H-8, H-11|120-120|||||Imperial Topaz
 Isonade|quest|1C5|||||The Sacred Katana||
-Keeper of Halidom|holder|092|J-7||Goobbue Gardener|091|||Daihannya
+Keeper of Halidom|holder|092|J-7|60-60|Goobbue Gardener|091|||Daihannya
 Keeper of Heiligtum|item|1EC 1ED 1EE|J-11, K-9, J-10||||Unity, 1,800 accolades||Kunimune, Kunimune +1, Zoar Subligar, Zoar Subligar +1, Heiligtum's Coffer, Heiligtum's Moss
 Noble Mold|other|1BE|E-11||||Myxomycete turns into it when left alone||Rain Hat
 Ruebezahl|item|1D9|G-8||||Elite Training: Chapter 5||
@@ -783,7 +784,7 @@ Carthi|quest|007|L-6||||Zilart Mission 5: Headstone Pilgrimage||
 Holy Moly|item|1D9 1DC 1DF|F-11, G-6, J-7||||Voidwatch: Ashen stratum abyssite, Voidstone||Balladeer's Cape, Valseur's Ring, Silver Mirror, Crystal Petrifact
 Koropokkur|own|025|F/G-7|60-90|||||Aega's Doublet
 Meww the Turtlerider|own|101|F/G-11|1260-1260|||||Oliphant
-Mischievous Micholas|holder|07D|G-9||Young Opo-opo|07C|||Kidney Dagger
+Mischievous Micholas|holder|07D|G-9|60-60|Young Opo-opo|07C|||Kidney Dagger
 Nasus|quest|1D3 1D4 1D5 1D6 1D7|||||Tuning Out||
 Pyuu the Spatemaker|own|110|I-5, J-5, E-8, H-9|90-120|||||Sahagin Gold
 Rose Garden|other|14D|I-7||||Overgrown Rose turns into it when left alone||Vilma's Ring
@@ -803,7 +804,7 @@ Powderer Penny|own|080|H-8/9|90-120|||||Chary Earring
 Woodland Mender|item|1E5 1E6 1E7|G-10, H-7, I-10||||Unity, 1,800 accolades||Pouwhenua, Pouwhenua +1, Rosette Jaseran, Ros. Jaseran +1, Mender's Coffer, Mender's Log
 Woodland Sage|own|064|I-7|1260-1440|||||Sunlight Pole, Ebony Log, Mahogany Log, Petrified Log, Rosewood Log
 @125|Western Altepa Desert|Kuzotz|Rise of the Zilart
-Cactuar Cantautor|holder|158|F/G-11||Cactuar|157|||Kung Fu Shoes, Cactuar Needle, Cactus Arm, Cactus Stems
+Cactuar Cantautor|holder|158|F/G-11|60-60|Cactuar|157|||Kung Fu Shoes, Cactuar Needle, Cactus Arm, Cactus Stems
 Calchas|holder|14B|F-9||Tulwar Scorpion|149|||Fuchingiri
 Celphie|holder|0ED|I-7||Desert Dhalmel|0EC|||Dhalmel Whistle
 Dahu|own|06B|F/I/L-6, D-10|60-60|||in earth weather||Dahu Hair
@@ -1066,7 +1067,7 @@ Ocean Sahagin|own|1C0|map 5, H-10|1260-1440|||||Colossal Lance, Drg. Testimony
 Pahh the Gullcaller|holder|0E5|map 3, J-9||Bog Sahagin||||Calamar
 Qull the Shellbuster|holder|0AD|map 2, J-10||Brook Sahagin|0A8 0AB|||Exocets
 Sea Hog|holder|134|map 3, F-9||Razorjaw Pugil|132 133|||Southern Pearl
-Seww the Squidlimbed|holder|0BD|map 2, F-7||Riparian Sahagin|0BA|||Mermaid Tail
+Seww the Squidlimbed|holder|0BD|map 2, F-7|60-60|Riparian Sahagin|0BA|||Mermaid Tail
 Voll the Sharkfinned|holder|13C|map 3, E-10||Marsh Sahagin|13A|||Msn. Jinpachi
 Water Leaper|quest|1C5|map 5, H-6||||Methods Create Madness||
 Worr the Clawfisted|holder|12D|map 3, D-9||Marsh Sahagin|12A|||Pagures
@@ -1253,7 +1254,7 @@ Cryptonberry Executor|quest|12E|I-9||||Promathia Mission 7-4 - Calm Before the S
 Hercules Beetle|item|13B|G-7||||Honey||Black Hose
 Mycophile|item|13A|I-11||||Danceshroom, Sleepshroom, Woozyshroom||Mycophile Cuffs
 Orcfeltrap|item|13C 13D 13E|H-9, I-9, I-11||||Unity, 1,500 accolades||Shinjutsu-no-Obi, Shinjutsu-no-Obi +1, Tancho, Tancho +1, Orcfeltrap's Coffer, Orcfeltrap's Leaf
-Orctrap|holder|10C|I-10||Birdtrap|10B|||Hojutsu Belt, Nikkariaoe
+Orctrap|holder|10C|I-10|60-60|Birdtrap|10B|||Hojutsu Belt, Nikkariaoe
 Overgrown Ivy|quest|12D|H-10||||Promathia Mission 3-3 - The Road Forks||
 Para|quest|134 135 136 137 138|||||Elderly Pursuits||
 Tempest Tigon|own|0B9|G-9|60-120|||||Elan Earring
@@ -1264,7 +1265,7 @@ Zoredonite|own|00E|||||||Healing Mace, Kosshin, Nebimonite Belt, Zoredonite Ring
 @4|Bibiki Bay|Kolshushu|Chains of Promathia
 Dalham|quest|148|||||Promathia Mission 7-4: Calm Before the Storm||
 Intuila|item|16D 16E 16F|G-8, H-10, I-6||||Unity, 1,500 accolades||Assiduity Pants, Assid. Pants +1, Nourish. Earring, Nourish. Earring +1, Intuila's Coffer, Intuila's Hide
-Intulo|holder|08E|H/I-7||Eft|08D|||Curaga Earring, Magic Slacks
+Intulo|holder|08E|H/I-7|60-60|Eft|08D|||Curaga Earring, Magic Slacks
 Locus Fiddler Crab|holder|125 126 145 146|G-10||Locus Ghost Crab||||Aurum Shell
 Splacknuck|holder|0B0|F-6||Tartarus Eft|0AF|||Knack Pendant
 @5|Uleguerand Range|Valdeaunia|Chains of Promathia
@@ -1321,7 +1322,7 @@ Pasuk|other|016 018 01A|||||battlefield||
 Bugallug|quest|0B8|||||A Question of Faith||
 Bugbear Muscleman|own|032|F-10||||||Rgd. Gld. Thread
 Bugbear Porterman|quest|0BF 0C0 0C1 0C2|G-8||||A Generous General?||
-Bugbear Strongman|holder|097 09B|I/J-11||Bugbear Bondman||||Aikido Koshita, Shm. Haidate
+Bugbear Strongman|holder|097 09B|I/J-11|60-60|Bugbear Bondman||||Aikido Koshita, Shm. Haidate
 Dread Dealing Dredodak|quest|0BE|G-8||||A Generous General?||
 Goblin Preceptor|quest|0BC 114|G-8||||A Generous General?||
 Goblin Wolfman|item|0BB|G-13, I-11, I-9||||Goblin Drink||Parade Gorget
@@ -1376,7 +1377,7 @@ Ferrocrab|quest|00B|||||The Big One (Quest)||
 Flockbock|own|076|J-7, H-10, J/K-9|60-120|||||Woolly Pelage
 Immanibugard|item|10D 10E 10F|G-7, J-9, K-9||||Unity, 1,500 accolades||Apeile Ring, Apeile Ring +1, Hippomenes Socks, Hippo. Socks +1, Immani. Coffer, Immani. Hide
 Kurrea|item|102|G-8||||Adamantoise Soup||Galliard Trousers
-Megalobugard|holder|0DD|G/H-8||Gigantobugard|0BF 0C8 0DB|||Caitiff's Socks, Hercules' Ring, M-bugard Tusk
+Megalobugard|holder|0DD|G/H-8|60-60|Gigantobugard|0BF 0C8 0DB|||Caitiff's Socks, Hercules' Ring, M-bugard Tusk
 Nakki|quest|00C|||||The Big One (Quest)||
 Padfoot|own|020 03A 05F 0B7 0E4|F-7, G-7, H-8, H-9|1260-1440|||||Assailant's Ring, Astral Earring
 Petrocrab|quest|009|||||The Big One (Quest)||
@@ -1392,7 +1393,7 @@ Boggelmann|quest|119|||||Calm Before the Storm||
 Goaftrap|own|031|L-12|90-120|||||Altdorf's Earring
 Gration|item|11B|H-8||||Hickory Shield, Picaroon's Shield||Tatami Shield
 Odqan|holder|079 08E|J-7, G-8||Atomic Cluster||in fog||Atlaua's Ring, Bravo's Subligar, Cluster Core
-Okyupete|holder|0E7|G-5/6||Diatryma|0DF|||Shepherd's Chain
+Okyupete|holder|0E7|G-5/6|60-60|Diatryma|0DF||a|Shepherd's Chain
 Tiyanak|item|126 127 128|G-8, F-8, I-11||||Unity, 1,800 accolades||Lugra Cloak, Lugra Cloak +1, Lugra Earring, Lugra Earring +1, Tiyanak's Coffer, Tiyanak's Fang
 Tsui-Goab|item|11D 120 123|J-8, I-7, J-10||||Voidwatch: Hyacinth stratum abyssite, Voidstone||Ihwa Huaraches, Nirastamo, C.Abjuration: Hn., F.Abjuration: Hn., Riftsand, Crystal Petrifact
 Upyri|own|0C2|E/F-7/8|1260-1440|||||Vampire Boots, Vampire Cloak, Vampire Earring, Vampire Mask
@@ -1829,7 +1830,7 @@ Deorc|item|1B4|||||Voidwalker: Clear abyssite||
 Eorthe|item|1B5|||||Voidwalker: Clear abyssite||
 Habergoass|holder|143|I-10||Ba||||Kyoshu Kyahan
 Jagidbod of Clan Reaper|other|23F|||||battlefield||
-La Velue|holder|128|G/H-7/8||Smilodon|112|||Amakura
+La Velue|holder|128|G/H-7/8|60-60|Smilodon|112|||Amakura
 Lacus|item|1BA|||||Voidwalker: Clear abyssite||
 Pruina|item|1B7|||||Voidwalker: Clear abyssite||
 Puretos|item|1B6|||||Voidwalker: Clear abyssite||
@@ -1859,7 +1860,7 @@ Shatterskull Mippdapp|holder|076|G-6||||||Kensei Sitabaki
 Ankabut|holder|029|L-7|60-480|Huge Spider||||Tsugumi
 Blobdingnag|item|196|||||Voidwalker: Orange abyssite||Blobnag Ring, Beguiling Collar, Muculent Ingot, Baby Blobdingnag
 Globster|item|1A3 1A4 1A5 1A6|||||Voidwalker: Clear abyssite||
-Gloomanita|holder|09D|G/H-6||Coppercap|09C|||Viperine Pick
+Gloomanita|holder|09D|G/H-6|60-60|Coppercap|09C||a|Viperine Pick
 Goblin Picaroon|own|17A 17B 17C 17D 17E 17F|||||||
 Ground Guzzler|item|19F 1A0 1A1 1A2|||||Voidwalker: Clear abyssite||
 Lamprey Lord|item|19E|||||Voidwalker: Colorful abyssite||Hirudinea Earring
@@ -1960,7 +1961,7 @@ Emela-ntouka|own|0A2|H-6|90-120|||||Avis
 Honey Fly||0DB 0DC 0DD 0DE 0DF 0E0|E-9||||||
 Kalasutrax|item|23C 23D 23E|D-12, I-11, K-8||||Voidwatch: White stratum abyssite VI, Starlight Voidwatcher's emblem, Voidstone||Ogier's Helm, Rubeus Spats, Kakesu, Riftsand, Crystal Petrifact
 Kirtimukha|holder|043|I-10||Rafflesia|042|||Kogitsunemaru
-Ratatoskr|holder|02B|H-10/11||Vorpal Bunny||||Ratatoskr Pelt
+Ratatoskr|holder|02B|H-10/11|60-60|Vorpal Bunny||||Ratatoskr Pelt
 @97|Meriphataud Mountains [S]|The Aragoneu Front|Wings of the Goddess
 Akupara|item|2D2 2D3 2D4|D-5, E-4, H-11||||Voidwatch: Jade stratum abyssite III, Voidstone||Scuta Cape, Deluxe Animator, Akupara Shell, Crystal Petrifact
 Bloodlapper|item|169|L-11||||Gnat Pellets||Vicious Mufflers
