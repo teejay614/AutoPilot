@@ -18,13 +18,26 @@ local shown              -- what it shows now: {first, columns}, for the tests
 local docked = false
 local joined = {}         -- where each column was in the strip, by its key: {x, y}
 local places, read = {}, nil -- where each is on its own, and the text in the settings that came from
+local put = {}            -- where it put each of them last
 local moved = false      -- you are dragging one
+
+-- One that is somewhere else than it was put, you dragged. An older texts library of Windower doesn't say so itself.
+local function see_moved()
+    for key, at in pairs(put) do
+        local x, y = columns[key]:pos()
+        if x ~= at[1] or y ~= at[2] then places[key], put[key], moved = {x, y}, {x, y}, true end
+    end
+end
 
 function strip.setup(g)
     given = g
     back, around = g.texts.new('', g.settings.strip_box, g.settings), frames.new(g.prim, 'wide')
     g.texts.register_event(back, 'drag', function() strip.place() end)
-    windower.register_event('mouse', function(kind) if kind == 2 and moved then moved = false strip.keep() end end) -- you let go
+    windower.register_event('mouse', function(kind)
+        if kind ~= 2 then return end -- you let go
+        see_moved()
+        if moved then moved = false strip.keep() end
+    end)
 end
 
 -- Writes down where the boxes are.
@@ -68,6 +81,7 @@ end
 
 -- Each column where you dragged it, and the first line where the strip was. A new one starts at its place in the strip.
 local function place_apart()
+    see_moved()
     look_up()
     local x, y = back:pos()
     local size, look, list, new = given.settings.strip_box.text.size, given.settings.strip_box.bg, {}, false
@@ -83,6 +97,7 @@ local function place_apart()
         local p, lines = places[c.key], c.top and LINES or LINES - 1
         local one, line = frames.measure(columns[c.key], size, c.letters, lines)
         columns[c.key]:pos(p[1], p[2])
+        put[c.key] = {p[1], p[2]}
         list[i] = {p[1], p[2], c.letters * one, lines * line}
         if i == 1 then high = line end -- seven lines say better how high one is
     end
@@ -105,6 +120,7 @@ function strip.place()
     if given.settings.fight_apart then return place_apart() end
     local across = strip.letters(shown.columns)
     local wide, high = frames.measure(back, size, across, LINES)
+    put = {}
     local at, list, first = 0, {}, across -- first: how far the box of the first line goes, up to your gear
     for i, c in ipairs(shown.columns) do
         local left = math.floor(x + at * wide + 0.5)
@@ -131,10 +147,7 @@ local function column(key)
     local box = given.settings.strip_box
     if not columns[key] then
         columns[key] = given.texts.new('', {text = {font = box.text.font, size = box.text.size}, bg = {visible = false}, flags = {draggable = false}})
-        given.texts.register_event(columns[key], 'drag', function()
-            places[key], moved = {columns[key]:pos()}, true
-            strip.place()
-        end)
+        given.texts.register_event(columns[key], 'drag', function() strip.place() end)
     end
     return columns[key]
 end
