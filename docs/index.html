@@ -6684,6 +6684,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.52.1', items: [
+    "AutoPilot no longer runs past the nearest enemy to pull one further away. It did that when the game ignored its targeting for a moment after a kill."]},
   {version: '0.52.0', items: [
     "A profile can run commands when it starts, like use fishing off or on: each time you log in, change to its job or switch to it. Write them under Profiles, at the top of the page.",
     "The Commands page has a Run at start button beside each example, to add it to your profile.",
@@ -6719,10 +6721,6 @@ const NEWS = [
     "The editor has a Release notes page, under Setup: every version since the first, with its date, what changed and links to its pull requests. Ten on a page, with a search box.",
     "The long What's new no longer comes up on top of the page you are on after an update. A small button at the top says there is a new version, and goes once you open the Release notes.",
     "With //ap ui the Release notes also mark the version you have, and say when your game still runs an older one."]},
-  {version: '0.45.0', items: [
-    "The editor has a Commands page, under Setup: every //ap command with its forms, an example to copy and its other names, and a search box.",
-    "It also shows which commands of old addons still work, like //sb, //ev and //gs, and what they are with //ap. Your old macros keep working.",
-    "//ap help need, needlist and profiles tell about the right command now."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
