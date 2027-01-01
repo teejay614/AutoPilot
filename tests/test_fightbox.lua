@@ -19,7 +19,26 @@ local function begin(main, sub)
     play(7) clear()
 end
 local function plain(text) return (text:gsub('\\cs%b()', ''):gsub('\\cr', '')) end
+local strip = require('lib/strip')
+-- What a strip says: its first line, and its columns beside each other with | between them.
+local function joined(what)
+    local L, at = {plain(what.first)}, 1
+    for n, c in ipairs(what.columns) do
+        local i = 0
+        for line in (plain(c.text) .. '\n'):gmatch('(.-)\n') do
+            i = i + 1
+            line = line:gsub('^| ', '')
+            if i == 1 then at = math.max(at, #L[1]) end
+            if line ~= ' ' or i > 1 then
+                check(#line <= c.letters or line == ' ', 'too wide: ' .. line)
+                if i == 1 then L[1] = L[1] .. ' | ' .. line else L[i] = (L[i] and L[i] .. ' | ' or '') .. ('%-' .. c.letters .. 's'):format(line) end
+            end
+        end
+    end
+    return table.concat(L, '\n')
+end
 local function window()
+    if strip.now() then return joined(strip.now()) end
     for _, b in pairs(boxes) do if b.shown and b.text and b.text:find('AutoPilot ', 1, true) then return plain(b.text), b.text end end
     return ''
 end
@@ -120,16 +139,16 @@ local function its_own() for _, b in pairs(boxes) do if b.shown and b.text and b
 test('the wide strip: everything in eight lines, with the scoreboard, in a box of its own', function()
     begin('WAR', 'SAM')
     board({Tester = 2197000, ['Skillchain (Tes)'] = 1064000, Buddy = 9500})
-    has('DAMAGE') has('Tester     67%  2.20M') check(not its_own(), 'the scoreboard is there twice')
+    has('DAMAGE     DPS  Total') check(window():find('Tester +%S+  2%.20M'), window()) check(not its_own(), 'the scoreboard is there twice')
     same(#lines(window()), 19, 'lines of the tall one')
     ap('overlay fight wide') play(1)
     end_ws(BUDDY, 'Upheaval', mob.id) play(1)
     same(#lines(window()), 8, 'lines')
-    has('SC (Tes)   33%  1.06M') has('SKILLCHAIN 1  WAIT') has('| Fusion, Compression') has("King's Justice Lv.3 Light")
+    check(window():find('SC %(Tes%) +%S+  1%.06M'), window()) has('SKILLCHAIN 1  WAIT') has('| Fusion, Compression') has("King's Justice 3 Light")
     local count = 0
     for _, b in pairs(boxes) do if b.shown and b.text and b.text:find('AutoPilot ', 1, true) then count = count + 1 end end
     same(count, 1, 'windows')
-    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\t0\n'), 'the page')
+    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\t0\t1\t1\n'), 'the page')
     same(browse('POST', '/overlay', 'fight tall'), 200, 'from the page') play(1)
     has('YOU  TP') same(#lines(window()), 19, 'tall again')
     ap('overlay fight off') play(3)
@@ -146,7 +165,7 @@ test('who heals, under the damage', function()
     begin('WAR', 'SAM')
     board({Tester = 9000, Buddy = 8000, Third = 7000, Fourth = 6000})
     ap('overlay fight wide') play(1)
-    has('DAMAGE') has('Third') hasnt('Fourth') has('HEALS')
+    has('DAMAGE') has('Fourth') has('TAKEN       /s  Total') has('HEALS      HPS  Total')
     local env, count = displays.find('scoreboard').env, #lines(window())
     add_mob({id = 7001, name = 'Passerby', spawn_type = 1, is_npc = false})
     local function cures(from, to, hp, message) end_cast(from, 'Cure IV', to, message or 7, hp) end
@@ -170,14 +189,14 @@ test('the wide strip says what to burst, and starts on top of the chat', functio
     begin('WAR', 'SAM') ap('overlay fight wide')
     end_ws(BUDDY, 'Upheaval', mob.id) play(4)
     act(BUDDY, 3, id_of('weapon_skills', "King's Justice"), mob.id, {message = 185, param = 1, has_add_effect = true, add_effect_message = 288, add_effect_param = 1}) play(1)
-    check(window():find('MB %d+s Fire, Wind, Thunder, Light'), window())
+    check(window():find('MB %d+s Fire, Wind, Thunder'), window())
     begin('WHM', 'SCH') ap('overlay fight wide')
     end_ws(BUDDY, 'Upheaval', mob.id) play(4)
     act(BUDDY, 3, id_of('weapon_skills', "King's Justice"), mob.id, {message = 185, param = 1, has_add_effect = true, add_effect_message = 288, add_effect_param = 1}) play(1)
     check(window():find('MAGIC BURST  %d%.%ds'), window()) has('Fire, Wind, Thunder, Light')
-    local at = fightbox.place({ui_x_res = 1920, ui_y_res = 1080})
-    check(at.x > 130 and at.x + fightbox.LETTERS * 7.55 + 4 < 1558 and at.y + 8 * 16 + 4 < 930, 'it covers the menu, the equipment or the chat: ' .. at.x .. ', ' .. at.y)
-    same(fightbox.place({ui_x_res = 800, ui_y_res = 600}).x, 4, 'on a small screen')
+    local at = strip.start({ui_x_res = 1920, ui_y_res = 1080}, fightbox.LETTERS, true)
+    check(at.x >= 128 and at.x + fightbox.LETTERS * 7.55 + 8 + 128 <= 1780 and at.y + 8 * 16 + 4 < 930, 'it covers the menu, the party or the chat: ' .. at.x .. ', ' .. at.y)
+    same(strip.start({ui_x_res = 800, ui_y_res = 600}, fightbox.LETTERS, true).x, 4, 'on a small screen')
 end)
 
 test('the points an hour are on the first line, and not in a box of their own', function()
@@ -214,7 +233,7 @@ test('the debuffs on your party, in both shapes, and not in a box of their own',
         local count = #lines(window())
         has('PARTY DEBUFFS') hasnt('Silence')
         ill({6, 3}) play(1)
-        check(window():find('Buddy +Silence, Poison'), window()) check(not its_party(), 'its own box is there too')
+        check(window():find(shape == 'wide' and 'Buddy +Silence %+1' or 'Buddy +Silence, Poison'), window()) check(not its_party(), 'its own box is there too')
         same(#lines(window()), count, 'lines, or it jumps')
     end
     ap('off') play(1)
@@ -225,14 +244,55 @@ test('the debuffs on your party, in both shapes, and not in a box of their own',
     ap('overlay party off') ill({})
 end)
 
-test('the wide one moves left once for the party, unless you dragged it', function()
-    local screen = {ui_x_res = 1920, ui_y_res = 1080}
-    local new = fightbox.place(screen).x
-    local s = {strip_box = {pos = {x = 481, y = 792}}}
-    same(fightbox.widen(s, screen), new, 'where it started before') check(new < 481, 'not to the left')
-    same(fightbox.widen(s, screen), nil, 'only once')
-    same(fightbox.widen({strip_box = {pos = {x = 300, y = 792}}}, screen), nil, 'you dragged it')
-    same(fightbox.widen({strip_box = {pos = {x = new, y = 792}}}, screen), nil, 'somebody new')
+test('who takes the damage: from enemies only', function()
+    begin('WAR', 'SAM') board({Tester = 9000}) ap('overlay fight wide')
+    displays.find('scoreboard').env.dps_clock.clock = 100
+    lands('Big Scissors', ME, {message = 185, param = 1500}) lands('Big Scissors', BUDDY, {message = 185, param = 400})
+    end_ws(ME, 'Upheaval', mob.id, {param = 99999}) play(1)
+    check(window():find('Tester +1%d +1500'), window()) check(window():find('Buddy +%d +400'), window())
+    ap('scoreboard reset') play(1) check(not window():find('Buddy +%d +400'), 'it did not start again')
+    ap('show scoreboard off') play(1)
+end)
+
+test('your gear and equipment are in the wide one, and their own boxes come back without it', function()
+    local gearswap, real = require('lib/gearswap'), nil
+    real, gearswap.look = gearswap.look, function() return {weapon = 'Chango', modes = {{'TH', 'None'}, {'Gear', 'DT'}}, stats = {
+        '\\cs(150,150,150)DT         \\crPDT \\cs(130,190,255)50%\\cr  MDT \\cs(255,255,255)41.5%\\cr',
+        '\\cs(150,150,150)Haste      \\cr\\cs(150,150,150)Equip \\cr\\cs(255,160,60)38%\\cr\\cs(150,150,150)  Spell \\cr\\cs(255,255,255)29%\\cr\\cs(150,150,150)  JA \\cr\\cs(255,255,255)10%\\cr',
+        '\\cs(150,150,150)Per tick   \\cr\\cs(150,150,150)HP \\cr\\cs(255,255,255)+10\\cr  \\cs(150,150,150)MP \\cr\\cs(150,150,150)+0\\cr  \\cs(150,150,150)TP \\cr\\cs(255,255,255)+5\\cr',
+        '\\cs(150,150,150)Hit        \\cr\\cs(130,190,255)95%   \\cr\\cs(150,150,150)Acc \\cr\\cs(255,255,255)1597  \\cr\\cs(150,150,150)Att \\cr\\cs(255,255,255)3666\\cr',
+        '\\cs(150,150,150)Crit       \\cr\\cs(255,255,255)50%\\cr',
+        '\\cs(150,150,150)Double     \\cr\\cs(255,255,255)93%   \\cr\\cs(150,150,150)Triple \\cr\\cs(255,255,255)4%\\cr'}} end
+    begin('WAR', 'SAM') ap('show gear on') play(3) ap('overlay fight wide') play(1)
+    for _, words in ipairs({'GEAR Chango', 'TH None DT', 'PDT 50% MDT 41.5%', 'Haste 38% 29% 10%', 'HP+10 MP+0 TP+5', 'Hit 95% Crit 50%', 'DA 93% TA 4%', 'Acc 1597 Att 3666'}) do has(words) end
+    check(strip.now().columns[#strip.now().columns].text:find('\\cs(255,160,60)38%', 1, true), 'without its colour')
+    same(#lines(window()), 8, 'lines')
+    check(gearswap.in_strip, 'its own box is there too')
+    local env = displays.find('gear').env
+    check(env.place().x > 1000 and env.place() ~= env.settings.pos, 'the equipment is not in it')
+    ap('overlay fight equipment') play(1) check(env.place() == env.settings.pos, 'the equipment did not go back')
+    ap('overlay fight equipment') ap('overlay fight gear') play(1) hasnt('GEAR') check(not gearswap.in_strip, 'its own box did not come back')
+    ap('overlay fight gear') ap('off') play(1)
+    check(not gearswap.in_strip and env.place() == env.settings.pos, 'with Auto off')
+    ap('on') ap('overlay fight tall') play(1)
+    check(not gearswap.in_strip and env.place() == env.settings.pos, 'with the tall one')
+    gearswap.look = real ap('show gear off') play(1)
+end)
+
+test('every line of a column starts at the same place, and it is always as wide', function()
+    begin('WAR', 'SAM') ap('overlay fight wide') play(1)
+    local function look()
+        local across = strip.letters(strip.now().columns)
+        for n, c in ipairs(strip.now().columns) do
+            local i = 0
+            for line in (plain(c.text) .. '\n'):gmatch('(.-)\n') do i = i + 1 if n > 1 and i > 1 then same(line:sub(1, 2), '| ', 'column ' .. n .. ' line ' .. i) end end
+            same(i, 8, 'lines of column ' .. n)
+        end
+        return across
+    end
+    local before = look()
+    end_ws(BUDDY, 'Upheaval', mob.id) play(1) has('SKILLCHAIN 1')
+    same(look(), before, 'letters across, with a skillchain')
 end)
 
 local WIDE = 90
@@ -260,18 +320,15 @@ test('the columns stay straight and it never grows, however much there is', func
     end
     check(L[2]:find('100%%  %+12'), L[2]) check(L[8]:find('%+4 more'), L[8]) check(L[16]:find('%+6 more'), L[16])
     d.scores = {}
-    for i = 1, 5 do d.scores[i] = {name = 'Averyveryverylongname', share = 100, total = '999.99M'} end
+    for i = 1, 5 do d.scores[i] = {name = 'Averyveryverylongname', a_second = '9.99M', total = '999.99M'} end
     d.heals = {}
-    for i = 1, 3 do d.heals[i] = {name = 'Averyveryverylongname', a_second = '999.9k', total = '999.99M'} end
+    for i = 1, 3 do d.heals[i] = {name = 'Averyveryverylongname', a_second = '9.99M', total = '999.99M'} end
     d.points = {{'Exemplar 88.2k/hr', 'ML 24 in 2h 10m'}, {'Capacity 999.9k/hr', '500 job points'}, {'Limit 999.9k/hr', '12/30 merits'}, {'Exp 999.9k/hr', 'level 99 in 12h 10m'}}
     d.chain.magic, d.chain.elements = 9, 'Fire, Wind, Thunder, Light'
-    L = lines(plain(fightbox.text({on = true, job = 'WAR/SAM'}, d, true)))
-    same(#L, 8, 'lines of the wide one')
-    check(L[1]:find('ML 24 in 2h 10m') and #L[1] <= fightbox.LETTERS, L[1])
-    for i = 2, 8 do
-        check(#L[i] <= fightbox.LETTERS, 'too wide: ' .. L[i])
-        for _, at in ipairs({29, 60, 82, 112, 136}) do same(L[i]:sub(at, at + 2), ' | ', 'line ' .. i .. ', letter ' .. at .. ': ' .. L[i]) end
-    end
+    d.hurt = d.heals
+    d.gear = {weapon = 'A Very Long Weapon Name', modes = {{'TH', 'Full Time'}, {'Gear', 'TP'}, {'Dual Box', 'A long mode'}, {'More', 'Another one'}}, stats = {}}
+    L = lines(joined(fightbox.strip({on = true, job = 'WAR/SAM'}, d)))
+    same(#L, 8, 'lines of the wide one') check(L[1]:find('ML 24 in 2h 10m'), L[1])
     L = lines(plain(fightbox.text({on = true, job = 'WAR/SAM'}, d)))
     same(#L, 19, 'lines of the tall one with the scoreboard') check(L[1]:find('ML 24') and #L[1] <= WIDE, L[1])
     for i = 13, 19 do same(L[i]:sub(66, 70), '  |  ', 'line ' .. i) end

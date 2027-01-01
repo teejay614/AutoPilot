@@ -1185,6 +1185,15 @@ local function hunted_on_target()
     return '  ' .. (th.sure and paint('120,230,140', 'TH' .. th.level) or paint('170,170,170', 'TH' .. th.level .. '?'))
 end
 
+-- Every mode this job uses and what it is on, for AutoPilot's fight window: {{name, value}}
+function gear_modes()
+    local list = {}
+    for i, m in ipairs(modes_in_use()) do list[i] = {m[3], tostring(m[2].value)} end
+    return list
+end
+
+local away = false -- AutoPilot's fight window has all this. The box still comes for a moment when you change a mode
+
 local function draw_box()
     local lines = {}
     for _, m in ipairs(modes_in_use()) do
@@ -1199,7 +1208,7 @@ local function draw_box()
         for _, line in ipairs(BIS.stat_lines()) do lines[#lines + 1] = line end
     end
     box:text(table.concat(lines, '\n'))
-    box:visible(settings.visible)
+    box:visible(settings.visible and (not away or picked ~= nil or kiting or held ~= nil))
 end
 
 local function show_choices(word)
@@ -1534,8 +1543,9 @@ windower.raw_register_event('prerender', function()
     local now = os.clock()
     if now - last_tick < .2 then return end
     last_tick = now
-    local line = hunted_on_target()
-    if line ~= hunted_line then
+    local line, was = hunted_on_target(), away
+    away = windower.autopilot_has_box and windower.autopilot_has_box() or false
+    if line ~= hunted_line or away ~= was then
         hunted_line = line
         draw_box()
     end

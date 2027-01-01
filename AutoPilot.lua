@@ -60,8 +60,9 @@ local settings = config.load({
     area_told = false, -- it said how to stop area weaponskills, the first time it used one by itself
     box = {pos = {x = 20, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     -- The wide fight window. It starts on top of your chat, and stays where you drag it.
-    strip_party = false, -- it got wider for the debuffs on your party, and moved left for that, once
-    strip_box = {pos = require('lib/fightbox').place(windower.get_windower_settings()), text = {font = 'Consolas', size = 10}, bg = {alpha = 170}, padding = 4, flags = {draggable = true}},
+    fight_gear = true, fight_equipment = true, -- what GearSwap has on and your stats, and the equipment display, in the wide one
+    strip_gear = false, -- it got wider for those, and moved left for that, once
+    strip_box = {pos = require('lib/strip').start(windower.get_windower_settings(), require('lib/fightbox').LETTERS, true), text = {font = 'Consolas', size = 10}, bg = {alpha = 170}, padding = 4, flags = {draggable = true}},
     -- The smaller boxes: debuffs on your target, what enemies are about to do, debuffs on your party, what is on in its order, your geomancy, and your timers.
     auto_key = '', ui_key = '', -- keys that start and stop Auto, and open the editor: see lib/keys.lua
     pact_assault = true, -- //ap pact also sends your avatar at the enemy: see lib/pact.lua
@@ -159,18 +160,13 @@ local shared = {
     speed = {}, immune = {},       -- how fast you cast with each magic skill, and which enemies can't get which debuffs
     looked_at = 0,                 -- when it last looked at the enemies around you
 }
-do -- Shows text in the main box, or in the wide one on top of your chat, and hides the other. Without text both are hidden.
-    local strip = texts.new('', settings.strip_box, settings)
-    function shared.show_box(text, wide)
-        local one, other = box, strip
-        if wide then one, other = strip, box end
-        if text and wide then
-            local x = require('lib/fightbox').widen(settings, windower.get_windower_settings())
-            if x then strip:pos_x(x) end
-        end
-        other:hide()
-        if text then one:text(text) one:show() else one:hide() end
-    end
+require('lib/strip').setup({texts = texts, settings = settings, save = function() switches.save() end})
+-- Shows text in the main box, or in the wide fight window on top of your chat, and hides the other. Without either both are hidden.
+function shared.show_box(text, wide)
+    local strip = require('lib/strip')
+    gearswap.in_strip = wide ~= nil and wide.gear or false
+    if wide then strip.show(wide) else strip.hide() end
+    if text then box:text(text) box:show() else box:hide() end
 end
 local gear = {offense = '', weapon = '', offense_modes = '', weapon_modes = '', linked = false, before_low = nil}
 local log, log_id = {}, 0
@@ -874,7 +870,7 @@ local function describe(s, text, ctx)
         heals = magic.heal.have(s), castable = magic.castable(s), curaga = magic.best(s, {'Curaga', 'Curaga II', 'Curaga III', 'Curaga IV', 'Curaga V'}) ~= nil, members = s.members, slots = s.party.slots, leader_id = s.party.leader_id, magic_note = magic.note(s, profile),
         ws_on = profile.ws.on, ws_tp = profile.ws.tp, mode = ctx.mode or profile.chain.mode, start_tp = profile.chain.start_tp,
         custom_note = s.custom_note, weapon_skill = s.weapon_skill, ranged_skill = s.ranged_skill,
-        overlay = require('lib/everyjob').box(), box_shows = require('lib/mainbox').text(settings), box_history = require('lib/mainbox').lines(settings), fight_tall = settings.fight_shape == 'tall', every = require('lib/everyjob').rows(), every_low = require('lib/everyjob').low_hp(), show = settings.show, displays = displays.KEYS, gearswap = settings.gearswap, callout = settings.callout, placing = placing,
+        overlay = require('lib/everyjob').box(), box_shows = require('lib/mainbox').text(settings), box_history = require('lib/mainbox').lines(settings), fight_tall = settings.fight_shape == 'tall', fight_gear = settings.fight_gear, fight_equipment = settings.fight_equipment, every = require('lib/everyjob').rows(), every_low = require('lib/everyjob').low_hp(), show = settings.show, displays = displays.KEYS, gearswap = settings.gearswap, callout = settings.callout, placing = placing,
         near = {}, trusts = {}, trust_party = s.trust_party, trust_note = support.trust_note(s, profile), medicine = {}, party = s.trusts_out,
         chase = profile.move.run, low_hp = require('lib/everyjob').low_hp().on, low_hp_at = require('lib/everyjob').low_hp().hpp, log = log, abilities = {}, have = {}, weaponskills = {}, window = ''}
     if ctx.live then
@@ -1012,9 +1008,15 @@ local function draw()
         local fightbox, me = require('lib/fightbox'), windower.ffxi.get_player().name
         data.fight.scores = data.on and require('lib/scorebox').top(fightbox.DEALT, me, os.clock()) or nil
         data.fight.heals = data.on and require('lib/scorebox').healers(fightbox.HEALED, me) or nil
+        data.fight.hurt = data.on and require('lib/scorebox').healers(fightbox.HURT, me, true) or nil
         data.fight.points = data.on and require('lib/points').brief(os.clock()) or nil
         shared.party_shown = data.on -- with Auto off it is one line, so the box for it is there then
-        shared.show_box(require('lib/fightbox').text(data, data.fight, wide), wide)
+        if wide then
+            data.fight.gear = data.on and settings.fight_gear and gearswap.look() or nil
+            local what = fightbox.strip(data, data.fight)
+            what.gear, what.equipment = data.fight.gear ~= nil, data.on and settings.fight_equipment
+            shared.show_box(nil, what)
+        else shared.show_box(fightbox.text(data, data.fight)) end
         return
     end
     data.history = shows.history and require('lib/history').lines(mainbox.lines(settings)) or nil
@@ -1155,6 +1157,11 @@ local function set_overlay(what, state, quiet)
     elseif require('lib/mainbox').NAMES[what] then
         local mainbox = require('lib/mainbox')
         if what == 'fight' and (state == 'wide' or state == 'tall') then settings.fight_shape, state = state, 'on' end
+        if what == 'fight' and (state == 'gear' or state == 'equipment') then -- a part of the wide one, on or off
+            local key = 'fight_' .. state
+            settings[key], state = not settings[key], 'on'
+            if not quiet then say((key == 'fight_gear' and 'Your gear modes and stats' or 'Your equipment') .. ' in the fight window ' .. (settings[key] and 'ON' or 'OFF')) end
+        end
         local lines = what == 'history' and tonumber(state) and mainbox.lines(settings, state) -- a number is how many, and ticks it too
         mainbox.turn(settings, what, lines and true or on_off(state, mainbox.shows(settings)[what]))
         if not quiet then say(mainbox.NAMES[what] .. ' in the main box ' .. (mainbox.shows(settings)[what] and 'ON' or 'OFF') .. (lines and ', ' .. lines .. ' lines' or '')) end

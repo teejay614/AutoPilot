@@ -41,6 +41,7 @@ local function world()
         autopilot_use = function(name, done) return yours.use(name, os.clock(), done) end,
         autopilot_using = yours.using,
         autopilot_type = function(text) yours.type(text, os.clock()) end,
+        autopilot_has_box = function() return gearswap.in_strip end, -- the fight window has your modes and stats, so their box stays away
         autopilot_log = function(text) require('lib/logbook').write(1, 'gear', text) end, -- for lines that would be noise in chat
         text = setmetatable({}, {__index = windower.text}),
         prim = setmetatable({}, {__index = windower.prim}),
@@ -259,6 +260,18 @@ end
 function gearswap.sets() return on and on.env.user_env and on.env.user_env.sets end
 -- What the loaded job file knows about your gear, if it includes BestInSlot
 function gearswap.bis() return on and on.env.user_env and on.env.user_env.BIS end
+
+-- Your modes and stats for the fight window: {weapon, modes = {{name, value}}, stats = {lines}}. Nothing with a job file that doesn't use AutoGear.
+function gearswap.look()
+    local env = on and on.env.user_env
+    if not env or type(env.gear_modes) ~= 'function' then return end
+    local out = {weapon = '', modes = {}, stats = env.BIS and env.BIS.stat_lines and env.BIS.stat_lines() or {}}
+    for _, m in ipairs(env.gear_modes()) do
+        if m[1] == 'Weapon' then out.weapon = m[2] else out.modes[#out.modes + 1] = m end
+    end
+    return out
+end
+
 function gearswap.state() return on and 'on' or problem or waiting and 'starting' or 'off' end
 function gearswap.retry() problem = nil end
 gearswap.folder = folder

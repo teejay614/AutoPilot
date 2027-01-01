@@ -112,6 +112,8 @@ if settings.game_path then
     icon_extractor.ffxi_path(settings.game_path)
 end
 local last_encumbrance_bitfield = 0
+local docked -- where AutoPilot's fight window has it: see dock()
+function place() return docked or settings.pos end
 
 -- gets the currently equipped item data for the slot information provided
 local function get_equipped_item(slotName, slotId, bag, index)
@@ -212,7 +214,7 @@ end
 -- Puts everything where settings.pos says, without making it all again
 local function move_ui()
     refresh_ui_settings()
-    bg_image:pos(settings.pos.x, settings.pos.y)
+    bg_image:pos(place().x, place().y)
     for _, slot in pairs(equipment_data) do
         if slot.image then position(slot) end
     end
@@ -225,11 +227,18 @@ local function move_ui()
     end
 end
 
+-- AutoPilot's wide fight window has it at its end (lib/strip.lua): dock(x, y) puts it there, and dock() back where you had it
+function dock(x, y)
+    if x and docked and docked.x == x and docked.y == y or not x and not docked then return end
+    docked = x and {x = x, y = y} or nil
+    if bg_image then move_ui() end
+end
+
 -- Hold the left mouse button on it to drag it somewhere else, like the other boxes
 local dragging -- where on the box you took hold of it
 windower.register_event('mouse', function(kind, x, y, delta, blocked)
     if kind == 1 then -- left button down
-        if blocked or not bg_image or not bg_image:visible() then return end
+        if blocked or docked or not bg_image or not bg_image:visible() then return end
         local left, top, wide = settings.pos.x, settings.pos.y, settings.size * 4
         if x >= left and x < left + wide and y >= top and y < top + wide then
             dragging = {x - left, y - top}
@@ -386,8 +395,8 @@ end
 
 -- Moves ui object to correct spot based on 'display_pos' field
 function position(slot)
-    local pos_x = settings.pos.x + ((slot.display_pos % 4) * settings.size)
-    local pos_y = settings.pos.y + (math.floor(slot.display_pos / 4) * settings.size)
+    local pos_x = place().x + ((slot.display_pos % 4) * settings.size)
+    local pos_y = place().y + (math.floor(slot.display_pos / 4) * settings.size)
     slot.image:pos(pos_x, pos_y)
 end
 
@@ -674,8 +683,8 @@ function refresh_ui_settings()
             blue = settings.bg.blue,
         }, 
         pos = {
-            x = settings.pos.x,
-            y = settings.pos.y,
+            x = place().x,
+            y = place().y,
         },
         size = {
             width = settings.size * 4,
@@ -737,8 +746,8 @@ function refresh_ui_settings()
             green = 255
         },
         pos = {
-            x = (windower.get_windower_settings().ui_x_res - (settings.pos.x + settings.size*4))*-1,
-            y = settings.pos.y + settings.size*0.58,
+            x = (windower.get_windower_settings().ui_x_res - (place().x + settings.size*4))*-1,
+            y = place().y + settings.size*0.58,
         },
         flags = {
             draggable = false,
@@ -769,8 +778,8 @@ function refresh_ui_settings()
             green = 255
         },
         pos = {
-            x = settings.pos.x + settings.size*3,
-            y = settings.pos.y + settings.size*0.58
+            x = place().x + settings.size*3,
+            y = place().y + settings.size*0.58
         },
         flags = {
             draggable = false,
