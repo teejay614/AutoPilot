@@ -248,6 +248,40 @@ local function party(d)
     return L
 end
 
+-- The same for a box on its own, which grows: every debuff of each person, on as many lines as that takes, up to EACH. And MOST in all.
+local EACH, MOST = 4, 20
+local function party_all(d)
+    local L, list = {{{'PARTY DEBUFFS', 'head'}}}, d.party or {}
+    for n, m in ipairs(list) do
+        local mine = {{{left(m.name, NAME) .. ' '}}}
+        for i, e in ipairs(m.effects) do
+            local rest = #m.effects - i
+            local name = cut(e.name .. (e.aura and '*' or ''), PARTY - 3) .. (rest > 0 and ',' or '')
+            local line, color = mine[#mine], e.danger and 'bad' or e.cure and 'gold' or 'dim'
+            local after = #line > 1 and ' ' or ''
+            local more = #mine == EACH and rest > 0 and #' +99' or 0 -- then there has to be room to say how many more there are
+            if width(line) + #after + #name + more <= PARTY then line[#line + 1] = {after .. name, color}
+            elseif #mine < EACH then mine[#mine + 1] = {{'  '}, {name, color}}
+            else line[#line + 1] = {after .. '+' .. rest + 1, 'dim'} break end
+        end
+        if #L + #mine > MOST then L[#L + 1] = {{('  +%d more'):format(#list - n + 1), 'dim'}} break end
+        for _, line in ipairs(mine) do L[#L + 1] = line end
+    end
+    if not L[2] then L[2] = {{'-', 'dim'}} end
+    return L
+end
+
+-- Your points in a box on its own: how many an hour, and under it how long to the next level. points: from lib/points.lua
+local function points_column(points)
+    local L = {{{left('POINTS', SCORES - 9), 'head'}, {right('an hour', 9), 'dim'}}}
+    for _, p in ipairs(points) do
+        local name, speed = p[1]:match('^(%S+) (%S+)/hr$')
+        L[#L + 1] = {{left(name or p[1], SCORES - 9)}, {right(speed or '', 9)}}
+        if p[2] ~= '' then L[#L + 1] = {{cut(' ' .. p[2], SCORES), 'head'}} end
+    end
+    return L
+end
+
 -- The same in the tall one: two lines, one person after the other. Always two, so the window doesn't jump.
 local function party_lines(d)
     local L = {{{'PARTY DEBUFFS', 'head'}}, {{' '}}}
@@ -330,11 +364,21 @@ end
 
 local function using(d, w) return brief(d.note or ''):find('Using ' .. w.name, 1, true) and 'USING' or 'NEXT' end
 
--- The skillchain as a column of the wide one. What can be magic burst is at the bottom, for who casts.
-local function chain_column(d)
+-- The elements to burst, on as many lines as they need when the box can grow. Each line after the first starts below the first element.
+local function elements(text, room, grows)
+    if not grows then return {cut(text, room)} end
+    return wrap(text, room)
+end
+
+-- The skillchain as a column of the wide one. What can be magic burst is at the bottom, for who casts. grows: it is a box on its own.
+local function chain_column(d, grows)
     local c = d.chain
     if not c then return {{{'SKILLCHAIN', 'head'}}, {{'-', 'dim'}}} end
-    if c.burst then return {{{'MAGIC BURST  ', 'head'}, {('%.1fs'):format(c.burst), 'good'}}, {{cut(c.name, CHAIN)}}, {{cut(c.elements, CHAIN), 'info'}}} end
+    if c.burst then
+        local L = {{{'MAGIC BURST  ', 'head'}, {('%.1fs'):format(c.burst), 'good'}}, {{cut(c.name, CHAIN)}}}
+        for _, words in ipairs(elements(c.elements, CHAIN, grows)) do L[#L + 1] = {{words, 'info'}} end
+        return L
+    end
     local L = {{{'SKILLCHAIN ' .. c.step .. '  ', 'head'}, c.wait and {('WAIT %.1fs'):format(c.wait), 'bad'} or {('GO %.1fs'):format(c.go), 'good'}}, {{cut(c.name, CHAIN)}}}
     local fits = c.magic and FITS - 2 or FITS - 1
     for i, w in ipairs(c.links) do
@@ -345,7 +389,9 @@ local function chain_column(d)
     if #c.links == 0 then L[3] = {{'  nothing of yours goes on', 'dim'}} end
     if c.magic then
         for i = #L + 1, FITS do L[i] = {} end
-        L[FITS + 1] = {{('MB %.0fs '):format(c.magic), 'head'}, {cut(c.elements, CHAIN - 7), 'info'}}
+        for i, words in ipairs(elements(c.elements, CHAIN - 7, grows)) do
+            L[FITS + i] = {{i == 1 and ('MB %.0fs '):format(c.magic) or (' '):rep(#('MB %.0fs '):format(c.magic)), 'head'}, {words, 'info'}}
+        end
     end
     return L
 end
@@ -424,28 +470,30 @@ end
 
 -- The wide one, for lib/strip.lua: {first, columns = {{key, text, letters}}}. The same d, with hurt = who took the most damage, and gear = your modes and stats.
 -- hurt or heals is false when you don't want to see it.
+-- apart: each is a box on its own. Then your points have one too, and those of your party and the skillchain grow. lines: how many are in it.
 -- Your gear starts on the first line, as nothing else goes that far right there.
-function fightbox.strip(top, d)
-    local list = {{you(d, WIDE), WIDE.you, 'you'}, {foe(d, WIDE), WIDE.foe, 'foe'}, {debuffs(d, WIDE), WIDE.debuff + WIDE.left, 'debuffs'}, {party(d), PARTY, 'party'}}
+function fightbox.strip(top, d, apart)
+    local list = {{you(d, WIDE), WIDE.you, 'you'}, {foe(d, WIDE), WIDE.foe, 'foe'}, {debuffs(d, WIDE), WIDE.debuff + WIDE.left, 'debuffs'}, {(apart and party_all or party)(d), PARTY, 'party'}}
     if d.scores then
         list[#list + 1] = {names({}, 'DAMAGE', 'DPS', d.scores, fightbox.DEALT), SCORES, 'damage'}
         local more = others(d)
         if more then list[#list + 1] = {more, SCORES, 'taken'} end
     end
-    list[#list + 1] = {chain_column(d), CHAIN, 'chain'}
+    list[#list + 1] = {chain_column(d, apart), CHAIN, 'chain'}
     local room = 0
     for _, c in ipairs(list) do room = room + c[2] + 2 end
-    local out = {first = top_line(top, d.points, room), columns = {}}
+    local out = {first = top_line(top, not apart and d.points or nil, room), columns = {}}
     if not top.on then return out end
+    if apart and d.points and d.points[1] then list[#list + 1] = {points_column(d.points), SCORES, 'points'} end
     if d.gear then list[#list + 1] = {gear_column(d.gear), GEAR, 'gear', true} end
     for n, c in ipairs(list) do
-        local L = {}
-        for i = c[4] and 1 or 0, FITS + (c[4] and 2 or 1) do
+        local L, last = {}, c[3] == 'points' and #c[1] or math.max(#c[1], FITS + (c[4] and 2 or 1))
+        for i = c[4] and 1 or 0, last do
             local line = {}
             for _, p in ipairs(c[1][i] or {}) do line[#line + 1] = p end
             L[#L + 1] = line[1] and paint(line) or ' '
         end
-        out.columns[n] = {key = c[3], text = table.concat(L, '\n'), letters = c[2], plain = c[1], top = c[4]}
+        out.columns[n] = {key = c[3], text = table.concat(L, '\n'), letters = c[2], plain = c[1], top = c[4], lines = last}
     end
     return out
 end

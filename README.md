@@ -139,7 +139,9 @@ Your equipment is at its right end. It needs a screen about 1900 wide for all of
 
 **Each box on its own**: tick **Each box of the strip on its own** on the page, or type `//ap overlay fight apart`. They start where they were in the strip, and you drag each one where you want it. It remembers them for each character.
 
-- The first line, with Auto and your points, is a box of its own too. Taken and Heals share one.
+- The first line, with Auto and your job, is a box of its own too. Taken and Heals share one.
+- **Points an hour** get a small box of their own, in place of the long first line. It starts at the nearest free place, and is there while you are getting any.
+- The box of **Party debuffs** grows, so after something like Bad Breath you see all of them, on up to four lines for each person. The **Skillchain** box gets a second line when the elements to burst don't fit on one.
 - Your equipment goes back to its own place, and you drag that one as well.
 - The same again puts them all back together in the strip, where the first line is. Your own places are kept for the next time.
 
@@ -167,7 +169,7 @@ What is in the wide and the tall one:
 - **Debuffs**: those on your enemy, the first to wear off at the top. A `~` is a guess, as the game only says when your own wear off. Under 10 seconds it gets a `!`.
 - **Party debuffs**: who in your party has any, you and your trusts too. Red stops them from acting, yellow is something you can remove, `+1` is how many more there are, and a `*` seems to come from an enemy's aura. The box for it stays away then. With Auto off that box is back, if you have it on.
 - **Skillchain**: how long to wait, or how long you still have, and which of your weaponskills go on from it. `>` is the one AutoPilot picks. On a mage it says which elements to magic burst, and the wide strip does so on every job, after `MB`.
-- **Points**: on the first line, how many you get an hour and how long it is to your next level. Only the kinds you are getting, and only while Points an hour is on. That box stays away then too.
+- **Points**: on the first line, or in a box of their own with [each box on its own](#fight-window), how many you get an hour and how long it is to your next level. Only the kinds you are getting, and only while Points an hour is on. That box stays away then too.
 - **Damage**: the five with the most, from the scoreboard, with how much a second and their total. In the tall box it is the three with the most. `SC` is a skillchain.
 - **Taken**: the three who lost the most HP to enemies, with how much a second and their total. Only in the wide strip.
 - **Heals**: the two who gave your party and alliance the most HP back, in the same way. It also counts what your chat log leaves out. Regen and potions are not in it. `//sb reset` starts it again, with the damage.

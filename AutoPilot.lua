@@ -1032,7 +1032,7 @@ local function draw()
             shared.show_box(nil, nil, {data, data.fight, os.clock(), placing})
         elseif shape ~= 'tall' then
             data.fight.gear = data.on and settings.fight_gear and gearswap.look() or nil
-            local what = fightbox.strip(data, data.fight)
+            local what = fightbox.strip(data, data.fight, settings.fight_apart)
             what.gear, what.equipment = data.fight.gear ~= nil, data.on and settings.fight_equipment
             shared.show_box(nil, what)
         else shared.show_box(fightbox.text(data, data.fight)) end

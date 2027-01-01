@@ -79,6 +79,25 @@ local function equipment()
     return d.on and d.env.dock and d.env or nil
 end
 
+-- A place for a box that has none yet: the nearest to the first line where nothing else is. list: where the others are, {x, y, wide, high}
+local function free(list, x, y, wide, high)
+    local screen, best, near = windower.get_windower_settings(), nil, nil
+    local side, above = 2 * frames.BESIDE + BESIDE, frames.STEP
+    for top = 30, screen.ui_y_res - high - 30, 15 do
+        for left = 10, screen.ui_x_res - wide - 10, 15 do
+            local far = math.abs(left - x) + math.abs(top - y)
+            if not near or far < near then
+                local clear = true
+                for _, r in ipairs(list) do
+                    if left < r[1] + r[3] + side and r[1] < left + wide + side and top < r[2] + r[4] + above and r[2] < top + high + above then clear = false break end
+                end
+                if clear then best, near = {left, top}, far end
+            end
+        end
+    end
+    return best
+end
+
 -- Each column where you dragged it, and the first line where the strip was. A new one starts at its place in the strip.
 local function place_apart()
     see_moved()
@@ -87,14 +106,15 @@ local function place_apart()
     local size, look, list, new = given.settings.strip_box.text.size, given.settings.strip_box.bg, {}, false
     local letters = #shown.first:gsub('\\cs%b()', ''):gsub('\\cr', '')
     local wide, high = frames.measure(back, size, letters, 1)
-    local at = 0
+    local at, homeless = 0, nil
     for i, c in ipairs(shown.columns) do
+        if not places[c.key] and not joined[c.key] then homeless = homeless or {} homeless[i] = c end
         if not places[c.key] then
             places[c.key] = joined[c.key] or {math.floor(x + at * wide + 0.5), c.top and y or y + frames.STEP + math.floor(high)}
             new = true
         end
         at = at + c.letters + GAP
-        local p, lines = places[c.key], c.top and LINES or LINES - 1
+        local p, lines = places[c.key], c.lines
         local one, line = frames.measure(columns[c.key], size, c.letters, lines)
         columns[c.key]:pos(p[1], p[2])
         put[c.key] = {p[1], p[2]}
@@ -102,6 +122,13 @@ local function place_apart()
         if i == 1 then high = line end -- seven lines say better how high one is
     end
     list[#list + 1] = {x, y, letters * wide, high}
+    for i, c in pairs(homeless or {}) do -- once, for a box that the strip never had, like your points
+        local others = {}
+        for n, r in ipairs(list) do if n ~= i then others[#others + 1] = r end end
+        local p = free(others, x, y, list[i][3], math.max(list[i][4], 5 * high)) or places[c.key]
+        places[c.key], put[c.key], list[i][1], list[i][2] = p, {p[1], p[2]}, p[1], p[2]
+        columns[c.key]:pos(p[1], p[2])
+    end
     around:draw(list, look)
     if new and not moved then strip.keep() end
 end
