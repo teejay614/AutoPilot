@@ -1,6 +1,7 @@
 -- The scoreboard looks like AutoPilot's own boxes: for somebody new, for who had it already, and not over what you chose.
 start_addon()
 local displays = require('lib/displays')
+ap('show points off') -- or the scoreboard is in that box: see test_points.lua
 local path = windower.addon_path .. 'data/scoreboard.xml'
 
 local function off() ap('show scoreboard off') play(1) end

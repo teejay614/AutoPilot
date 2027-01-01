@@ -101,6 +101,8 @@ ADDONS = {
         'maxdecimal  all the decimals, or two', 'default  back to normal', 'help  the list in chat']},
     'tparty': {'about': "everyone's TP at the party list, and your target's HP%", 'bare': 'says how to use it', 'example': 'tp', 'forms': ['tp  show or hide the TP', "hp  show or hide your target's HP%"]},
     'pettp': {'about': "your pet's HP, MP and TP", 'bare': 'does nothing', 'example': 'save', 'forms': ['save  keep its place for all your characters', 'verbose  say more in chat', 'help  the list in chat']},
+    'points': {'about': 'the exp, limit, capacity and exemplar points you get an hour', 'bare': 'says it in chat', 'example': 'reset', 'forms': [
+        'reset  start counting again', 'box  the box, or not', 'help  the list in chat']},
     'battlemod': {'about': 'a shorter battle log in chat', 'bare': 'does nothing', 'example': 'help', 'forms': [
         'simplify  its own short lines', 'condensedamage  hits of one round in one line. Also sumdamage, swingnumber and condensecrits', 'condensetargets  several targets in one line. Also targetnumber, condensetargetname, oxford and commamode',
         'cancelmulti  leave out the same line twice', 'showownernames  whose pet it is', 'crafting  say sooner what your synthesis makes', 'showblocks  blocks with a shield. Also showguards, showcritws and showrollinfo',
