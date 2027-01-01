@@ -1285,6 +1285,7 @@ It works without the game too, on [the public page](https://teejay614.github.io/
 | `//ap profile` | The profiles you have for this job. See [Several profiles for one job](#several-profiles-for-one-job) |
 | `//ap profile sortie`, `//ap profile main`, `//ap profile next` | Switch to it, to the first one, or to the next, for a macro |
 | `//ap profile new Sortie` | Copy the one in use and switch to the copy. `rename` and `delete` work the same way |
+| `//ap profile start`, `//ap profile start now` | The commands this profile runs when it goes on, and run them now |
 | `//ap profile gear TP`, `//ap profile weapon Black Halo` | The gear mode and weapon mode this profile puts you in. `off` leaves yours as it is |
 | `//ap import` | Load `profiles/JOB_SUB.json`, into Main if you have several |
 | `//ap reload` | Read the profile again after editing a file |
@@ -1357,6 +1358,11 @@ You can keep more than one profile for each job and support job, for different c
 - A profile can also pick your gear and weapon mode, so you can't forget them. With the profile in use, type `//ap profile gear TP` and `//ap profile weapon Black Halo`, or pick them on the **Gear** page
   under **Gear for this profile** and **Weapon for this profile**. They go on once, each time you switch to the profile, change to its job or log in. What you pick yourself after that stays.
   In a fight the weapon waits until it is over, as another weapon empties your TP. `off`, or **Leave it as it is**, stops it. This needs [GearSwap](#changing-your-gear).
+- A profile can also run commands when it starts, like `use fishing off`, `overlay on` or `on`. Press **Profiles** at the top of the page and write them under **When this profile starts**, one on each line,
+  or press **Run at start** beside an example on the Commands page. Up to 20, without the `//ap`. They run from top to bottom, once, each time you log in, change to its job or switch to the profile.
+  Saving, renaming or copying the profile doesn't run them. Most of what you set is remembered without this, so it is for starting things and for what belongs to one kind of content.
+  Write `on` or `off` after a switch, so it does the same each time. `profile`, `reload` and `import` can't be in the list. `//ap profile start` shows it, and `//ap profile start now` runs it.
+  They are never in a share link, a download or an export, and are left out of a file you open or import, so nobody else's commands run in your game. Copying a file into `profiles` by hand does bring them along.
 - `//ap profile delete Sortie` moves its file to `backup/profiles`, so you can get it back. A `.lua` file beside it holds what you changed with commands. Main always stays.
 - Opened someone's file or link? Give it a name under **Profiles** and press **Create**, and it becomes a profile of its own.
 

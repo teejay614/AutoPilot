@@ -397,6 +397,22 @@ function profile.extras(raw, names, dropped)
         area = area.settings(raw.area), gear_modes = {gear = profile.mode_name(modes.gear), weapon = profile.mode_name(modes.weapon)}}
 end
 
+-- The commands a profile runs when it goes on, without //ap: see lib/startlist.lua. The page has the same rules, in startLines.
+profile.MAX_START = 20
+function profile.commands(raw)
+    local out = json.list({})
+    for _, line in each(raw) do
+        if #out >= profile.MAX_START then break end
+        if type(line) == 'string' then
+            line = line:gsub('[^\32-\126]', ' '):gsub('[;"]', ' '):gsub('%s+', ' '):gsub('^ ', ''):gsub('^/+', '')
+            line = line:gsub('^[Cc][Oo][Nn][Ss][Oo][Ll][Ee] ', ''):gsub('^[Aa][Pp] ', ''):gsub('^[Aa][Uu][Tt][Oo][Pp][Ii][Ll][Oo][Tt] ', '')
+            line = line:sub(1, 100):gsub(' $', '')
+            if line:find('%w') then out[#out + 1] = line end
+        end
+    end
+    return out
+end
+
 -- What a profile file somebody wrote by hand must have. Returns nil if it is all there, or what is wrong.
 local NEEDED = {{'abilities', 'table'}, {'ws', 'table'}, {'ws.tp', 'number'}, {'ws.prefer', 'table'}, {'ws.prefer_by_mode', 'table'}, {'ws.avoid', 'table'},
     {'chain', 'table'}, {'chain.start_tp', 'number'}, {'low_hp', 'table'}, {'low_hp.hpp', 'number'}, {'low_hp.restore', 'number'}, {'low_hp.mode', 'string'}}
@@ -485,6 +501,7 @@ function profile.clean(raw, names)
     for k, v in pairs(profile.extras(raw, names, dropped)) do p[k] = v end
     if raw.magic == nil then p.magic = nil end -- so the built-in choices for this job can be used
     p.zone_off = raw.zone_off ~= false
+    p.start = profile.commands(raw.start)
     return p, dropped
 end
 
@@ -492,7 +509,7 @@ end
 function profile.encode(p, job, sub)
     return json.encode({app = 'AutoPilot', version = 1, job = job, sub = sub, abilities = json.list(p.abilities),
         ws = p.ws, chain = p.chain, low_hp = p.low_hp, trusts = p.trusts, medicine = p.medicine, move = p.move, magic = p.magic, priority = p.priority, react = p.react, area = p.area,
-        gear_modes = p.gear_modes,
+        gear_modes = p.gear_modes, start = profile.commands(p.start),
         zone_off = p.zone_off ~= false}) .. '\n'
 end
 

@@ -3,12 +3,12 @@
 local json, files = require('lib/json'), require('lib/files')
 local setups = {}
 
-local given -- say(text), load() reads the profile in use again, text() is that profile as a file, mode(kind, name) is for its gear and weapon mode
+local given -- say(text), load(same) reads the profile in use again, same: you were on it already, text() is that profile as a file, mode(kind, name) is for its gear and weapon mode
 function setups.setup(g) given = g end
 setups.loaded = nil -- the file the profile in use was read from, like WAR_SAM@Sortie. Another one if its own is damaged
 
 local USAGE = 'Type //ap profile and a name to switch, or new, rename or delete and a name'
-local TAKEN = {main = true, new = true, rename = true, delete = true, list = true, next = true, gear = true, weapon = true,
+local TAKEN = {main = true, new = true, rename = true, delete = true, list = true, next = true, gear = true, weapon = true, start = true,
     con = true, prn = true, aux = true, nul = true} -- the last four are names Windows keeps for itself
 local owner, chosen     -- whose choices these are, and the name in use for each job: {WAR_SAM = 'Sortie'}
 local listed, found = nil, {} -- the job the names in `found` are for
@@ -86,11 +86,11 @@ function setups.target(p, name)
     return path_of(p, there), setups.changes(p, there), there == now
 end
 
-local function switch(p, name)
+local function switch(p, name, same)
     choices(p)[job_of(p)] = name
     look(p)
     files.write(memory(p), json.encode(chosen))
-    given.load()
+    given.load(same)
 end
 
 -- What is wrong with a new name, or nil.
@@ -116,7 +116,7 @@ function act.new(p, name)
     if problem then return false, problem end
     if not files.write(path_of(p, name), given.text()) then return false, 'Could not write the profile file' end
     os.remove(setups.changes(p, name)) -- of an older one with this name
-    switch(p, name)
+    switch(p, name, true)
     return true, ('Profile: %s. It is a copy, and what you change now stays in it'):format(name)
 end
 
@@ -129,7 +129,7 @@ function act.rename(p, name)
     if not os.rename(path_of(p, now), path_of(p, name)) then return false, 'Could not rename the file' end
     if from:lower() ~= to:lower() then os.remove(to) end -- of an older one with this name
     os.rename(from, to) -- what you changed in game goes along. There may be none
-    switch(p, name)
+    switch(p, name, true)
     return true, ('%s is called %s now'):format(now, name)
 end
 
@@ -172,6 +172,7 @@ function setups.command(args)
         return given.say(USAGE)
     end
     if (what == 'gear' or what == 'weapon') and not find(p, table.concat(args, ' ', 2)) then return given.mode(what, rest) end -- unless one has that name
+    if what == 'start' and not find(p, table.concat(args, ' ', 2)) then return require('lib/startlist').command(rest) end
     local _, text
     if what == 'next' then
         local now, at = setups.current(p), 0
