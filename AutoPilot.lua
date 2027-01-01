@@ -1203,16 +1203,19 @@ local function pick(list, text, name_of)
     return partial
 end
 
+-- What a switch becomes: no word is the other way round. Any other word gives nil: then change nothing and say how to type it.
 local function on_off(word, current)
-    if word == 'on' then return true elseif word == 'off' then return false end
+    if word == 'on' then return true elseif word == 'off' then return false elseif word then return nil end
     return not current
 end
 
--- The overlay, from a command or the page. Returns nothing if it doesn't know what.
-local OVERLAYS, BOX_NAMES = {full = true, small = true, timers = true, off = true}, {foe = 'Debuffs on your target', moves = 'Enemy moves', party = 'Debuffs on your party', plan = 'Priority order', geo = 'Geomancy', countdown = 'Timers', supplies = 'Supplies'}
+-- The overlay, from a command or the page. Returns nothing if it doesn't know what, and false and the right words if it doesn't know the word after it.
+local OVERLAYS, BOX_NAMES = {full = true, small = true, timers = true, on = true, off = true}, {foe = 'Debuffs on your target', moves = 'Enemy moves', party = 'Debuffs on your party', plan = 'Priority order', geo = 'Geomancy', countdown = 'Timers', supplies = 'Supplies'}
 local function set_overlay(what, state, quiet)
     if what == 'move' then
-        placing = on_off(state, placing)
+        local now = on_off(state, placing)
+        if now == nil then return false, 'on or off' end
+        placing = now
         if not quiet then say(placing and 'Drag the boxes where you want them, then type //ap overlay move again' or 'Boxes placed') end
         return true
     elseif what == 'arrange' then
@@ -1231,7 +1234,7 @@ local function set_overlay(what, state, quiet)
     elseif OVERLAYS[what] and not (what == 'timers' and state) then -- timers on or off is only that tick
         local every = require('lib/everyjob')
         local there = every.on('mainbox')
-        if what ~= 'off' then require('lib/mainbox').preset(settings, what) end
+        if what ~= 'off' and what ~= 'on' then require('lib/mainbox').preset(settings, what) end -- on: as it was before off, which keeps it
         if there ~= (what ~= 'off') then every.set('mainbox', what ~= 'off') end
     elseif require('lib/mainbox').NAMES[what] then
         local mainbox = require('lib/mainbox')
@@ -1246,14 +1249,18 @@ local function set_overlay(what, state, quiet)
             if not quiet then say(part .. ' in the fight window ' .. (settings[key] and 'ON' or 'OFF')) end
         end
         local lines = what == 'history' and tonumber(state) and mainbox.lines(settings, state) -- a number is how many, and ticks it too
-        mainbox.turn(settings, what, lines and true or on_off(state, mainbox.shows(settings)[what]))
+        local now = lines and true or on_off(state, mainbox.shows(settings)[what])
+        if now == nil then return false, ({fight = 'on, off, small, wide or tall', history = 'on, off or a number'})[what] or 'on or off' end
+        mainbox.turn(settings, what, now)
         if not quiet then say(mainbox.NAMES[what] .. ' in the main box ' .. (mainbox.shows(settings)[what] and 'ON' or 'OFF') .. (lines and ', ' .. lines .. ' lines' or '')) end
         if what == 'fight' and mainbox.shows(settings).fight and settings.show.skillchains then -- it has the skillchain too
             settings.show.skillchains = false
             if not quiet then say('Turned off the Skillchains box, as the fight window has it. //ap show skillchains on brings it back') end
         end
     elseif BOX_NAMES[what] then
-        settings.show[what] = on_off(state, settings.show[what])
+        local now = on_off(state, settings.show[what])
+        if now == nil then return false, 'on or off' end
+        settings.show[what] = now
         if not quiet then say(BOX_NAMES[what] .. (settings.show[what] and ' ON' or ' OFF')) end
     else return end
     switches.save()
@@ -1499,7 +1506,7 @@ do
     end
 
     commands.on = function(args, a2, cmd)
-        set_on(on_off(cmd, on), nil, true)
+        set_on(on_off(cmd ~= 'toggle' and cmd or nil, on), nil, true)
     end
     commands.off = commands.on
     commands.toggle = commands.on
@@ -1572,7 +1579,9 @@ do
                 end
             end
         else
-            profile.ws.on = on_off(a2, profile.ws.on)
+            local now = on_off(a2, profile.ws.on)
+            if now == nil then return say('Use //ap ws on or off, ws tp 1500, ws first upheaval or ws use upheaval off') end
+            profile.ws.on = now
             say('Weaponskills ' .. (profile.ws.on and 'ON' or 'OFF'))
         end
         save()
@@ -1611,11 +1620,13 @@ do
             profile.chain.start_tp = tp_value(args[3])
             say('Long chains open at ' .. profile.chain.start_tp .. ' TP')
         elseif a2 == 'finish' then
-            local finish = on_off(args[3], profile.chain.finish ~= false)
+            local finish = on_off(args[3] and args[3]:lower(), profile.chain.finish ~= false)
+            if finish == nil then return say('Use //ap sc finish on or off') end
             if finish then profile.chain.finish = nil else profile.chain.finish = false end -- only kept when it is off
             say('Your strongest weaponskill for a nearly dead enemy, instead of a new chain: ' .. (finish and 'ON' or 'OFF'))
         elseif a2 == 'breaks' then
-            local once = on_off(args[3], profile.chain.breaks ~= false)
+            local once = on_off(args[3] and args[3]:lower(), profile.chain.breaks ~= false)
+            if once == nil then return say('Use //ap sc breaks on or off') end
             if once then profile.chain.breaks = nil else profile.chain.breaks = false end -- only kept when it is off
             say('Full Break and the other breaks only once on each enemy: ' .. (once and 'ON' or 'OFF'))
         elseif a2 == 'off' or a2 == 'auto' or a2 == 'custom' or (n and n >= 2 and n <= chain.MAX_STEPS and n % 1 == 0) then
@@ -1832,7 +1843,9 @@ do
             new.near = tonumber(a2)
             if new.near > 0 then new.close = false end
         elseif cmd == 'side' then new.side = a2
-        elseif cmd == 'face' then new.face = on_off(a2, new.face)
+        elseif cmd == 'face' then
+            new.face = on_off(a2, new.face)
+            if new.face == nil then return say('Use //ap face on or off') end
         elseif cmd == 'fight' and a2 == 'wait' then
             if not tonumber(args[3]) then return say('Use //ap fight wait <seconds>, from 0 to 10') end
             new.wait = tonumber(args[3])
@@ -1842,7 +1855,10 @@ do
             new.range = tonumber(a2)
         elseif a2 == 'close' then new.run, new.close = true, true
         elseif tonumber(a2) then new.run, new.close, new.far = true, false, tonumber(a2)
-        else new.run = on_off(a2, new.run) end
+        else
+            new.run = on_off(a2, new.run)
+            if new.run == nil then return say('Use //ap run on, off, close or a number of yalms') end
+        end
         local v = profiles.extras({move = new}, known).move
         if cmd == 'side' and v.side ~= a2 then return say('Use //ap side any, opposite, front, behind, left or right') end
         if cmd == 'fight' and a2 ~= 'wait' and v.engage ~= a2 then return say('Use //ap fight off, target, party, assist <name>, list or any') end
@@ -1899,7 +1915,10 @@ do
         if a2 == 'here' then
             if not camp_here() then return say('Not now, try again in a moment') end
             v.camp = true
-        elseif a2 == 'back' then v.camp_back = on_off(args[3] and args[3]:lower(), v.camp_back)
+        elseif a2 == 'back' then
+            local now = on_off(args[3] and args[3]:lower(), v.camp_back)
+            if now == nil then return say('Use //ap camp back on or off') end
+            v.camp_back = now
         elseif tonumber(a2) then
             local new = {}
             for k, x in pairs(v) do new[k] = x end
@@ -1958,7 +1977,10 @@ do
             local x = text ~= '' and pick(r.rules, text, function(y) return y.move end)
             if not x then return say('That move is not on your list') end
             for i, y in ipairs(r.rules) do if x == y then table.remove(r.rules, i) break end end
-        elseif a2 == 'ws' then r.ws = on_off(args[3] and args[3]:lower(), r.ws)
+        elseif a2 == 'ws' then
+            local now = on_off(args[3] and args[3]:lower(), r.ws)
+            if now == nil then return say('Use //ap react ws on or off') end
+            r.ws = now
         elseif not a2 or a2 == 'on' or a2 == 'off' then r.on = on_off(a2, r.on)
         elseif a2 ~= 'list' then return say('Use //ap react on, off, stun, turn, either, remove, ws or list') end
         local names, how = {}, {stun = 'stun ', turn = 'turn away from ', either = 'stun or turn away from '}
@@ -1969,38 +1991,55 @@ do
     commands.reactions = commands.react
     commands.heallog = function(args, a2, cmd)
         local every = require('lib/everyjob')
-        every.set('heallog', on_off(a2, every.on('heallog')))
+        local now = on_off(a2, every.on('heallog'))
+        if now == nil then return say('Use //ap heallog on or off') end
+        every.set('heallog', now)
         return say('Heal log ' .. (every.on('heallog') and 'ON, in data/heals.tsv' or 'OFF') .. ', for all your characters')
     end
-    commands.partylog = function(args, a2) require('lib/partylog').switch(on_off(a2, require('lib/partylog').on()), say) end
-    commands.chatlog = function(args, a2) require('lib/saylog').switch(on_off(a2, require('lib/saylog').on()), say) end
+    commands.partylog = function(args, a2, cmd)
+        local log = require(cmd == 'chatlog' and 'lib/saylog' or 'lib/partylog')
+        local now = on_off(a2, log.on())
+        if now == nil then return say('Use //ap ' .. cmd .. ' on or off') end
+        log.switch(now, say)
+    end
+    commands.chatlog = commands.partylog
     commands.damagelog = function(args) require('lib/damagelog').command(args, say) end
     commands.diary = function(args, a2)
         if a2 == 'on' or a2 == 'off' then require('lib/diary').page(a2, windower.ffxi.get_player() or {name = ''}) end
         return say('Diary ' .. (require('lib/everyjob').on('diary') and 'ON, see the Diary page in //ap ui' or 'OFF'))
     end
     commands.yourturn = function(args, a2)
-        require('lib/yours').switch(on_off(a2, settings.your_turn), os.clock())
+        local now = on_off(a2, settings.your_turn)
+        if now == nil then return say('Use //ap yourturn on or off') end
+        require('lib/yours').switch(now, os.clock())
         return say('What you press by hand goes first ' .. (settings.your_turn and 'ON' or 'OFF'))
     end
     commands.log = function(args, a2, cmd)
         local every = require('lib/everyjob')
-        every.set('debufflog', on_off(a2, every.on('debufflog')))
+        local now = on_off(a2, every.on('debufflog'))
+        if now == nil then return say('Use //ap log on or off') end
+        every.set('debufflog', now)
         return say('Debuff log ' .. (every.on('debufflog') and 'ON, in data/debuffs.tsv' or 'OFF') .. ', for all your characters')
     end
     commands.zone = function(args, a2, cmd)
         local every = require('lib/everyjob')
-        every.set('zoneoff', on_off(a2, every.on('zoneoff')))
+        local now = on_off(a2, every.on('zoneoff'))
+        if now == nil then return say('Use //ap zone on or off') end
+        every.set('zoneoff', now)
         return say((every.on('zoneoff') and 'Auto turns off when you zone' or 'Auto stays on when you zone') .. ', on every job')
     end
     commands.lowhp = function(args, a2, cmd)
         local every = require('lib/everyjob')
-        every.set('lowhp', on_off(a2, every.on('lowhp')))
+        local now = on_off(a2, every.on('lowhp'))
+        if now == nil then return say('Use //ap lowhp on or off. Below how much HP is on the Config page: //ap ui') end
+        every.set('lowhp', now)
         return say('Low HP gear ' .. (every.on('lowhp') and 'ON' or 'OFF') .. ', on every job')
     end
     commands.overlay = function(args, a2, cmd)
         if a2 == 'layout' then return say(require('lib/layouts').command({unpack(args, 3)})) end
-        if set_overlay(a2, args[3] and args[3]:lower()) then return end
+        local done, words = set_overlay(a2, args[3] and args[3]:lower())
+        if done then return end
+        if words then return say(('Use //ap overlay %s %s'):format(a2, words)) end
         return say('Unknown command. Type //ap help')
     end
     commands.profile = function(args) require('lib/setups').command(args) end
@@ -2513,7 +2552,7 @@ windower.register_event('load', function()
         end
     end
     local me = windower.ffxi.get_player()
-    if me then load_profile() end
+    if me then require('lib/startlist').saving(load_profile) end -- you were in the game already: what the profile starts with has run
     local again = require('lib/again')
     if me and again.start(me.name, os.time()) then
         coroutine.schedule(function()

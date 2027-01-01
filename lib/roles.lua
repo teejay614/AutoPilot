@@ -515,10 +515,16 @@ function roles.command(kind, args, m, on_off, pick)
     local c, word, rest = m[kind], args[2] and args[2]:lower(), table.concat(args, ' ', 3)
     local n = tonumber(args[3])
     local function wrong() return nil, 'Type //ap help ' .. (({songs = 'song', rolls = 'roll', runes = 'rune'})[kind] or kind) end
-    local function switch(key) c[key] = on_off(args[3] and args[3]:lower(), c[key]) end
+    local function switch(key) -- returns what is wrong, like the rest
+        local now = on_off(args[3] and args[3]:lower(), c[key])
+        if now == nil then
+            return nil, ('Use //ap %s %s on%s'):format(({songs = 'song', rolls = 'roll', runes = 'rune'})[kind] or kind, key, c[key .. '_at'] and ', off or a number' or ' or off')
+        end
+        c[key] = now
+    end
     if word == 'list' then return end
     if not word or word == 'on' or word == 'off' then c.on = on_off(word, c.on) return end
-    if word == 'fight' and c.fight ~= nil then switch('fight') return end
+    if word == 'fight' and c.fight ~= nil then return switch('fight') end
     local first, second = table.concat(args, ' ', 2):match('^(.-)%s*>%s*(.+)$')
 
     if kind == 'songs' then
@@ -532,7 +538,7 @@ function roles.command(kind, args, m, on_off, pick)
             for _, x in ipairs(names(spells.songs)) do if not found and x:lower():find(text, 1, true) then found = x end end
             return found
         end
-        if word == 'nitro' or word == 'marcato' or word == 'clarion' or word == 'others' then switch(word) return end
+        if word == 'nitro' or word == 'marcato' or word == 'clarion' or word == 'others' then return switch(word) end
         if word == 'count' or word == 'renew' or word == 'base' then
             if not n then return wrong() end
             c[word] = n
@@ -562,7 +568,7 @@ function roles.command(kind, args, m, on_off, pick)
             roles.over = true
             return "Rolling now, over Bolter's Roll"
         end
-        if word == 'snake' or word == 'fold' or word == 'crooked' then switch(word)
+        if word == 'snake' or word == 'fold' or word == 'crooked' then return switch(word)
         elseif word == 'upto' and n then c.upto = n
         elseif word == 'near' and args[3] then toggle(c.who, args[3])
         elseif word == 'shot' then
@@ -585,7 +591,7 @@ function roles.command(kind, args, m, on_off, pick)
             if word == 'luopan' then c.geo_to = who or '' elseif word == 'entrust' and who then c.entrust_to = who end
             if word == 'entrust' and spell and c.entrust_to == '' then return 'Now say who gets it: //ap geo entrust ' .. spell .. ' > name' end
         elseif word == 'circle' or word == 'blaze' or word == 'dematerialize' or word == 'ecliptic' or word == 'cycle' or word == 'arcana' or word == 'engaged' then
-            if n and c[word .. '_at'] then c[word], c[word .. '_at'] = true, n else switch(word) end
+            if n and c[word .. '_at'] then c[word], c[word .. '_at'] = true, n else return switch(word) end
         else return wrong() end
     elseif kind == 'runes' then
         local list = {}

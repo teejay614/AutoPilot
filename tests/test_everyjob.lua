@@ -216,6 +216,22 @@ test('the page and //ap overlay change the same ticks', function()
     ap('overlay full') play(1)
 end)
 
+test('//ap overlay on brings the main box back as it was, or as full', function()
+    local function page() return state():match('\noverlay\t(%l+)') .. ' ' .. state():match('\noverlay\t%l+' .. ('\t%d'):rep(7) .. '\t([%l,]+)') end
+    ap('overlay small') ap('overlay chain on') ap('overlay off') play(1)
+    same(page():match('%l+'), 'off', 'off')
+    clear() ap('overlay on') play(1)
+    same(page(), 'small chain', 'as it was') check(not said('Unknown'), 'it is not known')
+    ap('overlay on') play(1) same(page(), 'small chain', 'a second time')
+    ap('overlay timers') ap('overlay off') ap('overlay on') play(1)
+    same(page(), 'timers list,names,chain,timers', 'timers')
+    local s = {overlay = 'off', box_shows = ''} -- saved like that by an old version, so what it showed is not known
+    same(require('lib/mainbox').text(s), 'list,names,chain', 'not known')
+    same(browse('POST', '/overlay', 'off'), 200, 'the page') same(browse('POST', '/overlay', 'on'), 200, 'the page') play(1)
+    same(page(), 'timers list,names,chain,timers', 'from the page')
+    ap('overlay full') play(1)
+end)
+
 test('the Diary page and Config have the same switch', function()
     same(browse('POST', '/diary', 'off'), 200, 'off')
     check(shows('diary', false, true), 'Config does not hear it')
