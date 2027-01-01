@@ -14,7 +14,7 @@ parts.LIST = {
     {key = 'fighting', name = 'Fighting', displays = {'autora'}, commands = set([[on off toggle combat ja ws area lasts spam sc chain trust trusts med medicine food order hold
         run chase back side face fight range pull camp enemy enemies react reactions route routes follow pact bp skillup skill damagelog yourturn]])},
     {key = 'gear', name = 'Changing my gear', commands = set('gear weapon gs gearswap fit best needs need needlist')},
-    {key = 'boxes', name = 'Boxes on screen', are = true, displays = {'foe', 'moves', 'party', 'geo', 'countdown', 'plan',
+    {key = 'boxes', name = 'Boxes on screen', are = true, displays = {'foe', 'moves', 'party', 'geo', 'countdown', 'supplies', 'plan',
         'gear', 'skillchains', 'scoreboard', 'distance', 'tparty', 'pettp', 'points', 'battlemod'}, commands = {}},
     {key = 'fishing', name = 'Fishing', commands = set('fish fishing')},
     {key = 'crafting', name = 'Crafting', commands = set('craft')},
@@ -65,6 +65,7 @@ parts.FEATURES = {
     {key = 'partydebuffs', name = 'Debuffs on your party', part = 'boxes', are = true, show = 'party'},
     {key = 'geobox', name = 'Geomancy box', part = 'boxes', show = 'geo'},
     {key = 'countdown', name = 'Timers', part = 'boxes', are = true, show = 'countdown'},
+    {key = 'supplies', name = 'Supplies', part = 'boxes', are = true, show = 'supplies'},
     {key = 'plan', name = 'Priority list', part = 'boxes', show = 'plan'},
     {key = 'equipment', name = 'Equipment', part = 'boxes', show = 'gear'},
     {key = 'chainbox', name = 'Skillchain box', part = 'boxes', show = 'skillchains'},
@@ -309,7 +310,7 @@ function parts.refuse(key)
     if by_key[key] and not parts.on(key) then return ('%s off. Type //ap use %s on'):format(is(by_key[key]), key) end
 end
 
-local PLACES = set('foe moves party geo countdown plan move') -- //ap overlay foe is a box. //ap overlay small is the main one, which is always there
+local PLACES = set('foe moves party geo countdown supplies plan move') -- //ap overlay foe is a box. //ap overlay small is the main one, which is always there
 
 -- A command of a feature that is off by itself. The ones that switch it on have to work, and those of the displays say it in AutoPilot.lua.
 local function feature_away(cmd, a2)

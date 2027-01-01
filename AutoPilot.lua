@@ -78,7 +78,7 @@ local settings = config.load({
     diary = true, -- write down what you do, a file for each day in data/diary: see lib/diary.lua
     damage_log = true, -- write down the damage you do and what you wore, in data/damage: see lib/damagelog.lua
     original = '', -- the displays and tools you use Windower's own version of, like battlemod,omen
-    show = {foe = true, moves = true, party = true, plan = false, geo = true, countdown = true, -- these boxes, then the displays in lib/displays.lua
+    show = {foe = true, moves = true, party = true, plan = false, geo = true, countdown = true, supplies = true, -- these boxes, then the displays in lib/displays.lua
         gear = true, skillchains = false, scoreboard = false, distance = true, tparty = true, pettp = true, points = true, battlemod = false,
         omen = false, autojoin = false, autora = false, rolltracker = false, instals = false, sellnpc = false, dupefind = false, findall = true, pouches = false, spellcheck = false, treasury = false, whereisdi = true, shopprices = true, limbus = true, hunt = true},
     foe_box = {pos = {x = 320, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
@@ -86,6 +86,7 @@ local settings = config.load({
     plan_box = {pos = {x = 320, y = 480}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     geo_box = {pos = {x = 320, y = 400}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     countdown_box = {pos = {x = 620, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
+    supplies_box = {pos = {x = 620, y = 480}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     party_box = {pos = {x = 20, y = 480}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
 })
 -- Which boxes, displays and tools are on is the same for all your characters, so it has a file of its own.
@@ -126,7 +127,8 @@ function switches.save()
 end
 
 local box = texts.new('', settings.box, settings)
-local boxes = {foe = texts.new('', settings.foe_box, settings), moves = texts.new('', settings.moves_box, settings), party = texts.new('', settings.party_box, settings), plan = texts.new('', settings.plan_box, settings), geo = texts.new('', settings.geo_box, settings), countdown = texts.new('', settings.countdown_box, settings)}
+local boxes = {foe = texts.new('', settings.foe_box, settings), moves = texts.new('', settings.moves_box, settings), party = texts.new('', settings.party_box, settings), plan = texts.new('', settings.plan_box, settings), geo = texts.new('', settings.geo_box, settings), countdown = texts.new('', settings.countdown_box, settings),
+    supplies = texts.new('', settings.supplies_box, settings)}
 -- the wide fight window has its own box, so each shape stays where you drag it
 local placing = false -- showing examples in all of them, so you can drag them
 local friends = {}    -- character ids of you, your party and your alliance
@@ -936,6 +938,7 @@ local function draw_boxes(s)
         end
         if settings.show.geo then text.geo = view.geo(track.colure.list(s)) end
         if settings.show.countdown then text.countdown = view.countdown(require('lib/countdown').list(s, res, windower.ffxi.get_ability_recasts(), windower.ffxi.get_spell_recasts())) end
+        if settings.show.supplies and switches.parts.on('fighting') then text.supplies = view.supplies(require('lib/supplies').short(s, switches.parts.profile(profile))) end
         if settings.show.party and not shared.party_shown then text.party = view.party(track.ills(s, profile and profile.magic.removal.waltz)) end
     end
     if s and profile and (switches.parts.runs('plan') and not displays.hidden() or placing) then text.plan = view.plan(switches.parts.profile(profile), on, s.ctx and s.ctx.held) end
@@ -1157,7 +1160,7 @@ local function on_off(word, current)
 end
 
 -- The overlay, from a command or the page. Returns nothing if it doesn't know what.
-local OVERLAYS, BOX_NAMES = {full = true, small = true, timers = true, off = true}, {foe = 'Debuffs on your target', moves = 'Enemy moves', party = 'Debuffs on your party', plan = 'Priority order', geo = 'Geomancy', countdown = 'Timers'}
+local OVERLAYS, BOX_NAMES = {full = true, small = true, timers = true, off = true}, {foe = 'Debuffs on your target', moves = 'Enemy moves', party = 'Debuffs on your party', plan = 'Priority order', geo = 'Geomancy', countdown = 'Timers', supplies = 'Supplies'}
 local function set_overlay(what, state, quiet)
     if what == 'move' then
         placing = on_off(state, placing)
