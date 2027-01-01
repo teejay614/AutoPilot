@@ -6713,6 +6713,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.80.0', items: [
+    "With each card on its own, your cards can stay on screen with Auto off too. Untick \"Hide my boxes when I turn Auto off\" on the Config page."]},
   {version: '0.79.0', items: [
     "One command for everything AutoPilot says in party chat by itself: //ap posts off holds it all back on every job, and //ap posts on switches it all on."]},
   {version: '0.78.0', items: [
@@ -6733,8 +6735,6 @@ const NEWS = [
     "When an enemy dies, what it did is cleared from the enemy card. The next one starts empty."]},
   {version: '0.75.2', items: [
     "Your points beside AutoPilot ON go in the order you get them: merits, exp or limit points, capacity points, then exemplar points."]},
-  {version: '0.75.1', items: [
-    "The Party buffs and Party debuffs cards have the full names, so two people whose names start alike are not mixed up."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);

@@ -1,5 +1,6 @@
 // Made by tools/history.py, which GitHub runs with each release. Newest first. prs: the number and title of each pull request.
 const HISTORY = [
+{"version": "0.80.0", "date": "2027-01-01T20:29Z", "items": ["With each card on its own, your cards can stay on screen with Auto off too. Untick \"Hide my boxes when I turn Auto off\" on the Config page."], "prs": [[350, "Overlay: your cards can stay on screen with Auto off"]]},
 {"version": "0.79.0", "date": "2027-01-01T20:28Z", "items": ["One command for everything AutoPilot says in party chat by itself: //ap posts off holds it all back on every job, and //ap posts on switches it all on."], "prs": [[349, "Party chat: one command turns all automatic posts off, or on"]]},
 {"version": "0.78.0", "date": "2027-01-01T20:22Z", "items": ["What you are doing now can go beside AutoPilot ON, in front of your points, in place of your own card. Tick it on the page, or type //ap overlay fight now."], "prs": [[348, "Overlay: what you are doing now can go beside AutoPilot ON"]]},
 {"version": "0.77.0", "date": "2027-01-01T20:12Z", "items": ["When your own weaponskill, job ability or Stun stops a move on your Stun list, your party hears it: {Smash Axe} used on Locus Ghost Crab to stun Mega Scissors."], "prs": [[347, "Party chat: say it when your own weaponskill stunned a move"]]},
