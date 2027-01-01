@@ -150,6 +150,7 @@ A card with nothing in it goes away, like Party debuffs while nobody has one, an
 - **Party buffs** is a card you can add: tick it on the page, or type `//ap overlay fight buffs`. At the top is what most of you have, two on a line and always in the same order, like Haste and Protect: green when all of you have it,
   yellow when somebody doesn't. When somebody misses one, it says who under a line, like "Tom no Haste". The game doesn't say what trusts have on, so they don't count. What you only use on yourself isn't on it.
   Refresh and Ballad only count for those who use MP, so a Warrior or a Thief doesn't miss them.
+  Geomancy has the name of its spell, like `Fury` and `Precision`. `Att+` and `Acc+` are from something else, like food or a Boost spell.
 - Your points an hour can go beside AutoPilot ON in place of on a card: tick it on the page, or type `//ap overlay fight points`.
 - What you are doing now can go there too, in front of your points, like "Now Building TP to 2000": tick it on the page, or type `//ap overlay fight now`. Your own card, with the last things you did, goes away then.
 - What you are running low on can go at the bottom of the Damage card, in place of its own box: tick it on the page, or type `//ap overlay fight low`. It names three, and then how many more.

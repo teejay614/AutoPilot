@@ -580,6 +580,11 @@ test('the card with the buffs: a job without MP does not miss Refresh', function
     same(look({'BLM'}, {'WHM', 43}, {'RDM', 43}), 'Refresh? You no Refresh', 'a Black Mage')
     same(look({'DRK'}, {'WHM', 196}, {'RDM', 196}), 'Ballad? You no Ballad', 'a Dark Knight')
     same(look({'WAR'}, {'WHM', 33}, {'RDM', 33}), 'Haste? You no Haste', 'what a Warrior does want')
+    same(look({'WAR', 549}, {'GEO', 549}), 'Fury', 'geomancy')
+    same(look({'WAR', 91}, {'GEO', 91}), 'Att+', 'the same from something else')
+    for id, name in pairs({[550] = 'Barrier', [551] = 'Acumen', [552] = 'Fend', [553] = 'Precision', [554] = 'Voidance', [555] = 'Focus', [556] = 'Attunement', [580] = 'Haste'}) do
+        same(look({'WAR', id}, {'GEO', id}), name, 'number ' .. id)
+    end
 end)
 
 test('the two party cards have the full names', function()

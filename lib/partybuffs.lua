@@ -12,8 +12,10 @@ local CAST = {
     {'Warlock', 314}, {'Caster', 331}, {'Magus', 325}, {'Gallant', 316}, {'Healer', 312}, {'Evoker', 324}, {'Choral', 319}, {'Ninja', 322}, {'Dancer', 328}, {'Scholar', 329},
     {'Corsair', 326}, {'Bolter', 330}, {'Courser', 332}, {'Blitzer', 333}, {'Avenger', 338}, {'Naturalist', 339}, {'Runeist', 600}, {'Beast', 318}, {'Drachen', 323},
     {'Puppet', 327}, {'Companion', 337},
-    {'Att+', 91, 549}, {'Acc+', 90, 553}, {'STR+', 80, 119, 542}, {'DEX+', 81, 120, 543}, {'VIT+', 82, 121, 544}, {'AGI+', 83, 122, 545}, {'INT+', 84, 123, 546},
-    {'MND+', 85, 124, 547}, {'CHR+', 86, 125, 548}, {'MAtt+', 190, 551}, {'MAcc+', 555}, {'Def+', 93, 550}, {'MDef+', 191, 552}, {'Eva+', 92, 554}, {'MEva+', 556, 611},
+    -- geomancy by the name of its spell: the game has numbers of its own for it
+    {'Fury', 549}, {'Precision', 553}, {'Barrier', 550}, {'Acumen', 551}, {'Focus', 555}, {'Fend', 552}, {'Voidance', 554}, {'Attunement', 556},
+    {'Att+', 91}, {'Acc+', 90}, {'STR+', 80, 119, 542}, {'DEX+', 81, 120, 543}, {'VIT+', 82, 121, 544}, {'AGI+', 83, 122, 545}, {'INT+', 84, 123, 546},
+    {'MND+', 85, 124, 547}, {'CHR+', 86, 125, 548}, {'MAtt+', 190}, {'Def+', 93}, {'MDef+', 191}, {'Eva+', 92}, {'MEva+', 611},
     {'Warcry', 68}, {'Blood Rage', 460}, {'Haste Samba', 370}, {'Drain Samba', 368}, {'Aspir Samba', 369}, {'Regain', 170}, {'Auspice', 275}, {'Valiance', 535}, {'Rampart', 623},
     {'Barfire', 100}, {'Barblizzard', 101}, {'Baraero', 102}, {'Barstone', 103}, {'Barthunder', 104}, {'Barwater', 105}, {'Barsleep', 106}, {'Barpoison', 107},
     {'Barparalyze', 108}, {'Barblind', 109}, {'Barsilence', 110}, {'Barpetrify', 111}, {'Barvirus', 112}, {'Baramnesia', 286},
