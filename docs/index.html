@@ -6713,6 +6713,10 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.74.0', items: [
+    "What you are running low on can go at the bottom of the Damage card, in place of its own box. Tick it under Overlay on the Config page, or type //ap overlay fight low.",
+    "The Gear card says what your weapon is too, like Chango (GAXE) or Naegling (Sword).",
+    "Warrior: the weapon modes are named after the weapons now, and there are ones for scythe, staff and hand-to-hand. //ap weapon Naegling changes to one."]},
   {version: '0.73.0', items: [
     "The boxes of the fight window are called cards now, and you can make them all the same size. Tick \"Cards all the same size\" under Overlay on the Config page, or type //ap overlay fight same."]},
   {version: '0.72.0', items: [
@@ -6732,9 +6736,6 @@ const NEWS = [
     "With Chango, AutoPilot knows that Upheaval after another Upheaval makes Light, also without aftermath. It counted on that only with aftermath before. The same goes for the other Aeonic weapons and their own weaponskill."]},
   {version: '0.67.1', items: [
     "With each box of the fight window on its own, the skillchain box is only on your screen while there is a skillchain. To drag it, type //ap overlay move, which shows an example."]},
-  {version: '0.67.0', items: [
-    "With each box of the fight window on its own, your points an hour have a small box too, so the first line is short. It starts at the nearest free place, and you drag it where you want it.",
-    "The box with party debuffs grows then, so after something like Bad Breath you see all of them. The skillchain box shows every element to burst."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
