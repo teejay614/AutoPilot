@@ -217,12 +217,21 @@ section.card { scroll-margin-top: calc(var(--head, 60px) + 16px); transition: bo
 #panel-journal details { border-top: 1px solid var(--line); } #panel-journal summary { padding: 9px 0; cursor: pointer; } #panel-journal summary span { color: var(--dim); margin-left: 8px; font-variant-numeric: tabular-nums; } #panel-journal details ul { list-style: none; margin: 0 0 12px; padding: 0; columns: 260px; column-gap: 24px; } #panel-journal li { padding: 3px 0; break-inside: avoid; } #panel-journal li:is(.done, .gone) { color: var(--dim); } #journal-find { flex: 1 1 220px; min-width: 0; }
 #panel-logbook .wide { overflow: auto; max-height: 65vh; } #panel-logbook td { text-align: left; vertical-align: top; } #panel-logbook td:not(:last-child) { white-space: nowrap; } #panel-logbook td:last-child { overflow-wrap: anywhere; }
 #watch-add { align-items: flex-end; margin-top: 14px; } #watch-list { list-style: none; margin: 6px 0 14px; padding: 0; } #watch-list > li { border-top: 1px solid var(--line); padding: 12px 0; } #watch-list > li:first-child { border-top: 0; } #watch-list .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; } #watch-list .top > span { flex: 1 1 auto; } #watch-list p { margin: 4px 0 0; } #watch-list ul { margin: 4px 0 0; padding-left: 18px; } #watch-list .good { color: var(--good); }
-#command-groups { display: grid; gap: 16px; margin: 16px 0; } #command-groups > .card { margin: 0; min-width: 0; } #command-find { width: 320px; max-width: 100%; } #command-table + .plain, .wide + .plain { margin-top: 16px; }
-#panel-commands code { font: 13.5px/1.5 Consolas, ui-monospace, monospace; color: var(--text); overflow-wrap: anywhere; } #command-table :is(th, td) { text-align: left; vertical-align: top; } #command-table td:nth-child(3) { white-space: nowrap; } #panel-commands .wide { overflow-x: auto; }
-#command-groups details { border-top: 1px solid var(--line); } #command-groups summary { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr) auto; gap: 4px 14px; align-items: baseline; padding: 9px 0; cursor: pointer; list-style: none; } #command-groups summary::-webkit-details-marker { display: none; }
-#command-groups summary code { font-weight: 650; } #command-groups summary:hover code, #command-groups details[open] > summary code { color: var(--accent); } #command-groups summary .tag { margin: 0; white-space: nowrap; }
-.command { display: grid; gap: 10px; padding: 12px 16px; margin-bottom: 14px; background: var(--raised); border-radius: 10px; } .command dl { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 6px 18px; margin: 0; } .command dd { margin: 0; color: var(--dim); } .command .notice { margin: 0; } .command .try { align-items: center; gap: 10px; }
-@media (max-width: 640px) { #command-groups summary { grid-template-columns: minmax(0, 1fr) auto; } #command-groups summary > span:nth-child(2) { grid-row: 2; grid-column: 1 / -1; color: var(--dim); } .command dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } .command dd { margin-bottom: 8px; } }
+#command-all, #command-groups { display: grid; gap: 16px; } :is(#command-all, #command-groups) > .card { margin: 0; min-width: 0; } #command-find { width: 360px; max-width: 100%; }
+#panel-commands code { font: 13.5px/1.5 Consolas, ui-monospace, monospace; color: var(--text); overflow-wrap: anywhere; }
+.kind { --kind: var(--good); } .kind.setting { --kind: #2f6fc4; } .kind.action { --kind: #b4531a; } .kind.shows { --kind: #7a4fd0; }
+@media (prefers-color-scheme: dark) { .kind.setting { --kind: #6cb0ff; } .kind.action { --kind: #ffa05c; } .kind.shows { --kind: #b9a2ff; } }
+.kind .label { display: inline-block; min-width: 70px; padding: 3px 8px; border-radius: 5px; background: var(--kind); color: var(--panel); font-size: 12px; font-weight: 700; text-align: center; }
+#command-kinds { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; font-size: 13.5px; color: var(--dim); } #command-kinds .label { margin-right: 8px; }
+#command-groups .group > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; cursor: pointer; list-style: none; } #command-groups .group > summary .note { flex: 1 1 260px; max-width: none; margin: 0; } #command-groups .group[open] > summary { margin-bottom: 14px; }
+#command-groups summary::-webkit-details-marker { display: none; } #command-groups summary::after { content: ""; flex: none; align-self: center; width: 8px; height: 8px; margin: 0 4px; border: solid var(--dim); border-width: 0 2px 2px 0; transform: rotate(45deg); } #command-groups details[open] > summary::after { transform: rotate(225deg); }
+.command { border: 1px solid color-mix(in srgb, var(--kind) 45%, var(--line)); border-radius: 8px; background: color-mix(in srgb, var(--kind) 7%, var(--panel)); scroll-margin-top: calc(var(--head, 60px) + 16px); } .command + .command { margin-top: 8px; }
+.command > summary { display: grid; grid-template-columns: auto minmax(130px, max-content) minmax(0, 1fr) auto auto; align-items: center; gap: 4px 14px; padding: 7px 12px 7px 7px; cursor: pointer; } .command > summary:hover { background: color-mix(in srgb, var(--kind) 9%, transparent); } .command > summary code { font-size: 14.5px; font-weight: 650; }
+.command > summary .about { color: var(--dim); } .command > summary .mark { font: 12px/1.5 Consolas, ui-monospace, monospace; color: var(--dim); border: 1px solid var(--line); border-radius: 5px; padding: 0 6px; white-space: nowrap; }
+.command .inside { display: grid; gap: 16px; padding: 14px 16px 16px; border-top: 1px solid color-mix(in srgb, var(--kind) 45%, var(--line)); } .command .inside > * { margin: 0; min-width: 0; } .command h3 { margin: 0 0 6px; font-size: 14px; } .command .inside p + p { margin-top: 4px; }
+.command table { width: 100%; border-collapse: collapse; } .command :is(th, td) { padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; } .command th { font-size: 12.5px; font-weight: 600; color: var(--dim); } .command td:first-child { width: 42%; } .command td.needed { width: 90px; }
+#panel-commands .try { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; background: var(--back); border: 1px solid var(--line); border-radius: 8px; } #panel-commands .try pre { margin: 0; white-space: pre-wrap; }
+@media (max-width: 640px) { .command > summary { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 4px 10px; } .command > summary .about { grid-row: 2; grid-column: 1 / -1; padding-left: 2px; } .command .inside { padding: 12px; } .command td:first-child { width: 46%; } .command td.needed { width: 62px; } .command :is(th, td) { padding-right: 8px; } }
 #panel-besieged .bad { color: var(--bad); } :is(#panel-limbus, #panel-besieged) .found-table :is(th, td) { text-align: left; } :is(#panel-limbus, #panel-besieged) .wide { overflow-x: auto; } #limbus-others { margin-top: 20px; } #limbus-others h3 { margin: 0 0 6px; font-size: 14px; } #gaol-levels { margin-top: 14px; } :is(#assault-areas, #gaol-areas) { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-top: 14px; } :is(#assault-areas, #gaol-areas) h3 { margin: 0 0 6px; font-size: 14px; } :is(#assault-areas, #gaol-areas) ul { list-style: none; margin: 0; padding: 0; } :is(#assault-areas, #gaol-areas) li { padding: 3px 0; } :is(#assault-areas, #gaol-areas) li.done { color: var(--dim); } :is(#assault-areas, #gaol-areas) small { color: var(--dim); }
 #panel-clock .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; margin: 0; } #panel-clock .facts dt { color: var(--dim); } #panel-clock .facts dd { margin: 0; } #clock-more { margin-top: 18px !important; }
 #panel-clock .found-table :is(th, td) { text-align: left; font-variant-numeric: tabular-nums; } #panel-clock .wide { overflow-x: auto; } #panel-clock .found-table td:not(:last-child) { white-space: nowrap; } #clock-guilds td:last-child { min-width: 150px; } #panel-clock .good { color: var(--good); font-weight: 600; } #contest-keep { margin-top: 14px; }
@@ -1136,26 +1145,20 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
     </div>
 
     <div class="page" id="panel-commands" hidden>
-      <section class="card">
-        <div class="head"><h2>Commands</h2><p class="note">Everything you can type in the game. Press a command for all its forms, an example to copy and its other names. You don't need them: nearly all of this can be set on the other pages.</p></div>
-        <div class="row" style="align-items: center">
+      <section class="card" id="command-missing">
+        <div class="head"><h2>Commands</h2></div>
+        <p>This page needs the newest version of the addon. Type this in the game, then load this page again:</p>
+        <div class="try" style="margin-top: 12px"><pre><code>//lua reload AutoPilot</code></pre></div>
+      </section>
+      <div id="command-all" hidden>
+        <section class="card">
+          <div class="head"><h2>Commands</h2><p class="note">Everything you can type in the game. Old addon commands still work while that part is on, and are shown with their //ap command: use whichever you like.</p></div>
           <input type="search" id="command-find" placeholder="Find a command, like cure or //sb" aria-label="Find a command" autocomplete="off" spellcheck="false">
-          <label><input type="checkbox" class="switch" id="command-old"> Only what an old addon did too</label>
-        </div>
-        <p class="note" style="margin-top: 12px">A word in &lt;these&gt; is yours to fill in, [these] can be left out, and | means one or the other. Names can be in small letters. <button type="button" class="link" id="command-table-go">The old addons side by side</button></p>
-        <p class="note" id="command-note" role="status"></p>
-      </section>
-      <div id="command-groups"></div>
-      <section class="card" id="command-table-card">
-        <div class="head"><h2>Commands of the old addons</h2><p class="note">AutoPilot does the work of these addons, and answers to their own commands too. So your old macros keep working.</p></div>
-        <div class="wide"><table class="found-table" id="command-table"></table></div>
-        <ul class="plain">
-          <li>With words after it, the old name and //ap do the same: //sb reset is //ap scoreboard reset.</li>
-          <li>With nothing after it they differ. //ap and the name turns the whole thing on or off. The old name does what the table says, so //omen hides the box, and //ap omen switches Omen off.</li>
-          <li>The old names only work while that part is on in AutoPilot. If you load the separate addon as well, its name goes to that one.</li>
-          <li id="command-gone"></li>
-        </ul>
-      </section>
+          <div id="command-kinds"></div>
+          <p class="note" id="command-note" role="status" style="margin-top: 12px" hidden></p>
+        </section>
+        <div id="command-groups"></div>
+      </div>
     </div>
 
     <div class="page" id="panel-logbook" hidden>
@@ -4023,7 +4026,7 @@ function findable() {
   return all;
 }
 function goTo(at) {
-  if ($('command-groups').contains(at)) { $('command-find').value = ''; $('command-old').checked = false; findCommands(); } // the same for the commands
+  if ($('command-groups').contains(at)) { $('command-find').value = ''; findCommands(); } // the same for the commands
   if (lookedFor && ($('parts-card').contains(at) || $('every-card').contains(at) || $('overlay-card').contains(at))) { $('feature-find').value = ''; findFeature(); } // it may be hidden by what you looked for
   if ($('setup-window').contains(at)) { openSetups(); return at.focus(); }
   const hidden = whyHidden(at);
@@ -5501,7 +5504,9 @@ $('besieged-chat').onchange = async e => {
 };
 // ---- every //ap command. The list is made by tools/commands.py, from what //ap help says
 // <commands> tests/commands.js runs this part by itself, so nothing in it may need the page.
+const COMMAND_KINDS = {switch: ['Switch', 'turns something on or off'], setting: ['Setting', 'changes a choice, and keeps it'], action: ['Action', 'does something right away'], shows: ['Shows', 'only tells you something']};
 const commandNames = c => [...c.name.split(' / '), ...c.also, ...(c.old?.names || [])];
+const commandMark = c => c.old?.differs ? c.old.works[0]?.split(' ')[0] || '//' + c.old.names[0] : ''; // the old command, on the closed row
 const commandWords = text => text.toLowerCase().replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
 // Whether a command is meant by what you typed: 2 by one of its names, 1 by something about it, 0 not at all.
 function commandFits(c, typed) {
@@ -5509,60 +5514,67 @@ function commandFits(c, typed) {
   if (!words.length) return 1;
   const has = commandWords([...commandNames(c), c.about, c.old?.addon || '', ...c.forms.map(f => f.note || `${f.do} ${f.does}`)].join(' '));
   if (!words.every(w => has.some(h => h.startsWith(w)))) return 0;
-  return commandNames(c).includes(words[0]) ? 2 : 1;
+  return commandNames(c).includes(words[0]) || c.old?.addon.toLowerCase() === words.join(' ') ? 2 : 1;
 }
 // </commands>
-const everyCommand = typeof COMMANDS === 'undefined' ? [] : COMMANDS; // an addon from before this page doesn't have the list
+const everyCommand = typeof COMMANDS === 'undefined' || !COMMANDS[0]?.about ? [] : COMMANDS; // an addon from before this page doesn't have the list
 const typedAs = text => text.startsWith('//') ? text : '//ap ' + text;
 function drawCommand(c) {
-  const code = text => el('code', {textContent: text}), also = c.also.map(w => '//ap ' + w), old = (c.old?.names || []).map(w => '//' + w);
+  const code = text => el('code', {textContent: text}), mark = commandMark(c), [label, means] = COMMAND_KINDS[c.kind];
   const example = typedAs(c.example), names = c.name.split(' / ').map(typedAs).join(', ');
   const copy = el('button', {type: 'button', textContent: 'Copy', onclick: async () => {
     try { await navigator.clipboard.writeText(example); status(`Copied ${example}`, 'good'); } catch { status("Your browser didn't let it copy. Select the text instead.", 'bad'); }
   }});
   copy.setAttribute('aria-label', `Copy ${example}`);
-  const line = (title, ...what) => el('p', {}, el('b', {textContent: title}), ' ', ...what);
-  return el('details', {},
-    el('summary', {}, code(names), el('span', {textContent: c.about}), ...(c.old ? [el('span', {className: 'tag', textContent: c.old.ours ? old[0] : 'Was ' + c.old.addon})] : [])),
-    el('div', {className: 'command'},
+  const titled = (title, ...what) => el('div', {}, el('h3', {textContent: title}), ...what);
+  const table = (heads, rows) => el('table', {}, el('tr', {}, ...heads.map(textContent => el('th', {textContent}))), ...rows);
+  const listed = all => all.flatMap((x, i) => i ? [', ', code(x)] : [code(x)]);
+  const forms = c.forms.filter(f => f.do), notes = c.forms.filter(f => f.note).map(f => f.note), works = c.old?.works || [];
+  const old = [...(works.length ? [el('p', {}, 'Also works: ', ...listed(works))] : []), ...(c.old?.differs ? [el('p', {textContent: c.old.differs})] : []), ...(c.also.length ? [el('p', {}, 'Shorter or other names: ', ...listed(c.also.map(typedAs)))] : [])];
+  return el('details', {className: 'command kind ' + c.kind},
+    el('summary', {}, el('span', {className: 'label', textContent: label, title: `${label}: ${means}`}), code(names), el('span', {className: 'about', textContent: c.about}),
+      mark ? el('span', {className: 'mark', textContent: mark, title: `${mark} works too`}) : el('span')),
+    el('div', {className: 'inside'},
+      el('p', {textContent: c.about[0].toUpperCase() + c.about.slice(1) + (/[.!?]$/.test(c.about) ? '' : '.')}),
       ...(c.mind ? [el('p', {className: 'notice', textContent: c.mind})] : []),
-      el('dl', {}, ...c.forms.filter(f => f.do).flatMap(f => [el('dt', {}, code(typedAs(f.do))), el('dd', {textContent: f.does})])),
-      ...c.forms.filter(f => f.note).map(f => el('p', {className: 'note', textContent: f.note})),
-      el('div', {className: 'row try'}, el('b', {textContent: 'Example'}), code(example), copy),
-      ...(also.length ? [line('The same:', also.join(', '))] : []),
-      ...(old.length ? [line(c.old.ours ? 'Its own name:' : `As with ${c.old.addon}:`, old.join(', ') + '. ' + (c.old.note || `With nothing after it, it ${c.old.bare}. //ap ${c.name} turns it on or off.`))] : [])));
+      titled('What you can type', table(['Command', 'What it does'], forms.map(f => el('tr', {}, el('td', {}, code(typedAs(f.do))), el('td', {textContent: f.does})))), ...notes.map(textContent => el('p', {className: 'note', textContent}))),
+      ...(c.words.length ? [titled('What to fill in', table(['Word', 'What it can be', 'Needed'], c.words.map(w => el('tr', {}, el('td', {}, code(w.word)), el('td', {textContent: w.means}), el('td', {className: 'needed', textContent: w.needed ? 'Yes' : 'No'})))))] : []),
+      titled('Example', el('div', {className: 'try'}, el('pre', {}, code(example)), copy)),
+      ...(old.length ? [titled('Other ways to type it', ...old)] : [])));
 }
 const commandGroups = everyCommand.map(g => {
-  const rows = g.commands.map(c => ({c, node: drawCommand(c)})), count = el('span', {className: 'dim'});
-  return {rows, count, node: el('section', {className: 'card'}, el('div', {className: 'head'}, el('h2', {textContent: g.name}), count), ...rows.map(r => r.node))};
+  const rows = g.commands.map(c => ({c, node: drawCommand(c)})), key = 'commands:' + g.name;
+  const box = el('details', {className: 'group', open: isOpen(key, true)}, foldBy(key, el('summary', {}, el('h2', {textContent: g.name}), el('span', {className: 'note', textContent: g.about}))), ...rows.map(r => r.node));
+  return {rows, key, box, node: el('section', {className: 'card'}, box)};
 });
 function findCommands() {
-  const typed = $('command-find').value, old = $('command-old').checked, looking = commandWords(typed).length > 0;
+  const typed = $('command-find').value, looking = commandWords(typed).length > 0;
   const byName = typed.trim().startsWith('/') && everyCommand.some(g => g.commands.some(c => commandFits(c, typed) === 2)); // you typed a command, so only that one
   let shownNow = 0;
   for (const g of commandGroups) {
     let here = 0;
     for (const {c, node} of g.rows) {
-      let fits = old && (!c.old || c.old.ours) ? 0 : commandFits(c, typed);
+      let fits = commandFits(c, typed);
       if (byName && fits < 2) fits = 0;
       node.hidden = !fits;
       if (looking) node.open = fits === 2; // the one you mean is open at once
       if (fits) here++;
     }
     g.node.hidden = !here;
-    g.count.textContent = here;
+    g.box.open = looking || isOpen(g.key, true);
     shownNow += here;
   }
-  $('command-note').textContent = !everyCommand.length ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.' : shownNow ? '' : 'No command for that. Try another word, or the search at the top of the page.';
+  const gone = everyCommand.length && COMMANDS_GONE.find(name => commandWords(typed).includes(name.toLowerCase()));
+  $('command-note').hidden = shownNow > 0;
+  $('command-note').textContent = shownNow ? '' : gone ? `AutoPilot does what ${gone} did, but its own commands don't work any more.` : 'No command for that. Try another word, or the search at the top of the page.';
 }
-$('command-groups').append(...commandGroups.map(g => g.node));
-$('command-table').append(el('tr', {}, ...['Old addon', 'Its own command', 'The same', 'Good to know'].map(textContent => el('th', {textContent}))),
-  ...everyCommand.flatMap(g => g.commands).filter(c => c.old && !c.old.ours).map(c => el('tr', {}, el('td', {textContent: c.old.addon}),
-    el('td', {}, el('code', {textContent: c.old.names.map(w => '//' + w).join(', ')})), el('td', {}, el('code', {textContent: '//ap ' + (c.old.same || c.name)})), el('td', {textContent: c.old.note || `With nothing after it, it ${c.old.bare}`}))));
-if (everyCommand.length) $('command-gone').textContent = `${COMMANDS_GONE.join(', ')} are replaced as well, but their own commands don't work any more. What they did is on the other pages.`;
-$('command-find').oninput = $('command-old').onchange = findCommands;
-$('command-table-go').onclick = () => $('command-table-card').scrollIntoView();
-findCommands();
+if (everyCommand.length) {
+  $('command-missing').remove();
+  $('command-all').hidden = false;
+  $('command-kinds').append(...Object.entries(COMMAND_KINDS).map(([kind, [label, means]]) => el('span', {className: 'kind ' + kind}, el('span', {className: 'label', textContent: label}), means)));
+  $('command-groups').append(...commandGroups.map(g => g.node));
+  $('command-find').oninput = findCommands;
+}
 // ---- missions and quests: from the game's quest log. The addon sends the list again only when something changed
 let journal = null, journalAt = 0, journalDrawn = '';
 const JOURNAL_STATES = {done: '✓ Done', now: '▸ Doing now', todo: '○ To do', gone: "– Can't be done any more"};
