@@ -110,7 +110,7 @@ Now  Using King's Justice  | Now  Bubble Shower  on you | Paralyze II    ! ~8 | 
 29s  Full Break      3,220 | 52s  Big Scissors      247 |                     |                       |                       | Joachim     42  12.4k | MB 8s Fire, Light             | Acc 1597 Att 3666
 ```
 
-Your equipment is at its right end. It needs a screen about 1900 wide for all of that. On a smaller one, leave out what you can do without: `//ap overlay fight gear`, `//ap overlay fight equipment`.
+Your equipment is at its right end. It needs a screen about 1900 wide for all of that. On a smaller one, leave out what you can do without: `//ap overlay fight gear`, `equipment`, `taken` or `heals`. The same again brings it back.
 
 **The tall box** has the same in less width. Type `//ap overlay fight tall`, and `//ap overlay fight wide` to go back, or choose under **Shape** on the page:
 
@@ -1071,6 +1071,7 @@ It works without the game too, on [the public page](https://teejay614.github.io/
 | `//ap overlay timers` | Same as full, plus your job abilities and their timers |
 | `//ap overlay list [on\|off]`, `names`, `chain`, `timers on` or `off` | Only that part of the main box: the list of priorities, the ability names in it, the skillchain steps, or the ability timers. `full`, `small` and `timers` set them all at once |
 | `//ap overlay fight [on\|off\|wide\|tall]` | The [fight window](#fight-window): one box for the whole fight, in place of the main box and the boxes with debuffs and enemy moves |
+| `//ap overlay fight taken`, `//ap overlay fight heals` | Who takes the most damage, or who heals the most, in the fight window, or not |
 | `//ap overlay fight gear`, `//ap overlay fight equipment` | Your gear modes and stats, or your equipment, in the wide fight window, or not |
 | `//ap overlay history [on\|off]`, `//ap overlay history 8` | The last things you did, in the main box, and how many lines of them, 3 to 15. `full`, `small` and `timers` switch it off, as they set all the parts |
 | `//ap overlay foe [on\|off]` | Box with the debuffs on your target, the time left on each and who cast it. A `~` before the time means it is a guess: the game only says when your own debuffs wear off, so someone else's leaves the box when its time is up |

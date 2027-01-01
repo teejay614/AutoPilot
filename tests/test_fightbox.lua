@@ -148,7 +148,7 @@ test('the wide strip: everything in eight lines, with the scoreboard, in a box o
     local count = 0
     for _, b in pairs(boxes) do if b.shown and b.text and b.text:find('AutoPilot ', 1, true) then count = count + 1 end end
     same(count, 1, 'windows')
-    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\t0\t1\t1\n'), 'the page')
+    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\t0\t1\t1\t1\t1\n'), 'the page')
     same(browse('POST', '/overlay', 'fight tall'), 200, 'from the page') play(1)
     has('YOU  TP') same(#lines(window()), 19, 'tall again')
     ap('overlay fight off') play(3)
@@ -251,6 +251,19 @@ test('who takes the damage: from enemies only', function()
     end_ws(ME, 'Upheaval', mob.id, {param = 99999}) play(1)
     check(window():find('Tester +1%d +1500'), window()) check(window():find('Buddy +%d +400'), window())
     ap('scoreboard reset') play(1) check(not window():find('Buddy +%d +400'), 'it did not start again')
+    ap('show scoreboard off') play(1)
+end)
+
+test('damage taken and heals can each be left out', function()
+    begin('WAR', 'SAM') board({Tester = 9000}) ap('overlay fight wide') play(1)
+    local columns = #strip.now().columns
+    has('TAKEN') has('HEALS')
+    ap('overlay fight taken') play(1) hasnt('TAKEN') has('HEALS') has('DAMAGE') same(#strip.now().columns, columns, 'columns with heals')
+    ap('overlay fight heals') play(1) hasnt('TAKEN') hasnt('HEALS') has('DAMAGE') same(#strip.now().columns, columns - 1, 'columns without both')
+    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\t0\t0\n'), 'the page')
+    ap('overlay fight tall') play(1) has('DAMAGE') hasnt('HEALS')
+    ap('overlay fight heals') play(1) has('HEALS')
+    ap('overlay fight wide') ap('overlay fight taken') play(1) has('TAKEN') has('HEALS')
     ap('show scoreboard off') play(1)
 end)
 
