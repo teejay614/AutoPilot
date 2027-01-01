@@ -10,7 +10,7 @@ local RIGHT = 140     -- what the game's party list takes at the right
 local LOW = 5         -- lines in the box of what you are low on
 
 -- Lines in each box, for one that is not there now.
-arrange.TALL = {first = 1, you = 7, foe = 7, debuffs = 7, chain = 8, gear = 8, points = 5, damage = 7, taken = 7, supplies = LOW, party = 7}
+arrange.TALL = {first = 1, you = 7, foe = 7, debuffs = 7, chain = 8, gear = 8, points = 5, damage = 7, taken = 7, supplies = LOW, party = 7, buffs = 8}
 
 -- The same, for when every card is as high.
 function arrange.tall(same)
@@ -48,6 +48,7 @@ function arrange.places(screen, wide, high, letters, same)
     end
     beside()
     at('points', left, top)
+    at('buffs', left, top + TALL.points * high + frames.STEP)
     return out
 end
 

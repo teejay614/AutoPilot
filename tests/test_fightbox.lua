@@ -522,6 +522,41 @@ test('the four biggest skillchains have a colour of their own, and the card says
     check(pop:find('205,150,255%)DARKNESS') and pop:find('205,150,255%)Umbra') and plain(pop):find('^SKILLCHAIN step 2'), pop)
 end)
 
+test('the card with the buffs of your party', function()
+    local buffs = require('lib/partybuffs')
+    local function member(name, id, ids, more) local m = {name = name, id = id, hpp = 100, status = {}} for _, b in ipairs(ids) do m.status[b] = true end for k, v in pairs(more or {}) do m[k] = v end return m end
+    local function known(id) return id < 10 end
+    local party = {member('Tester', 1, {33, 40, 41, 56}, {me = true}), member('Voido', 2, {580, 40, 41}), member('Frodobald', 3, {40, 41, 214}), member('Sylvie', 20, {40}), member('Far', 4, {33}, {ally = true}), member('Dead', 5, {}, {hpp = 0})}
+    local b = buffs.look(party, known)
+    same(table.concat(b.all, ','), 'Haste,Protect,Shell', 'what most have') same(#b.list, 2, 'people with something to say')
+    same(b.list[1].name .. ':' .. table.concat(b.list[1].extra, ','), 'You:Berserk', 'you')
+    same(table.concat(b.list[2].missing, ',') .. ':' .. table.concat(b.list[2].extra, ','), 'Haste:March', 'who misses one')
+    local function card(x, extra)
+        local d = {tp = 0, now = 0, acts = {}, moves = {}, debuffs = {}, more = 0, buffs = x, points = {{'Exemplar 24.9k/hr', 'ML 48 in 56h 26m'}, {'Limit 619.5k/hr', '75/75 merits'}}, points_first = extra}
+        local out, got = fightbox.strip({on = true, job = 'WAR/SAM'}, d, true, false, true), {}
+        for _, c in ipairs(out.columns) do got[c.key] = lines(plain(c.text)) end
+        return got, plain(out.first)
+    end
+    local got, first = card(b)
+    local text = table.concat(got.buffs, '|')
+    check(text:find('PARTY BUFFS|All Haste, Protect, Shell|You +Berserk|Frodoba.. no Haste, March') or text:find('no Haste, March'), text)
+    check(got.points and not first:find('Exemplar'), 'points not on their card')
+    got, first = card(nil, true)
+    check(not got.points and not got.buffs and first:find('ON  WAR/SAM +Exemplar 24.9k/hr  ML 48 in 56h 26m +Limit 619.5k/hr  75/75 merits'), first)
+    local every = {} for id = 1, 640 do every[#every + 1] = id end
+    party = {} for i = 1, 6 do party[i] = member('Averylongname', i, i == 6 and {} or every) end
+    for _, line in ipairs(card(buffs.look(party, known)).buffs) do check(#line <= fightbox.SAME, 'too wide: ' .. line) end
+    check(#card(buffs.look(party, known)).buffs <= 10, 'too high')
+    same(#card(buffs.look({member('Tester', 1, {33}, {me = true})}, known)).buffs, 9, 'alone')
+end)
+
+test('the points and the buffs are switched on with a command', function()
+    begin() ap('overlay fight buffs') ap('overlay fight points') play(2)
+    local there for _, c in ipairs(require('lib/strip').now().columns) do there = there or c.key == 'buffs' end
+    check(there, 'no card with buffs') check(select(2, browse('GET', '/state')):find('\ncards\t%d\t%d\t1\t1\n'), 'the page')
+    ap('overlay fight buffs') ap('overlay fight points') ap('overlay fight apart') play(1)
+end)
+
 test('all the cards the same size', function()
     begin('WAR', 'SAM') ap('overlay fight wide') play(1)
     ap('overlay fight same') ap('overlay arrange') play(1) -- it puts each on its own too
@@ -534,7 +569,7 @@ test('all the cards the same size', function()
         for line in (c.text .. '\n'):gmatch('(.-)\n') do check(#plain(line) <= fightbox.SAME, c.key .. ' is too wide: ' .. plain(line)) end
     end
     check(chain, 'no skillchain') check(8 * (fightbox.SAME * 7.55 + 12 + 3) <= 1650, 'eight do not fit beside each other')
-    check(select(2, browse('GET', '/state')):find('\ncards\t1\t0\n'), 'the page')
+    check(select(2, browse('GET', '/state')):find('\ncards\t1\t0\t0\t0\n'), 'the page')
     ap('overlay fight same') play(1) check(strip.boxes()[1].wide ~= strip.boxes()[3].wide, 'still the same size')
     ap('overlay arrange back') play(1) ap('overlay fight apart') play(1)
 end)
@@ -548,7 +583,7 @@ test('the arranged boxes fit next to each other on every screen', function()
             local wide = (key == 'first' and 24 or fightbox.across(alike)[key]) * 7.55
             list[#list + 1] = {key = key, x = p[1] - frames.BESIDE, y = p[2] - frames.ABOVE, right = p[1] + wide + frames.BESIDE, under = p[2] + arrange.tall(alike)[key] * 15.5 + frames.ABOVE}
         end
-        same(#list, 11, 'boxes')
+        same(#list, 12, 'boxes')
         for i, a in ipairs(list) do
             check(a.x >= 0 and a.y >= 0 and a.right <= size[1] - 130 and a.under <= size[2] - 140, a.key .. ' is off the screen or over the chat at ' .. name)
             for j = i + 1, #list do

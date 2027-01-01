@@ -338,6 +338,7 @@ test('with that switched on it is on the Damage card, and its own box is away', 
     ap('show scoreboard on') ap('overlay fight wide') ap('overlay fight low') play(3)
     local function card() for _, c in ipairs(require('lib/strip').now().columns) do if c.key == 'damage' then return c.text end end return '' end
     check(card():find('RUNNING LOW.*Grape Daifuku'), 'not on the card: ' .. card()) check(not on_screen('Running low'), 'its own box is there too')
+    ap('off') play(3) check(not on_screen('Running low'), 'its own box is there with Auto off') ap('on') play(3)
     ap('overlay fight low') play(3)
     check(on_screen('Running low'), 'its own box did not come back') check(not card():find('RUNNING LOW'), 'still on the card')
     ap('overlay fight apart') ap('overlay fight off') ap('show scoreboard off') play(1)
