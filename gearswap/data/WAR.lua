@@ -490,7 +490,11 @@ function get_sets()
 	-- Job Abilities
 	sets.JA = {}
 	sets.JA["Mighty Strikes"] = {}
-	sets.JA["Berserk"] = { body = "Pumm. Lorica +4" }
+	sets.JA["Berserk"] = { -- each of these makes it last longer
+		body = "Pumm. Lorica +4",
+		feet = "Agoge Calligae +3",
+		back = { name = "Cichol's Mantle", augments = { "STR+20", "Accuracy+20 Attack+20", "STR+10", "Weapon skill damage +10%", "Damage taken-5%" }, bag = "wardrobe7" },
+	}
 	sets.JA["Warcry"] = { head = "Agoge Mask +4" }
 	sets.JA["Defender"] = {}
 	sets.JA["Aggressor"] = {}
@@ -498,7 +502,7 @@ function get_sets()
 	sets.JA["Tomahawk"] = { ammo = "Thr. Tomahawk" }  -- Need to add feet
 	sets.JA["Retaliation"] = {}
 	sets.JA["Restraint"] = {}
-	sets.JA["Blood Rage"] = {}
+	sets.JA["Blood Rage"] = { body = "Boii Lorica +2" } -- makes it last longer
 	sets.JA["Brazen Rush"] = {}
 
 	-- ============================================================================

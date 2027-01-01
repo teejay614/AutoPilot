@@ -543,6 +543,44 @@ test('the line about your gear, on the Logs page and not in chat: nothing for an
     if #errors > 0 then error(errors[1]) end
 end)
 
+test('Warrior: Berserk and Blood Rage are used in the gear that makes them last longer', function()
+    ap('gearswap off')
+    play(1)
+    become('WAR', 'SAM')
+    game.abilities = ids_of('job_abilities', {'Berserk', 'Blood Rage'})
+    local old = game.items.wardrobe3
+    game.items.wardrobe3 = {}
+    for at, name in ipairs({'Pumm. Lorica +4', 'Agoge Calligae +3', 'Boii Lorica +2'}) do
+        game.items.wardrobe3[at] = {id = id_of('items', name), count = 1, status = 0, slot = at, bazaar = 0}
+    end
+    ap('gearswap on')
+    play(6)
+    local function put_on(name) -- what goes on before the ability is sent: {[slot] = place in the wardrobe}
+        play(3)
+        clear()
+        local line, on = '/ja "' .. name .. '" ' .. ME, {}
+        fire('outgoing text', line, line, false)
+        play(1)
+        for _, p in ipairs(packets_sent) do
+            if p.id == 0x01A then return on end
+            if p.id == 0x050 then on[p.data:byte(6)] = p.data:byte(5) end
+            if p.id == 0x051 then for at = 9, 9 + 4 * (p.data:byte(5) - 1), 4 do on[p.data:byte(at + 1)] = p.data:byte(at) end end
+        end
+        error(name .. ' was not sent')
+    end
+    local berserk = put_on('Berserk')
+    same(berserk[5], 1, 'the body for Berserk')
+    same(berserk[8], 2, 'the feet for Berserk')
+    same(put_on('Blood Rage')[5], 3, 'the body for Blood Rage')
+    local sets = require('lib/gearswap').sets()
+    local cape, strong = sets.JA.Berserk.back, sets.WS.back -- the pretend game has no augments, so only its name and augments
+    check(cape, 'no cape for Berserk')
+    same(cape.name .. ' ' .. table.concat(cape.augments, ', ') .. ' ' .. cape.bag,
+        strong.name .. ' ' .. table.concat(strong.augments, ', ') .. ' ' .. strong.bag, 'the cape for Berserk')
+    game.items.wardrobe3 = old
+    if #errors > 0 then error(errors[1]) end
+end)
+
 test('a Jump is a hit, so it is done in your fighting gear, on every job without a set of its own for it', function()
     local function told(job, support, name, status)
         ap('gearswap off')
