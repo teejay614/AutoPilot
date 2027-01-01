@@ -424,7 +424,7 @@ on the Healing and Buffs pages, and all of them start off.
     They keep the step (high, normal or low) of the one you ticked. In the high step, one you need right now also goes before cures,
     unless someone is in danger (below 40% HP, or what you set for cures). Turn it off with **Barspells follow what the enemy casts** on the Buffs page.
   - **Ask for buffs**, on the Buffs page or with `//ap buff ask on`, asks in party chat for what you go without: a Red Mage for Refresh and Haste,
-    a Bard for Ballad, all in one line. It uses the game's auto-translate words for all of it, like `{Haste} + {Phantom Roll} {Can I have it?} {please}?`, so Japanese players read it in Japanese. It starts once your party has been fighting for a minute, and asks again every minute
+    a Bard for Ballad, all in one line. It uses the game's auto-translate words for all of it, like `{Haste} + {Phantom Roll} {please}`, so Japanese players read it in Japanese. It starts once your party has been fighting for a minute, and asks again every minute
     until you have it. Going to the next enemy within 15 seconds counts as the same fight. Trusts are not asked, nor for a buff you keep up on yourself, unless you leave it to them.
     Refresh does nothing while Sublimation is on, so Sublimation waits up to 5 minutes for the Red Mage. After that it goes on, and Refresh is not asked for while it is on.
     On a job that fights with its weapon (WAR, MNK, THF, DRK, BST, SAM, NIN, DRG, DNC and PUP) it asks for what helps your hits instead: Haste from a Red Mage, or a White Mage if there is none,
@@ -1088,11 +1088,11 @@ Change that in [Config](#choosing-what-you-use) or with `//ap show <name>`. `//a
   and the first time it signs that up with the site. `//di send` stops the sending and starts it again. The game doesn't wait for the site: the answer comes a moment later. `//di show` and `//di chat` ask once a minute.
   `//di chat` starts off. Only you see those lines.
 - **[Invite by tell](#inviting-players-by-tell)** (`//ap invite on`) invites players you allow when they send you a tell, and sets your party up again.
-- **Ailments in party chat** (`//ap callout on`) asks politely, like `{Stona} {Can I have it?} {please}? {Petrified}`. The words in `{ }` are the game's auto-translate, so everyone reads them in their own language. It says it when you are asleep, petrified, charmed, doomed, silenced and so on, so someone can help. You pick which ones. Only with other players in your party, and once in 30 seconds for each.
+- **Ailments in party chat** (`//ap callout on`) asks politely, like `{Stona} {please}: {Petrified}`. The words in `{ }` are the game's auto-translate, so everyone reads them in their own language. It says it when you are asleep, petrified, charmed, doomed, silenced and so on, so someone can help. You pick which ones. Only with other players in your party, and once in 30 seconds for each.
   - It gives them 5 seconds to help first, and says nothing if it is gone by then. Only doom, Dispel and Stun are said right away.
   - `//ap callout add erase` asks for Erase when you have something it takes off, and `//ap callout add dispel` asks for Dispel when the enemy you fight
-    has put a buff on itself, like `{Dispel} {please}! Locus Ghost Crab: {Stoneskin}`, with the game's auto-translate words. Not once it is below 15% HP. You can tick both on the page too.
-  - `//ap callout stun add mega scissors` asks for Stun the moment the enemy you fight starts that move: `{Stun} {please}! Locus Ghost Crab: Mega Scissors`. Nothing is on that list at first.
+    has put a buff on itself, like `{Dispel} {please} Locus Ghost Crab: {Stoneskin}`, with the game's auto-translate words. Not once it is below 15% HP. You can tick both on the page too.
+  - `//ap callout stun add mega scissors` asks for Stun the moment the enemy you fight starts that move: `{Stun} {please} Locus Ghost Crab: Mega Scissors`. Nothing is on that list at first.
     When your own weaponskill, job ability or Stun stops a move on that list, it says so too: `{Smash Axe} used on Locus Ghost Crab to stun Mega Scissors`.
     Pick only the dangerous ones, as your party has just a few seconds. You can add them on the page too.
   - `//ap posts off` holds back everything it says in party chat by itself, on every job: these, asking for buffs and calling your party in for Accession. Your choices are kept.
