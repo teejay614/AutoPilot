@@ -473,14 +473,31 @@ test('a box that grows goes up at the bottom of the screen, and stays put when y
     ap('overlay arrange back') play(1)
 end)
 
+test('all the cards the same size', function()
+    begin('WAR', 'SAM') ap('overlay fight wide') play(1)
+    ap('overlay fight same') ap('overlay arrange') play(1) -- it puts each on its own too
+    end_ws(BUDDY, 'Upheaval', mob.id) play(0.5)
+    local list, chain = strip.boxes(), false
+    check(#list > 5, 'not on their own') apart(list)
+    for i, c in ipairs(strip.now().columns) do
+        same(list[i].wide .. 'x' .. list[i].high, list[1].wide .. 'x' .. list[1].high, 'the size of ' .. c.key)
+        chain = chain or c.key == 'chain'
+        for line in (c.text .. '\n'):gmatch('(.-)\n') do check(#plain(line) <= fightbox.SAME, c.key .. ' is too wide: ' .. plain(line)) end
+    end
+    check(chain, 'no skillchain') check(8 * (fightbox.SAME * 7.55 + 12) <= 1760, 'eight do not fit beside each other')
+    check(select(2, browse('GET', '/state')):find('\ncards\t1\n'), 'the page')
+    ap('overlay fight same') play(1) check(strip.boxes()[1].wide ~= strip.boxes()[3].wide, 'still the same size')
+    ap('overlay arrange back') play(1) ap('overlay fight apart') play(1)
+end)
+
 test('the arranged boxes fit next to each other on every screen', function()
     local arrange, frames = require('lib/arrange'), require('lib/frames')
-    local LINES = {first = 1, gear = 8, points = 5, damage = 7, taken = 7, supplies = 5, party = 7, you = 7, foe = 7, debuffs = 7, chain = 8}
+    for _, alike in ipairs({false, true}) do
     for _, size in ipairs({{1920, 1080}, {2560, 1440}, {3840, 2160}, {1600, 900}, {1366, 768}, {1280, 720}}) do
         local name, list = size[1] .. 'x' .. size[2], {}
-        for key, p in pairs(arrange.places({ui_x_res = size[1], ui_y_res = size[2]}, 7.55, 15.5, fightbox.ACROSS)) do
-            local wide = (key == 'first' and 24 or fightbox.ACROSS[key]) * 7.55
-            list[#list + 1] = {key = key, x = p[1] - frames.BESIDE, y = p[2] - frames.ABOVE, right = p[1] + wide + frames.BESIDE, under = p[2] + LINES[key] * 15.5 + frames.ABOVE}
+        for key, p in pairs(arrange.places({ui_x_res = size[1], ui_y_res = size[2]}, 7.55, 15.5, fightbox.across(alike), alike)) do
+            local wide = (key == 'first' and 24 or fightbox.across(alike)[key]) * 7.55
+            list[#list + 1] = {key = key, x = p[1] - frames.BESIDE, y = p[2] - frames.ABOVE, right = p[1] + wide + frames.BESIDE, under = p[2] + arrange.tall(alike)[key] * 15.5 + frames.ABOVE}
         end
         same(#list, 11, 'boxes')
         for i, a in ipairs(list) do
@@ -490,6 +507,7 @@ test('the arranged boxes fit next to each other on every screen', function()
                 check(a.right <= b.x or b.right <= a.x or a.under <= b.y + 1 or b.under <= a.y + 1, a.key .. ' is over ' .. b.key .. ' at ' .. name)
             end
         end
+    end
     end
 end)
 
@@ -629,6 +647,6 @@ test('layouts: the page moves a box, and you save, use and delete them by name',
     clear() ap('overlay layout') check(said('big fight, Solo'), 'the list')
     ask('delete\tSolo') same(table.concat(page().saved, ','), 'big fight', 'after deleting')
     check(ask('use\tSolo'):find('no layout called'), 'a deleted one') check(ask('save\t '):find('name'), 'no name')
-    check(ask('save\t' .. ('a'):rep(25)):find('letters'), 'too long') check(ask('move\tnothing\t1\t1'):find('no box'), 'no such box')
+    check(ask('save\t' .. ('a'):rep(25)):find('letters'), 'too long') check(ask('move\tnothing\t1\t1'):find('no card'), 'no such card')
     ap('overlay fight apart') play(1)
 end)

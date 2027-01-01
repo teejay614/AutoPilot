@@ -328,6 +328,7 @@ function view.message(d)
     L[#L + 1] = row('features', 'config', 'each_burst', 'boxes', 'food', 'wait', 'elemental', 'react', 'movenotes', 'roles', 'lists', 'pull', 'route', 'tools', 'own', 'fit', 'best', 'bait', 'fishmarket', 'craftmarket', 'crafting', 'craft', 'met', 'nms', 'hunts', 'nmlist', 'mobid', 'lasts', 'overkill', 'damage', 'diary', 'gil', 'runprices', 'trends', 'pricehistory', 'auctions', 'currencies', 'contest', 'duties', 'journal', 'besieged', 'watch', 'logbook', 'worn', 'setups', 'startlist', 'trustpresets', 'needs', 'layouts') -- what this version can do, for the page
     L[#L + 1] = row('overlay', d.overlay, d.show.foe and 1 or 0, d.show.moves and 1 or 0, d.show.party and 1 or 0, d.placing and 1 or 0, d.show.plan and 1 or 0, d.show.geo and 1 or 0, d.show.countdown and 1 or 0, d.box_shows, d.box_history, d.fight_tall and 1 or 0, d.fight_gear and 1 or 0, d.fight_equipment and 1 or 0,
         d.fight_taken and 1 or 0, d.fight_heals and 1 or 0, d.fight_shape or 'wide', d.chain_stays or 5, d.fight_apart and 1 or 0, d.arranged and 1 or 0)
+    L[#L + 1] = row('cards', d.fight_same and 1 or 0) -- whether the cards of the fight window are all the same size
     L[#L + 1] = row('setups', d.setup or '', unpack(d.setups or {})) -- the profile in use, '' for Main, and the others there are for this job
     L[#L + 1] = row('rev', d.rev) -- goes up whenever the profile changes, so the page knows to read it again
     L[#L + 1] = row('opts', d.chase and 1 or 0, d.low_hp and 1 or 0, d.low_hp_at)

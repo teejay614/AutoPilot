@@ -111,7 +111,7 @@ end
 
 -- How far up a box goes when it has more lines than usual. On the lower half of the screen it grows upwards, to stay off your chat.
 local function grown(c, y, line)
-    local more = c.lines - (c.top and LINES or LINES - 1)
+    local more = c.lines - ((c.top or given.settings.fight_same) and LINES or LINES - 1)
     return more > 0 and y > windower.get_windower_settings().ui_y_res / 2 and math.floor(more * line + 0.5) or 0
 end
 
@@ -299,15 +299,15 @@ end
 -- Puts each box where lib/arrange.lua says.
 function strip.arrange(supplies, letters)
     local wide, high = measured()
-    local list = {}
-    for key, p in pairs(require('lib/arrange').places(windower.get_windower_settings(), wide, high, letters)) do list[#list + 1] = ('%s=%d,%d'):format(key, p[1], p[2]) end
+    local list, s = {}, given.settings
+    for key, p in pairs(require('lib/arrange').places(windower.get_windower_settings(), wide, high, letters, s.fight_same)) do list[#list + 1] = ('%s=%d,%d'):format(key, p[1], p[2]) end
     strip.take(table.concat(list, ';'), supplies)
 end
 
 -- Where each box is and how big, for the picture on the page: {{key, x, y, wide, high, here = it is on the screen now}, ...}
 function strip.where(supplies, letters)
     local wide, high = measured()
-    local tall, list, now = require('lib/arrange').TALL, {}, {}
+    local tall, list, now = require('lib/arrange').tall(given.settings.fight_same), {}, {}
     for _, c in ipairs(shown and shown.columns or {}) do now[c.key] = c end
     for key, x, y in strip.spots(supplies):gmatch('(%l+)=(-?%d+),(-?%d+)') do
         local across, lines = now[key] and now[key].letters or letters[key], now[key] and math.min(now[key].lines, tall[key] or 0) or tall[key] -- as it is before it grows
