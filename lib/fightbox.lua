@@ -322,6 +322,21 @@ local function names(L, title, rate, list, count)
     return L
 end
 
+-- What you are running low on, at the bottom of the card with the damage, which grows when there is no room. low: from supplies.short. high: lines of the card
+local SHORT = 3 -- of them, and then how many more
+local function add_low(L, low, high, wide)
+    if not low or not low[1] then return L end
+    while L[2] and not (L[#L] and L[#L][1]) do L[#L] = nil end -- the empty lines
+    local under = {{{'RUNNING LOW', 'head'}}}
+    for i = 1, math.min(#low, SHORT) do
+        local count, last = low[i].count == 0 and 'out' or tostring(low[i].count), i == SHORT and #low > SHORT and ' +' .. #low - SHORT or ''
+        under[#under + 1] = {{right(count, 3) .. ' ', low[i].count == 0 and 'bad' or 'gold'}, {cut(low[i].name, wide - 4 - #last)}, {last, 'dim'}}
+    end
+    for i = #L + 1, high - #under do L[i] = {} end
+    for _, line in ipairs(under) do L[#L + 1] = line end
+    return L
+end
+
 -- The same width as the tall one has under its debuffs: damage and heals together. Without heals there is room for more damage.
 local function scores(d)
     local L = names({}, 'DAMAGE', 'DPS', d.scores, d.heals == false and fightbox.DEALT or 3)
@@ -499,7 +514,7 @@ function fightbox.strip(top, d, apart, example, same)
     same = same and apart
     local list = {{you(d, WIDE), WIDE.you, 'you'}, {foe(d, WIDE), WIDE.foe, 'foe'}, {debuffs(d, WIDE), WIDE.debuff + WIDE.left, 'debuffs'}, {(apart and party_all or party)(d), PARTY, 'party'}}
     if d.scores then
-        list[#list + 1] = {names({}, 'DAMAGE', 'DPS', d.scores, fightbox.DEALT), SCORES, 'damage'}
+        list[#list + 1] = {add_low(names({}, 'DAMAGE', 'DPS', d.scores, fightbox.DEALT), apart and d.low, same and fightbox.DEEP or FITS + 1, same and fightbox.SAME or SCORES), SCORES, 'damage'}
         local more = others(d)
         if more then list[#list + 1] = {more, SCORES, 'taken'} end
     end

@@ -64,6 +64,7 @@ local settings = config.load({
     fight_gear = true, fight_equipment = true, -- what GearSwap has on and your stats, and the equipment display, in the wide one
     fight_taken = true, fight_heals = true, -- who takes the most damage, and who heals the most, in the fight window
     strip_before = '', strip_tidy = '', -- where the boxes were before //ap overlay arrange, to go back, and where that put them
+    fight_low = false, -- what you are running low on at the bottom of the Damage card, in place of its own box
     fight_same = false, -- each of them as wide and as high as the others
     fight_apart = false, strip_places = '', -- each box of the wide one on its own, to drag, and where each is
     strip_gear = false, -- it got wider for those, and moved left for that, once
@@ -888,7 +889,7 @@ local function describe(s, text, ctx)
         heals = magic.heal.have(s), castable = magic.castable(s), curaga = magic.best(s, {'Curaga', 'Curaga II', 'Curaga III', 'Curaga IV', 'Curaga V'}) ~= nil, members = s.members, slots = s.party.slots, leader_id = s.party.leader_id, magic_note = magic.note(s, profile),
         ws_on = profile.ws.on, ws_tp = profile.ws.tp, mode = ctx.mode or profile.chain.mode, start_tp = profile.chain.start_tp,
         custom_note = s.custom_note, weapon_skill = s.weapon_skill, ranged_skill = s.ranged_skill,
-        overlay = require('lib/everyjob').box(), box_shows = require('lib/mainbox').text(settings), box_history = require('lib/mainbox').lines(settings), fight_tall = settings.fight_shape == 'tall', fight_gear = settings.fight_gear, fight_equipment = settings.fight_equipment, fight_taken = settings.fight_taken, fight_heals = settings.fight_heals, fight_shape = settings.fight_shape, chain_stays = settings.chain_stays, fight_apart = settings.fight_apart, fight_same = settings.fight_same, arranged = settings.strip_before ~= '', every = require('lib/everyjob').rows(), every_low = require('lib/everyjob').low_hp(), show = settings.show, displays = displays.KEYS, gearswap = settings.gearswap, callout = settings.callout, placing = placing,
+        overlay = require('lib/everyjob').box(), box_shows = require('lib/mainbox').text(settings), box_history = require('lib/mainbox').lines(settings), fight_tall = settings.fight_shape == 'tall', fight_gear = settings.fight_gear, fight_equipment = settings.fight_equipment, fight_taken = settings.fight_taken, fight_heals = settings.fight_heals, fight_shape = settings.fight_shape, chain_stays = settings.chain_stays, fight_apart = settings.fight_apart, fight_same = settings.fight_same, fight_low = settings.fight_low, arranged = settings.strip_before ~= '', every = require('lib/everyjob').rows(), every_low = require('lib/everyjob').low_hp(), show = settings.show, displays = displays.KEYS, gearswap = settings.gearswap, callout = settings.callout, placing = placing,
         near = {}, trusts = {}, trust_party = s.trust_party, trust_note = support.trust_note(s, profile), medicine = {}, party = s.trusts_out,
         chase = profile.move.run, low_hp = require('lib/everyjob').low_hp().on, low_hp_at = require('lib/everyjob').low_hp().hpp, log = log, abilities = {}, have = {}, weaponskills = {}, window = ''}
     if ctx.live then
@@ -934,6 +935,7 @@ end
 -- The smaller boxes.
 local function draw_boxes(s)
     local now, text = os.clock(), {}
+    shared.low = nil -- for the Damage card
     if placing then for k, v in pairs(view.SAMPLES) do text[k] = v end
     elseif s and switches.parts.on('boxes') and not displays.hidden() then
         local fight = data and data.fight and require('lib/everyjob').box() ~= 'off' -- the fight window has these two
@@ -945,10 +947,11 @@ local function draw_boxes(s)
         end
         if settings.show.geo then text.geo = view.geo(track.colure.list(s)) end
         if settings.show.countdown then text.countdown = view.countdown(require('lib/countdown').list(s, res, windower.ffxi.get_ability_recasts(), windower.ffxi.get_spell_recasts())) end
-        if settings.show.supplies and switches.parts.on('fighting') then text.supplies = view.supplies(require('lib/supplies').short(s, switches.parts.profile(profile))) end
+        if settings.show.supplies and switches.parts.on('fighting') then shared.low = require('lib/supplies').short(s, switches.parts.profile(profile)) text.supplies = view.supplies(shared.low) end
         if settings.show.party and not shared.party_shown then text.party = view.party(track.ills(s, profile and profile.magic.removal.waltz)) end
     end
     if s and profile and (switches.parts.runs('plan') and not displays.hidden() or placing) then text.plan = view.plan(switches.parts.profile(profile), on, s.ctx and s.ctx.held) end
+    if shared.low_shown then text.supplies = nil end
     for name, b in pairs(boxes) do
         if text[name] then b:text(text[name]) b:show() else b:hide() end
     end
@@ -1009,7 +1012,7 @@ local function draw()
         switches.save()
         if settings.gearswap and switches.parts.on('gear') then note('GearSwap is built in and on now, with the job files in AutoPilot/gearswap/data. //ap gearswap off goes back to the separate addon') end
     end
-    shared.party_shown = false
+    shared.party_shown, shared.low_shown = false, false
     if require('lib/everyjob').box() == 'off' or not data or not (data.fights or placing or rod.on or data.craft.on) then -- without Fighting, only for what you asked for
         shared.show_box()
         return
@@ -1037,6 +1040,8 @@ local function draw()
             shared.show_box(nil, nil, {data, data.fight, os.clock(), placing})
         elseif shape ~= 'tall' then
             data.fight.gear = data.on and settings.fight_gear and gearswap.look() or nil
+            shared.low_shown = settings.fight_low and settings.fight_apart and data.fight.scores ~= nil
+            data.fight.low = shared.low_shown and shared.low or nil
             local what = fightbox.strip(data, data.fight, settings.fight_apart, placing, settings.fight_same)
             what.gear, what.equipment = data.fight.gear ~= nil, data.on and settings.fight_equipment
             shared.show_box(nil, what)
@@ -1194,12 +1199,12 @@ local function set_overlay(what, state, quiet)
     elseif require('lib/mainbox').NAMES[what] then
         local mainbox = require('lib/mainbox')
         if what == 'fight' and (state == 'wide' or state == 'tall' or state == 'small') then settings.fight_shape, state = state, 'on' end
-        local part = what == 'fight' and ({gear = 'Your gear modes and stats', apart = 'Each card on its own', same = 'Cards all the same size', equipment = 'Your equipment', taken = 'Damage taken', heals = 'Heals'})[state]
+        local part = what == 'fight' and ({gear = 'Your gear modes and stats', apart = 'Each card on its own', same = 'Cards all the same size', low = 'What you are low on, on the Damage card,', equipment = 'Your equipment', taken = 'Damage taken', heals = 'Heals'})[state]
         if part then -- a part of it, on or off
             local key = 'fight_' .. state
             settings[key], state = not settings[key], 'on'
-            if key == 'fight_same' and settings[key] then settings.fight_apart = true end -- in the strip there is no room for it
-            if (key == 'fight_apart' or key == 'fight_same') and settings[key] then settings.fight_shape = 'wide' end -- only that one has them
+            if (key == 'fight_same' or key == 'fight_low') and settings[key] then settings.fight_apart = true end -- in the strip there is no room for it
+            if (key == 'fight_apart' or key == 'fight_same' or key == 'fight_low') and settings[key] then settings.fight_shape = 'wide' end -- only that one has them
             if not quiet then say(part .. ' in the fight window ' .. (settings[key] and 'ON' or 'OFF')) end
         end
         local lines = what == 'history' and tonumber(state) and mainbox.lines(settings, state) -- a number is how many, and ticks it too

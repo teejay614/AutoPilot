@@ -485,6 +485,20 @@ test('the Gear card names your weapon and what it is, as far as that fits', func
     same(first('Unlocked'), 'GEAR Unlocked', 'without a weapon')
 end)
 
+test('what you are low on goes at the bottom of the Damage card', function()
+    local function card(low, same, apart)
+        local d = {tp = 0, now = 0, acts = {}, moves = {}, debuffs = {}, more = 0, scores = {{name = 'Tester', total = '10k', me = true}}, heals = false, hurt = false, low = low}
+        for _, c in ipairs(fightbox.strip({on = true, job = 'WAR/SAM'}, d, apart ~= false, false, same).columns) do if c.key == 'damage' then return lines(plain(c.text)), c end end
+    end
+    local function item(name, count) return {name = name, count = count} end
+    local L, c = card({item('Grape Daifuku', 0)}, true) -- the first line goes beside the first line of the strip, and is empty
+    same(c.lines, 8, 'as high as the others') same(L[#L], 'out Grape Daifuku', 'the last line') same(L[#L - 1], 'RUNNING LOW', 'above it') check(L[3]:find('Tester'), 'no damage')
+    L, c = card({item('A very long name of an item', 0), item('Two', 5), item('Three', 12), item('Four', 1), item('Five', 2)})
+    same(L[#L], ' 12 Three +2', 'more than fit') for _, line in ipairs(L) do check(#line <= 21, 'too wide: ' .. line) end
+    L, c = card({}) check(not table.concat(L):find('LOW'), 'with plenty of everything') same(c.lines, 7, 'lines')
+    check(not table.concat((card({item('Grape Daifuku', 0)}, false, false))):find('LOW'), 'in the strip')
+end)
+
 test('all the cards the same size', function()
     begin('WAR', 'SAM') ap('overlay fight wide') play(1)
     ap('overlay fight same') ap('overlay arrange') play(1) -- it puts each on its own too
@@ -497,7 +511,7 @@ test('all the cards the same size', function()
         for line in (c.text .. '\n'):gmatch('(.-)\n') do check(#plain(line) <= fightbox.SAME, c.key .. ' is too wide: ' .. plain(line)) end
     end
     check(chain, 'no skillchain') check(8 * (fightbox.SAME * 7.55 + 12) <= 1760, 'eight do not fit beside each other')
-    check(select(2, browse('GET', '/state')):find('\ncards\t1\n'), 'the page')
+    check(select(2, browse('GET', '/state')):find('\ncards\t1\t0\n'), 'the page')
     ap('overlay fight same') play(1) check(strip.boxes()[1].wide ~= strip.boxes()[3].wide, 'still the same size')
     ap('overlay arrange back') play(1) ap('overlay fight apart') play(1)
 end)

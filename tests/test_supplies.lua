@@ -333,6 +333,16 @@ test('the box: one food left of several is enough, and with none it names them a
 end)
 
 local function on_screen(text) for _, b in pairs(boxes) do if b.shown ~= false and b.text and b.text:find(text) then return true end end return false end
+test('with that switched on it is on the Damage card, and its own box is away', function()
+    eater({{GRAPE, true}}, {})
+    ap('show scoreboard on') ap('overlay fight wide') ap('overlay fight low') play(3)
+    local function card() for _, c in ipairs(require('lib/strip').now().columns) do if c.key == 'damage' then return c.text end end return '' end
+    check(card():find('RUNNING LOW.*Grape Daifuku'), 'not on the card: ' .. card()) check(not on_screen('Running low'), 'its own box is there too')
+    ap('overlay fight low') play(3)
+    check(on_screen('Running low'), 'its own box did not come back') check(not card():find('RUNNING LOW'), 'still on the card')
+    ap('overlay fight apart') ap('overlay fight off') ap('show scoreboard off') play(1)
+end)
+
 test('the box is on your screen until you switch it off or have enough again', function()
     eater({{GRAPE, true}}, {})
     play(2)

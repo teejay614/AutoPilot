@@ -145,6 +145,7 @@ Your equipment is at its right end. It needs a screen about 1900 wide for all of
   On the lower half of your screen both grow upwards, so they stay off your chat.
 - Your equipment goes back to its own place, and you drag that one as well.
 - **Cards all the same size**, on the page or with `//ap overlay fight same`, makes each as wide and as high as the others. Eight of them fit beside each other on a screen 1920 wide.
+- What you are running low on can go at the bottom of the Damage card, in place of its own box: tick it on the page, or type `//ap overlay fight low`. It names three, and then how many more.
 - **Arrange my cards** on the page, or `//ap overlay arrange`, puts them in a layout like the one of FFXIV. What you watch in a fight goes in a row above your chat: You, Skillchain, your enemy, its debuffs and Party debuffs.
   Gear, Damage, Taken and what you are low on go down the left edge, with Points beside them. You can still drag each one.
   **Back to my own places**, or `//ap overlay arrange back`, undoes it.
