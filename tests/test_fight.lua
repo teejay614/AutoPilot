@@ -822,6 +822,38 @@ test('a nearly dead enemy gets your strongest weaponskill, not the start of a ne
     stop_fighting()
 end)
 
+test('closing a skillchain goes by the damage of the weaponskill and the skillchain together', function()
+    local overkill = require('lib/overkill')
+    local does = overkill.does
+    for _, mode in ipairs({'custom', 'auto'}) do
+        begin()
+        game.weapon_skills = ids_of('weapon_skills', {'Upheaval', "Ukko's Fury", 'Full Break'})
+        ap("chain full break > upheaval")
+        ap('sc ' .. mode)
+        ap('ja off')
+        add_friend('p1', BUDDY, 'Buddy')
+        fight(mob)
+        local function closes(opener, upheaval, ukkos, wanted, what)
+            overkill.does = function(ws) return ({Upheaval = upheaval, ["Ukko's Fury"] = ukkos})[ws] end
+            v.tp = 0
+            play(15)
+            clear()
+            end_ws(BUDDY, opener, mob.id)
+            v.tp = 1000
+            same(wait_for('^/ws', 8), '/ws "' .. wanted .. '" <t>', mode .. ', ' .. what)
+        end
+        closes('Tachi: Fudo', nil, nil, "Ukko's Fury", 'the highest level without numbers')
+        closes('Tachi: Fudo', 27000, 17000, 'Upheaval', 'with Fusion it does more than the other with Light')
+        closes('Tachi: Fudo', 20000, 17000, "Ukko's Fury", 'with Light it does more than the other with Fusion')
+        closes('Tachi: Kaiten', 20000, 17000, 'Upheaval', 'both make Light')
+        closes('Tachi: Kaiten', 27000, nil, "Ukko's Fury", 'nothing is known about the one with the highest level')
+    end
+    overkill.does = does
+    ap('chain clear') ap('sc auto') ap('ja on')
+    stop_fighting()
+    game.party.p1, game.mobs[BUDDY], game.party.party1_count = nil, nil, 1
+end)
+
 test('Full Break once on each enemy, then your chain goes on without it', function()
     begin()
     game.weapon_skills = ids_of('weapon_skills', {'Upheaval', "King's Justice", 'Full Break'})

@@ -9,6 +9,7 @@ local roles = require('lib/roles')
 local area = require('lib/area')
 local finish = require('lib/finish')
 local breaks = require('lib/breaks')
+local closing = require('lib/closing')
 local brain = {}
 
 local JA_TIME = 1.2        -- seconds one job ability costs
@@ -115,8 +116,8 @@ local function plan_custom(s, ctx, c, opt, skip)
     end
     if c and not ctx.live and with_others(c, s.player.name) then
         -- Somebody else used one in between, and your next step doesn't go on it: close it with one that does.
-        local path = chain.continue(c.props, c.step, 1, breaks.without(s.ws, skip), opt)
-        if path[1] and path[1].level >= WORTH then
+        local path = closing.best(s, c, breaks.without(s.ws, skip), opt, WORTH)
+        if path[1] then
             ctx.live, ctx.path, ctx.more_steps = c, path, false
             return true
         end
@@ -152,7 +153,7 @@ function brain.plan(s, p)
     if mode ~= 'off' and c then
         local remaining = steps and steps - c.step or 1
         if remaining > 0 then
-            local path = chain.continue(c.props, c.step, remaining, list, opt)
+            local path = remaining == 1 and closing.best(s, c, list, opt) or chain.continue(c.props, c.step, remaining, list, opt)
             if #path > 0 then
                 ctx.live, ctx.path = c, path
                 ctx.more_steps = #path > 1

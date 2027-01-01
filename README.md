@@ -293,6 +293,9 @@ Full Break, Armor Break, Weapon Break and Shield Break are used once on each ene
 Your own order goes on with the next step, and the one after the break opens the chain. It uses a break again after 2 minutes.
 On an enemy that four of your strongest weaponskill would kill, it leaves them out. `//ap sc breaks off` stops this, or the switch on the Weaponskills page.
 
+When it closes a skillchain with one weaponskill, it picks the one that does the most together with the skillchain. So Upheaval with Fusion can go before Ukko's Fury with Light.
+It goes by what your weaponskills did to that kind of enemy before. Without numbers yet, or with Enemy records off on the Config page, it makes the highest level it can.
+
 Each weapon type has its own chain. Aeonic weapons such as Chango are supported: with aftermath up, Upheaval can
 follow Light and make Radiance. With the game connected, the page goes by the weapon you are holding.
 
