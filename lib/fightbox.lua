@@ -525,7 +525,7 @@ end
 -- For the small one.
 fightbox.words = {width = width, paint = paint, left = left, right = right, cut = cut, ago = ago, commas = commas, ills = ills}
 
--- The first line. room: letters there are for it. points: {{'Exemplar 88.2k/hr', 'ML 24 in 2h 10m'}}, of which as many are shown as fit
+-- The first line. room: letters there are for it. points: {{'Exemplar 88.2k/hr', 'ML 24 in 2h 10m'}}, of which as many of the last ones are shown as fit
 local function top_line(top, points, room)
     local first = {{'AutoPilot ', 'gold'}, top.on and {'ON', 'good'} or {'OFF', 'bad'}, {'  ' .. top.job, 'info'}}
     if not top.on then
@@ -535,12 +535,15 @@ local function top_line(top, points, room)
     if (top.setup or '') ~= '' then first[#first + 1] = {'  ' .. top.setup, 'info'} end
     if (top.hunter or '') ~= '' then first[#first + 1] = {'  TH ' .. top.hunter, 'gold'} end
     room = room - width(first)
-    for _, p in ipairs(points or {}) do
-        local more = {{'     ' .. p[1]}, {p[2] ~= '' and '  ' .. p[2] or '', 'head'}}
-        room = room - width(more)
+    local from, parts = #(points or {}) + 1, {}
+    for i = from - 1, 1, -1 do
+        local p = points[i]
+        parts[i] = {{'     ' .. p[1]}, {p[2] ~= '' and '  ' .. p[2] or '', 'head'}}
+        room = room - width(parts[i])
         if room < 0 then break end
-        for _, part in ipairs(more) do first[#first + 1] = part end
+        from = i
     end
+    for i = from, #(points or {}) do for _, part in ipairs(parts[i]) do first[#first + 1] = part end end
     return paint(first)
 end
 

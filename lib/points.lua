@@ -127,7 +127,8 @@ function points.box(state, now)
     return ('%-8s%9s%13s\n'):format('Points', 'an hour', 'total') .. table.concat(lines, '\n')
 end
 
--- For the first line of the fight window: {{'Exemplar 88.2k/hr', 'ML 24 in 2h 10m'}, ...}, the kinds you are getting now, exemplar points first.
+-- For the first line of the fight window: {{'Merits 12/30', ''}, {'Limit 61.4k/hr', ''}, {'Exemplar 88.2k/hr', 'ML 24 in 2h 10m'}}, the kinds you are
+-- getting now, in the order you go through them: your merits, then exp or limit, capacity and exemplar points.
 -- displays/points says where they are, in points.source. Its own box stays away for a moment after each time this is asked.
 local AWAY, asked = 1.5, nil
 function points.away(now) return asked ~= nil and now - asked < AWAY end
@@ -135,10 +136,14 @@ function points.brief(now)
     local state, out = points.source and points.source(), {}
     if not state then return out end
     asked = now
-    for i = #points.ORDER, 1, -1 do
-        local kind, name = points.ORDER[i][1], points.ORDER[i][2]
+    for _, o in ipairs(points.ORDER) do
+        local kind, name = o[1], o[2]
         local speed = points.speed(state, kind, now)
-        if state.kinds[kind] and speed ~= 0 then out[#out + 1] = {name .. ' ' .. (speed and points.short(speed) or '...') .. '/hr', NEXT[kind](state.know, speed) or ''} end
+        if state.kinds[kind] and speed ~= 0 then
+            local next = NEXT[kind](state.know, speed) or ''
+            if kind == 'limit points' and next ~= '' then table.insert(out, 1, {'Merits ' .. next:gsub(' merits$', ''), ''}) next = '' end
+            out[#out + 1] = {name .. ' ' .. (speed and points.short(speed) or '...') .. '/hr', next}
+        end
     end
     return out
 end

@@ -578,6 +578,19 @@ test('the points and the buffs are switched on with a command', function()
     ap('overlay fight buffs') ap('overlay fight points') ap('overlay fight apart') play(1)
 end)
 
+test('your points go in the order you get them, with your merits first', function()
+    local points = require('lib/points')
+    local was, now = points.source, 1000
+    local function kind() return {total = 5, first = 0, log = {}, list = {}} end
+    local state = {kinds = {['limit points'] = kind(), ['capacity points'] = kind(), ['exemplar points'] = kind()}, know = {merits = 75, most_merits = 75, job_points = 500, master = 47, ep = 1, ep_need = 1000}}
+    local speed = points.speed
+    points.source, points.speed = function() return state end, function() return 1000 end
+    local out = {}
+    for i, p in ipairs(points.brief(now)) do out[i] = p[1]:match('^%S+') end
+    points.source, points.speed = was, speed
+    same(table.concat(out, ' '), 'Merits Limit Capacity Exemplar', 'the order')
+end)
+
 test('all the cards the same size', function()
     begin('WAR', 'SAM') ap('overlay fight wide') play(1)
     ap('overlay fight same') ap('overlay arrange') play(1) -- it puts each on its own too
@@ -715,7 +728,7 @@ test('the columns stay straight and it never grows, however much there is', func
     for i = 1, 5 do d.scores[i] = {name = 'Averyveryverylongname', a_second = '9.99M', total = '999.99M'} end
     d.heals = {}
     for i = 1, 3 do d.heals[i] = {name = 'Averyveryverylongname', a_second = '9.99M', total = '999.99M'} end
-    d.points = {{'Exemplar 88.2k/hr', 'ML 24 in 2h 10m'}, {'Capacity 999.9k/hr', '500 job points'}, {'Limit 999.9k/hr', '12/30 merits'}, {'Exp 999.9k/hr', 'level 99 in 12h 10m'}}
+    d.points = {{'Merits 12/30', ''}, {'Exp 999.9k/hr', 'level 99 in 12h 10m'}, {'Limit 999.9k/hr', ''}, {'Capacity 999.9k/hr', '500 job points'}, {'Exemplar 88.2k/hr', 'ML 24 in 2h 10m'}}
     d.chain.magic, d.chain.elements = 9, 'Fire, Wind, Thunder, Light'
     d.hurt = d.heals
     d.gear = {weapon = 'A Very Long Weapon Name', modes = {{'TH', 'Full Time'}, {'Gear', 'TP'}, {'Dual Box', 'A long mode'}, {'More', 'Another one'}}, stats = {}}

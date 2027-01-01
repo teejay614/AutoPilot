@@ -125,7 +125,7 @@ ENEMY   Bubble Shower           on you   now
 **The wide strip** is what you get first. It starts on top of your chat, between the game's menu and your party. Each part has a box of its own around it:
 
 ```
-AutoPilot ON  WAR/SAM     Exemplar 88.2k/hr  ML 24 in 2h 10m     Limit 61.4k/hr  12/30 merits                                                                       | GEAR Chango
+AutoPilot ON  WAR/SAM     Merits 12/30     Limit 61.4k/hr     Exemplar 88.2k/hr  ML 24 in 2h 10m                                                                       | GEAR Chango
 YOU  TP 1,840              | LOCUS GHOST CRAB  61%  +2  | DEBUFFS             | PARTY DEBUFFS         | DAMAGE     DPS  Total | TAKEN       /s  Total | SKILLCHAIN step 2 GO 4.2s     | DT TH None
 Now  Using King's Justice  | Now  Bubble Shower  on you | Paralyze II    ! ~8 | You      STR Down     | Teejay    1404 412.0k | Kujat       28   8.2k | Fusion                        | PDT 50% MDT 50%
  3s  Upheaval       21,287 |  8s  Big Scissors      339 | Slow II         ~24 | Joachim  Silence +2   | Joachim    321  94.5k | Teejay       9   2.6k | > King's Justice 3 Light      | Haste 38% 29% 10%
