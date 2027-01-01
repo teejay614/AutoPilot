@@ -1,5 +1,6 @@
 // Made by tools/history.py, which GitHub runs with each release. Newest first. prs: the number and title of each pull request.
 const HISTORY = [
+{"version": "0.75.4", "date": "2027-01-01T19:32Z", "items": ["The Party buffs card is easier to read: what you have at the top, green when all of you have it and yellow when somebody does not, and under it only who misses what."], "prs": [[342, "Overlay: the Party buffs card is easier to read"]]},
 {"version": "0.75.3", "date": "2027-01-01T19:27Z", "items": ["When an enemy dies, what it did is cleared from the enemy card. The next one starts empty."], "prs": [[343, "Overlay: when an enemy dies, what it did is cleared"]]},
 {"version": "0.75.2", "date": "2027-01-01T19:21Z", "items": ["Your points beside AutoPilot ON go in the order you get them: merits, exp or limit points, capacity points, then exemplar points."], "prs": [[341, "Overlay: your points go in the order you get them"]]},
 {"version": "0.75.1", "date": "2027-01-01T19:18Z", "items": ["The Party buffs and Party debuffs cards have the full names, so two people whose names start alike are not mixed up."], "prs": [[340, "Overlay: the party cards have the full names"]]},
