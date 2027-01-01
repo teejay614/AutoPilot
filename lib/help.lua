@@ -67,6 +67,7 @@ return {
         'overlay names [on|off]  the abilities by name, in that list', 'overlay off', 'overlay party [on|off]  debuffs on your party', 'overlay plan [on|off]  what is on, in its order', 'overlay small', 'overlay timers  adds your job abilities', 'overlay timers on|off  only those'}},
     {'pact', 'blood pacts: calls the avatar, sends it at your target and does the pact', {'pact <name>  like pact volt strike. The first letters are enough', 'pact <avatar>  only call it', 'pact list <avatar>  what it can do', 'pact assault [on|off]  also let it attack the target', 'pact stop',
         'In a macro: /console ap pact volt strike'}},
+    {'partylog', 'write down what everyone in your party and alliance does to a file', {'partylog [on|off]'}},
     {'profile', 'several profiles for one job, for different content', {'profile  which ones there are', 'profile <name>  switch to it, main for the first one', 'profile next  the next one, for a macro',
         'profile new <name>  copy the one in use and switch to it', 'profile rename <name>  another name for the one in use', 'profile delete <name>  a copy goes to backup/profiles',
         'profile gear <mode|off>  the gear mode to go in with this profile, like profile gear TP', 'profile weapon <mode|off>  the same for the weapon mode',

@@ -149,10 +149,11 @@ Below that, the Config page has the settings you only want to set once:
 | **Low HP gear** | Changes to safer gear when your HP is low: below which HP%, to which gear mode, and until which HP% |
 | **Diary** | Writes down what you do each day |
 | **Healing log**, **Debuff log** | Write down your cures and raises, and how long debuffs last |
+| **Party log** | Writes down what everyone in your party and alliance does: the [Party log](#party-log) |
 | **Enemy records** | Learns how long enemies last and how much HP they have, to save abilities for the ones that last and to pick area weaponskills. Off, area weaponskills go by how many enemies there are, and what you chose for an enemy yourself still counts |
 
 - They count on every job and for all your characters. Everything else in a profile stays with the job.
-- The first two used to be kept for each job, and the others for each character. Each keeps what it had until you change it, and the card says which those are. **Use these everywhere** takes over all of them at once, as they are on the job you are on.
+- The first two used to be kept for each job, and the others for each character. The party log and enemy records always count everywhere. Each keeps what it had until you change it, and the card says which those are. **Use these everywhere** takes over all of them at once, as they are on the job you are on.
 - With several game windows open, the others take over what you change.
 - It doesn't matter where you change one. `//ap use diary off`, `//ap diary off` and the switch on the Diary page are the same switch.
 
@@ -1075,6 +1076,7 @@ It works without the game too, on [the public page](https://teejay614.github.io/
 | `//ap damagelog` | How much is in it, and the averages of what you used most on this job |
 | `//ap damagelog savage blade` | Compare the outfits you used one with |
 | `//ap heallog on` or `off` | Write each cure, -na and raise you cast (who, their HP before, how much it healed, overheal, AutoPilot or by hand) and each party death to `data/heals.tsv`. For all your characters |
+| `//ap partylog on` or `off` | Write down what everyone in your party and alliance does to `data/party.tsv`: the [Party log](#party-log). For all your characters |
 | `//ap overlay plan [on\|off]` | What is switched on in a box of its own, instead of in the main box |
 | `//ap overlay move` | Show examples in the boxes so you can drag them. Again when you are done |
 
@@ -1430,6 +1432,23 @@ The files are in `data/damage/` on your PC, and nothing is sent anywhere: `NAME_
 All days of a character together stay under 60 MB. A long day of fighting is about 1 MB, so that is some two months, and then the oldest day goes. The averages still count it.
 Names of other players and chat are never in it.
 
+## Party log
+
+AutoPilot writes down what everyone in your party and alliance does, so you can look up later who healed, who did the damage and who died to what.
+It hears this from the game itself, so it also works for what you hide in chat. It is on from the start. `//ap partylog off` stops it, and so does Party log on the Config page, for all your characters.
+
+- Cures with the HP they gave back and who got them, debuffs taken off, and raises.
+- Damage by weaponskills, spells and abilities, and skillchains. Ordinary swings and shots are added up: one line a minute for each person and enemy.
+- Damage you all take from enemies, added up in the same way for their swings, and deaths with what did it.
+- Trusts are in it, and pets with the name of their owner. Each line has the time, the zone, and the job of who did it if the game told it. It doesn't for most trusts, or for somebody who is anonymous.
+- It only has what happened near enough for the game to tell you.
+- What you do yourself is in the other logs, and not here again: your cures in the healing log, your damage in the [Damage log](#damage-log), and enemy moves that reach you in `data/enemy_moves.tsv`.
+  With the healing log or the damage log off, those of yours are written here.
+- With two of your characters in the game on one PC, both write in it. Look at the lines of one of them, by the name under `seen by`.
+
+It is `data/party.tsv` on your PC, and opens in a spreadsheet. It starts over at 5 MB and keeps the last one as `party.tsv.old`.
+Nothing is sent anywhere. It has the names of the players you play with, so look before you share it. What people say is never in it.
+
 ## Logs
 
 The Logs page shows what happened, newest first, with a search and a button to export it to `exports/NAME_log.txt`. You choose how much is written down. The higher, the closer to the game itself:
@@ -1461,7 +1480,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
   If a file there can't be read, like after a crash, AutoPilot says so in chat, starts a new one and keeps the old one with `.damaged` after its name.
 - `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/colure.lua` your geomancy for its box, `lib/react.lua` picks the answer to a move, `lib/supplies.lua` knows when you run low on tomahawks and ninjutsu tools, `lib/pact.lua` does blood pacts, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishlog.lua` keeps the fishing log, `lib/fishmarket.lua` has the prices of fish, `lib/craftmarket.lua` what crafts earn, `lib/crafter.lua` crafts, `lib/met.lua` the enemies you met, `lib/diary.lua` writes your diary, `lib/overkill.lua` how much HP your weaponskills wasted, `lib/crafting.lua` how many you can make from your bags, `lib/recipes.lua` every recipe, `lib/trend.lua` where prices are going, `lib/contest.lua` remembers the Fish Ranking contest, `lib/besieged.lua` Besieged, `lib/watch.lua` your watch list, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page, `lib/options.lua` describes every choice of the displays and tools for it, `lib/treasure.lua` and `lib/finder.lua` are behind the Treasure and Find items pages, `lib/keys.lua` sets your keys, `lib/magiccommands.lua` has the commands that change your magic, `lib/gearfit.lua` checks your gear against all your job files,
-  `lib/damagelog.lua` writes down your damage, `lib/outfits.lua` what you wore for it, and `lib/damagesums.lua` compares them.
+  `lib/partylog.lua` writes down what your party does, `lib/damagelog.lua` your damage, `lib/outfits.lua` what you wore for it, and `lib/damagesums.lua` compares them.
 - `displays/`: the displays and tools, by their own authors. `lib/displays.lua` runs each one apart from the rest. Their settings are in `data/`.
 - `gearswap/engine/`: GearSwap itself, unchanged. `lib/gearswap.lua` runs it apart from the rest. `gearswap/data/`: the job files and what they share.
 - `tools/history.py` keeps `docs/history.js`, the versions on the Release notes page. GitHub runs it with each release.

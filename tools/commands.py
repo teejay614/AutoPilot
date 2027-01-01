@@ -27,7 +27,7 @@ GROUPS = [
     ('Gear', 'GearSwap, gear modes, and which gear is best.', {'gearswap': 'gs warp', 'gear': 'gear DT', 'weapon': 'weapon Chango', 'lowhp': 'lowhp on', 'needs': 'needs', 'best': 'best war', 'fit': 'fit war'}),
     ('Fishing, crafting and prices', 'Catch, make, buy and sell.', {'fish': 'fish limit 50', 'craft': 'craft bronze ingot 12', 'watch': 'watch add shard of mercy 350k', 'auctions': 'auctions'}),
     ('Missions and content', 'What you finished, and what is left.', {'missions': 'missions promathia', 'quests': 'quests bastok', 'assault': 'assault lebros', 'gaol': 'gaol 1', 'besieged': 'besieged'}),
-    ('Profiles and logs', 'Keep, switch and share your settings, and write down what happens.', {'profile': 'profile next', 'export': 'export', 'import': 'import', 'reload': 'reload', 'diary': 'diary on', 'damagelog': 'damagelog savage blade', 'heallog': 'heallog on', 'log': 'log on', 'logs': 'logs save'}),
+    ('Profiles and logs', 'Keep, switch and share your settings, and write down what happens.', {'profile': 'profile next', 'export': 'export', 'import': 'import', 'reload': 'reload', 'diary': 'diary on', 'damagelog': 'damagelog savage blade', 'heallog': 'heallog on', 'partylog': 'partylog on', 'log': 'log on', 'logs': 'logs save'}),
     ('Displays', 'The boxes of the old display addons, built in.', {'show': 'show list'}),
     ('Tools', 'Small helpers from other addons, built in, and a few that only AutoPilot has.', {'tools': 'tools'}),
 ]
