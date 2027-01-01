@@ -2,7 +2,7 @@
 local parts = require('lib/parts')
 local displays = require('lib/displays')
 local KEYS = {'fighting', 'gear', 'boxes', 'fishing', 'crafting', 'prices', 'bags', 'world', 'party'}
-local BOXES = {'foe', 'moves', 'party', 'geo', 'countdown', 'plan'} -- AutoPilot's own
+local BOXES = {'foe', 'moves', 'party', 'geo', 'countdown', 'supplies', 'plan'} -- AutoPilot's own
 
 ------------------------------------------------------------------ the list and the rules, without a game
 

@@ -466,6 +466,8 @@ Clear Salve and Super Revitalizer can't be added: the addon can't tell when they
 - While Auto is on and food is switched on, AutoPilot says once when you have 2 or fewer left, "Low on food: 2 Grape Daifuku left",
   and once when you have none: "Out of food: no more Grape Daifuku". All the food that is on in your list counts together.
   It says it again after you had more than 2 and ran low again.
+- The Supplies box in the game shows food and medicine that is on and that you have 2 or fewer of, next to Throwing Tomahawks, Angons and ninjutsu tools.
+  Medicine you only get inside a battlefield, like Lucid Potions, is left out. What doesn't stack, like elixirs and potions, only shows when you have none. `//ap overlay supplies off` hides the box.
 - Only items in your inventory (or temporary items) are used, and you need to be standing still. If AutoPilot is running for you, it stops first.
 - If an item is used up but doesn't fix the problem, it waits longer before each new try. Doom, HP and MP are exceptions.
 - Nothing except a Doom cure is used while you are Invisible.
@@ -1124,6 +1126,7 @@ It works without the game too, on [the public page](https://teejay614.github.io/
 | `//ap overlay moves [on\|off]` | Box with the moves and spells enemies are starting. Each enemy's last one stays until it starts another or dies, with a few words under a move about what it does |
 | `//ap overlay geo [on\|off]` | Box with your Indi spell and its time left, your luopan with its HP and distance, and who has your Entrust, each with the stat it changes. Only shows on Geomancer |
 | `//ap overlay countdown [on\|off]` | Timers: the time left on everything that is on you, and when your abilities and spells are ready again. Spells with a recast under 15 seconds are left out |
+| `//ap overlay supplies [on\|off]` | Box with what you are out of, in red, or low on: Throwing Tomahawks, Angons, ninjutsu tools, medicine and food. Only what is switched on, and no box when you have enough |
 | `//ap overlay party [on\|off]` | Box with the debuffs on your party and trusts. `(aura)` after one means it seems to come from an enemy's aura, so it will be back if you remove it while they stand there. The game doesn't say, so it goes by a debuff turning up with no enemy move behind it. It can miss one when an enemy is using moves at the same time, and can't tell for trusts |
 | `//ap log on` or `off` | Write when each debuff lands and ends to `data/debuffs.tsv` on your PC, to check the countdowns: it wore off, was cast again or replaced, the enemy died, or a hit woke it up. Someone else's says `ran out` when its time is up, as the game never says it wore off. Resists are in it too, and spells that had no effect. For all your characters |
 | `//ap diary on` or `off` | Write down what you do, for the [Diary](#diary) page |

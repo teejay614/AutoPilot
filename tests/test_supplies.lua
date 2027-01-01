@@ -285,3 +285,65 @@ test('nothing about food with food off, Auto off, an empty list, or while zoning
     play(3)
     same(supplies_said(), 0, 'said after loading')
 end)
+
+------------------------------------------------------------------ the box
+
+-- The lines of the Running low box as plain words, or nil when it is not there.
+local function low_box(list, p)
+    local supplies, view = require('lib/supplies'), require('lib/view')
+    local text = view.supplies(supplies.short(list, p))
+    return text and text:gsub('\\cs%b()', ''):gsub('\\cr', ''):gsub('%s+', ' ') or nil
+end
+local function bags(items, more)
+    local s = {items = items, stock = items, supplies = {}}
+    for k, v in pairs(more or {}) do s[k] = v end
+    return s
+end
+local function rules(med, food, ...)
+    local list = {}
+    for i, x in ipairs({...}) do list[i] = {item = x[1], food = x[2] or nil, on = x[3] ~= false} end
+    return {medicine = {on = med, food = food, rules = list}}
+end
+
+test('the box: out first, then low, and nothing with plenty', function()
+    local p = rules(true, true, {'Echo Drops'}, {'Holy Water'}, {GRAPE, true})
+    same(low_box(bags({['Echo Drops'] = 12, ['Holy Water'] = 3, [GRAPE] = 3}), p), nil, 'with plenty')
+    same(low_box(bags({['Echo Drops'] = 2, [GRAPE] = 1}), p), 'Running low out Holy Water 2 Echo Drops 1 Grape Daifuku', 'the box')
+    local tomahawk = {name = 'Tomahawk', item = {id = 1, name = 'Throwing Tomahawks'}, count = 0, others = 0}
+    same(low_box(bags({['Echo Drops'] = 12, ['Holy Water'] = 12, [GRAPE] = 12}, {supplies = {tomahawk}}), p), 'Running low out Throwing Tomahawks', 'tomahawks')
+    tomahawk.count = 26
+    same(low_box(bags({['Echo Drops'] = 12, ['Holy Water'] = 12, [GRAPE] = 12}, {supplies = {tomahawk}}), p), nil, '26 tomahawks')
+end)
+
+test('the box leaves out what is off, and medicine you only get in a battlefield', function()
+    same(low_box(bags({}), rules(false, false, {'Echo Drops'}, {GRAPE, true})), nil, 'both switches off')
+    same(low_box(bags({}), rules(true, true, {'Echo Drops', nil, false}, {GRAPE, true, false})), nil, 'both items off')
+    same(low_box(bags({}), rules(true, true, {'Lucid Potion I'}, {"Monarch's Drink"}, {'Poison Buffer'}, {'Healing Salve I'})), nil, 'temporary items')
+    same(low_box(bags({['Hi-Elixir'] = 1}), rules(true, true, {'Hi-Elixir'})), nil, 'one elixir')
+    same(low_box(bags({}), rules(true, true, {'Hi-Elixir'})), 'Running low out Hi-Elixir', 'no elixir')
+    local empty_bags = {items = {}, supplies = {}}
+    same(low_box(empty_bags, rules(true, true, {'Echo Drops'})), nil, 'bags that are not there yet')
+end)
+
+test('the box: one food left of several is enough, and with none it names them all', function()
+    local p = rules(true, true, {GRAPE, true}, {CREPE, true})
+    same(low_box(bags({[CREPE] = 12}), p), nil, 'plenty of the other')
+    same(low_box(bags({[CREPE] = 1}), p), 'Running low 1 Pear Crepe', 'one left')
+    same(low_box(bags({}), p), 'Running low out Grape Daifuku out Pear Crepe', 'none')
+end)
+
+local function on_screen(text) for _, b in pairs(boxes) do if b.shown ~= false and b.text and b.text:find(text) then return true end end return false end
+test('the box is on your screen until you switch it off or have enough again', function()
+    eater({{GRAPE, true}}, {})
+    play(2)
+    check(on_screen('Running low.*out.*Grape Daifuku'), 'not on the screen')
+    ap('overlay supplies off')
+    play(1)
+    check(not on_screen('Running low'), 'still there')
+    ap('overlay supplies on')
+    play(1)
+    check(on_screen('Running low'), 'not back')
+    carry(2, GRAPE, 12)
+    play(3)
+    check(not on_screen('Running low'), 'there with plenty')
+end)

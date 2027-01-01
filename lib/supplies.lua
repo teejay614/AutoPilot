@@ -5,6 +5,7 @@ local supplies = {}
 
 supplies.LOW = 25 -- about a quarter of a stack of 99
 supplies.LOW_FOOD = 2 -- an hour or more, as most food lasts 30 minutes or longer
+supplies.LOW_MEDICINE = 2
 local SLOW = 30   -- seconds after zoning to believe your bags anyway, if the game never said it was done with them
 
 -- Those are worn in your ammo slot, so your wardrobes count for them too.
@@ -79,6 +80,46 @@ function supplies.look(s, p, counts)
     for name, m in pairs(s.pull_moves or {}) do
         if m.kind == 'ja' and s.out[name] or m.kind == 'spell' and short(tool(name), true) then m.known, m.ready, m.recharging = false, false, false end
     end
+end
+
+-- Medicine you only get inside a battlefield or the like. Having none is normal, so the box leaves it out.
+local GIVEN = {'^Lucid ', '^Dusty ', ' Drink$', ' Tonic$', ' Buffer$', '^Healing ', '^Mana ', '^Hyper ', '^Megalixir$', '^Catholicon', '^Daedalus Wing$'}
+-- The medicine that stacks. Of the rest one is a normal number to carry, so those only show when you have none.
+local STACKS = {['Echo Drops'] = true, ['Eye Drops'] = true, ['Antidote'] = true, ['Remedy'] = true, ['Rmdy. Ointment'] = true,
+    ['Holy Water'] = true, ['Hallowed Water'] = true, ['Panacea'] = true, ['Icarus Wing'] = true}
+local function given(name)
+    for _, pattern in ipairs(GIVEN) do if name:find(pattern) then return true end end
+    return false
+end
+
+-- What you are out of or low on, for the box: {name, count}, the ones you are out of first. Only what is switched on.
+function supplies.short(s, p)
+    local out, low, seen = {}, {}, {}
+    local function add(name, count, most)
+        if count > most or seen[name] then return end
+        seen[name] = true
+        local list = count == 0 and out or low
+        list[#list + 1] = {name = name, count = count}
+    end
+    if not s.stock then return out end -- your bags are not all there yet
+    for _, x in ipairs(s.supplies or {}) do
+        add(x.count == 0 and x.others > 0 and x.any.name or x.item.name, x.count + x.others, supplies.LOW)
+    end
+    local foods, total = {}, 0
+    for _, r in ipairs(p.medicine.rules) do
+        local count = s.items[r.item] or 0
+        if not r.on then -- nothing to say about it
+        elseif r.food then
+            foods[#foods + 1], total = {name = r.item, count = count}, total + count
+        elseif p.medicine.on and not given(r.item) then
+            add(r.item, count, STACKS[r.item] and supplies.LOW_MEDICINE or 0)
+        end
+    end
+    if p.medicine.food and total <= supplies.LOW_FOOD then -- one of them is enough, so it is about all of them together
+        for _, f in ipairs(foods) do if total == 0 or f.count > 0 then add(f.name, f.count, supplies.LOW_FOOD) end end
+    end
+    for _, x in ipairs(low) do out[#out + 1] = x end
+    return out
 end
 
 -- The line about your food, or nil. All that is switched on in your list counts together, as it eats the next one when the first is gone.

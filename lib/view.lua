@@ -157,6 +157,14 @@ function view.countdown(c)
     return #L > 0 and table.concat(L, '\n') or nil
 end
 
+-- list = from supplies.short. Red is out, yellow is nearly out.
+function view.supplies(list)
+    if #list == 0 then return end
+    local L = {paint('head', 'Running low')}
+    for _, x in ipairs(list) do L[#L + 1] = paint(x.count == 0 and 'bad' or 'head', ('%5s'):format(x.count == 0 and 'out' or x.count)) .. '  ' .. x.name end
+    return table.concat(L, '\n')
+end
+
 -- list = from track.box, with note = what a move does, in a few words.
 function view.moves(list)
     if #list == 0 then return end
@@ -261,6 +269,7 @@ view.SAMPLES = {
     moves = view.moves({{who = 'Enemy moves', name = 'Blizzard IV', element = 'Ice', on = 'you', me = true, left = 3}, {who = 'Goblin', name = 'Bomb Toss', note = 'Fire damage, area', over = true, state = 'done'}}),
     geo = view.geo({{kind = 'Indi', name = 'Indi-Fury', does = 'Attack +', on = 'you', left = 154}, {kind = 'Luopan', name = 'Geo-Frailty', does = 'Defense -', on = 'Test Crab', hpp = 72, far = 8}, {kind = 'Entrust', name = 'Indi-Haste', does = 'Attack speed +', on = 'Joachim', left = 41, about = true}}),
     countdown = view.countdown({buffs = {{name = 'Haste', left = 38}, {name = 'Protect', left = 1604}}, recasts = {{name = 'Provoke', left = 7}, {name = 'Berserk', left = 212}}}),
+    supplies = view.supplies({{name = 'Throwing Tomahawks', count = 0}, {name = 'Echo Drops', count = 2}}),
     party = view.party({{name = 'You', effects = {{name = 'Silence', danger = true}, {name = 'Poison', cure = true}}}, {name = 'Joachim', effects = {{name = 'Bio', cure = true, aura = true}, {name = 'Defense Down'}}}}),
 }
 
