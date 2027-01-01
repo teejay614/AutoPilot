@@ -1,5 +1,6 @@
 -- What the card with your party's buffs says: what most of you have, and who misses one of those.
 -- The game lists the buffs of players. Of trusts it says nothing, so they don't count.
+local FIGHTERS = require('lib/asking').FIGHTERS
 local partybuffs = {}
 
 -- What somebody casts on all of you, in the order it is shown, with short names.
@@ -17,6 +18,9 @@ local CAST = {
     {'Barfire', 100}, {'Barblizzard', 101}, {'Baraero', 102}, {'Barstone', 103}, {'Barthunder', 104}, {'Barwater', 105}, {'Barsleep', 106}, {'Barpoison', 107},
     {'Barparalyze', 108}, {'Barblind', 109}, {'Barsilence', 110}, {'Barpetrify', 111}, {'Barvirus', 112}, {'Baramnesia', 286},
 }
+-- These only give MP, so a job that fights with its weapon doesn't miss them. A Dark Knight does, like in lib/asking.lua.
+local FOR_MP = {Refresh = true, Ballad = true}
+local function no_use(job, name) return FOR_MP[name] and job ~= 'DRK' and FIGHTERS[job or ''] or false end
 local function has(status, b)
     for i = 2, #b do if status and status[b[i]] then return true end end
     return false
@@ -27,13 +31,18 @@ end
 function partybuffs.look(members, known)
     local here = {}
     for _, m in ipairs(members or {}) do
-        if not m.ally and (m.hpp or 0) > 0 and (m.me or known(m.id)) then here[#here + 1] = {name = m.me and 'You' or m.name, status = m.status, missing = {}} end
+        if not m.ally and (m.hpp or 0) > 0 and (m.me or known(m.id)) then here[#here + 1] = {name = m.me and 'You' or m.name, job = m.job, status = m.status, missing = {}} end
     end
     local out = {all = {}, list = {}, sure = #here}
     for _, b in ipairs(CAST) do
-        local without = {}
-        for _, one in ipairs(here) do if not has(one.status, b) then without[#without + 1] = one end end
-        if #without < #here / 2 then
+        local without, count = {}, 0 -- count: how many it is of use to
+        for _, one in ipairs(here) do
+            if not no_use(one.job, b[1]) then
+                count = count + 1
+                if not has(one.status, b) then without[#without + 1] = one end
+            end
+        end
+        if #without < count / 2 then
             out.all[#out.all + 1] = {b[1], some = without[1] ~= nil}
             for _, one in ipairs(without) do one.missing[#one.missing + 1] = b[1] end
         end
