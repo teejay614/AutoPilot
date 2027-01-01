@@ -807,7 +807,7 @@ test('a trust the game refuses for a moment is called again, and the fight waits
     same(wait_for_attack(9), 5000, 'attacked while the place is not free')
     -- After that fight it is too soon for a spell. That passes, so it calls again before it attacks.
     fight(mob)
-    play(25)
+    play(35)
     clear()
     stop_fighting()
     mob.claim_id, mob.status = 0, 0
