@@ -512,6 +512,17 @@ local OWN = {
     } end},
 }
 
+OWN[#OWN + 1] = {key = 'sortie', name = 'Sortie, burst first', of = function()
+    if not ctx.settings.sortie then return {} end
+    local function below(id, label, note)
+        local o = number(id, label, 0, 99, function() return ctx.settings['sortie_' .. id] end, function(_, v) ctx.settings['sortie_' .. id] = v ctx.save() end, note)
+        o.whole = true
+        return o
+    end
+    return {below('low', 'Hold back below this HP%', 'For weaponskills whose damage it does not know yet, and for other damage'),
+        below('turn', 'Turn away below this HP%', 'Your swings stop then. 0 is never')}
+end}
+
 local function there(d, o) return not o.there or o.there(d) end
 local function choices_of(d, o) return type(o.choices) == 'function' and o.choices(d) or o.choices end
 local function describe(key, name, d, all)
@@ -524,7 +535,7 @@ local function describe(key, name, d, all)
     end
     return t
 end
-local OWN_PART = {follow = 'following', inviting = 'inviting', trustorder = 'trusts', modes = 'gear'}
+local OWN_PART = {follow = 'following', inviting = 'inviting', trustorder = 'trusts', modes = 'gear', sortie = 'sortie'}
 local function find(key, id)
     local off = require('lib/parts').refuse(OWN_PART[key] or key == 'shopprices' and 'prices')
     if off then return nil, off end

@@ -2670,6 +2670,9 @@ const FEATURES = [
     more: 'For your Vengeance levels, ask the Pilgrim Moogle in Rabao for a status report on Sheol: Gaol, once on each character.'},
   {key: 'besieged', name: 'Besieged', part: 'world', page: 'besieged', words: 'al zahbi mamool troll undead',
     line: 'Follows the beastmen armies and tells you when they march.'},
+  {key: 'sortie', name: 'Sortie, burst first', part: 'world', words: 'cachaemic magic burst chest sector hold kill',
+    line: 'Leaves Cachaemic enemies alive until somebody magic bursts on them.',
+    more: 'For the two chests in Sector C, 3 enemies each. A box says when your target may die. Type //ap sortie kill to let one die without a burst.'},
   {key: 'whereisdi', name: 'Domain Invasion', part: 'world', show: 'whereisdi', words: 'di whereisdi escha reisenjima',
     line: 'Tells you where it is now, from whereisdi.com.',
     more: 'Type //di. It also tells the site where DI is when you see it, to help other players.'},
@@ -3957,7 +3960,7 @@ function drawTools(all) {
   $('gear-note').textContent = !live || !game.job ? 'Connect to your game to change these. Type //ap ui in game.' : !modes ? 'This needs the new version of the addon. Type //lua reload AutoPilot in game.'
     : modes.options.length || modes.actions.length ? 'The modes of your job file. They change what AutoPilot puts on for each thing you do.' : 'Your job file has not told AutoPilot its modes. Turn on GearSwap under Changing my gear in Config, or wait a moment after changing jobs.';
   for (const t of all) {
-    const own = $('tool-' + t.key), row = own || $('show-' + t.key)?.closest('li');
+    const own = $('tool-' + t.key), row = own || ($('show-' + t.key) || $('use-' + t.key))?.closest('li');
     if (!row) continue;
     const box = toolBoxes[t.key] ||= !own && row.querySelector('details.choices') || el(own ? 'div' : 'details', {className: 'choices'}), help = own ? null : box.querySelector(':scope > .help'), kinds = JSON.stringify([t.options.map(o => ({...o, value: 0})), t.actions]); // without what is picked
     if (!box.parentNode) row.append(box);

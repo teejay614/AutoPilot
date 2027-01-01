@@ -70,7 +70,7 @@ end)
 test('Everything leaves the features you switched off, and says how many', function()
     fresh('world')
     for _, f in ipairs(parts.FEATURES) do if f.show then settings.show[f.show] = true end end
-    settings.gearswap, settings.callout = true, true
+    settings.gearswap, settings.callout, settings.sortie = true, true, true
     parts.change('clock off')
     settings.show.omen = false
     same(parts.change('everything'), 'Every part is on. 2 features inside stay off: //ap use says which.', 'what it says')

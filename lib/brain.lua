@@ -10,6 +10,7 @@ local area = require('lib/area')
 local finish = require('lib/finish')
 local breaks = require('lib/breaks')
 local closing = require('lib/closing')
+local sortie = require('lib/sortie')
 local brain = {}
 
 local JA_TIME = 1.2        -- seconds one job ability costs
@@ -59,6 +60,7 @@ function brain.ability_state(a, s, p, ctx)
     local behind = a.behind
     if behind == nil then behind = BEHIND[a.name] end
     if behind and not s.buffs[HIDE] and not support.behind(s) then return false, 'get behind it' end
+    if ctx.sortie and ctx.sortie.low and sortie.hurts(a.name) then return false, 'waiting for a magic burst' end
     if a.fuel and ctx.long_chain and s.engaged and not ctx.live then return false, 'saved for chain' end
     return true, 'ready'
 end
@@ -219,8 +221,12 @@ local function weaponskill(s, p, ctx, time_left, opens_in)
 end
 
 function brain.decide(s, p)
-    local ctx = area.plan(s, p, finish.plan(s, p, brain.plan(s, p))) -- with several enemies close, one that hits them all
+    local ctx = brain.plan(s, p)
+    if not sortie.needs(s.target) then ctx = finish.plan(s, p, ctx) end
+    if not sortie.close(s) then ctx = area.plan(s, p, ctx) end -- with several enemies close, one that hits them all
     ctx.held = support.holds(s, p)
+    ctx.sortie = sortie.look(s, ctx.path[1] and ctx.path[1].name) -- it has to be magic burst before it dies
+    if ctx.sortie then ctx.held.weaponskills = ctx.held.weaponskills or ctx.sortie.why end
     s.no_ja = s.blocked or ctx.held.abilities
     local function out(action, note) return action, note, ctx end
 
@@ -238,6 +244,7 @@ function brain.decide(s, p)
         ctx.hold = true
         return out(nil, why)
     end
+    if ctx.sortie and ctx.sortie.turn and not s.turn then ctx.away = s.target end -- your swings stop, and the rest goes on
     if s.turn and s.turn.still then ctx.hold = true end
     if s.busy then return out(nil, s.turn and s.turn.text or s.busy) end
 
@@ -359,7 +366,7 @@ function brain.decide(s, p)
             local action, text = role(roles.roll(s, p))
             if action then return action, text end
         end
-        if not ctx.held.attack then return role(roles.shoot(s, p)) end
+        if not ctx.held.attack and not (ctx.sortie and ctx.sortie.low) then return role(roles.shoot(s, p)) end
     end
     function groups.geo()
         if linking then return end
@@ -381,7 +388,7 @@ function brain.decide(s, p)
                 local burst, _, wait = attack.burst(s, p)
                 if burst or wait then return end -- a burst comes first, even from lower in the order
             end
-            return cast(attack.debuff(s, p, nil, level))
+            return cast(attack.debuff(s, p, s.foe and sortie.needs(s.foe) and ctx.sortie and ctx.sortie.low and sortie.harmless or nil, level))
         end
     end
     function groups.trusts()

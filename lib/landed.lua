@@ -167,6 +167,7 @@ function landed.action(a)
         return zone and zone.en or '', player.main_job .. '/' .. (player.sub_job or '')
     end)
     require('lib/area').seen(a, os.clock(), res, who)
+    require('lib/sortie').seen(a, who)
     require('lib/bars').seen(a, os.clock(), res, who)
     require('lib/auras').action(a, os.clock(), who)
     if (a.category == 7 or a.category == 8) and profile and profile.react.on and a.actor_id ~= player.id then shared.last_tick = 0 end -- answer it right away

@@ -80,6 +80,7 @@ local settings = config.load({
     auto_key = '', ui_key = '', -- keys that start and stop Auto, and open the editor: see lib/keys.lua
     pact_assault = true, -- //ap pact also sends your avatar at the enemy: see lib/pact.lua
     your_turn = true, -- what you press by hand goes before what Auto would do next: see lib/yours.lua
+    sortie = false, sortie_low = 30, sortie_turn = 15, -- leave Cachaemic enemies alive until somebody magic bursts on them: see lib/sortie.lua
     follow_gap = 2, -- yalms from the player you follow to stop at
     debuff_log = true, -- write how long debuffs last to data/debuffs.tsv
     heal_log = true, -- write down your cures, -nas and raises, and party deaths, to data/heals.tsv: see lib/heallog.lua
@@ -96,6 +97,7 @@ local settings = config.load({
     geo_box = {pos = {x = 320, y = 400}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     countdown_box = {pos = {x = 620, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     supplies_box = {pos = {x = 620, y = 480}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
+    sortie_box = {pos = {x = 500, y = 220}, text = {font = 'Consolas', size = 14}, bg = {alpha = 170}, padding = 6, flags = {draggable = true, bold = true}},
     party_box = {pos = {x = 20, y = 480}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
 })
 -- Which boxes, displays and tools are on is the same for all your characters, so it has a file of its own.
@@ -137,7 +139,7 @@ end
 
 local box = texts.new('', settings.box, settings)
 local boxes = {foe = texts.new('', settings.foe_box, settings), moves = texts.new('', settings.moves_box, settings), party = texts.new('', settings.party_box, settings), plan = texts.new('', settings.plan_box, settings), geo = texts.new('', settings.geo_box, settings), countdown = texts.new('', settings.countdown_box, settings),
-    supplies = texts.new('', settings.supplies_box, settings)}
+    supplies = texts.new('', settings.supplies_box, settings), sortie = texts.new('', settings.sortie_box, settings)}
 -- the wide fight window has its own box, so each shape stays where you drag it
 local placing = false -- showing examples in all of them, so you can drag them
 local friends = {}    -- character ids of you, your party and your alliance
@@ -614,6 +616,8 @@ windower.register_event('outgoing text', function(text, modified, blocked)
     if require('lib/yours').press(text, os.clock(), modified, blocked) then return '' end -- an empty line, so other addons don't act on it either
 end)
 
+require('lib/sortie').setup({on = function() return switches.parts.uses('sortie') end, settings = settings, messages = res.action_messages})
+
 acting.setup({shared = shared, note = note, pulling = pulling, casts = CASTS, ja_by_name = ja_by_name, trust_by_name = trust_by_name,
     profile = function() return switches.parts.profile(profile) end})
 
@@ -649,6 +653,7 @@ local unlocked_at = 0
 -- Faces away from an enemy while it uses a move, then back again. Returns true while it is in charge of where you look.
 local function look_away(s)
     local away = s.ctx.away
+    shared.back_to_it = away ~= nil and away == s.target -- for a magic burst, see lib/sortie.lua: what you press waits until you face it again
     if not away and not turned then return end
     local function face(m, back)
         local to = -math.atan2(m.y - s.me.y, m.x - s.me.x) + (back and math.pi or 0)
@@ -959,6 +964,11 @@ local function draw_boxes(s)
     end
     if s and profile and (switches.parts.runs('plan') and not displays.hidden() or placing) then text.plan = view.plan(switches.parts.profile(profile), on, s.ctx and s.ctx.held) end
     if shared.low_shown then text.supplies = nil end
+    if not switches.parts.uses('sortie') then text.sortie = nil
+    elseif s and not placing then -- also with Auto off
+        local sortie = s.ctx and s.ctx.sortie
+        text.sortie = view.sortie(require('lib/sortie').line(s.target, on and sortie and sortie.why))
+    end
     for name, b in pairs(boxes) do
         if text[name] then b:text(text[name]) b:show() else b:hide() end
     end
@@ -1671,6 +1681,9 @@ do
     end
     commands.besieged = function(args, a2, cmd)
         return require('lib/besieged').command(a2, say)
+    end
+    commands.sortie = function(args, a2)
+        return require('lib/sortie').command(a2, windower.ffxi.get_mob_by_target('t'), say, function() switches.save() end)
     end
     commands.craft = function(args, a2, cmd)
         if fisher.busy(rod) then return say('Stop fishing first') end
@@ -2425,6 +2438,7 @@ do
             gearswap = switches.turn_gearswap,
             callout = function(on) settings.callout = on switches.save() end,
             damage_log = function(on) settings.damage_log = on switches.save() end,
+            sortie = function(on) settings.sortie = on switches.save() end,
             your_turn = function(on) require('lib/yours').switch(on, os.clock()) end,
         },
         stop = {
@@ -2545,6 +2559,7 @@ local function action_message(data)
         require('lib/lasts').died(target, os.time())
         require('lib/overkill').died(target)
         require('lib/breaks').died(target)
+        require('lib/sortie').died(target)
         require('lib/bars').died(target)
         require('lib/fightbox').died(target)
     end
@@ -2644,6 +2659,7 @@ windower.register_event('zone change', function()
     require('lib/fightbox').clear()
     require('lib/overkill').clear()
     require('lib/breaks').clear()
+    require('lib/sortie').clear()
     require('lib/gaol').left()
     shared.chains = {}
     shared.busy_until, shared.busy_text = os.clock() + 5, 'Zoning'

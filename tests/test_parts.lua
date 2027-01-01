@@ -59,7 +59,7 @@ test('the ready-made picks', function()
         {'just prices', 'prices', 'Just prices: Prices are on, the other 8 are off.'},
         {'everything', ALL, 'Everything is on.', {}}}) do
         fresh('world')
-        if x[4] then for _, f in ipairs(parts.FEATURES) do if f.show then settings.show[f.show] = true end end settings.gearswap, settings.callout = true, true end
+        if x[4] then for _, f in ipairs(parts.FEATURES) do if f.show then settings.show[f.show] = true end end settings.gearswap, settings.callout, settings.sortie = true, true, true end
         same(parts.change(x[1]), x[3], 'what it says')
         same(on(), x[2], x[1])
         same(saves, 1, 'times it saved')

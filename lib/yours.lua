@@ -104,7 +104,7 @@ end
 -- Is AutoPilot done with what it was on?
 local function free(turn, now)
     if shared.casting or now < shared.busy_until or now - typed_at < 1 then return false end
-    if turn.still and shared.running then turn.ran = now end
+    if turn.still and shared.running or shared.back_to_it then turn.ran = now end
     return not turn.ran or now - turn.ran > 0.5
 end
 
