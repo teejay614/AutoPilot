@@ -362,6 +362,11 @@ local OF = {
         number('size', 'Size of the text', 6, 30, read('box.text.size'), write('box.text.size', function(d, e, v) e.box:size(v) end)),
         percent('bg', 'Background, % solid', 0, read('box.bg.alpha'), write('box.bg.alpha', function(d, e, v) e.box:bg_alpha(v) end)),
     },
+    points = {
+        switch('show', 'The box', read('show'), write('show', function(d, e) e.redraw() end), 'It comes with the first points you get. //pw says the same in chat'),
+        number('size', 'Size of the text', 6, 30, read('box.text.size'), write('box.text.size', function(d, e, v) e.box:size(v) end)),
+        percent('bg', 'Background, % solid', 0, read('box.bg.alpha'), write('box.bg.alpha', function(d, e, v) e.box:bg_alpha(v) end)),
+    },
     hunt = {
         switch('show', 'A box while you hunt', read('show'), write('show', function(d, e) e.redraw() end), 'Your favourites there: when each one can be back, what it drops, and your keys'),
         {id = 'drops', label = 'Drops in the box', kind = 'choice', note = 'Each on a line of its own. Green is yours, grey you miss', get = read('drops'),

@@ -114,7 +114,7 @@ Below that, the Config page has the settings you only want to set once:
 
 ## Addons it replaces
 
-AutoPilot does the work of Silmaril, GearSwap, equipviewer, scoreboard, Skillchains, battlemod, DistancePlus, TParty, PetTP, Debuffed, dbTracker and tTracker,
+AutoPilot does the work of Silmaril, GearSwap, equipviewer, scoreboard, Skillchains, battlemod, DistancePlus, TParty, PetTP, PointWatch, Debuffed, dbTracker and tTracker,
 and of the small [tools](#tools) Omen, autojoin, AutoRA, rolltracker, instaLS, SellNPC, dupefind, findAll, Pouches, SpellCheck, Treasury and Whereisdi. It also shows [auction house prices](#shop-prices) at an NPC's shop.
 If Windower still loads one of those when the game starts, AutoPilot turns it off and writes that in the log on the editor page, so two tools don't act at once. In chat it only says how to open the editor when it starts. Displays and tools you had as addons are switched on in AutoPilot the first time.
 It only does that for the [parts](#choosing-what-you-use) you use: Silmaril stays while Fighting is off. Nothing is deleted.
@@ -844,7 +844,7 @@ To make the list again after an update of the game: `python tools/nms.py FOLDER`
 
 ## Displays
 
-AutoPilot comes with seven well known addons, so you don't need them separately. Equipment, Distance, Party TP and Pet start on and the others off. Change that under Boxes on screen in [Config](#choosing-what-you-use) or with `//ap show`.
+AutoPilot comes with seven well known addons, so you don't need them separately, and a box of its own, Points an hour. Equipment, Distance, Party TP, Pet and Points an hour start on and the others off. Change that under Boxes on screen in [Config](#choosing-what-you-use) or with `//ap show`.
 
 | Display | Turn it on | Move it | Its own commands |
 |---|---|---|---|
@@ -854,6 +854,7 @@ AutoPilot comes with seven well known addons, so you don't need them separately.
 | Distance: how many yalms away your target is, and your pet | `//ap show distance` | drag it | `//dp help` |
 | Party TP: everyone's TP next to the game's party list, and your target's HP% | `//ap show tparty` | it stays at the list | `//ap tparty tp` or `hp` switches one part |
 | Pet: your pet's HP, MP and TP | `//ap show pettp` | drag it | `//ptp help` |
+| [Points an hour](#points-an-hour): the exp, limit, capacity and exemplar points you get | `//ap show points` | drag it | `//pw`, `//pw reset`, `//pw box` |
 | Battlemod: a shorter battle log in chat, with hits added up | `//ap show battlemod` | it's in your chat | `//bm help` |
 
 - If you used equipviewer, Skillchains, scoreboard, DistancePlus, TParty, PetTP or battlemod before, your positions and choices are copied the first time.
@@ -865,6 +866,24 @@ AutoPilot comes with seven well known addons, so you don't need them separately.
 - The Skillchains box stays on screen, and says "No skillchain open" when there is none. It hides in cutscenes, while you talk to an NPC and while you zone. To see it only during a skillchain, switch off "Stay on screen without a skillchain" under its Choices in Config.
 - The Skillchains box has the same text size, background and border as AutoPilot's own boxes too. If you had it before, that is changed once, and a size or background you chose yourself stays.
 - They work with Auto on or off. Which ones are on is the same for all your characters. Their own choices are saved for each character, and neither is in the profile. They start once you are logged in.
+
+### Points an hour
+
+A box like the one of PointWatch, that says how fast your points come in:
+
+```
+Points    an hour        total
+Limit      412.5k      206,250  12/30 merits
+Capacity   185.0k       92,500  312 job points
+Exemplar    88.2k       44,100  ML 24 in 2h 10m
+```
+
+- It comes with the first points you get, and has a line for each kind: exp, limit, capacity and exemplar points.
+- An hour is worked out from the last 10 minutes, so it follows what you are doing now. It needs a minute before it says anything, and after 10 minutes without points it starts again.
+- The total is what you got since you logged in, or since `//pw reset`. `//pw` says it in chat, with the average over all that time.
+- Behind it is how long it takes to your next level or master level at this speed, or how many merits and job points you have to spend. Merits can be missing until you zone.
+- If Windower still loads PointWatch, AutoPilot turns it off, so you don't have two. PointWatch also has timers and lights for Dynamis and Abyssea, which this doesn't.
+  To keep PointWatch, turn this one off with `//ap show points off`.
 
 ## Tools
 
@@ -949,7 +968,7 @@ It works without the game too, on [the public page](https://teejay614.github.io/
 | `//ap ui new` | Open one more anyway |
 | `//ap overlay full`, `small`, `off` | In-game display. `full` shows what it is doing now, by name, like `Using Savage Blade`, or what it waits for. Below that, only what is switched on, in its order, with anything held back in red, and the chain in progress. Under Abilities are the names of the ones that are on, as far as this job has them. `small` is just what it is doing, `off` is nothing, for all your characters |
 | | Both show `TH 6` next to ON when the game says Treasure Hunter went up on your target. So does the page. The game doesn't say what it starts at |
-| `//ap show gear`, `skillchains`, `scoreboard`, `distance`, `tparty`, `pettp`, `battlemod`, `all` | Turn a [display](#displays) on or off. Add `on` or `off` to be exact. `all` leaves battlemod and the tools as they are |
+| `//ap show gear`, `skillchains`, `scoreboard`, `distance`, `tparty`, `pettp`, `points`, `battlemod`, `all` | Turn a [display](#displays) on or off. Add `on` or `off` to be exact. `all` leaves battlemod and the tools as they are |
 | `//ap tools` | Which [tools](#tools) are on |
 | `//ap missions`, `//ap quests` | How many [missions and quests](#missions-and-quests) you finished in each storyline or area |
 | `//ap missions promathia`, `//ap quests bastok` | What is left in that one |
