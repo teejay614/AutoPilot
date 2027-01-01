@@ -6697,6 +6697,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.64.2', items: [
+    "The party log, the damage log and the log of enemy moves now have the ID of the enemy on each line about one. So you can tell enemies with the same name apart, and see which one killed somebody."]},
   {version: '0.64.1', items: [
     "The wide and the small fight window have a box around each part now, in place of one dark sheet with lines in the text.",
     "Drag them as before: all the boxes move together."]},
@@ -6723,8 +6725,6 @@ const NEWS = [
   {version: '0.58.0', items: [
     "//ap off now also hides your boxes, like Points an hour, party debuffs, the scoreboard and your equipment. //ap on brings back the ones you had. They keep counting while they are away, and they stay when Auto only turns off because you zoned.",
     "To keep them on your screen with Auto off, untick \"Hide my boxes when I turn Auto off\" on the Config page."]},
-  {version: '0.57.0', items: [
-    "The fight window can leave out who takes the most damage and who heals the most: //ap overlay fight taken and //ap overlay fight heals, or the two ticks on the Config page. Your damage stays. The same again brings them back."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
