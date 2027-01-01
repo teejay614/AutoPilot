@@ -2420,6 +2420,13 @@ windower.register_event('load', function()
     if last then status.packet(last, os.clock(), (windower.ffxi.get_player() or {}).id) end
     local member = windower.packets.last_incoming(0x0DD) -- the job of whoever the game told about last
     if member then status.member(member, res.jobs) end
+    for _, id in ipairs({0x0DD, 0x0DF}) do -- and levels: theirs, and yours
+        local told = windower.packets.last_incoming(id)
+        if told then
+            status.levels(id, told)
+            require('lib/inviting').levels(id, told)
+        end
+    end
     if windower.ffxi.get_player() then load_profile() end
     windower.send_command('wait 1;gs c autopilot') -- ask GearSwap for its current modes
 end)
@@ -2476,8 +2483,11 @@ windower.register_event('incoming chunk', function(id, data, _, injected)
     if id == 0x076 then status.packet(data, os.clock(), (windower.ffxi.get_player() or {}).id)
     elseif id == 0x0DD then
         status.member(data, res.jobs)
+        status.levels(id, data)
         require('lib/inviting').levels(id, data)
-    elseif id == 0x0DF then require('lib/inviting').levels(id, data)
+    elseif id == 0x0DF then
+        status.levels(id, data)
+        require('lib/inviting').levels(id, data)
     elseif id == 0x017 and not injected then -- a tell from somebody who wants to join
         if switches.parts.uses('inviting') then require('lib/inviting').chat(data) end
     elseif id == 0x050 then require('lib/yours').wears(data, os.clock())

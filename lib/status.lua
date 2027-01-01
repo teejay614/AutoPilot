@@ -87,6 +87,20 @@ function status.has_job(id, wanted)
     local b = both[id]
     if b then return wanted[b[1]] or b[2] and wanted[b[2]] or false end
 end
+-- Level and master level, from packet 0x0DD about somebody in your party, or 0x0DF about you. Level Sync can lower them.
+-- Returns id, main job, level and master level, or nothing when they are anonymous or the game left it out.
+function status.read_levels(id, data)
+    local from = id == 0x0DD and 0x23 or 0x21
+    local job, level, master = data:byte(from), data:byte(from + 1), data:byte(from + 4)
+    if not master or job == 0 or level == 0 then return end
+    return number(data, 5, 4), job, level, master
+end
+local levels = {} -- by id: {level, master level}, as the game said it last
+function status.levels(id, data)
+    local who, _, level, master = status.read_levels(id, data)
+    if who then levels[who] = {level, master} elseif #data >= 8 then levels[number(data, 5, 4)] = nil end
+end
+function status.level(id) if levels[id] then return levels[id][1], levels[id][2] end end
 function status.job(id, name) return jobs[id] or TRUSTS[name] end
 
 -- One line of a battle message. lasts: how long that spell's effect lasts, if we know.

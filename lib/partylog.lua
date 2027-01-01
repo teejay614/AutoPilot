@@ -19,13 +19,15 @@
 --   uses, hits, misses   swings on one target are added up for a minute: uses is how many rounds. misses has parries and shadows too
 --   removed   the debuff that went away
 --   enemy id  the game's own number of the enemy it is about, as several can have the same name. debuffs.tsv and enemy_moves.tsv have it too
+--   level, master level   of who did it, at that moment: Level Sync can lower them. Empty for trusts, pets, enemies, who is anonymous,
+--             and who the game has not told about yet
 local res = require('resources')
 local diary = require('lib/diary')
 local every = require('lib/everyjob')
 local files = require('lib/files')
 local status = require('lib/status')
 local log = {MOST = 5e6}
-log.COLUMNS = {'time', 'seen by', 'zone', 'who', 'job', 'pet of', 'kind', 'what', 'target', 'amount', 'uses', 'hits', 'misses', 'removed', 'enemy id'}
+log.COLUMNS = {'time', 'seen by', 'zone', 'who', 'job', 'pet of', 'kind', 'what', 'target', 'amount', 'uses', 'hits', 'misses', 'removed', 'enemy id', 'level', 'master level'}
 log.HEAD = table.concat(log.COLUMNS, '\t') .. '\n'
 
 local STRETCH = 60 -- seconds of swings in one line
@@ -115,7 +117,9 @@ local function look_around(now)
         if mob and mob.id and m.name and m.name ~= '' then
             local mine = mob.id == player.id
             local job = mine and player.main_job or status.job(mob.id, m.name)
-            friends[mob.id] = {name = m.name, job = job ~= 'NON' and job or nil, me = mine, mine = mine}
+            local level, master = status.level(mob.id)
+            if mine then level = player.main_job_level end
+            friends[mob.id] = {name = m.name, job = job ~= 'NON' and job or nil, level = level, master = master, me = mine, mine = mine}
             local pet = (mob.pet_index or 0) > 0 and windower.ffxi.get_mob_by_index(mob.pet_index)
             if pet and pet.id and not friends[pet.id] then friends[pet.id] = {name = pet.name, pet_of = m.name, mine = mine} end
         end
@@ -127,7 +131,8 @@ end
 local count = 0
 local function line(who, kind, what, target, more)
     count = count + 1
-    local l = {time = os.date('%Y-%m-%d %H:%M:%S'), ['seen by'] = me, zone = zone, who = who.name, job = who.job, ['pet of'] = who.pet_of, kind = kind, what = what, target = target, n = count}
+    local l = {time = os.date('%Y-%m-%d %H:%M:%S'), ['seen by'] = me, zone = zone, who = who.name, job = who.job, ['pet of'] = who.pet_of, kind = kind, what = what, target = target,
+        level = who.level, ['master level'] = who.master, n = count}
     for k, v in pairs(more or {}) do l[k] = v end
     return l
 end
