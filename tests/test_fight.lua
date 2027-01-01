@@ -967,6 +967,29 @@ test('it says how far away you were and why a pull did not work', function()
     ap('pull off')
 end)
 
+test('when the game ignores targeting for a moment after a kill, it keeps to the nearest enemy', function()
+    local m = pull_setup(5)
+    game.target, game.mobs[5001] = nil, nil
+    play(8)
+    m = add_mob({id = 5001, name = 'Pull Crab', far = 5})
+    add_mob({id = 5002, name = 'Pull Crab', far = 9})
+    clear()
+    local function asked() -- the enemies it tried to target, in order
+        local out = {}
+        for _, p in ipairs(packets_sent) do if p.incoming and p.id == 0x058 then out[#out + 1] = p.data:byte(9) + p.data:byte(10) * 256 end end
+        return out
+    end
+    play(3) -- the game does nothing with it
+    check(#asked() >= 3, 'it did not try again')
+    for _, id in ipairs(asked()) do same(id, 5001, 'targeted') end
+    play(8)
+    local other
+    for _, id in ipairs(asked()) do other = other or id == 5002 end
+    check(other, 'it never goes on to the next one when an enemy can not be targeted at all')
+    ap('pull off')
+    game.mobs[5002] = nil
+end)
+
 test('it runs until the enemy is in reach of the pull', function()
     local m = pull_setup(22)
     play(2.5) -- it waits a second after targeting, like before attacking
