@@ -3,7 +3,7 @@
 
 _addon.name = 'AutoPilot'
 _addon.author = 'teejay614'
-_addon.version = '0.80.6'
+_addon.version = '0.81.0'
 _addon.commands = {'autopilot', 'ap'}
 
 local config = require('config')
