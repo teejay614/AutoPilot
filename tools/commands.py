@@ -22,7 +22,7 @@ GROUPS = [
     ('Healing', {'cure': 'cure hp 75', 'cura': 'cura on', 'waltz': 'waltz on', 'blue': 'blue on', 'status': 'status paralysis off', 'raise': 'raise on', 'helper': 'helper list'}),
     ('Magic and pets', {'buff': 'buff haste on', 'debuff': 'debuff slow on', 'dispel': 'dispel on', 'burst': 'burst holy on', 'song': 'song add victory march', 'roll': 'roll chaos > samurai', 'geo': 'geo indi fury',
         'rune': 'rune ignis ignis lux', 'pact': 'pact volt strike', 'skillup': 'skillup 400', 'default': 'default cures'}),
-    ('Trusts, medicine and food', {'trust': 'trust save', 'med': 'med add echo drops', 'food': 'food add sushi', 'callout': 'callout list'}),
+    ('Trusts, medicine and food', {'trust': 'trust save', 'med': 'med add echo drops', 'food': 'food add sushi', 'callout': 'callout list', 'invite': 'invite add Joachim'}),
     ('Gear', {'gearswap': 'gs warp', 'gear': 'gear DT', 'weapon': 'weapon Chango', 'lowhp': 'lowhp on', 'needs': 'needs', 'best': 'best war', 'fit': 'fit war'}),
     ('Fishing, crafting and prices', {'fish': 'fish limit 50', 'craft': 'craft bronze ingot 12', 'watch': 'watch add shard of mercy 350k', 'auctions': 'auctions'}),
     ('Missions and content', {'missions': 'missions promathia', 'quests': 'quests bastok', 'assault': 'assault lebros', 'gaol': 'gaol 1', 'besieged': 'besieged'}),

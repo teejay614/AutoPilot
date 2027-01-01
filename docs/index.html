@@ -1555,6 +1555,10 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         </div>
         <p class="note" style="margin-top: 14px">Drag a name to the other list to move it. These are the same lists as //aj shows, and they save by themselves.</p>
       </section>
+      <section class="card" id="inviting-card" hidden>
+        <div class="head"><h2>Invite by tell</h2><p class="note">Players you allow send you a tell with your word, like "inv healer". AutoPilot ends the fight, sends your trusts away, invites them, waits until they are with you, and calls trusts for the places left. It sets Level Sync too if you want. You have to be the party leader.</p></div>
+        <div id="tool-inviting"></div>
+      </section>
     </div>
 
     <div class="page" id="panel-priorities" hidden>
@@ -2618,6 +2622,9 @@ const FEATURES = [
   {key: 'autojoin', name: 'Party invites', part: 'party', are: true, show: 'autojoin', page: 'invites', words: 'autojoin aj invite accept',
     line: 'Accepts invites from the players you allow.',
     more: 'Choose from whom on the <button type="button" class="link" data-go="invites">Party invites page</button>.'},
+  {key: 'inviting', name: 'Invite by tell', part: 'party', page: 'invites', at: ['inviting-card'], words: 'partymanager pm tell whitelist level sync master carry party join',
+    line: 'Invites players who ask in a tell, and sets your party up again.',
+    more: 'Choose who may ask on the <button type="button" class="link" data-go="invites">Party invites page</button>.'},
   {key: 'instals', name: 'instaLS', part: 'party', show: 'instals', words: 'linkshell ls',
     line: 'Lets you talk in your linkshell right after you zone.'},
   {key: 'rolltracker', name: 'RollTracker', part: 'party', show: 'rolltracker', words: 'cor corsair rolls bust double-up',
@@ -3875,7 +3882,7 @@ function drawTools(all) {
     box.hidden = !help;
     if (help && box.kinds) { box.kinds = null; box.replaceChildren(el('summary', {textContent: 'More'}), help); }
   }
-  for (const key of ['follow', 'keys', 'versions', 'trouble']) $(key + '-card').hidden = !all.some(t => t.key === key);
+  for (const key of ['follow', 'inviting', 'keys', 'versions', 'trouble']) $(key + '-card').hidden = !all.some(t => t.key === key);
   drawTools.others = all.find(t => t.key === 'versions')?.options || [];
   $('versions-none').hidden = drawTools.others.length > 0;
   $('best').hidden = !live || !game.job || !game.features?.includes('best');
@@ -3926,7 +3933,7 @@ const ALSO = {
   commands: 'command help type chat slash macro list reference manual console ap',
   // cards and settings
   auto: 'start stop on off toggle pause run begin', save: 'store', share: 'send friend discord', open: 'load import', download: 'export backup',
-  config: 'parts choose use enable disable displays tools addons only just setup', 'others-card': 'silmaril replace unload separate both twice', 'part-party': 'chat', 'keys-card': 'hotkey keybind shortcut macro button bind', 'overlay-card': 'overlay hud window ui hide move box', 'overlay-place': 'move drag position', 'follow-card': 'multibox alt leader', 'pull-card': 'provoke voke ranged',
+  config: 'parts choose use enable disable displays tools addons only just setup', 'others-card': 'silmaril replace unload separate both twice', 'part-party': 'chat', 'keys-card': 'hotkey keybind shortcut macro button bind', 'overlay-card': 'overlay hud window ui hide move box', 'overlay-place': 'move drag position', 'follow-card': 'multibox alt leader', 'inviting-card': 'partymanager tell level sync master carry whitelist', 'pull-card': 'provoke voke ranged',
   'camp-card': 'stay home spot return', 'route-card': 'path patrol roam wander whole zone loop waypoint walk record farm', engage: 'engage start fight assist target', assist: 'help follow tank', side: 'position behind back front', face: 'look turn', far: 'distance range yalms', 'removal-card': 'erase na cure healing waltz cleanse ailment status silence paralysis poison',
   'raise-card': 'dead revive reraise ko', 'helpers-card': 'divine seal devotion', 'dispel-card': 'finale remove enemy buff',
  
@@ -3964,7 +3971,7 @@ function searchRank(typed, things, most = 12) {
 const alsoFor = id => ALSO[id] || FEATURES.find(f => switchOf(f).id === id)?.words || EVERY.find(x => 'every-' + x.key === id)?.words;
 const pageName = page => Object.values(MENU).map(pages => pages[page]).find(Boolean);
 const ownText = node => [...node.childNodes].map(n => n.nodeType === 3 ? n.textContent : n.matches?.('select, input, button, .when, .note, ul, .row, .unseen') ? '' : ownText(n)).join(' ').replace(/\s+/g, ' ').trim();
-const NEEDS_GAME = '#every-card, #overlay-card, #fit, #needs, #follow-card, #route-card, #keys-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #damage-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-auctions, #panel-currencies, #panel-journal, #panel-odyssey, #panel-limbus, #panel-assaults, #panel-besieged, #panel-hunts, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
+const NEEDS_GAME = '#every-card, #overlay-card, #fit, #needs, #follow-card, #inviting-card, #route-card, #keys-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #damage-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-auctions, #panel-currencies, #panel-journal, #panel-odyssey, #panel-limbus, #panel-assaults, #panel-besieged, #panel-hunts, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
 // Why you can't see something right now, and the nearest place to go instead. Nothing when it is there to see.
 function whyHidden(at) {
   const panel = at.closest('.page'), page = panel?.id.slice(6), on = live && !!game.job;

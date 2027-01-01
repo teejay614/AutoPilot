@@ -21,7 +21,7 @@ parts.LIST = {
     {key = 'prices', name = 'Prices', are = true, displays = {'shopprices'}, commands = set('watch auctions')},
     {key = 'bags', name = 'Bags and treasure', are = true, displays = {'sellnpc', 'treasury', 'findall', 'dupefind', 'pouches', 'spellcheck'}, commands = {}},
     {key = 'world', name = 'World', displays = {'omen', 'limbus', 'whereisdi', 'hunt'}, commands = set('missions mission quests quest assault assaults gaol besieged')},
-    {key = 'party', name = 'Party and chat', displays = {'autojoin', 'instals', 'rolltracker'}, commands = set('callout')},
+    {key = 'party', name = 'Party and chat', displays = {'autojoin', 'instals', 'rolltracker'}, commands = set('callout invite')},
 }
 parts.PICKS = {fishing = {'fishing'}, farming = {'fighting', 'gear', 'boxes', 'bags'}, prices = {'prices'}} -- //ap use just ...
 
@@ -103,6 +103,7 @@ parts.FEATURES = {
     {key = 'clock', name = "Vana'diel clock", part = 'world'},
     {key = 'zone', name = 'Zone page', part = 'world'},
     {key = 'autojoin', name = 'Party invites', part = 'party', are = true, show = 'autojoin'},
+    {key = 'inviting', name = 'Invite by tell', part = 'party', commands = set('invite')},
     {key = 'instals', name = 'instaLS', part = 'party', show = 'instals'},
     {key = 'rolltracker', name = 'RollTracker', part = 'party', show = 'rolltracker'},
     {key = 'callout', name = 'Ailments in party chat', part = 'party', are = true, where = 'callout'},

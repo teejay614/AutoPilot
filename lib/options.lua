@@ -427,6 +427,30 @@ local OWN = {
         {id = 'me', label = 'My other characters follow me', act = function() return follow_says('me') end},
         {id = 'meoff', label = 'They stop', act = function() return follow_says('me', 'off') end},
     } end},
+    {key = 'inviting', name = 'Invite by tell', of = function()
+        local inviting = require('lib/inviting')
+        local now = inviting.choices()
+        local sync = {{'off', 'Off'}, {'joined', 'Whoever joined'}, {'lowest', 'The lowest level'}}
+        for _, n in ipairs(now.allowed) do sync[#sync + 1] = {n, n} end
+        if #now.sync > 3 and now.sync ~= 'joined' and now.sync ~= 'lowest' then -- a name that isn't on the list
+            local there = false
+            for _, x in ipairs(sync) do there = there or x[1] == now.sync end
+            if not there then sync[#sync + 1] = {now.sync, now.sync} end
+        end
+        local function most(role, label)
+            local o = number(role, label, 0, 5, function() return now.limits[role] end, function(_, v) return inviting.set_limit(role, v) end)
+            o.whole = true
+            return o
+        end
+        return {
+            switch('on', 'Invite players who send me a tell', function() return now.on end, function(_, v) inviting.turn(v) end),
+            {id = 'word', label = 'The word they have to say', kind = 'text', get = function() return now.word end, set = function(_, v) return inviting.set_word(v) end},
+            list('allowed', 'Players who may ask', function() return now.allowed end, function(_, v) return inviting.set_allowed(v) end, nil, 'Character name'),
+            {id = 'sync', label = 'Level Sync to', kind = 'choice', choices = sync, get = function() return now.sync end, set = function(_, v) return inviting.set_sync(v) end},
+            most('carry', 'Most players to carry'), most('healer', 'Most healers'), most('dps', 'Most DPS'),
+            {id = 'stop', label = 'Stop inviting', there = inviting.busy, act = function() inviting.stop() return 'Stopped.' end},
+        }
+    end},
     {key = 'modes', name = 'Gear', of = function()
         local g, t = ctx.gear, {}
         if not g.linked then return t end
@@ -487,7 +511,7 @@ local function describe(key, name, d, all)
     end
     return t
 end
-local OWN_PART = {follow = 'following', modes = 'gear'}
+local OWN_PART = {follow = 'following', inviting = 'inviting', modes = 'gear'}
 local function find(key, id)
     local off = require('lib/parts').refuse(OWN_PART[key] or key == 'shopprices' and 'prices')
     if off then return nil, off end

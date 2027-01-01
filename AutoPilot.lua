@@ -556,7 +556,8 @@ end
 
 snapshot.setup({shared = shared, note = note, gear = gear, known = known, rod = rod, moving = moving, pulling = pulling,
     ja_by_name = ja_by_name, trust_by_name = trust_by_name, casts = CASTS,
-    profile = function() return switches.parts.profile(profile) end, saved = function() return saved end, on = function() return on end})
+    profile = function() return switches.parts.profile(profile) end, saved = function() return saved end, on = function() return on end,
+    covered = function(s) return switches.parts.uses('inviting') and require('lib/inviting').covered(s) or nil end})
 
 ------------------------------------------------------------------ acting
 
@@ -654,7 +655,7 @@ local function move(s)
     else
         local led, text = follow.step(s, settings.follow_gap or 2)
         if led or follow.following() then go, problem = led, text or problem
-        elseif route.on() then go = route.step(s, profile)
+        elseif route.on() then if not s.paused then go = route.step(s, profile) end
         elseif shared.homeward then
             local done
             go, problem, done = support.go_home(s, profile, shared.homeward)
@@ -1067,6 +1068,8 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     acting.check_cast(now)
     check_ws(s)
     watch_tp(s)
+    if switches.parts.uses('inviting') then s.paused, s.trusts_wait = require('lib/inviting').step(s, switches.parts.profile(profile)) -- players who ask to join
+    else require('lib/inviting').stop() end
     local action, text, ctx = nil, 'Fighting is off', {path = {}, held = {}}
     if switches.parts.on('fighting') then action, text, ctx = brain.decide(s, switches.parts.profile(profile)) end
     if switches.parts.on('fighting') then -- calls your party in for Accession, asks a Red Mage for Refresh and Haste and a Bard for Ballad, if you switched that on
@@ -1359,6 +1362,9 @@ do
     end
     early.callout = function(args, a2, cmd)
         say(require('lib/callout').command(args, settings, res, switches.save))
+    end
+    early.invite = function(args, a2, cmd)
+        return require('lib/inviting').command(args)
     end
     early.pact = function(args, a2, cmd)
         local text = require('lib/pact').command(args, settings, function() switches.save() end, os.clock())
@@ -2339,6 +2345,8 @@ require('lib/everyjob').setup({file = function() return switches.file end, setti
     }})
 
 require('lib/options').setup({settings = settings, save = function() switches.save() end, gear = gear, run = function(...) handle({...}) end, tracing = function() return rod.trace ~= nil end})
+require('lib/inviting').setup({say = say, trust_by_name = trust_by_name, send = function(text) windower.chat.input(text) end,
+    inject = function(id, packet) windower.packets.inject_outgoing(id, packet) end, ipc = function(text) windower.send_ipc_message(text) end})
 windower.register_event('login', function() require('lib/keys').sync(settings) end)
 require('lib/diary').listen(function() return on end)
 require('lib/damagelog').listen({settings = settings, save = function() switches.save() end, gear_mode = function() return gear.offense end})
@@ -2402,7 +2410,12 @@ end
 
 windower.register_event('incoming chunk', function(id, data, _, injected)
     if id == 0x076 then status.packet(data, os.clock(), (windower.ffxi.get_player() or {}).id)
-    elseif id == 0x0DD then status.member(data, res.jobs)
+    elseif id == 0x0DD then
+        status.member(data, res.jobs)
+        require('lib/inviting').levels(id, data)
+    elseif id == 0x0DF then require('lib/inviting').levels(id, data)
+    elseif id == 0x017 and not injected then -- a tell from somebody who wants to join
+        if switches.parts.uses('inviting') then require('lib/inviting').chat(data) end
     elseif id == 0x050 then require('lib/yours').wears(data, os.clock())
     elseif id == 0x063 then magic.roles.timers(data, os.time())
     elseif id == 0x056 and not injected then -- your quest log
@@ -2443,7 +2456,7 @@ end)
 
 -- Your characters in other game windows: one walked into a zone line, or asks to be followed.
 windower.register_event('ipc message', function(msg)
-    if require('lib/everyjob').hear(msg) then return end
+    if require('lib/everyjob').hear(msg) or require('lib/inviting').ipc(msg, os.clock()) then return end
     local text = switches.parts.uses('following') and follow.ipc(msg, os.clock())
     if text then say(text) end
 end)
@@ -2462,6 +2475,8 @@ end)
 
 windower.register_event('zone change', function()
     require('lib/yours').stop(os.clock())
+    if require('lib/inviting').busy() then say('You zoned, so it stopped inviting') end
+    require('lib/inviting').clear()
     fisher.stop(rod, 'you zoned')
     require('lib/crafter').stop('you zoned')
     require('lib/pact').stop()
@@ -2500,6 +2515,7 @@ windower.register_event('logout', function()
     require('lib/fightbox').clear()
     fishing.new_session() -- the next character has its own
     follow.stop()
+    require('lib/inviting').clear()
     require('lib/pact').stop()
     set_on(false)
     displays.stop_all()
