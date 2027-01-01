@@ -33,6 +33,11 @@ if not inline or not drawing or re.findall(r' d="([^"]+)"', inline.group()) != d
     sys.exit('The emblem in docs/index.html has to be the same drawing as docs/emblem.svg')
 if subprocess.run([sys.executable, os.path.join(root, 'tools', 'commands.py'), '--check']).returncode:  # the Commands page, from what //ap help says
     sys.exit(1)
+# A card with choices from the game stays empty on a page that never asks the game for them.
+asks = re.findall(r"'(\w+)'", re.search(r'const TOOL_PAGES = \[(.*?)\]', html).group(1))
+for name, inside in re.findall(r'<div class="page" id="panel-(\w+)"(.*?)(?=<div class="page"|<script)', html, re.S):
+    if re.search(r'id="tool-\w+"', inside) and name not in asks:
+        sys.exit(f'The {name} page has choices from the game, so it has to be in TOOL_PAGES in docs/index.html')
 if '<link rel="icon"' not in html:
     sys.exit('The page has no tab icon')
 for test in ('search.js', 'runs.js', 'helpers.js', 'zone.js', 'folds.js', 'config.js', 'hunts.js', 'moves.js', 'clock.js', 'money.js', 'commands.js', 'notes.js', 'startlist.js'):
