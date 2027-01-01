@@ -840,7 +840,7 @@ end
 
 local function describe(s, text, ctx)
     local profile = switches.parts.profile(profile) -- what is really used
-    local d = {parts = switches.parts.state(), uses = switches.parts.features(), chosen = switches.parts.chosen(), replace = settings.replace_addons, fights = switches.parts.on('fighting'), craft = require('lib/crafter').state(),
+    local d = {version = _addon.version, parts = switches.parts.state(), uses = switches.parts.features(), chosen = switches.parts.chosen(), replace = settings.replace_addons, fights = switches.parts.on('fighting'), craft = require('lib/crafter').state(),
         on = on, name = s.player.name, job = s.player.main_job .. '/' .. (s.player.sub_job or '-'), tp = s.tp, hpp = s.hpp,
         engaged = s.engaged, target = s.target and s.target.name or '', target_hpp = s.target and s.target.hpp or 0, note = text, ctx = ctx,
         rev = rev, setup = require('lib/setups').current(s.player) or '', setups = require('lib/setups').list(s.player), weapon = s.weapon, gear = gear.offense, gear_weapon = gear.weapon, gear_linked = gear.linked,
@@ -1934,6 +1934,7 @@ local for_sale -- names and numbers of what the auction house takes, made when t
 local web_routes = {
     ['GET /examples.js'] = page_file('examples.js', 'js'),
     ['GET /commands.js'] = page_file('commands.js', 'js'),
+    ['GET /history.js'] = page_file('history.js', 'js'),
     ['GET /'] = page_file('index.html', 'html'),
     ['GET /data.js'] = page_file('data.js', 'js'),
     ['GET /state'] = function()
