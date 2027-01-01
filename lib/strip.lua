@@ -125,6 +125,11 @@ local function place_apart()
     for i, c in pairs(homeless or {}) do -- once, for a box that the strip never had, like your points
         local others = {}
         for n, r in ipairs(list) do if n ~= i then others[#others + 1] = r end end
+        for key, p in pairs(places) do -- and those that are away for now, like the skillchain
+            local here = false
+            for _, o in ipairs(shown.columns) do here = here or o.key == key end
+            if not here then others[#others + 1] = {p[1], p[2], 30 * wide, LINES * high} end
+        end
         local p = free(others, x, y, list[i][3], math.max(list[i][4], 5 * high)) or places[c.key]
         places[c.key], put[c.key], list[i][1], list[i][2] = p, {p[1], p[2]}, p[1], p[2]
         columns[c.key]:pos(p[1], p[2])
