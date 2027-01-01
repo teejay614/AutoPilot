@@ -79,24 +79,24 @@ end
 
 local function short(n) return n >= 1e6 and ('%.2fM'):format(n / 1e6) or n >= 1e4 and ('%.1fk'):format(n / 1e3) or ('%.0f'):format(n) end
 
--- The names with the most damage, for the fight window: {{name, share in %, total, me}}. me = your name. Nothing while the scoreboard is off.
+-- The names with the most damage, for the fight window: {{name, a_second, total, me}}. me = your name. Nothing while the scoreboard is off.
 function scorebox.top(count, me, now)
     local display = require('lib/displays').find('scoreboard').on and box
     if not display then return end
     asked = now
-    local rows, total = display:get_sorted_player_damage()
-    local out = {}
+    local rows = display:get_sorted_player_damage()
+    local out, seconds = {}, world.dps_clock.clock
     for i = 1, math.min(#rows, count) do
         local name, damage = rows[i][1], rows[i][2]
-        out[i] = {name = (name:gsub('^Skillchain', 'SC')), share = total > 0 and 100 * damage / total or 0, total = short(damage), me = name == me}
+        out[i] = {name = (name:gsub('^Skillchain', 'SC')), a_second = seconds > 0 and short(damage / seconds) or nil, total = short(damage), me = name == me}
     end
     return out
 end
 
--- The names who healed the most, in the same way: {{name, a_second, total, me}}. Nothing while the scoreboard is off.
-function scorebox.healers(count, me)
+-- The names who healed the most, or with hurt who took the most damage, in the same way. Nothing while the scoreboard is off.
+function scorebox.healers(count, me, hurt)
     if not (require('lib/displays').find('scoreboard').on and box) then return end
-    local out = heals.top(count, me, world.dps_clock.clock)
+    local out = heals.top(count, me, world.dps_clock.clock, hurt)
     for i, p in ipairs(out) do out[i] = {name = p.name, a_second = p.a_second and short(p.a_second), total = short(p.hp), me = p.me} end
     return out
 end

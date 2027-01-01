@@ -100,15 +100,17 @@ Tick **Fight window**, or type `//ap overlay fight on`, and one box goes in plac
 **The wide strip** is what you get first. It starts on top of your chat, between the game's menu and your party:
 
 ```
-AutoPilot ON  WAR/SAM     Exemplar 88.2k/hr  ML 24 in 2h 10m     Limit 61.4k/hr  12/30 merits
-YOU  TP 1,840                | LOCUS GHOST CRAB  61%  +2    | DEBUFFS             | PARTY DEBUFFS               | DAMAGE                | SKILLCHAIN 2  GO 4.2s
-Now  Using King's Justice    | Now  Bubble Shower    on you | Paralyze II    ! ~8 | You      STR Down           | Teejay     61% 412.0k | Fusion
- 3s  Upheaval         21,287 |  8s  Big Scissors        339 | Slow II         ~24 | Joachim  Silence, Poison +1 | Joachim    14%  94.5k |  > King's Justice Lv.3 Light
- 9s  Full Break        7,293 | 19s  Bubble Shower  STR Down | Dia III       ~2:44 | Ulmia    Bio*               | Apururu    11%  74.3k |    Ukko's Fury    Lv.3 Light
-14s  Berserk                 | 31s  Metallic Body   stopped | Distract III  ~4:38 |                             | HEALS                 |
-21s  Ukko's Fury      23,474 | 44s  Big Scissors     missed |                     |                             | Apururu    105  31.0k |
-29s  Full Break        3,220 | 52s  Big Scissors        247 |                     |                             | Joachim     42  12.4k | MB 8s Fire, Light
+AutoPilot ON  WAR/SAM     Exemplar 88.2k/hr  ML 24 in 2h 10m     Limit 61.4k/hr  12/30 merits                                                                       | GEAR Chango
+YOU  TP 1,840              | LOCUS GHOST CRAB  61%  +2  | DEBUFFS             | PARTY DEBUFFS         | DAMAGE     DPS  Total | TAKEN       /s  Total | SKILLCHAIN 2  GO 4.2s         | DT TH None
+Now  Using King's Justice  | Now  Bubble Shower  on you | Paralyze II    ! ~8 | You      STR Down     | Teejay    1404 412.0k | Kujat       28   8.2k | Fusion                        | PDT 50% MDT 50%
+ 3s  Upheaval       21,287 |  8s  Big Scissors      339 | Slow II         ~24 | Joachim  Silence +2   | Joachim    321  94.5k | Teejay       9   2.6k | > King's Justice 3 Light      | Haste 38% 29% 10%
+ 9s  Full Break      7,293 | 19s  Bubble Showe STR Down | Dia III       ~2:44 | Ulmia    Bio*         | Apururu    252  74.3k |                       |   Ukko's Fury    3 Light      | HP+0 MP+0 TP+0
+14s  Berserk               | 31s  Metallic Body stopped | Distract III  ~4:38 |                       | Ulmia      207  60.8k | HEALS      HPS  Total |                               | Hit 95% Crit 50%
+21s  Ukko's Fury    23,474 | 44s  Big Scissors   missed |                     |                       | Qultada    115  33.8k | Apururu    105  31.0k |                               | DA 93% TA 4%
+29s  Full Break      3,220 | 52s  Big Scissors      247 |                     |                       |                       | Joachim     42  12.4k | MB 8s Fire, Light             | Acc 1597 Att 3666
 ```
+
+Your equipment is at its right end. It needs a screen about 1900 wide for all of that. On a smaller one, leave out what you can do without: `//ap overlay fight gear`, `//ap overlay fight equipment`.
 
 **The tall box** has the same in less width. Type `//ap overlay fight tall`, and `//ap overlay fight wide` to go back, or choose under **Shape** on the page:
 
@@ -133,9 +135,12 @@ SKILLCHAIN  GO 4.2s   Fusion   step 2
 - **Party debuffs**: who in your party has any, you and your trusts too. Red stops them from acting, yellow is something you can remove, `+1` is how many more there are, and a `*` seems to come from an enemy's aura. The box for it stays away then. With Auto off that box is back, if you have it on.
 - **Skillchain**: how long to wait, or how long you still have, and which of your weaponskills go on from it. `>` is the one AutoPilot picks. On a mage it says which elements to magic burst, and the wide strip does so on every job, after `MB`.
 - **Points**: on the first line, how many you get an hour and how long it is to your next level. Only the kinds you are getting, and only while Points an hour is on. That box stays away then too.
-- **Damage**: the three with the most, from the scoreboard, with their share and their total. `SC` is a skillchain.
-- **Heals**: the two who gave your party and alliance the most HP back, with how much a second and their total. It also counts what your chat log leaves out. Regen and potions are not in it. `//sb reset` starts it again, with the damage.
-- Both are there while the scoreboard is on, and the scoreboard's own box stays away then. With Auto off that box is back.
+- **Damage**: the five with the most, from the scoreboard, with how much a second and their total. In the tall box it is the three with the most. `SC` is a skillchain.
+- **Taken**: the three who lost the most HP to enemies, with how much a second and their total. Only in the wide strip.
+- **Heals**: the two who gave your party and alliance the most HP back, in the same way. It also counts what your chat log leaves out. Regen and potions are not in it. `//sb reset` starts it again, with the damage.
+- **Gear**: what GearSwap's box has, only in the wide strip: your weapon, gear mode and Treasure Hunter, PDT and MDT, haste (from gear, spells and your own abilities), HP, MP and TP each tick, and your hit, crit, double and triple attack rates. F9, F11 and F12 change your modes as before, and GearSwap's own box then shows the choices for a moment. It needs GearSwap to be on.
+- **Equipment**: the equipment display sits at the right end of the wide strip. With Auto off, or in the tall box, it is back where you had it.
+- Damage, taken and heals are there while the scoreboard is on, and the scoreboard's own box stays away then. With Auto off that box is back.
 - The boxes for debuffs on your target and enemy moves stay away while it is on, and the Skillchains box is turned off. `//ap show skillchains on` brings that one back.
 - With Auto off it is one line. While you fish, craft or record a route, you see the usual box.
 
@@ -1066,6 +1071,7 @@ It works without the game too, on [the public page](https://teejay614.github.io/
 | `//ap overlay timers` | Same as full, plus your job abilities and their timers |
 | `//ap overlay list [on\|off]`, `names`, `chain`, `timers on` or `off` | Only that part of the main box: the list of priorities, the ability names in it, the skillchain steps, or the ability timers. `full`, `small` and `timers` set them all at once |
 | `//ap overlay fight [on\|off\|wide\|tall]` | The [fight window](#fight-window): one box for the whole fight, in place of the main box and the boxes with debuffs and enemy moves |
+| `//ap overlay fight gear`, `//ap overlay fight equipment` | Your gear modes and stats, or your equipment, in the wide fight window, or not |
 | `//ap overlay history [on\|off]`, `//ap overlay history 8` | The last things you did, in the main box, and how many lines of them, 3 to 15. `full`, `small` and `timers` switch it off, as they set all the parts |
 | `//ap overlay foe [on\|off]` | Box with the debuffs on your target, the time left on each and who cast it. A `~` before the time means it is a guess: the game only says when your own debuffs wear off, so someone else's leaves the box when its time is up |
 | `//ap overlay moves [on\|off]` | Box with the moves and spells enemies are starting. Each enemy's last one stays until it starts another or dies, with a few words under a move about what it does |

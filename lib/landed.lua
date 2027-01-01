@@ -161,7 +161,7 @@ function landed.action(a)
     require('lib/aggro').seen(a, os.clock())
     track.action(a, os.clock(), res, who)
     require('lib/fightbox').seen(a, player.id, os.clock(), who)
-    require('lib/heals').seen(a, who)
+    require('lib/heals').seen(a, who, require('lib/diary').outcome)
     require('lib/movelog').seen(a, {id = player.id, buffs = player.buffs, max_hp = player.vitals.max_hp}, os.clock(), who, function()
         local zone = res.zones[windower.ffxi.get_info().zone]
         return zone and zone.en or '', player.main_job .. '/' .. (player.sub_job or '')
