@@ -34,9 +34,8 @@ test('asking: the words are the ones the game has, for English and Japanese play
         return x.en
     end
     for _, x in ipairs(asking.THINGS) do is(x.word, x.name) end
-    same(is(asking.PLEASE:sub(1, 6), 'the question'), 'Can I have it?', 'the question')
-    same(is(asking.PLEASE:sub(8, 13), 'please'), 'please', 'please')
-    same(asking.PLEASE:sub(14), '?', 'the end')
+    same(is(asking.PLEASE:sub(1, 6), 'please'), 'please', 'please')
+    same(asking.PLEASE:sub(7), '', 'the end')
 end)
 
 -- You have Haste here unless a test takes it off, so most of them are about Refresh.

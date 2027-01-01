@@ -4,8 +4,7 @@
 -- It also asks for Stun when that enemy starts a move you picked. Those are on a list of their own.
 -- The game lets you chat while you are asleep, petrified, stunned or charmed, so the message still goes out.
 local status = require('lib/status')
-local asking = require('lib/asking')
-local word = asking.word
+local word = require('lib/asking').word
 local callout = {}
 
 callout.DEFAULT = 'sleep,petrification,terror,charm,doom,silence,amnesia'
@@ -21,18 +20,28 @@ for _, x in ipairs(require('lib/spells').removals) do
     if x.spell == 'Erase' then for _, b in ipairs(x.status) do ERASE[b] = true end end
 end
 
--- The game's own auto-translate words, so everyone reads them in their language: see lib/asking.lua. The buffs Dispel takes off that have one.
+-- The game's own auto-translate words, so everyone reads them in their language: see lib/asking.lua. What Dispel takes off the enemy and Erase takes off you, by buff.
 local PLEASE, DISPEL, STUN = word(4618), word(7023), word(7003)
 local WORD = {[33] = 6917, [34] = 7006, [35] = 7005, [36] = 6920, [37] = 6954, [38] = 6952, [39] = 6924, [40] = 6913, [41] = 7014, [42] = 6967, [43] = 6966, [68] = 7967,
-    [94] = 6987, [95] = 6985, [96] = 7020, [97] = 7001, [98] = 6991, [99] = 6981, [116] = 7025, [173] = 7037, [228] = 7104, [265] = 7081}
+    [94] = 6987, [95] = 6985, [96] = 7020, [97] = 7001, [98] = 6991, [99] = 6981, [116] = 7025, [173] = 7037, [228] = 7104, [265] = 7081,
+    [45] = 7941, [56] = 7966, [57] = 7948, [58] = 7938, [59] = 7944, [60] = 7991, [61] = 7940, [64] = 7939, [227] = 8198, [581] = 7081,
+    [80] = 7095, [81] = 7096, [82] = 7097, [83] = 7098, [84] = 7099, [85] = 7100, [86] = 7101, -- STR Boost is {Boost-STR}
+    [88] = 8215, [89] = 8201, [90] = 8221, [91] = 8219, [92] = 8220, [93] = 8218, [190] = 8217, [191] = 8207, -- Defense Boost is {Defense Bonus}
+    [11] = 6957, [12] = 2150, [13] = 6918, [21] = 7072, [128] = 7004, [129] = 7002, [130] = 7010, [131] = 6997, [132] = 7021, [133] = 6959,
+    [134] = 6936, [135] = 6950, [156] = 7028, [192] = 7174, [194] = 7170, [565] = 6918, [567] = 2150}
 local STUNS = {Stun = 7003, ['Shield Bash'] = 7943, ['Weapon Bash'] = 7990, ['Violent Flourish'] = 8096, ['Shoulder Tackle'] = 8450, ['Flat Blade'] = 8456,
     Brainshaker = 8458, ['Leg Sweep'] = 8482, ['Smash Axe'] = 8496, ['Tachi: Hobaku'] = 8506} -- what you can stun with
 local BEGIN, MOST, LONGEST = 24931, 30, 400 -- what the game says when a move starts. How many moves you can pick, and letters for all of them
 
--- What Erase takes off that has such a word. The others, like STR Down, have none and are said as they are.
-local ERASED = {[11] = 6957, [12] = 2150, [13] = 6918, [134] = 6936, [135] = 6950, [192] = 7174, [194] = 7170, [565] = 6918, [567] = 2150}
--- Like {Stona} {Can I have it?} {please}? {Petrified}. spell and why: the number of such a word, or plain text.
-local function please(spell, why) return asking.line({word(spell)}) .. ' ' .. (type(why) == 'number' and word(why) or why) end
+-- A status effect in those words, or its own name when there are none. STR Down is {Strength} {Down}, DEX Down has only {Down}.
+local DOWN, LESS = word(3592), {STR = word(2194), Attack = word(2062), ['Magic Atk.'] = word(2083) .. ' ' .. word(2062)}
+local function effect(buff)
+    if WORD[buff.id] then return word(WORD[buff.id]) end
+    local what = buff.en:match('^(.+) Down$')
+    return what and (LESS[what] or what) .. ' ' .. DOWN or buff.en
+end
+-- Like {Stona} {please}: {Petrified}. spell and why: the number of such a word, or plain text for why.
+local function please(spell, why) return ('%s %s: %s'):format(word(spell), PLEASE, type(why) == 'number' and word(why) or why) end
 
 local SAY = { -- what goes after /p. Any other effect on your list is said by its name
     sleep = please(6951, 2142), -- a Cure wakes you
@@ -127,7 +136,7 @@ function callout.gain(id, settings, res, now)
             return (doomed or on_you(id)) and someone_to_tell() and (SAY[name] or (buff.en .. '!'))
         end)
     elseif on.erase and ERASE[id] then
-        ask('erase', now, callout.PATIENCE, function() return on_you(id) and someone_to_tell(CAN.erase) and please(7024, ERASED[id] or buff.en) end)
+        ask('erase', now, callout.PATIENCE, function() return on_you(id) and someone_to_tell(CAN.erase) and please(7024, effect(buff)) end)
     end
 end
 
@@ -146,7 +155,7 @@ local function starts(a, settings, res, now)
     if not move or not move.en or not stuns(settings)[move.en:lower()] then return end
     local foe = fighting(a)
     if not foe then return end
-    ask('stun:' .. move.en, now, 0, function() return someone_to_tell(CAN.stun) and ('%s %s! %s: %s'):format(STUN, PLEASE, foe.name, move.en) end)
+    ask('stun:' .. move.en, now, 0, function() return someone_to_tell(CAN.stun) and ('%s %s %s: %s'):format(STUN, PLEASE, foe.name, move.en) end)
 end
 
 -- An enemy's move was stopped. x: from lib/movelog.lua, by = what you stunned it with. Says so when it is a move you picked, so nobody else has to.
@@ -170,7 +179,7 @@ function callout.foe(a, settings, res, now, takes_off)
         if id and takes_off(id) and res.buffs[id] then
             ask(foe.name .. ':' .. id, now, 0, function(at)
                 return fighting(a) and status.of(foe.id, at)[id] and someone_to_tell(CAN.dispel)
-                    and ('%s %s! %s: %s'):format(DISPEL, PLEASE, foe.name, WORD[id] and word(WORD[id]) or res.buffs[id].en)
+                    and ('%s %s %s: %s'):format(DISPEL, PLEASE, foe.name, effect(res.buffs[id]))
             end)
         end
     end

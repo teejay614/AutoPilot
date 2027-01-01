@@ -14,8 +14,8 @@ local SUB_ON, SUB_FULL = 187, 188
 -- The game's own auto-translate words, so everyone reads them in their language: their number is in Windower's res/auto_translates.lua.
 function asking.word(id) return string.char(0xFD, 2, 2, math.floor(id / 256), id % 256, 0xFD) end
 local word = asking.word
-asking.PLEASE = word(4609) .. ' ' .. word(4618) .. '?' -- {Can I have it?} {please}?
--- The line for these words, like {Haste} + {Phantom Roll} {Can I have it?} {please}?
+asking.PLEASE = word(4618) -- {please}
+-- The line for these words, like {Haste} + {Phantom Roll} {please}
 function asking.line(words) return table.concat(words, ' + ') .. ' ' .. asking.PLEASE end
 -- The jobs that fight with their weapon and have no use for MP. A Dark Knight has: it asks for Refresh and Ballad as well.
 asking.FIGHTERS = {WAR = true, MNK = true, THF = true, DRK = true, BST = true, SAM = true, NIN = true, DRG = true, DNC = true, PUP = true}

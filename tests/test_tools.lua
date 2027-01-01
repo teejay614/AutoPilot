@@ -508,8 +508,8 @@ end)
 local function ailment(id) game.player.buffs = {id} fire('gain buff', id) end
 local word = require('lib/asking').word
 local function typed_has(text) for _, t in ipairs(typed) do if t:find(text, 1, true) then return true end end return false end
--- {spell} {Can I have it?} {please}? why, the way it goes to the game
-local function polite(spell, why) return '/p ' .. word(spell) .. ' ' .. word(4609) .. ' ' .. word(4618) .. '? ' .. why end
+-- {spell} {please}: why, the way it goes to the game
+local function polite(spell, why) return '/p ' .. word(spell) .. ' ' .. word(4618) .. ': ' .. why end
 local function said_p(pattern) for _, t in ipairs(typed) do if t:find('^/p ' .. pattern) then return true end end return false end
 local function job_of(id, main, sub) -- packet 0x0DD, by job number: 3 = WHM, 5 = RDM, 1 = WAR
     fire('incoming chunk', 0x0DD, bytes(0xDD, 4) .. bytes(id, 4) .. ('\0'):rep(0x22 - 8) .. bytes(main, 1) .. bytes(99, 1) .. bytes(sub, 1) .. bytes(49, 1), '', false)
@@ -576,7 +576,8 @@ test('Ailments in party chat: asks for Erase, if somebody there can do it', func
     check(not said_p(''), 'it did not wait')
     play(2)
     check(typed_has(polite(7024, word(6918))), 'it did not ask')
-    play(31) clear() ailment(136) play(6) check(typed_has(polite(7024, 'STR Down')), 'one the game has no word for')
+    play(31) clear() ailment(136) play(6) check(typed_has(polite(7024, word(2194) .. ' ' .. word(3592))), 'STR Down')
+    play(31) clear() ailment(137) play(6) check(typed_has(polite(7024, 'DEX ' .. word(3592))), 'DEX Down')
     ap('callout off') ap('callout reset')
 end)
 
@@ -585,7 +586,7 @@ test('Ailments in party chat: asks for Stun when the enemy starts a move you pic
     local mob = add_mob({id = 17000957, name = 'Test Ghost Crab', far = 3})
     local other = add_mob({id = 17000958, name = 'Other Crab', far = 6})
     local function begins(who, move, param) act(who.id, 7, param or 24931, game.player.id, {message = 43, param = id_of('monster_abilities', move)}) play(0.3) end
-    local function asked(move) return typed_has('/p ' .. word(7003) .. ' ' .. word(4618) .. '! Test Ghost Crab: ' .. move) end
+    local function asked(move) return typed_has('/p ' .. word(7003) .. ' ' .. word(4618) .. ' Test Ghost Crab: ' .. move) end
     add_friend('p1', 7001, 'Pal') job_of(7001, 4, 3)
     fight(mob) ap('callout on') clear()
     begins(mob, 'Big Scissors') check(not said_p(''), 'it asked for a move you did not pick')
@@ -642,14 +643,14 @@ test('Ailments in party chat: asks for Dispel when a buff stays on the enemy you
     check(not said_p(''), 'it asked before it was put on the list')
     ap('callout add dispel')
     uses(mob, 'Metallic Body', 37, 0.5)
-    check(typed_has('/p ' .. word(7023) .. ' ' .. word(4618) .. '! Test Ghost Crab: ' .. word(6954)), 'it did not ask right away')
+    check(typed_has('/p ' .. word(7023) .. ' ' .. word(4618) .. ' Test Ghost Crab: ' .. word(6954)), 'it did not ask right away')
     clear()
     uses(mob, 'Metallic Body', 37)
     check(not said_p(''), 'it asked again right away')
     uses(other, 'Scissor Guard', 93)
     check(not said_p(''), 'it asked for an enemy you are not fighting')
     uses(mob, 'Scissor Guard', 93)
-    check(typed_has('! Test Ghost Crab: Defense Boost'), 'another buff has to wait for the first')
+    check(typed_has(' Test Ghost Crab: ' .. word(8218)), 'another buff has to wait for the first')
     play(31)
     clear()
     job_of(7001, 1, 1)
