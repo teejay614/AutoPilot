@@ -35,6 +35,7 @@ local roles = {}   -- what somebody said they come as, by name
 local levels = {}  -- by id: {job, level}
 local job          -- what it is doing: {stage, name, since, ...}
 local recall -- the trusts that were out before it sent them away, by the name of the spell
+local fresh = {}  -- who joined without an invite from here, and when: {name = time}
 local calm_since, before, synced_to, others_wait, last -- last: the last snapshot, to answer a command with
 
 local function plain(name) return (name:lower():gsub('[^%w]', '')) end
@@ -63,7 +64,7 @@ local function path() return windower.addon_path .. 'data/' .. owner .. '_invite
 local function load()
     local p = windower.ffxi.get_player()
     if p and p.name ~= owner then
-        owner, roles, before, synced_to = p.name, {}, nil, nil
+        owner, roles, before, synced_to, fresh = p.name, {}, nil, nil, {}
         store = clean(files.read_json(path()))
     end
     store = store or clean({}) -- nobody logged in yet
@@ -185,9 +186,9 @@ local function go(stage, now) job.stage, job.since, job.tried = stage, now, nil 
 
 -- Who to sync to, as a name, or nil and why not.
 local function sync_target(s)
-    local mode = load().sync
+    local mode = job and job.sync or load().sync
     if mode == 'off' then return end
-    if mode == 'joined' then return job.joined end
+    if mode == 'joined' then return job and job.joined end
     if mode ~= 'lowest' then
         if mode == s.player.name or member(s, mode) then return mode end
         return nil, mode .. ' is not here to sync to'
@@ -198,6 +199,20 @@ local function sync_target(s)
         if l and (not low or l.level < low) then best, low = m.name, l.level end
     end
     return best, not best and "Don't know anybody's level yet, so no Level Sync" or nil
+end
+
+-- The players who are here with you, you too, and whether they all have the same level. unknown: the names of those whose level we don't know.
+local function compare(s)
+    local first, same, unknown = nil, true, {}
+    for _, m in ipairs(s.members) do
+        if not m.trust and not m.ally then
+            local l = levels[m.id]
+            if not l then unknown[#unknown + 1] = m.name
+            elseif first and l.level ~= first then same = false
+            else first = l.level end
+        end
+    end
+    return same and #unknown == 0, unknown
 end
 
 -- The order of the party menu for Level Sync: 6 switches it on for that name, 7 off.
@@ -253,6 +268,7 @@ function act.join(s)
     return here and 'Waiting for ' .. name .. ' to get here' or 'Waiting for ' .. name .. ' to accept the invite'
 end
 function act.sync(s)
+    for name in pairs(fresh) do if member(s, name) then fresh[name] = nil end end -- this is for them too
     local to, problem = sync_target(s)
     if problem then given.say(problem) end
     if not to then return go('rest', s.now) end
@@ -299,6 +315,72 @@ end
 
 local function start(now) job = {since = now} calm_since = now end
 
+-- Somebody came into the party another way, like by your own invite. Once they are here and their level is known, Level Sync is set again if it has to change.
+local function look_at_fresh(s, here)
+    for name, at in pairs(fresh) do
+        if not here[name] or s.now - at > ARRIVE then fresh[name] = nil end
+    end
+    local mode = store.sync
+    if not store.on or mode == 'off' or job or queue[1] or not s.party.leader or s.party.alliance then return end
+    for name in pairs(fresh) do
+        local m = member(s, name)
+        if m and (mode ~= 'lowest' or levels[m.id]) then
+            fresh[name] = nil
+            local to = mode == 'joined' and name or sync_target(s)
+            if to and not (s.buffs[SYNC_BUFF] and synced_to == to) and not (mode == 'lowest' and compare(s)) then
+                start(s.now)
+                job.joined = name
+                given.say(name .. ' joined. Setting Level Sync once the fight is over')
+                return go('finish', s.now)
+            end
+        end
+    end
+end
+
+-- Sets Level Sync for the party as it is now, to one player or as you chose. With nothing chosen it is the lowest. Returns why not.
+local function sync_now(s, name)
+    if job or queue[1] then return 'It is busy with the party already' end
+    local _, n = people(s)
+    if n == 0 then return 'There is no other player in your party' end
+    if not s.party.leader then return 'You are not the party leader' .. (s.party.led_by and '. That is ' .. s.party.led_by or '') .. ', so you cannot set Level Sync' end
+    local mode = name or load().sync
+    if mode == 'off' or mode == 'joined' then mode = 'lowest' end
+    if mode == 'lowest' then
+        local same, unknown = compare(s)
+        if same then return 'Everybody has the same level, so there is nothing to sync' end
+        if unknown[1] then return "Don't know the level of " .. table.concat(unknown, ', ') .. ' yet. Say who, like //ap invite sync now ' .. s.party.others[1] end
+    end
+    start(s.now)
+    job.sync = mode
+    local to, problem = sync_target(s)
+    if problem or s.buffs[SYNC_BUFF] and synced_to == to then
+        job = nil
+        return problem or 'Level Sync is to ' .. to .. ' already'
+    end
+    go('finish', s.now)
+    given.say('Level Sync to ' .. to .. ' once the fight is over')
+end
+
+-- Says everybody's level, the lowest first.
+local function say_levels(s)
+    local known, rest, here = {}, {}, {}
+    for _, m in ipairs(s.members) do
+        if not m.trust and not m.ally then
+            here[m.name] = true
+            if levels[m.id] then known[#known + 1] = {name = m.name, level = levels[m.id].level} else rest[#rest + 1] = m.name end
+        end
+    end
+    for name in pairs((people(s))) do if not here[name] then rest[#rest + 1] = name end end
+    table.sort(known, function(a, b) if a.level ~= b.level then return a.level < b.level end return a.name < b.name end)
+    table.sort(rest)
+    for i, k in ipairs(known) do
+        local level, master = math.floor(k.level / 100), k.level % 100
+        known[i] = ('%s %d%s'):format(k.name, level, level == 99 and ', master ' .. master or '')
+    end
+    if known[1] then given.say('Levels, the lowest first: ' .. table.concat(known, '. ')) end
+    if rest[1] then given.say('Not known: ' .. table.concat(rest, ', ') .. '. They are anonymous or somewhere else, or the game has not told yet') end
+end
+
 -- Called all the time. Returns why no new fight should start, or nil. Second: whether trusts have to wait too.
 function inviting.step(s, p)
     load()
@@ -316,11 +398,13 @@ function inviting.step(s, p)
             end
         end
     end
+    if before then for name in pairs(here) do if not before[name] then fresh[name] = now end end end
     before = here
     if not job and queue[1] then
         start(now)
         next_up(now)
     end
+    look_at_fresh(s, here)
     for _ = 1, 8 do -- from one step to the next, until one has to wait
         if not job then break end
         local text, no_trusts = act[job.stage](s, p)
@@ -356,7 +440,7 @@ function inviting.stop()
     return was
 end
 function inviting.busy() return job ~= nil end
-function inviting.clear() inviting.stop() others_wait, before, calm_since = nil, nil, nil end
+function inviting.clear() inviting.stop() others_wait, before, calm_since, fresh = nil, nil, nil, {} end
 
 ------------------------------------------------------------------ commands and the page
 
@@ -419,6 +503,7 @@ local function status_line()
     given.say(('Inviting players who send you a tell is %s. The word is "%s". Allowed: %s'):format(c.on and 'ON' or 'OFF', c.word, #c.allowed > 0 and table.concat(c.allowed, ', ') or 'nobody yet'))
     given.say(('Level Sync: %s. At most %d carried, %d healers and %d DPS'):format(
         ({off = 'off', joined = 'to who joined', lowest = 'to the lowest level'})[c.sync] or 'to ' .. c.sync, c.limits.carry, c.limits.healer, c.limits.dps))
+    given.say('Type //ap invite levels for the level of everybody here')
     given.say('Trusts that come first with players: ' .. (#c.first > 0 and table.concat(c.first, ', ') or 'none'))
 end
 
@@ -434,7 +519,17 @@ function inviting.command(args)
         if not i then problem = a3 .. ' is not on the list' else table.remove(store.allowed, i) inviting.save() end
     elseif a2 == 'word' then problem = inviting.set_word(a3)
     elseif a2 == 'first' then problem = inviting.set_first(table.concat(args, ' ', 3))
-    elseif a2 == 'sync' then problem = inviting.set_sync(a3)
+    elseif a2 == 'levels' or a2 == 'sync' and a3:lower() == 'now' then
+        if not last then return given.say('Log in first') end
+        if a2 == 'levels' then return say_levels(last) end
+        if args[4] and not is_name(args[4]) then return given.say('A name has 3 to 15 letters') end
+        problem = sync_now(last, args[4] and fix(args[4]))
+        return problem and given.say(problem)
+    elseif a2 == 'sync' then
+        problem = inviting.set_sync(a3)
+        if not problem and load().sync ~= 'off' and last and select(2, people(last)) > 0 then
+            given.say('This is for when somebody joins. For the party you are in now, type //ap invite sync now')
+        end
     elseif a2 == 'limit' then problem = inviting.set_limit(a3:lower(), tonumber(args[4]))
     elseif a2 == 'stop' then return given.say(inviting.stop() and 'Stopped inviting' or 'It is not inviting anybody')
     elseif a2 == 'role' or a2 == 'now' then
@@ -451,5 +546,8 @@ function inviting.command(args)
     if problem then return given.say(problem) end
     status_line()
 end
+
+-- For the button on the page. Returns what to show there.
+function inviting.sync_now() return not last and 'Log in first.' or sync_now(last) or 'Setting Level Sync once the fight is over.' end
 
 return inviting
