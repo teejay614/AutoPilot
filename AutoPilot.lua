@@ -169,6 +169,8 @@ local shared = {
     speed = {}, immune = {},       -- how fast you cast with each magic skill, and which enemies can't get which debuffs
     looked_at = 0,                 -- when it last looked at the enemies around you
 }
+require('lib/layouts').setup({supplies = boxes.supplies, letters = require('lib/fightbox').ACROSS, settings = settings, save = function() switches.save() end,
+    ready = function() return require('lib/mainbox').shows(settings).fight == true end})
 require('lib/strip').setup({texts = texts, prim = windower.prim, settings = settings, save = function() switches.save() end})
 require('lib/smallbox').setup({texts = texts, prim = windower.prim, settings = settings})
 -- Shows text in the main box, or the wide or the small fight window, and hides the others. Without any all are hidden.
@@ -1945,6 +1947,7 @@ do
         return say('Low HP gear ' .. (every.on('lowhp') and 'ON' or 'OFF') .. ', on every job')
     end
     commands.overlay = function(args, a2, cmd)
+        if a2 == 'layout' then return say(require('lib/layouts').command({unpack(args, 3)})) end
         if set_overlay(a2, args[3] and args[3]:lower()) then return end
         return say('Unknown command. Type //ap help')
     end
@@ -2087,6 +2090,20 @@ local web_routes = {
         local what, state = body:match('^(%l+) ?(%w*)$')
         if not set_overlay(what, state ~= '' and state or nil, true) then return 400, 'txt', 'Unknown overlay setting' end
         return 200, 'txt', 'OK'
+    end,
+    ['GET /layouts'] = function() -- the picture of your screen with the boxes, for the Config page
+        if not profile then return 400, 'txt', 'Log in first' end
+        return 200, 'json', json.encode(require('lib/layouts').state())
+    end,
+    ['POST /layouts'] = function(body) -- 'save', 'use' or 'delete' and a name, or 'move', a box, x and y
+        if not profile then return 400, 'txt', 'Log in first' end
+        local layouts, key, x, y = require('lib/layouts'), body:match('^move\t(%l+)\t(%d+)\t(%d+)$')
+        if key then
+            local problem = layouts.move(key, x, y)
+            return problem and 400 or 200, 'txt', problem or 'OK'
+        end
+        local problem, said = layouts.ask(body:match('^(%l+)\t([^\t\n]*)$'))
+        return problem and 400 or 200, 'txt', problem or said
     end,
     ['GET /fishing'] = function()
         local choices, problem = fish_choices()

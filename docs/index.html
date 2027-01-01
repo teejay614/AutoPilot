@@ -66,6 +66,12 @@ input.switch:checked::before { transform: translateX(16px); }
 input.switch:disabled { cursor: not-allowed; opacity: .4; }
 .field { display: grid; gap: 4px; justify-items: start; font-size: 13px; color: var(--dim); }
 .field select, .field input { font-size: 15px; color: var(--text); }
+.screen { position: relative; width: 100%; max-width: 900px; margin-top: 10px; background: #10161f; border: 1px solid var(--edge); border-radius: 8px; overflow: hidden; touch-action: none; }
+.screen > * { position: absolute; }
+.screen button { min-height: 13px; min-width: 0; padding: 0 3px; border-radius: 2px; border-color: #69828f; background: #1b2531e6; color: #e9eef5; font-size: 10px; line-height: 1.1; text-align: left; overflow: hidden; cursor: grab; }
+.screen button.away { border-style: dashed; color: #9aa8ba; }
+.screen button.held { cursor: grabbing; border-color: #eab54a; z-index: 1; }
+.screen span { border: 1px dashed #3b4a5e; color: #9aa8ba; font-size: 11px; padding: 2px 6px; pointer-events: none; }
 .row { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; }
 
 /* page frame */
@@ -1692,7 +1698,15 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
               <label class="field indent" id="overlay-shape-row" style="margin-top:8px">Shape <select id="overlay-shape"><option value="wide">Wide strip, for on top of your chat</option><option value="tall">Tall box</option><option value="small" id="overlay-small">Small box, with a skillchain pop-up</option></select></label>
               <label class="field indent" id="overlay-stays-row" style="margin-top:8px">The pop-up stays <input type="number" id="overlay-stays" min="0" max="60" style="width:70px"> seconds after the skillchain</label>
               <div id="overlay-scores-row"><label class="indent" style="display:block;margin-top:8px"><input type="checkbox" class="switch" id="overlay-taken"> Who takes the most damage, in the wide strip</label><label class="indent" style="display:block;margin-top:8px"><input type="checkbox" class="switch" id="overlay-heals"> Who heals the most</label></div>
-              <div id="overlay-wide-row"><label class="indent" id="overlay-apart-row" style="display:block;margin-top:8px"><input type="checkbox" class="switch" id="overlay-apart"> Each box of the strip on its own, to drag in the game</label><div class="row indent" id="overlay-arrange-row" style="margin-top:8px"><button id="overlay-arrange" type="button">Arrange my boxes</button> <button id="overlay-arrange-back" type="button">Back to my own places</button><p class="note" style="margin:0">What you watch in a fight goes in a row above your chat, and the rest down the left edge. You can still drag each box.</p></div><label class="indent" style="display:block;margin-top:8px"><input type="checkbox" class="switch" id="overlay-gear"> Your gear modes and stats in the wide strip</label><label class="indent" style="display:block;margin-top:8px"><input type="checkbox" class="switch" id="overlay-equipment"> Your equipment at the end of it</label></div></li>
+              <div id="overlay-wide-row"><label class="indent" id="overlay-apart-row" style="display:block;margin-top:8px"><input type="checkbox" class="switch" id="overlay-apart"> Each box of the strip on its own, to drag in the game</label><div class="row indent" id="overlay-arrange-row" style="margin-top:8px"><button id="overlay-arrange" type="button">Arrange my boxes</button> <button id="overlay-arrange-back" type="button">Back to my own places</button><p class="note" style="margin:0">What you watch in a fight goes in a row above your chat, and the rest down the left edge. You can still drag each box.</p></div><label class="indent" style="display:block;margin-top:8px"><input type="checkbox" class="switch" id="overlay-gear"> Your gear modes and stats in the wide strip</label><label class="indent" style="display:block;margin-top:8px"><input type="checkbox" class="switch" id="overlay-equipment"> Your equipment at the end of it</label>
+              <div class="indent" id="layouts" style="margin-top:14px" hidden>
+                <h3>Your screen</h3>
+                <p class="note" id="layouts-hint"></p>
+                <div id="layouts-in"><div class="screen" id="screen"></div>
+                  <div class="row" style="margin-top:12px"><label class="field">Saved layouts <select id="layout-pick"></select></label><button id="layout-use" type="button">Use it</button><button id="layout-delete" type="button">Delete it</button></div>
+                  <div class="row" style="margin-top:12px"><label class="field">Name <input type="text" id="layout-name" maxlength="24" autocomplete="off"></label><button id="layout-save" type="button">Save where they are now</button></div>
+                </div>
+              </div></div></li>
             <li><label><input type="checkbox" class="switch" id="overlay-list"> List of priorities</label><p class="note indent" id="overlay-list-text"></p></li>
             <li><label><input type="checkbox" class="switch" id="overlay-names"> Ability names</label><p class="note indent">Names the abilities that are on, under Abilities in that list.</p></li>
             <li><label><input type="checkbox" class="switch" id="overlay-chain"> Skillchain steps</label><p class="note indent">What is done and what comes next, while a skillchain is going.</p></li>
@@ -7014,6 +7028,7 @@ function drawOverlay() {
   $('overlay-arrange-row').hidden = !!shows && !o.arranged; // the same
   $('overlay-arrange').disabled = !fight; $('overlay-arrange-back').hidden = o?.arranged !== '1';
   if (document.activeElement !== $('overlay-shape')) $('overlay-shape').value = shape;
+  readLayouts(fight && shape === 'wide');
   $('overlay-lines').disabled = fight || !shows || !shows.includes('history');
   if (document.activeElement !== $('overlay-lines')) $('overlay-lines').value = o?.lines || 5;
   const text = own ? 'It has a box of its own now. Turn off Priority list under Boxes on screen to have it here.' : 'What is on, in its order, with what each is up to or why it waits.';
@@ -7023,6 +7038,62 @@ function drawOverlay() {
 }
 for (const key of BOX_SHOWS) $('overlay-' + key).onchange = e => setOverlay(`${key} ${e.target.checked ? 'on' : 'off'}`);
 for (const key of ['gear', 'equipment', 'taken', 'heals', 'apart']) $('overlay-' + key).onchange = () => setOverlay(`fight ${key}`);
+// ---- the picture of your screen, where you drag the boxes of the fight window, and the layouts you saved: lib/layouts.lua has them
+const BOX_NAMES = {first: 'Auto, job', you: 'You', foe: 'Enemy', debuffs: 'Its debuffs', party: 'Party debuffs', damage: 'Damage', taken: 'Taken, heals', chain: 'Skillchain', points: 'Points', gear: 'Gear', supplies: 'Running low'};
+let layouts = null, heldBox = null, layoutsRead = 0;
+async function readLayouts(can) {
+  const show = can && !!game.features?.includes('layouts');
+  $('layouts').hidden = !show;
+  if (!show || heldBox || !$('layouts').offsetParent || Date.now() - layoutsRead < 900) return; // only while you look at it
+  layoutsRead = Date.now();
+  try {
+    const r = await fetch('layouts', {signal: AbortSignal.timeout(3000)});
+    if (!r.ok || heldBox) return;
+    layouts = await r.json();
+    drawLayouts();
+  } catch { } // the next time
+}
+const askLayouts = order => post('layouts', order).then(said => { if (said !== 'OK') status(said + '.', 'good'); }, e => status(e.message + '.', 'bad')).then(() => { layoutsRead = 0; return poll(); });
+function placeBox(b, box) { b.style.left = 100 * box.x / layouts.wide + '%'; b.style.top = 100 * box.y / layouts.high + '%'; }
+const keepIn = (at, size, most) => Math.round(Math.max(0, Math.min(most - Math.min(size, most), at)));
+function moveBox(b, box, x, y) { box.x = keepIn(x, box.wide, layouts.wide); box.y = keepIn(y, box.high, layouts.high); placeBox(b, box); }
+const sendBox = box => askLayouts(`move\t${box.key}\t${box.x}\t${box.y}`);
+function boxButton(box) {
+  const b = el('button', {type: 'button', textContent: BOX_NAMES[box.key] || box.key, className: box.here ? '' : 'away', title: (BOX_NAMES[box.key] || box.key) + (box.here ? '' : ', not on your screen right now')});
+  b.dataset.box = box.key;
+  b.style.width = 100 * box.wide / layouts.wide + '%'; b.style.height = 100 * box.high / layouts.high + '%';
+  placeBox(b, box);
+  b.onpointerdown = e => { if (e.button) return; b.setPointerCapture(e.pointerId); b.classList.add('held'); heldBox = {x: e.clientX, y: e.clientY, from: [box.x, box.y]}; };
+  b.onpointermove = e => {
+    if (!heldBox || !b.classList.contains('held')) return;
+    const times = layouts.wide / $('screen').clientWidth;
+    moveBox(b, box, heldBox.from[0] + (e.clientX - heldBox.x) * times, heldBox.from[1] + (e.clientY - heldBox.y) * times);
+  };
+  b.onpointerup = b.onpointercancel = () => { if (!heldBox || !b.classList.contains('held')) return; const [x, y] = heldBox.from; heldBox = null; b.classList.remove('held'); if (x !== box.x || y !== box.y) sendBox(box); };
+  b.onkeydown = e => { // the arrow keys move it too
+    const by = {ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10]}[e.key];
+    if (by) { e.preventDefault(); moveBox(b, box, box.x + by[0], box.y + by[1]); sendBox(box); }
+  };
+  return b;
+}
+function drawLayouts() {
+  const focus = document.activeElement?.dataset?.box, pick = $('layout-pick'), was = pick.value;
+  $('layouts-in').hidden = !layouts.ready;
+  $('layouts-hint').textContent = layouts.ready ? 'Drag a box here, or use the arrow keys, and it moves in the game. A dashed one is not on your screen right now. The chat and the party list are about where the game has them.'
+    : 'Tick “Each box of the strip on its own” or press “Arrange my boxes” to move them here.';
+  if (!layouts.ready) return;
+  $('screen').style.aspectRatio = `${layouts.wide} / ${layouts.high}`;
+  const area = (text, left, top, wide, high) => { const s = el('span', {textContent: text}); Object.assign(s.style, {left: left + '%', top: top + '%', width: wide + '%', height: high + '%'}); return s; };
+  const side = 100 * 140 / layouts.wide, low = 100 * 148 / layouts.high;
+  $('screen').replaceChildren(area('Chat', 0, 100 - low, 100 - side, low), area('Party', 100 - side, 100 - low, side, low), ...[...layouts.boxes].sort((a, b) => b.wide * b.high - a.wide * a.high).map(boxButton));
+  if (focus) document.querySelector(`#screen [data-box="${focus}"]`)?.focus();
+  const none = !layouts.saved.length, names = none ? ['None yet'] : layouts.saved;
+  if (names.join('\n') !== [...pick.options].map(o => o.text).join('\n')) { pick.replaceChildren(...names.map(n => el('option', {value: n, textContent: n}))); if (names.includes(was)) pick.value = was; }
+  pick.disabled = $('layout-use').disabled = $('layout-delete').disabled = none;
+}
+$('layout-use').onclick = () => askLayouts(`use\t${$('layout-pick').value}`);
+$('layout-delete').onclick = () => { if (confirm(`Delete the layout ${$('layout-pick').value}?`)) askLayouts(`delete\t${$('layout-pick').value}`); };
+$('layout-save').onclick = () => { const name = $('layout-name').value.trim(); if (name) askLayouts(`save\t${name}`).then(() => { $('layout-name').value = ''; }); else { status('Give the layout a name first.', 'bad'); $('layout-name').focus(); } };
 $('overlay-arrange').onclick = () => setOverlay('arrange');
 $('overlay-arrange-back').onclick = () => setOverlay('arrange back');
 $('overlay-shape').onchange = e => setOverlay(`fight ${e.target.value}`);

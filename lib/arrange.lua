@@ -9,6 +9,9 @@ local LEFT = 10       -- of the column
 local RIGHT = 140     -- what the game's party list takes at the right
 local LOW = 5         -- lines in the box of what you are low on
 
+-- Lines in each box, for one that is not there now.
+arrange.TALL = {first = 1, you = 7, foe = 7, debuffs = 7, chain = 8, gear = 8, points = 5, damage = 7, taken = 7, supplies = LOW, party = 7}
+
 -- screen = {ui_x_res, ui_y_res}. wide, high = a letter and a line. letters = {[key] = how many across}.
 -- Returns {[key] = {x, y}}, with first for the line that says Auto is on and supplies for what you are low on.
 function arrange.places(screen, wide, high, letters)
@@ -29,11 +32,11 @@ function arrange.places(screen, wide, high, letters)
     -- On a low screen the column goes on beside itself. Your party's debuffs start the last one, as that box grows.
     local left, top, widest, bottom = LEFT, TOP, 0, y - gap
     local function beside() left, top, widest = left + widest + gap, TOP, 0 end
-    for _, c in ipairs({{'gear', 8}, {'points', 5}, {'damage', 7}, {'taken', 7}, {'supplies', LOW}}) do
-        local tall = c[2] * high + frames.STEP
+    for _, c in ipairs({'gear', 'points', 'damage', 'taken', 'supplies'}) do
+        local tall = arrange.TALL[c] * high + frames.STEP
         if top + tall > bottom and top > TOP then beside() end
-        at(c[1], left, top)
-        widest, top = math.max(widest, across(c[1])), top + tall
+        at(c, left, top)
+        widest, top = math.max(widest, across(c)), top + tall
     end
     beside()
     at('party', left, top)
