@@ -6713,6 +6713,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.74.2', items: [
+    "Standing opposite your party no longer makes you run around the enemy. You go to the far side once for each enemy, and stay there when your party moves."]},
   {version: '0.74.1', items: [
     "The skillchain card says step 2 in place of just 2. Light, Radiance, Darkness and Umbra have a colour of their own, in the pop-up too.",
     "Cards of the same size are a little narrower, so eight fit between the game's menu and its party list. A long move name no longer runs into what it did."]},
@@ -6735,8 +6737,6 @@ const NEWS = [
     "One button puts the boxes of the fight window in a tidy layout, like the one of FFXIV: what you watch in a fight in a row above your chat, and the rest down the left edge. Another puts them back where you had them. Both are under Overlay on the Config page, or type //ap overlay arrange and //ap overlay arrange back."]},
   {version: '0.68.0', items: [
     "Auto can stay on when you type //lua reload autopilot. Tick \"Keep Auto on when I reload\" on the Config page, or type //ap use stayon on. It keeps your camp too. It is off until you ask for it."]},
-  {version: '0.67.2', items: [
-    "With Chango, AutoPilot knows that Upheaval after another Upheaval makes Light, also without aftermath. It counted on that only with aftermath before. The same goes for the other Aeonic weapons and their own weaponskill."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
