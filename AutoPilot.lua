@@ -1067,7 +1067,9 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     track.sweep(now) -- someone else's debuffs whose time is up
     if not profile then load_profile() end
     local angler = windower.ffxi.get_player()
-    require('lib/movelog').tick(now, angler and angler.buffs)
+    require('lib/movelog').tick(now, angler and angler.buffs, function(x) -- your party hears that your stun stopped it
+        if switches.parts.uses('callout') then require('lib/callout').stopped(x, settings, now) end
+    end)
     if angler and switches.parts.on('fishing') then fisher.update(rod, now, angler.status) end
     require('lib/needlist').tick(now)
     require('lib/yours').step(now) -- what you pressed by hand goes before all of these

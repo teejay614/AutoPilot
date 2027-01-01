@@ -598,6 +598,20 @@ test('Ailments in party chat: asks for Stun when the enemy starts a move you pic
     stop_fighting() ap('callout stun remove big scissors')
 end)
 
+test('Ailments in party chat: says it when your own weaponskill stunned a move you picked', function()
+    local mob = add_mob({id = 17000959, name = 'Test Ghost Crab', far = 3})
+    local function move(name, param) act(mob.id, 7, param or 24931, game.player.id, {message = param and 0 or 43, param = id_of('monster_abilities', name)}) play(0.3) end
+    local function told() return typed_has('/p ' .. word(8496) .. ' used on Test Ghost Crab to stun Big Scissors') end
+    add_friend('p1', 7001, 'Pal') job_of(7001, 1, 1)
+    fight(mob) ap('callout on') ap('callout stun add big scissors') play(1) clear()
+    move('Big Scissors') end_ws(game.player.id, 'Smash Axe', mob.id) play(0.3) check(not said_p(''), 'before it was stopped')
+    move('Big Scissors', 28787) check(told(), 'it did not say so')
+    play(31) clear() move('Big Scissors') move('Big Scissors', 28787) check(not said_p(''), 'somebody else stopped it')
+    move('Bubble Shower') end_ws(game.player.id, 'Smash Axe', mob.id) move('Bubble Shower', 28787) check(not said_p(''), 'a move you did not pick')
+    move('Big Scissors') end_ws(game.player.id, 'Upheaval', mob.id) move('Big Scissors', 28787) check(not said_p(''), 'a weaponskill that can not stun')
+    stop_fighting() ap('callout stun remove big scissors') ap('callout off')
+end)
+
 test('Ailments in party chat: asks for Dispel when a buff stays on the enemy you fight', function()
     local mob = add_mob({id = 17000955, name = 'Test Ghost Crab', far = 3})
     local other = add_mob({id = 17000956, name = 'Other Crab', far = 6})

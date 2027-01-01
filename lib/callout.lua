@@ -25,6 +25,8 @@ end
 local PLEASE, DISPEL, STUN = word(4618), word(7023), word(7003)
 local WORD = {[33] = 6917, [34] = 7006, [35] = 7005, [36] = 6920, [37] = 6954, [38] = 6952, [39] = 6924, [40] = 6913, [41] = 7014, [42] = 6967, [43] = 6966, [68] = 7967,
     [94] = 6987, [95] = 6985, [96] = 7020, [97] = 7001, [98] = 6991, [99] = 6981, [116] = 7025, [173] = 7037, [228] = 7104, [265] = 7081}
+local STUNS = {Stun = 7003, ['Shield Bash'] = 7943, ['Weapon Bash'] = 7990, ['Violent Flourish'] = 8096, ['Shoulder Tackle'] = 8450, ['Flat Blade'] = 8456,
+    Brainshaker = 8458, ['Leg Sweep'] = 8482, ['Smash Axe'] = 8496, ['Tachi: Hobaku'] = 8506} -- what you can stun with
 local BEGIN, MOST, LONGEST = 24931, 30, 400 -- what the game says when a move starts. How many moves you can pick, and letters for all of them
 
 local SAY = { -- what goes after /p. Any other effect on your list is said by its name
@@ -136,6 +138,14 @@ local function starts(a, settings, res, now)
     local foe = fighting(a)
     if not foe then return end
     ask('stun:' .. move.en, now, 0, function() return someone_to_tell(CAN.stun) and ('%s %s! %s: %s'):format(STUN, PLEASE, foe.name, move.en) end)
+end
+
+-- An enemy's move was stopped. x: from lib/movelog.lua, by = what you stunned it with. Says so when it is a move you picked, so nobody else has to.
+function callout.stopped(x, settings, now)
+    if not settings.callout or not x.by or not stuns(settings)[x.move:lower()] then return end
+    ask('stunned:' .. x.move, now, 0, function()
+        return someone_to_tell() and ('%s used on %s to stun %s'):format(STUNS[x.by] and word(STUNS[x.by]) or x.by, x.enemy, x.move)
+    end)
 end
 
 -- Call this for each action in battle. takes_off(buff): whether Dispel can take that buff off.
