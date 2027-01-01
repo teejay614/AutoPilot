@@ -314,6 +314,20 @@ function support.behind(s)
     if not t or not t.x or not me then return false end
     return math.abs(wrap(pi - (atan2(me.y - t.y, me.x - t.x) + (t.heading or t.facing or 0)))) <= math.rad(40)
 end
+local NEAR_IT, SPREAD = 20, 0.35 -- yalms: who counts as standing at this enemy. And how much they have to be on one side of it, from 0 to 1
+-- The way from your target that is opposite to where your party stands, so a cone at you misses them. nil when they are all around it or not there.
+function support.opposite(s)
+    local t, x, y, n = s.target, 0, 0, 0
+    for _, m in ipairs(s.members or {}) do
+        if not m.me and not m.dead and not m.ally and m.x and m.y then
+            local dx, dy = m.x - t.x, m.y - t.y
+            local far = math.sqrt(dx * dx + dy * dy)
+            if far > 0.1 and far <= NEAR_IT then x, y, n = x + dx / far, y + dy / far, n + 1 end
+        end
+    end
+    if n == 0 or math.sqrt(x * x + y * y) / n < SPREAD then return end
+    return atan2(-y, -x)
+end
 local HIT = 1.5 -- yalms from its edge to yours. Attacks and weaponskills reach about 3, so this leaves room for it to move
 local LOOSE, TIGHT = math.rad(40), math.rad(15) -- start moving when this far off your side, stop when this close
 local GIVE_UP, REST = 6, 15 -- seconds
@@ -418,9 +432,10 @@ function support.move(s, p, m)
         why, angle = 'close', toward
     elseif v.run and near > 0 and may('back') and gap < near + (m.why == 'back' and 0.3 or 0) then
         why, angle = 'back', toward + pi
-    elseif SIDE[v.side] and gap <= far + 0.5 and may('side') then
+    elseif (SIDE[v.side] or v.side == 'opposite') and gap <= far + 0.5 and may('side') then
         local bearing = atan2(-dy, -dx) -- from the enemy to you
-        local off = wrap(SIDE[v.side] - (bearing + (t.heading or 0)))
+        local across = v.side == 'opposite' and (support.opposite(s) or bearing)
+        local off = wrap(across and across - bearing or SIDE[v.side] - (bearing + (t.heading or 0)))
         if math.abs(off) > (m.why == 'side' and TIGHT or LOOSE) then
             -- Go around it in short hops, not through it, at the distance you started from.
             if m.why ~= 'side' then m.gap = math.max(near + 0.3, math.min(gap, far - 0.5)) end
@@ -444,7 +459,7 @@ function support.move(s, p, m)
         if why == 'back' and gap > m.best + 0.3 then m.since, m.best = s.now, gap end
         if s.now - m.since > GIVE_UP then
             m.why, m.rest[why] = nil, s.now + REST
-            return nil, why == 'side' and ("Can't stay " .. (v.side == 'behind' and 'behind it' or v.side == 'front' and 'in front of it' or 'on its ' .. v.side) .. ', trying again soon')
+            return nil, why == 'side' and ("Can't stay " .. (v.side == 'opposite' and 'opposite your party' or v.side == 'behind' and 'behind it' or v.side == 'front' and 'in front of it' or 'on its ' .. v.side) .. ', trying again soon')
                 or 'Something is in the way, trying again soon'
         end
         return {run = -angle, sideways = true}

@@ -954,7 +954,7 @@ local function draw_boxes(s)
 end
 
 local FIGHTS = {target = 'attacks your target', party = 'helps your party', list = 'attacks your list', any = 'attacks anything near'}
-local SIDES = {behind = 'stands behind it', front = 'stands in front', left = 'stands on its left', right = 'stands on its right'}
+local SIDES = {opposite = 'stands opposite your party', behind = 'stands behind it', front = 'stands in front', left = 'stands on its left', right = 'stands on its right'}
 
 -- What is switched on and has something to do, in your order, with what it is up to. For the box in the game.
 local function working()
@@ -1793,7 +1793,7 @@ do
         elseif tonumber(a2) then new.run, new.close, new.far = true, false, tonumber(a2)
         else new.run = on_off(a2, new.run) end
         local v = profiles.extras({move = new}, known).move
-        if cmd == 'side' and v.side ~= a2 then return say('Use //ap side any, front, behind, left or right') end
+        if cmd == 'side' and v.side ~= a2 then return say('Use //ap side any, opposite, front, behind, left or right') end
         if cmd == 'fight' and a2 ~= 'wait' and v.engage ~= a2 then return say('Use //ap fight off, target, party, assist <name>, list or any') end
         if v.engage == 'assist' and v.assist == '' then return say('Use //ap fight assist <name>') end
         profile.move = v

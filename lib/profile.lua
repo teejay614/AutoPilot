@@ -17,7 +17,7 @@ end
 
 local function each(t) return ipairs(type(t) == 'table' and t or {}) end
 
-local SIDES = {any = true, front = true, behind = true, left = true, right = true}
+local SIDES = {any = true, opposite = true, front = true, behind = true, left = true, right = true}
 local ENGAGE = {off = true, target = true, party = true, assist = true, list = true, any = true}
 local function yalms(v, low, high, default) -- keeps one decimal
     if type(v) ~= 'number' or v ~= v then return default end

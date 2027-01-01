@@ -1333,7 +1333,7 @@ It works without the game too, on [the public page](https://teejay614.github.io/
 | `//ap run close` | Run to it, close enough to hit |
 | `//ap run 10` | Run to it, and stop at this many yalms instead |
 | `//ap back 1` | Back away when closer than this. `0` is never |
-| `//ap side behind`, `front`, `left`, `right`, `any` | Where to stand |
+| `//ap side behind`, `opposite`, `front`, `left`, `right`, `any` | Where to stand. `opposite` is across from your party, for when the enemy is on you: a move in a cone, like Mega Scissors, then misses them. It goes by where your party and trusts within 20 yalms of the enemy are, and you stay put while they are all around it |
 | `//ap face on` or `off` | Keep facing the enemy, also when you don't run to it. With `//ap run on` you always do |
 
 | Fishing | |
