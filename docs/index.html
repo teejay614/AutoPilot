@@ -6722,6 +6722,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.85.2', items: [
+    "Warrior: the job file that comes with AutoPilot puts on more gear that makes Berserk and Blood Rage last longer, if you have it: Agoge Calligae +3 and Cichol's Mantle for Berserk, and Boii Lorica +2 for Blood Rage. It is only on for the moment you use them."]},
   {version: '0.85.1', items: [
     "Hunts: 46 more NMs with a placeholder say how soon they can come again after they died, like Golden Bat, Orctrap and Valkurm Emperor. 17 of them count down. For most of the others the time is only what some players saw, so the hunt box says so and does not count."]},
   {version: '0.85.0', items: [
@@ -6742,8 +6744,6 @@ const NEWS = [
     "AutoPilot can say thank you in party chat when a player Erases something off you: //ap callout add thanks"]},
   {version: '0.80.6', items: [
     "Asking for Dispel in party chat says what the enemy used too: {Dispel} {please} Crab used {Metallic Body}: {Stoneskin}"]},
-  {version: '0.80.5', items: [
-    "The posts in party chat are short, with more auto-translate: {Dispel} {please} Crab: {Defense Bonus}, {Erase} {please}: {Strength} {Down}, {Haste} {please}"]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
