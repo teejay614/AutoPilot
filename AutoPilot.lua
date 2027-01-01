@@ -735,7 +735,9 @@ local function low_hp_gear(s)
     end
 end
 
-local function set_on(value, why)
+-- by_hand: you turned it off yourself, so your boxes go away too. When you zone they stay.
+local function set_on(value, why, by_hand)
+    if value or by_hand then displays.hide(not value and require('lib/everyjob').on('offhides')) end
     if value == on then return end
     if value and not switches.parts.on('fighting') then return say(switches.parts.refuse('fighting')) end
     if not value then require('lib/yours').stop(os.clock(), 'Auto is off') end
@@ -918,7 +920,7 @@ end
 local function draw_boxes(s)
     local now, text = os.clock(), {}
     if placing then for k, v in pairs(view.SAMPLES) do text[k] = v end
-    elseif s and switches.parts.on('boxes') then
+    elseif s and switches.parts.on('boxes') and not displays.hidden() then
         local fight = data and data.fight and require('lib/everyjob').box() ~= 'off' -- the fight window has these two
         if settings.show.foe and s.target and not fight then text.foe = view.foe({name = s.target.name, hpp = s.target.hpp, list = track.foe(s.target.id, now)}) end
         if settings.show.moves and not fight then
@@ -930,7 +932,7 @@ local function draw_boxes(s)
         if settings.show.countdown then text.countdown = view.countdown(require('lib/countdown').list(s, res, windower.ffxi.get_ability_recasts(), windower.ffxi.get_spell_recasts())) end
         if settings.show.party and not shared.party_shown then text.party = view.party(track.ills(s, profile and profile.magic.removal.waltz)) end
     end
-    if s and profile and (switches.parts.runs('plan') or placing) then text.plan = view.plan(switches.parts.profile(profile), on, s.ctx and s.ctx.held) end
+    if s and profile and (switches.parts.runs('plan') and not displays.hidden() or placing) then text.plan = view.plan(switches.parts.profile(profile), on, s.ctx and s.ctx.held) end
     for name, b in pairs(boxes) do
         if text[name] then b:text(text[name]) b:show() else b:hide() end
     end
@@ -1296,6 +1298,7 @@ local function show_display(which, state)
         end
     end
     switches.save()
+    if state ~= 'off' then displays.hide(false) end -- you want to see it
     if one and one.key == 'battlemod' and settings.show.battlemod and replaced.startup().modernxi then
         say("ModernXI shortens the combat log too. If you see lines twice, turn off one of them")
     end
@@ -1416,7 +1419,7 @@ do
     end
 
     commands.on = function(args, a2, cmd)
-        set_on(on_off(cmd, on))
+        set_on(on_off(cmd, on), nil, true)
     end
     commands.off = commands.on
     commands.toggle = commands.on
@@ -2279,7 +2282,7 @@ local web_routes = {
     end,
     ['POST /auto'] = function(body)
         if not profile then return 400, 'txt', 'Log in first' end
-        set_on(body == 'on')
+        set_on(body == 'on', nil, true)
         return 200, 'txt', 'OK'
     end,
     ['POST /parts'] = function(body) -- the Config page: like 'fishing off', 'just fishing' or 'everything'
@@ -2558,6 +2561,7 @@ windower.register_event('logout', function()
     require('lib/inviting').clear()
     require('lib/pact').stop()
     set_on(false)
+    displays.hide(false)
     displays.stop_all()
     profile, data, shared.chains, shared.hunter = nil, nil, {}, {}
     gear.linked, gear.before_low, gear.offense_modes, gear.weapon_modes = false, nil, '', ''

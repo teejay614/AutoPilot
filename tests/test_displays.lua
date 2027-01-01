@@ -125,3 +125,36 @@ test('SellNPC and the others say what they know', function()
         check(#chat > 0 or line == 'omen', '//' .. line .. ' says nothing')
     end
 end)
+
+-- The boxes on the screen now that are not the main one or a tool's.
+local function mine()
+    local n = 0
+    for _, key in ipairs({'skillchains', 'scoreboard', 'distance', 'tparty', 'pettp', 'points', 'gear'}) do
+        for _, b in ipairs(displays.find(key).boxes or {}) do if b[1].visible(b[2]) then n = n + 1 end end
+    end
+    return n
+end
+local function away(why) play(2) same(mine(), 0, 'boxes ' .. why) check(not on_screen('Silence'), 'the party debuffs ' .. why) end
+local function there(why) play(2) check(mine() > 3, 'only ' .. mine() .. ' boxes ' .. why) end
+
+test('//ap off hides your boxes, and //ap on brings back the ones you had', function()
+    ap('show all on') ap('on')
+    there('with Auto on')
+    local before = mine()
+    ap('off') away('after //ap off')
+    check(displays.find('points').on and displays.find('scoreboard').on, 'they stopped, so they lost what they counted')
+    fight(mob) away('while you fight by hand')
+    ap('on') there('after //ap on') same(mine(), before, 'as many as before')
+    same(browse('POST', '/auto', 'off'), 200, 'the page') away('after the button on the page')
+    ap('show points on') there('after asking for one')
+    ap('off') away('again, with Auto already off')
+    ap('on') there('at the end')
+end)
+
+test('the boxes stay when Auto turns off by itself, or when you want them to', function()
+    ap('on') ap('zone on') fire('zone change', 100, 101)
+    there('after zoning')
+    require('lib/everyjob').set('offhides', false)
+    ap('on') ap('off') there('with that switched off')
+    require('lib/everyjob').set('offhides', true)
+end)
