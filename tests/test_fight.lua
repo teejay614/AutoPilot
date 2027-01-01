@@ -705,6 +705,27 @@ test('it goes behind the enemy when you ask', function()
     ap('side any')
 end)
 
+test('it stands opposite your party when you ask, so a cone at you misses them', function()
+    begin()
+    local friends, me = {}, game.mobs[ME]
+    for i = 1, 3 do friends[i] = add_friend('p' .. i, 7000 + i, 'Friend' .. i).mob friends[i].x, friends[i].y = -2, i - 2 end
+    far(mob, 2)
+    ap('run on') ap('side opposite')
+    fight(mob)
+    play(1)
+    check(type(running) == 'number', 'it stays beside them')
+    me.x = 4 -- through to the other side: the enemy is at 2, they are at -2
+    play(2) same(running, false, 'running when it is opposite them')
+    me.x = 0
+    friends[1].x, friends[1].y, friends[2].x, friends[2].y, friends[3].x, friends[3].y = 2, 3, 4.6, -1.5, -0.6, -1.5 -- all around it
+    play(20) same(running, false, 'running with them all around it')
+    for i = 1, 3 do friends[i].x, friends[i].y = -60, 0 end
+    play(20) same(running, false, 'running with them far away')
+    me.x = 0 for i = 1, 3 do game.party['p' .. i], game.mobs[7000 + i] = nil, nil end
+    game.party.party1_count = 1
+    ap('side any')
+end)
+
 test('safer gear when your HP is low, and back', function()
     begin()
     fire('addon command', 'gs', 'Normal,,Normal|DT,')
