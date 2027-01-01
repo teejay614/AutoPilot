@@ -1,7 +1,7 @@
 -- The settings that are the same for every job: what a job or character has today stays, until you change one. Then it counts everywhere.
 local every, parts = require('lib/everyjob'), require('lib/parts')
 local json, me, v = require('lib/json'), game.mobs[ME], game.player.vitals
-local KEYS = {'zoneoff', 'offhides', 'lowhp', 'mainbox', 'diary', 'heallog', 'partylog', 'debufflog', 'records'}
+local KEYS = {'zoneoff', 'stayon', 'offhides', 'lowhp', 'mainbox', 'diary', 'heallog', 'partylog', 'debufflog', 'records'}
 
 ------------------------------------------------------------------ without a game
 

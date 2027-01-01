@@ -20,7 +20,7 @@ That is all. To load it every time, add `lua load AutoPilot` to the end of `Wind
 
 Good to know:
 
-- **Auto always starts off.** It also turns off when you zone, change jobs or log out, and in towns it only buffs, so you can buff up before you head out. "Turn Auto off when I zone" is on the Config page, under The same for every job.
+- **Auto always starts off**, unless you tick "Keep Auto on when I reload" on the Config page. It also turns off when you zone, change jobs or log out, and in towns it only buffs, so you can buff up before you head out. "Turn Auto off when I zone" is on the Config page, under The same for every job.
 - **It only starts fights if you ask it to**, on the Combat page. Until then you pick the enemy.
 - **Your gear:** AutoPilot changes it too, and the job files it comes with name their author's gear. Put your own in `gearswap/data/` as [explained below](#changing-your-gear), or type `//ap gearswap off` to keep using the GearSwap addon you have.
 - **Looking for something?** Type it in the search box at the top of the page. In the game, `//ap help` lists the commands.
@@ -189,6 +189,7 @@ Below that, the Config page has the settings you only want to set once:
 |---|---|
 | **Hide my boxes when I turn Auto off** | `//ap off` and the Auto button also take the boxes off your screen: see [Displays](#displays) |
 | **Turn Auto off when I zone** | You turn it on again yourself in the new zone |
+| **Keep Auto on when I reload** | After `//lua reload autopilot`, Auto goes on by itself after two seconds, with the same camp. Only if it was on, and you are still in the same zone and on the same job. `//ap use stayon on` does the same. Off to start with |
 | **Low HP gear** | Changes to safer gear when your HP is low: below which HP%, to which gear mode, and until which HP% |
 | **Diary** | Writes down what you do each day |
 | **Healing log**, **Debuff log** | Write down your cures and raises, and how long debuffs last |
@@ -577,7 +578,7 @@ All of this is off until you turn it on, on the Combat page or with the commands
   have run up to the enemy, so use a smaller number to see less of that.
 - **Camp**: with "Stay near my camp" on, it only picks enemies within the distance you set from your camp, 25 yalms to start with.
   It also stops following one that goes more than 5 yalms past that, and walks back to camp after each fight unless you turn that off.
-  Your camp is where you stood when you turned Auto on, until you zone or set it again. It fights what is already hitting you, wherever you are.
+  Your camp is where you stood when you turned Auto on, until you zone or set it again with `//ap camp here`. It fights what is already hitting you, wherever you are.
   Camps work in every mode but `off` and `target`.
 - **Pull**: with "Pull enemies before attacking" on, it brings each new enemy to you instead of running in. Make a list of what to pull with:
   any ability or spell that goes on an enemy, like Provoke, Flash or Dia, or Ranged attack. It uses the first one that is ready, and waits for one if none are.

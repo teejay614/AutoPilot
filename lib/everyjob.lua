@@ -3,9 +3,10 @@
 -- What a job or character had is never changed or thrown away.
 local every = {}
 
--- In the order of the page. per = whose own it is until then. Enemy records, the party log and hiding boxes never had one of their own.
+-- In the order of the page. per = whose own it is until then. Enemy records, the party log, hiding boxes and keeping Auto on never had one of their own.
 every.LIST = {
     {key = 'zoneoff', name = 'Turn Auto off when I zone', per = 'job'},
+    {key = 'stayon', name = 'Keep Auto on when I reload'},
     {key = 'offhides', name = 'Hide my boxes when I turn Auto off'},
     {key = 'lowhp', name = 'Low HP gear', per = 'job'},
     {key = 'mainbox', name = 'Main box', per = 'character'},
@@ -44,6 +45,7 @@ local OWN = { -- what this job or character has itself
     debufflog = function() return (given.settings or {}).debuff_log ~= false end,
     partylog = function() return true end,
     offhides = function() return true end,
+    stayon = function() return false end, -- Auto starts off, unless you ask for this
     records = function() return true end,
 }
 
