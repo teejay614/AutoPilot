@@ -506,6 +506,10 @@ end)
 
 -- What the game does when you get an ailment, or lose them all.
 local function ailment(id) game.player.buffs = {id} fire('gain buff', id) end
+local word = require('lib/asking').word
+local function typed_has(text) for _, t in ipairs(typed) do if t:find(text, 1, true) then return true end end return false end
+-- {spell} {Can I have it?} {please}? why, the way it goes to the game
+local function polite(spell, why) return '/p ' .. word(spell) .. ' ' .. word(4609) .. ' ' .. word(4618) .. '? ' .. why end
 local function said_p(pattern) for _, t in ipairs(typed) do if t:find('^/p ' .. pattern) then return true end end return false end
 local function job_of(id, main, sub) -- packet 0x0DD, by job number: 3 = WHM, 5 = RDM, 1 = WAR
     fire('incoming chunk', 0x0DD, bytes(0xDD, 4) .. bytes(id, 4) .. ('\0'):rep(0x22 - 8) .. bytes(main, 1) .. bytes(99, 1) .. bytes(sub, 1) .. bytes(49, 1), '', false)
@@ -522,7 +526,7 @@ test('Ailments in party chat: only with players to read it, once in a while, and
     play(4)
     check(not said_p(''), 'it did not give them time to help first')
     play(2)
-    check(said_p('Asleep'), 'it did not say you are asleep')
+    check(typed_has(polite(6951, word(2142))), 'it did not say you are asleep')
     clear()
     ailment(19) -- sleep again, the other kind
     play(6)
@@ -530,7 +534,7 @@ test('Ailments in party chat: only with players to read it, once in a while, and
     play(31)
     ailment(19)
     play(6)
-    check(said_p('Asleep'), 'it did not say it again after a while')
+    check(typed_has(polite(6951, word(2142))), 'it did not say it again after a while')
     clear()
     ailment(6) -- silence, and somebody helps in time
     play(3)
@@ -539,7 +543,7 @@ test('Ailments in party chat: only with players to read it, once in a while, and
     check(not said_p(''), 'it asked for help that had come already')
     ailment(15)
     play(0.5)
-    check(said_p('Doomed'), 'doom has to be said right away')
+    check(typed_has(polite(7013, 'Doomed!')), 'doom has to be said right away')
     clear()
     ailment(4) -- paralysis is not on the list at first
     play(6)
@@ -547,7 +551,7 @@ test('Ailments in party chat: only with players to read it, once in a while, and
     ap('callout add paralysis')
     ailment(4)
     play(6)
-    check(said_p('Paralyzed'), 'it did not say paralysis once added')
+    check(typed_has(polite(6949, word(2144))), 'it did not say paralysis once added')
     ap('callout off')
     play(31)
     clear()
@@ -570,12 +574,11 @@ test('Ailments in party chat: asks for Erase, if somebody there can do it', func
     play(4)
     check(not said_p(''), 'it did not wait')
     play(2)
-    check(said_p('I need Erase: [Ss]low'), 'it did not ask')
+    check(typed_has(polite(7024, word(6918))), 'it did not ask')
+    play(31) clear() ailment(136) play(6) check(typed_has(polite(7024, 'STR Down')), 'one the game has no word for')
     ap('callout off') ap('callout reset')
 end)
 
-local word = require('lib/asking').word
-local function typed_has(text) for _, t in ipairs(typed) do if t:find(text, 1, true) then return true end end return false end
 
 test('Ailments in party chat: asks for Stun when the enemy starts a move you picked', function()
     local mob = add_mob({id = 17000957, name = 'Test Ghost Crab', far = 3})
@@ -615,12 +618,12 @@ end)
 test('posts off holds back everything in party chat, and posts on switches it all on', function()
     add_friend('p1', 7001, 'Pal') ap('posts on') play(1)
     check(said('posts ON'), 'it does not say so') clear()
-    ailment(15) play(0.5) check(said_p('Doomed'), 'on')
+    ailment(15) play(0.5) check(typed_has(polite(7013, 'Doomed!')), 'on')
     clear() ap('callout list') for _, what in ipairs({'dispel', 'erase', 'sleep'}) do check(said(what), what .. ' is not on the list') end
     clear() ap('buff list') ap('posts') check(said('Dispel and Stun ON, asking for buffs on this job ON'), 'how it is')
     ap('posts off') play(31) clear() ailment(15) play(6) check(not said_p(''), 'off')
     ap('callout on') check(said('all party posts are off'), 'it does not say why it stays quiet')
-    ailment(7) ap('posts on') play(6) check(not said_p('Petrified'), 'one from while it was off')
+    ailment(7) ap('posts on') play(6) check(not typed_has(word(2149)), 'one from while it was off')
     ap('posts maybe') check(said('on or off'), 'another word')
     ap('callout off') ap('callout reset') ap('buff ask off')
 end)
