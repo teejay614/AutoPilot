@@ -471,15 +471,17 @@ end
 -- The wide one, for lib/strip.lua: {first, columns = {{key, text, letters}}}. The same d, with hurt = who took the most damage, and gear = your modes and stats.
 -- hurt or heals is false when you don't want to see it.
 -- apart: each is a box on its own. Then your points have one too, and those of your party and the skillchain grow. lines: how many are in it.
+-- The one for the skillchain is only there while there is one then. example: you are placing the boxes, so it has to be there to drag.
 -- Your gear starts on the first line, as nothing else goes that far right there.
-function fightbox.strip(top, d, apart)
+local EXAMPLE = {chain = {name = 'Fusion', step = 1, go = 6.5, links = {{name = "King's Justice", result = 'Light', level = 3, next = true}, {name = "Ukko's Fury", result = 'Light', level = 3}}}}
+function fightbox.strip(top, d, apart, example)
     local list = {{you(d, WIDE), WIDE.you, 'you'}, {foe(d, WIDE), WIDE.foe, 'foe'}, {debuffs(d, WIDE), WIDE.debuff + WIDE.left, 'debuffs'}, {(apart and party_all or party)(d), PARTY, 'party'}}
     if d.scores then
         list[#list + 1] = {names({}, 'DAMAGE', 'DPS', d.scores, fightbox.DEALT), SCORES, 'damage'}
         local more = others(d)
         if more then list[#list + 1] = {more, SCORES, 'taken'} end
     end
-    list[#list + 1] = {chain_column(d, apart), CHAIN, 'chain'}
+    if d.chain or not apart or example then list[#list + 1] = {chain_column(not d.chain and example and EXAMPLE or d, apart), CHAIN, 'chain'} end
     local room = 0
     for _, c in ipairs(list) do room = room + c[2] + 2 end
     local out = {first = top_line(top, not apart and d.points or nil, room), columns = {}}

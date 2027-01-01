@@ -141,7 +141,7 @@ Your equipment is at its right end. It needs a screen about 1900 wide for all of
 
 - The first line, with Auto and your job, is a box of its own too. Taken and Heals share one.
 - **Points an hour** get a small box of their own, in place of the long first line. It starts at the nearest free place, and is there while you are getting any.
-- The box of **Party debuffs** grows, so after something like Bad Breath you see all of them, on up to four lines for each person. The **Skillchain** box gets a second line when the elements to burst don't fit on one.
+- The box of **Party debuffs** grows, so after something like Bad Breath you see all of them, on up to four lines for each person. The **Skillchain** box is only there while there is one, and `//ap overlay move` shows an example to drag. It gets a second line when the elements to burst don't fit on one.
 - Your equipment goes back to its own place, and you drag that one as well.
 - The same again puts them all back together in the strip, where the first line is. Your own places are kept for the next time.
 

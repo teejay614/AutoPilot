@@ -430,6 +430,22 @@ test('on their own, your points have a small box and the first line is short', f
     ap('overlay fight apart') play(1)
 end)
 
+test('on its own, the skillchain box is only there while there is one', function()
+    local function at(key) for i, c in ipairs(strip.now().columns) do if c.key == key then return strip.boxes()[i] end end end
+    begin('WAR', 'SAM') ap('overlay fight wide') play(1)
+    check(at('chain'), 'gone from the strip') local there = at('chain').x .. ' ' .. at('chain').y
+    ap('overlay fight apart') play(1)
+    check(not at('chain'), 'there without a skillchain') check(at('damage') or at('you'), 'the others are gone too')
+    end_ws(BUDDY, 'Upheaval', mob.id) play(0.5)
+    check(at('chain'), 'not there with a skillchain') same(at('chain').x .. ' ' .. at('chain').y, there, 'its place')
+    play(20) check(not at('chain'), 'still there after it')
+    end_ws(BUDDY, 'Upheaval', mob.id) play(0.5)
+    same(at('chain').x .. ' ' .. at('chain').y, there, 'its place the next time')
+    play(20) ap('overlay move on') play(1) check(at('chain'), 'no example to drag')
+    ap('overlay move off') play(1) check(not at('chain'), 'the example is still there')
+    ap('overlay fight apart') play(1) check(at('chain'), 'not back in the strip')
+end)
+
 test('on their own, party debuffs and the elements to burst get the lines they need', function()
     local d = {tp = 0, acts = {}, moves = {}, debuffs = {}, more = 0, now = 0, note = '', party = {}, points = {{'Exemplar 88.2k/hr', 'ML 24 in 2h 10m'}, {'Exp .../hr', ''}},
         chain = {name = 'Radiance', step = 3, wait = 1, magic = 9, elements = 'Fire, Wind, Thunder, Light', links = {}}}
