@@ -1,9 +1,9 @@
 """Checks what tools/release.py decides and does, in throwaway repositories, without sending anything."""
-import os, pathlib, subprocess, sys, tempfile
+import contextlib, io, os, pathlib, re, subprocess, sys, tempfile
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(root, 'tools'))
-import release
+import history, release
 
 for old, sizes, wanted in (('0.17.0', ['fix'], '0.17.1'), ('0.17.1', ['fix', 'new'], '0.18.0'), ('0.17', ['fix'], '0.17.1'),
                            ('0.9.9', ['fix'], '0.9.10'), ('0.18.2', ['big', 'fix'], '1.0.0')):
@@ -47,6 +47,23 @@ assert release.text(real_page, release.version_in(real_lua), []), 'the real page
 _, new, version = release.numbered(real_lua, real_page, [('changes/a.md', 'new', ['One.'])])
 assert release.news(new)[0] == (version, ['One.']) and release.news(new)[1:] == release.news(real_page), 'the real page can be added to'
 
+# The history that the Release notes page shows.
+some = [{'version': '0.14.1', 'date': '2026-12-29T20:15Z', 'items': ['Three – "é" </script>.'], 'prs': [[7, 'Seven']]}, {'version': '0.14.0', 'date': '2026-12-28T20:15Z', 'items': [], 'prs': []}]
+assert history.read(history.written(some)) == some
+short = release.shorter(page, some, 1)
+assert [v for v, _ in release.news(short)] == ['0.15.0'], 'what the history has can leave the page'
+assert release.news(short) == release.news(page)[:1] and short.endswith('\n];')
+assert [v for v, _ in release.news(release.shorter(page, some[1:], 1))] == ['0.15.0', '0.14.1'], 'what the history misses stays'
+assert release.shorter(page, some, 3) == page
+real = history.read(release.read('docs/history.js'))
+numbers = [release.number(v['version']) for v in real]
+assert numbers == sorted(set(numbers), reverse=True), 'the history goes from new to old, each version once'
+assert all(v['date'].endswith('Z') and isinstance(v['items'], list) for v in real)
+pulls = [n for v in real for n, _ in v['prs']]
+assert len(pulls) == len(set(pulls)), 'a pull request is in one version'
+missing = [v for v, _ in release.news(real_page) if release.number(v) <= numbers[0] and release.number(v) not in numbers]
+assert not missing, missing
+
 with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
     def git(where, *command):
         who = ('-c', 'user.name=Tester', '-c', 'user.email=tester@example.com', '-c', 'core.autocrlf=false')
@@ -66,7 +83,12 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
     git(folder, 'init', '-q', '--bare', '-b', 'main', github)
     git(folder, 'clone', '-q', github, pc)
     git(pc, 'checkout', '-q', '-B', 'main')
-    commit(pc, {'AutoPilot.lua': "_addon.version = '0.15.0'\n", 'docs/index.html': page})
+    commit(pc, {'AutoPilot.lua': "_addon.version = '0.14.1'\n", 'docs/index.html': page, 'docs/history.js': history.written(some)})
+    git(pc, 'checkout', '-q', '-b', 'older')
+    commit(pc, {'older.lua': 'x'})
+    git(pc, 'checkout', '-q', 'main')
+    git(pc, 'merge', '-q', '--no-ff', '-m', 'Merge pull request #8 from me/older', '-m', 'Older: it has no history yet', 'older')
+    commit(pc, {'AutoPilot.lua': "_addon.version = '0.15.0'\n"})
     git(pc, 'push', '-q', 'origin', 'main')
     url = pathlib.Path(github).as_uri()
 
@@ -85,7 +107,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
     assert stops('check') is None, 'main went on, which is nothing this branch did'
     # As GitHub has it: the merge that it tests, with only the commit before it.
     git(pc, 'checkout', '-q', '--detach', 'origin/main')
-    git(pc, 'merge', '-q', '--no-ff', '-m', 'Merge', 'mine')
+    git(pc, 'merge', '-q', '--no-ff', '-m', 'Merge pull request #9 from me/mine', '-m', 'Mine: what "it" does', 'mine')
     git(pc, 'push', '-q', 'origin', 'HEAD:refs/heads/tested')
     git(folder, 'clone', '-q', '--depth=2', '-b', 'tested', url, runner)
     release.REPO = runner
@@ -125,11 +147,24 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
     assert not [f for f in files if f.startswith('changes/')] and 'theirs.lua' in files and 'lib.lua' in files, files
     assert "'0.16.0'" in git(github, 'show', 'main:AutoPilot.lua')
     assert git(github, 'rev-parse', 'v0.16.0') == git(github, 'rev-parse', 'main')
+    told = history.read(git(github, 'show', 'main:docs/history.js'))
+    assert [v['version'] for v in told] == ['0.16.0', '0.15.0', '0.14.1', '0.14.0'], told
+    assert told[0]['prs'] == [[9, 'Mine: what "it" does']] and told[0]['items'] == ['One.', 'Theirs.'], told[0]
+    assert told[1]['prs'] == [[8, 'Older: it has no history yet']] and told[1]['items'][1] == 'Two.', 'one it missed is filled in later'
+    assert told[2:] == some and re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\dZ', told[0]['date'])
     count = len(asked)
     assert stops('ship') is None and len(asked) == count, 'it made a second release'
     # The version is on main, but GitHub couldn't make its release: the next time it does.
     git(github, 'tag', '-d', 'v0.16.0')
     assert stops('ship') is None and asked[-2][3] == 'v0.16.0'
+    # A history that can't be read must not stop a release.
+    git(other, 'pull', '-q', 'origin', 'main')
+    commit(other, {'changes/more.md': 'fix\nMore.\n', 'docs/history.js': 'broken'})
+    git(other, 'push', '-q', 'origin', 'HEAD:refs/heads/main')
+    with contextlib.redirect_stdout(io.StringIO()) as said: # or GitHub shows the warning with each pull request
+        assert stops('ship') is None and asked[-2][3] == 'v0.16.1' and 'More.' in asked[-1]
+    assert '::warning::' in said.getvalue()
+    assert git(github, 'show', 'main:docs/history.js') == 'broken'
     if on is None:
         del os.environ['GITHUB_ACTIONS']
 print('Releases are fine')

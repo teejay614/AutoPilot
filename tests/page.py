@@ -35,7 +35,7 @@ if subprocess.run([sys.executable, os.path.join(root, 'tools', 'commands.py'), '
     sys.exit(1)
 if '<link rel="icon"' not in html:
     sys.exit('The page has no tab icon')
-for test in ('search.js', 'runs.js', 'helpers.js', 'zone.js', 'folds.js', 'config.js', 'hunts.js', 'moves.js', 'clock.js', 'money.js', 'commands.js'):
+for test in ('search.js', 'runs.js', 'helpers.js', 'zone.js', 'folds.js', 'config.js', 'hunts.js', 'moves.js', 'clock.js', 'money.js', 'commands.js', 'notes.js'):
     if subprocess.run(['node', os.path.join(root, 'tests', test)]).returncode:
         sys.exit(1)
 print('The page\'s script is fine')

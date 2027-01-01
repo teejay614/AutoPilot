@@ -81,7 +81,11 @@ header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10p
 #sync-label { font-size: 14px; margin: 0 4px; }
 #layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; padding-top: 20px; padding-bottom: 48px; align-items: start; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; box-shadow: var(--shadow); }
-.card + .card { margin-top: 16px; } #news-new { margin-bottom: 16px; } :is(#news-all, #news-latest) h3 { margin: 16px 0 6px; } #news-all h3:first-child { margin-top: 0; }
+.card + .card { margin-top: 16px; } 
+#news-new { min-height: 0; padding: 2px 10px; border-color: transparent; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 600; } #news-new:hover { border-color: var(--accent); }
+#news-tools { align-items: center; } #news-find { width: 320px; max-width: 100%; } .news-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } #news-below { margin-top: 20px; }
+#news-all > article { border-top: 1px solid var(--line); padding: 16px 0; margin-top: 16px; } #news-all > article + article { margin-top: 0; } #news-all h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-bottom: 8px; font-size: 16px; } #news-all .tag { margin: 0; } #news-all time { margin-left: auto; color: var(--dim); font-size: 13px; font-weight: 400; }
+#news-all summary { cursor: pointer; color: var(--accent); font-size: 14px; padding: 6px 0; } #news-all .pulls { margin-top: 8px; font-size: 14px; color: var(--dim); } #news-all a { color: var(--accent); overflow-wrap: anywhere; } #news-all li { overflow-wrap: anywhere; }
 .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin-bottom: 14px; }
 .head .note { flex-basis: 100%; max-width: none; margin-top: -4px; }
 .context { margin-bottom: 14px; }
@@ -385,6 +389,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
     </g>
   </svg>
   <h1>AutoPilot <span id="who"></span></h1>
+  <button type="button" id="news-new" data-go="news" hidden></button>
   <div id="setup-box"><select id="setup" aria-label="Profile in use" hidden></select><button id="setup-edit" aria-haspopup="dialog">Profiles</button></div>
   <div id="find" class="finder">
     <input type="search" id="find-text" placeholder="Search AutoPilot" aria-label="Search AutoPilot" aria-keyshortcuts="/ Control+K" title="Press / to search" role="combobox" aria-expanded="false" aria-controls="find-list" aria-autocomplete="list" autocomplete="off" spellcheck="false">
@@ -424,11 +429,6 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       <label class="field">Support job <select id="sub"></select></label>
       <label class="field">Weapon <select id="weapon"></select></label>
     </div>
-    <section class="card" id="news-new" aria-label="New in this version" hidden>
-      <div class="head"><h2 id="news-title"></h2><button id="news-ok">Got it</button></div>
-      <div id="news-latest"></div>
-      <p class="note" style="margin-top: 12px">You can read this again under <button type="button" class="link" data-go="news">What's new</button>.</p>
-    </section>
     <div class="page" id="panel-start" hidden>
       <section class="card">
         <div class="head"><h2>Start here</h2><button id="start-hide">Hide this page</button><p class="note" id="start-about"></p></div>
@@ -455,8 +455,14 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
     </div>
     <div class="page" id="panel-news" hidden>
       <section class="card">
-        <div class="head"><h2>What's new</h2><p class="note">What changed in each version. Everything before these is on <a href="https://github.com/teejay614/AutoPilot/releases" target="_blank" rel="noopener">GitHub</a>.</p></div>
+        <div class="head"><h2>Release notes</h2><p class="note">What changed in each version, newest first, and the pull requests it came from. To download one, go to <a href="https://github.com/teejay614/AutoPilot/releases" target="_blank" rel="noopener">GitHub</a>.</p></div>
+        <div class="row" id="news-tools">
+          <input type="search" id="news-find" placeholder="Find a change, 0.44 or #292" aria-label="Find in the release notes" autocomplete="off" spellcheck="false">
+          <div class="news-pages"></div>
+        </div>
+        <p class="note" id="news-note" role="status" style="margin-top: 12px"></p>
         <div id="news-all"></div>
+        <div class="news-pages" id="news-below"></div>
       </section>
     </div>
     <div class="page" id="panel-gear" hidden>
@@ -2403,7 +2409,7 @@ const MENU = {
   World: {fishing: 'Fishing', fishlog: 'Fishing log', fishmarket: 'Fish market', crafting: 'Crafting', craftmarket: 'Craft market', trends: 'Market trends', watch: 'Watch list', auctions: 'My auctions', currencies: 'Currencies', clock: "Vana'diel clock", zone: 'Zone', hunts: 'Hunts', diary: 'Diary'},
   Content: {journal: 'Missions and quests', odyssey: 'Odyssey', limbus: 'Limbus', assaults: 'Assaults', besieged: 'Besieged'},
   Tools: {selling: 'Selling', treasure: 'Treasure', invites: 'Party invites', finder: 'Find items'},
-  Setup: {config: 'Config', priorities: 'Priorities', settings: 'Settings', commands: 'Commands', logbook: 'Logs', news: "What's new"},
+  Setup: {config: 'Config', priorities: 'Priorities', settings: 'Settings', commands: 'Commands', logbook: 'Logs', news: 'Release notes'},
 };
 const shown = key => !!game.shows?.some(([k, on]) => k === key && on);
 // ---- the parts of AutoPilot you can switch off, on the Config page
@@ -2860,7 +2866,7 @@ function showPage(page, top) {
   drawOff();
   for (const b of document.querySelectorAll('#menu button')) { if (b.dataset.page === page) { b.setAttribute('aria-current', 'page'); const group = b.closest('details'); if (group) group.open = true; } else b.removeAttribute('aria-current'); }
   $('menu-pick').value = page;
-  if (page === 'news') sawNews();
+  if (page === 'news') { sawNews(); loadNotes(); }
   if (offOn(page, partsNow, usesNow).all) return toTop(top);
   if (page === 'zone') loadZone();
   if (page === 'hunts') { drawHunts(); loadHunts(); }
@@ -3915,7 +3921,7 @@ const ALSO = {
   songs: 'brd bard sing march minuet', rolls: 'cor corsair double up quick draw', geo: 'geo geomancer indi luopan entrust bubble', runes: 'run rune fencer', trusts: 'npc party alter ego cipher summon preset every job role',
   medicine: 'potion ether echo drops remedy item use', food: 'eat meal', fishing: 'fish rod', fishlog: 'history statistics stats', fishmarket: 'price auction ah gil money', crafting: 'recipe synth synthesis make how many ingredients crystal craft', craftmarket: 'price auction ah gil money profit recipe synth synthesis crafting woodworking smithing goldsmithing clothcraft leathercraft bonecraft alchemy cooking', trends: 'stock market price auction ah gil rising falling jump dip up down', watch: 'watcher watchlist alert notify wanted buy bazaar price auction ah gil ffxiah', auctions: 'auction ah sold sell selling sale sales status gil', currencies: 'currency money gil gallimaufry sparks accolades bayld cruor segments hallmarks seals points history trend graph chart sortie', clock: 'time moon day weather boat ship ferry airship guild',
   journal: 'story progress storyline', limbus: 'temenos apollyon', assaults: 'assault nyzul salvage', odyssey: 'sheol gaol atonement vengeance bumba rp', diary: 'history log play kills gil items statistics stats day transactions farming run runs profit keys per hour', besieged: 'al zahbi whitegate mamool ja troll undead swarm astral candescence level', zone: 'map area monsters nm drops wiki', hunts: 'hunt helper nm nms notorious monster boss favourite star respawn window lottery treasure box chest adoulin celestite placeholder timer choose', selling: 'auto sell npc vendor shop gil junk', treasure: 'loot lot pass drop pool treasury', invites: 'join accept autojoin whitelist blacklist',
-  finder: 'findall bag inventory storage slip mog search where porter furniture dupe npc seals crests shami monisette rem chapter crystals', priorities: 'order first importance', settings: 'options preferences configure setup', logbook: 'log debug debugging trace packets events commands error problem export level', news: 'changes update version patch notes',
+  finder: 'findall bag inventory storage slip mog search where porter furniture dupe npc seals crests shami monisette rem chapter crystals', priorities: 'order first importance', settings: 'options preferences configure setup', logbook: 'log debug debugging trace packets events commands error problem export level', news: "what's new changes changelog history update version patch pull request pr",
   commands: 'command help type chat slash macro list reference manual console ap',
   // cards and settings
   auto: 'start stop on off toggle pause run begin', save: 'store', share: 'send friend discord', open: 'load import', download: 'export backup',
@@ -6623,10 +6629,15 @@ function seenStart() { // the first time here, the page starts with the three st
   return false;
 }
 
-// ---- what's new: shown at the top after an update until you press Got it. Somebody new doesn't get it.
+// ---- release notes: after an update the top of every page has a small button to them, until you open them. Somebody new doesn't get it.
+// Only the newest versions are here. All of them are in history.js, which is only loaded when you open the page.
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.46.0', items: [
+    "The editor has a Release notes page, under Setup: every version since the first, with its date, what changed and links to its pull requests. Ten on a page, with a search box.",
+    "The long What's new no longer comes up on top of the page you are on after an update. A small button at the top says there is a new version, and goes once you open the Release notes.",
+    "With //ap ui the Release notes also mark the version you have, and say when your game still runs an older one."]},
   {version: '0.45.0', items: [
     "The editor has a Commands page, under Setup: every //ap command with its forms, an example to copy and its other names, and a search box.",
     "It also shows which commands of old addons still work, like //sb, //ev and //gs, and what they are with //ap. Your old macros keep working.",
@@ -6651,213 +6662,83 @@ const NEWS = [
     "Your real Vengeance levels and RP for all 17 Sheol Gaol bosses. Ask the Pilgrim Moogle in Rabao for a status report on Sheol: Gaol once, and AutoPilot saves what he says. See them on the page or with //ap gaol.",
     "Beat a boss at a higher Vengeance level, in a fight you picked yourself, and your saved level goes up by itself.",
     "Odyssey, Limbus and Assaults each have their own page now, in a new Content group in the menu with Missions and quests and Besieged."]},
-  {version: '0.39.0', items: [
-    "The new Currencies page (under World) shows your gil, gallimaufry and everything else in the two currency menus of the game: how much you have, and how it changed today and in the last 7 and 30 days.",
-    "Click one for a chart of what you had, earned and spent each day, and how long it has been since you earned any. AutoPilot starts counting when you get this version.",
-    "Vana'diel clock page: the guild shops table now has every shop that keeps hours, also in Aht Urhgan Whitegate, Al Zahbi, Nashmau, Norg, Port Bastok, Bibiki Bay, Carpenters' Landing and on the ferries. The goblin chip and linkshell sellers are there too.",
-    "It no longer says that a guild is shut for a day each week. The game dropped those closed days in 2014."]},
-  {version: '0.38.2', items: [
-    "The Vana'diel clock page shows ferries and airships like an airport board: where each leaves from, an arrow, and its destination. Ferries and airships each have their own list, and ferries show both ways."]},
-  {version: '0.38.1', items: [
-    "The examples in Settings are up to date with the profiles they come from, and there is a new one for RDM/BLM.",
-    "The WHM/SCH example heals first, and its barspells follow what the enemy casts."]},
-  {version: '0.38.0', items: [
-    "A list of the Sheol Gaol bosses, on the Limbus and assaults page and with //ap gaol: which you have beaten, which are left and what to beat next. It fills itself in, also with what you beat long ago.",
-    "It shows the least your Vengeance level on a boss can be, from the rank of its gear."]},
-  {version: '0.37.0', items: [
-    "AutoPilot can call your party in before it spreads a buff with Accession. It says \"Gather together. Accession\" in party chat, with auto-translate, when another player who needs the buff is too far away. Then it waits up to 6 seconds for them. Cures never wait. Switch it on with `//ap buff accession gather on` or on the Buffs page, under Accession first."]},
-  {version: '0.36.2', items: [
-    "Erase, Paralyna and the other removal spells are no longer cast on what an enemy's aura puts on your party, such as at U Bnai in Sheol Gaol. It came straight back and cost you MP. Doom is still always removed."]},
-  {version: '0.36.1', items: [
-    "Haste is now left to a Red Mage for as long as one is in your party and on their feet. You cast it on the party when there is none. You used to take over after 45 seconds."]},
-  {version: '0.36.0', items: [
-    "AutoPilot can ask in party chat for Refresh and Haste when a Red Mage is with you, and for Ballad when a Bard is. It asks once your party has fought for a minute, and then every minute until you have it, with auto-translate. Switch it on with `//ap buff ask on` or on the Buffs page."]},
-  {version: '0.35.3', items: [
-    "Buffs you ticked for Accession, like Aurorastorm and Regen, now wait for a stratagem and reach your whole party at once. They used to go round one person at a time. After 3 minutes without a stratagem they still do."]},
-  {version: '0.35.2', items: [
-    "Hunt box in the game: shorter. It no longer says how long each NM takes to come back, like \"Respawn: 17 to 20 minutes\" or \"Can pop again 30 minutes after its ToD\". The countdowns, ToD, placeholders and drops stay. Want those lines back? Switch on \"How long each one takes to come back\" with the Hunt helper's choices on the Config page."]},
-  {version: '0.35.1', items: [
-    "Hunt box in the game: ToD keeps running by the second after the first hour, like \"ToD: 1:05:32 ago\". It used to stop at \"1 h ago\" until the next hour. After a day it says how many days."]},
-  {version: '0.35.0', items: [
-    "The main box in the game can now show the last things you did: weaponskills, abilities, spells and items, by hand or by AutoPilot, with the time and what came of it. The newest is at the bottom.",
-    "It is off until you want it. Tick Recent actions under Overlay on the Config page, or type `//ap overlay history on`. It shows 5 lines, and you can choose 3 to 15, like `//ap overlay history 8`."]},
-  {version: '0.34.0', items: [
-    "The scoreboard is simpler: the 5 names with the most damage, as Name, DPS, Pct and Total. Under its Choices on the Config page you can bring back the other lines and have more names."]},
-  {version: '0.33.0', items: [
-    "The Config page has an Overlay section, with everything the main box in the game shows in one place. You can now switch off the list of priorities, the ability names, the skillchain steps and the ability timers one by one, for a quieter box. It was under Settings before.",
-    "What you see stays as it was until you change it. `//ap overlay full`, `small` and `timers` still set them all at once, and `//ap overlay list off` switches one."]},
-  {version: '0.32.1', items: [
-    "The scoreboard has the same font and background as AutoPilot's own boxes now. It stays where you put it, and a font you chose yourself is kept."]},
-  {version: '0.32.0', items: [
-    "AutoPilot tells you when you run low on Throwing Tomahawks, Angons or ninjutsu tools: once at 25 left, and once when you are out. It is in chat and in the log on the editor page.",
-    "Without any left, it stops trying Tomahawk, Angon or the ninjutsu, and says why. It goes on by itself when you have more."]},
-  {version: '0.31.0', items: [
-    "My auctions looks for your sales on FFXIAH while you play, every 30 minutes, and tells you in chat and in your diary when one sold and for how much. FFXIAH can be some time behind the game."]},
-  {version: '0.30.0', items: [
-    "My auctions page: what you have up on the auction house, and what sold or came back. Open Sales Status at an auction counter and AutoPilot reads along, with a line in chat and in your diary for each one that sold. In game: //ap auctions."]},
-  {version: '0.29.0', items: [
-    "Diary page: Your gil shows how much you have now, and what you had at the end of each day, with the gil that came in and went out."]},
-  {version: '0.28.1', items: [
-    "Nothing changes in the game. The weekly look at other addons no longer tells of new versions of XIris, as it is not part of AutoPilot."]},
-  {version: '0.28.0', items: [
-    "The hunt helper can post in your own Slack when a favourite NM is near you, when you fight it, when it dies and when it can be back. Type //hunt slack with a link you make in Slack. The README says how."]},
-  {version: '0.27.1', items: [
-    "Nothing changes in the game. The weekly look at other addons now knows XIris 1.0.21."]},
-  {version: '0.27.0', items: [
-    "A White Mage alone or with only trusts can use Afflatus Misery and Cura, and goes back to Afflatus Solace when a player joins. It is off until you tick it under Afflatus Solace on the Healing page, or type `//ap helper misery on`.",
-    "The Hunt box shows the items of the nearest monster again, like Bruteforce Lyngbakr in Sih Gates. One that needs its placeholder killed no longer takes its place. Lyngbakr also has its second spot, I-8."]},
-  {version: '0.26.0', items: [
-    "A profile can put you in a gear mode and a weapon mode by itself, like TP and Black Halo, when you switch to it, change to its job or log in.",
-    "Type //ap profile gear TP and //ap profile weapon Black Halo, or pick them on the Gear page. In a fight the weapon waits until it is over, to keep your TP."]},
-  {version: '0.25.1', items: [
-    "Gear in a wardrobe that was slow to load when you logged in was left out of your sets, so those slots never changed until you reloaded GearSwap. They are filled in now as soon as the wardrobe is there."]},
-  {version: '0.25.0', items: [
-    "The damage log now also writes down each time your gear changes: what was asked for, whether it went on, and which slots your fighting set has no gear for. It is in data/damage, in the file that ends in _gear.tsv."]},
-  {version: '0.24.0', items: [
-    "A buff can be cast only while you are not fighting, so Blink goes up before a pull and isn't cast again in the fight. Press Edit next to it on the Buffs page, or type `//ap buff rest blink on`."]},
-  {version: '0.23.1', items: [
-    "The box with enemy moves now says what Ward Breach and Hurl Anathema do, from this month's Mamool Ja Ambuscade."]},
-  {version: '0.23.0', items: [
-    "The box with enemy moves keeps each enemy's last move until it starts another or dies, so you have time to read it.",
-    "It also says in a few words what a move does, like fire damage in an area. The settings page gets these from BG Wiki: open the Reactions page once after meeting new monsters, or look a family up there."]},
-  {version: '0.22.2', items: [
-    "When the enemy changes element, a barspell in your high step now goes before cures, so the next hits are smaller. It still waits while someone is in danger, below 40% HP. Barspells in the normal and low steps wait their turn as before."]},
-  {version: '0.22.1', items: [
-    "Barspells change sooner in fights with several enemies: one that died no longer keeps its barspell on you while another casts something else."]},
-  {version: '0.22.0', items: [
-    "Barspells follow what the enemy casts. Tick one barspell for an element, and when the enemy starts casting Aeroja, you get Baraera instead. The ones against status effects do the same, like Barsilencera against Silence.",
-    "Until the enemy casts something, you get the one you ticked. Turn it off on the Buffs page or with //ap buff follow off, to always get the one you ticked."]},
-  {version: '0.21.0', items: [
-    "Hunt box in the game: your favourites are in order of how close you are to where they come, the nearest first. The order changes as you move around the map. What the game sees near you still goes before the rest.",
-    "With more than 10 favourites in a zone it shows the nearest 10. Under them it says how many of the others are due, and names up to 3 that you saw alive or saw die.",
-    "When you are close to none, the box shows the drops of the nearest one that is due."]},
-  {version: '0.20.0', items: [
-    "Reactions page: Suggested now also goes by what enemy moves did to you. A move that took a quarter of your HP, left you asleep, charmed or without abilities, or took off your buffs is suggested to stun, only for that enemy, and it says why.",
-    "Reactions page: from BG Wiki it now also suggests moves that take half your HP or all your buffs, or give amnesia. Look up a monster's moves says which are worth stunning.",
-    "Every enemy move that reaches you, or is stopped, is written to data/enemy_moves.tsv on your PC."]},
-  {version: '0.19.5', items: [
-    "Hunt box in the game: right after you kill an NM like Ravenous Snapweed, ToD starts running by the second, like \"ToD: 0:51 ago\". It used to say \"0 min ago\" in the first minute.",
-    "For Ravenous Snapweed, Ironshell Craklaw, Ironhide Matamata, Swiftwing Tulfaire and Keenfang Raaz the box now says when they can pop again: 20 to 60 minutes after their ToD, going by what players say. Nobody has measured it, so there is no countdown.",
-    "Those five, and other NMs from a placeholder whose time isn't known, no longer leave the box when you change zone. They stay under Elsewhere with their ToD for 3 hours."]},
-  {version: '0.19.4', items: [
-    "Hunt box in the game: the NMs are numbered, and the place turns green when you are in its square. It says ToD, and the placeholder has one line of its own with its timer.",
-    "Hunt box: an NM you have everything from lists its drops in green. Your Orvail Box Key and Orvail Chest Key have a line each, green if you have it."]},
-  {version: '0.19.3', items: [
-    "Gear box in the game: the Crit and Double rows only show how often it happens now, like 'Crit 85%' and 'Double 71%  Triple 14%'. What your gear adds is in the Melee line of //gs c stats all."]},
-  {version: '0.19.2', items: [
-    "The main box in the game now names the abilities that are on, under Abilities, instead of only saying how many."]},
-  {version: '0.19.1', items: [
-    "Hunt box in the game: what you already have is just green now, without (yours) behind it, and the other lines are shorter, like \"placeholder Snapweed 0A6, respawn 3 min\". The line that only said a time isn't known is gone."]},
-  {version: '0.19.0', items: [
-    "Config page: Kill timers have their own switch, under World. Off, the hunt helper doesn't note your NMs' deaths and shows no countdown, but its box still tells you which favourites are near you. The kills you had are kept.",
-    "In game: //ap use kill timers off. They are on until you switch them off, and they need Hunts."]},
-  {version: '0.18.1', items: [
-    "Jumps are done in your fighting gear now, on every job. Before, a job without its own gear for them, like Warrior with Dragoon as support job, did them in its idle gear.",
-    "The damage log names your idle set Idle, and no longer Jig."]},
-  {version: '0.18.0', items: [
-    "Config page: The same for every job. Turn Auto off when I zone, Low HP gear, the main box, the diary, the healing log, the debuff log and enemy records are set there once, for all your jobs and characters. Until you change one, each job or character keeps what it had. Use these everywhere takes over all of them at once.",
-    "Those switches are gone from Settings. In game: //ap use diary off, or as before //ap zone off, which now counts on every job.",
-    "Enemy records can be switched off: then AutoPilot doesn't learn how long enemies last or how much HP they have, and area weaponskills go by how many enemies there are. What you chose for an enemy yourself still counts."]},
-  {version: '0.17.1', items: [
-    "Every update now gets its version number, its What's new and its download from GitHub, by itself. Nothing changes in the game."]},
-  {version: '0.17.0', items: [
-    "Need list: change to a job and AutoPilot says the 5 items that would help it most, each with what it does better and how to get it. The Gear page has all of them, by what the job does: hitting, weaponskills, healing, casting and more. Press Not interested or I have it, and the next best comes up. It takes the place of the wishlist. In game: //ap needs."
-  ]},
-  {version: '0.16.0', items: [
-    "Config page: everything in Fighting, Magic and Support has its own switch too, like Weaponskills, Pulling, Healing, Songs, Trusts and Food. Off there is off for every job, and what each job had on or off stays as it is. In game: //ap use trusts off.",
-    "//ap use skillchains off is now about making skillchains. The box that shows them is //ap use skillchain box off."]},
-  {version: '0.15.0', items: [
-    "Your turn: press a spell, ability, weaponskill, item or Warp Ring yourself while Auto is on, and it goes next. AutoPilot finishes what it is on, waits until yours is used, then carries on with the rest, like your other trusts. The switch is on the Config page, under Fighting. In game: //ap yourturn off."]},
-  {version: '0.14.0', items: [
-    "The version number now goes up with every update, and each one can be downloaded on its own. After an update this list shows only what is new to you. Much was added to 0.13 after it first came out: have a look through it under What's new."]},
-  {version: '0.13', items: [
-    "Config page: every feature has its own switch, like the watch list, Omen, Limbus, Besieged or the Vana'diel clock. Press Choose, or type its name under Find a feature. In game: //ap use omen off.",
-    "A feature that is off does nothing in the game. Its page says so and has a button to turn it on, and what you saved is kept. Fighting, magic and support come next.",
-    "The watch list and Market trends no longer need the box of Shop prices. If you had Shop prices off, they start off too: turn them on under Prices on the Config page.",
-    "Damage log: AutoPilot writes down the damage you do and what you wore for it, so gear sets can be compared. Weaponskills page: Compare your outfits shows the average of each, and says when there are too few. The switch is on the Config page, under Fighting. In game: //ap damagelog.",
-    "Gear box in the game: '+ Shell spell' is gone from the damage taken line. With //gs c stats all it now says 'Shell on: magic hurts less'.",
-    "Gear for citizens of one nation, like the Elite Royal Collar, Rep. Plat. Medal and Sibyl Scarf: that part counts when it is your nation, in the gear box, on the Gear page and when gear is picked. When it isn't, it is no longer listed.",
-    "Idle gear: the job files give Regain on every job, and hold the 50% cap on damage taken with the Shneddick Ring on. White Mage and Scholar have new idle sets. //ap best and //ap fit count that ring too.",
-    "Hunts page: Kills and timers. AutoPilot notes when you killed each of those NMs and how often, and shows when it can be back where that is known. It remembers for days. In game: //hunt kills.",
-    "Hunts page, under World: choose which of the Adoulin NMs with a Treasure Box or Chest you hunt, area by area. It shows where each one is, how it comes back and what you still miss. The box in game then leaves out the rest. In game: //hunt skip slime, //hunt add slime.",
-    "Trusts once for every job: a preset, like two geomancers, two bards and a tank, that every job without a list of its own calls. Switch it on and change it on the Trusts page. In game: //ap trust preset on.",
-    "Egbesu, Slate and Olorun armour: the set bonus now counts when best sets are picked, and on the Gear page. Ruwa, Nero, Nzame, Rayless and Caligo have no known numbers yet.",
-    "The box in game has one line for what you are doing, like Using Savage Blade, and keeps the name up until the move is over. The line with the last thing and its time is gone. The page still lists what it did, under What it did.",
-    "Hunts page: the NMs of every zone, not only Adoulin. They are grouped by expansion, region and zone, and you can fold and search them, or show only the ones that pop on their own. Press the star of the ones you hunt: only those favourites are in the hunt box in the game, its chat lines and //hunt. You start with the Adoulin NMs you had.",
-    "Hunt box in the game: each NM says how it comes back, and what it drops on lines of its own, green if you have it and grey if not. A blue line says when you are in its square. In game: //hunt drops all, or none.",
-    "Several enemies on you: weaponskills that hit them all now start by themselves, when they take more HP off them than your usual one. The switch is on the Weaponskills page. In game: //ap area off.",
-    "Config page, under Setup: choose what you use. Switch off fishing, prices, the boxes on screen or any other part, or start from Just fishing. A part that is off does nothing in the game and its pages leave the menu. In game: //ap use fishing off. The switches of the displays and tools moved here from Settings.",
-    "Weaponskills page: how much HP enemies had left when you used a weaponskill, and how much of the damage was wasted. The Diary says it for each one.",
-    "Somebody new chooses first: nothing runs until you picked what you use on Start here. Config also has a switch to leave your separate addons, like Silmaril, alone.",
-    "The menu on the left folds. Press a name like World or Tools to open or shut it. A dot means something inside is on, and a ring that it waits for Auto.",
-    "Healing page: it only shows what your jobs can do.",
-    "Several profiles for one job. Make one for Sortie and one for Solo, and switch at the top of the page or with //ap profile and its name. Yours is now called Main.",
-    "Healing page: Dancers can remove status effects with Healing Waltz. Switch on Remove status effects. Other jobs with Dancer as support job use it when no spell of theirs is ready.",
-    "Abilities page: under Edit, When has a new choice, Only out of combat. The ability then waits until nobody in your party is fighting.",
-    "Gear page: What you are wearing lists what your gear gives you right now, with the caps. Press a stat to see which piece gives it, and what set bonuses, traits and buffs add.",
-    "Gear box in the game: Per tick shows the HP, MP and TP you get every 3 seconds from your gear, job traits, Refresh spells and drinks. Gear and buffs whose strength it can't know are named after \"more from\". Set bonuses now count in your other stats there too.",
-    "Watch list page: name what you want to buy and the most you'd pay. You get a line in chat when it is back on the auction house, sold at your price, or is in somebody's bazaar for it, with who and where. In game: //ap watch add shard of mercy 350k.",
-    "Zone page: the new Adoulin NMs that leave a Treasure Box or Chest, like Ironhide Matamata, are now listed too, with where they are and what they drop.",
-    "Zone page: Bosses is now called NMs, and is at the top. It says when an NM is near you and when you last killed it. For the Adoulin NMs with a Treasure Box or Chest it also has the hunt helper's timers and what you still miss.",
-    "Zone page: the sections fold. Press Fish, NMs or another heading to shut or open it, and it stays that way in every zone.",
-    "Faster to the next enemy: when the game ignores an attack on one that just appeared, AutoPilot tries again right away instead of waiting 10 seconds. The Diary says when an attack took more than one try.",
-    "Gear sets for 15 jobs use your newest pieces. HP +10% on a belt now counts as ten percent, and not as 10 HP, when sets are picked and on the Gear page.",
-    "Buffs page: Accession first. Put the buffs you spread with Accession in order, and the top one gets your stratagems first. You can keep the last one for status effects and cures.",
-    "Abilities page: the ones your healing uses, like Light Arts and Afflatus Solace, now show as on, with Used by Healing under them. Switch one here or on the Healing page and both change.",
-    "Combat page: Route. Walk a path once and AutoPilot walks it again and again, fighting what it finds along the way, so it can cover more than one camp. Stay at the keyboard while it does.",
-    "Abilities page: AutoPilot learns how long each enemy lasts, so Berserk isn't spent on one that dies in a few seconds. Under Edit, set Only on enemies that last to 15 seconds.",
-    "Diary page: Farming runs shows each run in short. Kills and points an hour, how much of the time you waited between fights, and about what it made or cost in gil, with the keys you paid for.",
-    "Weaponskills page: Several enemies at once. When enough enemies are on you, it uses one that hits them all, like Fell Cleave. Not while an enemy is asleep or someone casts sleep. It is off until you switch it on.",
-    "Abilities page: under Edit, an ability can be saved when the enemy is nearly dead. Set Not on enemies below HP % to 30 and it waits for the next one.",
-    "Diary page: what you do in game, a page for each day. Fights, items, gil, crafts, fish, points and where you went, with the day in short on top. You can turn it off, clear a day and see how big the files are.",
-    "Enemy list: Met before has every enemy you targeted, claimed or killed, from any zone and day, so you can add one that isn't around you now.",
-    "Enemy list: type the hex ID a wiki gives for a placeholder, like 176, and it finds the enemy and fills in its name. The lists show hex IDs too.",
-    "Crafting page: how many of everything you can make from the ingredients in your bags, and which one runs out first. Look up any recipe to see what you are short of. Press Make and it crafts them one after the other.",
-    "Reactions page: Suggested lists the moves you have met that are worth answering, like gazes to turn away from and sleep or charm to stun. One click adds each.",
-    "Find items page: Could be stored lists what in your bags could go on a storage slip, on slips you have or not yet, or to an NPC who holds it, like Shami's seals and crests, Monisette's Rem's Tale chapters, Oseem's stones, Divainy-Gamainy's augment stones and the Ephemeral Moogle's crystals. What nobody stores, like Plutons and Voidwatch items, has its own list. Furniture you have twice is its own list now, out of In more than one bag.",
-    "Craft market page: a market for each craft, with what every recipe costs, what it sells for and what is left. It knows your skill and what guild shops ask.",
-    "Market trends page: what just jumped or dipped on your server's auction house, and what is going up or down. The market pages show your server's name, and the last sales of everything as a small graph. Every sale AutoPilot reads is kept on your PC from now on.",
-    "Long-term price history: click the trend of anything on a market page for a graph of every sale AutoPilot kept.",
-    "Besieged page: the level of each beastman army, what it is doing and a log of every change. You get a line in chat when a level changes or an army marches on Al Zahbi. In game: //ap besieged.",
-    "Whereisdi can say in chat when Domain Invasion moves: //di chat, or its switch in Config. Asking the site no longer makes the game stand still for a moment.",
-    "Search is at the top of every page now. It knows other words for things, like hotkey or dps, finds spells, abilities, food and trusts, and tells you what to do first when a setting isn't there yet. Press / to use it.",
-    "Missions and quests page: what you finished, what you are doing and what is left, for every storyline and area. In game: //ap missions and //ap quests.",
-    "Limbus and assaults page. AutoPilot tells you when a ??? or a roaming NM is near you in Temenos or Apollyon, with the floor, and can copy the list for Discord. The page also has what other players reported on your server, from Vana Portal. It also shows which assaults you finished and which are left, and the same for the bosses in Sheol Gaol, with the least your Vengeance level can be.",
-    "Vana'diel clock page: the time, day and moon, guild shops, ferries and airships. It also shows the Fish Ranking fish, once you talked to Chenon in Selbina, and reminds you in chat when there is a new one to ask about.",
-    "Set the TP for each weaponskill right beside it, on the Skillchain page. In your own chain the later steps wait for theirs too.",
-    "Your lockstyle set goes back on when you change only your support job.",
-    "Start here can be hidden, with the button on that page. Settings has a switch to bring it back.",
-    "AutoPilot has an emblem: a winged crystal, that glows while Auto is on.",
-    "Logs page: what AutoPilot says and does, on four levels up to the game's own packets, with a search and a button to export it. In game: //ap logs.",
-    "Export all your gear with //ap export all, or the button on the Gear page. Best sets now lists what is on your storage slips and worth taking out.",
-    "This list: what changed, shown once after each update."]},
-  {version: '0.12', items: [
-    "Fishing log and Fish market pages: every catch and skill-up, and what each fish sells for.",
-    "Best sets from your gear, on the Gear page: the best set you can make for each kind of action. One button puts them in your job file. It saves your old file first, and Undo puts it back. In game: //ap best use war.",
-    "Where your gear fits, on the Gear page: better pieces you already have, and gear no set uses.",
-    "Treasury is built in, and Shop prices shows auction house prices while you are at an NPC's shop.",
-    "Pages for treasure, finding items, and the choices of every display and tool.",
-    "Find a setting: type what you are looking for above the menu.",
-    "21 real profiles to start from, under Examples in Settings."]},
 ];
-const newsList = n => el('ul', {className: 'plain'}, ...n.items.map(text => el('li', {textContent: text})));
-const newsSince = seen => { const at = NEWS.findIndex(n => n.version === seen); return at < 0 ? NEWS.slice(0, 1) : NEWS.slice(0, at); };
+// <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
+const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
+function newer(a, b) { // whether version a came after b
+  const x = versionParts(a), y = versionParts(b), i = x.findIndex((n, k) => n !== y[k]);
+  return i >= 0 && x[i] > y[i];
+}
+// Every version, newest first. The page may know one that the history doesn't have yet.
+function allVersions(news, history) {
+  const had = new Set(history.map(v => v.version));
+  return [...news.filter(n => !had.has(n.version)).map(n => ({version: n.version, items: n.items, prs: []})), ...history].sort((a, b) => newer(a.version, b.version) ? -1 : 1);
+}
+// The versions that fit what you typed: one by its number or that of a pull request as a whole, and of the others only the lines with all your words.
+function findNotes(all, typed) {
+  const text = typed.trim().toLowerCase().replace(/’/g, "'"), words = text.split(/\s+/).filter(Boolean);
+  if (!words.length) return all;
+  const pull = text.match(/^(?:pr )?#(\d+)$/);
+  if (pull) return all.filter(v => v.prs.some(([n]) => n === +pull[1]));
+  if (/^v?\d+\.[\d.]*$/.test(text)) return all.filter(v => v.version.startsWith(text.replace('v', '')));
+  const fits = line => words.every(w => line.toLowerCase().replace(/’/g, "'").includes(w));
+  return all.map(v => ({...v, items: v.items.filter(fits), prs: v.prs.filter(([, title]) => fits(title))})).filter(v => v.items.length + v.prs.length);
+}
+function notesPage(found, at, size) {
+  const pages = Math.max(1, Math.ceil(found.length / size));
+  at = Math.min(Math.max(at, 0), pages - 1);
+  return {at, pages, list: found.slice(at * size, (at + 1) * size)};
+}
+// </notes>
+const PULLS = 'https://github.com/teejay614/AutoPilot/pull/';
+let notesAt = 0, notesLost = false, newToYou = () => false; // the page you are on, whether history.js didn't come, and whether a version came after you last looked
+const notesKnown = () => typeof HISTORY === 'undefined' ? [] : HISTORY;
 function sawNews() {
   try { localStorage.setItem('news', NEWS[0].version); } catch {}
   $('news-new').hidden = true;
 }
+// After an update: a small button at the top, which goes when you open the Release notes.
 function drawNews() {
-  $('news-all').append(...NEWS.flatMap(n => [el('h3', {textContent: n.version}), newsList(n)]));
   let seen, before;
   try { seen = localStorage.getItem('news'); before = localStorage.getItem('started') || seen; } catch { return; } // it can't remember, so it would come back every time
   if (!before) return sawNews();
-  const fresh = newsSince(seen);
-  if (!fresh.length) return;
-  $('news-title').textContent = `New in ${fresh[0].version}`;
-  $('news-latest').append(...fresh.flatMap((n, i) => [...(i ? [el('h3', {textContent: n.version})] : []), newsList(n)]));
+  newToYou = v => seen ? newer(v, seen) : v === NEWS[0].version;
+  if (!newToYou(NEWS[0].version)) return;
+  $('news-new').textContent = `New in ${NEWS[0].version}`;
   $('news-new').hidden = false;
 }
-$('news-ok').onclick = sawNews;
+function loadNotes() {
+  drawNotes();
+  if (notesKnown().length) return;
+  const script = el('script', {src: 'history.js?' + NEWS[0].version, onload: () => { notesLost = false; drawNotes(); }, onerror: () => { script.remove(); notesLost = true; drawNotes(); }});
+  document.head.append(script);
+}
+function drawNote(v, looking) {
+  const list = items => el('ul', {className: 'plain'}, ...items.map(x => el('li', {}, x)));
+  const some = (items, most, more) => looking || items.length <= most + 2 ? [list(items)] : [...(most ? [list(items.slice(0, most))] : []), el('details', {}, el('summary', {textContent: more(items.length - most)}), list(items.slice(most)))];
+  const link = ([n, title]) => el('a', {href: PULLS + n, target: '_blank', rel: 'noopener', textContent: `#${n} ${title}`}), tag = textContent => el('span', {className: 'tag', textContent});
+  const when = v.date && new Date(v.date);
+  return el('article', {}, el('h3', {}, v.version, ...(v.version === game.version ? [tag('You have this')] : []), ...(newToYou(v.version) ? [tag('New to you')] : []),
+      ...(when ? [el('time', {dateTime: v.date, textContent: when.toLocaleDateString([], {day: 'numeric', month: 'long', year: 'numeric'})})] : [])),
+    ...(v.items.length ? some(v.items, 8, n => `${n} more changes`) : looking ? [] : [el('p', {className: 'note', textContent: 'No notes were written for this version.'})]),
+    ...(v.prs.length === 1 ? [el('p', {className: 'pulls'}, 'Pull request ', link(v.prs[0]))]
+      : v.prs.length ? [el('div', {className: 'pulls'}, ...(v.prs.length <= 4 || looking ? ['Pull requests'] : []), ...some(v.prs.map(link), v.prs.length <= 4 ? 4 : 0, n => `${n} pull requests`))] : []));
+}
+function drawNotes(move) {
+  const typed = $('news-find').value, looking = !!typed.trim(), found = findNotes(allVersions(NEWS, notesKnown()), typed), {at, pages, list} = notesPage(found, notesAt, 10);
+  notesAt = at;
+  $('news-all').replaceChildren(...list.map(v => drawNote(v, looking && /[a-z]/i.test(typed.replace(/^\s*v/i, '')))));
+  for (const box of document.querySelectorAll('.news-pages')) {
+    const go = (textContent, to, off) => el('button', {type: 'button', textContent, disabled: off, onclick: () => { notesAt = to; drawNotes(true); }});
+    box.replaceChildren(...(pages > 1 ? [go('Newer', at - 1, !at), el('span', {className: 'dim', textContent: `Page ${at + 1} of ${pages}`}), go('Older', at + 1, at === pages - 1)] : []));
+  }
+  const old = game.version && newer(NEWS[0].version, game.version);
+  $('news-note').textContent = [old ? `Your game still runs ${game.version}. Type //lua reload AutoPilot in it to get ${NEWS[0].version}.` : '',
+    notesLost ? (live ? 'The older versions need the new version of the addon. Type //lua reload AutoPilot in game.' : "The older versions didn't load. They are on GitHub too.") : notesKnown().length ? '' : 'Getting the older versions…',
+    looking && !found.length ? 'Nothing found for that. Try another word.' : ''].filter(Boolean).join(' ');
+  if (move) toTop(true);
+}
+$('news-find').oninput = () => { notesAt = 0; drawNotes(); };
 drawNews(); // before the next line, which remembers that you have been here
 pageFromLink();
 window.onpopstate = () => { if (!/^#[pz]=/.test(location.hash)) pageFromLink(); };
@@ -6944,8 +6825,8 @@ async function poll() {
     const rows = (await r.text()).split('\n').map(l => l.split('\t')), find = k => rows.find(x => x[0] === k) || [];
     if (rows[0][0] !== 'AUTOPILOT1') { showGame(null, 'Connected. Log in to a character.'); return; }
     const [, name, job] = find('char'), [, on, tp, hp, engaged, target, targetHp, note] = find('state');
-    const first = game.name !== name || game.job !== job, held = game.weapon, heldType = game.skill, newRev = find('rev')[1];
-    game = {name, job, features: rows.find(x => x[0] === 'features')?.slice(1) || [], on: on === '1', weapon: find('gear')[1], skill: find('gear')[5], ranged: find('gear')[6] || '', have: rows.filter(x => x[0] === 'skill').map(x => x[1]),
+    const first = game.name !== name || game.job !== job, held = game.weapon, heldType = game.skill, ran = game.version, newRev = find('rev')[1];
+    game = {name, job, version: find('version')[1] || '', features: rows.find(x => x[0] === 'features')?.slice(1) || [], on: on === '1', weapon: find('gear')[1], skill: find('gear')[5], ranged: find('gear')[6] || '', have: rows.filter(x => x[0] === 'skill').map(x => x[1]),
       trusts: Object.fromEntries(rows.filter(x => x[0] === 'trust').map(x => [x[1], x[2]])), trustNote: find('trustnote')[1], trustFrom: rows.find(x => x[0] === 'trustfrom')?.slice(1), magicNote: find('magicnote')[1], castable: rows.find(x => x[0] === 'castable')?.slice(1), members: rows.filter(x => x[0] === 'member').map(x => ({name: x[1], trust: x[2] === 'trust'})), party: rows.filter(x => x[0] === 'party').map(x => x[1]),
       items: Object.fromEntries(rows.filter(x => x[0] === 'item').map(x => [x[1], +x[2]])),
       overlay: (([, main, foe, moves, party, placing, plan, geo, countdown, shows, lines]) => main && {main, lines: +lines || 0, shows: shows && shows.split(','), countdown: countdown && countdown === '1', plan: plan && plan === '1', geo: geo && geo === '1', foe: foe === '1', moves: moves === '1', party: party === '1', placing: placing === '1'})(find('overlay')),
@@ -6961,6 +6842,7 @@ async function poll() {
       camp: find('camp')[1], route: find('route').slice(1), near: rows.filter(x => x[0] === 'near').map(x => ({id: x[1], name: x[2], yalms: x[3]})),
       setup: find('setups')[1] || '', setups: rows.find(x => x[0] === 'setups')?.slice(2) || [],
       abilities: rows.find(x => x[0] === 'have')?.slice(1), pulls: rows.find(x => x[0] === 'pulls')?.slice(1)};
+    if (ran !== game.version && pageOpen('news')) drawNotes();
     partsNow = game.parts; usesNow = game.uses; partsMissed = 0;
     if (!game.chosen && !askedParts) { askedParts = true; showStart(true); goPage('start'); } // somebody new: first choose what to use
     const knew = known; known = JSON.stringify([game.abilities, game.castable, game.members]);

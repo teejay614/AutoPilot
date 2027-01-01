@@ -1218,7 +1218,8 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 
 - **Start here** has the steps to get going: connect, choose what you use, and for fighting one switch for each thing AutoPilot can do on your job. **Hide this page** takes it out of the menu, and Settings brings it back.
 - **Config**, under Setup, is where you [choose what you use](#choosing-what-you-use), and where the switches of the displays and tools are.
-- **What's new** has the changes in each version. After an update they are also at the top of the page, until you press **Got it**.
+- **Release notes**, under Setup, has every version since the first: its date, what changed, and links to its pull requests on GitHub. There are ten on a page, and you can search them by a word, a version like `0.44` or a pull request like `#292`.
+  On the page opened with `//ap ui` it marks the version you have. After an update there is a small **New in** button at the top of the page, which goes once you open the Release notes. You don't have to press it.
 - **Search**, at the top, looks through every page. Type a word, then press Enter or pick one, and it takes you there. Press `/` or Ctrl+K to jump to the box.
   It knows other words for things, like hotkey, dps or auto sell, and finds spells, abilities, weaponskills, food, medicine and trusts by name.
   When something can't be used yet, it says what to do first and takes you there.
@@ -1375,6 +1376,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
   `lib/damagelog.lua` writes down your damage, `lib/outfits.lua` what you wore for it, and `lib/damagesums.lua` compares them.
 - `displays/`: the displays and tools, by their own authors. `lib/displays.lua` runs each one apart from the rest. Their settings are in `data/`.
 - `gearswap/engine/`: GearSwap itself, unchanged. `lib/gearswap.lua` runs it apart from the rest. `gearswap/data/`: the job files and what they share.
+- `tools/history.py` keeps `docs/history.js`, the versions on the Release notes page. GitHub runs it with each release.
 - `tools/commands.py` makes `docs/commands.js`, the list on the Commands page, from what `//ap help` says.
 - `tools/make_site_data.py` rebuilds `docs/data.js`, `lib/items.lua` and `lib/spells.lua` after a game update.
   `tools/items.py` lists the medicines it may use and what each one is for, and `tools/spells.py` does the same for spells.
