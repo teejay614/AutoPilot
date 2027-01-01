@@ -85,3 +85,44 @@ test('the box goes away while you zone, and with its own command', function()
     ap('points box') play(1.1)
     check(box(), 'on again')
 end)
+
+test('the scoreboard is in the same box, and gets its own back', function()
+    local json = require('lib/json')
+    local function pick(value) same(browse('POST', '/tool', json.encode({key = 'points', id = 'damage', value = value})), 200, 'damage') play(1.1) end
+    local function own() for _, b in pairs(boxes) do if b.shown and b.text and b.text:find('^Name +DPS') then return b.text end end end
+    add_mob({id = 5000, name = 'Test Crab'})
+    ap('show scoreboard on') play(3)
+    local env = displays.find('scoreboard').env
+    env.dps_db:add_damage('Test Crab', 'Tester', 9000)
+    env.dps_clock.clock = 10
+    play(1.1)
+    check(box():find('\n\nName +DPS +Pct +Total\nTester +900%.00'), box())
+    same(own(), nil, 'its own box')
+    command('pw reset') play(1.1)
+    check(own() and not box(), 'only the damage before the first points')
+    local n = 0
+    for _, b in pairs(boxes) do if b.shown and b.text and b.text:find('Name +DPS') then n = n + 1 end end
+    same(n, 1, 'boxes with the damage')
+    gains(809, 100) play(1.1)
+    pick(false)
+    check(own() and box() and not box():find('DPS'), 'two boxes')
+    pick(true)
+    check(not own() and box():find('DPS'), 'one again')
+    local get_player = windower.ffxi.get_player
+    windower.ffxi.get_player = function() end
+    displays.find('points').env.redraw()
+    windower.ffxi.get_player = get_player
+    check(not own() and not box(), 'without a character')
+    play(1.1)
+    check(box():find('DPS'), 'back in the game')
+    command('sb visible') play(1.1)
+    check(not own() and not box():find('DPS'), 'hidden with //sb visible')
+    command('sb visible') play(1.1)
+    check(not own() and box():find('DPS'), 'and back')
+    ap('show points off') play(1.1)
+    check(own() and not box(), 'points off')
+    ap('show points on') play(3)
+    check(own(), 'the damage, before new points')
+    ap('show scoreboard off') play(1.1)
+    same(own(), nil, 'the scoreboard off')
+end)

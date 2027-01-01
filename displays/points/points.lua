@@ -3,6 +3,7 @@
 config = require('config')
 texts = require('texts')
 local points = require('lib/points')
+local scorebox = require('lib/scorebox')
 local res = require('resources')
 
 _addon.name = 'Points'
@@ -10,7 +11,8 @@ _addon.author = 'AutoPilot'
 _addon.commands = {'pw', 'points'}
 
 settings = config.load({
-    show = true, -- the box
+    show = true,   -- the box
+    damage = true, -- the scoreboard under it, if that is on, and no box of its own for it
     box = {pos = {x = 560, y = 520}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
 })
 box = texts.new('', settings.box, settings)
@@ -45,9 +47,11 @@ local function ready()
 end
 
 function redraw()
-    local text = settings.show and not zoning and ready() and points.box(state, os.clock())
-    if not text then return box:hide() end
-    box:text(text)
+    local damage = scorebox.join(settings.show and settings.damage)
+    if not settings.show or zoning or not ready() then return box:hide() end
+    local text = points.box(state, os.clock())
+    if not text and not damage then return box:hide() end
+    box:text((text or '') .. (text and damage and '\n\n' or '') .. (damage or ''))
     box:show()
 end
 
@@ -72,6 +76,7 @@ windower.register_event('incoming chunk', function(id, data, _, injected)
 end)
 
 windower.register_event('logout', function() box:hide() end)
+windower.register_event('unload', function() scorebox.join(false) end)
 
 windower.register_event('addon command', function(what)
     what = what and what:lower()

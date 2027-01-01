@@ -850,7 +850,7 @@ AutoPilot comes with seven well known addons, so you don't need them separately,
 |---|---|---|---|
 | Equipment: what you are wearing, as icons | `//ap show gear` | `//ev pos 1600 900` | `//ev help` |
 | Skillchains: the chain on your target, its timer and what can close it | `//ap show skillchains` | `//sc move`, then drag it | `//sc` |
-| Scoreboard: damage for everyone in your alliance | `//ap show scoreboard` | drag it | `//sb help` |
+| Scoreboard: damage for everyone in your alliance | `//ap show scoreboard` | drag it. It is in the box of [Points an hour](#points-an-hour) while that is on | `//sb help` |
 | Distance: how many yalms away your target is, and your pet | `//ap show distance` | drag it | `//dp help` |
 | Party TP: everyone's TP next to the game's party list, and your target's HP% | `//ap show tparty` | it stays at the list | `//ap tparty tp` or `hp` switches one part |
 | Pet: your pet's HP, MP and TP | `//ap show pettp` | drag it | `//ptp help` |
@@ -882,6 +882,8 @@ Exemplar    88.2k       44,100  ML 24 in 2h 10m
 - An hour is worked out from the last 10 minutes, so it follows what you are doing now. It needs a minute before it says anything, and after 10 minutes without points it starts again.
 - The total is what you got since you logged in, or since `//pw reset`. `//pw` says it in chat, with the average over all that time.
 - Behind it is how long it takes to your next level or master level at this speed, or how many merits and job points you have to spend. Merits can be missing until you zone.
+- While the [scoreboard](#displays) is on, its names with the most damage are under your points, and it has no box of its own. Before you get any points, only the damage is there.
+  `//sb reset`, its filters and how many names you want work as before. For two boxes, switch off "The scoreboard in it too" under the Choices of Points an hour in Config.
 - If Windower still loads PointWatch, AutoPilot turns it off, so you don't have two. PointWatch also has timers and lights for Dynamis and Abyssea, which this doesn't.
   To keep PointWatch, turn this one off with `//ap show points off`.
 

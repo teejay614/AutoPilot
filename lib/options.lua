@@ -364,6 +364,7 @@ local OF = {
     },
     points = {
         switch('show', 'The box', read('show'), write('show', function(d, e) e.redraw() end), 'It comes with the first points you get. //pw says the same in chat'),
+        switch('damage', 'The scoreboard in it too', read('damage'), write('damage', function(d, e) e.redraw() end), 'One box for both, while the scoreboard is on. Off gives the scoreboard its own box back'),
         number('size', 'Size of the text', 6, 30, read('box.text.size'), write('box.text.size', function(d, e, v) e.box:size(v) end)),
         percent('bg', 'Background, % solid', 0, read('box.bg.alpha'), write('box.bg.alpha', function(d, e, v) e.box:bg_alpha(v) end)),
     },

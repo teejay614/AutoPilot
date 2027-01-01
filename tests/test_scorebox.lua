@@ -5,6 +5,7 @@ local json = require('lib/json')
 local path = windower.addon_path .. 'data/scoreboard.xml'
 local mob = add_mob({id = 5000, name = 'Test Crab'})
 become('WAR', 'SAM')
+ap('show points off') -- or it is in that box: see test_points.lua
 
 local function off() ap('show scoreboard off') play(1) end
 local function on() ap('show scoreboard on') play(3) return displays.find('scoreboard').env end
