@@ -650,7 +650,7 @@ end
 
 test("a spot it can't get to is skipped for two minutes at most, however often it failed there", function()
     start_listed()
-    for _ = 1, 2 do cant_reach() play(125) end
+    for _ = 1, 2 do cant_reach() play(125, 'closely') end
     cant_reach()
     add_mob({id = 5001, name = 'Test Crab', far = 11})
     same(wait_for_attack(20), nil, 'attacked right after')
@@ -996,7 +996,7 @@ test('Full Break once on each enemy, then your chain goes on without it', functi
     ap('sc breaks off')
     next_is('Full Break', 'switched off')
     ap('sc breaks on')
-    play(125)
+    play(125, 'closely')
     clear()
     next_is('Full Break', 'after two minutes')
     play(15)

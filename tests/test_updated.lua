@@ -122,7 +122,7 @@ test('it waits for the end of the fight, and Auto goes on without the other swit
     ap('use stayon off') ap('use newest on') ap('on')
     with_update(function()
         game.player.status = 1
-        play(120)
+        play(120, 'closely')
         check(said('reloads by itself'), 'it does not say what it will do')
         check(not ordered(RELOAD), 'it reloads in a fight')
         game.player.status = 0

@@ -412,11 +412,15 @@ function press(text, before)
     return now ~= '' and now or nil
 end
 
--- Lets time go by.
-function play(seconds)
-    local till = game.clock + seconds
+-- Lets time go by, in steps of 0.11 seconds. A wait of a minute or more takes steps of half a second, but not in its first and last five seconds:
+-- so what comes right after the start, and what has happened or not at the end, is as exact as in a short wait.
+-- closely: small steps all the way, for when something has to be seen quickly halfway too, as in a fight.
+function play(seconds, closely)
+    local from, till = game.clock, game.clock + seconds
+    local long = seconds >= 60 and not closely
     repeat
-        game.clock = game.clock + 0.11
+        local big = long and game.clock > from + 5 and game.clock < till - 5.5
+        game.clock = game.clock + (big and 0.5 or 0.11)
         due()
         fire('prerender')
     until game.clock >= till

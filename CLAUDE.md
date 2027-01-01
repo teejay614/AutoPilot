@@ -17,6 +17,8 @@ A Windower 4 addon for FFXI that plays a job by itself, and folds in the display
 - Don't run the whole suite locally: it takes minutes. Push a branch and read the CI result.
   One test file is fine, like `python tests/run.py magic`, to find out why it failed. From a worktree, set `WINDOWER_LIBS` and `WINDOWER_RES` to Windower's `addons/libs` and `res`.
 - `tests/game.lua` is the pretend game. `tests/test_NAME.lua` runs with `python tests/run.py NAME`. Add or change a test with each change in behaviour.
+- `play(seconds)` lets time go by there. A wait of a minute or more takes bigger steps in the middle, to save time. Use `play(seconds, 'closely')`
+  when something has to be noticed quickly halfway too, as in a fight.
 - `tests/page.py` checks the script of the editor page, `tests/upstream.py` the weekly look at the addons, `tests/release.py` how versions and releases are made.
 
 ## The version number
@@ -55,7 +57,9 @@ Keep to this when adding to it. It is what makes the addon testable without the 
   `os.time()` for the date in a log or save file is fine.
 - `prerender` runs every frame. It does the real work at most every 0.1 s (`last_tick`), so anything added there should be cheap or wait its turn.
 - Wrap anything that reads files the player wrote (profiles, job files, saved JSON) in `pcall`, and say in chat what was wrong instead of crashing the addon.
-- No new globals. Everything is `local` or on a module's table. Windower addons share nothing, but a stray global hides typos, and the tests can't tell.
+- No new globals. Everything is `local` or on a module's table. Windower addons share nothing, but a stray global hides typos.
+  `tests/test_globals.lua` reads the compiled code of `AutoPilot.lua` and `lib/`, and stops you with the file and line. It takes two seconds: `python tests/run.py globals`.
+  If a library of Windower makes a name you need, add it to the list there.
 
 ## Lua rules
 
@@ -92,7 +96,6 @@ These are known and are not mistakes to copy:
 - Move the other long commands (`ws`, `trust`, `med`, the movement ones) out of `AutoPilot.lua`, as the magic ones went to `lib/magiccommands.lua`.
 - Move `draw`, and `describe` and `working` that feed it, out of `AutoPilot.lua` into `lib/`, as `lib/snapshot.lua`, `lib/landed.lua` and `lib/acting.lua` were.
 - Make the `took_...` switches one settings version number, with steps that run in order on upgrade.
-- Make the tests stop on a write to a new global (a `__newindex` on `_G` in `tests/game.lua`), once the globals there are gone (`rod`, and any others it finds).
 
 ## Files not to change by hand
 

@@ -379,11 +379,28 @@ function BIS.set_bonus(family, n)
     return bonuses[key]
 end
 
+-- Which stats of a piece count for a kind of set: {[sc] = {[copy] = {stat, ...}}}. Most pieces have only a few of them, and sets are scored by the thousand.
+-- So sc.w and the stats of a piece must not get new names once they have been scored: make another sc with D.mix, as ws_scenario and kind_for do.
+local counting = setmetatable({}, {__mode = 'k'})
+local function stats_that_count(copy, sc)
+    local out = {}
+    for stat in pairs(sc.w) do if copy.stats[stat] then out[#out + 1] = stat end end
+    counting[sc][copy] = out
+    return out
+end
+
 local function score_set(worn, sc)
     local total, families_worn = {}, {}
+    local known = counting[sc]
+    if not known then
+        known = setmetatable({}, {__mode = 'k'})
+        counting[sc] = known
+    end
     for _, copy in pairs(worn) do
-        for stat in pairs(sc.w) do
-            if copy.stats[stat] then total[stat] = D.highest[stat] and math.max(total[stat] or 0, copy.stats[stat]) or (total[stat] or 0) + copy.stats[stat] end
+        local stats, names = copy.stats, known[copy] or stats_that_count(copy, sc)
+        for i = 1, #names do
+            local stat = names[i]
+            total[stat] = D.highest[stat] and math.max(total[stat] or 0, stats[stat]) or (total[stat] or 0) + stats[stat]
         end
         if copy.family then families_worn[copy.family] = (families_worn[copy.family] or 0) + 1 end
     end

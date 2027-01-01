@@ -137,7 +137,7 @@ test('any way of falling asleep counts, also far longer than the spell says', fu
         begin(4)
         add_friend('p1', BUDDY, 'Buddy')
         way()
-        play(150)
+        play(150, 'closely')
         uses(UPHEAVAL, name)
         act(5002, 1, 0, ME, {message = 1, param = 10})
         uses(FELL, name .. ', once the enemy hits you again')

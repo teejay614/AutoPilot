@@ -220,9 +220,9 @@ test('asking: the command, and the line in party chat', function()
         for _, l in ipairs(typed) do if l == '/p ' .. REFRESH .. ' + ' .. HASTE .. PLEASE then n = n + 1 end end
         return n
     end
-    play(70)
+    play(70, 'closely')
     same(asked(), 0, 'off until you switch it on')
-    ap('buff ask on') ap('posts off') play(70) same(asked(), 0, 'while all posts are off')
+    ap('buff ask on') ap('posts off') play(70, 'closely') same(asked(), 0, 'while all posts are off')
     ap('posts on') ap('callout off') ap('buff ask off') play(1) same(asked(), 0, 'right after')
     ap('buff ask on')
     check(said('Asking in party chat'), 'it says so')
