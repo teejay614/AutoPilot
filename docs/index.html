@@ -6686,6 +6686,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.55.1', items: [
+    "Battlemod: when it leaves out somebody's hits, the lines with the added effect of those hits (AE) are gone from chat too."]},
   {version: '0.55.0', items: [
     "A party log: AutoPilot now writes down what everyone in your party and alliance does, also with their lines hidden in chat. Cures and who got them, debuffs taken off, raises, damage, damage taken and deaths, with trusts and pets. It is in data/party.tsv on your PC and is never sent anywhere. //ap partylog off stops it, or Party log on the Config page."]},
   {version: '0.54.0', items: [
@@ -6718,10 +6720,6 @@ const NEWS = [
     "Both have the top 5 of the scoreboard in them, as long as the scoreboard is on. Its own box stays away while the fight window shows.",
     "In the wide one you see what can be magic burst on every job, not only on a mage.",
     "The first line says how many exemplar, capacity, limit and experience points you get an hour, and how long it is to your next level: only the kinds you are getting. The box for Points an hour stays away while the fight window shows."]},
-  {version: '0.48.0', items: [
-    "A new box, Points an hour: how many exp, limit, capacity and exemplar points you get an hour, your total, and how long it is to your next level or master level. It comes with the first points you get.",
-    "//pw says it in chat, with the average since you started. //pw reset starts again, and //ap show points off turns it off. It takes the place of the addon PointWatch.",
-    "If your scoreboard is on, its top 5 is under your points now, in one box instead of two. Its commands work as before. To have two boxes, switch off \"The scoreboard in it too\" under the Choices of Points an hour in Config."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
