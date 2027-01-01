@@ -6713,6 +6713,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.75.2', items: [
+    "Your points beside AutoPilot ON go in the order you get them: merits, exp or limit points, capacity points, then exemplar points."]},
   {version: '0.75.1', items: [
     "The Party buffs and Party debuffs cards have the full names, so two people whose names start alike are not mixed up."]},
   {version: '0.75.0', items: [
@@ -6737,8 +6739,6 @@ const NEWS = [
   {version: '0.71.0', items: [
     "Arrange my boxes puts Party debuffs at the bottom now, in the row above your chat, and Points at the top left. Press it again to get that.",
     "Boxes of the fight window that grow, like Party debuffs, grow upwards at the bottom of your screen, so they no longer cover your chat."]},
-  {version: '0.70.0', items: [
-    "The Config page has a small picture of your screen now, under Overlay. Drag the boxes of the fight window there and they move in the game. You can save where they are as a layout with a name, and switch between layouts on the page or with //ap overlay layout and the name."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
