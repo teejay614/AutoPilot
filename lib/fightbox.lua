@@ -19,6 +19,8 @@ local PARTY, NAME = 21, 8       -- and the debuffs on your party in the wide one
 local ACROSS = 90               -- the whole tall one
 -- The wide one with everything in it: seven gaps, see lib/strip.lua
 fightbox.LETTERS = WIDE.you + WIDE.foe + WIDE.debuff + WIDE.left + PARTY + 2 * SCORES + CHAIN + GEAR + 7 * 2.5
+-- And of each column, for lib/arrange.lua. supplies is the box of what you are low on.
+fightbox.ACROSS = {you = WIDE.you, foe = WIDE.foe, debuffs = WIDE.debuff + WIDE.left, party = PARTY, damage = SCORES, taken = SCORES, chain = CHAIN, points = SCORES, gear = GEAR, supplies = SCORES}
 fightbox.DEALT, fightbox.HURT, fightbox.HEALED = 5, 3, 2 -- names with the most damage, damage taken and healed. The tall one has three for damage
 local KEPT = 60                 -- moves of enemies to remember
 local ELEMENTS = {'Fire', 'Ice', 'Wind', 'Earth', 'Thunder', 'Water', 'Light', 'Dark'}

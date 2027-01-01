@@ -234,6 +234,56 @@ function strip.show(what)
     for key, t in pairs(columns) do if there[key] then t:show() else t:hide() end end
 end
 
+------------------------------------------------------------------ arranging them, and back
+
+-- Where everything is now, as one text. supplies = the box of what you are low on, which goes along.
+local function spots(supplies)
+    local x, y = back:pos()
+    local a, b = supplies:pos()
+    return ('first=%d,%d;supplies=%d,%d;%s'):format(x, y, a, b, given.settings.strip_places or '')
+end
+
+local function put_there(text, supplies)
+    local list = {}
+    for key, x, y in text:gmatch('(%l+)=(-?%d+),(-?%d+)') do
+        x, y = tonumber(x), tonumber(y)
+        if key == 'first' then back:pos(x, y)
+        elseif key == 'supplies' then supplies:pos(x, y)
+        else list[#list + 1] = ('%s=%d,%d'):format(key, x, y) end
+    end
+    table.sort(list)
+    given.settings.strip_places = table.concat(list, ';')
+    places, put, read, moved = {}, {}, nil, false
+end
+
+-- Puts each box where lib/arrange.lua says. Where they were is kept for strip.restore, also when you dragged some since the last time.
+function strip.arrange(supplies, letters)
+    see_moved()
+    if moved then moved = false strip.keep() end
+    local s, now = given.settings, spots(supplies)
+    if now ~= s.strip_tidy or s.strip_before == '' then
+        s.strip_before = ('%s,%s|%s'):format(s.fight_shape, s.fight_apart and 'on' or 'off', now)
+    end
+    local c = s.fight_apart and shown and shown.columns[1]
+    local text = c and columns[c.key] or {extents = function() return 0, 0 end} -- without one, a good guess
+    local wide, high = frames.measure(text, s.strip_box.text.size, c and c.letters or 1, c and c.lines or 1)
+    local list = {}
+    for key, p in pairs(require('lib/arrange').places(windower.get_windower_settings(), wide, high, letters)) do list[#list + 1] = ('%s=%d,%d'):format(key, p[1], p[2]) end
+    put_there(table.concat(list, ';'), supplies)
+    s.fight_shape, s.fight_apart = 'wide', true
+    s.strip_tidy = spots(supplies)
+end
+
+-- Everything back where it was before that. Returns whether there was something to go back to.
+function strip.restore(supplies)
+    local s = given.settings
+    local shape, apart, text = (s.strip_before or ''):match('^(%l+),(%l+)|(.*)$')
+    if not shape then return false end
+    put_there(text, supplies)
+    s.fight_shape, s.fight_apart, s.strip_before, s.strip_tidy = shape, apart == 'on', '', ''
+    return true
+end
+
 function strip.hide()
     undock()
     shown = nil

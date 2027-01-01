@@ -143,6 +143,9 @@ Your equipment is at its right end. It needs a screen about 1900 wide for all of
 - **Points an hour** get a small box of their own, in place of the long first line. It starts at the nearest free place, and is there while you are getting any.
 - The box of **Party debuffs** grows, so after something like Bad Breath you see all of them, on up to four lines for each person. The **Skillchain** box is only there while there is one, and `//ap overlay move` shows an example to drag. It gets a second line when the elements to burst don't fit on one.
 - Your equipment goes back to its own place, and you drag that one as well.
+- **Arrange my boxes** on the page, or `//ap overlay arrange`, puts them in a layout like the one of FFXIV. What you watch in a fight goes in a row above your chat: You, Skillchain, your enemy and its debuffs.
+  Gear, Points, Damage, Taken and what you are low on go down the left edge, with Party debuffs beside them. You can still drag each one.
+  **Back to my own places**, or `//ap overlay arrange back`, undoes it.
 - The same again puts them all back together in the strip, where the first line is. Your own places are kept for the next time.
 
 **The tall box** has the same in less width:
