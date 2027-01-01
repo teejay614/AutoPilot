@@ -1,5 +1,5 @@
 -- Says in party chat when you get an ailment that stops you, so someone can help. Off until you switch it on.
--- It first gives them a few seconds, and says nothing when it is gone by then. Only Dispel and Stun are asked for right away.
+-- It first gives them a few seconds, and says nothing when it is gone by then. Only doom, Dispel and Stun are said right away.
 -- Two on the list are not ailments: 'erase' is anything on you that Erase takes off, and 'dispel' a buff on the enemy you fight.
 -- It also asks for Stun when that enemy starts a move you picked. Those are on a list of their own.
 -- The game lets you chat while you are asleep, petrified, stunned or charmed, so the message still goes out.
@@ -122,8 +122,9 @@ function callout.gain(id, settings, res, now)
     local name = buff and buff.en and buff.en:lower()
     if not name then return end
     if on[name] then
-        ask(name, now, callout.PATIENCE, function()
-            return on_you(id) and someone_to_tell() and (SAY[name] or (buff.en .. '!'))
+        local doomed = name == 'doom' -- it kills you, so there is no time to wait
+        ask(name, now, doomed and 0 or callout.PATIENCE, function()
+            return (doomed or on_you(id)) and someone_to_tell() and (SAY[name] or (buff.en .. '!'))
         end)
     elseif on.erase and ERASE[id] then
         ask('erase', now, callout.PATIENCE, function() return on_you(id) and someone_to_tell(CAN.erase) and please(7024, ERASED[id] or buff.en) end)

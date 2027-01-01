@@ -542,8 +542,9 @@ test('Ailments in party chat: only with players to read it, once in a while, and
     play(4)
     check(not said_p(''), 'it asked for help that had come already')
     ailment(15)
-    play(4) check(not said_p(''), 'doom gets its 5 seconds too')
-    play(2) check(typed_has(polite(7013, 'Doomed!')), 'it did not say doom')
+    play(0.5) check(typed_has(polite(7013, 'Doomed!')), 'doom has to be said right away')
+    clear() ailment(14) play(4) check(not said_p(''), 'charm gets its 5 seconds')
+    play(2) check(typed_has(word(2146) .. '! Careful'), 'it did not say charm')
     clear()
     ailment(4) -- paralysis is not on the list at first
     play(6)
