@@ -145,7 +145,7 @@ It only does that for the [parts](#choosing-what-you-use) you use: Silmaril stay
 To keep them, switch off "Close separate addons that do the same as a part I use" on the Config page. It is the same for all your characters.
 A display, tool or GearSwap that is on in AutoPilot still closes its own separate one, as two at once would clash.
 
-Your old macros keep working: `//gs`, `//sb`, `//ev`, `//tr`, `//fisher` and the others do the same as before, while that part is on. The Commands page of the editor lists them next to their `//ap` command. Three things to know:
+Your old macros keep working: `//gs`, `//sb`, `//ev`, `//tr`, `//fisher` and the others do the same as before, while that part is on. The Commands page of the editor shows each one with the `//ap` command that does the same, and you can use either. Three things to know:
 
 - With words after it, the old name and `//ap` do the same: `//sb reset` is `//ap scoreboard reset`. With nothing after it they differ: `//omen` hides the box, but `//ap omen` switches Omen off or on.
 - `//sc` is the skillchain box, and `//ap sc` is how AutoPilot makes skillchains. `//ap gear` is your gear mode, and not the box with your equipment.
@@ -960,7 +960,7 @@ Names can be typed in lower case. You only need `//ap ui`: it opens the editor, 
 Type `//ap help` (or `//ap -help`) in game for a short list from A to Z,
 or `//ap help trust` for everything about trusts.
 
-The **Commands** page of the editor, under Setup, has all of them with a search box. Press one for its forms, an example to copy, its other names, and which old addon had it.
+The **Commands** page of the editor, under Setup, has all of them with a search box. Each has a label: a switch, a setting, an action, or one that only shows something. Press one for all you can type, what each word can be, an example to copy, and the old addon commands that do the same.
 It works without the game too, on [the public page](https://teejay614.github.io/AutoPilot/#tab=commands).
 
 | Auto mode | |

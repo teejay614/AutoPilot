@@ -4,7 +4,8 @@
     python tools/commands.py --check    only say whether it is up to date. tests/page.py does this too
 
 What a command does and its lines come from lib/help.lua, and its other names from the code. Here is only what those don't know:
-the group of each command, one example, and the own commands of the built-in addons. A command that is missing somewhere stops it.
+the group of each command, one example, what kind it is, what its <words> mean, and the own commands of the built-in addons.
+A command or word that is missing somewhere stops it. tests/test_commandpage.lua tries the examples, kinds and old names in the pretend game.
 """
 import json, pathlib, re, sys
 from lupa import lua51
@@ -12,24 +13,68 @@ from lupa import lua51
 root = pathlib.Path(__file__).resolve().parent.parent
 OUT = root / 'docs/commands.js'
 
-# The groups of the page: (name, {command: example}). An example is something that works when you type it.
+# The groups of the page: (name, what is in it, {command: example}). An example is something that works when you type it.
 GROUPS = [
-    ('First steps', {'on / off': 'on', 'ui': 'ui', 'help': 'help ws', 'use': 'use just fishing', 'yourturn': 'yourturn on', 'zone': 'zone on', 'overlay': 'overlay full', 'order': 'order cures weaponskills',
+    ('First steps', 'Start and stop, choose what AutoPilot does for you, and the boxes on your screen.', {'on / off': 'on', 'ui': 'ui', 'help': 'help ws', 'use': 'use just fishing', 'yourturn': 'yourturn on', 'zone': 'zone on', 'overlay': 'overlay full', 'order': 'order cures weaponskills',
         'hold': 'hold hp 30 weaponskills'}),
-    ('Weaponskills and abilities', {'ws': 'ws tp 1500', 'area': 'area 3', 'sc': 'sc auto', 'chain': 'chain clear', 'spam': 'spam on', 'ja': 'ja berserk off', 'lasts': 'lasts', 'react': 'react stun mortal ray'}),
-    ('Fights and moving', {'combat': 'combat on', 'fight': 'fight party', 'enemy': 'enemy list', 'pull': 'pull add provoke', 'run': 'run close', 'range': 'range 12', 'back': 'back 1', 'side': 'side behind',
+    ('Weaponskills and abilities', 'Which weaponskills it uses and when, skillchains, job abilities and answers to enemy moves.', {'ws': 'ws tp 1500', 'area': 'area 3', 'sc': 'sc auto', 'chain': 'chain clear', 'spam': 'spam on', 'ja': 'ja berserk off', 'lasts': 'lasts', 'react': 'react stun mortal ray'}),
+    ('Fights and moving', 'Which enemies it fights, where it stands and how far it goes.', {'combat': 'combat on', 'fight': 'fight party', 'enemy': 'enemy list', 'pull': 'pull add provoke', 'run': 'run close', 'range': 'range 12', 'back': 'back 1', 'side': 'side behind',
         'face': 'face on', 'camp': 'camp here', 'route': 'route list', 'follow': 'follow t'}),
-    ('Healing', {'cure': 'cure hp 75', 'cura': 'cura on', 'waltz': 'waltz on', 'blue': 'blue on', 'status': 'status paralysis off', 'raise': 'raise on', 'helper': 'helper list'}),
-    ('Magic and pets', {'buff': 'buff haste on', 'debuff': 'debuff slow on', 'dispel': 'dispel on', 'burst': 'burst holy on', 'song': 'song add victory march', 'roll': 'roll chaos > samurai', 'geo': 'geo indi fury',
+    ('Healing', 'Cures, status effects and raising, for you and your party.', {'cure': 'cure hp 75', 'cura': 'cura on', 'waltz': 'waltz on', 'blue': 'blue on', 'status': 'status paralysis off', 'raise': 'raise on', 'helper': 'helper list'}),
+    ('Magic and pets', 'Buffs, debuffs, bursts, songs, rolls, geomancy, runes and blood pacts.', {'buff': 'buff haste on', 'debuff': 'debuff slow on', 'dispel': 'dispel on', 'burst': 'burst holy on', 'song': 'song add victory march', 'roll': 'roll chaos > samurai', 'geo': 'geo indi fury',
         'rune': 'rune ignis ignis lux', 'pact': 'pact volt strike', 'skillup': 'skillup 400', 'default': 'default cures'}),
-    ('Trusts, medicine and food', {'trust': 'trust save', 'med': 'med add echo drops', 'food': 'food add sushi', 'callout': 'callout list'}),
-    ('Gear', {'gearswap': 'gs warp', 'gear': 'gear DT', 'weapon': 'weapon Chango', 'lowhp': 'lowhp on', 'needs': 'needs', 'best': 'best war', 'fit': 'fit war'}),
-    ('Fishing, crafting and prices', {'fish': 'fish limit 50', 'craft': 'craft bronze ingot 12', 'watch': 'watch add shard of mercy 350k', 'auctions': 'auctions'}),
-    ('Missions and content', {'missions': 'missions promathia', 'quests': 'quests bastok', 'assault': 'assault lebros', 'gaol': 'gaol 1', 'besieged': 'besieged'}),
-    ('Profiles and logs', {'profile': 'profile next', 'export': 'export', 'import': 'import', 'reload': 'reload', 'diary': 'diary on', 'damagelog': 'damagelog savage blade', 'heallog': 'heallog on', 'log': 'log on', 'logs': 'logs save'}),
-    ('Displays', {'show': 'show list'}),
-    ('Tools', {'tools': 'tools'}),
+    ('Trusts, medicine and food', 'Who it calls, and which items it uses on you.', {'trust': 'trust save', 'med': 'med add echo drops', 'food': 'food add sushi', 'callout': 'callout list'}),
+    ('Gear', 'GearSwap, gear modes, and which gear is best.', {'gearswap': 'gs warp', 'gear': 'gear DT', 'weapon': 'weapon Chango', 'lowhp': 'lowhp on', 'needs': 'needs', 'best': 'best war', 'fit': 'fit war'}),
+    ('Fishing, crafting and prices', 'Catch, make, buy and sell.', {'fish': 'fish limit 50', 'craft': 'craft bronze ingot 12', 'watch': 'watch add shard of mercy 350k', 'auctions': 'auctions'}),
+    ('Missions and content', 'What you finished, and what is left.', {'missions': 'missions promathia', 'quests': 'quests bastok', 'assault': 'assault lebros', 'gaol': 'gaol 1', 'besieged': 'besieged'}),
+    ('Profiles and logs', 'Keep, switch and share your settings, and write down what happens.', {'profile': 'profile next', 'export': 'export', 'import': 'import', 'reload': 'reload', 'diary': 'diary on', 'damagelog': 'damagelog savage blade', 'heallog': 'heallog on', 'log': 'log on', 'logs': 'logs save'}),
+    ('Displays', 'The boxes of the old display addons, built in.', {'show': 'show list'}),
+    ('Tools', 'Small helpers from other addons, built in, and a few that only AutoPilot has.', {'tools': 'tools'}),
 ]
+
+# The label of each command. One whose first line in the help is NAME [on|off] is a switch by itself, so it isn't here.
+KINDS = {
+    'switch': ['on / off', 'use', 'show', 'ja', 'spam'],
+    'setting': ['overlay', 'order', 'hold', 'sc', 'chain', 'fight', 'enemy', 'range', 'back', 'side', 'watch'],
+    'action': ['ui', 'route', 'follow', 'default', 'skillup', 'pact', 'craft', 'gear', 'weapon', 'profile', 'export', 'import', 'reload', 'logs'],
+    'shows': ['help', 'lasts', 'needs', 'best', 'fit', 'auctions', 'missions', 'quests', 'assault', 'gaol', 'besieged', 'tools'],
+}
+
+# What you can fill in for each <word>. A number like <1-99> and a choice like <a|b> explain themselves. 'command word' is for that command only.
+ITEM, SPELL = 'the name of an item', 'the name of a spell'
+WORDS = {
+    'ability, spell or ranged': 'the name of a job ability or a spell, or the word ranged', 'alpha': 'a number from 0 to 255: how solid it is', 'area': 'the name of an area', 'avatar': 'the name of an avatar, like ramuh',
+    'red': 'a number from 0 to 255', 'green': 'a number from 0 to 255', 'blue': 'a number from 0 to 255', 'chat': 'where to say it, like p for party or l for linkshell', 'choice': 'the name of a choice', 'choices': 'the same words as in GearSwap itself',
+    'command': 'the name of a command, like ws', 'cure': 'the name of a cure, like cure vi', 'effect': 'the name of a status effect, like paralysis', 'enemy': 'the name of an enemy', 'factor': 'a number, like 1.5', 'feature': 'the name of a feature, as on the Config page',
+    'file': 'the name of a file', 'first': 'the one that goes first', 'second': 'the one after it, and so on', 'how many': 'a number', 'item': ITEM, 'job': 'the three letters of a job, like war', 'level': 'a skill level, like 400', 'link': 'the web address that Slack gives you',
+    'mode': 'the name of a mode in your job file', 'move': 'the name of an enemy move or spell', 'name': 'a name', 'name or ID': 'the name of an enemy, or its ID', 'names': 'names, with a space between them', 'new name': 'any name', 'old name': 'the name it has now', 'number': 'a number',
+    'pixels': 'a number, like 32', 'price': 'a price in gil. 350k and 2m work too', 'role or name': 'a role like geo, or the name of a trust', 'roles or names': 'roles or names of trusts, with a comma between them', 'rune': 'the name of a rune, like ignis', 'seconds': 'a number of seconds',
+    'set': 'the name of a set in your job file', 'slot': 'an equipment slot, like head, or all', 'song': 'the name of a song', 'spell': SPELL, 'stat': 'a number on the scoreboard, like acc', 'storyline': 'the name of a storyline, like promathia', 'text': 'what your job file listens to',
+    'the rest': 'any of the other forms', 'value': 'what to set it to', 'waltz': 'the name of a waltz', 'what': 'weaponskills, abilities, healing, buffs, fights or moving', 'word': 'any word', 'ws': 'the name of a weaponskill', 'x': 'how far from the left, in pixels',
+    'y': 'how far from the top, in pixels', 'yalms': 'a number of yalms', '> name': 'the player it is for', 'all': 'the word all',
+    'area name': 'the name of a weaponskill', 'ws name': 'the name of a weaponskill, like savage blade', 'spam name': 'the name of a weaponskill', 'ja name': 'the name of a job ability', 'damagelog name': 'the name of a weaponskill or spell', 'helper name': 'the name of an ability',
+    'buff name': 'the name of a buff. In "who", also the name of a player', 'burst name': SPELL + ', or its element', 'debuff name': 'the name of a debuff', 'cure name': 'the name of a player', 'fight name': 'the name of a player', 'follow name': 'the name of a player',
+    'geo name': 'the name of a player', 'autojoin name': 'the name of a player', 'findall name': 'the name of a character', 'scoreboard name': 'the name of a player', 'roll name': 'the name of a player', 'song name': 'the name of a player', 'hunt name': 'the name of an NM, or of a key or item',
+    'craft name': 'what you want to make', 'fish name': 'the name of a fish, an item or a bait', 'food name': 'the name of a food', 'pact name': 'the name of a blood pact', 'profile name': 'the name of a profile', 'pull name': 'the name of an ability or spell', 'route name': 'the name of a route',
+    'trust name': 'the name of a trust, or of a preset', 'tools name': 'the name of a tool', 'order first': 'one of the words in this line', 'order second': 'the next one, and as many more as you like', 'roll first': 'the name of a roll, like chaos', 'roll second': 'the name of another roll',
+    'name|none': 'the name of a weaponskill, or none', 'spell|off': 'the name of a spell, like fury, or off', 'element|off': 'an element, like fire, or off', 'mode|off': 'the name of a mode in your job file, or off',
+    'me|everyone|a name': 'me, everyone or the name of a player', 'show name': 'the name of a display', 'help word': 'anything, like cure or trust', 'gearswap word': 'a part of the name of a set',
+}
+# What a form does, where the help leaves it out because it is clear in chat. By its first words. The others are in does_it().
+DOES = {
+    'use <fighting': 'a whole part with everything in it', 'use everything': 'every part and feature on', 'overlay full': 'the main box with what is on and the skillchain steps', 'overlay small': 'the main box without extra lines', 'overlay off': 'no main box',
+    'lasts <enemy>': 'how long one enemy lasted', 'react remove': 'take a move off your list', 'fight off': "don't start fights", 'enemy remove': 'take it off your list', 'pull remove': 'take it off your list',
+    'side any': 'where it stands when it fights', 'route rename': 'another name for a route', 'route delete': 'throw a route away', 'follow off': 'stop following', 'cure who': 'who gets cures', 'cura over': 'how many % too big it may be',
+    'cura use': 'which ones it may use', 'blue hp': 'heal people below this HP%', 'blue danger': 'below this they go first, with the strongest', 'blue over': 'how many % too big it may be', 'blue use': 'which ones it may use', 'raise who': 'who it raises',
+    'song remove': 'take it off your list', 'song nitro': 'nitro: Nightingale and Troubadour first. marcato and clarion: use those. others: sing again for who came too late. fight: only in fights', 'roll snake': 'snake, fold and crooked: use Snake Eye, Fold or Crooked Cards. fight: only in fights',
+    'geo entrust': 'the Indi spell to give to another player', 'geo circle': 'use Full Circle, Blaze of Glory, Dematerialize, Ecliptic Attrition, Life Cycle or Radial Arcana. fight: only in fights', 'pact stop': 'stop, and do no pact', 'skillup stop': 'stop',
+    'trust add': 'put a trust on your list', 'trust remove': 'take a trust off your list', 'trust preset [on|off]': 'use the list for jobs that have none of their own', 'trust preset new': 'make, rename or throw away one of these lists', 'med add': 'put it on your list',
+    'med remove': 'take it off your list', 'food add': 'put it on your list', 'food remove': 'take it off your list', 'callout remove': "don't say this one", 'gear <mode>': 'the gear mode to go to', 'weapon <mode>': 'the weapon mode to go to', 'fish remove': 'take it off your list',
+    'craft stop': 'stop after this one', 'watch add stack': 'the same, for a whole stack', 'watch remove': 'take it off your list', 'watch [on|off]': 'look for these by itself, or not', 'import': 'use the profile in that file', 'reload': 'after you changed it by hand',
+    'show <gear': 'one display, or all of them', 'show list': 'which ones are on',
+}
+# These say how it is when you type nothing after them, and the help has no line of its own for that.
+TELLS = {'diary'}
 
 # Commands that lib/help.lua has no line about, because //ap help says them in its own way.
 EXTRA = [
@@ -68,7 +113,7 @@ ADDONS = {
         'start  the same as Ctrl+D', 'stop  the same as Alt+D', 'shoot  one shot', 'haltontp  stop at 1000 TP, or not', 'range any|good|best  from where it shoots', 'autostart  start by itself in each fight, or not', 'help  the list in chat']},
     'rolltracker': {'about': 'Corsair rolls in chat', 'bare': 'lists its commands', 'example': 'autostop', 'forms': [
         'autostop  hold back the first Double-Up on a lucky roll, or not', 'luckyinfo  say the lucky and unlucky numbers, or not', 'channel roll|warn <1-255>  the kind of chat line it uses', 'color bonus|lucky|unlucky|warn <1-255>  its colours', 'help  the list in chat']},
-    'instals': {'about': 'talk in your linkshell right after you zone', 'bare': 'does nothing: it has no commands', 'example': '', 'forms': []},
+    'instals': {'about': 'talk in your linkshell right after you zone', 'bare': '', 'example': '', 'forms': []},
     'sellnpc': {'about': 'sell items when you open a shop', 'bare': 'does nothing', 'example': 'auto list', 'forms': [
         '<item>  sell it at the next shop. Also the name of a group in profiles.lua', 'auto on|off  sell what is on your list at every shop', 'auto list  your list', 'auto add <item>  put it on your list', 'auto remove <item>  take it off']},
     'dupefind': {'about': 'items you keep in more than one place', 'bare': 'looks for them', 'example': 'nostack', 'forms': [
@@ -97,12 +142,12 @@ ADDONS = {
 GEARSWAP = ['gs c <text>  a command for your job file, like gs c warp', 'gs equip <set>  put on one set', 'gs enable <slot>  let it change that slot again, or all', 'gs disable <slot>  leave that slot alone',
     'gs export <choices>  write your gear as a set', 'gs validate <choices>  compare your sets with your bags', 'gs load <file>  another job file', 'gs showswaps  say each change in chat',
     'gs debugmode  for finding a problem. Also gs demomode']
+# works: the old way to type an example. differs: where the two are not the same.
 OLD = {
-    'gearswap': {'addon': 'GearSwap', 'names': ['gs', 'gearswap'], 'same': 'gs', 'note': '//gs reload and //ap gs reload read your job file again. //ap reload reads your AutoPilot profile. '
-        '//ap gs export writes your gear, and //ap export your profile. //ap gs on and off switch the built-in GearSwap.'},
-    'fish': {'addon': 'fisher', 'names': ['fisher'], 'note': '//fisher start 50 is //ap fish limit 50 and then //ap fish on. //fisher stop, add, remove, list and trace do the same as with //ap fish. Only //fisher fatigue has no //ap fish of its own.'},
+    'gearswap': {'addon': 'GearSwap', 'names': ['gs', 'gearswap'], 'works': ['//gs c warp'], 'differs': 'With //gs, a word for your job file needs a c in front: //gs c warp is //ap gs warp.'},
+    'fish': {'addon': 'fisher', 'names': ['fisher'], 'works': ['//fisher start', '//fisher add moat carp'], 'differs': '//fisher start 50 is //ap fish limit 50 and then //ap fish on. Only //fisher fatigue has no //ap form.'},
 }
-# Two things with nearly one name. Shown with the command, and in the list on the page.
+# Two things with nearly one name. Shown with the command.
 MIND = {
     'sc': "//ap sc is how AutoPilot makes skillchains. //sc is another thing: the skillchain box, which is //ap skillchains.",
     'skillchains': '//sc is this box. //ap sc is another thing: how AutoPilot makes skillchains.',
@@ -110,9 +155,11 @@ MIND = {
     'gear': '//ap gear is your GearSwap gear mode. The box with your equipment is //ap equipviewer, or //ap show gear.',
     'distance': "Windower also has a small addon called distance. If you load that one, //distance goes to it. //dp and //ap distance still reach this one.",
     'reload': '//ap reload reads your AutoPilot profile. For your GearSwap job file it is //ap gs reload.',
+    'findall': '//find remedy and //ap find remedy look only in your own bags.',
+    'gearswap': '//ap gs reload and //ap gs export are about your job file and gear. //ap reload and //ap export are about your AutoPilot profile.',
     'export': '//ap export writes your AutoPilot profile. //ap gs export is the one of GearSwap, and writes your gear.',
 }
-GONE = ['Silmaril', 'Debuffed', 'dbTracker', 'tTracker']  # AutoPilot does what they did, in its own way
+GONE = ['Silmaril', 'Debuffed', 'dbTracker', 'tTracker']  # AutoPilot does what they did, in its own way. Said when you look for one
 
 
 def read(path):
@@ -157,6 +204,40 @@ def split(line, known):
     return {'note': line}
 
 
+def does_it(form):
+    """The form with what it does filled in, if the help left that out."""
+    do = form.get('do')
+    if do and not form['does']:
+        known = [does for start, does in DOES.items() if do.startswith(start)]
+        form['does'] = known[0] if known else 'turn one on or off' if re.fullmatch(r'\w+ <[^>]+> \[on\|off\]', do) else 'turn it on or off' if re.fullmatch(r'\w+ \[on\|off\]', do) else 'what is picked now' if do.endswith(' list') else ''
+        if not form['does']:
+            raise Problem(f'//ap {do}: say in DOES in tools/commands.py what it does, or in lib/help.lua')
+    return form
+
+
+def one_of(text):
+    choices = [re.sub(r'^(\d+)-(\d+)$', r'\1 to \2', x) for x in text.split('|')]
+    return ', '.join(choices[:-1]) + ' or ' + choices[-1]
+
+
+def words_of(command, forms):
+    """Every word in the forms that you fill in or choose: what it can be, and whether it is needed."""
+    out, told = [], any(f.get('do') == command for f in forms) or command in TELLS
+    for f in forms:
+        for word in re.findall(r'<[^>]+>|\[[^\]]+\]|[^\s<>\[\]]+\|[^\s<>\[\]]+', f.get('do', '')):
+            inside, optional = word.strip('<>[]') if word[0] == '<' else word.strip('[]'), word[0] == '['
+            if word in [w['word'] for w in out]:
+                continue
+            number = re.fullmatch(r'(\d+)-(\d+)', inside)
+            means = WORDS.get(f'{command} {inside}') or WORDS.get(inside) or (f'a number from {number[1]} to {number[2]}' if number else '|' in inside and one_of(inside))
+            if not means:
+                raise Problem(f'//ap {f["do"]}: say in WORDS in tools/commands.py what {word} can be')
+            if word == '[on|off]' and not told:
+                means += '. Without it, it changes to the other one'
+            out.append({'word': word, 'means': means, 'needed': not optional})
+    return out
+
+
 def make():
     listed, same, addons, words = facts()
     named = {w for h in listed + EXTRA for w in h[0].split(' / ')}
@@ -172,15 +253,19 @@ def make():
     problems += [f'{d["key"]} is in lib/displays.lua, but not in ADDONS in tools/commands.py' for d in addons if d['key'] not in ADDONS]
 
     by_name = {h[0]: h for h in listed + EXTRA}
-    placed = [c for _, commands in GROUPS for c in commands]
+    placed = [c for *_, commands in GROUPS for c in commands]
     problems += [f'{c} has no group in tools/commands.py' for c in by_name if c not in placed]
     problems += [f'{c} is in a group in tools/commands.py, but not in the help' for c in placed if c not in by_name]
+    kinds = {c: kind for kind, commands in KINDS.items() for c in commands}
+    switches = {c for c, h in by_name.items() if len(h[2]) > 0 and h[2][0].startswith(f'{c} [on|off]')}
+    problems += [f'{c} has no label in KINDS in tools/commands.py' for c in by_name if c not in kinds and c not in switches]
+    problems += [f'{c} is in KINDS in tools/commands.py, but it is no command, or its help makes it a switch already' for c in kinds if c not in by_name or c in switches]
     if problems:
         raise Problem('\n'.join(problems))
 
     known = named | set(same) | words | {'gs'}
     groups = []
-    for name, commands in GROUPS:
+    for name, about, commands in GROUPS:
         out = []
         for c, example in commands.items():
             lines = by_name[c][2]
@@ -188,7 +273,8 @@ def make():
                 lines = [x for x in lines if re.split(r'\W', x)[0] == c or c == 'tools' and x.startswith('show ')]
             if c == 'gearswap':
                 lines = lines + GEARSWAP
-            one = {'name': c, 'about': by_name[c][1], 'forms': [split(x, known) for x in lines] or [{'do': c, 'does': ''}], 'example': example,
+            forms = [does_it(f) for f in [split(x, known) for x in lines] or [{'do': c, 'does': ''}]]
+            one = {'name': c, 'kind': kinds.get(c, 'switch'), 'about': by_name[c][1], 'forms': forms, 'words': words_of(c, forms), 'example': example,
                 'also': sorted(w for w, to in same.items() if to == c and w in words | {'gs'} and w not in c.split(' / '))}
             for key, more in (('old', OLD.get(c)), ('mind', MIND.get(c))):
                 if more:
@@ -207,13 +293,16 @@ def make():
             forms = [f'{main} [on|off]  turn it on or off', *(f'{main} {f}' for f in a['forms'])]
             if key == 'findall':
                 forms.append('find <item>  only in your own bags')
-            out.append({'name': main, 'about': a['about'], 'forms': [split(f, {main, 'find'}) for f in forms], 'example': f'{main} {a["example"] or "on"}',
-                'also': sorted(w for w, k in of_addon.items() if k == key and w != main),
-                'old': {'addon': d['was'] or d['name'], 'names': sorted(d['commands']), 'bare': a['bare'], 'ours': not d['was']},
+            forms = [split(f, {main, 'find'}) for f in forms]
+            names = sorted((w for w, whole in d['commands'].items() if whole is True), key=lambda w: (len(w), w)) if a['bare'] else []  # not //find, which looks for less
+            out.append({'name': main, 'kind': 'switch', 'about': a['about'], 'forms': forms, 'words': words_of(key, forms), 'example': f'{main} {a["example"] or "on"}',
+                'also': sorted(w for w, k in of_addon.items() if k == key and w != main and d['commands'].get(w, True) is True),
+                'old': {'addon': d['was'] or d['name'], 'names': sorted(d['commands']), 'ours': not d['was'], 'works': [f'//{w} {a["example"]}' for w in names if a['example']],
+                    'differs': f'With nothing after it, //{names[0]} {a["bare"]}, and //ap {main} turns it on or off.' if names else ''},
                 **({'mind': MIND[main]} if main in MIND else {})})
-        groups.append({'name': name, 'commands': out})
+        groups.append({'name': name, 'about': about, 'commands': out})
     return ('// Made by tools/commands.py from lib/help.lua and the code. Don\'t change it by hand\nconst COMMANDS = [\n'
-        + ''.join('  {"name": %s, "commands": [\n%s\n  ]},\n' % (json.dumps(g['name']), ',\n'.join('    ' + json.dumps(c, ensure_ascii=False) for c in g['commands'])) for g in groups)
+        + ''.join('  {"name": %s, "about": %s, "commands": [\n%s\n  ]},\n' % (json.dumps(g['name']), json.dumps(g['about']), ',\n'.join('    ' + json.dumps(c, ensure_ascii=False) for c in g['commands'])) for g in groups)
         + '];\nconst COMMANDS_GONE = ' + json.dumps(GONE) + ';\n')
 
 
