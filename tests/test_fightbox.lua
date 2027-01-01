@@ -329,6 +329,14 @@ test('your gear and equipment are in the wide one, and their own boxes come back
     check(strip.now().columns[#strip.now().columns].text:find('\\cs(255,160,60)38%', 1, true), 'without its colour')
     same(#lines(window()), 8, 'lines')
     check(gearswap.in_strip, 'its own box is there too')
+    local function sections() -- a line between them, in the box and in order
+        local n = #strip.now().columns
+        local box = strip.boxes()[n]
+        same(table.concat(strip.now().columns[n].cuts, ' '), '2 5', 'the lines after which a section ends')
+        same(#box.cuts, 2, 'lines across it') check(box.y < box.cuts[1] and box.cuts[1] < box.cuts[2] and box.cuts[2] < box.y + box.high, 'they are outside it')
+        for i = 1, n - 1 do same(#strip.boxes()[i].cuts, 0, 'a line across another box') end
+    end
+    sections() ap('overlay fight apart') play(1) sections() ap('overlay fight apart') play(1)
     local env = displays.find('gear').env
     check(env.place().x > 1000 and env.place() ~= env.settings.pos, 'the equipment is not in it')
     ap('overlay fight equipment') play(1) check(env.place() == env.settings.pos, 'the equipment did not go back')

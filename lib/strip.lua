@@ -101,6 +101,14 @@ local function free(list, x, y, wide, high)
     return best
 end
 
+-- How far down the lines between the sections of a column go, or nil. line = how high one is
+local function cuts(c, line)
+    if not c.cuts then return end
+    local list = {}
+    for i, n in ipairs(c.cuts) do list[i] = n * line end
+    return list
+end
+
 -- How far up a box goes when it has more lines than usual. On the lower half of the screen it grows upwards, to stay off your chat.
 local function grown(c, y, line)
     local more = c.lines - (c.top and LINES or LINES - 1)
@@ -128,7 +136,7 @@ local function place_apart()
         local up = grown(c, p[2], line)
         columns[c.key]:pos(p[1], p[2] - up)
         put[c.key] = {p[1], p[2] - up, up}
-        list[i] = {p[1], p[2] - up, c.letters * one, lines * line}
+        list[i] = {p[1], p[2] - up, c.letters * one, lines * line, cuts = cuts(c, line)}
         if i == 1 then high = line end -- seven lines say better how high one is
     end
     list[#list + 1] = {x, y, letters * wide, high}
@@ -169,7 +177,7 @@ function strip.place()
         joined[c.key] = {left, c.top and y or math.floor(y + high + frames.STEP + 0.5)}
         columns[c.key]:pos(left, c.top and y or y + frames.STEP)
         if c.top then first = at - GAP end
-        list[i] = {left, c.top and y or y + high + frames.STEP, c.letters * wide, c.top and LINES * high + frames.STEP or (LINES - 1) * high}
+        list[i] = {left, c.top and y or y + high + frames.STEP, c.letters * wide, c.top and LINES * high + frames.STEP or (LINES - 1) * high, cuts = cuts(c, high)}
         at = at + c.letters + GAP
     end
     list[#list + 1] = {x, y, first * wide, high}
