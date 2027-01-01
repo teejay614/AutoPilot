@@ -125,6 +125,12 @@ function view.foe(foe)
     return table.concat(L, '\n')
 end
 
+-- Whether your target may die yet, from sortie.line.
+function view.sortie(word, count, why)
+    if not word then return end
+    return paint(word == 'OK TO KILL' and 'good' or word == 'HOLDING' and 'bad' or 'head', ('%-11s'):format(word)) .. '  ' .. count .. (why and paint('dim', '  ' .. why) or '')
+end
+
 -- list = from colure.list. A time with ~ is a guess: the game doesn't tell how long an Indi spell on someone else has left.
 function view.geo(list)
     if not list then return end
@@ -269,6 +275,7 @@ view.SAMPLES = {
     moves = view.moves({{who = 'Enemy moves', name = 'Blizzard IV', element = 'Ice', on = 'you', me = true, left = 3}, {who = 'Goblin', name = 'Bomb Toss', note = 'Fire damage, area', over = true, state = 'done'}}),
     geo = view.geo({{kind = 'Indi', name = 'Indi-Fury', does = 'Attack +', on = 'you', left = 154}, {kind = 'Luopan', name = 'Geo-Frailty', does = 'Defense -', on = 'Test Crab', hpp = 72, far = 8}, {kind = 'Entrust', name = 'Indi-Haste', does = 'Attack speed +', on = 'Joachim', left = 41, about = true}}),
     countdown = view.countdown({buffs = {{name = 'Haste', left = 38}, {name = 'Protect', left = 1604}}, recasts = {{name = 'Provoke', left = 7}, {name = 'Berserk', left = 212}}}),
+    sortie = view.sortie('HOLDING', '2 of 6', 'Upheaval could kill it'),
     supplies = view.supplies({{name = 'Throwing Tomahawks', count = 0}, {name = 'Echo Drops', count = 2}}),
     party = view.party({{name = 'You', effects = {{name = 'Silence', danger = true}, {name = 'Poison', cure = true}}}, {name = 'Joachim', effects = {{name = 'Bio', cure = true, aura = true}, {name = 'Defense Down'}}}}),
 }

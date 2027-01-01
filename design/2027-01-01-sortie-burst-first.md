@@ -1,6 +1,6 @@
 # Sortie: burst first, then kill
 
-Status: waiting for the owner's yes. Nothing is built.
+Status: approved by the owner and built. Not tried in Sortie yet.
 
 ## Why
 
@@ -37,8 +37,8 @@ While your target needs one:
 - **After a skillchain on it**, your weaponskills wait until a burst lands or the time for it is over (`burst_until`). Then you go on as usual.
 - **A weaponskill that could kill waits.** It could kill when twice its usual damage is at least the HP the enemy has left. Twice leaves room for the skillchain.
   Without numbers for the weaponskill or the enemy, it waits below 30% HP.
-- **Below 30% HP** your attack magic and the abilities that do damage wait too. Your own magic bursts still go.
-- **Below 15% HP** it turns you away, so your swings stop. Cures, buffs and medicine go on. Your damaging debuffs wait.
+- **Below 30% HP** damaging debuffs like Dia, Quick Draw and the abilities that do damage wait too. Your own magic bursts still go.
+- **Below 15% HP** it turns you away, so your swings stop. Weaponskills wait then too, as they need you to face it. Cures, buffs and medicine go on.
 - The choice of a strongest weaponskill for a nearly dead enemy is off for it.
 - Weaponskills that hit several enemies are not picked while one near you needs a burst.
 

@@ -20,7 +20,7 @@ parts.LIST = {
     {key = 'crafting', name = 'Crafting', commands = set('craft')},
     {key = 'prices', name = 'Prices', are = true, displays = {'shopprices'}, commands = set('watch auctions')},
     {key = 'bags', name = 'Bags and treasure', are = true, displays = {'sellnpc', 'treasury', 'findall', 'dupefind', 'pouches', 'spellcheck'}, commands = {}},
-    {key = 'world', name = 'World', displays = {'omen', 'limbus', 'whereisdi', 'hunt'}, commands = set('missions mission quests quest assault assaults gaol besieged')},
+    {key = 'world', name = 'World', displays = {'omen', 'limbus', 'whereisdi', 'hunt'}, commands = set('missions mission quests quest assault assaults gaol besieged sortie')},
     {key = 'party', name = 'Party and chat', displays = {'autojoin', 'instals', 'rolltracker'}, commands = set('callout invite')},
 }
 parts.PICKS = {fishing = {'fishing'}, farming = {'fighting', 'gear', 'boxes', 'bags'}, prices = {'prices'}} -- //ap use just ...
@@ -99,6 +99,7 @@ parts.FEATURES = {
     {key = 'assaults', name = 'Assaults', part = 'world', are = true, commands = set('assault assaults')},
     {key = 'gaol', name = 'Sheol Gaol', part = 'world', commands = set('gaol')},
     {key = 'besieged', name = 'Besieged', part = 'world', commands = set('besieged')},
+    {key = 'sortie', name = 'Sortie, burst first', part = 'world', where = 'sortie'}, -- each character has its own
     {key = 'whereisdi', name = 'Domain Invasion', part = 'world', show = 'whereisdi'},
     {key = 'journal', name = 'Missions and quests', part = 'world', are = true, commands = set('missions mission quests quest')},
     {key = 'clock', name = "Vana'diel clock", part = 'world'},
@@ -166,6 +167,7 @@ local ELSEWHERE = {
     damage_log = function() return (given.settings and given.settings.damage_log) ~= false end,
     gearswap = function() return (given.settings and given.settings.gearswap) ~= false end,
     callout = function() return (given.settings and given.settings.callout) == true end,
+    sortie = function() return (given.settings and given.settings.sortie) == true end,
     watch = function() return require('lib/watch').on() end,
     contest = function() return not require('lib/contest').silent() end,
 }

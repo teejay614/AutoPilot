@@ -51,7 +51,7 @@ An update from the zip never changes your profiles or the choices in `data/`. Th
 
 ## Choosing what you use
 
-AutoPilot has nine parts with 70 features in them, and you can switch off what you don't use. Open `//ap ui` and go to **Config**, under Setup.
+AutoPilot has nine parts with 71 features in them, and you can switch off what you don't use. Open `//ap ui` and go to **Config**, under Setup.
 
 | Part | What is in it |
 |---|---|
@@ -62,7 +62,7 @@ AutoPilot has nine parts with 70 features in them, and you can switch off what y
 | **Crafting** | Crafting and the craft market |
 | **Prices** | Prices at shops, market trends, the watch list and your auctions |
 | **Bags and treasure** | SellNPC, Treasury, findAll, dupefind, Pouches, SpellCheck and your [currencies](#currencies) |
-| **World** | The clock, missions and quests, Odyssey, Limbus, assaults, Omen, the hunt helper and its Hunts page, Besieged, the zone page and Domain Invasion |
+| **World** | The clock, missions and quests, Odyssey, Limbus, assaults, Omen, the hunt helper and its Hunts page, Besieged, [Sortie](#sortie), the zone page and Domain Invasion |
 | **Party and chat** | Party invites, [inviting by tell](#inviting-players-by-tell), instaLS, RollTracker and ailments in party chat |
 
 - A part that is off does nothing in the game, its commands say that it is off, and its pages leave the menu. Your settings for it are kept, so it is as you left it when you switch it on again.
@@ -893,6 +893,20 @@ The Missions and quests page shows every storyline and area, with what you finis
 - Quests that nobody can finish any more are marked, and don't count for the total. Of quests where you can only do one or the other, one is listed.
 - San d'Oria, Bastok and Windurst each have their own missions. What you did for a nation you left still counts.
 
+### Sortie
+
+In Sector C, two chests each need a magic burst on 3 Cachaemic enemies before they die. Turn this on with `//ap sortie on`, or under World in Config, when you hit and somebody else bursts. It starts off.
+
+- A box says how your target stands, also with Auto off: **BURST FIRST**, **HOLDING** with the reason, or **OK TO KILL**, and how many of the 6 are done. Drag it with `//ap overlay move`.
+- After a skillchain your weaponskills wait until the burst lands, or until the 10 seconds for it are over.
+- A weaponskill that could kill the enemy waits. It counts double its usual damage, to leave room for the skillchain. If it doesn't know the damage yet, they wait below 30% HP.
+- Below 30% HP, Jumps, Quick Draw, Dia and other things that do damage wait too. Your own magic bursts go on.
+- Below 15% HP it turns you away, so your swings stop. Your weaponskills wait then too, as they need you to face it. Cures and buffs go on. Both numbers are under its Choices in Config.
+- It doesn't use a weaponskill that hits several enemies while one close to you still needs its burst.
+- When anyone's burst lands it all goes again. After 6 it holds nothing back.
+- What you press by hand still goes. `//ap sortie kill` lets your target die without a burst, for when none is coming. `//ap sortie reset` counts from 0 again, and so does zoning.
+- It can't stop other players, trusts, pets or AutoRA. It counts the bursts it saw, and the game doesn't say what it counted itself. Blood pacts don't count, as [BG Wiki](https://www.bg-wiki.com/ffxi/Category:Sortie) says.
+
 ### Besieged
 
 The Besieged page shows the level of the Mamool Ja Savages, the Troll Mercenaries and the Undead Swarm on your server, what each is doing, its forces and Archaic Mirrors, and who has the Astral Candescence.
@@ -1157,6 +1171,9 @@ It works without the game too, on [the public page](https://teejay614.github.io/
 | `//ap watch` | Your [watch list](#watch-list), with how many are for sale and the cheapest bazaar |
 | `//ap watch add shard of mercy 350k` | Watch it, for up to that price. `watch add stack fire crystal 5000` for a stack. Add it again to change the price |
 | `//ap watch remove <item>`, `watch now`, `watch on` or `off` | Take it off, look right away, or start or stop looking |
+| `//ap sortie on` or `off` | In [Sortie](#sortie), leave Cachaemic enemies alive until somebody magic bursts on them |
+| `//ap sortie kill` | Your target may die without a burst |
+| `//ap sortie reset` | Count the bursts from 0 again |
 | `//ap besieged` | The [Besieged](#besieged) level of each beastman army and what it is doing |
 | `//ap besieged log`, `//ap besieged off` or `on` | The last 10 changes, or stop or start the lines in chat |
 | `//ap assault` | How many [assaults](#assaults) you finished, and which are left |
