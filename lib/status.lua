@@ -37,6 +37,9 @@ function status.heard(id, buff, till)
     heard[id][buff] = till
 end
 
+-- Whether the game lists what this one has on
+function status.lists(id) return listed[id] ~= nil end
+
 -- {[buff id] = true}
 function status.of(id, now)
     if listed[id] then return listed[id] end

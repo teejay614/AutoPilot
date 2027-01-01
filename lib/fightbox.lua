@@ -20,7 +20,8 @@ local ACROSS = 90               -- the whole tall one
 -- The wide one with everything in it: seven gaps, see lib/strip.lua
 fightbox.LETTERS = WIDE.you + WIDE.foe + WIDE.debuff + WIDE.left + PARTY + 2 * SCORES + CHAIN + GEAR + 7 * 2.5
 -- And of each column, for lib/arrange.lua. supplies is the box of what you are low on.
-fightbox.ACROSS = {you = WIDE.you, foe = WIDE.foe, debuffs = WIDE.debuff + WIDE.left, party = PARTY, damage = SCORES, taken = SCORES, chain = CHAIN, points = SCORES, gear = GEAR, supplies = SCORES}
+fightbox.BUFFS = 25
+fightbox.ACROSS = {you = WIDE.you, foe = WIDE.foe, debuffs = WIDE.debuff + WIDE.left, party = PARTY, damage = SCORES, taken = SCORES, chain = CHAIN, points = SCORES, gear = GEAR, buffs = fightbox.BUFFS, supplies = SCORES}
 -- With every card the same size: letters across, which fits eight beside each other at 1920, and lines.
 fightbox.SAME, fightbox.DEEP = 25, 8
 local NARROW = {age = 4, result = 8, you = 25, foe = 25, debuff = 12, left = 7, tight = true} -- and then the name gets what the result leaves
@@ -289,6 +290,34 @@ local function party_all(d)
     return L
 end
 
+-- Your party's buffs: what most of you have, on at most two lines, then a line for each who misses something or has more. b: from lib/partybuffs.lua
+local function buffs_column(b, room)
+    local L = {{{'PARTY BUFFS', 'head'}}}
+    local line
+    for i, name in ipairs(b.all) do
+        if not line or width(line) + 2 + #name > room - (#L == 3 and i < #b.all and 4 or 0) then
+            if #L == 3 then line[#line + 1] = {' +' .. #b.all - i + 1, 'dim'} break end
+            line = {{line and '    ' or 'All ', 'dim'}, {name, 'good'}}
+            L[#L + 1] = line
+        else line[#line + 1] = {', ' .. name, 'good'} end
+    end
+    for _, m in ipairs(b.list) do
+        local one, all = {{left(m.name, NAME) .. ' '}}, {}
+        for _, name in ipairs(m.missing) do all[#all + 1] = {'no ' .. name, 'bad'} end
+        for _, name in ipairs(m.extra) do all[#all + 1] = {name, 'info'} end
+        for i, p in ipairs(all) do
+            local text, rest = (i > 1 and ', ' or '') .. p[1], #all - i
+            local more = rest > 0 and #(' +' .. rest) or 0
+            if i == 1 then text = cut(text, room - NAME - 1 - more)
+            elseif width(one) + #text + more > room then one[#one + 1] = {' +' .. rest + 1, 'dim'} break end
+            one[#one + 1] = {text, p[2]}
+        end
+        L[#L + 1] = one
+    end
+    if not L[2] then L[2] = {{'-', 'dim'}} end
+    return L
+end
+
 -- Your points in a box on its own: how many an hour, and under it how long to the next level. points: from lib/points.lua
 local function points_column(points)
     local L = {{{left('POINTS', SCORES - 9), 'head'}, {right('an hour', 9), 'dim'}}}
@@ -541,9 +570,10 @@ function fightbox.strip(top, d, apart, example, same)
     if d.chain or not apart or example then list[#list + 1] = {chain_column(not d.chain and example and EXAMPLE or d, apart, same and fightbox.SAME), CHAIN, 'chain'} end
     local room = 0
     for _, c in ipairs(list) do room = room + c[2] + 2 end
-    local out = {first = top_line(top, not apart and d.points or nil, room), columns = {}}
+    local out = {first = top_line(top, (not apart or d.points_first) and d.points or nil, math.max(room, 90)), columns = {}}
     if not top.on then return out end
-    if apart and d.points and d.points[1] then list[#list + 1] = {points_column(d.points), SCORES, 'points'} end
+    if apart and d.buffs then list[#list + 1] = {buffs_column(d.buffs, fightbox.BUFFS), fightbox.BUFFS, 'buffs'} end
+    if apart and not d.points_first and d.points and d.points[1] then list[#list + 1] = {points_column(d.points), SCORES, 'points'} end
     if d.gear then
         local lines, cuts = gear_column(d.gear, same and fightbox.SAME)
         list[#list + 1] = {lines, GEAR, 'gear', true, cuts}
