@@ -1,5 +1,6 @@
 // Made by tools/history.py, which GitHub runs with each release. Newest first. prs: the number and title of each pull request.
 const HISTORY = [
+{"version": "0.80.3", "date": "2027-01-01T21:15Z", "items": ["Asking for Erase, Stona, Cursna and the like in party chat is polite now and in auto-translate: {Erase} {Can I have it?} {please}? STR Down"], "prs": [[353, "Party chat: asks for Erase and the cures politely, in auto-translate"]]},
 {"version": "0.80.2", "date": "2027-01-01T21:13Z", "items": ["The Party buffs card shows geomancy by the name of its spell, like Fury and Precision. Att+ and Acc+ are from something else, like food."], "prs": [[352, "Overlay: geomancy has the name of its spell on the Party buffs card"]]},
 {"version": "0.80.1", "date": "2027-01-01T20:37Z", "items": ["The Party buffs card no longer says a Warrior, Thief or another job without MP is missing Refresh or Ballad."], "prs": [[351, "Overlay: the Party buffs card counts Refresh only for who uses MP"]]},
 {"version": "0.80.0", "date": "2027-01-01T20:29Z", "items": ["With each card on its own, your cards can stay on screen with Auto off too. Untick \"Hide my boxes when I turn Auto off\" on the Config page."], "prs": [[350, "Overlay: your cards can stay on screen with Auto off"]]},

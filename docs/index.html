@@ -6713,6 +6713,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.80.3', items: [
+    "Asking for Erase, Stona, Cursna and the like in party chat is polite now and in auto-translate: {Erase} {Can I have it?} {please}? STR Down"]},
   {version: '0.80.2', items: [
     "The Party buffs card shows geomancy by the name of its spell, like Fury and Precision. Att+ and Acc+ are from something else, like food."]},
   {version: '0.80.1', items: [
@@ -6733,8 +6735,6 @@ const NEWS = [
   {version: '0.75.5', items: [
     "When an enemy dies, what it did is cleared from the enemy card. The next one starts empty.",
     "With each card on its own, a card with nothing in it goes away, and comes back in the same spot when there is something to show."]},
-  {version: '0.75.4', items: [
-    "The Party buffs card is easier to read: what you have at the top, green when all of you have it and yellow when somebody does not, and under it only who misses what."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
