@@ -145,6 +145,7 @@ Your equipment is at its right end. It needs a screen about 1900 wide for all of
   On the lower half of your screen both grow upwards, so they stay off your chat.
 - Your equipment goes back to its own place, and you drag that one as well.
 - **Cards all the same size**, on the page or with `//ap overlay fight same`, makes each as wide and as high as the others. Eight of them fit beside each other on a screen 1920 wide.
+- What you are running low on can go at the bottom of the Damage card, in place of its own box: tick it on the page, or type `//ap overlay fight low`. It names three, and then how many more.
 - **Arrange my cards** on the page, or `//ap overlay arrange`, puts them in a layout like the one of FFXIV. What you watch in a fight goes in a row above your chat: You, Skillchain, your enemy, its debuffs and Party debuffs.
   Gear, Damage, Taken and what you are low on go down the left edge, with Points beside them. You can still drag each one.
   **Back to my own places**, or `//ap overlay arrange back`, undoes it.
@@ -181,7 +182,7 @@ What is in the wide and the tall one:
 - **Damage**: the five with the most, from the scoreboard, with how much a second and their total. In the tall box it is the three with the most. `SC` is a skillchain.
 - **Taken**: the three who lost the most HP to enemies, with how much a second and their total. Only in the wide strip.
 - **Heals**: the two who gave your party and alliance the most HP back, in the same way. It also counts what your chat log leaves out. Regen and potions are not in it. `//sb reset` starts it again, with the damage.
-- **Gear**: what GearSwap's box has, only in the wide strip, with a border around each section: your weapon, gear mode and Treasure Hunter, PDT and MDT, haste (from gear, spells and your own abilities), HP, MP and TP each tick, and your hit, crit, double and triple attack rates. F9, F11 and F12 change your modes as before, and GearSwap's own box then shows the choices for a moment. It needs GearSwap to be on.
+- **Gear**: what GearSwap's box has, only in the wide strip, with a border around each section: your weapon and what it is, like Chango (GAXE), gear mode and Treasure Hunter, PDT and MDT, haste (from gear, spells and your own abilities), HP, MP and TP each tick, and your hit, crit, double and triple attack rates. F9, F11 and F12 change your modes as before, and GearSwap's own box then shows the choices for a moment. It needs GearSwap to be on.
 - **Equipment**: the equipment display sits at the right end of the wide strip. In the tall box it is back where you had it. With Auto off it is [away](#displays), or back there if you keep your boxes.
 - Damage, taken and heals are there while the scoreboard is on, and the scoreboard's own box stays away then.
 - The boxes for debuffs on your target and enemy moves stay away while it is on, and the Skillchains box is turned off. `//ap show skillchains on` brings that one back.

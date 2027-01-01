@@ -354,7 +354,7 @@ function Layers:aftermath(...)
 end
 
 -- A shield only fits if the weapon leaves you a hand for it.
-local TWO_HANDED = S {'Great Sword', 'Great Axe', 'Scythe', 'Polearm', 'Great Katana', 'Staff'}
+local TWO_HANDED = S {'Hand-to-Hand', 'Great Sword', 'Great Axe', 'Scythe', 'Polearm', 'Great Katana', 'Staff'}
 local needs_both = {} -- by weapon name
 
 function Layers:shield()

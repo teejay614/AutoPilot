@@ -322,6 +322,21 @@ local function names(L, title, rate, list, count)
     return L
 end
 
+-- What you are running low on, at the bottom of the card with the damage, which grows when there is no room. low: from supplies.short. high: lines of the card
+local SHORT = 3 -- of them, and then how many more
+local function add_low(L, low, high, wide)
+    if not low or not low[1] then return L end
+    while L[2] and not (L[#L] and L[#L][1]) do L[#L] = nil end -- the empty lines
+    local under = {{{'RUNNING LOW', 'head'}}}
+    for i = 1, math.min(#low, SHORT) do
+        local count, last = low[i].count == 0 and 'out' or tostring(low[i].count), i == SHORT and #low > SHORT and ' +' .. #low - SHORT or ''
+        under[#under + 1] = {{right(count, 3) .. ' ', low[i].count == 0 and 'bad' or 'gold'}, {cut(low[i].name, wide - 4 - #last)}, {last, 'dim'}}
+    end
+    for i = #L + 1, high - #under do L[i] = {} end
+    for _, line in ipairs(under) do L[#L + 1] = line end
+    return L
+end
+
 -- The same width as the tall one has under its debuffs: damage and heals together. Without heals there is room for more damage.
 local function scores(d)
     local L = names({}, 'DAMAGE', 'DPS', d.scores, d.heals == false and fightbox.DEALT or 3)
@@ -340,8 +355,11 @@ end
 -- It takes what it knows out of those lines, as there is less room here: "PDT 50%  MDT 50%", "Haste 38% 29% 10%" and so on.
 -- It is in sections, each with a border around it: your weapon and modes, what keeps you going, and your attacks.
 -- Returns the lines, and after which of them a section ends.
-local function gear_column(g)
-    local L = {{{'GEAR ', 'head'}, {cut(g.weapon, GEAR - 5), 'gold'}}, {}}
+local function gear_column(g, wide)
+    local GEAR = wide or GEAR
+    local kind = g.kind and (' (%s)'):format(g.kind) or ''
+    local head = #g.weapon + #kind + 5 <= GEAR and 'GEAR ' or '' -- the weapon says enough by itself
+    local L = {{{head, 'head'}, {cut(g.weapon, GEAR - #head - #kind), 'gold'}, {kind, 'dim'}}, {}}
     for _, m in ipairs(g.modes) do
         local one = {{(L[2][1] and ' ' or '') .. (m[1] ~= 'Gear' and m[1] .. ' ' or ''), 'dim'}, {m[2], 'gold'}}
         if width(L[#L]) + width(one) > GEAR then L[#L + 1] = {} one[1][1] = one[1][1]:gsub('^ ', '') end
@@ -496,7 +514,7 @@ function fightbox.strip(top, d, apart, example, same)
     same = same and apart
     local list = {{you(d, WIDE), WIDE.you, 'you'}, {foe(d, WIDE), WIDE.foe, 'foe'}, {debuffs(d, WIDE), WIDE.debuff + WIDE.left, 'debuffs'}, {(apart and party_all or party)(d), PARTY, 'party'}}
     if d.scores then
-        list[#list + 1] = {names({}, 'DAMAGE', 'DPS', d.scores, fightbox.DEALT), SCORES, 'damage'}
+        list[#list + 1] = {add_low(names({}, 'DAMAGE', 'DPS', d.scores, fightbox.DEALT), apart and d.low, same and fightbox.DEEP or FITS + 1, same and fightbox.SAME or SCORES), SCORES, 'damage'}
         local more = others(d)
         if more then list[#list + 1] = {more, SCORES, 'taken'} end
     end
@@ -507,7 +525,7 @@ function fightbox.strip(top, d, apart, example, same)
     if not top.on then return out end
     if apart and d.points and d.points[1] then list[#list + 1] = {points_column(d.points), SCORES, 'points'} end
     if d.gear then
-        local lines, cuts = gear_column(d.gear)
+        local lines, cuts = gear_column(d.gear, same and fightbox.SAME)
         list[#list + 1] = {lines, GEAR, 'gear', true, cuts}
     end
     for n, c in ipairs(list) do

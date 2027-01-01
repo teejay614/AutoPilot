@@ -489,14 +489,22 @@ test('the weapon mode follows your support job, and one you pick yourself stays 
     become('WAR', 'DRG')
     ap('gearswap on')
     play(6)
-    check(ordered('ap gs DT,Savage Blade$'), 'Dragoon does not start on Savage Blade')
+    check(ordered('ap gs DT,Naegling$'), 'Dragoon does not start on Naegling')
     support('SAM', 12, 49)
     check(ordered('ap gs DT,Chango$'), 'Samurai does not go back to the weapon of the job file')
     support('DRG', 14, 49)
-    check(ordered('ap gs DT,Savage Blade$'), 'not Savage Blade after a change to Dragoon')
-    command('gs c weapon Club')
+    check(ordered('ap gs DT,Naegling$'), 'not Naegling after a change to Dragoon')
+    local function shown() local g = require('lib/gearswap').look() return g.weapon .. ' ' .. tostring(g.kind) end
+    same(shown(), 'Naegling Sword', 'the weapon for the Gear card')
+    for name, both in pairs({["Ikenga's Axe"] = "Ikenga's Axe Axe", Chango = 'Chango GAXE', ["Agwu's Claymore"] = "Agwu's Claymore GSWORD", Drepanum = 'Drepanum Scythe', ['Kaja Staff'] = 'Kaja Staff Staff',
+        Karambit = 'Karambit H2H', ['Ternion Dagger'] = 'Ternion Dagger +1 Dagger', Dolichenus = 'Dolichenus Axe', ['Shining One'] = 'Shining One Polearm', Unlocked = 'Unlocked nil'}) do
+        command('gs c weapon ' .. name)
+        play(1)
+        same(shown(), both, 'the weapon of ' .. name)
+    end
+    command('gs c weapon Loxotic Mace')
     play(1)
-    check(ordered('ap gs DT,Club$'), 'you can not pick another')
+    check(ordered('ap gs DT,Loxotic Mace$'), 'you can not pick another')
     support('NONE', 0, 0)
     check(not ordered('ap gs DT,'), 'a place without support jobs changes your weapon')
     support('DRG', 14, 49)

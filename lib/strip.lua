@@ -312,6 +312,7 @@ function strip.where(supplies, letters)
     for key, x, y in strip.spots(supplies):gmatch('(%l+)=(-?%d+),(-?%d+)') do
         local across, lines = now[key] and now[key].letters or letters[key], now[key] and math.min(now[key].lines, tall[key] or 0) or tall[key] -- as it is before it grows
         if key == 'first' then across = shown and #shown.first:gsub('\\cs%b()', ''):gsub('\\cr', '') or 24 end
+        if key == 'supplies' and given.settings.fight_low then across = nil end -- that is on a card then
         if across and lines then
             list[#list + 1] = {key = key, x = tonumber(x), y = tonumber(y), wide = math.floor(across * wide + 0.5), high = math.floor(lines * high + 0.5), here = now[key] ~= nil or key == 'first' or key == 'supplies'}
         end
