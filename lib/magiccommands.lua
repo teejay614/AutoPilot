@@ -23,11 +23,21 @@ function C.cure(args, a2, cmd)
     if (a2 == 'hp' or a2 == 'danger') and n then c[a2 == 'hp' and 'hpp' or 'danger'] = n
     elseif a2 == 'group' then
         local a3 = args[3] and args[3]:lower()
-        if a3 == 'hp' and n then c.group_hpp = n elseif a3 == 'over' and n then c.group_over = n elseif n then c.group, c.group_count = true, n else c.group = on_off(a3, c.group) end
+        if a3 == 'hp' and n then c.group_hpp = n elseif a3 == 'over' and n then c.group_over = n elseif n then c.group, c.group_count = true, n
+        else
+            local now = on_off(a3, c.group)
+            if now == nil then return say('Use //ap cure group on, off, 3, hp 70 or over 50') end
+            c.group = now
+        end
     elseif a2 == 'over' and n then c.over = n
     elseif a2 == 'alliance' and n then c.ally_hpp = n
     elseif a2 == 'top' then
-        if args[3] and args[3]:lower() == 'mp' and n then c.top_mpp = n elseif n then c.top, c.top_hpp = true, n else c.top = on_off(args[3] and args[3]:lower(), c.top) end
+        if args[3] and args[3]:lower() == 'mp' and n then c.top_mpp = n elseif n then c.top, c.top_hpp = true, n
+        else
+            local now = on_off(args[3] and args[3]:lower(), c.top)
+            if now == nil then return say('Use //ap cure top on, off, 90 or mp 50') end
+            c.top = now
+        end
     elseif a2 == 'first' and args[3] then
         if args[3]:lower() == 'hp' and n then c.first_hpp = n
         else
@@ -49,7 +59,9 @@ function C.cure(args, a2, cmd)
     elseif a2 == 'who' and args[3] then
         local key = pick({'me', 'players', 'trusts', 'alliance'}, args[3], function(x) return x end)
         if not key then return say('Use me, players, trusts or alliance') end
-        who[key] = on_off(args[4] and args[4]:lower(), who[key])
+        local now = on_off(args[4] and args[4]:lower(), who[key])
+        if now == nil then return say('Use //ap cure who ' .. key .. ' on or off') end
+        who[key] = now
     elseif a2 and a2 ~= 'on' and a2 ~= 'off' then return say('Type //ap help cure')
     else c.on = on_off(a2, c.on) end
     profile.magic = profiles.magic(profile.magic)
@@ -71,8 +83,16 @@ function mc.heal_kind(args, a2, cmd) -- cura, waltz, blue
     if (a2 == 'hp' or a2 == 'danger' or a2 == 'over') and n and K.single then c[a2 == 'hp' and 'hpp' or a2] = n
     elseif (a2 == 'hp' or a2 == 'over' or tonumber(a2)) and n and not K.single then c[a2 == 'hp' and 'group_hpp' or a2 == 'over' and 'group_over' or 'group_count'] = n
     elseif a2 == 'group' and K.single then
-        if a3 == 'hp' and n then c.group_hpp = n elseif a3 == 'over' and n then c.group_over = n elseif n then c.group, c.group_count = true, n else c.group = on_off(a3, c.group) end
-    elseif a2 == 'misery' and not K.single then c.misery = on_off(a3, c.misery)
+        if a3 == 'hp' and n then c.group_hpp = n elseif a3 == 'over' and n then c.group_over = n elseif n then c.group, c.group_count = true, n
+        else
+            local now = on_off(a3, c.group)
+            if now == nil then return say('Use //ap ' .. cmd .. ' group on, off, 3, hp 70 or over 50') end
+            c.group = now
+        end
+    elseif a2 == 'misery' and not K.single then
+        local now = on_off(a3, c.misery)
+        if now == nil then return say('Use //ap cura misery on or off') end
+        c.misery = now
     elseif a2 == 'use' and a3 then
         local name, state = name_and_state(args, 3)
         name = pick(magic.heal.names(cmd), name, function(x) return x end)
@@ -114,7 +134,9 @@ function C.status(args, a2, cmd)
     local r = profile.magic.removal
     local step = (a2 == 'high' or a2 == 'normal' or a2 == 'low') and a2
     if a2 == 'waltz' then
-        r.waltz = on_off(args[3] and args[3]:lower(), r.waltz)
+        local now = on_off(args[3] and args[3]:lower(), r.waltz)
+        if now == nil then return say('Use //ap status waltz on or off') end
+        r.waltz = now
         say('Healing Waltz for status effects ' .. (r.waltz and 'ON' or 'OFF'))
         return save()
     end
@@ -161,14 +183,20 @@ function C.buff(args, a2, cmd)
         b.gather = math.max(1, math.min(6, math.floor(tonumber(args[3]))))
         say(('Protectra, Shellra, songs and rolls wait until %d of your party are close to you, for up to %d seconds'):format(b.gather, magic.GATHER_WAIT))
     elseif a2 == 'leave' then
-        b.leave = on_off(args[3] and args[3]:lower(), b.leave ~= false)
+        local now = on_off(args[3] and args[3]:lower(), b.leave ~= false)
+        if now == nil then return say('Use //ap buff leave on or off') end
+        b.leave = now
         say('Leaving buffs to a job that does them better ' .. (b.leave and 'ON' or 'OFF') .. ': Protect to a PLD, Haste and Refresh to a RDM, Regen to a SCH, for up to ' .. magic.LEAVE_FOR .. ' seconds. Haste for as long as a RDM player is there')
     elseif a2 == 'ask' then
-        b.ask = on_off(args[3] and args[3]:lower(), b.ask)
+        local now = on_off(args[3] and args[3]:lower(), b.ask)
+        if now == nil then return say('Use //ap buff ask on or off') end
+        b.ask = now
         say('Asking in party chat for buffs you go without, in fights of over a minute, ' .. (b.ask and 'ON' or 'OFF')
             .. ': Refresh, Haste and Ballad, or on a fighter Haste, songs, rolls, Geomancy, Boost-STR, Protect and Shell')
     elseif a2 == 'follow' then
-        b.follow = on_off(args[3] and args[3]:lower(), b.follow ~= false)
+        local now = on_off(args[3] and args[3]:lower(), b.follow ~= false)
+        if now == nil then return say('Use //ap buff follow on or off') end
+        b.follow = now
         say(b.follow and 'Barspells follow what the enemy casts. Until it casts, you get the one you ticked' or 'Barspells don\'t follow the enemy. You always get the one you ticked')
     elseif a2 == 'high' or a2 == 'normal' or a2 == 'low' then
         local word = args[3] and args[3]:lower()
@@ -178,9 +206,14 @@ function C.buff(args, a2, cmd)
             if not x then return end
             x.level, x.on = a2, true
         end
-    elseif a2 == 'accession' and args[3] and args[3]:lower() == 'keep' then b.accession_keep = on_off(args[4] and args[4]:lower(), b.accession_keep)
+    elseif a2 == 'accession' and args[3] and args[3]:lower() == 'keep' then
+        local now = on_off(args[4] and args[4]:lower(), b.accession_keep)
+        if now == nil then return say('Use //ap buff accession keep on or off') end
+        b.accession_keep = now
     elseif a2 == 'accession' and args[3] and args[3]:lower() == 'gather' then
-        b.accession_gather = on_off(args[4] and args[4]:lower(), b.accession_gather)
+        local now = on_off(args[4] and args[4]:lower(), b.accession_gather)
+        if now == nil then return say('Use //ap buff accession gather on or off') end
+        b.accession_gather = now
         say('Saying "Gather together. Accession" in party chat before a buff is spread, when somebody is too far away, ' .. (b.accession_gather and 'ON' or 'OFF'))
     elseif a2 == 'accession' and args[3] and args[3]:lower() == 'first' then -- this one gets a stratagem before the others
         local x = buff(table.concat(args, ' ', 4))
@@ -255,7 +288,10 @@ function C.burst(args, a2, cmd)
     local n, a3 = tonumber(args[3]), args[3] and args[3]:lower()
     if a2 == 'mp' and n then x.mpp = n
     elseif burst and tonumber(a2) then x.count = tonumber(a2)
-    elseif burst and a2 == 'debuffs' then x.debuffs = on_off(a3, x.debuffs)
+    elseif burst and a2 == 'debuffs' then
+        local now = on_off(a3, x.debuffs)
+        if now == nil then return say('Use //ap burst debuffs on or off') end
+        x.debuffs = now
     elseif not burst and a2 == 'hp' and n then x.hpp = n
     elseif not burst and (a2 == 'high' or a2 == 'normal' or a2 == 'low') then
         if not a3 or a3 == 'on' or a3 == 'off' then x[a2] = on_off(a3, x[a2])
@@ -320,11 +356,16 @@ function C.raise(args, a2, cmd)
     local r = profile.magic.raise
     local n, a3 = tonumber(args[3]), args[3] and args[3]:lower()
     if a2 == 'mp' and n then r.mpp = n
-    elseif a2 == 'fight' then r.fight = on_off(a3, r.fight)
+    elseif a2 == 'fight' then
+        local now = on_off(a3, r.fight)
+        if now == nil then return say('Use //ap raise fight on or off') end
+        r.fight = now
     elseif a2 == 'who' then
         local key = a3 and pick({'players', 'alliance'}, a3, function(x) return x end)
         if not key then return say('Use //ap raise who players or alliance') end
-        r[key] = on_off(args[4] and args[4]:lower(), r[key])
+        local now = on_off(args[4] and args[4]:lower(), r[key])
+        if now == nil then return say('Use //ap raise who ' .. key .. ' on or off') end
+        r[key] = now
     elseif a2 and a2 ~= 'on' and a2 ~= 'off' and a2 ~= 'list' then
         local text, state = name_and_state(args, 2)
         text = ({['1'] = 'Raise', ['2'] = 'Raise II', ['3'] = 'Raise III'})[text] or text
@@ -362,7 +403,9 @@ function C.helper(args, a2, cmd)
         table.sort(names)
         if not a2 or a2 == 'on' or a2 == 'off' then h.on = on_off(a2, h.on)
         elseif a2 == 'misery' then -- Misery in place of Solace while no other player is with you
-            h.misery = on_off(args[3] and args[3]:lower(), h.misery)
+            local now = on_off(args[3] and args[3]:lower(), h.misery)
+            if now == nil then return say('Use //ap helper misery on or off') end
+            h.misery = now
             if h.misery then
                 set_now['Afflatus Solace'] = true
                 h.list = json.list({})

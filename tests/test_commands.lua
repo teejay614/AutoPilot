@@ -61,6 +61,58 @@ test('something it does not know gets an answer', function()
     check(said('Unknown command'), 'no answer')
 end)
 
+-- Each switch, a wrong word after it, and a part of what it says then.
+local SWITCHES = {
+    {'ws', '1500', 'ws tp 1500'}, {'ws', 'tp1500', 'ws tp 1500'}, {'ws', 'upheaval', 'ws first upheaval'}, {'ws', 'tp', 'ws tp 1500'},
+    {'sc finish', 'foo', 'sc finish on or off'}, {'sc breaks', 'foo', 'sc breaks on or off'}, {'run', 'foo', 'run on, off, close'}, {'face', 'foo', 'face on or off'},
+    {'camp back', 'foo', 'camp back on or off'}, {'react ws', 'foo', 'react ws on or off'}, {'trust', 'foo', 'trust on, off, add'},
+    {'lowhp', '40', 'lowhp on or off'}, {'zone', '5', 'zone on or off'}, {'yourturn', 'x', 'yourturn on or off'}, {'log', 'x', 'log on or off'},
+    {'heallog', 'x', 'heallog on or off'}, {'partylog', 'x', 'partylog on or off'}, {'chatlog', 'x', 'chatlog on or off'},
+    {'overlay foe', 'foo', 'overlay foe on or off'}, {'overlay chain', 'foo', 'overlay chain on or off'}, {'overlay move', 'foo', 'overlay move on or off'},
+    {'overlay history', 'foo', 'overlay history on, off or a number'}, {'overlay fight', 'foo', 'overlay fight on, off, small, wide or tall'},
+    {'cure group', 'foo', 'cure group on, off'}, {'cure top', 'foo', 'cure top on, off'}, {'cure who trusts', 'foo', 'cure who trusts on or off'},
+    {'waltz group', 'foo', 'waltz group on, off'}, {'cura misery', 'foo', 'cura misery on or off'}, {'status waltz', 'foo', 'status waltz on or off'},
+    {'buff leave', 'foo', 'buff leave on or off'}, {'buff ask', 'foo', 'buff ask on or off'}, {'buff follow', 'foo', 'buff follow on or off'},
+    {'buff accession keep', 'foo', 'buff accession keep on or off'}, {'buff accession gather', 'foo', 'buff accession gather on or off'},
+    {'burst debuffs', 'foo', 'burst debuffs on or off'}, {'raise fight', 'foo', 'raise fight on or off'}, {'raise who alliance', 'foo', 'raise who alliance on or off'},
+    {'helper misery', 'foo', 'helper misery on or off'}, {'song nitro', 'foo', 'song nitro on or off'}, {'song fight', 'foo', 'song fight on or off'},
+    {'roll snake', 'foo', 'roll snake on or off'}, {'geo blaze', 'foo', 'geo blaze on'}, {'rune fight', 'foo', 'rune fight on or off'},
+}
+
+test('a wrong word after a switch changes nothing and says how to type it, and no word still flips it', function()
+    local function now() -- everything these switches change
+        local text = select(2, browse('GET', '/state'))
+        local out = {select(2, browse('GET', '/profile')), text:match('\noverlay\t[^\n]*')}
+        for line in text:gmatch('\nevery\t[^\n]*') do out[#out + 1] = line end
+        out[#out + 1] = tostring(require('lib/everyjob').on('partylog')) .. tostring(require('lib/everyjob').on('chatlog'))
+        out[#out + 1] = tostring(require('lib/parts').uses('yourturn'))
+        return table.concat(out, '\n')
+    end
+    for _, x in ipairs(SWITCHES) do
+        local switch, word, hint = unpack(x)
+        ap(switch .. ' on') play(0.2)
+        local on = now()
+        clear()
+        ap(switch .. ' ' .. word) play(0.2)
+        check(now() == on, '//ap ' .. switch .. ' ' .. word .. ' changed something')
+        check(said('Use //ap ') and said(hint), '//ap ' .. switch .. ' ' .. word .. ' does not say how to type it')
+        ap(switch) play(0.2)
+        local off = now()
+        check(off ~= on, '//ap ' .. switch .. ' does not flip it')
+        ap(switch .. ' on') play(0.2)
+        check(now() == on, '//ap ' .. switch .. ' on does not put it on')
+        ap(switch .. ' OFF') play(0.2)
+        check(now() == off, '//ap ' .. switch .. ' OFF does not put it off')
+    end
+    same(browse('POST', '/overlay', 'foe foo'), 400, 'the page')
+end)
+
+test('on, off and toggle still do what they say', function()
+    local function says(word, text) clear() ap(word) check(said(text), '//ap ' .. word) end
+    ap('off')
+    says('on', 'Auto ON') says('toggle', 'Auto OFF') says('toggle', 'Auto ON') says('off', 'Auto OFF')
+end)
+
 test('songs, rolls, geomancy and runes are set the way you type them', function()
     ap('default all')
     ap('roll chaos > samurai')

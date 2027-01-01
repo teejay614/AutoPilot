@@ -365,6 +365,7 @@ function presets.command(args, a2)
         if a2 == 'clear' and had and load().on then t.from = 'preset' end -- t.on stays, so trusts you switched off stay off
     elseif a2 ~= 'list' then
         local on = given.on_off(a2, presets.on(t))
+        if on == nil then return say('Use //ap trust on, off, add, remove, clear, save, use, preset, first, priority or list') end
         if presets.used(t) then t.from = 'preset' end
         t.on = on
     end

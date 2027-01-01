@@ -1152,6 +1152,7 @@ Open the shop of an NPC or a guild, and one box shows the item you picked in the
 Names can be typed in lower case. You only need `//ap ui`: it opens the editor, and almost everything below can be set there.
 Type `//ap help` (or `//ap -help`) in game for a short list from A to Z,
 or `//ap help trust` for everything about trusts.
+A switch without `on` or `off` goes the other way round. After a word it doesn't know, like `//ap ws 1500`, nothing changes, and chat says how to type it: `//ap ws tp 1500`.
 
 The **Commands** page of the editor, under Setup, has all of them with a search box. Each has a label: a switch, a setting, an action, or one that only shows something. Press one for all you can type, what each word can be, an example to copy, and the old addon commands that do the same.
 It works without the game too, on [the public page](https://teejay614.github.io/AutoPilot/#tab=commands).
@@ -1164,7 +1165,7 @@ It works without the game too, on [the public page](https://teejay614.github.io/
 | `//ap zone on` or `off` | Whether Auto turns off when you zone, on every job |
 | `//ap ui` | Open the editor in your browser. If it is open already, it tells you so instead of opening another |
 | `//ap ui new` | Open one more anyway |
-| `//ap overlay full`, `small`, `off` | In-game display. `full` shows what it is doing now, by name, like `Using Savage Blade`, or what it waits for. Below that, only what is switched on, in its order, with anything held back in red, and the chain in progress. Under Abilities are the names of the ones that are on, as far as this job has them. `small` is just what it is doing, `off` is nothing, for all your characters |
+| `//ap overlay full`, `small`, `on`, `off` | In-game display. `full` shows what it is doing now, by name, like `Using Savage Blade`, or what it waits for. Below that, only what is switched on, in its order, with anything held back in red, and the chain in progress. Under Abilities are the names of the ones that are on, as far as this job has them. `small` is just what it is doing, `off` is nothing, for all your characters, and `on` brings it back as it was |
 | | Both show `TH 6` next to ON when the game says Treasure Hunter went up on your target. So does the page. The game doesn't say what it starts at |
 | `//ap show gear`, `skillchains`, `scoreboard`, `distance`, `tparty`, `pettp`, `points`, `battlemod`, `all` | Turn a [display](#displays) on or off. Add `on` or `off` to be exact. `all` leaves battlemod and the tools as they are |
 | `//ap tools` | Which [tools](#tools) are on |
@@ -1500,7 +1501,7 @@ You can keep more than one profile for each job and support job, for different c
   In a fight the weapon waits until it is over, as another weapon empties your TP. `off`, or **Leave it as it is**, stops it. This needs [GearSwap](#changing-your-gear).
 - A profile can also run commands when it starts, like `use fishing off`, `overlay on` or `on`. Press **Profiles** at the top of the page and write them under **When this profile starts**, one on each line,
   or press **Run at start** beside an example on the Commands page. Up to 20, without the `//ap`. They run from top to bottom, once, each time you log in, change to its job or switch to the profile.
-  Saving, renaming or copying the profile doesn't run them. Most of what you set is remembered without this, so it is for starting things and for what belongs to one kind of content.
+  Saving, renaming or copying the profile doesn't run them, and neither does `//lua reload autopilot` while you are in the game, so what you changed by hand since then stays. Most of what you set is remembered without this, so it is for starting things and for what belongs to one kind of content.
   Write `on` or `off` after a switch, so it does the same each time. `profile`, `reload` and `import` can't be in the list. `//ap profile start` shows it, and `//ap profile start now` runs it.
   They are never in a share link, a download or an export, and are left out of a file you open or import, so nobody else's commands run in your game. Copying a file into `profiles` by hand does bring them along.
 - `//ap profile delete Sortie` moves its file to `backup/profiles`, so you can get it back. A `.lua` file beside it holds what you changed with commands. Main always stays.
