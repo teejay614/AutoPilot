@@ -6697,6 +6697,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.64.3', items: [
+    "The party log has the level and master level of everyone who does something, so you can see who is the lowest. Your old lines stay."]},
   {version: '0.64.2', items: [
     "The party log, the damage log and the log of enemy moves now have the ID of the enemy on each line about one. So you can tell enemies with the same name apart, and see which one killed somebody."]},
   {version: '0.64.1', items: [
@@ -6722,9 +6724,6 @@ const NEWS = [
   {version: '0.59.0', items: [
     "Full Break, Armor Break, Weapon Break and Shield Break are used once on each enemy, and your chain goes on without them. Before, a broken chain started with Full Break again.",
     "An enemy that is nearly dead doesn't get one at all. `//ap sc breaks off` stops this, or the switch on the Weaponskills page."]},
-  {version: '0.58.0', items: [
-    "//ap off now also hides your boxes, like Points an hour, party debuffs, the scoreboard and your equipment. //ap on brings back the ones you had. They keep counting while they are away, and they stay when Auto only turns off because you zoned.",
-    "To keep them on your screen with Auto off, untick \"Hide my boxes when I turn Auto off\" on the Config page."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
