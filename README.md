@@ -1089,7 +1089,7 @@ Change that in [Config](#choosing-what-you-use) or with `//ap show <name>`. `//a
   and the first time it signs that up with the site. `//di send` stops the sending and starts it again. The game doesn't wait for the site: the answer comes a moment later. `//di show` and `//di chat` ask once a minute.
   `//di chat` starts off. Only you see those lines.
 - **[Invite by tell](#inviting-players-by-tell)** (`//ap invite on`) invites players you allow when they send you a tell, and sets your party up again.
-- **Ailments in party chat** (`//ap callout on`) says it in party chat when you are asleep, petrified, charmed, doomed, silenced and so on, so someone can help. You pick which ones. Only with other players in your party, and once in 30 seconds for each.
+- **Ailments in party chat** (`//ap callout on`) asks politely, like `{Stona} {Can I have it?} {please}? {Petrified}`. The words in `{ }` are the game's auto-translate, so everyone reads them in their own language. It says it when you are asleep, petrified, charmed, doomed, silenced and so on, so someone can help. You pick which ones. Only with other players in your party, and once in 30 seconds for each.
   - It gives them 5 seconds to help first, and says nothing if it is gone by then. Doom and charm are said right away.
   - `//ap callout add erase` asks for Erase when you have something it takes off, and `//ap callout add dispel` asks for Dispel when the enemy you fight
     has put a buff on itself, like `{Dispel} {please}! Locus Ghost Crab: {Stoneskin}`, with the game's auto-translate words. Not once it is below 15% HP. You can tick both on the page too.

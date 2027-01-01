@@ -4,7 +4,8 @@
 -- It also asks for Stun when that enemy starts a move you picked. Those are on a list of their own.
 -- The game lets you chat while you are asleep, petrified, stunned or charmed, so the message still goes out.
 local status = require('lib/status')
-local word = require('lib/asking').word
+local asking = require('lib/asking')
+local word = asking.word
 local callout = {}
 
 callout.DEFAULT = 'sleep,petrification,terror,charm,doom,silence,amnesia'
@@ -29,21 +30,26 @@ local STUNS = {Stun = 7003, ['Shield Bash'] = 7943, ['Weapon Bash'] = 7990, ['Vi
     Brainshaker = 8458, ['Leg Sweep'] = 8482, ['Smash Axe'] = 8496, ['Tachi: Hobaku'] = 8506} -- what you can stun with
 local BEGIN, MOST, LONGEST = 24931, 30, 400 -- what the game says when a move starts. How many moves you can pick, and letters for all of them
 
+-- What Erase takes off that has such a word. The others, like STR Down, have none and are said as they are.
+local ERASED = {[11] = 6957, [12] = 2150, [13] = 6918, [134] = 6936, [135] = 6950, [192] = 7174, [194] = 7170, [565] = 6918, [567] = 2150}
+-- Like {Stona} {Can I have it?} {please}? {Petrified}. spell and why: the number of such a word, or plain text.
+local function please(spell, why) return asking.line({word(spell)}) .. ' ' .. (type(why) == 'number' and word(why) or why) end
+
 local SAY = { -- what goes after /p. Any other effect on your list is said by its name
-    sleep = 'Asleep! Please wake me',
-    petrification = 'Petrified! I need Stona',
+    sleep = please(6951, 2142), -- a Cure wakes you
+    petrification = please(6955, 2149),
     terror = "Terrorized, I can't act",
-    charm = 'Charmed! Careful, I may attack you',
-    doom = 'Doomed! I need Cursna or Holy Water',
-    silence = 'Silenced, I need Silena or Echo Drops',
+    charm = word(2146) .. '! Careful, I may attack you',
+    doom = please(7013, 'Doomed!'),
+    silence = please(6939, 2152),
     amnesia = 'Amnesia: no abilities or weaponskills',
-    paralysis = 'Paralyzed, I need Paralyna',
+    paralysis = please(6949, 2144),
     stun = 'Stunned',
     bind = "Bound, I can't move",
-    curse = 'Cursed, I need Cursna',
-    plague = 'Plagued, I need Viruna',
-    disease = 'Diseased, I need Viruna',
-    blindness = 'Blinded, I need Blindna',
+    curse = please(7013, 2140),
+    plague = please(6914, 'Plague'),
+    disease = please(6914, 2141),
+    blindness = please(6977, 2143),
 }
 
 local last = {} -- by ailment, or enemy and buff: when it was last said
@@ -121,7 +127,7 @@ function callout.gain(id, settings, res, now)
             return (AT_ONCE[name] or on_you(id)) and someone_to_tell() and (SAY[name] or (buff.en .. '!'))
         end)
     elseif on.erase and ERASE[id] then
-        ask('erase', now, callout.PATIENCE, function() return on_you(id) and someone_to_tell(CAN.erase) and 'I need Erase: ' .. buff.en end)
+        ask('erase', now, callout.PATIENCE, function() return on_you(id) and someone_to_tell(CAN.erase) and please(7024, ERASED[id] or buff.en) end)
     end
 end
 
