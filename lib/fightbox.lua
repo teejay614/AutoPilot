@@ -340,8 +340,11 @@ end
 -- It takes what it knows out of those lines, as there is less room here: "PDT 50%  MDT 50%", "Haste 38% 29% 10%" and so on.
 -- It is in sections, each with a border around it: your weapon and modes, what keeps you going, and your attacks.
 -- Returns the lines, and after which of them a section ends.
-local function gear_column(g)
-    local L = {{{'GEAR ', 'head'}, {cut(g.weapon, GEAR - 5), 'gold'}}, {}}
+local function gear_column(g, wide)
+    local GEAR = wide or GEAR
+    local kind = g.kind and (' (%s)'):format(g.kind) or ''
+    local head = #g.weapon + #kind + 5 <= GEAR and 'GEAR ' or '' -- the weapon says enough by itself
+    local L = {{{head, 'head'}, {cut(g.weapon, GEAR - #head - #kind), 'gold'}, {kind, 'dim'}}, {}}
     for _, m in ipairs(g.modes) do
         local one = {{(L[2][1] and ' ' or '') .. (m[1] ~= 'Gear' and m[1] .. ' ' or ''), 'dim'}, {m[2], 'gold'}}
         if width(L[#L]) + width(one) > GEAR then L[#L + 1] = {} one[1][1] = one[1][1]:gsub('^ ', '') end
@@ -507,7 +510,7 @@ function fightbox.strip(top, d, apart, example, same)
     if not top.on then return out end
     if apart and d.points and d.points[1] then list[#list + 1] = {points_column(d.points), SCORES, 'points'} end
     if d.gear then
-        local lines, cuts = gear_column(d.gear)
+        local lines, cuts = gear_column(d.gear, same and fightbox.SAME)
         list[#list + 1] = {lines, GEAR, 'gear', true, cuts}
     end
     for n, c in ipairs(list) do

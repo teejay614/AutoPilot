@@ -261,13 +261,35 @@ function gearswap.sets() return on and on.env.user_env and on.env.user_env.sets 
 -- What the loaded job file knows about your gear, if it includes BestInSlot
 function gearswap.bis() return on and on.env.user_env and on.env.user_env.BIS end
 
+local KINDS = {'H2H', 'Dagger', 'Sword', 'GSWORD', 'Axe', 'GAXE', 'Scythe', 'Polearm', 'Katana', 'GKT', 'Club', 'Staff'} -- by the number of their skill
+local weapons = {} -- by name: {name, kind}, or false. Looking one up goes through every item, so only once
+
+-- The weapon of a weapon mode, as its name and what it is: 'Naegling', 'Sword'. Two modes with the same weapon keep their own names.
+local function weapon_of(mode, sets)
+    local function main(set)
+        local m = type(set) == 'table' and set.main
+        return type(m) == 'table' and m.name or type(m) == 'string' and m or nil
+    end
+    local name = main(sets and sets[mode])
+    if not name then return mode end
+    local shown = name
+    for other, set in pairs(sets) do if other ~= mode and main(set) == name then shown = mode end end
+    if weapons[name] == nil then
+        local res = require('resources')
+        local item = res.items:with('en', name) or res.items:with('enl', name)
+        weapons[name] = item and KINDS[item.skill] or false
+    end
+    return shown, weapons[name] or nil
+end
+
+-- kind is what the weapon is, like GAXE.
 -- Your modes and stats for the fight window: {weapon, modes = {{name, value}}, stats = {lines}}. Nothing with a job file that doesn't use AutoGear.
 function gearswap.look()
     local env = on and on.env.user_env
     if not env or type(env.gear_modes) ~= 'function' then return end
     local out = {weapon = '', modes = {}, stats = env.BIS and env.BIS.stat_lines and env.BIS.stat_lines() or {}}
     for _, m in ipairs(env.gear_modes()) do
-        if m[1] == 'Weapon' then out.weapon = m[2] else out.modes[#out.modes + 1] = m end
+        if m[1] == 'Weapon' then out.weapon, out.kind = weapon_of(m[2], env.sets and env.sets.Weapons) else out.modes[#out.modes + 1] = m end
     end
     return out
 end

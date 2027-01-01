@@ -473,6 +473,18 @@ test('a box that grows goes up at the bottom of the screen, and stays put when y
     ap('overlay arrange back') play(1)
 end)
 
+test('the Gear card names your weapon and what it is, as far as that fits', function()
+    local function first(weapon, kind, same)
+        local d = {tp = 0, now = 0, acts = {}, moves = {}, debuffs = {}, more = 0, gear = {weapon = weapon, kind = kind, modes = {{'TH', 'None'}}, stats = {}}}
+        for _, c in ipairs(fightbox.strip({on = true, job = 'WAR/SAM'}, d, true, false, same).columns) do if c.key == 'gear' then return (plain(c.text):match('^[^\n]*')) end end
+    end
+    same(first('Chango', 'GAXE'), 'GEAR Chango (GAXE)', 'one that fits')
+    same(first('Naegling', 'Sword'), 'Naegling (Sword)', 'without the word GEAR')
+    same(first('Naegling', 'Sword', true), 'GEAR Naegling (Sword)', 'on a wide card')
+    check(#first('Loxotic Mace +1', 'Club') <= 18 and first('Loxotic Mace +1', 'Club'):find('%(Club%)$'), first('Loxotic Mace +1', 'Club'))
+    same(first('Unlocked'), 'GEAR Unlocked', 'without a weapon')
+end)
+
 test('all the cards the same size', function()
     begin('WAR', 'SAM') ap('overlay fight wide') play(1)
     ap('overlay fight same') ap('overlay arrange') play(1) -- it puts each on its own too

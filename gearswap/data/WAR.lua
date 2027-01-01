@@ -30,12 +30,12 @@ state.OffenseMode:options('TP', 'PDL', 'ACC', 'DT', 'PDT', 'MEVA', 'CRIT', 'SB')
 --Set default mode (TP,ACC,DT,PDL)
 state.OffenseMode:set('DT')
 
---Weapons options
-state.WeaponMode:options('Chango', 'Shining One', 'Savage Blade', 'Decimation', 'Axe', 'Club', 'Aeolian Edge', 'Ukonvasara', 'Great Sword', 'Unlocked')
+--Weapons options, each by the name of the weapon
+state.WeaponMode:options('Chango', 'Shining One', 'Naegling', 'Dolichenus', "Ikenga's Axe", "Agwu's Claymore", 'Loxotic Mace', 'Ternion Dagger', 'Drepanum', 'Kaja Staff', 'Karambit', 'Unlocked')
 state.WeaponMode:set('Chango')
 
 --Weapon to start on with a support job. Any other support job starts on the one above
-Subjob_Weapon = { DRG = 'Savage Blade' }
+Subjob_Weapon = { DRG = 'Naegling' }
 
 -- Initialize Player
 jobsetup(LockStylePallet, MacroBook, MacroSet)
@@ -64,33 +64,46 @@ function get_sets()
 		sub = "Utu Grip",
 	}
 
-	sets.Weapons['Great Sword'] = {
+	sets.Weapons["Agwu's Claymore"] = {
 		main = "Agwu's Claymore",
 		sub = "Utu Grip",
 	}
 
-	sets.Weapons['Savage Blade'] = {
+	sets.Weapons['Naegling'] = {
 		main = "Naegling",
 		sub = "Zantetsuken",
 	}
 
-	sets.Weapons['Decimation'] = {
+	sets.Weapons['Dolichenus'] = {
 		main = "Dolichenus",
 		sub = "Zantetsuken",
 	}
 
-	sets.Weapons['Axe'] = {
+	sets.Weapons["Ikenga's Axe"] = {
 		main = "Ikenga's Axe",
 		sub = "Zantetsuken",
 	}
 
-	sets.Weapons['Club'] = { main = "Loxotic Mace +1" }
+	sets.Weapons['Loxotic Mace'] = { main = "Loxotic Mace +1" }
 
-	sets.Weapons['Aeolian Edge'] = {
+	sets.Weapons['Ternion Dagger'] = {
 		main = "Ternion Dagger +1",
 		sub = "Naegling",
 	}
 
+	sets.Weapons['Drepanum'] = {
+		main = "Drepanum",
+		sub = "Utu Grip",
+	}
+
+	sets.Weapons['Kaja Staff'] = {
+		main = "Kaja Staff",
+		sub = "Utu Grip",
+	}
+
+	sets.Weapons['Karambit'] = { main = "Karambit" }
+
+	-- Not in your gear yet (Ukonvasara), so it has your Chango and is out of the weapon cycle. Put it back in state.WeaponMode:options once you have it
 	sets.Weapons['Ukonvasara'] = {
 		main = "Chango",
 		sub = "Utu Grip",
