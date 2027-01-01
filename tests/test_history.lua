@@ -118,7 +118,7 @@ test('the tick, the number of lines, and full, small and timers', function()
     local shown = {}
     for n in main_box():gmatch('%d%d:%d%d:%d%d Savage Blade  (%d)') do shown[#shown + 1] = n end
     same(table.concat(shown), '45678', 'the box')
-    local function page() return select(2, browse('GET', '/state')):match('\noverlay\t[^\n]*\t([%l,]+\t%d+)') end
+    local function page() return select(2, browse('GET', '/state')):match('\noverlay\t%l+' .. ('\t%d'):rep(7) .. '\t([%l,]+\t%d+)') end
     same(page(), 'list,names,chain,history\t5', 'the page')
     same(browse('POST', '/overlay', 'history 3'), 200, 'from the page') play(1)
     same(page(), 'list,names,chain,history\t3', 'fewer')

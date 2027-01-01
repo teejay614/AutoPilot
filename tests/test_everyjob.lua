@@ -202,7 +202,7 @@ test('what the main box shows is ticked one by one', function()
 end)
 
 test('the page and //ap overlay change the same ticks', function()
-    local function page() return state():match('\noverlay\t[^\n]*\t([%l,]+)') end
+    local function page() return state():match('\noverlay\t%l+' .. ('\t%d'):rep(7) .. '\t([%l,]+)') end
     ap('overlay full') play(1)
     same(page(), 'list,names,chain', 'full')
     same(browse('POST', '/overlay', 'list off'), 200, 'the page') play(1)
