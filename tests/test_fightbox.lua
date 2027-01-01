@@ -550,6 +550,27 @@ test('the card with the buffs of your party', function()
     same(#card(buffs.look({member('Tester', 1, {33}, {me = true})}, known)).buffs, 9, 'alone')
 end)
 
+test('the two party cards have the full names', function()
+    local function cards(one, two, same)
+        local ills = {{name = one, effects = {{name = 'Slow'}}}, {name = two, effects = {{name = 'Magic Def. Down'}, {name = 'Poison'}}}}
+        local d = {tp = 0, now = 0, acts = {}, moves = {}, debuffs = {}, more = 0, party = ills,
+            buffs = {all = {'Haste'}, list = {{name = one, missing = {}, extra = {'Refresh', 'March', 'Ballad'}}, {name = two, missing = {'Haste'}, extra = {'March'}}}}}
+        local text = ''
+        for _, c in ipairs(fightbox.strip({on = true, job = 'WAR/SAM'}, d, true, false, same).columns) do
+            if c.key == 'party' or c.key == 'buffs' then
+                for _, line in ipairs(lines(plain(c.text))) do check(#line <= c.letters, 'too wide: ' .. line) text = text .. line .. '|' end
+            end
+        end
+        return text
+    end
+    for _, same in ipairs({true, false}) do
+        local text = cards('Frodobald', 'Frodobard', same)
+        for _, what in ipairs({'Frodobald Slow', 'Frodobard ', 'Frodobald Refresh', 'Frodobard no Haste'}) do check(text:find(what), what .. ' is not in ' .. text) end
+        text = cards('Fifteenletterss', 'Tom', same)
+        check(text:find('Fifteenletterss') and text:find('Tom'), text)
+    end
+end)
+
 test('the points and the buffs are switched on with a command', function()
     begin() ap('overlay fight buffs') ap('overlay fight points') play(2)
     local there for _, c in ipairs(require('lib/strip').now().columns) do there = there or c.key == 'buffs' end
