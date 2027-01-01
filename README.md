@@ -95,7 +95,32 @@ It shows 5 lines. Choose 3 to 15 beside the tick, or type `//ap overlay history 
 
 #### Fight window
 
-Tick **Fight window**, or type `//ap overlay fight on`, and one box goes in place of all of those. It comes in two shapes, and each stays where you drag it.
+Tick **Fight window**, or type `//ap overlay fight on`, and one box goes in place of all of those. It comes in three shapes, and each stays where you drag it. Choose under **Shape** on the page, or type `//ap overlay fight small`, `wide` or `tall`.
+
+**The small box** has only what you look up all the time. It starts on top of your chat:
+
+```
+DAMAGE  1,404 a second  2nd of 6  top 1,610
+PARTY   Joachim Silence  Ulmia Bio*
+ENEMY   Bubble Shower           on you   now
+        Big Scissors               339   12s
+        Metallic Body          stopped   31s
+```
+
+- **Damage**: how much you do a second, your place, and the most anyone does. Green when you keep up, yellow under 70% of the most. It needs the scoreboard to be on, and that one's own box stays away. A skillchain counts for nobody here.
+- **Party**: who has a debuff. Red stops them from acting and goes first, yellow is something you can remove. `fine` is nobody.
+- **Enemy**: what it is starting now, in pink, and its last moves, three in all. Those that hit you are bright.
+- **The skillchain** comes up in a box of its own, near the middle of your screen, and only while there is one:
+
+  ```
+  SKILLCHAIN 1  GO   6.5
+  Fusion
+  Next  King's Justice   Light
+        Ukko's Fury      Light
+  ```
+
+  It stays 5 seconds after the skillchain is over, in grey. `//ap overlay popup 10` makes that 10. To drag it, type `//ap overlay move`, which shows an example.
+- Debuffs on your enemy, what AutoPilot is doing, your points and your gear modes are not in it, and their boxes stay away. F9, F11 and F12 still show your modes for a moment. Your equipment is where you had it.
 
 **The wide strip** is what you get first. It starts on top of your chat, between the game's menu and your party:
 
@@ -112,7 +137,7 @@ Now  Using King's Justice  | Now  Bubble Shower  on you | Paralyze II    ! ~8 | 
 
 Your equipment is at its right end. It needs a screen about 1900 wide for all of that. On a smaller one, leave out what you can do without: `//ap overlay fight gear`, `equipment`, `taken` or `heals`. The same again brings it back.
 
-**The tall box** has the same in less width. Type `//ap overlay fight tall`, and `//ap overlay fight wide` to go back, or choose under **Shape** on the page:
+**The tall box** has the same in less width:
 
 ```
 AutoPilot ON  WAR/SAM
@@ -128,6 +153,8 @@ SKILLCHAIN  GO 4.2s   Fusion   step 2
  >  King's Justice     Lv.3 Light   USING
     Ukko's Fury        Lv.3 Light
 ```
+
+What is in the wide and the tall one:
 
 - **You**: what AutoPilot is doing or waiting for, and the last five things you did, the newest at the top.
 - **Your enemy**: what it is starting now, in pink, and its last five moves: the damage or the debuff you got, `missed`, `stopped`, or who else it was on. `+2` is how many others are fighting you. `other mob` is a move that one of those aims at you. After a fight its moves stay, in grey.
@@ -1074,7 +1101,8 @@ It works without the game too, on [the public page](https://teejay614.github.io/
 | `//ap callout on` or `off` | Say in party chat when you are asleep, petrified, doomed and so on. `callout add paralysis`, `callout add dispel`, `callout add erase`, `callout remove sleep`, `callout list`, `callout reset` |
 | `//ap overlay timers` | Same as full, plus your job abilities and their timers |
 | `//ap overlay list [on\|off]`, `names`, `chain`, `timers on` or `off` | Only that part of the main box: the list of priorities, the ability names in it, the skillchain steps, or the ability timers. `full`, `small` and `timers` set them all at once |
-| `//ap overlay fight [on\|off\|wide\|tall]` | The [fight window](#fight-window): one box for the whole fight, in place of the main box and the boxes with debuffs and enemy moves |
+| `//ap overlay popup 5` | How many seconds the skillchain beside the small fight window stays after it is over, 0 to 60 |
+| `//ap overlay fight [on\|off\|small\|wide\|tall]` | The [fight window](#fight-window): one box for the whole fight, in place of the main box and the boxes with debuffs and enemy moves |
 | `//ap overlay fight taken`, `//ap overlay fight heals` | Who takes the most damage, or who heals the most, in the fight window, or not |
 | `//ap overlay fight gear`, `//ap overlay fight equipment` | Your gear modes and stats, or your equipment, in the wide fight window, or not |
 | `//ap overlay history [on\|off]`, `//ap overlay history 8` | The last things you did, in the main box, and how many lines of them, 3 to 15. `full`, `small` and `timers` switch it off, as they set all the parts |

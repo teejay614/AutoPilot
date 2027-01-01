@@ -44,7 +44,8 @@ local settings = config.load({
     overlay = 'full', -- full, small, timers or off
     box_shows = '', -- what you ticked for the main box, like list,chain. Empty goes by overlay: see lib/mainbox.lua
     box_history = 5, -- how many recent actions the main box shows, 3 to 15, once you tick them: see lib/history.lua
-    fight_shape = 'wide', -- the fight window: a wide strip for on top of your chat, or a tall box. See lib/fightbox.lua
+    fight_shape = 'wide', -- the fight window: a wide strip for on top of your chat, a tall box, or a small one. See lib/fightbox.lua
+    chain_stays = 5, -- seconds the skillchain beside the small one stays after it is over, 0 to 60
     one_list = false, -- the main box shows what is on since 0.9, so the box that only did that was switched off once
     gear_shown = false, -- the equipment display starts on since 0.9, so it was switched on once
     gearswap = true, -- run the GearSwap in gearswap/ instead of the separate addon
@@ -63,6 +64,8 @@ local settings = config.load({
     fight_gear = true, fight_equipment = true, -- what GearSwap has on and your stats, and the equipment display, in the wide one
     fight_taken = true, fight_heals = true, -- who takes the most damage, and who heals the most, in the fight window
     strip_gear = false, -- it got wider for those, and moved left for that, once
+    small_box = {pos = require('lib/smallbox').start(windower.get_windower_settings()), text = {font = 'Consolas', size = 10}, bg = {alpha = 170}, padding = 6, flags = {draggable = true}},
+    chain_box = {pos = require('lib/smallbox').start_chain(windower.get_windower_settings()), text = {font = 'Consolas', size = 10}, bg = {alpha = 170}, padding = 6, flags = {draggable = true}},
     strip_box = {pos = require('lib/strip').start(windower.get_windower_settings(), require('lib/fightbox').LETTERS, true), text = {font = 'Consolas', size = 10}, bg = {alpha = 170}, padding = 4, flags = {draggable = true}},
     -- The smaller boxes: debuffs on your target, what enemies are about to do, debuffs on your party, what is on in its order, your geomancy, and your timers.
     auto_key = '', ui_key = '', -- keys that start and stop Auto, and open the editor: see lib/keys.lua
@@ -162,10 +165,13 @@ local shared = {
     looked_at = 0,                 -- when it last looked at the enemies around you
 }
 require('lib/strip').setup({texts = texts, settings = settings, save = function() switches.save() end})
--- Shows text in the main box, or in the wide fight window on top of your chat, and hides the other. Without either both are hidden.
-function shared.show_box(text, wide)
+require('lib/smallbox').setup({texts = texts, settings = settings})
+-- Shows text in the main box, or the wide or the small fight window, and hides the others. Without any all are hidden.
+-- small = what goes to smallbox.show(): {top, d, now, example}
+function shared.show_box(text, wide, small)
+    if small then require('lib/smallbox').show(unpack(small, 1, 4)) else require('lib/smallbox').hide() end
     local strip = require('lib/strip')
-    gearswap.in_strip = wide ~= nil and wide.gear or false
+    gearswap.in_strip = wide ~= nil and wide.gear or small ~= nil and small[1].on -- the small one leaves your modes out, and so does your screen then
     if wide then strip.show(wide) else strip.hide() end
     if text then box:text(text) box:show() else box:hide() end
 end
@@ -873,7 +879,7 @@ local function describe(s, text, ctx)
         heals = magic.heal.have(s), castable = magic.castable(s), curaga = magic.best(s, {'Curaga', 'Curaga II', 'Curaga III', 'Curaga IV', 'Curaga V'}) ~= nil, members = s.members, slots = s.party.slots, leader_id = s.party.leader_id, magic_note = magic.note(s, profile),
         ws_on = profile.ws.on, ws_tp = profile.ws.tp, mode = ctx.mode or profile.chain.mode, start_tp = profile.chain.start_tp,
         custom_note = s.custom_note, weapon_skill = s.weapon_skill, ranged_skill = s.ranged_skill,
-        overlay = require('lib/everyjob').box(), box_shows = require('lib/mainbox').text(settings), box_history = require('lib/mainbox').lines(settings), fight_tall = settings.fight_shape == 'tall', fight_gear = settings.fight_gear, fight_equipment = settings.fight_equipment, fight_taken = settings.fight_taken, fight_heals = settings.fight_heals, every = require('lib/everyjob').rows(), every_low = require('lib/everyjob').low_hp(), show = settings.show, displays = displays.KEYS, gearswap = settings.gearswap, callout = settings.callout, placing = placing,
+        overlay = require('lib/everyjob').box(), box_shows = require('lib/mainbox').text(settings), box_history = require('lib/mainbox').lines(settings), fight_tall = settings.fight_shape == 'tall', fight_gear = settings.fight_gear, fight_equipment = settings.fight_equipment, fight_taken = settings.fight_taken, fight_heals = settings.fight_heals, fight_shape = settings.fight_shape, chain_stays = settings.chain_stays, every = require('lib/everyjob').rows(), every_low = require('lib/everyjob').low_hp(), show = settings.show, displays = displays.KEYS, gearswap = settings.gearswap, callout = settings.callout, placing = placing,
         near = {}, trusts = {}, trust_party = s.trust_party, trust_note = support.trust_note(s, profile), medicine = {}, party = s.trusts_out,
         chase = profile.move.run, low_hp = require('lib/everyjob').low_hp().on, low_hp_at = require('lib/everyjob').low_hp().hpp, log = log, abilities = {}, have = {}, weaponskills = {}, window = ''}
     if ctx.live then
@@ -1007,7 +1013,7 @@ local function draw()
     local mainbox = require('lib/mainbox')
     local shows = mainbox.shows(settings)
     if data.fight and data.fights and not rod.on and not data.craft.on and not (data.route and data.route[1] == 'record') then -- those have lines of their own
-        local wide = settings.fight_shape ~= 'tall'
+        local shape = settings.fight_shape
         local fightbox, me = require('lib/fightbox'), windower.ffxi.get_player().name
         data.fight.scores = data.on and require('lib/scorebox').top(fightbox.DEALT, me, os.clock()) or nil
         data.fight.heals = data.on and require('lib/scorebox').healers(fightbox.HEALED, me) or nil
@@ -1016,7 +1022,10 @@ local function draw()
         if not settings.fight_taken then data.fight.hurt = false end
         if not settings.fight_heals then data.fight.heals = false end
         shared.party_shown = data.on -- with Auto off it is one line, so the box for it is there then
-        if wide then
+        if shape == 'small' then
+            data.fight.mine = data.on and require('lib/scorebox').mine(me, os.clock()) or nil
+            shared.show_box(nil, nil, {data, data.fight, os.clock(), placing})
+        elseif shape ~= 'tall' then
             data.fight.gear = data.on and settings.fight_gear and gearswap.look() or nil
             local what = fightbox.strip(data, data.fight)
             what.gear, what.equipment = data.fight.gear ~= nil, data.on and settings.fight_equipment
@@ -1154,6 +1163,9 @@ local function set_overlay(what, state, quiet)
         placing = on_off(state, placing)
         if not quiet then say(placing and 'Drag the boxes where you want them, then type //ap overlay move again' or 'Boxes placed') end
         return true
+    elseif what == 'popup' and tonumber(state) then
+        settings.chain_stays = math.max(0, math.min(60, math.floor(tonumber(state))))
+        if not quiet then say('The skillchain beside the small fight window stays ' .. settings.chain_stays .. ' seconds after it is over') end
     elseif OVERLAYS[what] and not (what == 'timers' and state) then -- timers on or off is only that tick
         local every = require('lib/everyjob')
         local there = every.on('mainbox')
@@ -1161,7 +1173,7 @@ local function set_overlay(what, state, quiet)
         if there ~= (what ~= 'off') then every.set('mainbox', what ~= 'off') end
     elseif require('lib/mainbox').NAMES[what] then
         local mainbox = require('lib/mainbox')
-        if what == 'fight' and (state == 'wide' or state == 'tall') then settings.fight_shape, state = state, 'on' end
+        if what == 'fight' and (state == 'wide' or state == 'tall' or state == 'small') then settings.fight_shape, state = state, 'on' end
         local part = what == 'fight' and ({gear = 'Your gear modes and stats', equipment = 'Your equipment', taken = 'Damage taken', heals = 'Heals'})[state]
         if part then -- a part of it, on or off
             local key = 'fight_' .. state

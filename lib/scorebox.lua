@@ -93,6 +93,23 @@ function scorebox.top(count, me, now)
     return out
 end
 
+-- How you do, for the small fight window: {a_second, place, of = how many did damage, top = the most of anyone a second}. A skillchain counts for nobody.
+function scorebox.mine(me, now)
+    local display = require('lib/displays').find('scoreboard').on and box
+    if not display then return end
+    asked = now
+    local seconds, out = world.dps_clock.clock, {a_second = 0, of = 0, top = 0}
+    for _, r in ipairs((display:get_sorted_player_damage())) do
+        if not r[1]:find('^Skillchain') then
+            out.of = out.of + 1
+            local each = seconds > 0 and r[2] / seconds or 0
+            if out.of == 1 then out.top = each end
+            if r[1] == me then out.place, out.a_second = out.of, each end
+        end
+    end
+    return out
+end
+
 -- The names who healed the most, or with hurt who took the most damage, in the same way. Nothing while the scoreboard is off.
 function scorebox.healers(count, me, hurt)
     if not (require('lib/displays').find('scoreboard').on and box) then return end

@@ -149,7 +149,7 @@ test('the wide strip: everything in eight lines, with the scoreboard, in a box o
     local count = 0
     for _, b in pairs(boxes) do if b.shown and b.text and b.text:find('AutoPilot ', 1, true) then count = count + 1 end end
     same(count, 1, 'windows')
-    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\t0\t1\t1\t1\t1\n'), 'the page')
+    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\t0\t1\t1\t1\t1\twide\t5\n'), 'the page')
     same(browse('POST', '/overlay', 'fight tall'), 200, 'from the page') play(1)
     has('YOU  TP') same(#lines(window()), 19, 'tall again')
     ap('overlay fight off') play(3)
@@ -255,13 +255,61 @@ test('who takes the damage: from enemies only', function()
     ap('show scoreboard off') play(1)
 end)
 
+local small = require('lib/smallbox')
+test('the small one: only how you keep up, your party and the enemy, always as wide and as high', function()
+    begin('WAR', 'SAM') board({Tester = 9000, Buddy = 10000, ['Skillchain(Tes)'] = 50000}) ap('overlay fight small') play(1)
+    displays.find('scoreboard').env.dps_clock.clock = 10 play(1)
+    local function says(words) check(plain(small.now().text):find(words), 'no "' .. words .. '" in:\n' .. plain(small.now().text)) end
+    local function size()
+        local L = lines(plain(small.now().text))
+        same(#L, 5, 'lines') same(#L[5], 51, 'letters across, with the dot')
+        for _, l in ipairs(L) do check(#l <= 51, 'too wide: ' .. l) end
+    end
+    says('DAMAGE  %d+ a second  2nd of 2  top [%d,]+\n') says('PARTY   fine') says('ENEMY   %-') size()
+    check(window() == '', 'another one is there too:\n' .. window())
+    for _, name in ipairs({'Big Scissors', 'Metallic Body', 'Bubble Shower', 'Big Scissors'}) do lands(name, ME, {message = 185, param = 339}) play(1) end
+    says('ENEMY   Big Scissors +339 +%ds\n +Bubble Shower +339 +%ds\n +Metallic Body') size()
+    starts('Bubble Shower') play(0.5) says('ENEMY   Bubble Shower +on you +now\n +Big Scissors') size()
+    board({Tester = 100, Buddy = 10000}) play(1) check(small.now().text:find('\\cs%(255,200,90%)%d+ a second'), 'not yellow when you fall behind')
+    board({Tester = 90000, Buddy = 10000}) play(1) says('1st of 2  you lead')
+    local d = {moves = {}, party = {}, now = 0}
+    for i = 1, 6 do d.party[i] = {name = 'Averyverylongname', effects = {{name = 'Magic Attack Down'}, {name = i == 4 and 'Petrification' or 'Poison', danger = i == 4, cure = true}}} end
+    d.party[4].name, d.mine = 'Stuck', {a_second = 99999, place = 18, of = 18, top = 99999}
+    for i, l in ipairs(lines(plain(small.lines({on = true, job = 'WAR/SAM'}, d)))) do check(#l <= 51, 'too wide: ' .. l) if i == 2 then check(l:find('^PARTY   Stuck Petrif'), l) check(l:find('more$'), l) end end
+    ap('off') play(1) says('^AutoPilot OFF') same(small.now().pop, nil, 'the pop-up with Auto off')
+    ap('on') ap('overlay fight wide') play(1) same(small.now(), nil, 'gone with the wide one') has('TEST CRAB')
+    ap('show scoreboard off') play(1)
+end)
+
+test('the skillchain comes up with the small one, and goes a few seconds after it is over', function()
+    begin('WAR', 'SAM') ap('overlay fight small') play(1)
+    same(small.now().pop, nil, 'there is none')
+    end_ws(BUDDY, 'Upheaval', mob.id) play(0.5)
+    check(plain(small.now().pop):find('^SKILLCHAIN 1  WAIT %d%.%d\nFusion'), small.now().pop) check(plain(small.now().pop):find("Next +King's Justice +Light"), small.now().pop)
+    check(shown('SKILLCHAIN 1'), 'not on the screen')
+    local waited = 0
+    while not small.now().pop:find('over', 1, true) and waited < 30 do play(0.5) waited = waited + 0.5 end
+    check(waited < 30, 'it is never over')
+    play(3.5) check(small.now().pop, 'gone too soon') play(2.5) same(small.now().pop, nil, 'after 5 seconds') check(not shown('SKILLCHAIN 1'), 'still on the screen')
+    ap('overlay popup 0') check(said('stays 0 seconds')) same(small.stays(), 0, 'seconds') ap('overlay popup 99') same(small.stays(), 60, 'seconds') play(1)
+    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\tsmall\t60\n'), 'the page')
+    same(browse('POST', '/overlay', 'popup 5'), 200, 'from the page') same(small.stays(), 5, 'seconds')
+    ap('overlay move') play(0.5) check(small.now().pop, 'no example to drag') ap('overlay move') play(0.5) same(small.now().pop, nil, 'the example stays')
+    for _, screen in ipairs({{1920, 1080}, {2560, 1440}, {800, 600}}) do
+        for _, at in ipairs({small.start({ui_x_res = screen[1], ui_y_res = screen[2]}), small.start_chain({ui_x_res = screen[1], ui_y_res = screen[2]})}) do
+            check(at.x >= 0 and at.x < screen[1] - 250 and at.y >= 0 and at.y < screen[2] - 150, screen[1] .. ': ' .. at.x .. ', ' .. at.y)
+        end
+    end
+    ap('overlay fight wide')
+end)
+
 test('damage taken and heals can each be left out', function()
     begin('WAR', 'SAM') board({Tester = 9000}) ap('overlay fight wide') play(1)
     local columns = #strip.now().columns
     has('TAKEN') has('HEALS')
     ap('overlay fight taken') play(1) hasnt('TAKEN') has('HEALS') has('DAMAGE') same(#strip.now().columns, columns, 'columns with heals')
     ap('overlay fight heals') play(1) hasnt('TAKEN') hasnt('HEALS') has('DAMAGE') same(#strip.now().columns, columns - 1, 'columns without both')
-    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\t0\t0\n'), 'the page')
+    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\t0\t0\twide\t5\n'), 'the page')
     ap('overlay fight tall') play(1) has('DAMAGE') hasnt('HEALS')
     ap('overlay fight heals') play(1) has('HEALS')
     ap('overlay fight wide') ap('overlay fight taken') play(1) has('TAKEN') has('HEALS')

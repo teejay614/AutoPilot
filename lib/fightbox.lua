@@ -1,6 +1,6 @@
 -- The fight window: one box with what you do, what your enemy does, the debuffs on it and on your party, and the skillchain with what can go on from it.
 -- The Fight window tick in lib/mainbox.lua puts it in place of what the main box shows, and of the boxes with debuffs, enemy moves and party debuffs.
--- It comes in two shapes: a wide strip of eight lines, for on top of your chat, and a tall box.
+-- It comes in three shapes: a wide strip of eight lines, for on top of your chat, a tall box, and a small one that is in lib/smallbox.lua.
 -- look() gathers it from the snapshot, text() writes it. Neither calls the game. lib/landed.lua and lib/movelog.lua tell it what enemies did.
 local aggro = require('lib/aggro')
 local attack = require('lib/attack')
@@ -385,6 +385,9 @@ local function beside(columns, gap, count, L)
         L[#L + 1] = paint(line)
     end
 end
+
+-- For the small one.
+fightbox.words = {width = width, paint = paint, left = left, right = right, cut = cut, ago = ago, commas = commas, ills = ills}
 
 -- The first line. room: letters there are for it. points: {{'Exemplar 88.2k/hr', 'ML 24 in 2h 10m'}}, of which as many are shown as fit
 local function top_line(top, points, room)
