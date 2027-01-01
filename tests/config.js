@@ -51,7 +51,7 @@ assert.strictEqual((html.match(/id="show-/g) || []).length, 0, 'the switches of 
 // What goes away.
 const on = keys => Object.fromEntries(Object.keys(PARTS).map(k => [k, keys.includes(k)]));
 const fishing = on(['fishing']);
-assert.deepStrictEqual(pages.filter(p => !pageIsOff(p, fishing)), ['start', 'fishing', 'fishlog', 'fishmarket', 'diary', 'config', 'settings', 'logbook', 'news']);
+assert.deepStrictEqual(pages.filter(p => !pageIsOff(p, fishing)), ['start', 'fishing', 'fishlog', 'fishmarket', 'diary', 'config', 'settings', 'commands', 'logbook', 'news']);
 assert.deepStrictEqual(pages.filter(p => pageIsOff(p, on(Object.keys(PARTS)))), []);
 assert.deepStrictEqual(pages.filter(p => pageIsOff(p, null)), [], 'without a game every page stays');
 assert.strictEqual(partOf('ws'), 'fighting'); assert.strictEqual(partOf('config'), undefined);

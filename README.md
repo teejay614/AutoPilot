@@ -121,6 +121,12 @@ It only does that for the [parts](#choosing-what-you-use) you use: Silmaril stay
 To keep them, switch off "Close separate addons that do the same as a part I use" on the Config page. It is the same for all your characters.
 A display, tool or GearSwap that is on in AutoPilot still closes its own separate one, as two at once would clash.
 
+Your old macros keep working: `//gs`, `//sb`, `//ev`, `//tr`, `//fisher` and the others do the same as before, while that part is on. The Commands page of the editor lists them next to their `//ap` command. Three things to know:
+
+- With words after it, the old name and `//ap` do the same: `//sb reset` is `//ap scoreboard reset`. With nothing after it they differ: `//omen` hides the box, but `//ap omen` switches Omen off or on.
+- `//sc` is the skillchain box, and `//ap sc` is how AutoPilot makes skillchains. `//ap gear` is your gear mode, and not the box with your equipment.
+- If you also load a separate addon with the same command, that one gets it. Windower's own small distance addon has `//distance` too, so use `//dp` then.
+
 ## Starter profiles
 
 Every job starts with a filled in profile: which weaponskills to favour with each weapon, and which abilities of your main and support job to use.
@@ -930,6 +936,9 @@ Names can be typed in lower case. You only need `//ap ui`: it opens the editor, 
 Type `//ap help` (or `//ap -help`) in game for a short list from A to Z,
 or `//ap help trust` for everything about trusts.
 
+The **Commands** page of the editor, under Setup, has all of them with a search box. Press one for its forms, an example to copy, its other names, and which old addon had it.
+It works without the game too, on [the public page](https://teejay614.github.io/AutoPilot/#tab=commands).
+
 | Auto mode | |
 |---|---|
 | `//ap on`, `off`, `toggle` | Start or stop Auto |
@@ -1347,6 +1356,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
   `lib/damagelog.lua` writes down your damage, `lib/outfits.lua` what you wore for it, and `lib/damagesums.lua` compares them.
 - `displays/`: the displays and tools, by their own authors. `lib/displays.lua` runs each one apart from the rest. Their settings are in `data/`.
 - `gearswap/engine/`: GearSwap itself, unchanged. `lib/gearswap.lua` runs it apart from the rest. `gearswap/data/`: the job files and what they share.
+- `tools/commands.py` makes `docs/commands.js`, the list on the Commands page, from what `//ap help` says.
 - `tools/make_site_data.py` rebuilds `docs/data.js`, `lib/items.lua` and `lib/spells.lua` after a game update.
   `tools/items.py` lists the medicines it may use and what each one is for, and `tools/spells.py` does the same for spells.
   `tools/ability_jobs.py` lists which job has each ability, so add new abilities there.

@@ -13,6 +13,7 @@ test('the page and its files are there', function()
     check(ask('GET', '/'):find('<html'), 'no page')
     check(#ask('GET', '/data.js') > 1000, 'no data.js')
     check(#ask('GET', '/examples.js') > 100, 'no examples.js')
+    check(ask('GET', '/commands.js'):find('const COMMANDS = ', 1, true), 'no commands.js')
 end)
 
 test('every address the page uses exists', function()
