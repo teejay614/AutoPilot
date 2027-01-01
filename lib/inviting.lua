@@ -46,7 +46,7 @@ end
 local function whole(x, usual) return type(x) == 'number' and x >= 0 and x <= 5 and x % 1 == 0 and x or usual end
 local function is_name(x) return type(x) == 'string' and #x >= 3 and #x <= 15 and x:match('^%a+$') ~= nil end
 local function clean(raw)
-    local out = {on = raw.on == true, word = type(raw.word) == 'string' and raw.word:match('^%w+$') and raw.word:lower() or 'inv', allowed = json.list({}),
+    local out = {on = raw.on == true, word = type(raw.word) == 'string' and raw.word:match('^%w+$') or 'inv', allowed = json.list({}),
         sync = (raw.sync == 'joined' or raw.sync == 'lowest' or is_name(raw.sync)) and raw.sync or 'off', limits = {}}
     local most = type(raw.limits) == 'table' and raw.limits or {}
     out.limits.carry, out.limits.healer, out.limits.dps = whole(most.carry, 5), whole(most.healer, 2), whole(most.dps, 3)
@@ -155,12 +155,12 @@ local function add(s, name, as)
 end
 
 local function read_tells(s)
-    local now = inbox
+    local now, mine = inbox, store.word:lower()
     inbox = {}
     for _, x in ipairs(now) do
         local asks, as = false, nil
         for word in x.text:gmatch('%w+') do
-            if word == store.word or store.word == 'inv' and OPEN[word] then asks = true
+            if word == mine or mine == 'inv' and OPEN[word] then asks = true
             elseif WORDS[word] and (not as or word == 'carry') then as = WORDS[word] end
         end
         if asks then
@@ -368,7 +368,7 @@ function inviting.set_allowed(list)
 end
 function inviting.set_word(word)
     if not word:match('^%w+$') or #word > 15 or WORDS[word:lower()] then return 'Use one word of letters and numbers, and not a role like healer' end
-    load().word = word:lower()
+    load().word = word
     inviting.save()
 end
 function inviting.set_sync(to)
