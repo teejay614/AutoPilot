@@ -269,14 +269,21 @@ end
 
 -- The same for a box on its own, which grows: every debuff of each person, on as many lines as that takes, up to EACH. And MOST in all.
 local EACH, MOST = 4, 20
-local function party_all(d)
+-- How many letters the names take on a card of its own: as many as the longest, so two that start alike are not the same.
+local function longest(list)
+    local most = NAME
+    for _, m in ipairs(list) do most = math.max(most, #m.name) end
+    return most
+end
+local function party_all(d, wide)
+    local PARTY, NAME = wide or PARTY, longest(d.party or {})
     local L, list = {{{'PARTY DEBUFFS', 'head'}}}, d.party or {}
     for n, m in ipairs(list) do
         local mine = {{{left(m.name, NAME) .. ' '}}}
         for i, e in ipairs(m.effects) do
             local rest = #m.effects - i
-            local name = cut(e.name .. (e.aura and '*' or ''), PARTY - 3) .. (rest > 0 and ',' or '')
-            local line, color = mine[#mine], e.danger and 'bad' or e.cure and 'gold' or 'dim'
+            local name, line = cut(e.name .. (e.aura and '*' or ''), PARTY - 3) .. (rest > 0 and ',' or ''), mine[#mine]
+            local color = e.danger and 'bad' or e.cure and 'gold' or 'dim'
             local after = #line > 1 and ' ' or ''
             local more = #mine == EACH and rest > 0 and #' +99' or 0 -- then there has to be room to say how many more there are
             if width(line) + #after + #name + more <= PARTY then line[#line + 1] = {after .. name, color}
@@ -292,7 +299,7 @@ end
 
 -- Your party's buffs: what most of you have, on at most two lines, then a line for each who misses something or has more. b: from lib/partybuffs.lua
 local function buffs_column(b, room)
-    local L = {{{'PARTY BUFFS', 'head'}}}
+    local L, NAME = {{{'PARTY BUFFS', 'head'}}}, longest(b.list)
     local line
     for i, name in ipairs(b.all) do
         if not line or width(line) + 2 + #name > room - (#L == 3 and i < #b.all and 4 or 0) then
@@ -561,7 +568,7 @@ local EXAMPLE = {chain = {name = 'Fusion', step = 1, go = 6.5, links = {{name = 
 function fightbox.strip(top, d, apart, example, same)
     same = same and apart
     local size = same and NARROW or WIDE
-    local list = {{you(d, size), WIDE.you, 'you'}, {foe(d, size), WIDE.foe, 'foe'}, {debuffs(d, WIDE), WIDE.debuff + WIDE.left, 'debuffs'}, {(apart and party_all or party)(d), PARTY, 'party'}}
+    local list = {{you(d, size), WIDE.you, 'you'}, {foe(d, size), WIDE.foe, 'foe'}, {debuffs(d, WIDE), WIDE.debuff + WIDE.left, 'debuffs'}, {apart and party_all(d, same and fightbox.SAME) or party(d), PARTY, 'party'}}
     if d.scores then
         list[#list + 1] = {add_low(names({}, 'DAMAGE', 'DPS', d.scores, fightbox.DEALT), apart and d.low, same and fightbox.DEEP or FITS + 1, same and fightbox.SAME or SCORES), SCORES, 'damage'}
         local more = others(d)
