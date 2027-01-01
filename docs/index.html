@@ -248,6 +248,7 @@ button.move { background: none; border: 0; padding: 4px 6px; margin: -4px -6px; 
 .window { width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 20px; } .window::backdrop { background: #0009; }
 #setup-box { display: flex; gap: 8px; } #setup-window h3 { margin: 20px 0 10px; } #setup-window .row + .note { margin-top: 8px; } #setup { min-width: 110px; max-width: 200px; }
 #setup-list li { display: flex; align-items: center; gap: 8px; min-height: 48px; } #setup-list .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#start-list { display: block; width: 100%; resize: vertical; padding: 10px 12px; background: var(--back); color: var(--text); border: 1px solid var(--edge); border-radius: 8px; font: 14px/1.5 ui-monospace, Consolas, monospace; } #start-box .note { margin: 8px 0; } .command .buttons { display: flex; gap: 8px; }
 #setup-new { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 16px 0 10px; } #setup-new .field { flex: 1 1 220px; } #setup-new input { width: 100%; }
 #history { width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 20px; } #history::backdrop { background: #0009; } #history .row { align-items: center; margin: 14px 0; } #history .picker { margin: 0; }
 #history-chart .line { fill: none; stroke: var(--c-caught); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; } #history-chart .spot { fill: var(--c-caught); stroke: var(--panel); stroke-width: 2; } #history-chart .cross { stroke: var(--dim); } #history-chart svg { touch-action: pan-y; } #history details { margin-top: 12px; } #history .found-table :is(th, td) { text-align: right; font-variant-numeric: tabular-nums; } #history .found-table :is(th, td):first-child { text-align: left; }
@@ -1046,7 +1047,12 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       <section id="setup-own" hidden><p class="note">Keep a profile for each kind of content, and switch between them here or with <code>//ap profile</code> and its name. What you change goes to the one in use.</p>
       <ul id="setup-list" class="list"></ul>
       <form id="setup-new"><label class="field">New profile, a copy of the one in use<input type="text" id="setup-name" maxlength="24" placeholder="Like Sortie or Solo" autocomplete="off"></label><button class="main">Create</button></form>
-      <p class="note" id="setup-note" role="status"></p></section>
+      <p class="note" id="setup-note" role="status"></p>
+      <div id="start-box" hidden><h3 id="start-title">When this profile starts</h3>
+      <p class="note" id="start-about">Commands to run each time this profile goes on: after you log in, change to its job or switch to it. One on each line, as on the Commands page.</p>
+      <textarea id="start-list" rows="5" spellcheck="false" autocomplete="off" aria-labelledby="start-title" aria-describedby="start-about" placeholder="use fishing off&#10;overlay on&#10;on"></textarea>
+      <p class="note" id="start-note" role="status"></p>
+      <p class="note">They don't run when you save. To try them now, type <code>//ap profile start now</code> in game. They stay yours: a share link, a download or a file you open never has them.</p></div></section>
       <h3>Share or open one</h3>
       <div class="row"><button id="share">Copy share link</button><button id="download">Download</button><button id="open">Open file</button></div>
       <p class="note" id="share-note" role="status"></p>
@@ -1987,6 +1993,26 @@ function extras(raw) {
   };
 }
 
+// <startlist> The commands a profile runs when it goes on. Same rules as profile.commands in lib/profile.lua. tests/startlist.js runs this part.
+const MAX_START = 20, NOT_AT_START = ['profile', 'profiles', 'reload', 'import'];
+function startLines(raw) {
+  return (Array.isArray(raw) ? raw : []).filter(x => typeof x === 'string').map(x => x.replace(/[^\x20-\x7e]|[;"]/g, ' ').replace(/ +/g, ' ').replace(/^ /, '').replace(/^\/+/, '')
+    .replace(/^console /i, '').replace(/^ap /i, '').replace(/^autopilot /i, '').slice(0, 100).replace(/ $/, '')).filter(x => /[a-z0-9]/i.test(x)).slice(0, MAX_START);
+}
+// What to mind about the commands you wrote, or ''. groups: what is on the Commands page.
+function startHint(typed, groups) {
+  const all = groups.flatMap(g => g.commands), lines = startLines(typed);
+  for (const line of lines) {
+    const [first, ...rest] = line.toLowerCase().split(' ');
+    if (NOT_AT_START.includes(first)) return `${first} can't be in this list, as it loads a profile itself.`;
+    if (first === 'toggle') return 'Write on or off instead of toggle, so it does the same each time.';
+    const c = all.find(c => [...c.name.split(' / '), ...c.also].includes(first));
+    if (c?.kind === 'switch' && !rest.length && !['on', 'off'].includes(first)) return `Write on or off after ${first}, so it does the same each time.`;
+  }
+  return typed.filter(x => x.trim()).length > MAX_START ? `Only the first ${MAX_START} are kept.` : '';
+}
+// </startlist>
+
 // Read a file or link made by anyone: keep what we understand, ignore the rest.
 function clean(raw) {
   if (obj(raw).app !== 'AutoPilot') throw new Error("That isn't an AutoPilot profile.");
@@ -2013,7 +2039,7 @@ function clean(raw) {
       spam: Object.fromEntries(Object.entries(obj(c.spam)).filter(([k, v]) => isWeapon(k) && isText(v) && Object.hasOwn(WEAPONSKILLS[k], v))),
       aeonic: Object.fromEntries(Object.entries(obj(c.aeonic)).filter(([k, v]) => isWeapon(k) && typeof v === 'boolean'))},
     low_hp: {on: l.on === true, hpp: num(l.hpp, 1, 99, 50), restore: num(l.restore, 2, 100, 80), mode: isText(l.mode) ? l.mode : 'DT'},
-    zone_off: raw.zone_off !== false, ...extras(raw),
+    zone_off: raw.zone_off !== false, ...extras(raw), ...(Array.isArray(raw.start) ? {start: startLines(raw.start)} : {}),
   };
   for (const k in p.chain.custom) p.chain.custom[k] = p.chain.custom[k].slice(0, MAX_ORDER);
   return p;
@@ -2042,6 +2068,7 @@ function changed() {
 }
 function load(raw, message) {
   profile = clean(raw);
+  delete profile.start; // somebody else's commands must not run in your game. Without it, the addon keeps yours
   unsaved = false;
   opened = live; // the game keeps its own profile until you press Save profile
   if (live) message += ' Press Save profile to use it in your game.';
@@ -2176,7 +2203,7 @@ function draw() {
   $('starter-note').textContent = 'A filled in profile for your main job, picked at the top of the page. It goes by the job guides, so change what you like.' + (LEFT_OUT[profile.job] ? ` AutoPilot doesn't do ${LEFT_OUT[profile.job]}.` : '') + ' Healing, buffs, debuffs, magic bursts and medicine start switched off.';
   $('howto').textContent = live ? 'This page is connected to your game. With Auto sync on, your changes save as you make them.'
     : `To use it in game: download it, put it in AutoPilot/profiles as ${file}, then type //ap import. Or type //ap ui in game to edit live.`;
-  drawChain(); drawAbilities(); drawWs(); drawCombat(); drawTrusts(); drawMedicine(); drawAttack(); drawMagic(); drawRoles(); drawReact(true); drawPriorities(); drawFishing(); drawMenu();
+  drawChain(); drawAbilities(); drawWs(); drawCombat(); drawTrusts(); drawMedicine(); drawAttack(); drawMagic(); drawRoles(); drawReact(true); drawPriorities(); drawFishing(); drawMenu(); drawStart();
   if (tipFor && !tipFor.isConnected) hideTip();
   if (held && !document.activeElement?.getAttribute('aria-label')) document.querySelector(`[aria-label="${CSS.escape(held)}"]`)?.focus(); // keep your place after a list is redrawn
 }
@@ -3936,7 +3963,7 @@ const ALSO = {
   finder: 'findall bag inventory storage slip mog search where porter furniture dupe npc seals crests shami monisette rem chapter crystals', priorities: 'order first importance', settings: 'options preferences configure setup', logbook: 'log debug debugging trace packets events commands error problem export level', news: "what's new changes changelog history update version patch pull request pr",
   commands: 'command help type chat slash macro list reference manual console ap',
   // cards and settings
-  auto: 'start stop on off toggle pause run begin', save: 'store', share: 'send friend discord', open: 'load import', download: 'export backup',
+  'start-box': 'commands autoexec init startup load login script macro', auto: 'start stop on off toggle pause run begin', save: 'store', share: 'send friend discord', open: 'load import', download: 'export backup',
   config: 'parts choose use enable disable displays tools addons only just setup', 'others-card': 'silmaril replace unload separate both twice', 'part-party': 'chat', 'keys-card': 'hotkey keybind shortcut macro button bind', 'overlay-card': 'overlay hud window ui hide move box', 'overlay-place': 'move drag position', 'follow-card': 'multibox alt leader', 'inviting-card': 'partymanager tell level sync master carry whitelist', 'pull-card': 'provoke voke ranged',
   'camp-card': 'stay home spot return', 'route-card': 'path patrol roam wander whole zone loop waypoint walk record farm', engage: 'engage start fight assist target', assist: 'help follow tank', side: 'position behind back front', face: 'look turn', far: 'distance range yalms', 'removal-card': 'erase na cure healing waltz cleanse ailment status silence paralysis poison',
   'raise-card': 'dead revive reraise ko', 'helpers-card': 'divine seal devotion', 'dispel-card': 'finale remove enemy buff',
@@ -5533,6 +5560,8 @@ function drawCommand(c) {
     try { await navigator.clipboard.writeText(example); status(`Copied ${example}`, 'good'); } catch { status("Your browser didn't let it copy. Select the text instead.", 'bad'); }
   }});
   copy.setAttribute('aria-label', `Copy ${example}`);
+  const add = el('button', {type: 'button', className: 'at-start', hidden: true, textContent: 'Run at start', title: 'Run this each time your profile starts', onclick: () => addToStart(example)});
+  const buttons = el('div', {className: 'buttons'}, ...(c.kind === 'shows' || !example.startsWith('//ap ') || NOT_AT_START.includes(c.name) ? [] : [add]), copy);
   const titled = (title, ...what) => el('div', {}, el('h3', {textContent: title}), ...what);
   const table = (heads, rows) => el('table', {}, el('tr', {}, ...heads.map(textContent => el('th', {textContent}))), ...rows);
   const listed = all => all.flatMap((x, i) => i ? [', ', code(x)] : [code(x)]);
@@ -5546,7 +5575,7 @@ function drawCommand(c) {
       ...(c.mind ? [el('p', {className: 'notice', textContent: c.mind})] : []),
       titled('What you can type', table(['Command', 'What it does'], forms.map(f => el('tr', {}, el('td', {}, code(typedAs(f.do))), el('td', {textContent: f.does})))), ...notes.map(textContent => el('p', {className: 'note', textContent}))),
       ...(c.words.length ? [titled('What to fill in', table(['Word', 'What it can be', 'Needed'], c.words.map(w => el('tr', {}, el('td', {}, code(w.word)), el('td', {textContent: w.means}), el('td', {className: 'needed', textContent: w.needed ? 'Yes' : 'No'})))))] : []),
-      titled('Example', el('div', {className: 'try'}, el('pre', {}, code(example)), copy)),
+      titled('Example', el('div', {className: 'try'}, el('pre', {}, code(example)), buttons)),
       ...(old.length ? [titled('Other ways to type it', ...old)] : [])));
 }
 const commandGroups = everyCommand.map(g => {
@@ -6791,7 +6820,7 @@ $('file').onchange = async e => {
   catch (err) { status(err instanceof SyntaxError ? "That file isn't a valid profile." : err.message, 'bad'); shareNote($('status').textContent); }
 };
 $('download').onclick = () => {
-  const name = `${profile.job}_${profile.sub}.json`, url = URL.createObjectURL(new Blob([JSON.stringify(profile, null, 2)], {type: 'application/json'}));
+  const name = `${profile.job}_${profile.sub}.json`, url = URL.createObjectURL(new Blob([JSON.stringify({...profile, start: undefined}, null, 2)], {type: 'application/json'}));
   el('a', {href: url, download: name}).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   if (!live) unsaved = false;
@@ -6808,7 +6837,7 @@ function pack(p) {
   });
   const usual = extras({}), more = {};
   for (const k in usual) more[k] = same(p[k], usual[k]) ? undefined : p[k];
-  return {...p, ...more, app: undefined, version: undefined, abilities, ws: trim(p.ws), chain: trim(p.chain)};
+  return {...p, ...more, start: undefined, app: undefined, version: undefined, abilities, ws: trim(p.ws), chain: trim(p.chain)};
 }
 function unpack(raw) {
   const abilities = (Array.isArray(raw.abilities) ? raw.abilities : []).map(a => isText(a) ? {name: a} : obj(a))
@@ -7079,8 +7108,31 @@ $('setup-close').onclick = () => $('setup-window').close();
 $('setup-window').onclick = e => { if (e.target === $('setup-window')) $('setup-window').close(); }; // beside it
 $('setup-new').onsubmit = e => { e.preventDefault(); askSetup('new', $('setup-name').value.trim()); };
 
+// ---- the commands this profile runs when it goes on
+const canStart = () => canSetup() && !!game.features?.includes('startlist') && Array.isArray(profile.start);
+function drawStart() {
+  const can = canStart(), box = $('start-list');
+  $('start-box').hidden = !can;
+  for (const b of document.querySelectorAll('.at-start')) b.hidden = !can;
+  if (!can || document.activeElement === box) return; // not while you type
+  box.value = profile.start.join('\n');
+  $('start-note').textContent = startHint(profile.start, everyCommand);
+}
+$('start-list').oninput = e => {
+  const typed = e.target.value.split('\n'), list = startLines(typed);
+  $('start-note').textContent = startHint(typed, everyCommand);
+  if (!same(list, profile.start)) { profile.start = list; changed(); }
+};
+$('start-list').onblur = () => setTimeout(drawStart);
+function addToStart(line) {
+  if (!canStart()) return;
+  if (profile.start.length >= MAX_START) return status(`A profile can start with ${MAX_START} commands. Take one out first, under Profiles.`, 'bad');
+  profile.start.push(...startLines([line])); changed();
+  status(`Added ${line}. Change it under Profiles, at the top.`, 'good');
+}
+
 function drawSync() {
-  drawSetups();
+  drawSetups(); drawStart();
   $('sync').checked = sync;
   $('save').hidden = !live || (sync && !opened && !whyNotSynced());
 }

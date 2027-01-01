@@ -408,6 +408,7 @@ local function load_profile(quiet)
     end
     rev = rev + 1
     require('lib/gearmodes').loaded()
+    require('lib/startlist').loaded()
     if not quiet then note('Loaded profile ' .. profile_name) end
 end
 
@@ -455,23 +456,24 @@ local function import_text(text, into)
     end
     local files, path, changes, in_use = require('lib/files'), require('lib/setups').target(p, into or raw.setup)
     if not path then return false, 'There is no profile called ' .. tostring(raw.setup) .. ' any more' end
-    files.read_json(path) -- keeps a copy of a damaged one
+    local old = files.read_json(path) -- keeps a copy of a damaged one
+    if raw.start == nil then clean.start = profiles.commands(old.start) end -- a file or link somebody shared: your own commands stay
     if not files.write(path, profiles.encode(clean, p.main_job, sub)) then return false, 'Could not write the profile file' end
     os.remove(changes) -- the new profile already holds every choice
     local text_back = #dropped > 0 and ('Saved. Skipped, not in this game: ' .. table.concat(dropped, ', ')) or 'Saved'
     if not in_use then return true, text_back end -- you switched to another one while the page was saving
     -- The page saves as you edit, so keep what was learned about the game, and your place in a chain you didn't change.
     local learned, counts, pos, order = shared.refused, shared.refusals, shared.custom_pos, json.encode({profile.chain.mode, profile.chain.custom})
-    require('lib/gearmodes').saving(function() load_profile(true) end)
+    require('lib/startlist').saving(function() require('lib/gearmodes').saving(function() load_profile(true) end) end)
     shared.refused, shared.refusals = learned, counts
     if profile and json.encode({profile.chain.mode, profile.chain.custom}) == order then shared.custom_pos = pos end
     return profile ~= nil, text_back
 end
 
 require('lib/gearmodes').setup({profile = function() return profile end, save = save, say = say, note = note, gear = gear})
-require('lib/setups').setup({say = say, mode = require('lib/gearmodes').command, text = function() return export_text() end, load = function()
+require('lib/setups').setup({say = say, mode = require('lib/gearmodes').command, text = function() return export_text() end, load = function(same)
     local learned, counts = shared.refused, shared.refusals -- what was learned about the game is the same in every profile
-    load_profile(true)
+    if same then require('lib/startlist').saving(function() load_profile(true) end) else load_profile(true) end
     shared.refused, shared.refusals = learned, counts
 end})
 
@@ -1107,6 +1109,7 @@ windower.register_event('prerender', require('lib/safety').guard(function()
         move(s)
         low_hp_gear(s)
     end
+    require('lib/startlist').step(now)
     require('lib/gearmodes').step(s, on, shared.casting or fisher.busy(rod)) -- after the low HP gear, which goes first
     data = describe(s, require('lib/route').says(text, action, s), ctx)
     if now - last_draw > 0.2 then
@@ -1609,7 +1612,7 @@ do
         windower.create_dir(windower.addon_path .. 'exports')
         local f = io.open(windower.addon_path .. 'exports/' .. name, 'wb')
         if not f then return say('Could not write the file') end
-        f:write(export_text())
+        f:write((require('lib/startlist').leave_out(export_text()))) -- it may be for somebody else
         f:close()
         return say('Saved AutoPilot/exports/' .. name)
     end
@@ -1620,7 +1623,9 @@ do
         if not f then return say('Put the file at AutoPilot/profiles/' .. name .. ' first') end
         local text = f:read('*a')
         f:close()
-        local ok, message = import_text(text, '')
+        local clean_text, left = require('lib/startlist').leave_out(text)
+        local ok, message = import_text(clean_text, '')
+        if ok and left then say('Left out the commands it starts with: ' .. left .. '. Want them? Add them under Profiles on the page') end
         return say(message .. (ok and now:find('@') and '. It is in Main. Type //ap profile main to use it' or ''))
     end
     commands.gear = function(args, a2, cmd)
@@ -1898,7 +1903,7 @@ do
     commands.profile = function(args) require('lib/setups').command(args) end
     commands.profiles = commands.profile
     commands.reload = function(args, a2, cmd)
-        load_profile()
+        require('lib/startlist').saving(load_profile)
         return say(profile and ('Profile ' .. profile_name .. ' loaded') or 'No profile loaded')
     end
 
@@ -1907,6 +1912,8 @@ do
         if text then say(text) end
     end
     commands.routes = commands.route
+
+    require('lib/startlist').setup({profile = function() return profile end, run = function(args) handle(args) end, say = say, gear = gear})
 
     function handle(args)
         local cmd = args[1] and args[1]:lower():gsub('^[-/]+', '') or 'help' -- so -help and --help work too
