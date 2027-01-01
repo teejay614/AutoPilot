@@ -1099,7 +1099,7 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     s.calling_back = require('lib/inviting').calling()
     local action, text, ctx = nil, 'Fighting is off', {path = {}, held = {}}
     if switches.parts.on('fighting') then action, text, ctx = brain.decide(s, switches.parts.profile(profile)) end
-    if switches.parts.on('fighting') then -- calls your party in for Accession, asks a Red Mage for Refresh and Haste and a Bard for Ballad, if you switched that on
+    if switches.parts.on('fighting') then -- calls your party in for Accession, asks for the buffs you go without, if you switched that on
         local please = magic.call_line() or require('lib/asking').step(s, switches.parts.profile(profile))
         if please then windower.chat.input('/p ' .. please) end
     end

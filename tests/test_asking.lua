@@ -1,4 +1,4 @@
--- Asking in party chat for Refresh, Haste and Ballad: lib/asking.lua. 43 is Refresh, 33 Haste, 196 Ballad, 187 Sublimation storing, 188 full.
+-- Asking in party chat for the buffs you go without: lib/asking.lua. 43 is Refresh, 33 Haste, 196 Ballad, 187 Sublimation storing, 188 full.
 start_addon()
 local asking = require('lib/asking')
 local magic = require('lib/magic')
@@ -132,6 +132,42 @@ test('asking: Sublimation waits a while for the Red Mage, and no Refresh is aske
     s, p = party('RDM')
     p.magic.buffs.ask = false
     same((magic.upkeep(s, p) or {}).name, 'Sublimation', 'switched off')
+end)
+
+-- The same party, with you as a fighter who has nothing on.
+local function fighter(job, ...)
+    local s, p = party(...)
+    s.members[1].job, s.buffs = job, {}
+    return s, p
+end
+local function word(name) for _, x in ipairs(asking.THINGS) do if x.name == name then return x.word end end end
+
+test('asking: a Warrior asks for what helps its hits, and not for MP', function()
+    local s, p = fighter('WAR', 'RDM', 'BRD', 'COR', 'GEO', 'WHM')
+    local all = {}
+    for i, n in ipairs({'Haste', 'Songs', 'Rolls', 'Geomancy', 'Boost-STR', 'Protect', 'Shell'}) do all[i] = word(n) end
+    same(hear(s, p, 70)[1], table.concat(all, ' + ') .. ' please', 'all of them')
+    s, p = fighter('WAR', 'BRD', 'COR')
+    s.buffs = {[196] = true, [312] = true}
+    same(hear(s, p, 70)[1], word('Songs') .. ' + ' .. word('Rolls') .. ' please', "Ballad and Healer's Roll are no use")
+    s.buffs = {[214] = true, [321] = true}
+    same(#hear(s, p, 200), 0, 'March and Samurai Roll are')
+    s, p = fighter('WAR', 'WHM')
+    s.buffs = {[40] = true, [41] = true, [119] = true}
+    same(hear(s, p, 70)[1], HASTE .. ' please', 'Haste from a White Mage when there is no Red Mage')
+    s, p = fighter('DRK', 'BRD')
+    same(hear(s, p, 70)[1], BALLAD .. ' + ' .. word('Songs') .. ' please', 'a Dark Knight uses MP too')
+    s, p = fighter('WHM', 'COR', 'GEO')
+    same(#hear(s, p, 200), 0, 'a mage does not ask for them')
+end)
+
+test('asking: songs and rolls three times at most, until you have had them', function()
+    local s, p = fighter('WAR', 'COR')
+    same(#hear(s, p, 600), asking.TIMES, 'times')
+    s.buffs[317] = true
+    same(#hear(s, p, 10), 0, 'you have one')
+    s.buffs[317] = nil
+    same(#hear(s, p, 600), asking.TIMES, 'and it wore off')
 end)
 
 test('asking: the command, and the line in party chat', function()
