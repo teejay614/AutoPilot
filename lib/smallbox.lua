@@ -112,11 +112,11 @@ end
 function small.chain(c, over)
     local state = over and {'over', 'dim'} or c.burst and {('BURST %.1f'):format(c.burst), 'good'}
         or c.wait and {('WAIT %.1f'):format(c.wait), 'gold'} or {('GO   %.1f'):format(c.go), 'good'}
-    local L = {{{('SKILLCHAIN %s  '):format(c.step or ''), 'head'}, state}, {{w.cut(c.name, 32)}}}
+    local L = {{{('SKILLCHAIN step %s  '):format(c.step or ''), 'head'}, state}, {over and {w.cut(c.name, 32)} or fightbox.made(c, 32)}}
     if c.burst then L[3] = {{w.cut(c.elements, 32), over and 'dim' or 'info'}} end
     for i = 1, math.min(LINKS, #(c.links or {})) do
         local link = c.links[i]
-        L[#L + 1] = {{i == 1 and 'Next  ' or '      ', 'dim'}, {w.left(link.name, 16) .. ' ', over and 'dim' or link.next and 'good' or 'white'}, {link.result, over and 'dim' or 'gold'}}
+        L[#L + 1] = {{i == 1 and 'Next  ' or '      ', 'dim'}, {w.left(link.name, 16) .. ' ', over and 'dim' or link.next and 'good' or 'white'}, {link.result, over and 'dim' or fightbox.big(link.result) or 'gold'}}
     end
     if c.links and not c.links[1] then L[3] = {{'nothing of yours goes on', 'dim'}} end
     for i, line in ipairs(L) do L[i] = w.paint(line) end

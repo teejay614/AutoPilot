@@ -144,7 +144,7 @@ test('the wide strip: everything in eight lines, with the scoreboard, in a box o
     ap('overlay fight wide') play(1)
     end_ws(BUDDY, 'Upheaval', mob.id) play(1)
     same(#lines(window()), 8, 'lines')
-    check(window():find('SC %(Tes%) +%S+  1%.06M'), window()) has('SKILLCHAIN 1  WAIT') has('| Fusion, Compression') has("King's Justice 3 Light")
+    check(window():find('SC %(Tes%) +%S+  1%.06M'), window()) has('SKILLCHAIN step 1 WAIT') has('| Fusion, Compression') has("King's Justice 3 Light")
     local count = 0
     for _, b in pairs(boxes) do if b.shown and b.text and b.text:find('AutoPilot ', 1, true) then count = count + 1 end end
     same(count, 1, 'windows')
@@ -284,12 +284,12 @@ test('the skillchain comes up with the small one, and goes a few seconds after i
     begin('WAR', 'SAM') ap('overlay fight small') play(1)
     same(small.now().pop, nil, 'there is none')
     end_ws(BUDDY, 'Upheaval', mob.id) play(0.5)
-    check(plain(small.now().pop):find('^SKILLCHAIN 1  WAIT %d%.%d\nFusion'), small.now().pop) check(plain(small.now().pop):find("Next +King's Justice +Light"), small.now().pop)
-    check(shown('SKILLCHAIN 1'), 'not on the screen')
+    check(plain(small.now().pop):find('^SKILLCHAIN step 1  WAIT %d%.%d\nFusion'), small.now().pop) check(plain(small.now().pop):find("Next +King's Justice +Light"), small.now().pop)
+    check(shown('SKILLCHAIN step 1'), 'not on the screen')
     local waited = 0
     while not small.now().pop:find('over', 1, true) and waited < 30 do play(0.5) waited = waited + 0.5 end
     check(waited < 30, 'it is never over')
-    play(3.5) check(small.now().pop, 'gone too soon') play(2.5) same(small.now().pop, nil, 'after 5 seconds') check(not shown('SKILLCHAIN 1'), 'still on the screen')
+    play(3.5) check(small.now().pop, 'gone too soon') play(2.5) same(small.now().pop, nil, 'after 5 seconds') check(not shown('SKILLCHAIN step 1'), 'still on the screen')
     ap('overlay popup 0') check(said('stays 0 seconds')) same(small.stays(), 0, 'seconds') ap('overlay popup 99') same(small.stays(), 60, 'seconds') play(1)
     check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\tsmall\t60\t0\t0\n'), 'the page')
     same(browse('POST', '/overlay', 'popup 5'), 200, 'from the page') same(small.stays(), 5, 'seconds')
@@ -360,7 +360,7 @@ test('every line of a column starts at the same place, and it is always as wide'
         return across
     end
     local before = look()
-    end_ws(BUDDY, 'Upheaval', mob.id) play(1) has('SKILLCHAIN 1')
+    end_ws(BUDDY, 'Upheaval', mob.id) play(1) has('SKILLCHAIN step 1')
     same(look(), before, 'letters across, with a skillchain')
 end)
 
@@ -499,6 +499,29 @@ test('what you are low on goes at the bottom of the Damage card', function()
     check(not table.concat((card({item('Grape Daifuku', 0)}, false, false))):find('LOW'), 'in the strip')
 end)
 
+test('the four biggest skillchains have a colour of their own, and the card says step', function()
+    local function card(c)
+        local d = {tp = 0, now = 0, acts = {}, moves = {}, debuffs = {}, more = 0, chain = c}
+        for _, x in ipairs(fightbox.strip({on = true, job = 'WAR/SAM'}, d, true, false, true).columns) do if x.key == 'chain' then return x.text end end
+    end
+    local links = {{name = 'Upheaval', level = 4, result = 'Radiance', next = true}, {name = 'Full Break', level = 2, result = 'Distortion'}}
+    local text = card({name = 'Light', step = 2, wait = 2.8, links = links})
+    same(lines(plain(text))[2], 'CHAIN step 2  WAIT 2.8s', 'the first line') check(#lines(plain(text))[2] <= fightbox.SAME, 'too wide')
+    check(text:find('\\cs%(255,240,130%)LIGHT'), text) check(text:find('\\cs%(255,240,130%)Radiance'), text)
+    local d = {tp = 3000, mpp = 100, now = 50, note = 'x', more = 0, debuffs = {}, hpp = 50, foe = 'A Crab', acts = {{name = "King's Justice", result = '10,667', at = 35}, {name = 'Full Break', result = '', at = 1}},
+        moves = {{name = 'Bubble Shower', result = 'STR Down', at = 30}, {name = 'Big Scissors', result = '466', at = 30}}, doing = {name = 'Mega Scissors', on = 'on You'}}
+    local seen = ''
+    for _, x in ipairs(fightbox.strip({on = true, job = 'WAR/SAM'}, d, true, false, true).columns) do
+        for _, line in ipairs(lines(plain(x.text))) do check(#line <= fightbox.SAME, x.key .. ' is too wide: ' .. line) seen = seen .. line .. '\n' end
+    end
+    for _, what in ipairs({"15s King's Justice 10,667", 'Bubble Sho.* STR Down', '20s Big Scissors +466', 'Now Mega Scissors +on You'}) do check(seen:find(what), what .. ' is not in\n' .. seen) end
+    check(card({name = 'Umbra', step = 4, go = 2, links = {}}):find('\\cs%(205,150,255%)UMBRA'), 'Umbra')
+    check(card({name = 'Darkness', step = 3, burst = 5, elements = 'Ice'}):find('\\cs%(205,150,255%)DARKNESS'), 'the burst')
+    check(not card({name = 'Light', step = 1, go = 2, links = {}}):find('LIGHT'), 'only what the first weaponskill has')
+    local pop = require('lib/smallbox').chain({name = 'Darkness', step = 2, go = 3, links = {{name = 'Upheaval', result = 'Umbra', next = true}}})
+    check(pop:find('205,150,255%)DARKNESS') and pop:find('205,150,255%)Umbra') and plain(pop):find('^SKILLCHAIN step 2'), pop)
+end)
+
 test('all the cards the same size', function()
     begin('WAR', 'SAM') ap('overlay fight wide') play(1)
     ap('overlay fight same') ap('overlay arrange') play(1) -- it puts each on its own too
@@ -510,7 +533,7 @@ test('all the cards the same size', function()
         chain = chain or c.key == 'chain'
         for line in (c.text .. '\n'):gmatch('(.-)\n') do check(#plain(line) <= fightbox.SAME, c.key .. ' is too wide: ' .. plain(line)) end
     end
-    check(chain, 'no skillchain') check(8 * (fightbox.SAME * 7.55 + 12) <= 1760, 'eight do not fit beside each other')
+    check(chain, 'no skillchain') check(8 * (fightbox.SAME * 7.55 + 12 + 3) <= 1650, 'eight do not fit beside each other')
     check(select(2, browse('GET', '/state')):find('\ncards\t1\t0\n'), 'the page')
     ap('overlay fight same') play(1) check(strip.boxes()[1].wide ~= strip.boxes()[3].wide, 'still the same size')
     ap('overlay arrange back') play(1) ap('overlay fight apart') play(1)

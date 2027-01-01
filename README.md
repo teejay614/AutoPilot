@@ -113,7 +113,7 @@ ENEMY   Bubble Shower           on you   now
 - **The skillchain** comes up in a box of its own, near the middle of your screen, and only while there is one:
 
   ```
-  SKILLCHAIN 1  GO   6.5
+  SKILLCHAIN step 1  GO   6.5
   Fusion
   Next  King's Justice   Light
         Ukko's Fury      Light
@@ -126,7 +126,7 @@ ENEMY   Bubble Shower           on you   now
 
 ```
 AutoPilot ON  WAR/SAM     Exemplar 88.2k/hr  ML 24 in 2h 10m     Limit 61.4k/hr  12/30 merits                                                                       | GEAR Chango
-YOU  TP 1,840              | LOCUS GHOST CRAB  61%  +2  | DEBUFFS             | PARTY DEBUFFS         | DAMAGE     DPS  Total | TAKEN       /s  Total | SKILLCHAIN 2  GO 4.2s         | DT TH None
+YOU  TP 1,840              | LOCUS GHOST CRAB  61%  +2  | DEBUFFS             | PARTY DEBUFFS         | DAMAGE     DPS  Total | TAKEN       /s  Total | SKILLCHAIN step 2 GO 4.2s     | DT TH None
 Now  Using King's Justice  | Now  Bubble Shower  on you | Paralyze II    ! ~8 | You      STR Down     | Teejay    1404 412.0k | Kujat       28   8.2k | Fusion                        | PDT 50% MDT 50%
  3s  Upheaval       21,287 |  8s  Big Scissors      339 | Slow II         ~24 | Joachim  Silence +2   | Joachim    321  94.5k | Teejay       9   2.6k | > King's Justice 3 Light      | Haste 38% 29% 10%
  9s  Full Break      7,293 | 19s  Bubble Showe STR Down | Dia III       ~2:44 | Ulmia    Bio*         | Apururu    252  74.3k |                       |   Ukko's Fury    3 Light      | HP+0 MP+0 TP+0
@@ -145,6 +145,7 @@ Your equipment is at its right end. It needs a screen about 1900 wide for all of
   On the lower half of your screen both grow upwards, so they stay off your chat.
 - Your equipment goes back to its own place, and you drag that one as well.
 - **Cards all the same size**, on the page or with `//ap overlay fight same`, makes each as wide and as high as the others. Eight of them fit beside each other on a screen 1920 wide.
+- **Skillchain**: step 2 is two weaponskills in a row on the enemy, step 3 is three, and so on. GO is how long you have for the next one. Light and Radiance are yellow, Darkness and Umbra purple, as those four hit hardest.
 - What you are running low on can go at the bottom of the Damage card, in place of its own box: tick it on the page, or type `//ap overlay fight low`. It names three, and then how many more.
 - **Arrange my cards** on the page, or `//ap overlay arrange`, puts them in a layout like the one of FFXIV. What you watch in a fight goes in a row above your chat: You, Skillchain, your enemy, its debuffs and Party debuffs.
   Gear, Damage, Taken and what you are low on go down the left edge, with Points beside them. You can still drag each one.
