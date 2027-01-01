@@ -3,7 +3,7 @@
 
 _addon.name = 'AutoPilot'
 _addon.author = 'teejay614'
-_addon.version = '0.67.2'
+_addon.version = '0.68.0'
 _addon.commands = {'autopilot', 'ap'}
 
 local config = require('config')
@@ -748,6 +748,7 @@ end
 
 -- by_hand: you turned it off yourself, so your boxes go away too. When you zone they stay.
 local function set_on(value, why, by_hand)
+    require('lib/again').forget()
     if value or by_hand then displays.hide(not value and require('lib/everyjob').on('offhides')) end
     if value == on then return end
     if value and not switches.parts.on('fighting') then return say(switches.parts.refuse('fighting')) end
@@ -2440,7 +2441,17 @@ windower.register_event('load', function()
             require('lib/inviting').levels(id, told)
         end
     end
-    if windower.ffxi.get_player() then load_profile() end
+    local me = windower.ffxi.get_player()
+    if me then load_profile() end
+    local again = require('lib/again')
+    if me and again.start(me.name, os.time()) then
+        coroutine.schedule(function()
+            local goes, camp = again.back(again.who())
+            if not goes or not profile or not switches.parts.on('fighting') then return end
+            set_on(true, 'as before the reload')
+            if camp then shared.camp, shared.camp_check = camp, false end
+        end, again.WAIT)
+    end
     windower.send_command('wait 1;gs c autopilot') -- ask GearSwap for its current modes
 end)
 
@@ -2617,6 +2628,8 @@ windower.register_event('logout', function()
 end)
 
 windower.register_event('unload', function()
+    local who = on and require('lib/everyjob').on('stayon') and require('lib/again').who()
+    if who then require('lib/again').leave(who, shared.camp, os.time()) end
     require('lib/keys').stop()
     require('lib/met').save()
     require('lib/lasts').save()
