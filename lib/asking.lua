@@ -74,7 +74,7 @@ local function giver(s, p, x)
     if fighter and x.backup and not s.spells[x.name] then return player(s, x.backup) end
 end
 
-local function wanted(s, p) return p.magic.buffs.ask and s.on and not s.town and s.hpp > 0 end
+local function wanted(s, p) return p.magic.buffs.ask and not s.quiet and s.on and not s.town and s.hpp > 0 end
 
 -- Should Sublimation wait? Yes for up to HOLD seconds while a Red Mage may still cast Refresh on you.
 function asking.holds(s, p)

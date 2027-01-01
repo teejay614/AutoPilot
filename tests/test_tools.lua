@@ -612,6 +612,19 @@ test('Ailments in party chat: says it when your own weaponskill stunned a move y
     stop_fighting() ap('callout stun remove big scissors') ap('callout off')
 end)
 
+test('posts off holds back everything in party chat, and posts on switches it all on', function()
+    add_friend('p1', 7001, 'Pal') ap('posts on') play(1)
+    check(said('posts ON'), 'it does not say so') clear()
+    ailment(15) play(0.5) check(said_p('Doomed'), 'on')
+    clear() ap('callout list') for _, what in ipairs({'dispel', 'erase', 'sleep'}) do check(said(what), what .. ' is not on the list') end
+    clear() ap('buff list') ap('posts') check(said('Dispel and Stun ON, asking for buffs on this job ON'), 'how it is')
+    ap('posts off') play(31) clear() ailment(15) play(6) check(not said_p(''), 'off')
+    ap('callout on') check(said('all party posts are off'), 'it does not say why it stays quiet')
+    ailment(7) ap('posts on') play(6) check(not said_p('Petrified'), 'one from while it was off')
+    ap('posts maybe') check(said('on or off'), 'another word')
+    ap('callout off') ap('callout reset') ap('buff ask off')
+end)
+
 test('Ailments in party chat: asks for Dispel when a buff stays on the enemy you fight', function()
     local mob = add_mob({id = 17000955, name = 'Test Ghost Crab', far = 3})
     local other = add_mob({id = 17000956, name = 'Other Crab', far = 6})

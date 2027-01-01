@@ -1094,6 +1094,8 @@ Change that in [Config](#choosing-what-you-use) or with `//ap show <name>`. `//a
   - `//ap callout stun add mega scissors` asks for Stun the moment the enemy you fight starts that move: `{Stun} {please}! Locus Ghost Crab: Mega Scissors`. Nothing is on that list at first.
     When your own weaponskill, job ability or Stun stops a move on that list, it says so too: `{Smash Axe} used on Locus Ghost Crab to stun Mega Scissors`.
     Pick only the dangerous ones, as your party has just a few seconds. You can add them on the page too.
+  - `//ap posts off` holds back everything it says in party chat by itself, on every job: these, asking for buffs and calling your party in for Accession. Your choices are kept.
+    `//ap posts on` switches them all on: the usual ailments, Erase, Dispel, Stun on your list, and asking for buffs on the job you are on.
   - It only asks for those three if a player in your party has a job that can do it, as main or support job. If it doesn't know their jobs, it asks.
 - Some addons can't move in: XIPivot, ModernXI, XIris and Guildwork have parts of their own outside Lua. Keep loading those separately.
 
@@ -1146,6 +1148,7 @@ It works without the game too, on [the public page](https://teejay614.github.io/
 | `//ap show omen`, `autojoin`, `autora`, `rolltracker`, `instals`, `sellnpc`, `dupefind`, `findall`, `pouches`, `spellcheck`, `treasury`, `whereisdi`, `shopprices`, `limbus`, `hunt` | Turn a tool on or off |
 | `//ap scoreboard reset`, `//ap equipviewer size 32` | The displays' own commands, once they are on. `//sb`, `//ev` and `//sc` do the same |
 | `//ap show list` | Which displays are on |
+| `//ap posts on` or `off` | Everything it says in party chat by itself, all at once |
 | `//ap callout on` or `off` | Say in party chat when you are asleep, petrified, doomed and so on. `callout add paralysis`, `callout add dispel`, `callout add erase`, `callout stun add mega scissors`, `callout remove sleep`, `callout list`, `callout reset` |
 | `//ap overlay timers` | Same as full, plus your job abilities and their timers |
 | `//ap overlay list [on\|off]`, `names`, `chain`, `timers on` or `off` | Only that part of the main box: the list of priorities, the ability names in it, the skillchain steps, or the ability timers. `full`, `small` and `timers` set them all at once |

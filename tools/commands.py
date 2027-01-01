@@ -23,7 +23,7 @@ GROUPS = [
     ('Healing', 'Cures, status effects and raising, for you and your party.', {'cure': 'cure hp 75', 'cura': 'cura on', 'waltz': 'waltz on', 'blue': 'blue on', 'status': 'status paralysis off', 'raise': 'raise on', 'helper': 'helper list'}),
     ('Magic and pets', 'Buffs, debuffs, bursts, songs, rolls, geomancy, runes and blood pacts.', {'buff': 'buff haste on', 'debuff': 'debuff slow on', 'dispel': 'dispel on', 'burst': 'burst holy on', 'song': 'song add victory march', 'roll': 'roll chaos > samurai', 'geo': 'geo indi fury',
         'rune': 'rune ignis ignis lux', 'pact': 'pact volt strike', 'skillup': 'skillup 400', 'default': 'default cures'}),
-    ('Trusts, medicine and food', 'Who it calls, and which items it uses on you.', {'trust': 'trust save', 'med': 'med add echo drops', 'food': 'food add sushi', 'callout': 'callout list', 'invite': 'invite add Joachim'}),
+    ('Trusts, medicine and food', 'Who it calls, and which items it uses on you.', {'trust': 'trust save', 'med': 'med add echo drops', 'food': 'food add sushi', 'callout': 'callout list', 'posts': 'posts off', 'invite': 'invite add Joachim'}),
     ('Gear', 'GearSwap, gear modes, and which gear is best.', {'gearswap': 'gs warp', 'gear': 'gear DT', 'weapon': 'weapon Chango', 'lowhp': 'lowhp on', 'needs': 'needs', 'best': 'best war', 'fit': 'fit war'}),
     ('Fishing, crafting and prices', 'Catch, make, buy and sell.', {'fish': 'fish limit 50', 'craft': 'craft bronze ingot 12', 'watch': 'watch add shard of mercy 350k', 'auctions': 'auctions'}),
     ('Missions and content', 'What you finished, and what is left.', {'missions': 'missions promathia', 'quests': 'quests bastok', 'assault': 'assault lebros', 'gaol': 'gaol 1', 'besieged': 'besieged'}),
@@ -34,7 +34,7 @@ GROUPS = [
 
 # The label of each command. One whose first line in the help is NAME [on|off] is a switch by itself, so it isn't here.
 KINDS = {
-    'switch': ['on / off', 'use', 'show', 'ja', 'spam'],
+    'switch': ['on / off', 'posts', 'use', 'show', 'ja', 'spam'],
     'setting': ['overlay', 'order', 'hold', 'sc', 'chain', 'fight', 'enemy', 'range', 'back', 'side', 'watch'],
     'action': ['ui', 'route', 'follow', 'default', 'skillup', 'pact', 'craft', 'gear', 'weapon', 'profile', 'export', 'import', 'reload', 'logs'],
     'shows': ['help', 'lasts', 'needs', 'best', 'fit', 'auctions', 'missions', 'quests', 'assault', 'gaol', 'besieged', 'tools'],
