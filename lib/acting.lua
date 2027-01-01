@@ -255,11 +255,13 @@ function acting.check_attempt(s)
             require('lib/logbook').write(1, 'pull', pulling.why.text)
         end
         -- Attacking or pulling may just have been too soon. The game can ignore both for some seconds after an enemy appears.
-        local quick = (shared.attempt.pull or shared.attempt.attack) and support.PULL_TRIES - 1 or n:sub(1, 1) == '#' and 1 or 0
+        local seeing = n:sub(1, 4) == '#see'
+        local quick = (shared.attempt.pull or shared.attempt.attack) and support.PULL_TRIES - 1 or seeing and support.SEE_TRIES - 1 or n:sub(1, 1) == '#' and 1 or 0
         if shared.attempt.on_the_way and (s.in_range or shared.fails[n] < support.PULL_TRIES) then -- you are closer now, so go again right away
             shared.backoff[n] = nil
             if s.in_range then shared.fails[n] = nil end
         elseif shared.attempt.on_the_way then shared.fails[n], shared.backoff[n] = nil, s.now + 5
+        elseif seeing and shared.fails[n] <= quick then shared.backoff[n] = nil -- no rest, or it would go to an enemy further away meanwhile
         else shared.backoff[n] = s.now + (shared.fails[n] <= quick and 0.5 or math.min(60, 5 * (shared.fails[n] - math.max(0, quick - 1)))) end
         if trust_by_name[n] then -- probably not allowed here, so give the others a rest too
             shared.trust_fails = shared.trust_fails + 1

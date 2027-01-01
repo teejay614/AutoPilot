@@ -519,6 +519,7 @@ All of this is off until you turn it on, on the Combat page or with the commands
   Camps work in every mode but `off` and `target`.
 - **Pull**: with "Pull enemies before attacking" on, it brings each new enemy to you instead of running in. Make a list of what to pull with:
   any ability or spell that goes on an enemy, like Provoke, Flash or Dia, or Ranged attack. It uses the first one that is ready, and waits for one if none are.
+  - Right after a kill the game can ignore targeting for some seconds. It then keeps trying the nearest enemy, and only goes on to the next one after about 5 seconds.
   - It runs until the enemy is in reach (about 16 yalms for Provoke, 20 for spells, 24 for a ranged attack), then pulls.
     If the pull is still recharging, it runs there meanwhile and pulls as soon as it is ready. With a camp, it waits at the camp instead.
   - If the game ignores the pull, as it can when the enemy has only just appeared, it tries again right away, up to 5 times. After that it waits a little longer each time.
