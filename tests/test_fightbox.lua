@@ -551,16 +551,16 @@ test('the card with the buffs of your party', function()
     end
     local got, first = card(b)
     local text = table.concat(got.buffs, '|')
-    check(text:find('PARTY BUFFS|All Haste, Protect, Shell|Frodobald no Haste', 1, true), text)
-    check(table.concat(card(buffs.look({party[1], party[2]}, known)).buffs, '|'):find('Shell|Everyone has them all', 1, true), 'nobody misses one')
+    check(text:find('PARTY BUFFS|Haste        Protect|Shell|Frodobald no Haste', 1, true), text)
+    check(table.concat(card(buffs.look({party[1], party[2]}, known)).buffs, '|'):find('Haste        Protect|Shell| |', 1, true), 'nobody misses one')
     check(got.points and not first:find('Exemplar'), 'points not on their card')
     got, first = card(nil, true)
     check(not got.points and not got.buffs and first:find('ON  WAR/SAM +Exemplar 24.9k/hr  ML 48 in 56h 26m +Limit 619.5k/hr  75/75 merits'), first)
     local every = {} for id = 1, 640 do every[#every + 1] = id end
     party = {} for i = 1, 6 do party[i] = member('Averylongname', i, i == 6 and {} or i == 5 and {33} or every) end
     for _, line in ipairs(card(buffs.look(party, known)).buffs) do check(#line <= fightbox.SAME, 'too wide: ' .. line) end
-    check(#card(buffs.look(party, known)).buffs <= 9, 'too high')
-    check(table.concat(card(buffs.look({member('Tester', 1, {33}, {me = true})}, known)).buffs, '|'):find('All Haste| ', 1, true), 'alone')
+    check(#card(buffs.look(party, known)).buffs <= 9, 'too high') check(table.concat(card(buffs.look(party, known)).buffs, '|'):find(' +%+%d+ more|'), 'how many more')
+    check(table.concat(card(buffs.look({member('Tester', 1, {33}, {me = true})}, known)).buffs, '|'):find('|Haste| ', 1, true), 'alone')
 end)
 
 test('the two party cards have the full names', function()
