@@ -172,6 +172,7 @@ local shared = {
     ws_gap = nil,                  -- how close this enemy needs you for a weaponskill
     trust_fails = 0,               -- trusts refused in a row
     trust_soon = 0,                -- and how often it was only too soon after a fight
+    trust_full = 0,                -- or the game said you have the most trusts already
     powers = {},                   -- HP your own cures restore, learned as you cast them
     speed = {}, immune = {},       -- how fast you cast with each magic skill, and which enemies can't get which debuffs
     looked_at = 0,                 -- when it last looked at the enemies around you
@@ -2631,6 +2632,7 @@ windower.register_event('zone change', function()
     require('lib/gaol').left()
     shared.chains = {}
     shared.busy_until, shared.busy_text = os.clock() + 5, 'Zoning'
+    shared.trust_soon, shared.trust_full = 0, 0
     shared.backoff, shared.fails, shared.attempt, shared.trust_fails, shared.fighting, shared.left, shared.leaving = {}, {}, nil, 0, nil, nil, nil
     shared.camp, shared.homeward, shared.unreachable, pulling.pulled, pulling.to = nil, nil, {}, nil, nil
     shared.casting, shared.refused_casts = nil, 0

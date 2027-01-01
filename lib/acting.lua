@@ -230,7 +230,7 @@ end
 
 local SOON_TRIES = 3   -- "Unable to cast spells at this time" this often before one fight, and it counts as refused
 local SOON_REST = 2    -- seconds until it calls again after that
-local FULL_REST = 20   -- and while the game still keeps the place of somebody who left
+local FULL_REST, FULL_MOST = 30, 180 -- while the game says you have the most trusts: longer after each time, as every try holds up a fight
 
 -- The game refused a trust for something that passes by itself. That says nothing about the trust or the area, so neither counts as refused.
 -- Too soon after a fight: the next fight waits while it calls again. No place yet: it fights on, and tries between fights.
@@ -240,8 +240,9 @@ local function trust_passes(n, now, passes)
         shared.trust_soon = shared.trust_soon + 1
         if shared.trust_soon > SOON_TRIES then return false end
     end
+    if passes == 'full' then shared.trust_full = shared.trust_full + 1 end
     shared.trust_fails = passes == 'full' and support.TRUST_TRIES or 0
-    local till = now + (passes == 'full' and FULL_REST or SOON_REST)
+    local till = now + (passes == 'full' and math.min(FULL_MOST, FULL_REST * shared.trust_full) or SOON_REST)
     shared.backoff[n], shared.backoff['#trust'] = till, till
     return true
 end
@@ -259,7 +260,7 @@ function acting.check_attempt(s)
         shared.fails[n] = nil
         if shared.attempt.key then shared.fails[shared.attempt.key] = nil end
         if shared.attempt.waltz then magic.heal.reached(shared.attempt.waltz) end
-        if trust_by_name[n] then shared.trust_fails = 0 require('lib/trustwhy').came(n) end
+        if trust_by_name[n] then shared.trust_fails, shared.trust_full = 0, 0 require('lib/trustwhy').came(n) end
     elseif shared.attempt.waltz and magic.heal.refuse(shared.attempt.waltz, s.now, shared.attempt.told) then -- left out until they come closer
         note(("%s can't reach %s, waiting for them to come closer"):format(n, shared.attempt.waltz.who))
     elseif trust_by_name[n] and trust_passes(n, s.now, require('lib/trustwhy').passes(shared.attempt.why or '')) then
