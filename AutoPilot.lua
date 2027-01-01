@@ -1534,13 +1534,17 @@ do
             local finish = on_off(args[3], profile.chain.finish ~= false)
             if finish then profile.chain.finish = nil else profile.chain.finish = false end -- only kept when it is off
             say('Your strongest weaponskill for a nearly dead enemy, instead of a new chain: ' .. (finish and 'ON' or 'OFF'))
+        elseif a2 == 'breaks' then
+            local once = on_off(args[3], profile.chain.breaks ~= false)
+            if once then profile.chain.breaks = nil else profile.chain.breaks = false end -- only kept when it is off
+            say('Full Break and the other breaks only once on each enemy: ' .. (once and 'ON' or 'OFF'))
         elseif a2 == 'off' or a2 == 'auto' or a2 == 'custom' or (n and n >= 2 and n <= chain.MAX_STEPS and n % 1 == 0) then
             profile.chain.mode = a2
             local _, skill = snapshot.main_weapon()
             if a2 ~= 'off' and skill then profile.chain.off[skill] = nil end
             say('Skillchains: ' .. view.chain_label(a2))
         else
-            return say('Use //ap sc off, auto, custom, finish, or 2 to 6')
+            return say('Use //ap sc off, auto, custom, finish, breaks, or 2 to 6')
         end
         save()
     end
@@ -2436,6 +2440,7 @@ local function action_message(data)
         require('lib/partylog').died(number(0x05, 4), target, message, os.clock())
         require('lib/lasts').died(target, os.time())
         require('lib/overkill').died(target)
+        require('lib/breaks').died(target)
         require('lib/bars').died(target)
     end
     status.message(target, message, param, os.clock())
@@ -2530,6 +2535,7 @@ windower.register_event('zone change', function()
     require('lib/movelog').clear()
     require('lib/fightbox').clear()
     require('lib/overkill').clear()
+    require('lib/breaks').clear()
     require('lib/gaol').left()
     shared.chains = {}
     shared.busy_until, shared.busy_text = os.clock() + 5, 'Zoning'

@@ -8,6 +8,7 @@ local react = require('lib/react')
 local roles = require('lib/roles')
 local area = require('lib/area')
 local finish = require('lib/finish')
+local breaks = require('lib/breaks')
 local brain = {}
 
 local JA_TIME = 1.2        -- seconds one job ability costs
@@ -80,12 +81,22 @@ local function with_others(c, me)
 end
 
 -- Follow the player's own weaponskill order. Returns false if there isn't one for this weapon.
-local function plan_custom(s, ctx, c, opt)
+-- skip: the breaks it doesn't need now, by name. Your order goes on without them.
+local function plan_custom(s, ctx, c, opt, skip)
     local list = s.custom
     if not list or #list == 0 then return false end
     local full = chain.walk(list, opt)
+    local function wanted(from)
+        for i = from, from + #list - 1 do
+            local at = (i - 1) % #list + 1
+            if not skip[list[at].name] then return at end
+        end
+        return from
+    end
+    local start = wanted(1)
     local pos = s.custom_pos or 1
     if pos > #full then pos = 1 end
+    pos = wanted(pos)
     if full[pos].result then
         -- This step needs a link. If the window is gone, start over.
         local result, level
@@ -94,12 +105,17 @@ local function plan_custom(s, ctx, c, opt)
             full[pos].result, full[pos].level = result, level
             ctx.live = c
         else
-            pos = 1
+            pos = start
         end
+    end
+    if pos == start and pos > 1 and not ctx.live then -- this one opens now, so see what the steps after it make
+        local rest = {}
+        for i = pos, #list do rest[#rest + 1] = list[i] end
+        for i, step in ipairs(chain.walk(rest, opt)) do full[pos + i - 1] = step end
     end
     if c and not ctx.live and with_others(c, s.player.name) then
         -- Somebody else used one in between, and your next step doesn't go on it: close it with one that does.
-        local path = chain.continue(c.props, c.step, 1, s.ws, opt)
+        local path = chain.continue(c.props, c.step, 1, breaks.without(s.ws, skip), opt)
         if path[1] and path[1].level >= WORTH then
             ctx.live, ctx.path, ctx.more_steps = c, path, false
             return true
@@ -108,7 +124,7 @@ local function plan_custom(s, ctx, c, opt)
     for i = pos, #full do ctx.path[#ctx.path + 1] = full[i] end
     ctx.custom = {full = full, pos = pos}
     ctx.more_steps = full[pos + 1] ~= nil and full[pos + 1].result ~= nil
-    ctx.long_chain = pos == 1 and #full >= 3 and full[2].result ~= nil and full[3].result ~= nil
+    ctx.long_chain = pos == start and #full >= pos + 2 and full[pos + 1].result ~= nil and full[pos + 2].result ~= nil
     return true
 end
 
@@ -119,9 +135,10 @@ function brain.plan(s, p)
     local c = s.chain
     if c and (c.closed or s.now > c.close_at - CLOSE_MARGIN) then c = nil end
     local ctx = {mode = mode, steps = steps, long_chain = steps ~= nil and steps >= 3, path = {}}
-    local list, opt = s.ws, {aeonic_from = s.aeonic_from, broken = s.broken}
+    local skip = breaks.unneeded(s, p)
+    local list, opt = breaks.without(s.ws, skip), {aeonic_from = s.aeonic_from, broken = s.broken}
     if mode == 'custom' then
-        if plan_custom(s, ctx, c, opt) then return ctx end
+        if plan_custom(s, ctx, c, opt, skip) then return ctx end
         mode = 'auto' -- no chain saved for this weapon
     end
     -- With skillchains off for this weapon, repeat the weaponskill picked for it.

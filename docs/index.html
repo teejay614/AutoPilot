@@ -534,6 +534,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
             <label class="field" id="ws-tp-field">Use weaponskills at this TP <input type="number" id="ws-tp" min="1000" max="3000" step="50"></label>
             <label class="field" id="start-tp-field">Start the chain at this TP <input type="number" id="start-tp" min="1000" max="3000" step="50"></label>
             <label style="min-height:38px"><input type="checkbox" class="switch" id="chain-finish"> Finish nearly dead enemies with your strongest weaponskill</label>
+            <label style="min-height:38px"><input type="checkbox" class="switch" id="chain-breaks"> Use Full Break and the other breaks only once on each enemy</label>
             <label id="aeonic-label" style="min-height:38px"><input type="checkbox" class="switch" id="aeonic"> <span id="aeonic-text"></span></label>
           </div>
           <p class="note" id="empty-note" style="margin-top:12px" hidden>Your chain is empty, so for now it closes any chain it sees, yours or anyone else's. Pick weaponskills below to use your own order instead.</p>
@@ -2036,7 +2037,7 @@ function clean(raw) {
     }),
     ws: {on: ws.on !== false, tp: num(ws.tp, 1000, 3000, 1000), prefer: byKey(ws.prefer, isWeapon), prefer_by_mode: byKey(ws.prefer_by_mode, () => true), avoid: wsList(ws.avoid),
       tp_by: Object.fromEntries(Object.entries(obj(ws.tp_by)).filter(([k, v]) => Object.hasOwn(allWs, k) && typeof v === 'number').map(([k, v]) => [k, num(v, 1000, 3000, 1000)]))},
-    chain: {mode: [...$('mode').options].some(o => o.value === String(c.mode)) ? String(c.mode) : 'auto', start_tp: num(c.start_tp, 1000, 3000, 2000), ...(c.finish === false ? {finish: false} : {}), custom: byKey(c.custom, isWeapon),
+    chain: {mode: [...$('mode').options].some(o => o.value === String(c.mode)) ? String(c.mode) : 'auto', start_tp: num(c.start_tp, 1000, 3000, 2000), ...(c.finish === false ? {finish: false} : {}), ...(c.breaks === false ? {breaks: false} : {}), custom: byKey(c.custom, isWeapon),
       off: Object.fromEntries(Object.entries(obj(c.off)).filter(([k, v]) => isWeapon(k) && v === true)),
       spam: Object.fromEntries(Object.entries(obj(c.spam)).filter(([k, v]) => isWeapon(k) && isText(v) && Object.hasOwn(WEAPONSKILLS[k], v))),
       aeonic: Object.fromEntries(Object.entries(obj(c.aeonic)).filter(([k, v]) => isWeapon(k) && typeof v === 'boolean'))},
@@ -2234,7 +2235,7 @@ function drawChain() {
   $('tp-note').hidden = !order.length;
   $('tp-note').textContent = 'Type the TP to save up before each one. Left blank, it uses the grey number.' + (steps.some(s => s.made) ? ' If the skillchain is about to run out, the next one goes at 1000 or more so the chain is not lost.' : '');
   const mine = order.length > 0 && profile.chain.mode === 'custom'; // then every step has its own TP box
-  $('ws-tp').value = profile.ws.tp; $('start-tp').value = profile.chain.start_tp; $('chain-finish').checked = profile.chain.finish !== false;
+  $('ws-tp').value = profile.ws.tp; $('start-tp').value = profile.chain.start_tp; $('chain-finish').checked = profile.chain.finish !== false; $('chain-breaks').checked = profile.chain.breaks !== false;
   $('ws-tp-field').hidden = mine; $('start-tp-field').hidden = !(+profile.chain.mode >= 3);
   const spam = profile.chain.off[weapon] === true, favourite = profile.ws.prefer[weapon]?.[0], top = profile.chain.spam[weapon] || favourite;
   $('chain-on').checked = !spam;
@@ -6563,6 +6564,7 @@ const bindNumber = (id, low, high, set) => $(id).onchange = e => { set(num(e.tar
 bindNumber('ws-tp', 1000, 3000, v => profile.ws.tp = v);
 bindNumber('start-tp', 1000, 3000, v => profile.chain.start_tp = v);
 $('chain-finish').onchange = e => { if (e.target.checked) delete profile.chain.finish; else profile.chain.finish = false; changed(); };
+$('chain-breaks').onchange = e => { if (e.target.checked) delete profile.chain.breaks; else profile.chain.breaks = false; changed(); };
 bindNumber('area-count', 2, 10, v => profile.area.count = v);
 $('area-on').onchange = e => { profile.area.on = e.target.checked; changed(); };
 $('area-pick').onchange = e => { profile.area.pick[weapon] = e.target.value; changed(); };
