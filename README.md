@@ -655,6 +655,11 @@ Switch it on with `//ap invite on` and say who may ask with `//ap invite add <na
 - **How many of each**: at most 5 to carry, 2 healers and 3 DPS, you included. `//ap invite limit carry 1` changes one. Somebody who doesn't say what they are counts as DPS until they are there, and then by their job.
   `//ap invite role <name> tank` changes what somebody counts as.
 - **Somebody leaves**: trusts fill the place, as always. If they were the one you were synced to, it syncs again with `lowest` or a name.
+- **Somebody joins another way**, like by your own invite: with Level Sync on, it is set again if it has to change. It ends the fight and sends your trusts away for that, as in the steps above.
+  With `lowest` it waits until the game has told the level of who joined, and does nothing if you all have the same.
+- **Level Sync for the party you are in**: `//ap invite sync now` sets it right away, to the lowest level, or to the player you chose with `sync <name>`. `invite sync now <name>` syncs to somebody else this once.
+  It works with inviting off too, and there is a button for it on the page. You have to be the party leader.
+  `//ap invite levels` says everybody's level and master level, the lowest first. Of somebody who is anonymous it can't know them.
 - **More than one character**: your other characters in the party, in other windows with AutoPilot, start no new fights while it is busy. So it works when another one pulls.
 - `//ap invite now <name>` invites somebody without a tell, and `//ap invite stop` stops halfway. It stops when you zone too.
 
@@ -1291,6 +1296,8 @@ It works without the game too, on [the public page](https://teejay614.github.io/
 | `//ap invite on`, `invite add <name>` | Invite players you allow when they send you a tell. `invite remove`, `invite list` |
 | `//ap invite word <word>` | What they have to say. It starts as `inv` |
 | `//ap invite sync joined`, `lowest`, `<name>` or `off` | Who to Level Sync to once they are there |
+| `//ap invite sync now`, `invite sync now <name>` | Set Level Sync for the party you are in, to the lowest level or to one player |
+| `//ap invite levels` | The level and master level of everybody in your party, the lowest first |
 | `//ap invite limit carry 1` | At most this many to `carry`, `healer` or `dps` |
 | `//ap invite now <name>`, `invite role <name> tank`, `invite stop` | Invite somebody yourself, say what they count as, or stop halfway |
 | `//ap follow <name>`, `//ap follow t` | Follow a player, or the one you target, also through zone lines |

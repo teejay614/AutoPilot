@@ -450,6 +450,7 @@ local OWN = {
             most('carry', 'Most players to carry'), most('healer', 'Most healers'), most('dps', 'Most DPS'),
             list('first', 'Trusts that come first with players', function() return now.first end, function(_, v) return inviting.set_first(#v > 0 and table.concat(v, ', ') or 'none') end,
                 'From the top. Of the healers only one is called, when nobody heals', 'Trust name'),
+            {id = 'syncnow', label = 'Set Level Sync now', act = function() return inviting.sync_now() end},
             {id = 'stop', label = 'Stop inviting', there = inviting.busy, act = function() inviting.stop() return 'Stopped.' end},
         }
     end},
