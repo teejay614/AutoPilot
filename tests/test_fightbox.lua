@@ -148,7 +148,7 @@ test('the wide strip: everything in eight lines, with the scoreboard, in a box o
     local count = 0
     for _, b in pairs(boxes) do if b.shown and b.text and b.text:find('AutoPilot ', 1, true) then count = count + 1 end end
     same(count, 1, 'windows')
-    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\t0\t1\t1\t1\t1\twide\t5\t0\n'), 'the page')
+    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\t0\t1\t1\t1\t1\twide\t5\t0\t0\n'), 'the page')
     same(browse('POST', '/overlay', 'fight tall'), 200, 'from the page') play(1)
     has('YOU  TP') same(#lines(window()), 19, 'tall again')
     ap('overlay fight off') play(3)
@@ -291,7 +291,7 @@ test('the skillchain comes up with the small one, and goes a few seconds after i
     check(waited < 30, 'it is never over')
     play(3.5) check(small.now().pop, 'gone too soon') play(2.5) same(small.now().pop, nil, 'after 5 seconds') check(not shown('SKILLCHAIN 1'), 'still on the screen')
     ap('overlay popup 0') check(said('stays 0 seconds')) same(small.stays(), 0, 'seconds') ap('overlay popup 99') same(small.stays(), 60, 'seconds') play(1)
-    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\tsmall\t60\t0\n'), 'the page')
+    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\tsmall\t60\t0\t0\n'), 'the page')
     same(browse('POST', '/overlay', 'popup 5'), 200, 'from the page') same(small.stays(), 5, 'seconds')
     ap('overlay move') play(0.5) check(small.now().pop, 'no example to drag') ap('overlay move') play(0.5) same(small.now().pop, nil, 'the example stays')
     for _, screen in ipairs({{1920, 1080}, {2560, 1440}, {800, 600}}) do
@@ -308,7 +308,7 @@ test('damage taken and heals can each be left out', function()
     has('TAKEN') has('HEALS')
     ap('overlay fight taken') play(1) hasnt('TAKEN') has('HEALS') has('DAMAGE') same(#strip.now().columns, columns, 'columns with heals')
     ap('overlay fight heals') play(1) hasnt('TAKEN') hasnt('HEALS') has('DAMAGE') same(#strip.now().columns, columns - 1, 'columns without both')
-    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\t0\t0\twide\t5\t0\n'), 'the page')
+    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\t0\t0\twide\t5\t0\t0\n'), 'the page')
     ap('overlay fight tall') play(1) has('DAMAGE') hasnt('HEALS')
     ap('overlay fight heals') play(1) has('HEALS')
     ap('overlay fight wide') ap('overlay fight taken') play(1) has('TAKEN') has('HEALS')
@@ -391,7 +391,7 @@ test('each box of the wide one on its own: you drag one, and the others stay', f
     ap('overlay fight apart') play(1)
     apart(strip.boxes())
     same(at('foe').x .. ' ' .. at('foe').y, together, 'where it starts')
-    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\twide\t5\t1\n'), 'the page')
+    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\twide\t5\t1\t0\n'), 'the page')
     -- the pretend game knows where a text is now, so the mouse can take one
     local text, spots = windower.text, {}
     local set, get, size = text.set_location, text.get_location, text.get_extents
@@ -428,6 +428,46 @@ test('on their own, your points have a small box and the first line is short', f
     apart(strip.boxes())
     ap('show points off') play(1) check(not at('points'), 'points are off') apart(strip.boxes())
     ap('overlay fight apart') play(1)
+end)
+
+test('arranging the boxes: a row above the chat, the rest at the left edge, and back again', function()
+    begin('WAR', 'SAM') ap('overlay fight wide') play(1)
+    local function places() local out = {} for i, c in ipairs(strip.now().columns) do local b = strip.boxes()[i] out[c.key] = b.x .. ' ' .. b.y end return out end
+    local function at(key) for i, c in ipairs(strip.now().columns) do if c.key == key then return strip.boxes()[i] end end end
+    local function page(n) return select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\t' .. n .. '\n') end
+    local was = places()
+    check(page(0), 'there is something to go back to')
+    ap('overlay arrange') play(1)
+    check(page(1), 'the page has no way back')
+    apart(strip.boxes())
+    same(at('you').y, at('foe').y, 'one row') same(at('foe').y, at('debuffs').y, 'one row')
+    check(at('you').x < at('foe').x and at('foe').x < at('debuffs').x, 'the order of the row')
+    check(at('party').x < at('you').x and at('party').y < at('you').y, 'party debuffs are not at the left')
+    ap('overlay arrange') play(1) -- twice doesn't lose the first places
+    ap('overlay arrange back') play(1)
+    local now = places()
+    for key, p in pairs(was) do same(now[key], p, key .. ' after going back') end
+    clear() ap('overlay arrange back') check(said('nothing to go back to'), 'it does not say so')
+end)
+
+test('the arranged boxes fit next to each other on every screen', function()
+    local arrange, frames = require('lib/arrange'), require('lib/frames')
+    local LINES = {first = 1, gear = 8, points = 5, damage = 7, taken = 7, supplies = 5, party = 7, you = 7, foe = 7, debuffs = 7, chain = 8}
+    for _, size in ipairs({{1920, 1080}, {2560, 1440}, {3840, 2160}, {1600, 900}, {1366, 768}, {1280, 720}}) do
+        local name, list = size[1] .. 'x' .. size[2], {}
+        for key, p in pairs(arrange.places({ui_x_res = size[1], ui_y_res = size[2]}, 7.55, 15.5, fightbox.ACROSS)) do
+            local wide = (key == 'first' and 24 or fightbox.ACROSS[key]) * 7.55
+            list[#list + 1] = {key = key, x = p[1] - frames.BESIDE, y = p[2] - frames.ABOVE, right = p[1] + wide + frames.BESIDE, under = p[2] + LINES[key] * 15.5 + frames.ABOVE}
+        end
+        same(#list, 11, 'boxes')
+        for i, a in ipairs(list) do
+            check(a.x >= 0 and a.y >= 0 and a.right <= size[1] - 130 and a.under <= size[2] - 140, a.key .. ' is off the screen or over the chat at ' .. name)
+            for j = i + 1, #list do
+                local b = list[j]
+                check(a.right <= b.x or b.right <= a.x or a.under <= b.y + 1 or b.under <= a.y + 1, a.key .. ' is over ' .. b.key .. ' at ' .. name)
+            end
+        end
+    end
 end)
 
 test('on its own, the skillchain box is only there while there is one', function()

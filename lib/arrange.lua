@@ -1,0 +1,43 @@
+-- Where the boxes of the fight window go when you ask it to arrange them, like in FFXIV: what you watch in a fight in a row above the chat,
+-- under your character, and what you look at now and then in a column at the left edge. Only numbers: lib/strip.lua puts them there.
+local frames = require('lib/frames')
+local arrange = {}
+
+local TOP = 118       -- below your buffs, which the game has at the top left
+local CHAT = 288      -- from the bottom of the screen to above the chat, with one line to spare: see strip.start
+local LEFT = 10       -- of the column
+local RIGHT = 140     -- what the game's party list takes at the right
+local LOW = 5         -- lines in the box of what you are low on
+
+-- screen = {ui_x_res, ui_y_res}. wide, high = a letter and a line. letters = {[key] = how many across}.
+-- Returns {[key] = {x, y}}, with first for the line that says Auto is on and supplies for what you are low on.
+function arrange.places(screen, wide, high, letters)
+    local out = {}
+    local function across(key) return letters[key] * wide + 2 * frames.BESIDE end
+    local function at(key, x, y) out[key] = {math.floor(x + frames.BESIDE + 0.5), math.floor(y + frames.ABOVE + 0.5)} end
+
+    local row, gap, total = {'you', 'chain', 'foe', 'debuffs'}, 10, -10
+    for _, key in ipairs(row) do total = total + across(key) + gap end
+    local x = math.max(4, math.min((screen.ui_x_res - total) / 2, screen.ui_x_res - RIGHT - total))
+    local y = math.max(4, screen.ui_y_res - CHAT - high)
+    at('first', x, y)
+    for _, key in ipairs(row) do
+        at(key, x, y + high + frames.STEP)
+        x = x + across(key) + gap
+    end
+
+    -- On a low screen the column goes on beside itself. Your party's debuffs start the last one, as that box grows.
+    local left, top, widest, bottom = LEFT, TOP, 0, y - gap
+    local function beside() left, top, widest = left + widest + gap, TOP, 0 end
+    for _, c in ipairs({{'gear', 8}, {'points', 5}, {'damage', 7}, {'taken', 7}, {'supplies', LOW}}) do
+        local tall = c[2] * high + frames.STEP
+        if top + tall > bottom and top > TOP then beside() end
+        at(c[1], left, top)
+        widest, top = math.max(widest, across(c[1])), top + tall
+    end
+    beside()
+    at('party', left, top)
+    return out
+end
+
+return arrange
