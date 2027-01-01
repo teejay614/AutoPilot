@@ -840,7 +840,7 @@ local function who(id)
     if not m then return end
     local player, target = windower.ffxi.get_player(), windower.ffxi.get_mob_by_target('t')
     local enemy = m.spawn_type == 16
-    return {name = m.name, enemy = enemy, me = player and player.id == id, watch = enemy and (friends[m.claim_id] or target and target.id == id) and true or false}
+    return {name = m.name, enemy = enemy, me = player and player.id == id, ours = friends[id] or false, watch = enemy and (friends[m.claim_id] or target and target.id == id) and true or false}
 end
 
 landed.setup({shared = shared, note = note, rest = acting.rest, rod = rod, who = who, casts = CASTS, spell_by_name = spell_by_name, trust_by_name = trust_by_name,
@@ -1009,7 +1009,9 @@ local function draw()
     local shows = mainbox.shows(settings)
     if data.fight and data.fights and not rod.on and not data.craft.on and not (data.route and data.route[1] == 'record') then -- those have lines of their own
         local wide = settings.fight_shape ~= 'tall'
-        data.fight.scores = data.on and require('lib/scorebox').top(5, windower.ffxi.get_player().name, os.clock()) or nil
+        local fightbox, me = require('lib/fightbox'), windower.ffxi.get_player().name
+        data.fight.scores = data.on and require('lib/scorebox').top(fightbox.DEALT, me, os.clock()) or nil
+        data.fight.heals = data.on and require('lib/scorebox').healers(fightbox.HEALED, me) or nil
         data.fight.points = data.on and require('lib/points').brief(os.clock()) or nil
         shared.party_shown = data.on -- with Auto off it is one line, so the box for it is there then
         shared.show_box(require('lib/fightbox').text(data, data.fight, wide), wide)

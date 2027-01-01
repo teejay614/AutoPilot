@@ -120,8 +120,8 @@ local function its_own() for _, b in pairs(boxes) do if b.shown and b.text and b
 test('the wide strip: everything in eight lines, with the scoreboard, in a box of its own', function()
     begin('WAR', 'SAM')
     board({Tester = 2197000, ['Skillchain (Tes)'] = 1064000, Buddy = 9500})
-    has('SCOREBOARD') has('Tester     67%  2.20M') check(not its_own(), 'the scoreboard is there twice')
-    same(#lines(window()), 18, 'lines of the tall one')
+    has('DAMAGE') has('Tester     67%  2.20M') check(not its_own(), 'the scoreboard is there twice')
+    same(#lines(window()), 19, 'lines of the tall one')
     ap('overlay fight wide') play(1)
     end_ws(BUDDY, 'Upheaval', mob.id) play(1)
     same(#lines(window()), 8, 'lines')
@@ -131,7 +131,7 @@ test('the wide strip: everything in eight lines, with the scoreboard, in a box o
     same(count, 1, 'windows')
     check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\t0\n'), 'the page')
     same(browse('POST', '/overlay', 'fight tall'), 200, 'from the page') play(1)
-    has('YOU  TP') same(#lines(window()), 18, 'tall again')
+    has('YOU  TP') same(#lines(window()), 19, 'tall again')
     ap('overlay fight off') play(3)
     check(its_own(), 'the scoreboard did not come back')
     ap('overlay fight wide') play(2)
@@ -139,7 +139,31 @@ test('the wide strip: everything in eight lines, with the scoreboard, in a box o
     ap('off') play(3)
     check(its_own(), 'not there with Auto off')
     ap('on') ap('show scoreboard off') play(2)
-    hasnt('SCOREBOARD') has('SKILLCHAIN')
+    hasnt('DAMAGE') hasnt('HEALS') has('SKILLCHAIN')
+end)
+
+test('who heals, under the damage', function()
+    begin('WAR', 'SAM')
+    board({Tester = 9000, Buddy = 8000, Third = 7000, Fourth = 6000})
+    ap('overlay fight wide') play(1)
+    has('DAMAGE') has('Third') hasnt('Fourth') has('HEALS')
+    local env, count = displays.find('scoreboard').env, #lines(window())
+    add_mob({id = 7001, name = 'Passerby', spawn_type = 1, is_npc = false})
+    local function cures(from, to, hp, message) end_cast(from, 'Cure IV', to, message or 7, hp) end
+    env.dps_clock.clock = 100
+    cures(BUDDY, ME, 12000) cures(ME, BUDDY, 500) play(1)
+    check(window():find('Buddy +%d+  12%.0k'), window()) check(window():find('Tester +%d+ +500'), window())
+    cures(BUDDY, 7001, 90000) cures(mob.id, mob.id, 90000) cures(BUDDY, ME, 90000, 2) -- a stranger, the enemy itself, and a spell that is no heal
+    act(BUDDY, 5, 4112, BUDDY, {message = 24, param = 90000}) play(1) -- a potion
+    check(window():find('Buddy +%d+  12%.0k'), 'it counted too much: ' .. window())
+    cures(7001, ME, 30000) play(1) -- somebody passing by who heals you
+    check(window():find('Passerby +%d+  30%.0k'), window()) check(not window():find('Tester +%d+ +500'), 'more than two')
+    same(#lines(window()), count, 'lines, or it jumps')
+    ap('overlay fight tall') play(1)
+    check(window():find('Passerby +%d+  30%.0k'), window())
+    ap('scoreboard reset') play(1)
+    has('HEALS') hasnt('Passerby')
+    ap('show scoreboard off') play(1)
 end)
 
 test('the wide strip says what to burst, and starts on top of the chat', function()
@@ -237,6 +261,8 @@ test('the columns stay straight and it never grows, however much there is', func
     check(L[2]:find('100%%  %+12'), L[2]) check(L[8]:find('%+4 more'), L[8]) check(L[16]:find('%+6 more'), L[16])
     d.scores = {}
     for i = 1, 5 do d.scores[i] = {name = 'Averyveryverylongname', share = 100, total = '999.99M'} end
+    d.heals = {}
+    for i = 1, 3 do d.heals[i] = {name = 'Averyveryverylongname', a_second = '999.9k', total = '999.99M'} end
     d.points = {{'Exemplar 88.2k/hr', 'ML 24 in 2h 10m'}, {'Capacity 999.9k/hr', '500 job points'}, {'Limit 999.9k/hr', '12/30 merits'}, {'Exp 999.9k/hr', 'level 99 in 12h 10m'}}
     d.chain.magic, d.chain.elements = 9, 'Fire, Wind, Thunder, Light'
     L = lines(plain(fightbox.text({on = true, job = 'WAR/SAM'}, d, true)))
@@ -247,8 +273,8 @@ test('the columns stay straight and it never grows, however much there is', func
         for _, at in ipairs({29, 60, 82, 112, 136}) do same(L[i]:sub(at, at + 2), ' | ', 'line ' .. i .. ', letter ' .. at .. ': ' .. L[i]) end
     end
     L = lines(plain(fightbox.text({on = true, job = 'WAR/SAM'}, d)))
-    same(#L, 18, 'lines of the tall one with the scoreboard') check(L[1]:find('ML 24') and #L[1] <= WIDE, L[1])
-    for i = 13, 18 do same(L[i]:sub(66, 70), '  |  ', 'line ' .. i) end
+    same(#L, 19, 'lines of the tall one with the scoreboard') check(L[1]:find('ML 24') and #L[1] <= WIDE, L[1])
+    for i = 13, 19 do same(L[i]:sub(66, 70), '  |  ', 'line ' .. i) end
     d.scores = nil
     d.debuffs, d.moves, d.acts, d.chain, d.note, d.doing, d.party = {}, {}, {}, nil, '', nil, {}
     same(#lines(plain(fightbox.text({on = true, job = 'WAR/SAM'}, d))), 16, 'with nothing in it')

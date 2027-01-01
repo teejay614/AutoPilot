@@ -18,6 +18,7 @@ local SCORES, CHAIN = 21, 33    -- and in the scoreboard, and the skillchain of 
 local PARTY, NAME = 27, 8       -- and the debuffs on your party in the wide one, with the letters of a name in it
 local ACROSS = 90               -- the whole tall one
 fightbox.LETTERS = WIDE.you + WIDE.foe + WIDE.debuff + WIDE.left + PARTY + SCORES + CHAIN + 5 * #WIDE.gap
+fightbox.DEALT, fightbox.HEALED = 3, 2 -- names with the most damage, and with the most healed
 local KEPT = 60                 -- moves of enemies to remember
 local ELEMENTS = {'Fire', 'Ice', 'Wind', 'Earth', 'Thunder', 'Water', 'Light', 'Dark'}
 local MAGES = {WHM = true, BLM = true, RDM = true, SCH = true, GEO = true, SMN = true, BRD = true} -- these get what to magic burst, before the weaponskills
@@ -280,13 +281,19 @@ local function party_lines(d)
     return L
 end
 
--- Who did the most damage, from the scoreboard.
+-- Who did the most damage, from the scoreboard, and who healed the most. HEALS is always on the same line, so nothing jumps.
 local function scores(d)
-    local L = {{{'SCOREBOARD', 'head'}}}
+    local L = {{{'DAMAGE', 'head'}}}
     for i, p in ipairs(d.scores) do
-        if i < FITS then L[#L + 1] = {{left(p.name, 10) .. right(('%.0f%%'):format(p.share), 4) .. right(p.total, 7), p.me and 'good' or 'white'}} end
+        if i <= fightbox.DEALT then L[#L + 1] = {{left(p.name, 10) .. right(('%.0f%%'):format(p.share), 4) .. right(p.total, 7), p.me and 'good' or 'white'}} end
     end
     if not L[2] then L[2] = {{'-', 'dim'}} end
+    for i = #L + 1, fightbox.DEALT + 1 do L[i] = {} end
+    L[#L + 1] = {{'HEALS', 'head'}}
+    for i, p in ipairs(d.heals or {}) do
+        if i <= fightbox.HEALED then L[#L + 1] = {{left(p.name, 9) .. right(p.a_second or '-', 5) .. right(p.total, 7), p.me and 'good' or 'white'}} end
+    end
+    if not L[fightbox.DEALT + 3] then L[fightbox.DEALT + 3] = {{'-', 'dim'}} end
     return L
 end
 
@@ -350,7 +357,8 @@ local function beside(columns, gap, count, L)
     end
 end
 
--- top = {on, job, setup, hunter}, what the first line says. d = from look(), with scores = {{name, share, total, me}} if the scoreboard is on,
+-- top = {on, job, setup, hunter}, what the first line says. d = from look(), with scores = {{name, share, total, me}} and
+-- heals = {{name, a_second, total, me}} if the scoreboard is on,
 -- and points = {{'Exemplar 88.2k/hr', 'ML 24 in 2h 10m'}}, of which as many are shown as there is room for.
 function fightbox.text(top, d, wide)
     local first = {{'AutoPilot ', 'gold'}, top.on and {'ON', 'good'} or {'OFF', 'bad'}, {'  ' .. top.job, 'info'}}
@@ -380,7 +388,7 @@ function fightbox.text(top, d, wide)
     L[#L + 1] = ' '
     for _, line in ipairs(party_lines(d)) do L[#L + 1] = paint(line) end
     L[#L + 1] = ' '
-    if d.scores then beside({{skillchain(d, FITS - 1), size.you + #size.gap + size.foe}, {scores(d), SCORES}}, size.gap, FITS, L)
+    if d.scores then beside({{skillchain(d, FITS - 1), size.you + #size.gap + size.foe}, {scores(d), SCORES}}, size.gap, FITS + 1, L)
     else beside({{skillchain(d, 3), 0}}, '', 4, L) end
     return table.concat(L, '\n')
 end
