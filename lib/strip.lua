@@ -237,16 +237,19 @@ end
 ------------------------------------------------------------------ arranging them, and back
 
 -- Where everything is now, as one text. supplies = the box of what you are low on, which goes along.
-local function spots(supplies)
+function strip.spots(supplies)
+    see_moved()
+    if moved then moved = false strip.keep() end
     local x, y = back:pos()
     local a, b = supplies:pos()
     return ('first=%d,%d;supplies=%d,%d;%s'):format(x, y, a, b, given.settings.strip_places or '')
 end
 
+-- text = as from strip.spots, maybe from a bigger screen
 local function put_there(text, supplies)
-    local list = {}
+    local list, screen = {}, windower.get_windower_settings()
     for key, x, y in text:gmatch('(%l+)=(-?%d+),(-?%d+)') do
-        x, y = tonumber(x), tonumber(y)
+        x, y = math.max(0, math.min(screen.ui_x_res - 60, tonumber(x))), math.max(0, math.min(screen.ui_y_res - 30, tonumber(y)))
         if key == 'first' then back:pos(x, y)
         elseif key == 'supplies' then supplies:pos(x, y)
         else list[#list + 1] = ('%s=%d,%d'):format(key, x, y) end
@@ -256,22 +259,57 @@ local function put_there(text, supplies)
     places, put, read, moved = {}, {}, nil, false
 end
 
--- Puts each box where lib/arrange.lua says. Where they were is kept for strip.restore, also when you dragged some since the last time.
-function strip.arrange(supplies, letters)
-    see_moved()
-    if moved then moved = false strip.keep() end
-    local s, now = given.settings, spots(supplies)
+-- Puts each box where text says. Where they were is kept for strip.restore, also when you dragged some since the last time.
+function strip.take(text, supplies)
+    local s, now = given.settings, strip.spots(supplies)
     if now ~= s.strip_tidy or s.strip_before == '' then
         s.strip_before = ('%s,%s|%s'):format(s.fight_shape, s.fight_apart and 'on' or 'off', now)
     end
+    put_there(text, supplies)
+    s.fight_shape, s.fight_apart = 'wide', true
+    s.strip_tidy = strip.spots(supplies)
+end
+
+-- How wide a letter and how high a line is, from a box that is there. Without one, a good guess.
+local function measured()
+    local s = given.settings
     local c = s.fight_apart and shown and shown.columns[1]
-    local text = c and columns[c.key] or {extents = function() return 0, 0 end} -- without one, a good guess
-    local wide, high = frames.measure(text, s.strip_box.text.size, c and c.letters or 1, c and c.lines or 1)
+    local text = c and columns[c.key] or {extents = function() return 0, 0 end}
+    return frames.measure(text, s.strip_box.text.size, c and c.letters or 1, c and c.lines or 1)
+end
+
+-- Puts each box where lib/arrange.lua says.
+function strip.arrange(supplies, letters)
+    local wide, high = measured()
     local list = {}
     for key, p in pairs(require('lib/arrange').places(windower.get_windower_settings(), wide, high, letters)) do list[#list + 1] = ('%s=%d,%d'):format(key, p[1], p[2]) end
-    put_there(table.concat(list, ';'), supplies)
-    s.fight_shape, s.fight_apart = 'wide', true
-    s.strip_tidy = spots(supplies)
+    strip.take(table.concat(list, ';'), supplies)
+end
+
+-- Where each box is and how big, for the picture on the page: {{key, x, y, wide, high, here = it is on the screen now}, ...}
+function strip.where(supplies, letters)
+    local wide, high = measured()
+    local tall, list, now = require('lib/arrange').TALL, {}, {}
+    for _, c in ipairs(shown and shown.columns or {}) do now[c.key] = c end
+    for key, x, y in strip.spots(supplies):gmatch('(%l+)=(-?%d+),(-?%d+)') do
+        local across, lines = now[key] and now[key].letters or letters[key], now[key] and now[key].lines or tall[key]
+        if key == 'first' then across = shown and #shown.first:gsub('\\cs%b()', ''):gsub('\\cr', '') or 24 end
+        if across and lines then
+            list[#list + 1] = {key = key, x = tonumber(x), y = tonumber(y), wide = math.floor(across * wide + 0.5), high = math.floor(lines * high + 0.5), here = now[key] ~= nil or key == 'first' or key == 'supplies'}
+        end
+    end
+    return list
+end
+
+-- Moves one box. Returns whether there is one like that.
+function strip.move(key, x, y, supplies)
+    local list, found = {}, false
+    for name, was in strip.spots(supplies):gmatch('(%l+)=([-%d]+,[-%d]+)') do
+        if name == key then found = true end
+        list[#list + 1] = name .. '=' .. (name == key and ('%d,%d'):format(x, y) or was)
+    end
+    if found then put_there(table.concat(list, ';'), supplies) end
+    return found
 end
 
 -- Everything back where it was before that. Returns whether there was something to go back to.

@@ -582,3 +582,30 @@ test('the columns stay straight and it never grows, however much there is', func
     d.debuffs, d.moves, d.acts, d.chain, d.note, d.doing, d.party = {}, {}, {}, nil, '', nil, {}
     same(#lines(plain(fightbox.text({on = true, job = 'WAR/SAM'}, d))), 16, 'with nothing in it')
 end)
+
+test('layouts: the page moves a box, and you save, use and delete them by name', function()
+    local json = require('lib/json')
+    begin('WAR', 'SAM') ap('overlay fight wide') play(1)
+    local function page() return json.decode(select(2, browse('GET', '/layouts')):match('\r\n\r\n(.*)$') or select(2, browse('GET', '/layouts'))) end
+    local function box(key) for _, b in ipairs(page().boxes) do if b.key == key then return b end end end
+    local function ask(text) local status, answer = browse('POST', '/layouts', text) return answer, status end
+    same(page().ready, false, 'all in one strip') check(ask('move\tfoe\t10\t20'):find('on its own'), 'it moved one of the strip')
+    ap('overlay arrange') play(1)
+    local first = box('foe')
+    check(page().ready and page().wide > 0 and box('first') and box('supplies') and first.here and not box('chain').here, 'the boxes')
+    ask('save\tSolo') play(1)
+    ask('move\tfoe\t300\t200') ask('move\tfirst\t40\t50') ask('move\tsupplies\t60\t400') play(1)
+    same(box('foe').x .. ' ' .. box('foe').y, '300 200', 'moved on the page')
+    for i, c in ipairs(strip.now().columns) do if c.key == 'foe' then same(strip.boxes()[i].x, 300 - 6, 'in the game') end end
+    same(box('first').x .. ' ' .. box('supplies').y, '40 400', 'the other two')
+    ap('overlay layout save big fight') play(1)
+    same(table.concat(page().saved, ','), 'big fight,Solo', 'the names')
+    ap('overlay layout solo') play(1) same(box('foe').x .. ' ' .. box('foe').y, first.x .. ' ' .. first.y, 'Solo')
+    ask('use\tbig fight') play(1) same(box('foe').x, 300, 'big fight')
+    ap('overlay arrange back') play(1) same(box('foe').x, 300, 'back to what you dragged, each still on its own')
+    clear() ap('overlay layout') check(said('big fight, Solo'), 'the list')
+    ask('delete\tSolo') same(table.concat(page().saved, ','), 'big fight', 'after deleting')
+    check(ask('use\tSolo'):find('no layout called'), 'a deleted one') check(ask('save\t '):find('name'), 'no name')
+    check(ask('save\t' .. ('a'):rep(25)):find('letters'), 'too long') check(ask('move\tnothing\t1\t1'):find('no box'), 'no such box')
+    ap('overlay fight apart') play(1)
+end)

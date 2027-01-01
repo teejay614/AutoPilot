@@ -146,6 +146,9 @@ Your equipment is at its right end. It needs a screen about 1900 wide for all of
 - **Arrange my boxes** on the page, or `//ap overlay arrange`, puts them in a layout like the one of FFXIV. What you watch in a fight goes in a row above your chat: You, Skillchain, your enemy and its debuffs.
   Gear, Points, Damage, Taken and what you are low on go down the left edge, with Party debuffs beside them. You can still drag each one.
   **Back to my own places**, or `//ap overlay arrange back`, undoes it.
+- **Your screen** on the page is a small picture of your screen with these boxes on it. Drag one there, and it moves in the game.
+- **Saved layouts**: give where your boxes are now a name, like solo or party, and switch between them on the page or with `//ap overlay layout solo`. `//ap overlay layout save solo` saves one and `delete solo` deletes it.
+  All your characters have the same ones, up to 20. They are for the boxes of the fight window and the box of what you are low on. The other boxes stay where they are.
 - The same again puts them all back together in the strip, where the first line is. Your own places are kept for the next time.
 
 **The tall box** has the same in less width:
