@@ -151,7 +151,8 @@ local function changes(before, buffs)
 end
 
 -- Writes down what has settled, and the moves that were stopped. buffs: yours now, or nil when the game doesn't know.
-function movelog.tick(now, buffs)
+-- stopped(line): called for each that was stopped, with by = what you stunned it with, if it was you.
+function movelog.tick(now, buffs, stopped)
     while waiting[1] and now - waiting[1].at >= SETTLE do
         local w = table.remove(waiting, 1)
         if buffs then w.line.gave, w.line.took = changes(w.before, buffs) end
@@ -164,6 +165,7 @@ function movelog.tick(now, buffs)
             local line = {id = id, zone = b.zone, job = b.job, enemy = b.m.who, move = b.m.name, kind = b.m.spell and 'spell' or 'move', result = 'stopped', damage = 0, max = 0, gave = '', took = 0, by = mine}
             write(line)
             require('lib/fightbox').heard(line, now)
+            if stopped then stopped(line) end
         end
         if b.m.state or now > b.m.till then begun[id] = nil end
     end
