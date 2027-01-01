@@ -95,7 +95,22 @@ It shows 5 lines. Choose 3 to 15 beside the tick, or type `//ap overlay history 
 
 #### Fight window
 
-Tick **Fight window**, or type `//ap overlay fight on`, and one wide box goes in place of all of those:
+Tick **Fight window**, or type `//ap overlay fight on`, and one box goes in place of all of those. It comes in two shapes, and each stays where you drag it.
+
+**The wide strip** is what you get first. It starts on top of your chat, between the game's menu and your party:
+
+```
+AutoPilot ON  WAR/SAM     Exemplar 88.2k/hr  ML 24 in 2h 10m     Limit 61.4k/hr  12/30 merits
+YOU  TP 1,840                | LOCUS GHOST CRAB  61%  +2    | DEBUFFS             | SCOREBOARD            | SKILLCHAIN 2  GO 4.2s
+Now  Using King's Justice    | Now  Bubble Shower    on you | Paralyze II    ! ~8 | Teejay     61% 412.0k | Fusion
+ 3s  Upheaval         21,287 |  8s  Big Scissors        339 | Slow II         ~24 | Joachim    14%  94.5k |  > King's Justice Lv.3 Light
+ 9s  Full Break        7,293 | 19s  Bubble Shower  STR Down | Dia III       ~2:44 | Apururu    11%  74.3k |    Ukko's Fury    Lv.3 Light
+14s  Berserk                 | 31s  Metallic Body   stopped | Distract III  ~4:38 | Ulmia       9%  60.8k |
+21s  Ukko's Fury      23,474 | 44s  Big Scissors     missed |                     | Qultada     5%  33.8k |
+29s  Full Break        3,220 | 52s  Big Scissors        247 |                     |                       | MB 8s Fire, Light
+```
+
+**The tall box** has the same in less width. Type `//ap overlay fight tall`, and `//ap overlay fight wide` to go back, or choose under **Shape** on the page:
 
 ```
 AutoPilot ON  WAR/SAM
@@ -113,7 +128,9 @@ SKILLCHAIN  GO 4.2s   Fusion   step 2
 - **You**: what AutoPilot is doing or waiting for, and the last five things you did, the newest at the top.
 - **Your enemy**: what it is starting now, in pink, and its last five moves: the damage or the debuff you got, `missed`, `stopped`, or who else it was on. `+2` is how many others are fighting you. `other mob` is a move that one of those aims at you. After a fight its moves stay, in grey.
 - **Debuffs**: those on your enemy, the first to wear off at the top. A `~` is a guess, as the game only says when your own wear off. Under 10 seconds it gets a `!`.
-- **Skillchain**: how long to wait, or how long you still have, and which of your weaponskills go on from it. `>` is the one AutoPilot picks. On a mage it says which elements to magic burst.
+- **Skillchain**: how long to wait, or how long you still have, and which of your weaponskills go on from it. `>` is the one AutoPilot picks. On a mage it says which elements to magic burst, and the wide strip does so on every job, after `MB`.
+- **Points**: on the first line, how many you get an hour and how long it is to your next level. Only the kinds you are getting, and only while Points an hour is on. That box stays away then too.
+- **Scoreboard**: the five with the most damage, their share and their total. `SC` is a skillchain. It is there while the scoreboard is on, and the scoreboard's own box stays away then. With Auto off that box is back.
 - The boxes for debuffs on your target and enemy moves stay away while it is on, and the Skillchains box is turned off. `//ap show skillchains on` brings that one back.
 - With Auto off it is one line. While you fish, craft or record a route, you see the usual box.
 
@@ -145,7 +162,7 @@ It only does that for the [parts](#choosing-what-you-use) you use: Silmaril stay
 To keep them, switch off "Close separate addons that do the same as a part I use" on the Config page. It is the same for all your characters.
 A display, tool or GearSwap that is on in AutoPilot still closes its own separate one, as two at once would clash.
 
-Your old macros keep working: `//gs`, `//sb`, `//ev`, `//tr`, `//fisher` and the others do the same as before, while that part is on. The Commands page of the editor lists them next to their `//ap` command. Three things to know:
+Your old macros keep working: `//gs`, `//sb`, `//ev`, `//tr`, `//fisher` and the others do the same as before, while that part is on. The Commands page of the editor shows each one with the `//ap` command that does the same, and you can use either. Three things to know:
 
 - With words after it, the old name and `//ap` do the same: `//sb reset` is `//ap scoreboard reset`. With nothing after it they differ: `//omen` hides the box, but `//ap omen` switches Omen off or on.
 - `//sc` is the skillchain box, and `//ap sc` is how AutoPilot makes skillchains. `//ap gear` is your gear mode, and not the box with your equipment.
@@ -1004,7 +1021,7 @@ Names can be typed in lower case. You only need `//ap ui`: it opens the editor, 
 Type `//ap help` (or `//ap -help`) in game for a short list from A to Z,
 or `//ap help trust` for everything about trusts.
 
-The **Commands** page of the editor, under Setup, has all of them with a search box. Press one for its forms, an example to copy, its other names, and which old addon had it.
+The **Commands** page of the editor, under Setup, has all of them with a search box. Each has a label: a switch, a setting, an action, or one that only shows something. Press one for all you can type, what each word can be, an example to copy, and the old addon commands that do the same.
 It works without the game too, on [the public page](https://teejay614.github.io/AutoPilot/#tab=commands).
 
 | Auto mode | |
@@ -1036,7 +1053,7 @@ It works without the game too, on [the public page](https://teejay614.github.io/
 | `//ap callout on` or `off` | Say in party chat when you are asleep, petrified, doomed and so on. `callout add paralysis`, `callout add dispel`, `callout add erase`, `callout remove sleep`, `callout list`, `callout reset` |
 | `//ap overlay timers` | Same as full, plus your job abilities and their timers |
 | `//ap overlay list [on\|off]`, `names`, `chain`, `timers on` or `off` | Only that part of the main box: the list of priorities, the ability names in it, the skillchain steps, or the ability timers. `full`, `small` and `timers` set them all at once |
-| `//ap overlay fight [on\|off]` | The [fight window](#fight-window): one box for the whole fight, in place of the main box and the boxes with debuffs and enemy moves |
+| `//ap overlay fight [on\|off\|wide\|tall]` | The [fight window](#fight-window): one box for the whole fight, in place of the main box and the boxes with debuffs and enemy moves |
 | `//ap overlay history [on\|off]`, `//ap overlay history 8` | The last things you did, in the main box, and how many lines of them, 3 to 15. `full`, `small` and `timers` switch it off, as they set all the parts |
 | `//ap overlay foe [on\|off]` | Box with the debuffs on your target, the time left on each and who cast it. A `~` before the time means it is a guess: the game only says when your own debuffs wear off, so someone else's leaves the box when its time is up |
 | `//ap overlay moves [on\|off]` | Box with the moves and spells enemies are starting. Each enemy's last one stays until it starts another or dies, with a few words under a move about what it does |

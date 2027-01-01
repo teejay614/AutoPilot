@@ -77,7 +77,8 @@ Keep to this when adding to it. It is what makes the addon testable without the 
 - **A new command**: add a function to `commands` (or `early`, if it works before a profile is loaded) just above `handle()` in `AutoPilot.lua`.
   Each gets `(args, a2, cmd)`, and one that changes the profile ends with `save()`. If the work belongs to a module, give the module a `command(...)` function
   and keep the one in `AutoPilot.lua` to a line or two, as `assault`, `besieged`, `pact` and `follow` do. Commands that change your magic are in `lib/magiccommands.lua`.
-  Tell about it in `lib/help.lua`, give it a group and an example in `tools/commands.py`, and run that for the Commands page.
+  Tell about it in `lib/help.lua`, give it a group, an example and a label (switch, setting, action or shows) in `tools/commands.py`,
+  say there what a new `<word>` can be, and run that for the Commands page.
 - **A new decision** (when to cast, use or wait): in `brain` or the module it asks, with a test in `tests/test_fight.lua`, `test_magic.lua` or `test_heal.lua` that builds the situation in the pretend game.
 - **A new display or tool**: in `displays/`, run by `lib/displays.lua`, with its choices in `lib/options.lua` so the editor page can show them.
 - **New game data** (spells, items, abilities): change the script in `tools/` that makes the file, and run it. Don't edit what it makes.

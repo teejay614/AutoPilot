@@ -397,7 +397,7 @@ end
 
 -- //ap invite ...
 function inviting.command(args)
-    local a2, a3 = (args[2] or 'list'):lower(), args[3] or ''
+    local a2, a3 = (args[2] or (load().on and 'off' or 'on')):lower(), args[3] or ''
     load()
     local problem
     if a2 == 'on' or a2 == 'off' then inviting.turn(a2 == 'on')
