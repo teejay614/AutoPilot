@@ -1,8 +1,10 @@
 -- Says in party chat when you get an ailment that stops you, so someone can help. Off until you switch it on.
 -- It first gives them a few seconds, and says nothing when it is gone by then.
 -- Two on the list are not ailments: 'erase' is anything on you that Erase takes off, and 'dispel' a buff on the enemy you fight.
+-- It also asks for Stun when that enemy starts a move you picked. Those are on a list of their own.
 -- The game lets you chat while you are asleep, petrified, stunned or charmed, so the message still goes out.
 local status = require('lib/status')
+local word = require('lib/asking').word
 local callout = {}
 
 callout.DEFAULT = 'sleep,petrification,terror,charm,doom,silence,amnesia'
@@ -12,11 +14,18 @@ callout.PATIENCE = 5 -- seconds your party gets to help before it asks
 local AT_ONCE = {doom = true, charm = true} -- there is no time to wait with these
 local NEARLY_DEAD = 15 -- % HP: below this a Dispel comes too late to matter
 local function set(...) local t = {} for _, n in ipairs({...}) do t[n] = true end return t end
-local CAN = {dispel = set('RDM', 'BRD', 'SCH', 'COR', 'BLU'), erase = set('WHM', 'SCH', 'DNC')} -- as main or support job
+local CAN = {dispel = set('RDM', 'BRD', 'SCH', 'COR', 'BLU'), erase = set('WHM', 'SCH', 'DNC'),
+    stun = set('BLM', 'DRK', 'BLU', 'PLD', 'DNC')} -- as main or support job
 local ERASE = {} -- by buff: Erase takes it off
 for _, x in ipairs(require('lib/spells').removals) do
     if x.spell == 'Erase' then for _, b in ipairs(x.status) do ERASE[b] = true end end
 end
+
+-- The game's own auto-translate words, so everyone reads them in their language: see lib/asking.lua. The buffs Dispel takes off that have one.
+local PLEASE, DISPEL, STUN = word(4618), word(7023), word(7003)
+local WORD = {[33] = 6917, [34] = 7006, [35] = 7005, [36] = 6920, [37] = 6954, [38] = 6952, [39] = 6924, [40] = 6913, [41] = 7014, [42] = 6967, [43] = 6966, [68] = 7967,
+    [94] = 6987, [95] = 6985, [96] = 7020, [97] = 7001, [98] = 6991, [99] = 6981, [116] = 7025, [173] = 7037, [228] = 7104, [265] = 7081}
+local BEGIN, MOST, LONGEST = 24931, 30, 400 -- what the game says when a move starts. How many moves you can pick, and letters for all of them
 
 local SAY = { -- what goes after /p. Any other effect on your list is said by its name
     sleep = 'Asleep! Please wake me',
@@ -66,6 +75,30 @@ local function on_you(id)
     return false
 end
 
+-- The moves you picked, in small letters.
+local function stuns(settings)
+    local t = {}
+    for name in (settings.callout_stun or ''):gmatch('[^,]+') do t[name] = true end
+    return t
+end
+
+-- The name of an enemy move or spell as the game writes it, or nil.
+local function move_called(res, name)
+    name = name:lower()
+    for _, list in ipairs({res.monster_abilities, res.weapon_skills, res.spells}) do
+        for _, m in pairs(list) do if m.en and m.en:lower() == name and not name:find(',') then return m.en end end
+    end
+end
+
+-- Keeps these as the moves to ask for Stun on. Returns what is wrong, or nil.
+local function keep_stuns(t, settings, save)
+    local list = names(t)
+    local text = table.concat(list, ',')
+    if #list > MOST or #text > LONGEST then return ('That is too many. At most %d moves'):format(MOST) end
+    settings.callout_stun = text
+    save()
+end
+
 -- Say it once the time is up. text(now) looks whether it is still needed.
 local function ask(key, now, wait, text)
     if last[key] and now - last[key] < callout.WAIT then return end
@@ -87,23 +120,38 @@ function callout.gain(id, settings, res, now)
     end
 end
 
+-- The enemy you fight, when it did this and isn't nearly dead.
+local function fighting(a)
+    local me, foe = windower.ffxi.get_player(), windower.ffxi.get_mob_by_target('t')
+    return me and me.status == 1 and foe and foe.id == a.actor_id and (foe.hpp or 0) >= NEARLY_DEAD and foe or nil
+end
+
+-- It starts a move: asks for Stun right away when it is one you picked, as there are only a few seconds.
+local function starts(a, settings, res, now)
+    if a.param ~= BEGIN or (settings.callout_stun or '') == '' then return end
+    local hit = a.targets and a.targets[1] and a.targets[1].actions and a.targets[1].actions[1]
+    if not hit or hit.message == 0 then return end
+    local move = a.category == 8 and res.spells[hit.param] or a.category == 7 and (res.monster_abilities[hit.param] or res.weapon_skills[hit.param])
+    if not move or not move.en or not stuns(settings)[move.en:lower()] then return end
+    local foe = fighting(a)
+    if not foe then return end
+    ask('stun:' .. move.en, now, 0, function() return someone_to_tell(CAN.stun) and ('%s %s! %s: %s'):format(STUN, PLEASE, foe.name, move.en) end)
+end
+
 -- Call this for each action in battle. takes_off(buff): whether Dispel can take that buff off.
 function callout.foe(a, settings, res, now, takes_off)
-    if not settings.callout or a.category ~= 11 and a.category ~= 4 or not list(settings).dispel then return end
-    local function fighting() -- the enemy, while you are on it
-        local me, foe = windower.ffxi.get_player(), windower.ffxi.get_mob_by_target('t')
-        return me and me.status == 1 and foe and foe.id == a.actor_id and (foe.hpp or 0) >= NEARLY_DEAD and foe or nil
-    end
-    local foe = fighting()
+    if not settings.callout then return end
+    if a.category == 7 or a.category == 8 then return starts(a, settings, res, now) end
+    if a.category ~= 11 and a.category ~= 4 or not list(settings).dispel then return end
+    local foe = fighting(a)
     if not foe then return end
-    local move = (a.category == 4 and res.spells or res.monster_abilities)[a.param]
     for _, t in ipairs(a.targets or {}) do
         local hit = t.id == foe.id and t.actions and t.actions[1]
         local id = hit and status.gains(hit.message) and hit.param
         if id and takes_off(id) and res.buffs[id] then
-            ask(foe.id .. ':' .. id, now, callout.PATIENCE, function(at)
-                return fighting() and status.of(foe.id, at)[id] and someone_to_tell(CAN.dispel)
-                    and ('%s used %s: %s. Dispel, please'):format(foe.name, move and move.en or 'a move', res.buffs[id].en)
+            ask(foe.name .. ':' .. id, now, callout.PATIENCE, function(at)
+                return fighting(a) and status.of(foe.id, at)[id] and someone_to_tell(CAN.dispel)
+                    and ('%s %s! %s: %s'):format(DISPEL, PLEASE, foe.name, WORD[id] and word(WORD[id]) or res.buffs[id].en)
             end)
         end
     end
@@ -147,6 +195,41 @@ function callout.choose(wanted, settings, save)
     save()
 end
 
+-- The moves it asks for Stun on, for the page. res: the game's lists, for how they are written.
+function callout.stuns(settings, res)
+    local out = names(stuns(settings))
+    for i, name in ipairs(out) do out[i] = move_called(res, name) or name end
+    return out
+end
+
+-- Puts just these moves on that list. Returns why it didn't work, or nil.
+function callout.choose_stuns(wanted, settings, res, save)
+    if type(wanted) ~= 'table' then return 'That is not a list' end
+    local t, had = {}, stuns(settings)
+    for _, name in ipairs(wanted) do
+        if type(name) ~= 'string' then return 'That is not a list' end
+        if not had[name:lower()] and not move_called(res, name) then return 'No enemy move called ' .. name end
+        t[name:lower()] = true
+    end
+    return keep_stuns(t, settings, save)
+end
+
+-- //ap callout stun add|remove <move>, or list
+local function stun_command(args, settings, res, save)
+    local what, name = args[3] and args[3]:lower() or 'list', table.concat(args, ' ', 4)
+    local t = stuns(settings)
+    if (what == 'add' or what == 'remove') and name ~= '' then
+        local move = move_called(res, name)
+        if what == 'add' and not move then return 'No enemy move called ' .. name end
+        if what == 'remove' and not t[name:lower()] then return name .. ' is not on the list' end
+        t[name:lower()] = what == 'add' or nil
+        local problem = keep_stuns(t, settings, save)
+        if problem then return problem end
+    elseif what ~= 'list' then return 'Use //ap callout stun add <move>, remove <move> or list' end
+    local now = table.concat(callout.stuns(settings, res), ', ')
+    return 'Asks for Stun on: ' .. (now ~= '' and now or 'nothing yet') .. (settings.callout and '' or '  (switched off: //ap callout on)')
+end
+
 -- //ap callout ... Returns what to say back.
 function callout.command(args, settings, res, save)
     local word, rest = args[2] and args[2]:lower(), table.concat(args, ' ', 3):lower()
@@ -155,6 +238,8 @@ function callout.command(args, settings, res, save)
         if word then settings.callout = word == 'on' else settings.callout = not settings.callout end
         save()
         return 'Ailments in party chat ' .. (settings.callout and 'ON' or 'OFF') .. ': ' .. table.concat(names(t), ', ')
+    elseif word == 'stun' then
+        return stun_command(args, settings, res, save)
     elseif word == 'list' then
         return 'Ailments said in party chat: ' .. table.concat(names(t), ', ') .. (settings.callout and '' or '  (switched off: //ap callout on)')
     elseif (word == 'add' or word == 'remove') and rest ~= '' then
@@ -170,7 +255,7 @@ function callout.command(args, settings, res, save)
         save()
         return 'Back to: ' .. table.concat(names(list(settings)), ', ')
     end
-    return 'Use //ap callout on, off, list, add <effect>, remove <effect> or reset'
+    return 'Use //ap callout on, off, list, add <effect>, remove <effect>, stun add <move> or reset'
 end
 
 return callout

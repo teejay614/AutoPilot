@@ -51,6 +51,7 @@ local settings = config.load({
     gearswap = true, -- run the GearSwap in gearswap/ instead of the separate addon
     callout = false, -- say in party chat when you get an ailment: see lib/callout.lua
     callout_list = require('lib/callout').DEFAULT,
+    callout_stun = '', -- the enemy moves it asks for Stun on, like big scissors,mega scissors
     gearswap_first = false, -- it starts on since 0.10, so it was switched on once
     stop_silmaril = true, -- tell Silmaril to stop acting when AutoPilot starts
     replace_addons = true, -- turn off the addons AutoPilot does the work of: see lib/replaced.lua
@@ -99,7 +100,7 @@ local settings = config.load({
 -- So is the built-in GearSwap. Windower keeps settings.xml per character and puts that character's back at each login.
 local switches = {new = not windower.file_exists(windower.addon_path .. 'data/switches.xml'), -- then it starts with what you have now
     parts = require('lib/parts')} -- the parts of AutoPilot you switched off on the Config page. In here, as the main chunk has little room for more locals
-switches.file = config.load('data/switches.xml', {show = table.copy(settings.show), gearswap = settings.gearswap, gearswap_chosen = false, callout = settings.callout, callout_list = settings.callout_list, original = settings.original,
+switches.file = config.load('data/switches.xml', {show = table.copy(settings.show), gearswap = settings.gearswap, gearswap_chosen = false, callout = settings.callout, callout_list = settings.callout_list, callout_stun = settings.callout_stun, original = settings.original,
     parts_off = switches.parts.at_first(), -- the parts you don't use, like fishing,crafting: see lib/parts.lua
     parts_chosen = switches.parts.at_first() == '', -- false for somebody new, until they chose what they use
     every_job = '', -- the settings you chose for every job, like zoneoff=on,diary=off: see lib/everyjob.lua
@@ -111,14 +112,14 @@ function switches.use(here)
     if replaced.keep(switches.file, settings, here ~= nil) then config.save(switches.file, 'all') end
     for key, on in pairs(switches.file.show) do settings.show[key] = on end
     settings.gearswap, settings.original = switches.file.gearswap, switches.file.original or ''
-    settings.callout, settings.callout_list = switches.file.callout, switches.file.callout_list
+    settings.callout, settings.callout_list, settings.callout_stun = switches.file.callout, switches.file.callout_list, switches.file.callout_stun
 end
 switches.use(windower.ffxi.get_player())
 windower.register_event('login', switches.use) -- after Windower put this character's settings back
 
 -- An ailment that stops you goes in party chat, if you switched that on
 windower.register_event('gain buff', function(id) if switches.parts.uses('callout') then require('lib/callout').gain(id, settings, res, os.clock()) end end)
-windower.register_event('action', function(a) -- and a buff on the enemy, to ask for Dispel
+windower.register_event('action', function(a) -- and what the enemy does, to ask for Dispel or Stun
     if switches.parts.uses('callout') then require('lib/callout').foe(a, settings, res, os.clock(), require('lib/roles').takes_off) end
 end)
 windower.register_event('prerender', function() if switches.parts.uses('callout') then require('lib/callout').step(settings, os.clock()) end end)
@@ -127,7 +128,7 @@ windower.register_event('prerender', function() if switches.parts.uses('callout'
 function switches.save()
     for key, on in pairs(settings.show) do switches.file.show[key] = on end
     switches.file.gearswap, switches.file.original = settings.gearswap, settings.original
-    switches.file.callout, switches.file.callout_list = settings.callout, settings.callout_list
+    switches.file.callout, switches.file.callout_list, switches.file.callout_stun = settings.callout, settings.callout_list, settings.callout_stun
     config.save(switches.file, 'all')
     config.save(settings)
 end
