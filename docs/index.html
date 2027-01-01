@@ -6722,6 +6722,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.85.1', items: [
+    "Hunts: 46 more NMs with a placeholder say how soon they can come again after they died, like Golden Bat, Orctrap and Valkurm Emperor. 17 of them count down. For most of the others the time is only what some players saw, so the hunt box says so and does not count."]},
   {version: '0.85.0', items: [
     "Sortie: Auto can leave Cachaemic enemies alive until somebody magic bursts on them, for the two chests in Sector C. A box says when your target is OK TO KILL. It starts off: type //ap sortie on."]},
   {version: '0.84.1', items: [
@@ -6742,8 +6744,6 @@ const NEWS = [
     "Asking for Dispel in party chat says what the enemy used too: {Dispel} {please} Crab used {Metallic Body}: {Stoneskin}"]},
   {version: '0.80.5', items: [
     "The posts in party chat are short, with more auto-translate: {Dispel} {please} Crab: {Defense Bonus}, {Erase} {please}: {Strength} {Down}, {Haste} {please}"]},
-  {version: '0.80.4', items: [
-    "Dispel is asked for in party chat right away, like Stun and doom. Everything else first gives your party 5 seconds to help, charm too."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
