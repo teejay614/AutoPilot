@@ -6693,6 +6693,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.61.0', items: [
+    "Closing a skillchain goes by damage now: the weaponskill and the skillchain together, from what yours did to that kind of enemy before. So Upheaval with Fusion can go before Ukko's Fury with Light."]},
   {version: '0.60.0', items: [
     "Fighters can ask for buffs in party chat too. On WAR, SAM, DRK and the other jobs that fight with their weapon, it asks for Haste, songs, rolls, Geomancy, Boost-STR, Protect and Shell when you have none and a player who can give them is in your party. It no longer asks for Refresh and Ballad there, except on DRK.",
     "It asks for Haste every minute, and for the others three times at most, until you have had them. Switch it on for each job with `//ap buff ask on`, or on the Buffs page."]},
@@ -6719,8 +6721,6 @@ const NEWS = [
   {version: '0.53.0', items: [
     "The fight window shows the debuffs on your party: who has what, red if it stops them from acting and yellow if you can remove it. A * means it seems to come from an enemy's aura. It is in both shapes, and the box for party debuffs stays away while it shows.",
     "The wide one got wider for it. If you never dragged it, it moves to the left by itself. If you did, you may want to drag it again."]},
-  {version: '0.52.1', items: [
-    "AutoPilot no longer runs past the nearest enemy to pull one further away. It did that when the game ignored its targeting for a moment after a kill."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
