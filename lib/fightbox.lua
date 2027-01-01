@@ -288,7 +288,8 @@ local function beside(columns, gap, count, L)
     end
 end
 
--- top = {on, job, setup, hunter}, what the first line says. d = from look(), with scores = {{name, share, total, me}} if the scoreboard is on.
+-- top = {on, job, setup, hunter}, what the first line says. d = from look(), with scores = {{name, share, total, me}} if the scoreboard is on,
+-- and points = {{'Exemplar 88.2k/hr', 'ML 24 in 2h 10m'}}, of which as many are shown as there is room for.
 function fightbox.text(top, d, wide)
     local first = {{'AutoPilot ', 'gold'}, top.on and {'ON', 'good'} or {'OFF', 'bad'}, {'  ' .. top.job, 'info'}}
     if not top.on then
@@ -297,6 +298,13 @@ function fightbox.text(top, d, wide)
     end
     if (top.setup or '') ~= '' then first[#first + 1] = {'  ' .. top.setup, 'info'} end
     if (top.hunter or '') ~= '' then first[#first + 1] = {'  TH ' .. top.hunter, 'gold'} end
+    local room = (wide and fightbox.LETTERS or 90) - width(first)
+    for _, p in ipairs(d.points or {}) do
+        local more = {{'     ' .. p[1]}, {p[2] ~= '' and '  ' .. p[2] or '', 'head'}}
+        room = room - width(more)
+        if room < 0 then break end
+        for _, part in ipairs(more) do first[#first + 1] = part end
+    end
     local L, size = {paint(first)}, wide and WIDE or TALL
     local columns = {{you(d, size), size.you}, {foe(d, size), size.foe}, {debuffs(d, size), size.debuff + size.left}}
     if wide then

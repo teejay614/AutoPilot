@@ -156,6 +156,23 @@ test('the wide strip says what to burst, and starts on top of the chat', functio
     same(fightbox.place({ui_x_res = 800, ui_y_res = 600}).x, 4, 'on a small screen')
 end)
 
+test('the points an hour are on the first line, and not in a box of their own', function()
+    local function gain(id, n) local p = '\0\0\0\0' .. bytes(ME, 4) .. bytes(0, 8) .. bytes(n, 4) .. bytes(0, 4) .. bytes(id, 2) .. '\0\0' fire('incoming chunk', 0x02D, p, p, false, false) end
+    local function own() for _, b in pairs(boxes) do if b.shown and b.text and b.text:find('^Points ') then return true end end return false end
+    begin('WAR', 'SAM') ap('overlay fight wide') ap('show points on') play(3)
+    hasnt('/hr')
+    gain(809, 500) gain(371, 100) play(2)
+    has('Exemplar .../hr') has('Limit .../hr') hasnt('Capacity')
+    for _ = 1, 10 do play(12) gain(809, 100) end
+    play(1)
+    check(lines(window())[1]:find('WAR/SAM     Exemplar %d+%.%dk/hr'), window()) check(not own(), 'its own box is there too')
+    ap('overlay fight off') play(3)
+    check(own(), 'its own box did not come back')
+    ap('overlay fight tall') play(3)
+    has('Exemplar ') check(not own(), 'its own box with the tall one')
+    ap('show points off') play(1) hasnt('/hr')
+end)
+
 local WIDE = 90
 test('the columns stay straight and it never grows, however much there is', function()
     local many, acts, moves, links = {}, {}, {}, {}
@@ -178,15 +195,17 @@ test('the columns stay straight and it never grows, however much there is', func
     check(L[2]:find('100%%  %+12'), L[2]) check(L[8]:find('%+4 more'), L[8]) check(L[13]:find('%+6 more'), L[13])
     d.scores = {}
     for i = 1, 5 do d.scores[i] = {name = 'Averyveryverylongname', share = 100, total = '999.99M'} end
+    d.points = {{'Exemplar 88.2k/hr', 'ML 24 in 2h 10m'}, {'Capacity 999.9k/hr', '500 job points'}, {'Limit 999.9k/hr', '12/30 merits'}, {'Exp 999.9k/hr', 'level 99 in 12h 10m'}}
     d.chain.magic, d.chain.elements = 9, 'Fire, Wind, Thunder, Light'
     L = lines(plain(fightbox.text({on = true, job = 'WAR/SAM'}, d, true)))
     same(#L, 8, 'lines of the wide one')
+    check(L[1]:find('ML 24 in 2h 10m') and #L[1] <= fightbox.LETTERS, L[1])
     for i = 2, 8 do
         check(#L[i] <= fightbox.LETTERS, 'too wide: ' .. L[i])
         for _, at in ipairs({29, 60, 82, 106}) do same(L[i]:sub(at, at + 2), ' | ', 'line ' .. i .. ', letter ' .. at .. ': ' .. L[i]) end
     end
     L = lines(plain(fightbox.text({on = true, job = 'WAR/SAM'}, d)))
-    same(#L, 15, 'lines of the tall one with the scoreboard')
+    same(#L, 15, 'lines of the tall one with the scoreboard') check(L[1]:find('ML 24') and #L[1] <= WIDE, L[1])
     for i = 10, 15 do same(L[i]:sub(66, 70), '  |  ', 'line ' .. i) end
     d.scores = nil
     d.debuffs, d.moves, d.acts, d.chain, d.note, d.doing = {}, {}, {}, nil, '', nil

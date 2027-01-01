@@ -3,7 +3,7 @@
 
 _addon.name = 'AutoPilot'
 _addon.author = 'teejay614'
-_addon.version = '0.47.0'
+_addon.version = '0.48.0'
 _addon.commands = {'autopilot', 'ap'}
 
 local config = require('config')
@@ -73,7 +73,7 @@ local settings = config.load({
     damage_log = true, -- write down the damage you do and what you wore, in data/damage: see lib/damagelog.lua
     original = '', -- the displays and tools you use Windower's own version of, like battlemod,omen
     show = {foe = true, moves = true, party = true, plan = false, geo = true, countdown = true, -- these boxes, then the displays in lib/displays.lua
-        gear = true, skillchains = false, scoreboard = false, distance = true, tparty = true, pettp = true, battlemod = false,
+        gear = true, skillchains = false, scoreboard = false, distance = true, tparty = true, pettp = true, points = true, battlemod = false,
         omen = false, autojoin = false, autora = false, rolltracker = false, instals = false, sellnpc = false, dupefind = false, findall = true, pouches = false, spellcheck = false, treasury = false, whereisdi = true, shopprices = true, limbus = true, hunt = true},
     foe_box = {pos = {x = 320, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     moves_box = {pos = {x = 500, y = 160}, text = {font = 'Consolas', size = 14}, bg = {alpha = 170}, padding = 6, flags = {draggable = true, bold = true}},
@@ -1007,6 +1007,7 @@ local function draw()
     if data.fight and data.fights and not rod.on and not data.craft.on and not (data.route and data.route[1] == 'record') then -- those have lines of their own
         local wide = settings.fight_shape ~= 'tall'
         data.fight.scores = data.on and require('lib/scorebox').top(5, windower.ffxi.get_player().name, os.clock()) or nil
+        data.fight.points = data.on and require('lib/points').brief(os.clock()) or nil
         shared.show_box(require('lib/fightbox').text(data, data.fight, wide), wide)
         return
     end
@@ -1170,7 +1171,7 @@ end
 local function tp_value(text) return math.max(1000, math.min(3000, math.floor(tonumber(text)))) end
 
 local HELP = require('lib/help')
-local SAME = {routes = 'route', bp = 'pact', skill = 'skillup', pacts = 'pact', tool = 'tools', omen = 'tools', autojoin = 'tools', aj = 'tools', autora = 'tools', ara = 'tools', rolltracker = 'tools', rt = 'tools', instals = 'tools', sellnpc = 'tools', dupefind = 'tools', dupe = 'tools', df = 'tools', findall = 'tools', find = 'tools', pouches = 'tools', spellcheck = 'tools', treasury = 'tools', tr = 'tools', whereisdi = 'tools', di = 'tools', shop = 'tools', shopprices = 'tools', limbus = 'tools', hunt = 'tools', assaults = 'assault', mission = 'missions', quest = 'quests', need = 'needs', needlist = 'needs', profiles = 'profile', gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', bm = 'show', battlemod = 'show', dp = 'show', distance = 'show', distanceplus = 'show', tparty = 'show', pettp = 'show', ptp = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', waltzes = 'waltz', songs = 'song', sing = 'song', rolls = 'roll', geomancy = 'geo', runes = 'rune', defaults = 'default', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
+local SAME = {routes = 'route', bp = 'pact', skill = 'skillup', pacts = 'pact', tool = 'tools', omen = 'tools', autojoin = 'tools', aj = 'tools', autora = 'tools', ara = 'tools', rolltracker = 'tools', rt = 'tools', instals = 'tools', sellnpc = 'tools', dupefind = 'tools', dupe = 'tools', df = 'tools', findall = 'tools', find = 'tools', pouches = 'tools', spellcheck = 'tools', treasury = 'tools', tr = 'tools', whereisdi = 'tools', di = 'tools', shop = 'tools', shopprices = 'tools', limbus = 'tools', hunt = 'tools', assaults = 'assault', mission = 'missions', quest = 'quests', need = 'needs', needlist = 'needs', profiles = 'profile', gs = 'gearswap', skillchains = 'show', display = 'show', displays = 'show', ev = 'show', sb = 'show', scoreboard = 'show', bm = 'show', battlemod = 'show', dp = 'show', distance = 'show', distanceplus = 'show', tparty = 'show', pettp = 'show', points = 'show', pw = 'show', ptp = 'show', equipviewer = 'show', bursts = 'burst', mb = 'burst', debuffs = 'debuff', cures = 'cure', heal = 'cure', waltzes = 'waltz', songs = 'song', sing = 'song', rolls = 'roll', geomancy = 'geo', runes = 'rune', defaults = 'default', buffs = 'buff', magic = 'cure', removal = 'status', helpers = 'helper', reactions = 'react', stun = 'react', medicine = 'med', trusts = 'trust', chase = 'run', fishing = 'fish', enemies = 'enemy', on = 'on / off', off = 'on / off', toggle = 'on / off'}
 local GREEN = 158
 
 local function help(word)
@@ -1289,7 +1290,7 @@ local function show_command(which, state)
         return say(d.name .. (state == 'ours' and ": AutoPilot's version" or ": Windower's own version") .. (settings.show[d.key] and '' or ', once you turn it on'))
     end
     if which and which ~= 'list' and which ~= 'tools' and (state and state ~= 'on' and state ~= 'off' or not show_display(which, state)) then
-        return say('Use //ap show gear, skillchains, scoreboard, distance, tparty, pettp, battlemod, all or one of the tools, then on or off. //ap help tools lists those')
+        return say('Use //ap show gear, skillchains, scoreboard, distance, tparty, pettp, points, battlemod, all or one of the tools, then on or off. //ap help tools lists those')
     end
     local shown, tools = {}, {}
     for _, d in ipairs(displays.LIST) do table.insert(d.tool and tools or shown, d.name .. (settings.show[d.key] and ' ON' or ' OFF')) end

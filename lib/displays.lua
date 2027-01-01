@@ -11,6 +11,7 @@ displays.LIST = {
     {key = 'distance', name = 'Distance', addon = 'distanceplus', commands = {dp = true, distance = true, distanceplus = true}},
     {key = 'tparty', name = 'Party TP', addon = 'tparty', commands = {tparty = true}},
     {key = 'pettp', name = 'Pet', addon = 'pettp', commands = {pettp = true, ptp = true}},
+    {key = 'points', name = 'Points an hour', addon = 'points', commands = {pw = true, points = true}}, -- AutoPilot's own, after PointWatch: see lib/points.lua
     {key = 'battlemod', name = 'Battlemod', addon = 'battlemod', commands = {bm = true, battlemod = true}, folder = {'', 'filters/'}, files = '%.xml$', chat = true}, -- rewrites the chat log
     -- The tools: they do one small thing each, mostly when you type their command. "All displays" leaves them alone.
     {key = 'omen', name = 'Omen', addon = 'omen', commands = {omen = true}, tool = true},
