@@ -2461,7 +2461,7 @@ const FITS = {
   songs: () => can(['BRD']), rolls: () => can(['COR']), geo: () => can(['GEO']), runes: () => can(['RUN']),
 };
 // The menu on the left. A dot means that page is switched on and has something to do.
-const TOOL_PAGES = ['settings', 'combat', 'gear', 'config'];
+const TOOL_PAGES = ['settings', 'combat', 'gear', 'config', 'trusts', 'invites'];
 const LIST_PAGES = ['selling', 'treasure', 'invites'];
 const MENU = {
   Start: {start: 'Start here'},
@@ -6722,6 +6722,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.84.1', items: [
+    "The trust priorities show on the Trusts page right away, and Invite by tell on the Party invites page. Before, they stayed away until you had been on another page."]},
   {version: '0.84.0', items: [
     "AutoPilot can reload by itself after an update, between two fights, and then Auto goes on with the same camp. Switch on \"Reload by itself after an update\" on the Config page, or type //ap use newest on"]},
   {version: '0.83.0', items: [
@@ -6742,8 +6744,6 @@ const NEWS = [
     "Dispel is asked for in party chat right away, like Stun and doom. Everything else first gives your party 5 seconds to help, charm too."]},
   {version: '0.80.3', items: [
     "Asking for Erase, Stona, Cursna and the like in party chat is polite now and in auto-translate: {Erase} {Can I have it?} {please}? STR Down"]},
-  {version: '0.80.2', items: [
-    "The Party buffs card shows geomancy by the name of its spell, like Fury and Precision. Att+ and Acc+ are from something else, like food."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
