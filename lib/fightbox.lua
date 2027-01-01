@@ -1,5 +1,5 @@
--- The fight window: one box with what you do, what your enemy does, the debuffs on it, and the skillchain with what can go on from it.
--- The Fight window tick in lib/mainbox.lua puts it in place of what the main box shows, and of the boxes with debuffs and enemy moves.
+-- The fight window: one box with what you do, what your enemy does, the debuffs on it and on your party, and the skillchain with what can go on from it.
+-- The Fight window tick in lib/mainbox.lua puts it in place of what the main box shows, and of the boxes with debuffs, enemy moves and party debuffs.
 -- It comes in two shapes: a wide strip of eight lines, for on top of your chat, and a tall box.
 -- look() gathers it from the snapshot, text() writes it. Neither calls the game. lib/landed.lua and lib/movelog.lua tell it what enemies did.
 local aggro = require('lib/aggro')
@@ -15,7 +15,9 @@ local FITS = 6                  -- lines under a heading
 local TALL = {age = 5, name = 16, result = 9, you = 30, foe = 30, debuff = 13, left = 7, gap = '  |  '}
 local WIDE = {age = 5, name = 15, result = 8, you = 28, foe = 28, debuff = 12, left = 7, gap = ' | '}
 local SCORES, CHAIN = 21, 33    -- and in the scoreboard, and the skillchain of the wide one
-fightbox.LETTERS = WIDE.you + WIDE.foe + WIDE.debuff + WIDE.left + SCORES + CHAIN + 4 * #WIDE.gap
+local PARTY, NAME = 27, 8       -- and the debuffs on your party in the wide one, with the letters of a name in it
+local ACROSS = 90               -- the whole tall one
+fightbox.LETTERS = WIDE.you + WIDE.foe + WIDE.debuff + WIDE.left + PARTY + SCORES + CHAIN + 5 * #WIDE.gap
 local KEPT = 60                 -- moves of enemies to remember
 local ELEMENTS = {'Fire', 'Ice', 'Wind', 'Earth', 'Thunder', 'Water', 'Light', 'Dark'}
 local MAGES = {WHM = true, BLM = true, RDM = true, SCH = true, GEO = true, SMN = true, BRD = true} -- these get what to magic burst, before the weaponskills
@@ -27,6 +29,16 @@ local latest             -- {id, name} of the enemy you had last
 -- Where the wide one starts: on top of the chat, left of the equipment display and the party list. screen = {ui_x_res, ui_y_res}
 function fightbox.place(screen)
     return {x = math.max(4, math.floor(screen.ui_x_res - 374 - fightbox.LETTERS * 7.55)), y = math.max(4, screen.ui_y_res - 288)}
+end
+
+-- It got wider when the party came into it. One that is still where it started before moves left, once, or it would cover the equipment display.
+-- Returns the new x, or nil if it stays where you dragged it.
+function fightbox.widen(settings, screen)
+    if settings.strip_party then return end
+    settings.strip_party = true
+    local before = math.max(4, math.floor(screen.ui_x_res - 374 - (fightbox.LETTERS - PARTY - #WIDE.gap) * 7.55))
+    local x = fightbox.place(screen).x
+    return settings.strip_box.pos.x == before and x ~= before and x or nil
 end
 
 function fightbox.setup(g) given = g end
@@ -122,10 +134,10 @@ local function link(s, ctx)
     return out
 end
 
--- s = the snapshot, ctx = what brain.decide found, note = what AutoPilot is doing, in words.
-function fightbox.look(s, ctx, note)
+-- s = the snapshot, ctx = what brain.decide found, note = what AutoPilot is doing, in words. ills = the debuffs on your party, from track.ills.
+function fightbox.look(s, ctx, note, ills)
     local now, t = s.now, s.target
-    local d = {tp = s.tp, mpp = (s.player.vitals.max_mp or 0) > 0 and s.mpp or nil, note = note, acts = history.recent(PAST), now = now, moves = {}, debuffs = {}, more = 0}
+    local d = {tp = s.tp, mpp = (s.player.vitals.max_mp or 0) > 0 and s.mpp or nil, note = note, acts = history.recent(PAST), now = now, moves = {}, debuffs = {}, more = 0, party = ills}
     if t then
         latest = {id = t.id, name = t.name}
         d.hpp, d.debuffs = t.hpp, track.foe(t.id, now)
@@ -218,6 +230,56 @@ local function debuffs(d, size)
     return L
 end
 
+-- The names of somebody's debuffs as parts of a line, as many as fit: {{'Silence', 'bad'}, {', Bio*', 'gold'}, {' +2', 'dim'}}
+-- Red stops them from acting, yellow is something you can remove, and a * is from an enemy's aura.
+local function ills(effects, room)
+    local out = {}
+    for i, e in ipairs(effects) do
+        local name = (i > 1 and ', ' or '') .. e.name .. (e.aura and '*' or '')
+        local rest = #effects - i
+        local more = rest > 0 and #(' +' .. rest) or 0
+        if i == 1 then name = cut(name, room - more)
+        elseif #name + more > room then
+            out[i] = {' +' .. rest + 1, 'dim'}
+            break
+        end
+        out[i], room = {name, e.danger and 'bad' or e.cure and 'gold' or 'dim'}, room - #name
+    end
+    return out
+end
+
+-- The debuffs on your party, a line for each who has any. There are never more than six of you.
+local function party(d)
+    local L = {{{'PARTY DEBUFFS', 'head'}}}
+    for _, m in ipairs(d.party or {}) do
+        if #L <= FITS then
+            L[#L + 1] = {{left(m.name, NAME) .. ' '}}
+            for _, p in ipairs(ills(m.effects, PARTY - NAME - 1)) do table.insert(L[#L], p) end
+        end
+    end
+    if not L[2] then L[2] = {{'-', 'dim'}} end
+    return L
+end
+
+-- The same in the tall one: two lines, one person after the other. Always two, so the window doesn't jump.
+local function party_lines(d)
+    local L = {{{'PARTY DEBUFFS', 'head'}}, {{' '}}}
+    local n, list = 1, d.party or {}
+    if not list[1] then table.insert(L[1], {'  -', 'dim'}) end
+    for i, m in ipairs(list) do
+        local one = {{'  ' .. cut(m.name, NAME) .. ' '}}
+        for _, p in ipairs(ills(m.effects, PARTY - NAME - 1)) do one[#one + 1] = p end
+        local keep = i < #list and #'  +9 more' or 0 -- room to say how many more there are
+        if n == 1 and width(L[1]) + width(one) > ACROSS then n, L[2] = 2, {} end
+        if n == 2 and width(L[2]) + width(one) + keep > ACROSS then
+            table.insert(L[2], {('  +%d more'):format(#list - i + 1), 'dim'})
+            break
+        end
+        for _, p in ipairs(one) do table.insert(L[n], p) end
+    end
+    return L
+end
+
 -- Who did the most damage, from the scoreboard.
 local function scores(d)
     local L = {{{'SCOREBOARD', 'head'}}}
@@ -298,7 +360,7 @@ function fightbox.text(top, d, wide)
     end
     if (top.setup or '') ~= '' then first[#first + 1] = {'  ' .. top.setup, 'info'} end
     if (top.hunter or '') ~= '' then first[#first + 1] = {'  TH ' .. top.hunter, 'gold'} end
-    local room = (wide and fightbox.LETTERS or 90) - width(first)
+    local room = (wide and fightbox.LETTERS or ACROSS) - width(first)
     for _, p in ipairs(d.points or {}) do
         local more = {{'     ' .. p[1]}, {p[2] ~= '' and '  ' .. p[2] or '', 'head'}}
         room = room - width(more)
@@ -308,12 +370,15 @@ function fightbox.text(top, d, wide)
     local L, size = {paint(first)}, wide and WIDE or TALL
     local columns = {{you(d, size), size.you}, {foe(d, size), size.foe}, {debuffs(d, size), size.debuff + size.left}}
     if wide then
-        if d.scores then columns[4] = {scores(d), SCORES} end
+        columns[4] = {party(d), PARTY}
+        if d.scores then columns[5] = {scores(d), SCORES} end
         columns[#columns + 1] = {chain_column(d), CHAIN}
         beside(columns, size.gap, FITS + 1, L)
         return table.concat(L, '\n')
     end
     beside(columns, size.gap, FITS + 1, L)
+    L[#L + 1] = ' '
+    for _, line in ipairs(party_lines(d)) do L[#L + 1] = paint(line) end
     L[#L + 1] = ' '
     if d.scores then beside({{skillchain(d, FITS - 1), size.you + #size.gap + size.foe}, {scores(d), SCORES}}, size.gap, FITS, L)
     else beside({{skillchain(d, 3), 0}}, '', 4, L) end

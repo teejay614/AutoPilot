@@ -276,4 +276,20 @@ function track.party(effects, cures, from_aura)
     return out
 end
 
+-- Who in your party has debuffs: {{name, effects = from track.party}}. s = the snapshot, waltz = whether Healing Waltz may remove them.
+function track.ills(s, waltz)
+    local auras, cures, out = require('lib/auras'), {}, {}
+    waltz = waltz and s.waltzes and s.waltzes['Healing Waltz']
+    for _, r in ipairs(require('lib/spells').removals) do
+        for _, b in ipairs(s.spells[r.spell] and r.status or waltz and r.waltz or {}) do cures[b] = true end
+    end
+    for _, m in ipairs(s.members) do
+        if not m.ally and m.hpp > 0 then
+            local effects = track.party(m.status, cures, function(b) return auras.has(m.id, b, s.now) end)
+            if effects[1] then out[#out + 1] = {name = m.me and 'You' or m.name, effects = effects} end
+        end
+    end
+    return out
+end
+
 return track

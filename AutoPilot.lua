@@ -60,6 +60,7 @@ local settings = config.load({
     area_told = false, -- it said how to stop area weaponskills, the first time it used one by itself
     box = {pos = {x = 20, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     -- The wide fight window. It starts on top of your chat, and stays where you drag it.
+    strip_party = false, -- it got wider for the debuffs on your party, and moved left for that, once
     strip_box = {pos = require('lib/fightbox').place(windower.get_windower_settings()), text = {font = 'Consolas', size = 10}, bg = {alpha = 170}, padding = 4, flags = {draggable = true}},
     -- The smaller boxes: debuffs on your target, what enemies are about to do, debuffs on your party, what is on in its order, your geomancy, and your timers.
     auto_key = '', ui_key = '', -- keys that start and stop Auto, and open the editor: see lib/keys.lua
@@ -163,6 +164,10 @@ do -- Shows text in the main box, or in the wide one on top of your chat, and hi
     function shared.show_box(text, wide)
         local one, other = box, strip
         if wide then one, other = strip, box end
+        if text and wide then
+            local x = require('lib/fightbox').widen(settings, windower.get_windower_settings())
+            if x then strip:pos_x(x) end
+        end
         other:hide()
         if text then one:text(text) one:show() else one:hide() end
     end
@@ -876,7 +881,7 @@ local function describe(s, text, ctx)
         local wait = ctx.live.open_at - s.now
         d.window = wait > 0 and ('opens in %.1fs'):format(wait) or ('closes in %.1fs'):format(math.max(0, ctx.live.close_at - s.now))
     end
-    if require('lib/mainbox').shows(settings).fight then d.fight = require('lib/fightbox').look(s, ctx, text) end
+    if require('lib/mainbox').shows(settings).fight then d.fight = require('lib/fightbox').look(s, ctx, text, track.ills(s, profile.magic.removal.waltz)) end
     for _, a in ipairs(profile.abilities) do
         local _, state = brain.ability_state(a, s, profile, ctx)
         d.abilities[#d.abilities + 1] = {name = a.name, on = a.on, state = state, known = s.have[a.name]}
@@ -926,17 +931,7 @@ local function draw_boxes(s)
         end
         if settings.show.geo then text.geo = view.geo(track.colure.list(s)) end
         if settings.show.countdown then text.countdown = view.countdown(require('lib/countdown').list(s, res, windower.ffxi.get_ability_recasts(), windower.ffxi.get_spell_recasts())) end
-        if settings.show.party then
-            local cures, list = {}, {}
-            for _, r in ipairs(spells.removals) do
-                local waltz = profile and profile.magic.removal.waltz and s.waltzes and s.waltzes['Healing Waltz'] and r.waltz
-                for _, b in ipairs(s.spells[r.spell] and r.status or waltz or {}) do cures[b] = true end
-            end
-            for _, m in ipairs(s.members) do
-                if not m.ally and m.hpp > 0 then list[#list + 1] = {name = m.me and 'You' or m.name, effects = track.party(m.status, cures, function(b) return require('lib/auras').has(m.id, b, now) end)} end
-            end
-            text.party = view.party(list)
-        end
+        if settings.show.party and not shared.party_shown then text.party = view.party(track.ills(s, profile and profile.magic.removal.waltz)) end
     end
     if s and profile and (switches.parts.runs('plan') or placing) then text.plan = view.plan(switches.parts.profile(profile), on, s.ctx and s.ctx.held) end
     for name, b in pairs(boxes) do
@@ -999,6 +994,7 @@ local function draw()
         switches.save()
         if settings.gearswap and switches.parts.on('gear') then note('GearSwap is built in and on now, with the job files in AutoPilot/gearswap/data. //ap gearswap off goes back to the separate addon') end
     end
+    shared.party_shown = false
     if require('lib/everyjob').box() == 'off' or not data or not (data.fights or placing or rod.on or data.craft.on) then -- without Fighting, only for what you asked for
         shared.show_box()
         return
@@ -1015,6 +1011,7 @@ local function draw()
         local wide = settings.fight_shape ~= 'tall'
         data.fight.scores = data.on and require('lib/scorebox').top(5, windower.ffxi.get_player().name, os.clock()) or nil
         data.fight.points = data.on and require('lib/points').brief(os.clock()) or nil
+        shared.party_shown = data.on -- with Auto off it is one line, so the box for it is there then
         shared.show_box(require('lib/fightbox').text(data, data.fight, wide), wide)
         return
     end

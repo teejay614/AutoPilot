@@ -121,7 +121,7 @@ test('the wide strip: everything in eight lines, with the scoreboard, in a box o
     begin('WAR', 'SAM')
     board({Tester = 2197000, ['Skillchain (Tes)'] = 1064000, Buddy = 9500})
     has('SCOREBOARD') has('Tester     67%  2.20M') check(not its_own(), 'the scoreboard is there twice')
-    same(#lines(window()), 15, 'lines of the tall one')
+    same(#lines(window()), 18, 'lines of the tall one')
     ap('overlay fight wide') play(1)
     end_ws(BUDDY, 'Upheaval', mob.id) play(1)
     same(#lines(window()), 8, 'lines')
@@ -131,7 +131,7 @@ test('the wide strip: everything in eight lines, with the scoreboard, in a box o
     same(count, 1, 'windows')
     check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\t0\n'), 'the page')
     same(browse('POST', '/overlay', 'fight tall'), 200, 'from the page') play(1)
-    has('YOU  TP') same(#lines(window()), 15, 'tall again')
+    has('YOU  TP') same(#lines(window()), 18, 'tall again')
     ap('overlay fight off') play(3)
     check(its_own(), 'the scoreboard did not come back')
     ap('overlay fight wide') play(2)
@@ -173,6 +173,44 @@ test('the points an hour are on the first line, and not in a box of their own', 
     ap('show points off') play(1) hasnt('/hr')
 end)
 
+-- What Buddy has on them, packet 0x076.
+local function ill(buffs)
+    local low = {}
+    for i = 1, 32 do low[i] = string.char(buffs[i] or 255) end
+    local out = string.char(0x76, 0, 0, 0) .. bytes(BUDDY, 4) .. bytes(BUDDY, 4) .. ('\0'):rep(8) .. table.concat(low)
+    fire('incoming chunk', 0x076, out .. ('\0'):rep(0xF4 - #out), '', false)
+end
+local function its_party() for _, b in pairs(boxes) do if b.shown and b.text and plain(b.text):find('^Party debuffs') then return true end end return false end
+
+test('the debuffs on your party, in both shapes, and not in a box of their own', function()
+    begin('WAR', 'SAM') ap('overlay party on')
+    ill({}) play(1)
+    for _, shape in ipairs({'wide', 'tall'}) do
+        ap('overlay fight ' .. shape) ill({}) play(1)
+        local count = #lines(window())
+        has('PARTY DEBUFFS') hasnt('Silence')
+        ill({6, 3}) play(1)
+        check(window():find('Buddy +Silence, Poison'), window()) check(not its_party(), 'its own box is there too')
+        same(#lines(window()), count, 'lines, or it jumps')
+    end
+    ap('off') play(1)
+    check(its_party(), 'its own box is not there with Auto off')
+    ap('on') play(1) check(not its_party(), 'still there with Auto on')
+    ap('overlay fight off') play(1)
+    check(its_party(), 'its own box did not come back')
+    ap('overlay party off') ill({})
+end)
+
+test('the wide one moves left once for the party, unless you dragged it', function()
+    local screen = {ui_x_res = 1920, ui_y_res = 1080}
+    local new = fightbox.place(screen).x
+    local s = {strip_box = {pos = {x = 481, y = 792}}}
+    same(fightbox.widen(s, screen), new, 'where it started before') check(new < 481, 'not to the left')
+    same(fightbox.widen(s, screen), nil, 'only once')
+    same(fightbox.widen({strip_box = {pos = {x = 300, y = 792}}}, screen), nil, 'you dragged it')
+    same(fightbox.widen({strip_box = {pos = {x = new, y = 792}}}, screen), nil, 'somebody new')
+end)
+
 local WIDE = 90
 test('the columns stay straight and it never grows, however much there is', function()
     local many, acts, moves, links = {}, {}, {}, {}
@@ -186,13 +224,17 @@ test('the columns stay straight and it never grows, however much there is', func
     end
     local d = {tp = 3000, mpp = 100, now = 50, note = ('waiting for something long '):rep(5), acts = acts, moves = moves, debuffs = many, more = 12, hpp = 100,
         foe = 'An Enemy With A Very Long Name Indeed', doing = {name = 'Nectarous Deluge of Doom', on = 'on Somebody'}, chain = {name = 'Fusion', step = 2, go = 4.2, links = links}}
+    d.party = {}
+    for i = 1, 6 do d.party[i] = {name = 'Averylongname', effects = {{name = 'Magic Atk. Down', danger = true}, {name = 'Magic Def. Down', cure = true, aura = true}, {name = 'Poison'}}} end
     local L = lines(plain(fightbox.text({on = true, job = 'WAR/SAM'}, d)))
-    same(#L, 13, 'lines')
+    same(#L, 16, 'lines')
+    for i = 10, 11 do check(#L[i] <= WIDE, 'too wide: ' .. L[i]) end
+    check(L[11]:find('%+%d more$'), L[11])
     for i = 2, 8 do
         check(#L[i] <= WIDE, 'too wide: ' .. L[i])
         same(L[i]:sub(31, 35) .. L[i]:sub(66, 70), '  |    |  ', 'line ' .. i)
     end
-    check(L[2]:find('100%%  %+12'), L[2]) check(L[8]:find('%+4 more'), L[8]) check(L[13]:find('%+6 more'), L[13])
+    check(L[2]:find('100%%  %+12'), L[2]) check(L[8]:find('%+4 more'), L[8]) check(L[16]:find('%+6 more'), L[16])
     d.scores = {}
     for i = 1, 5 do d.scores[i] = {name = 'Averyveryverylongname', share = 100, total = '999.99M'} end
     d.points = {{'Exemplar 88.2k/hr', 'ML 24 in 2h 10m'}, {'Capacity 999.9k/hr', '500 job points'}, {'Limit 999.9k/hr', '12/30 merits'}, {'Exp 999.9k/hr', 'level 99 in 12h 10m'}}
@@ -202,12 +244,12 @@ test('the columns stay straight and it never grows, however much there is', func
     check(L[1]:find('ML 24 in 2h 10m') and #L[1] <= fightbox.LETTERS, L[1])
     for i = 2, 8 do
         check(#L[i] <= fightbox.LETTERS, 'too wide: ' .. L[i])
-        for _, at in ipairs({29, 60, 82, 106}) do same(L[i]:sub(at, at + 2), ' | ', 'line ' .. i .. ', letter ' .. at .. ': ' .. L[i]) end
+        for _, at in ipairs({29, 60, 82, 112, 136}) do same(L[i]:sub(at, at + 2), ' | ', 'line ' .. i .. ', letter ' .. at .. ': ' .. L[i]) end
     end
     L = lines(plain(fightbox.text({on = true, job = 'WAR/SAM'}, d)))
-    same(#L, 15, 'lines of the tall one with the scoreboard') check(L[1]:find('ML 24') and #L[1] <= WIDE, L[1])
-    for i = 10, 15 do same(L[i]:sub(66, 70), '  |  ', 'line ' .. i) end
+    same(#L, 18, 'lines of the tall one with the scoreboard') check(L[1]:find('ML 24') and #L[1] <= WIDE, L[1])
+    for i = 13, 18 do same(L[i]:sub(66, 70), '  |  ', 'line ' .. i) end
     d.scores = nil
-    d.debuffs, d.moves, d.acts, d.chain, d.note, d.doing = {}, {}, {}, nil, '', nil
-    same(#lines(plain(fightbox.text({on = true, job = 'WAR/SAM'}, d))), 13, 'with nothing in it')
+    d.debuffs, d.moves, d.acts, d.chain, d.note, d.doing, d.party = {}, {}, {}, nil, '', nil, {}
+    same(#lines(plain(fightbox.text({on = true, job = 'WAR/SAM'}, d))), 16, 'with nothing in it')
 end)
