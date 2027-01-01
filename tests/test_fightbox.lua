@@ -101,6 +101,16 @@ test('a mage gets the elements to burst', function()
     has('MP ')
 end)
 
+test('when an enemy dies, what it did goes away', function()
+    begin('WAR', 'SAM')
+    lands('Big Scissors', ME, {message = 185, param = 339}) play(1) has('Big Scissors')
+    mob.hpp = 0
+    fire('incoming chunk', 0x029, string.char(0x29, 0, 0, 0) .. bytes(ME, 4) .. bytes(mob.id, 4) .. bytes(0, 12) .. bytes(6, 2) .. bytes(0, 2), '', false, false)
+    play(1) hasnt('Big Scissors')
+    stop_fighting() game.target = nil play(1) has('NO ENEMY') hasnt('Big Scissors')
+    mob.hpp = 100 fight(mob) play(1) has('TEST CRAB') hasnt('Big Scissors') -- another one with the same id
+end)
+
 test('between fights the last enemy is grey, and off is one line', function()
     begin('WAR', 'SAM')
     lands('Big Scissors', ME, {message = 185, param = 339}) play(1)

@@ -2518,6 +2518,7 @@ local function action_message(data)
         require('lib/overkill').died(target)
         require('lib/breaks').died(target)
         require('lib/bars').died(target)
+        require('lib/fightbox').died(target)
     end
     status.message(target, message, param, os.clock())
     track.message(target, message, param, os.clock(), res, who)
