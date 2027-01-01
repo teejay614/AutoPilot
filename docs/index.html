@@ -6713,6 +6713,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.75.6', items: [
+    "The Party buffs card has the buffs in neat rows, two on a line and always in the same order. When nobody misses one, it says nothing more."]},
   {version: '0.75.5', items: [
     "When an enemy dies, what it did is cleared from the enemy card. The next one starts empty.",
     "With each card on its own, a card with nothing in it goes away, and comes back in the same spot when there is something to show."]},
@@ -6737,8 +6739,6 @@ const NEWS = [
     "What you are running low on can go at the bottom of the Damage card, in place of its own box. Tick it under Overlay on the Config page, or type //ap overlay fight low.",
     "The Gear card says what your weapon is too, like Chango (GAXE) or Naegling (Sword).",
     "Warrior: the weapon modes are named after the weapons now, and there are ones for scythe, staff and hand-to-hand. //ap weapon Naegling changes to one."]},
-  {version: '0.73.0', items: [
-    "The boxes of the fight window are called cards now, and you can make them all the same size. Tick \"Cards all the same size\" under Overlay on the Config page, or type //ap overlay fight same."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);

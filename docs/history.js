@@ -1,5 +1,6 @@
 // Made by tools/history.py, which GitHub runs with each release. Newest first. prs: the number and title of each pull request.
 const HISTORY = [
+{"version": "0.75.6", "date": "2027-01-01T19:44Z", "items": ["The Party buffs card has the buffs in neat rows, two on a line and always in the same order. When nobody misses one, it says nothing more."], "prs": [[345, "Overlay: the buffs on the Party buffs card are in neat rows"]]},
 {"version": "0.75.5", "date": "2027-01-01T19:35Z", "items": ["When an enemy dies, what it did is cleared from the enemy card. The next one starts empty.", "With each card on its own, a card with nothing in it goes away, and comes back in the same spot when there is something to show."], "prs": [[344, "Overlay: a card with nothing in it goes away"]]},
 {"version": "0.75.4", "date": "2027-01-01T19:32Z", "items": ["The Party buffs card is easier to read: what you have at the top, green when all of you have it and yellow when somebody does not, and under it only who misses what."], "prs": [[342, "Overlay: the Party buffs card is easier to read"]]},
 {"version": "0.75.3", "date": "2027-01-01T19:27Z", "items": ["When an enemy dies, what it did is cleared from the enemy card. The next one starts empty."], "prs": [[343, "Overlay: when an enemy dies, what it did is cleared"]]},
