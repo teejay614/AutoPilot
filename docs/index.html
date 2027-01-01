@@ -6697,6 +6697,9 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.66.0', items: [
+    "You can drag each box of the wide fight window on its own now, and put it where you want. Type //ap overlay fight apart, or tick it under Overlay on the Config page.",
+    "They start where they were in the strip, and it remembers where you put them. The same command again puts them back together."]},
   {version: '0.65.0', items: [
     "Level Sync for the party you are in: //ap invite sync now sets it to the lowest level, or to the player you name. There is a button for it on the Party invites page too.",
     "//ap invite levels says the level and master level of everybody in your party, the lowest first.",
@@ -6722,9 +6725,6 @@ const NEWS = [
     "With it, a skillchain comes up in a box of its own near the middle of your screen, and goes away 5 seconds after it is over. //ap overlay popup 10 makes that longer, and //ap overlay move lets you drag it."]},
   {version: '0.61.0', items: [
     "Closing a skillchain goes by damage now: the weaponskill and the skillchain together, from what yours did to that kind of enemy before. So Upheaval with Fusion can go before Ukko's Fury with Light."]},
-  {version: '0.60.0', items: [
-    "Fighters can ask for buffs in party chat too. On WAR, SAM, DRK and the other jobs that fight with their weapon, it asks for Haste, songs, rolls, Geomancy, Boost-STR, Protect and Shell when you have none and a player who can give them is in your party. It no longer asks for Refresh and Ballad there, except on DRK.",
-    "It asks for Haste every minute, and for the others three times at most, until you have had them. Switch it on for each job with `//ap buff ask on`, or on the Buffs page."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
