@@ -6687,6 +6687,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.57.0', items: [
+    "The fight window can leave out who takes the most damage and who heals the most: //ap overlay fight taken and //ap overlay fight heals, or the two ticks on the Config page. Your damage stays. The same again brings them back."]},
   {version: '0.56.0', items: [
     "The lines between the columns of the wide fight window stay straight now, and it stays the same width when a skillchain starts.",
     "Your gear is in it: your weapon, gear mode and Treasure Hunter, damage taken, haste, HP, MP and TP each tick, and your hit, crit, double and triple attack rates. F9, F11 and F12 work as before. Your equipment sits at its right end.",
@@ -6717,10 +6719,6 @@ const NEWS = [
     "They can say what they come as, like \"inv healer\", and a trust preset then leaves that place to them. With no healer among you, the healer trust comes first.",
     "It can set Level Sync too: to whoever joined, to the lowest level, or to one player. That starts off.",
     "Everything is on the Party invites page as well. This does the work of the addon PartyManager."]},
-  {version: '0.49.1', items: [
-    "The Commands page has a new look: every //ap command is a row with a coloured label that says what kind it is, and opens to show all you can type, what each word can be, and an example to copy.",
-    "Commands of old addons, like //sb, are now shown with the //ap command that does the same. Use whichever you like.",
-    "When the addon is older than the page, it only tells you what to type, in place of an empty list."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
