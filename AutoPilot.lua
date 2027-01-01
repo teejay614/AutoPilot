@@ -44,6 +44,7 @@ local settings = config.load({
     overlay = 'full', -- full, small, timers or off
     box_shows = '', -- what you ticked for the main box, like list,chain. Empty goes by overlay: see lib/mainbox.lua
     box_history = 5, -- how many recent actions the main box shows, 3 to 15, once you tick them: see lib/history.lua
+    fight_shape = 'wide', -- the fight window: a wide strip for on top of your chat, or a tall box. See lib/fightbox.lua
     one_list = false, -- the main box shows what is on since 0.9, so the box that only did that was switched off once
     gear_shown = false, -- the equipment display starts on since 0.9, so it was switched on once
     gearswap = true, -- run the GearSwap in gearswap/ instead of the separate addon
@@ -58,6 +59,8 @@ local settings = config.load({
     took_treasury = false, -- and Treasury, the last one
     area_told = false, -- it said how to stop area weaponskills, the first time it used one by itself
     box = {pos = {x = 20, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
+    -- The wide fight window. It starts on top of your chat, and stays where you drag it.
+    strip_box = {pos = require('lib/fightbox').place(windower.get_windower_settings()), text = {font = 'Consolas', size = 10}, bg = {alpha = 170}, padding = 4, flags = {draggable = true}},
     -- The smaller boxes: debuffs on your target, what enemies are about to do, debuffs on your party, what is on in its order, your geomancy, and your timers.
     auto_key = '', ui_key = '', -- keys that start and stop Auto, and open the editor: see lib/keys.lua
     pact_assault = true, -- //ap pact also sends your avatar at the enemy: see lib/pact.lua
@@ -118,6 +121,7 @@ end
 
 local box = texts.new('', settings.box, settings)
 local boxes = {foe = texts.new('', settings.foe_box, settings), moves = texts.new('', settings.moves_box, settings), party = texts.new('', settings.party_box, settings), plan = texts.new('', settings.plan_box, settings), geo = texts.new('', settings.geo_box, settings), countdown = texts.new('', settings.countdown_box, settings)}
+-- the wide fight window has its own box, so each shape stays where you drag it
 local placing = false -- showing examples in all of them, so you can drag them
 local friends = {}    -- character ids of you, your party and your alliance
 
@@ -154,6 +158,15 @@ local shared = {
     speed = {}, immune = {},       -- how fast you cast with each magic skill, and which enemies can't get which debuffs
     looked_at = 0,                 -- when it last looked at the enemies around you
 }
+do -- Shows text in the main box, or in the wide one on top of your chat, and hides the other. Without text both are hidden.
+    local strip = texts.new('', settings.strip_box, settings)
+    function shared.show_box(text, wide)
+        local one, other = box, strip
+        if wide then one, other = strip, box end
+        other:hide()
+        if text then one:text(text) one:show() else one:hide() end
+    end
+end
 local gear = {offense = '', weapon = '', offense_modes = '', weapon_modes = '', linked = false, before_low = nil}
 local log, log_id = {}, 0
 local rev = 0                      -- goes up whenever the profile changes
@@ -849,7 +862,7 @@ local function describe(s, text, ctx)
         heals = magic.heal.have(s), castable = magic.castable(s), curaga = magic.best(s, {'Curaga', 'Curaga II', 'Curaga III', 'Curaga IV', 'Curaga V'}) ~= nil, members = s.members, slots = s.party.slots, leader_id = s.party.leader_id, magic_note = magic.note(s, profile),
         ws_on = profile.ws.on, ws_tp = profile.ws.tp, mode = ctx.mode or profile.chain.mode, start_tp = profile.chain.start_tp,
         custom_note = s.custom_note, weapon_skill = s.weapon_skill, ranged_skill = s.ranged_skill,
-        overlay = require('lib/everyjob').box(), box_shows = require('lib/mainbox').text(settings), box_history = require('lib/mainbox').lines(settings), every = require('lib/everyjob').rows(), every_low = require('lib/everyjob').low_hp(), show = settings.show, displays = displays.KEYS, gearswap = settings.gearswap, callout = settings.callout, placing = placing,
+        overlay = require('lib/everyjob').box(), box_shows = require('lib/mainbox').text(settings), box_history = require('lib/mainbox').lines(settings), fight_tall = settings.fight_shape == 'tall', every = require('lib/everyjob').rows(), every_low = require('lib/everyjob').low_hp(), show = settings.show, displays = displays.KEYS, gearswap = settings.gearswap, callout = settings.callout, placing = placing,
         near = {}, trusts = {}, trust_party = s.trust_party, trust_note = support.trust_note(s, profile), medicine = {}, party = s.trusts_out,
         chase = profile.move.run, low_hp = require('lib/everyjob').low_hp().on, low_hp_at = require('lib/everyjob').low_hp().hpp, log = log, abilities = {}, have = {}, weaponskills = {}, window = ''}
     if ctx.live then
@@ -980,7 +993,7 @@ local function draw()
         if settings.gearswap and switches.parts.on('gear') then note('GearSwap is built in and on now, with the job files in AutoPilot/gearswap/data. //ap gearswap off goes back to the separate addon') end
     end
     if require('lib/everyjob').box() == 'off' or not data or not (data.fights or placing or rod.on or data.craft.on) then -- without Fighting, only for what you asked for
-        box:hide()
+        shared.show_box()
         return
     end
     data.working = data.on and profile and not switches.parts.runs('plan') and working() or {} -- the priority box has the same list
@@ -992,13 +1005,13 @@ local function draw()
     local mainbox = require('lib/mainbox')
     local shows = mainbox.shows(settings)
     if data.fight and data.fights and not rod.on and not data.craft.on and not (data.route and data.route[1] == 'record') then -- those have lines of their own
-        box:text(require('lib/fightbox').text(data, data.fight))
-        box:show()
+        local wide = settings.fight_shape ~= 'tall'
+        data.fight.scores = data.on and require('lib/scorebox').top(5, windower.ffxi.get_player().name, os.clock()) or nil
+        shared.show_box(require('lib/fightbox').text(data, data.fight, wide), wide)
         return
     end
     data.history = shows.history and require('lib/history').lines(mainbox.lines(settings)) or nil
-    box:text(view.overlay(data, shows))
-    box:show()
+    shared.show_box(view.overlay(data, shows))
 end
 
 local handle -- commands, defined below
@@ -1037,7 +1050,7 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     if not s then
         data = nil
         acting.stop_running()
-        box:hide()
+        shared.show_box()
         draw_boxes()
         return
     end
@@ -1130,6 +1143,7 @@ local function set_overlay(what, state, quiet)
         if there ~= (what ~= 'off') then every.set('mainbox', what ~= 'off') end
     elseif require('lib/mainbox').NAMES[what] then
         local mainbox = require('lib/mainbox')
+        if what == 'fight' and (state == 'wide' or state == 'tall') then settings.fight_shape, state = state, 'on' end
         local lines = what == 'history' and tonumber(state) and mainbox.lines(settings, state) -- a number is how many, and ticks it too
         mainbox.turn(settings, what, lines and true or on_off(state, mainbox.shows(settings)[what]))
         if not quiet then say(mainbox.NAMES[what] .. ' in the main box ' .. (mainbox.shows(settings)[what] and 'ON' or 'OFF') .. (lines and ', ' .. lines .. ' lines' or '')) end
@@ -2505,7 +2519,7 @@ windower.register_event('logout', function()
     displays.stop_all()
     profile, data, shared.chains, shared.hunter = nil, nil, {}, {}
     gear.linked, gear.before_low, gear.offense_modes, gear.weapon_modes = false, nil, '', ''
-    box:hide()
+    shared.show_box()
     placing = false
     track.clear()
     draw_boxes()
