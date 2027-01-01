@@ -434,7 +434,9 @@ function support.move(s, p, m)
         why, angle = 'back', toward + pi
     elseif (SIDE[v.side] or v.side == 'opposite') and gap <= far + 0.5 and may('side') then
         local bearing = atan2(-dy, -dx) -- from the enemy to you
-        local across = v.side == 'opposite' and (support.opposite(s) or bearing)
+        -- Opposite your party is one place for each enemy, and you go there once: who follows you would keep you running around it.
+        if v.side == 'opposite' and not m.spot then m.spot = support.opposite(s) end
+        local across = v.side == 'opposite' and (not m.there and m.spot or bearing)
         local off = wrap(across and across - bearing or SIDE[v.side] - (bearing + (t.heading or 0)))
         if math.abs(off) > (m.why == 'side' and TIGHT or LOOSE) then
             -- Go around it in short hops, not through it, at the distance you started from.
@@ -442,7 +444,7 @@ function support.move(s, p, m)
             local hop = math.max(-0.5, math.min(0.5, off))
             local to, r = bearing + hop, (s.body + m.gap) / cos(hop)
             why, angle = 'side', atan2(t.y + r * sin(to) - me.y, t.x + r * cos(to) - me.x)
-        end
+        elseif m.spot then m.there = true end
     end
 
     if why ~= m.why then m.since, m.best = s.now, gap end
@@ -459,7 +461,8 @@ function support.move(s, p, m)
         if why == 'back' and gap > m.best + 0.3 then m.since, m.best = s.now, gap end
         if s.now - m.since > GIVE_UP then
             m.why, m.rest[why] = nil, s.now + REST
-            return nil, why == 'side' and ("Can't stay " .. (v.side == 'opposite' and 'opposite your party' or v.side == 'behind' and 'behind it' or v.side == 'front' and 'in front of it' or 'on its ' .. v.side) .. ', trying again soon')
+            if why == 'side' and v.side == 'opposite' then m.there = true return nil, "Can't get opposite your party, staying here for this one" end
+            return nil, why == 'side' and ("Can't stay " .. (v.side == 'behind' and 'behind it' or v.side == 'front' and 'in front of it' or 'on its ' .. v.side) .. ', trying again soon')
                 or 'Something is in the way, trying again soon'
         end
         return {run = -angle, sideways = true}

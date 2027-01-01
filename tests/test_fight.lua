@@ -716,6 +716,9 @@ test('it stands opposite your party when you ask, so a cone at you misses them',
     check(type(running) == 'number', 'it stays beside them')
     me.x = 4 -- through to the other side: the enemy is at 2, they are at -2
     play(2) same(running, false, 'running when it is opposite them')
+    for i = 1, 3 do friends[i].x = 6 end -- they came after you
+    play(2) same(running, false, 'running around it, away from who follows')
+    for i = 1, 3 do friends[i].x = -2 end
     me.x = 0
     friends[1].x, friends[1].y, friends[2].x, friends[2].y, friends[3].x, friends[3].y = 2, 3, 4.6, -1.5, -0.6, -1.5 -- all around it
     play(20) same(running, false, 'running with them all around it')
