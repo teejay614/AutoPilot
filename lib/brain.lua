@@ -363,6 +363,7 @@ function brain.decide(s, p)
         end
     end
     function groups.trusts()
+        if s.trusts_wait then return end -- somebody is joining: see lib/inviting.lua
         local trust, why_not, again = support.trust(s, p)
         waiting = waiting or why_not
         calling = again
@@ -398,6 +399,10 @@ function brain.decide(s, p)
 
     function groups.combat()
         if s.town then return end -- no fighting in town
+        if s.paused and not s.fighting then
+            waiting = s.paused
+            return
+        end
         arriving = support.on_the_way(s, p, s.path or {}, ctx.held)
         if calling or ctx.held.fights then return end -- a trust that goes first needs you out of combat
         local fight, why_not, soon = support.engage(s, p)

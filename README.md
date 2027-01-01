@@ -42,7 +42,7 @@ An update from the zip never changes your profiles or the choices in `data/`. Th
 ## What is in here
 
 - Playing: [starter profiles](#starter-profiles), [skillchains](#skillchain-modes), [magic](#magic), [songs, rolls, geomancy and runes](#songs-rolls-geomancy-and-runes), [attack magic](#attack-magic), [reactions](#reactions), [trusts](#trusts), [medicine and food](#medicine-and-food), [priorities](#priorities)
-- Moving: [starting fights](#moving-and-starting-fights), [walking a route](#walking-a-route), [following someone](#following-another-player)
+- Moving: [starting fights](#moving-and-starting-fights), [walking a route](#walking-a-route), [following someone](#following-another-player), [inviting players by tell](#inviting-players-by-tell)
 - The world: [the zone you are in](#the-zone-you-are-in), [fishing](#fishing)
 - Switching parts off: [choosing what you use](#choosing-what-you-use)
 - Your screen and bags: [displays](#displays), [tools](#tools), [changing your gear](#changing-your-gear)
@@ -62,7 +62,7 @@ AutoPilot has nine parts with 70 features in them, and you can switch off what y
 | **Prices** | Prices at shops, market trends, the watch list and your auctions |
 | **Bags and treasure** | SellNPC, Treasury, findAll, dupefind, Pouches, SpellCheck and your [currencies](#currencies) |
 | **World** | The clock, missions and quests, Odyssey, Limbus, assaults, Omen, the hunt helper and its Hunts page, Besieged, the zone page and Domain Invasion |
-| **Party and chat** | Party invites, instaLS, RollTracker and ailments in party chat |
+| **Party and chat** | Party invites, [inviting by tell](#inviting-players-by-tell), instaLS, RollTracker and ailments in party chat |
 
 - A part that is off does nothing in the game, its commands say that it is off, and its pages leave the menu. Your settings for it are kept, so it is as you left it when you switch it on again.
 - **Start from** has ready-made picks: Everything, Just fishing, Just farming and Just prices. Farming has Fighting, gear, boxes, and bags and treasure.
@@ -577,6 +577,28 @@ to notice than standing at a camp, and it can cost you your account.
 - The box says what it is doing, like `Route: point 12 of 40, looking for enemies`.
 - Routes are kept for each character in `data/NAME_routes.json`.
 
+## Inviting players by tell
+
+Friends can join you while you farm, without you stopping for it. They send you a tell, and AutoPilot does the rest. It does the work of the addon PartyManager by Frodobald, so unload that one if you have it.
+
+Switch it on with `//ap invite on` and say who may ask with `//ap invite add <name>`, or use the Party invites page. Anyone else is ignored. You have to be the party leader.
+
+1. They send you a tell with `inv` or `invite` in it. Choose another word with `//ap invite word <word>`. They can say what they come as too, like `inv healer`:
+   `dps`, `healer`, `tank`, `support`, `geo`, `brd`, `cor`, `rdm`, or `carry` for somebody who only comes along.
+2. They get a tell back. You finish the fight you are in, and no new one starts.
+3. Your trusts are sent away, and they get the invite. They have 3 minutes to accept, and then 10 minutes to get to you. After that it goes on without waiting for them, and nobody is kicked.
+4. With Level Sync on, it syncs to them (`//ap invite sync joined`), to the lowest level in the party (`lowest`) or to one player (`sync <name>`). It starts off.
+5. The game lets nobody call trusts for 2 minutes after that. Then yours come back, and Auto goes on fighting.
+
+- **Which trusts come back**: with a [trust preset](#trusts), players fill their own role. With a bard in your party, one bard less is called. With no healer among you, the healer in your preset comes first. A list of your own for a job stays as it is.
+- **How many of each**: at most 5 to carry, 2 healers and 3 DPS, you included. `//ap invite limit carry 1` changes one. Somebody who doesn't say what they are counts as DPS until they are there, and then by their job.
+  `//ap invite role <name> tank` changes what somebody counts as.
+- **Somebody leaves**: trusts fill the place, as always. If they were the one you were synced to, it syncs again with `lowest` or a name.
+- **More than one character**: your other characters in the party, in other windows with AutoPilot, start no new fights while it is busy. So it works when another one pulls.
+- `//ap invite now <name>` invites somebody without a tell, and `//ap invite stop` stops halfway. It stops when you zone too.
+
+What you chose is kept for each character, in `data/NAME_invites.json`.
+
 ## Following another player
 
 On the Combat page under Follow another player, or with a command: `//ap follow <name>` runs after another player, like Silmaril's follow, whether Auto is on or off. A few letters of a party member's name
@@ -971,6 +993,7 @@ Change that in [Config](#choosing-what-you-use) or with `//ap show <name>`. `//a
 - Whereisdi is crowdsourced: when the Unity chat says where DI is, it tells whereisdi.com, so other players know too. It sends your server and a scrambled form of your name that nobody can turn back into it,
   and the first time it signs that up with the site. `//di send` stops the sending and starts it again. The game doesn't wait for the site: the answer comes a moment later. `//di show` and `//di chat` ask once a minute.
   `//di chat` starts off. Only you see those lines.
+- **[Invite by tell](#inviting-players-by-tell)** (`//ap invite on`) invites players you allow when they send you a tell, and sets your party up again.
 - **Ailments in party chat** (`//ap callout on`) says it in party chat when you are asleep, petrified, charmed, doomed, silenced and so on, so someone can help. You pick which ones. Only with other players in your party, and once in 30 seconds for each.
   - It gives them 5 seconds to help first, and says nothing if it is gone by then. Doom and charm are said right away.
   - `//ap callout add erase` asks for Erase when you have something it takes off, and `//ap callout add dispel` asks for Dispel when the enemy you fight
@@ -1195,6 +1218,11 @@ It works without the game too, on [the public page](https://teejay614.github.io/
 | `//ap route start`, `route start <name>` | Walk the route you used last here, or another one, with Auto on |
 | `//ap route list` | Your routes in this zone |
 | `//ap route rename <old> to <new>`, `route delete <name>` | Rename or delete one |
+| `//ap invite on`, `invite add <name>` | Invite players you allow when they send you a tell. `invite remove`, `invite list` |
+| `//ap invite word <word>` | What they have to say. It starts as `inv` |
+| `//ap invite sync joined`, `lowest`, `<name>` or `off` | Who to Level Sync to once they are there |
+| `//ap invite limit carry 1` | At most this many to `carry`, `healer` or `dps` |
+| `//ap invite now <name>`, `invite role <name> tank`, `invite stop` | Invite somebody yourself, say what they count as, or stop halfway |
 | `//ap follow <name>`, `//ap follow t` | Follow a player, or the one you target, also through zone lines |
 | `//ap follow off`, `follow on` | Stop following, or follow the same player again |
 | `//ap follow 4` | How many yalms away to stop, from 1 to 20. It starts at 2 |
@@ -1292,6 +1320,7 @@ After updating the addon itself, use `//lua reload AutoPilot`.
 - **Selling** page: what SellNPC sells when you open a shop. Drag items from your inventory onto the list or press +, and search for any other item.
   It asks before adding Rare or Exclusive ones, and says what the next shop would buy.
 - **Party invites** page: whose invites AutoJoin accepts. Drag a name to move it between Allowed and Blocked.
+  Invite by tell, further down the page, is the other way round: who you invite when they ask.
 - **Treasure** page: what Treasury lots on, passes and drops. Drag items between the lists, press Lot, Pass or Drop next to one, search for any item, or add a whole group like crystals or seals.
   It shows the treasure pool, with buttons to lot or pass on one thing or everything, and has switches for lotting on everything else, throwing away the Drop list and stacking your bag.
   It asks before anything is thrown away.
