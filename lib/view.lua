@@ -275,6 +275,7 @@ end
 function view.message(d)
     local L = {'AUTOPILOT1'}
     L[#L + 1] = row('char', d.name, d.job)
+    if d.version then L[#L + 1] = row('version', d.version) end -- the one that runs, for the Release notes page
     L[#L + 1] = row('state', d.on and 1 or 0, d.tp, d.hpp, d.engaged and 1 or 0, d.target, d.target_hpp, d.note)
     if d.mpp then L[#L + 1] = row('mp', d.mpp) end
     L[#L + 1] = row('gear', d.weapon, d.gear, d.gear_weapon, d.gear_linked and 1 or 0, d.weapon_skill, d.ranged_skill)

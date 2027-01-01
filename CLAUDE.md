@@ -96,6 +96,7 @@ These are known and are not mistakes to copy:
 ## Files not to change by hand
 
 - `docs/data.js`, `lib/items.lua`, `lib/spells.lua`: made by `tools/make_site_data.py`.
+- `docs/history.js`: the Release notes page. GitHub adds each version to it with the release (`tools/history.py`), and then keeps only the newest ten in `NEWS`. Don't add to it in a pull request.
 - `docs/commands.js`: made by `tools/commands.py`. Run it after a change to a command, `lib/help.lua` or the list in `lib/displays.lua`, or the tests stop you.
 - `profiles/JOB.lua` and `docs/examples.js`: made by `tools/starters.py`. `examples/` comes from `tools/examples.py`.
 - `displays/` and `gearswap/engine/` are other people's addons. Keep our changes to them small, as the weekly job (`tools/upstream.py`) brings in their authors' changes

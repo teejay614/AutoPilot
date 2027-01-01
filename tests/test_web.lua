@@ -14,6 +14,11 @@ test('the page and its files are there', function()
     check(#ask('GET', '/data.js') > 1000, 'no data.js')
     check(#ask('GET', '/examples.js') > 100, 'no examples.js')
     check(ask('GET', '/commands.js'):find('const COMMANDS = ', 1, true), 'no commands.js')
+    check(ask('GET', '/history.js'):find('const HISTORY = ', 1, true), 'no history.js')
+end)
+
+test('the page knows which version of the addon runs', function()
+    check(ask('GET', '/state'):find('version\t' .. _addon.version, 1, true), 'no version')
 end)
 
 test('every address the page uses exists', function()

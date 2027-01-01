@@ -1,7 +1,7 @@
 """Gives every update its version, its What's new and its release. GitHub runs it (.github/workflows/tests.yml).
 
 A pull request doesn't choose a number. It brings a file in changes/ that says how big it is, and what is new in it. After the merge
-GitHub counts the version up, moves those lines to What's new on the editor page, and makes the release.
+GitHub counts the version up, moves those lines to What's new on the editor page, adds them to its Release notes (tools/history.py), and makes the release.
 
     python tools/release.py check [BASE]   fails when this branch has no good file in changes/, or sets the version itself. BASE is what it goes into
     python tools/release.py read           fails only when a file in changes/ can't be read, for a pull request by somebody else
@@ -12,18 +12,25 @@ It never changes a release or tag that is there already.
 """
 import json, os, re, subprocess, sys, tempfile
 
+import history
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INSTALL = """## Install
 Unzip `AutoPilot.zip` into `Windower/addons`, then type `//lua load autopilot`. Updating? Unzip over the old folder, \
 or run `git pull` in `addons/AutoPilot`, then `//lua reload autopilot`. Your profiles and settings stay."""
 NOT_IN_ZIP = ('tests', 'specs', '.github', '.claude', '.gitignore', '.gitattributes', 'CLAUDE.md', 'changes') # what a player has no use for
 
+KEEP = 10 # so many versions stay in NEWS in the page. All of them are in docs/history.js
 SIZES = ('fix', 'new', 'big') # the last number goes up, the middle one, or the first one
 BOT = ('-c', 'user.name=github-actions[bot]', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com')
 
 
 def run(*command):
     return subprocess.run(command, cwd=REPO, check=True, stdout=subprocess.PIPE).stdout.decode('utf-8')
+
+
+def run_git(*command):
+    return run('git', *command)
 
 
 def read(name):
@@ -102,6 +109,15 @@ def numbered(lua, page, changes):
     return lua, page, version
 
 
+def shorter(page, versions, keep=KEEP):
+    """The editor page without the older versions in NEWS, as the page is read each time. Only those that the history has go."""
+    there = {v['version'] for v in versions}
+    top, block, rest = re.match(r'(.*?const NEWS = \[\n)(.*?)(\n\];.*)', page, re.S).groups()
+    parts = re.split(r"^(?=  \{version: ')", block, flags=re.M)[1:]
+    stay = [p for i, p in enumerate(parts) if i < keep or re.match(r"  \{version: '([\d.]+)'", p).group(1) not in there]
+    return page if len(stay) == len(parts) else top + ''.join(stay).rstrip('\n') + rest
+
+
 def plain(line):
     """So that GitHub shows a line as it is: no <name> that disappears, and no @name that tells somebody."""
     return re.sub(r'([\\`*_<\[~#])', r'\\\1', line).replace('@', '@\u200b')
@@ -136,6 +152,20 @@ def write(name, new):
         f.write(new)
 
 
+def remember(page):
+    """Adds the new version to the Release notes, and returns the page without what it then has twice.
+    If that goes wrong, the release goes on without it, and the next one adds what is missing."""
+    try:
+        if run_git('rev-parse', '--is-shallow-repository').strip() == 'true':
+            run_git('fetch', '-q', '--unshallow', 'origin', 'main') # which pull request it was is in the history of git
+        versions = history.fill(run_git, history.read(read(history.NAME)), news(page))
+        page = shorter(page, versions)
+        write(history.NAME, history.written(versions))
+    except Exception as e:
+        print(f'::warning::The Release notes page misses this version until the next one: {e!r}')
+    return page
+
+
 def count_up():
     """Gives the changes that wait on main their version, in a commit of its own. Somebody may push at the same moment, so it can try again."""
     for left in reversed(range(5)):
@@ -146,9 +176,9 @@ def count_up():
             return
         lua, page, version = numbered(read('AutoPilot.lua'), read('docs/index.html'), changes)
         write('AutoPilot.lua', lua)
-        write('docs/index.html', page)
+        write('docs/index.html', remember(page))
         run('git', 'rm', '-q', '--', *(name for name, _, _ in changes))
-        run('git', 'add', '--', 'AutoPilot.lua', 'docs/index.html')
+        run('git', 'add', '--', 'AutoPilot.lua', 'docs')
         run('git', *BOT, 'commit', '-q', '-m', 'Version ' + version)
         try:
             return run('git', 'push', '-q', 'origin', 'HEAD:refs/heads/main')

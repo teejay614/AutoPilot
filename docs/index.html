@@ -81,7 +81,11 @@ header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10p
 #sync-label { font-size: 14px; margin: 0 4px; }
 #layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; padding-top: 20px; padding-bottom: 48px; align-items: start; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; box-shadow: var(--shadow); }
-.card + .card { margin-top: 16px; } #news-new { margin-bottom: 16px; } :is(#news-all, #news-latest) h3 { margin: 16px 0 6px; } #news-all h3:first-child { margin-top: 0; }
+.card + .card { margin-top: 16px; } 
+#news-new { min-height: 0; padding: 2px 10px; border-color: transparent; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 600; } #news-new:hover { border-color: var(--accent); }
+#news-tools { align-items: center; } #news-find { width: 320px; max-width: 100%; } .news-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } #news-below { margin-top: 20px; }
+#news-all > article { border-top: 1px solid var(--line); padding: 16px 0; margin-top: 16px; } #news-all > article + article { margin-top: 0; } #news-all h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-bottom: 8px; font-size: 16px; } #news-all .tag { margin: 0; } #news-all time { margin-left: auto; color: var(--dim); font-size: 13px; font-weight: 400; }
+#news-all summary { cursor: pointer; color: var(--accent); font-size: 14px; padding: 6px 0; } #news-all .pulls { margin-top: 8px; font-size: 14px; color: var(--dim); } #news-all a { color: var(--accent); overflow-wrap: anywhere; } #news-all li { overflow-wrap: anywhere; }
 .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin-bottom: 14px; }
 .head .note { flex-basis: 100%; max-width: none; margin-top: -4px; }
 .context { margin-bottom: 14px; }
@@ -385,6 +389,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
     </g>
   </svg>
   <h1>AutoPilot <span id="who"></span></h1>
+  <button type="button" id="news-new" data-go="news" hidden></button>
   <div id="setup-box"><select id="setup" aria-label="Profile in use" hidden></select><button id="setup-edit" aria-haspopup="dialog">Profiles</button></div>
   <div id="find" class="finder">
     <input type="search" id="find-text" placeholder="Search AutoPilot" aria-label="Search AutoPilot" aria-keyshortcuts="/ Control+K" title="Press / to search" role="combobox" aria-expanded="false" aria-controls="find-list" aria-autocomplete="list" autocomplete="off" spellcheck="false">
@@ -424,11 +429,6 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
       <label class="field">Support job <select id="sub"></select></label>
       <label class="field">Weapon <select id="weapon"></select></label>
     </div>
-    <section class="card" id="news-new" aria-label="New in this version" hidden>
-      <div class="head"><h2 id="news-title"></h2><button id="news-ok">Got it</button></div>
-      <div id="news-latest"></div>
-      <p class="note" style="margin-top: 12px">You can read this again under <button type="button" class="link" data-go="news">What's new</button>.</p>
-    </section>
     <div class="page" id="panel-start" hidden>
       <section class="card">
         <div class="head"><h2>Start here</h2><button id="start-hide">Hide this page</button><p class="note" id="start-about"></p></div>
@@ -455,8 +455,14 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
     </div>
     <div class="page" id="panel-news" hidden>
       <section class="card">
-        <div class="head"><h2>What's new</h2><p class="note">What changed in each version. Everything before these is on <a href="https://github.com/teejay614/AutoPilot/releases" target="_blank" rel="noopener">GitHub</a>.</p></div>
+        <div class="head"><h2>Release notes</h2><p class="note">What changed in each version, newest first, and the pull requests it came from. To download one, go to <a href="https://github.com/teejay614/AutoPilot/releases" target="_blank" rel="noopener">GitHub</a>.</p></div>
+        <div class="row" id="news-tools">
+          <input type="search" id="news-find" placeholder="Find a change, 0.44 or #292" aria-label="Find in the release notes" autocomplete="off" spellcheck="false">
+          <div class="news-pages"></div>
+        </div>
+        <p class="note" id="news-note" role="status" style="margin-top: 12px"></p>
         <div id="news-all"></div>
+        <div class="news-pages" id="news-below"></div>
       </section>
     </div>
     <div class="page" id="panel-gear" hidden>
@@ -2403,7 +2409,7 @@ const MENU = {
   World: {fishing: 'Fishing', fishlog: 'Fishing log', fishmarket: 'Fish market', crafting: 'Crafting', craftmarket: 'Craft market', trends: 'Market trends', watch: 'Watch list', auctions: 'My auctions', currencies: 'Currencies', clock: "Vana'diel clock", zone: 'Zone', hunts: 'Hunts', diary: 'Diary'},
   Content: {journal: 'Missions and quests', odyssey: 'Odyssey', limbus: 'Limbus', assaults: 'Assaults', besieged: 'Besieged'},
   Tools: {selling: 'Selling', treasure: 'Treasure', invites: 'Party invites', finder: 'Find items'},
-  Setup: {config: 'Config', priorities: 'Priorities', settings: 'Settings', commands: 'Commands', logbook: 'Logs', news: "What's new"},
+  Setup: {config: 'Config', priorities: 'Priorities', settings: 'Settings', commands: 'Commands', logbook: 'Logs', news: 'Release notes'},
 };
 const shown = key => !!game.shows?.some(([k, on]) => k === key && on);
 // ---- the parts of AutoPilot you can switch off, on the Config page
@@ -2857,7 +2863,7 @@ function showPage(page, top) {
   drawOff();
   for (const b of document.querySelectorAll('#menu button')) { if (b.dataset.page === page) { b.setAttribute('aria-current', 'page'); const group = b.closest('details'); if (group) group.open = true; } else b.removeAttribute('aria-current'); }
   $('menu-pick').value = page;
-  if (page === 'news') sawNews();
+  if (page === 'news') { sawNews(); loadNotes(); }
   if (offOn(page, partsNow, usesNow).all) return toTop(top);
   if (page === 'zone') loadZone();
   if (page === 'hunts') { drawHunts(); loadHunts(); }
@@ -3912,7 +3918,7 @@ const ALSO = {
   songs: 'brd bard sing march minuet', rolls: 'cor corsair double up quick draw', geo: 'geo geomancer indi luopan entrust bubble', runes: 'run rune fencer', trusts: 'npc party alter ego cipher summon preset every job role',
   medicine: 'potion ether echo drops remedy item use', food: 'eat meal', fishing: 'fish rod', fishlog: 'history statistics stats', fishmarket: 'price auction ah gil money', crafting: 'recipe synth synthesis make how many ingredients crystal craft', craftmarket: 'price auction ah gil money profit recipe synth synthesis crafting woodworking smithing goldsmithing clothcraft leathercraft bonecraft alchemy cooking', trends: 'stock market price auction ah gil rising falling jump dip up down', watch: 'watcher watchlist alert notify wanted buy bazaar price auction ah gil ffxiah', auctions: 'auction ah sold sell selling sale sales status gil', currencies: 'currency money gil gallimaufry sparks accolades bayld cruor segments hallmarks seals points history trend graph chart sortie', clock: 'time moon day weather boat ship ferry airship guild',
   journal: 'story progress storyline', limbus: 'temenos apollyon', assaults: 'assault nyzul salvage', odyssey: 'sheol gaol atonement vengeance bumba rp', diary: 'history log play kills gil items statistics stats day transactions farming run runs profit keys per hour', besieged: 'al zahbi whitegate mamool ja troll undead swarm astral candescence level', zone: 'map area monsters nm drops wiki', hunts: 'hunt helper nm nms notorious monster boss favourite star respawn window lottery treasure box chest adoulin celestite placeholder timer choose', selling: 'auto sell npc vendor shop gil junk', treasure: 'loot lot pass drop pool treasury', invites: 'join accept autojoin whitelist blacklist',
-  finder: 'findall bag inventory storage slip mog search where porter furniture dupe npc seals crests shami monisette rem chapter crystals', priorities: 'order first importance', settings: 'options preferences configure setup', logbook: 'log debug debugging trace packets events commands error problem export level', news: 'changes update version patch notes',
+  finder: 'findall bag inventory storage slip mog search where porter furniture dupe npc seals crests shami monisette rem chapter crystals', priorities: 'order first importance', settings: 'options preferences configure setup', logbook: 'log debug debugging trace packets events commands error problem export level', news: "what's new changes changelog history update version patch pull request pr",
   commands: 'command help type chat slash macro list reference manual console ap',
   // cards and settings
   auto: 'start stop on off toggle pause run begin', save: 'store', share: 'send friend discord', open: 'load import', download: 'export backup',
@@ -6620,7 +6626,8 @@ function seenStart() { // the first time here, the page starts with the three st
   return false;
 }
 
-// ---- what's new: shown at the top after an update until you press Got it. Somebody new doesn't get it.
+// ---- release notes: after an update the top of every page has a small button to them, until you open them. Somebody new doesn't get it.
+// Only the newest versions are here. All of them are in history.js, which is only loaded when you open the page.
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
@@ -6837,24 +6844,82 @@ const NEWS = [
     "Find a setting: type what you are looking for above the menu.",
     "21 real profiles to start from, under Examples in Settings."]},
 ];
-const newsList = n => el('ul', {className: 'plain'}, ...n.items.map(text => el('li', {textContent: text})));
-const newsSince = seen => { const at = NEWS.findIndex(n => n.version === seen); return at < 0 ? NEWS.slice(0, 1) : NEWS.slice(0, at); };
+// <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
+const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
+function newer(a, b) { // whether version a came after b
+  const x = versionParts(a), y = versionParts(b), i = x.findIndex((n, k) => n !== y[k]);
+  return i >= 0 && x[i] > y[i];
+}
+// Every version, newest first. The page may know one that the history doesn't have yet.
+function allVersions(news, history) {
+  const had = new Set(history.map(v => v.version));
+  return [...news.filter(n => !had.has(n.version)).map(n => ({version: n.version, items: n.items, prs: []})), ...history].sort((a, b) => newer(a.version, b.version) ? -1 : 1);
+}
+// The versions that fit what you typed: one by its number or that of a pull request as a whole, and of the others only the lines with all your words.
+function findNotes(all, typed) {
+  const text = typed.trim().toLowerCase().replace(/’/g, "'"), words = text.split(/\s+/).filter(Boolean);
+  if (!words.length) return all;
+  const pull = text.match(/^(?:pr )?#(\d+)$/);
+  if (pull) return all.filter(v => v.prs.some(([n]) => n === +pull[1]));
+  if (/^v?\d+\.[\d.]*$/.test(text)) return all.filter(v => v.version.startsWith(text.replace('v', '')));
+  const fits = line => words.every(w => line.toLowerCase().replace(/’/g, "'").includes(w));
+  return all.map(v => ({...v, items: v.items.filter(fits), prs: v.prs.filter(([, title]) => fits(title))})).filter(v => v.items.length + v.prs.length);
+}
+function notesPage(found, at, size) {
+  const pages = Math.max(1, Math.ceil(found.length / size));
+  at = Math.min(Math.max(at, 0), pages - 1);
+  return {at, pages, list: found.slice(at * size, (at + 1) * size)};
+}
+// </notes>
+const PULLS = 'https://github.com/teejay614/AutoPilot/pull/';
+let notesAt = 0, notesLost = false, newToYou = () => false; // the page you are on, whether history.js didn't come, and whether a version came after you last looked
+const notesKnown = () => typeof HISTORY === 'undefined' ? [] : HISTORY;
 function sawNews() {
   try { localStorage.setItem('news', NEWS[0].version); } catch {}
   $('news-new').hidden = true;
 }
+// After an update: a small button at the top, which goes when you open the Release notes.
 function drawNews() {
-  $('news-all').append(...NEWS.flatMap(n => [el('h3', {textContent: n.version}), newsList(n)]));
   let seen, before;
   try { seen = localStorage.getItem('news'); before = localStorage.getItem('started') || seen; } catch { return; } // it can't remember, so it would come back every time
   if (!before) return sawNews();
-  const fresh = newsSince(seen);
-  if (!fresh.length) return;
-  $('news-title').textContent = `New in ${fresh[0].version}`;
-  $('news-latest').append(...fresh.flatMap((n, i) => [...(i ? [el('h3', {textContent: n.version})] : []), newsList(n)]));
+  newToYou = v => seen ? newer(v, seen) : v === NEWS[0].version;
+  if (!newToYou(NEWS[0].version)) return;
+  $('news-new').textContent = `New in ${NEWS[0].version}`;
   $('news-new').hidden = false;
 }
-$('news-ok').onclick = sawNews;
+function loadNotes() {
+  drawNotes();
+  if (notesKnown().length) return;
+  const script = el('script', {src: 'history.js?' + NEWS[0].version, onload: () => { notesLost = false; drawNotes(); }, onerror: () => { script.remove(); notesLost = true; drawNotes(); }});
+  document.head.append(script);
+}
+function drawNote(v, looking) {
+  const list = items => el('ul', {className: 'plain'}, ...items.map(x => el('li', {}, x)));
+  const some = (items, most, more) => looking || items.length <= most + 2 ? [list(items)] : [...(most ? [list(items.slice(0, most))] : []), el('details', {}, el('summary', {textContent: more(items.length - most)}), list(items.slice(most)))];
+  const link = ([n, title]) => el('a', {href: PULLS + n, target: '_blank', rel: 'noopener', textContent: `#${n} ${title}`}), tag = textContent => el('span', {className: 'tag', textContent});
+  const when = v.date && new Date(v.date);
+  return el('article', {}, el('h3', {}, v.version, ...(v.version === game.version ? [tag('You have this')] : []), ...(newToYou(v.version) ? [tag('New to you')] : []),
+      ...(when ? [el('time', {dateTime: v.date, textContent: when.toLocaleDateString([], {day: 'numeric', month: 'long', year: 'numeric'})})] : [])),
+    ...(v.items.length ? some(v.items, 8, n => `${n} more changes`) : looking ? [] : [el('p', {className: 'note', textContent: 'No notes were written for this version.'})]),
+    ...(v.prs.length === 1 ? [el('p', {className: 'pulls'}, 'Pull request ', link(v.prs[0]))]
+      : v.prs.length ? [el('div', {className: 'pulls'}, ...(v.prs.length <= 4 || looking ? ['Pull requests'] : []), ...some(v.prs.map(link), v.prs.length <= 4 ? 4 : 0, n => `${n} pull requests`))] : []));
+}
+function drawNotes(move) {
+  const typed = $('news-find').value, looking = !!typed.trim(), found = findNotes(allVersions(NEWS, notesKnown()), typed), {at, pages, list} = notesPage(found, notesAt, 10);
+  notesAt = at;
+  $('news-all').replaceChildren(...list.map(v => drawNote(v, looking && /[a-z]/i.test(typed.replace(/^\s*v/i, '')))));
+  for (const box of document.querySelectorAll('.news-pages')) {
+    const go = (textContent, to, off) => el('button', {type: 'button', textContent, disabled: off, onclick: () => { notesAt = to; drawNotes(true); }});
+    box.replaceChildren(...(pages > 1 ? [go('Newer', at - 1, !at), el('span', {className: 'dim', textContent: `Page ${at + 1} of ${pages}`}), go('Older', at + 1, at === pages - 1)] : []));
+  }
+  const old = game.version && newer(NEWS[0].version, game.version);
+  $('news-note').textContent = [old ? `Your game still runs ${game.version}. Type //lua reload AutoPilot in it to get ${NEWS[0].version}.` : '',
+    notesLost ? (live ? 'The older versions need the new version of the addon. Type //lua reload AutoPilot in game.' : "The older versions didn't load. They are on GitHub too.") : notesKnown().length ? '' : 'Getting the older versions…',
+    looking && !found.length ? 'Nothing found for that. Try another word.' : ''].filter(Boolean).join(' ');
+  if (move) toTop(true);
+}
+$('news-find').oninput = () => { notesAt = 0; drawNotes(); };
 drawNews(); // before the next line, which remembers that you have been here
 pageFromLink();
 window.onpopstate = () => { if (!/^#[pz]=/.test(location.hash)) pageFromLink(); };
@@ -6941,8 +7006,8 @@ async function poll() {
     const rows = (await r.text()).split('\n').map(l => l.split('\t')), find = k => rows.find(x => x[0] === k) || [];
     if (rows[0][0] !== 'AUTOPILOT1') { showGame(null, 'Connected. Log in to a character.'); return; }
     const [, name, job] = find('char'), [, on, tp, hp, engaged, target, targetHp, note] = find('state');
-    const first = game.name !== name || game.job !== job, held = game.weapon, heldType = game.skill, newRev = find('rev')[1];
-    game = {name, job, features: rows.find(x => x[0] === 'features')?.slice(1) || [], on: on === '1', weapon: find('gear')[1], skill: find('gear')[5], ranged: find('gear')[6] || '', have: rows.filter(x => x[0] === 'skill').map(x => x[1]),
+    const first = game.name !== name || game.job !== job, held = game.weapon, heldType = game.skill, ran = game.version, newRev = find('rev')[1];
+    game = {name, job, version: find('version')[1] || '', features: rows.find(x => x[0] === 'features')?.slice(1) || [], on: on === '1', weapon: find('gear')[1], skill: find('gear')[5], ranged: find('gear')[6] || '', have: rows.filter(x => x[0] === 'skill').map(x => x[1]),
       trusts: Object.fromEntries(rows.filter(x => x[0] === 'trust').map(x => [x[1], x[2]])), trustNote: find('trustnote')[1], trustFrom: rows.find(x => x[0] === 'trustfrom')?.slice(1), magicNote: find('magicnote')[1], castable: rows.find(x => x[0] === 'castable')?.slice(1), members: rows.filter(x => x[0] === 'member').map(x => ({name: x[1], trust: x[2] === 'trust'})), party: rows.filter(x => x[0] === 'party').map(x => x[1]),
       items: Object.fromEntries(rows.filter(x => x[0] === 'item').map(x => [x[1], +x[2]])),
       overlay: (([, main, foe, moves, party, placing, plan, geo, countdown, shows, lines]) => main && {main, lines: +lines || 0, shows: shows && shows.split(','), countdown: countdown && countdown === '1', plan: plan && plan === '1', geo: geo && geo === '1', foe: foe === '1', moves: moves === '1', party: party === '1', placing: placing === '1'})(find('overlay')),
@@ -6958,6 +7023,7 @@ async function poll() {
       camp: find('camp')[1], route: find('route').slice(1), near: rows.filter(x => x[0] === 'near').map(x => ({id: x[1], name: x[2], yalms: x[3]})),
       setup: find('setups')[1] || '', setups: rows.find(x => x[0] === 'setups')?.slice(2) || [],
       abilities: rows.find(x => x[0] === 'have')?.slice(1), pulls: rows.find(x => x[0] === 'pulls')?.slice(1)};
+    if (ran !== game.version && pageOpen('news')) drawNotes();
     partsNow = game.parts; usesNow = game.uses; partsMissed = 0;
     if (!game.chosen && !askedParts) { askedParts = true; showStart(true); goPage('start'); } // somebody new: first choose what to use
     const knew = known; known = JSON.stringify([game.abilities, game.castable, game.members]);
