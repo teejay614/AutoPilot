@@ -584,6 +584,23 @@ test('Ailments in party chat: asks for Erase, if somebody there can do it', func
 end)
 
 
+test('Ailments in party chat: thanks the player whose Erase took something off you', function()
+    add_friend('p1', 7001, 'Pal') job_of(7001, 3, 5)
+    local function erased(message, on) end_cast(7001, 'Erase', on or game.player.id, message or 341, 13) play(3) end
+    local line = '/p ' .. word(268) .. ' Pal'
+    ap('callout on') play(31) clear() erased() check(not typed_has(line), 'before it is on the list')
+    ap('callout add thanks') clear() erased() check(typed_has(line), 'no thank you')
+    clear() erased() check(not typed_has(line), 'again right away')
+    play(31) clear() erased(75) check(not typed_has(line), 'one that did nothing')
+    erased(341, 7001) check(not typed_has(line), 'one on somebody else')
+    end_cast(7001, 'Protect', game.player.id, 230, 40) play(3) check(not typed_has(line), 'another spell')
+    ap('posts off') erased() check(not typed_has(line), 'with all posts off')
+    ap('posts on') erased() check(typed_has(line), 'on again')
+    play(31) clear() game.party.p1.mob.is_npc = true erased() check(not typed_has(line), 'a trust can not read it')
+    game.party.p1.mob.is_npc = false
+    ap('callout off') ap('callout reset') ap('buff ask off')
+end)
+
 test('Ailments in party chat: asks for Stun when the enemy starts a move you picked', function()
     local mob = add_mob({id = 17000957, name = 'Test Ghost Crab', far = 3})
     local other = add_mob({id = 17000958, name = 'Other Crab', far = 6})

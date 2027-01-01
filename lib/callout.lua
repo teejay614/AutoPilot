@@ -1,6 +1,7 @@
 -- Says in party chat when you get an ailment that stops you, so someone can help. Off until you switch it on.
 -- It first gives them a few seconds, and says nothing when it is gone by then. Only doom, Dispel and Stun are said right away.
 -- Two on the list are not ailments: 'erase' is anything on you that Erase takes off, and 'dispel' a buff on the enemy you fight.
+-- A third, 'thanks', thanks the player whose Erase took something off you.
 -- It also asks for Stun when that enemy starts a move you picked. Those are on a list of their own.
 -- The game lets you chat while you are asleep, petrified, stunned or charmed, so the message still goes out.
 local status = require('lib/status')
@@ -11,6 +12,8 @@ callout.DEFAULT = 'sleep,petrification,terror,charm,doom,silence,amnesia'
 callout.WAIT = 30 -- seconds before the same ailment is called out again
 callout.PATIENCE = 5 -- seconds your party gets to help before it asks
 
+local ERASE_SPELL, GONE = 143, {[83] = true, [341] = true, [342] = true, [570] = true} -- what the game says when it took something off
+local MOMENT = 2 -- seconds before it says thank you, as nobody types that at once
 local NEARLY_DEAD = 15 -- % HP: below this a Dispel comes too late to matter
 local function set(...) local t = {} for _, n in ipairs({...}) do t[n] = true end return t end
 local CAN = {dispel = set('RDM', 'BRD', 'SCH', 'COR', 'BLU'), erase = set('WHM', 'SCH', 'DNC'),
@@ -153,6 +156,23 @@ function callout.gain(id, settings, res, now)
     end
 end
 
+-- Somebody's Erase took something off you: thanks them, once in a while. Not your trusts, or yourself.
+local function thanks(a, settings, now)
+    if a.category ~= 4 or a.param ~= ERASE_SPELL or not list(settings).thanks then return end
+    local me, party = windower.ffxi.get_player(), windower.ffxi.get_party() or {}
+    local helped = false
+    for _, t in ipairs(a.targets or {}) do
+        for _, hit in ipairs(me and t.id == me.id and t.actions or {}) do helped = helped or GONE[hit.message] end
+    end
+    if not helped then return end
+    for i = 1, 5 do
+        local m = party['p' .. i]
+        if m and m.mob and m.mob.id == a.actor_id and not m.mob.is_npc then
+            ask('thanks:' .. m.name, now, MOMENT, function() return word(268) .. ' ' .. m.name end) -- {Thank you.}
+        end
+    end
+end
+
 -- The enemy you fight, when it did this and isn't nearly dead.
 local function fighting(a)
     local me, foe = windower.ffxi.get_player(), windower.ffxi.get_mob_by_target('t')
@@ -182,6 +202,7 @@ end
 -- Call this for each action in battle. takes_off(buff): whether Dispel can take that buff off.
 function callout.foe(a, settings, res, now, takes_off)
     if silent(settings) then return end
+    thanks(a, settings, now)
     if a.category == 7 or a.category == 8 then return starts(a, settings, res, now) end
     if a.category ~= 11 and a.category ~= 4 or not list(settings).dispel then return end
     local foe = fighting(a)
@@ -218,18 +239,18 @@ end
 
 -- For the page: every ailment it has words for and any you added, and the ones that are on.
 function callout.known(settings)
-    local on, all = list(settings), {dispel = true, erase = true}
+    local on, all = list(settings), {dispel = true, erase = true, thanks = true}
     for name in pairs(SAY) do all[name] = true end
     for name in pairs(on) do all[name] = true end
     return names(all), names(on)
 end
 
-callout.LABEL = {dispel = 'Ask for Dispel when the enemy has a buff', erase = 'Ask for Erase'} -- on the page
+callout.LABEL = {dispel = 'Ask for Dispel when the enemy has a buff', erase = 'Ask for Erase', thanks = 'Thank whoever Erases you'} -- on the page
 
--- Puts the usual ones, Dispel and Erase on the list, with what you added yourself: for //ap posts on.
+-- Puts the usual ones, Dispel, Erase and the thanks on the list, with what you added yourself: for //ap posts on.
 function callout.all(settings)
     local t = list(settings)
-    for name in (callout.DEFAULT .. ',dispel,erase'):gmatch('[^,]+') do t[name] = true end
+    for name in (callout.DEFAULT .. ',dispel,erase,thanks'):gmatch('[^,]+') do t[name] = true end
     settings.callout_list = table.concat(names(t), ',')
 end
 
@@ -294,7 +315,7 @@ function callout.command(args, settings, res, save)
     elseif word == 'list' then
         return 'Ailments said in party chat: ' .. table.concat(names(t), ', ') .. (settings.callout and '' or '  (switched off: //ap callout on)')
     elseif (word == 'add' or word == 'remove') and rest ~= '' then
-        local known = CAN[rest] ~= nil
+        local known = CAN[rest] ~= nil or rest == 'thanks'
         for _, b in pairs(res.buffs) do if b.en and b.en:lower() == rest then known = true break end end
         if not known then return 'No status effect called ' .. rest end
         t[rest] = word == 'add' or nil
