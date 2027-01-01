@@ -1,5 +1,6 @@
 // Made by tools/history.py, which GitHub runs with each release. Newest first. prs: the number and title of each pull request.
 const HISTORY = [
+{"version": "0.80.4", "date": "2027-01-01T21:25Z", "items": ["Dispel is asked for in party chat right away, like Stun and doom. Everything else first gives your party 5 seconds to help, charm too."], "prs": [[354, "Party chat: doom, Dispel and Stun go out right away, the rest waits 5 seconds"]]},
 {"version": "0.80.3", "date": "2027-01-01T21:15Z", "items": ["Asking for Erase, Stona, Cursna and the like in party chat is polite now and in auto-translate: {Erase} {Can I have it?} {please}? STR Down"], "prs": [[353, "Party chat: asks for Erase and the cures politely, in auto-translate"]]},
 {"version": "0.80.2", "date": "2027-01-01T21:13Z", "items": ["The Party buffs card shows geomancy by the name of its spell, like Fury and Precision. Att+ and Acc+ are from something else, like food."], "prs": [[352, "Overlay: geomancy has the name of its spell on the Party buffs card"]]},
 {"version": "0.80.1", "date": "2027-01-01T20:37Z", "items": ["The Party buffs card no longer says a Warrior, Thief or another job without MP is missing Refresh or Ballad."], "prs": [[351, "Overlay: the Party buffs card counts Refresh only for who uses MP"]]},
