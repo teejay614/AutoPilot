@@ -1674,7 +1674,8 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <fieldset id="overlay-fields">
           <p class="note" style="margin:20px 0 12px">What it shows, for the character you are on:</p>
           <ul class="options">
-            <li><label><input type="checkbox" class="switch" id="overlay-fight"> Fight window</label><p class="note indent">One wide box in place of everything below: what you do, what your enemy does, the debuffs on it, and the skillchain with what can go on from it. The boxes for debuffs, enemy moves and Skillchains go away.</p></li>
+            <li><label><input type="checkbox" class="switch" id="overlay-fight"> Fight window</label><p class="note indent">One box in place of everything below: what you do, what your enemy does, the debuffs on it, the scoreboard, and the skillchain with what can go on from it. The boxes for debuffs, enemy moves, Skillchains, the scoreboard and points an hour go away.</p>
+              <label class="field indent" id="overlay-shape-row" style="margin-top:8px">Shape <select id="overlay-shape"><option value="wide">Wide strip, for on top of your chat</option><option value="tall">Tall box</option></select></label></li>
             <li><label><input type="checkbox" class="switch" id="overlay-list"> List of priorities</label><p class="note indent" id="overlay-list-text"></p></li>
             <li><label><input type="checkbox" class="switch" id="overlay-names"> Ability names</label><p class="note indent">Names the abilities that are on, under Abilities in that list.</p></li>
             <li><label><input type="checkbox" class="switch" id="overlay-chain"> Skillchain steps</label><p class="note indent">What is done and what comes next, while a skillchain is going.</p></li>
@@ -6647,6 +6648,11 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.49.0', items: [
+    "The fight window comes in two shapes: a wide strip of eight lines for on top of your chat, and the tall box it was. Switch with //ap overlay fight wide and //ap overlay fight tall, or on the Config page. Each stays where you drag it, and the wide one is what you get first.",
+    "Both have the top 5 of the scoreboard in them, as long as the scoreboard is on. Its own box stays away while the fight window shows.",
+    "In the wide one you see what can be magic burst on every job, not only on a mage.",
+    "The first line says how many exemplar, capacity, limit and experience points you get an hour, and how long it is to your next level: only the kinds you are getting. The box for Points an hour stays away while the fight window shows."]},
   {version: '0.48.0', items: [
     "A new box, Points an hour: how many exp, limit, capacity and exemplar points you get an hour, your total, and how long it is to your next level or master level. It comes with the first points you get.",
     "//pw says it in chat, with the average since you started. //pw reset starts again, and //ap show points off turns it off. It takes the place of the addon PointWatch.",
@@ -6673,8 +6679,6 @@ const NEWS = [
     "Your own skillchain order works better next to other players. When somebody else's weaponskill comes in between and your next step doesn't fit on it, AutoPilot closes it with one of yours that does, instead of starting over."]},
   {version: '0.43.0', items: [
     "A nearly dead enemy gets your strongest weaponskill, instead of the first step of a new skillchain. It doesn't wait for 2000 TP then either. `//ap sc finish off` stops it, or the switch on the Weaponskills page."]},
-  {version: '0.42.0', items: [
-    "Provoke, or any ability, can be kept for when the enemy you fight turns on someone else in your party. So it is ready for your next pull. Type `//ap ja provoke hate`, or tick it on the Abilities page."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
@@ -6842,7 +6846,7 @@ async function poll() {
     game = {name, job, version: find('version')[1] || '', features: rows.find(x => x[0] === 'features')?.slice(1) || [], on: on === '1', weapon: find('gear')[1], skill: find('gear')[5], ranged: find('gear')[6] || '', have: rows.filter(x => x[0] === 'skill').map(x => x[1]),
       trusts: Object.fromEntries(rows.filter(x => x[0] === 'trust').map(x => [x[1], x[2]])), trustNote: find('trustnote')[1], trustFrom: rows.find(x => x[0] === 'trustfrom')?.slice(1), magicNote: find('magicnote')[1], castable: rows.find(x => x[0] === 'castable')?.slice(1), members: rows.filter(x => x[0] === 'member').map(x => ({name: x[1], trust: x[2] === 'trust'})), party: rows.filter(x => x[0] === 'party').map(x => x[1]),
       items: Object.fromEntries(rows.filter(x => x[0] === 'item').map(x => [x[1], +x[2]])),
-      overlay: (([, main, foe, moves, party, placing, plan, geo, countdown, shows, lines]) => main && {main, lines: +lines || 0, shows: shows && shows.split(','), countdown: countdown && countdown === '1', plan: plan && plan === '1', geo: geo && geo === '1', foe: foe === '1', moves: moves === '1', party: party === '1', placing: placing === '1'})(find('overlay')),
+      overlay: (([, main, foe, moves, party, placing, plan, geo, countdown, shows, lines, tall]) => main && {main, tall, lines: +lines || 0, shows: shows && shows.split(','), countdown: countdown && countdown === '1', plan: plan && plan === '1', geo: geo && geo === '1', foe: foe === '1', moves: moves === '1', party: party === '1', placing: placing === '1'})(find('overlay')),
       seen: rows.filter(x => x[0] === 'seen').map(x => ({enemy: x[1], move: x[2], spell: x[3] === 'spell', did: x[4] || ''})), suggest: rows.filter(x => x[0] === 'suggest').map(x => ({enemy: x[1], move: x[2], act: x[3], why: x[4], log: x[5] === 'log'})), noMove: rows.filter(x => x[0] === 'nomove').map(x => x[1]),
       fishing: {on: find('fishing')[1] === '1', line: find('fishing')[2], today: find('fishing')[3], rev: find('fishing')[4], skill: find('fishing')[5], log: find('fishing')[6], ups: rows.filter(x => x[0] === 'skillup').map(x => ({time: x[1], amount: x[2], what: x[3]}))},
       every: rows.some(x => x[0] === 'every') ? {...Object.fromEntries(rows.filter(x => x[0] === 'every').map(x => [x[1], {on: x[2] === '1', all: x[3] === '1'}])),
@@ -6955,6 +6959,9 @@ function drawOverlay() {
   $('overlay-list').disabled = own || fight; $('overlay-names').disabled = own || fight || !shows || !shows.includes('list');
   for (const key of ['chain', 'timers', 'history']) $('overlay-' + key).disabled = fight; // it goes in place of these
   $('overlay-history-row').hidden = !!shows && !o.lines; // an addon from before it had this
+  $('overlay-shape-row').hidden = !!shows && !o.tall; // the same
+  $('overlay-shape').disabled = !fight;
+  if (document.activeElement !== $('overlay-shape')) $('overlay-shape').value = o?.tall === '1' ? 'tall' : 'wide';
   $('overlay-lines').disabled = fight || !shows || !shows.includes('history');
   if (document.activeElement !== $('overlay-lines')) $('overlay-lines').value = o?.lines || 5;
   const text = own ? 'It has a box of its own now. Turn off Priority list under Boxes on screen to have it here.' : 'What is on, in its order, with what each is up to or why it waits.';
@@ -6963,6 +6970,7 @@ function drawOverlay() {
   $('overlay-hint').textContent = o?.placing ? 'Examples are showing in game. Drag each one where you want it.' : 'Shows examples in game, so you can drag them.';
 }
 for (const key of BOX_SHOWS) $('overlay-' + key).onchange = e => setOverlay(`${key} ${e.target.checked ? 'on' : 'off'}`);
+$('overlay-shape').onchange = e => setOverlay(`fight ${e.target.value}`);
 $('overlay-lines').onchange = e => { const n = Math.round(+e.target.value); if (n) setOverlay(`history ${Math.max(3, Math.min(15, n))}`); else drawOverlay(); };
 $('overlay-place').onclick = () => setOverlay(`move ${game.overlay?.placing ? 'off' : 'on'}`);
 $('step-auto-go').onclick = () => $('auto').click();

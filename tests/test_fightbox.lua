@@ -13,7 +13,7 @@ local function begin(main, sub)
     wear('main', 'Bravura')
     game.weapon_skills = ids_of('weapon_skills', {'Upheaval', "King's Justice", 'Full Break'})
     v.tp, game.player.buffs = 0, {}
-    ap('on') ap('overlay full') ap('overlay fight on') ap('sc auto')
+    ap('on') ap('overlay full') ap('overlay fight tall') ap('sc auto')
     for _, x in ipairs({'cure', 'status', 'raise', 'buff', 'waltz', 'helper', 'run', 'face'}) do ap(x .. ' off') end
     fight(mob)
     play(7) clear()
@@ -106,6 +106,73 @@ test('the boxes it has the same things as stay away, and the Skillchains box is 
     check(select(2, browse('GET', '/state')):find('\nshow\tskillchains\t0'), 'it is still on')
 end)
 
+-- The scoreboard, with names and damage in it.
+local displays = require('lib/displays')
+local function board(list)
+    ap('show scoreboard on') play(3)
+    local env = displays.find('scoreboard').env
+    env.dps_db:reset()
+    for name, damage in pairs(list) do env.dps_db:add_damage('Test Crab', name, damage) end
+    play(2)
+end
+local function its_own() for _, b in pairs(boxes) do if b.shown and b.text and b.text:find('Name +DPS') then return true end end return false end
+
+test('the wide strip: everything in eight lines, with the scoreboard, in a box of its own', function()
+    begin('WAR', 'SAM')
+    board({Tester = 2197000, ['Skillchain (Tes)'] = 1064000, Buddy = 9500})
+    has('SCOREBOARD') has('Tester     67%  2.20M') check(not its_own(), 'the scoreboard is there twice')
+    same(#lines(window()), 15, 'lines of the tall one')
+    ap('overlay fight wide') play(1)
+    end_ws(BUDDY, 'Upheaval', mob.id) play(1)
+    same(#lines(window()), 8, 'lines')
+    has('SC (Tes)   33%  1.06M') has('SKILLCHAIN 1  WAIT') has('| Fusion, Compression') has("King's Justice Lv.3 Light")
+    local count = 0
+    for _, b in pairs(boxes) do if b.shown and b.text and b.text:find('AutoPilot ', 1, true) then count = count + 1 end end
+    same(count, 1, 'windows')
+    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\t0\n'), 'the page')
+    same(browse('POST', '/overlay', 'fight tall'), 200, 'from the page') play(1)
+    has('YOU  TP') same(#lines(window()), 15, 'tall again')
+    ap('overlay fight off') play(3)
+    check(its_own(), 'the scoreboard did not come back')
+    ap('overlay fight wide') play(2)
+    check(not its_own(), 'twice again')
+    ap('off') play(3)
+    check(its_own(), 'not there with Auto off')
+    ap('on') ap('show scoreboard off') play(2)
+    hasnt('SCOREBOARD') has('SKILLCHAIN')
+end)
+
+test('the wide strip says what to burst, and starts on top of the chat', function()
+    begin('WAR', 'SAM') ap('overlay fight wide')
+    end_ws(BUDDY, 'Upheaval', mob.id) play(4)
+    act(BUDDY, 3, id_of('weapon_skills', "King's Justice"), mob.id, {message = 185, param = 1, has_add_effect = true, add_effect_message = 288, add_effect_param = 1}) play(1)
+    check(window():find('MB %d+s Fire, Wind, Thunder, Light'), window())
+    begin('WHM', 'SCH') ap('overlay fight wide')
+    end_ws(BUDDY, 'Upheaval', mob.id) play(4)
+    act(BUDDY, 3, id_of('weapon_skills', "King's Justice"), mob.id, {message = 185, param = 1, has_add_effect = true, add_effect_message = 288, add_effect_param = 1}) play(1)
+    check(window():find('MAGIC BURST  %d%.%ds'), window()) has('Fire, Wind, Thunder, Light')
+    local at = fightbox.place({ui_x_res = 1920, ui_y_res = 1080})
+    check(at.x > 130 and at.x + fightbox.LETTERS * 7.55 + 4 < 1558 and at.y + 8 * 16 + 4 < 930, 'it covers the menu, the equipment or the chat: ' .. at.x .. ', ' .. at.y)
+    same(fightbox.place({ui_x_res = 800, ui_y_res = 600}).x, 4, 'on a small screen')
+end)
+
+test('the points an hour are on the first line, and not in a box of their own', function()
+    local function gain(id, n) local p = '\0\0\0\0' .. bytes(ME, 4) .. bytes(0, 8) .. bytes(n, 4) .. bytes(0, 4) .. bytes(id, 2) .. '\0\0' fire('incoming chunk', 0x02D, p, p, false, false) end
+    local function own() for _, b in pairs(boxes) do if b.shown and b.text and b.text:find('^Points ') then return true end end return false end
+    begin('WAR', 'SAM') ap('overlay fight wide') ap('show points on') play(3)
+    hasnt('/hr')
+    gain(809, 500) gain(371, 100) play(2)
+    has('Exemplar .../hr') has('Limit .../hr') hasnt('Capacity')
+    for _ = 1, 10 do play(12) gain(809, 100) end
+    play(1)
+    check(lines(window())[1]:find('WAR/SAM     Exemplar %d+%.%dk/hr'), window()) check(not own(), 'its own box is there too')
+    ap('overlay fight off') play(3)
+    check(own(), 'its own box did not come back')
+    ap('overlay fight tall') play(3)
+    has('Exemplar ') check(not own(), 'its own box with the tall one')
+    ap('show points off') play(1) hasnt('/hr')
+end)
+
 local WIDE = 90
 test('the columns stay straight and it never grows, however much there is', function()
     local many, acts, moves, links = {}, {}, {}, {}
@@ -126,6 +193,21 @@ test('the columns stay straight and it never grows, however much there is', func
         same(L[i]:sub(31, 35) .. L[i]:sub(66, 70), '  |    |  ', 'line ' .. i)
     end
     check(L[2]:find('100%%  %+12'), L[2]) check(L[8]:find('%+4 more'), L[8]) check(L[13]:find('%+6 more'), L[13])
+    d.scores = {}
+    for i = 1, 5 do d.scores[i] = {name = 'Averyveryverylongname', share = 100, total = '999.99M'} end
+    d.points = {{'Exemplar 88.2k/hr', 'ML 24 in 2h 10m'}, {'Capacity 999.9k/hr', '500 job points'}, {'Limit 999.9k/hr', '12/30 merits'}, {'Exp 999.9k/hr', 'level 99 in 12h 10m'}}
+    d.chain.magic, d.chain.elements = 9, 'Fire, Wind, Thunder, Light'
+    L = lines(plain(fightbox.text({on = true, job = 'WAR/SAM'}, d, true)))
+    same(#L, 8, 'lines of the wide one')
+    check(L[1]:find('ML 24 in 2h 10m') and #L[1] <= fightbox.LETTERS, L[1])
+    for i = 2, 8 do
+        check(#L[i] <= fightbox.LETTERS, 'too wide: ' .. L[i])
+        for _, at in ipairs({29, 60, 82, 106}) do same(L[i]:sub(at, at + 2), ' | ', 'line ' .. i .. ', letter ' .. at .. ': ' .. L[i]) end
+    end
+    L = lines(plain(fightbox.text({on = true, job = 'WAR/SAM'}, d)))
+    same(#L, 15, 'lines of the tall one with the scoreboard') check(L[1]:find('ML 24') and #L[1] <= WIDE, L[1])
+    for i = 10, 15 do same(L[i]:sub(66, 70), '  |  ', 'line ' .. i) end
+    d.scores = nil
     d.debuffs, d.moves, d.acts, d.chain, d.note, d.doing = {}, {}, {}, nil, '', nil
     same(#lines(plain(fightbox.text({on = true, job = 'WAR/SAM'}, d))), 13, 'with nothing in it')
 end)

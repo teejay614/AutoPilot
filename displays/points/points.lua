@@ -46,7 +46,10 @@ local function ready()
     return true
 end
 
+points.source = function() return not zoning and ready() and state or nil end
+
 function redraw()
+    if points.away(os.clock()) then return box:hide() end -- the fight window says it
     local damage = scorebox.join(settings.show and settings.damage)
     if not settings.show or zoning or not ready() then return box:hide() end
     local text = points.box(state, os.clock())
@@ -76,7 +79,10 @@ windower.register_event('incoming chunk', function(id, data, _, injected)
 end)
 
 windower.register_event('logout', function() box:hide() end)
-windower.register_event('unload', function() scorebox.join(false) end)
+windower.register_event('unload', function()
+    points.source = nil
+    scorebox.join(false)
+end)
 
 windower.register_event('addon command', function(what)
     what = what and what:lower()

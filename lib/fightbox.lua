@@ -1,5 +1,6 @@
 -- The fight window: one box with what you do, what your enemy does, the debuffs on it, and the skillchain with what can go on from it.
 -- The Fight window tick in lib/mainbox.lua puts it in place of what the main box shows, and of the boxes with debuffs and enemy moves.
+-- It comes in two shapes: a wide strip of eight lines, for on top of your chat, and a tall box.
 -- look() gathers it from the snapshot, text() writes it. Neither calls the game. lib/landed.lua and lib/movelog.lua tell it what enemies did.
 local aggro = require('lib/aggro')
 local attack = require('lib/attack')
@@ -10,9 +11,11 @@ local fightbox = {}
 
 local PAST = 5                  -- lines of what you and your enemy did
 local FITS = 6                  -- lines under a heading
-local LINKS = 3                 -- weaponskills under a skillchain
-local YOU, FOE, DEBUFFS = 30, 30, 20 -- letters in each column
-local AGE, NAME, RESULT = 5, 16, 9   -- letters in a line: how long ago, what, and what came of it
+-- Letters in a line: how long ago, what, and what came of it. Then in each column. gap goes between them.
+local TALL = {age = 5, name = 16, result = 9, you = 30, foe = 30, debuff = 13, left = 7, gap = '  |  '}
+local WIDE = {age = 5, name = 15, result = 8, you = 28, foe = 28, debuff = 12, left = 7, gap = ' | '}
+local SCORES, CHAIN = 21, 33    -- and in the scoreboard, and the skillchain of the wide one
+fightbox.LETTERS = WIDE.you + WIDE.foe + WIDE.debuff + WIDE.left + SCORES + CHAIN + 4 * #WIDE.gap
 local KEPT = 60                 -- moves of enemies to remember
 local ELEMENTS = {'Fire', 'Ice', 'Wind', 'Earth', 'Thunder', 'Water', 'Light', 'Dark'}
 local MAGES = {WHM = true, BLM = true, RDM = true, SCH = true, GEO = true, SMN = true, BRD = true} -- these get what to magic burst, before the weaponskills
@@ -20,6 +23,12 @@ local MAGES = {WHM = true, BLM = true, RDM = true, SCH = true, GEO = true, SMN =
 local given              -- res = the game's lists, outcome(target) = the damage and so on, from lib/diary.lua
 local rows = {}          -- what enemies did: {id, name, result, kind = 'hurt', 'good' or nil, at}, the newest last
 local latest             -- {id, name} of the enemy you had last
+
+-- Where the wide one starts: on top of the chat, left of the equipment display and the party list. screen = {ui_x_res, ui_y_res}
+function fightbox.place(screen)
+    return {x = math.max(4, math.floor(screen.ui_x_res - 374 - fightbox.LETTERS * 7.55)), y = math.max(4, screen.ui_y_res - 288)}
+end
+
 function fightbox.setup(g) given = g end
 function fightbox.clear() rows, latest = {}, nil end
 
@@ -44,7 +53,7 @@ function fightbox.seen(a, me, now, who)
     if not it or not it.en then return end
     local row = {id = a.actor_id, name = it.en, result = '', at = now}
     local first = a.targets[1]
-    if first.id ~= a.actor_id then row.result = cut((who(first.id) or {}).name or '', RESULT) end
+    if first.id ~= a.actor_id then row.result = cut((who(first.id) or {}).name or '', TALL.result) end
     for _, t in ipairs(a.targets) do
         if t.id == me then
             local o = given.outcome(t)
@@ -64,7 +73,7 @@ function fightbox.heard(x, now)
         local r = rows[i]
         if r.id == x.id and r.name == x.move then
             local first, more = x.gave:match('^([^,]+)(,?)')
-            if (r.damage or 0) < x.max / 10 then r.result, r.kind = cut(first, more ~= '' and RESULT - 1 or RESULT) .. (more ~= '' and '+' or ''), 'hurt' end -- a big hit says more than the debuff
+            if (r.damage or 0) < x.max / 10 then r.result, r.kind = cut(first, more ~= '' and TALL.result - 1 or TALL.result) .. (more ~= '' and '+' or ''), 'hurt' end -- a big hit says more than the debuff
             return
         end
     end
@@ -91,6 +100,7 @@ local function link(s, ctx)
         for _, e in ipairs(ELEMENTS) do if attack.ELEMENTS[c.made] and attack.ELEMENTS[c.made][e] then list[#list + 1] = e end end
         out.elements = table.concat(list, ', ')
     end
+    if c.made and s.now < c.burst_until then out.magic = c.burst_until - s.now end
     local over = c.closed or s.now >= c.close_at
     if c.made and s.now < c.burst_until and (over or MAGES[s.player.main_job]) then
         out.burst = c.burst_until - s.now
@@ -148,8 +158,11 @@ local function ago(seconds)
 end
 local function clock(left) return left >= 60 and ('%d:%02d'):format(math.floor(left / 60), math.floor(left % 60)) or ('%d'):format(math.floor(left)) end
 
-local function past(age, name, result, color, grey)
-    return {{('%3s  '):format(ago(age)), 'dim'}, {('%-' .. NAME .. 's'):format(cut(name, NAME)), grey and 'dim' or 'white'}, {('%' .. RESULT .. 's'):format(cut(result, RESULT)), grey and 'dim' or color}}
+local function left(text, room) return ('%-' .. room .. 's'):format(cut(text, room)) end
+local function right(text, room) return ('%' .. room .. 's'):format(cut(text, room)) end
+
+local function past(size, age, name, result, color, grey)
+    return {{('%3s  '):format(ago(age)), 'dim'}, {left(name, size.name), grey and 'dim' or 'white'}, {right(result, size.result), grey and 'dim' or color}}
 end
 
 -- One text on at most two lines, as what AutoPilot waits for can be long.
@@ -170,52 +183,86 @@ end
 -- What came of something you did, in the few letters there is room for: the damage, the HP, or who it was on.
 local function short(result) return result:match('[%d,]+ HP$') or result:match('^([%d,]+) on %d+$') or result end
 
-local function you(d)
+local function you(d, size)
     local L = {{{'YOU', 'head'}, {'  TP ' .. commas(d.tp)}, {d.mpp and ('  MP %d%%'):format(d.mpp) or ''}}}
-    for i, words in ipairs(wrap(brief(d.note or ''), YOU - AGE)) do L[#L + 1] = {{i == 1 and 'Now  ' or '     ', 'good'}, {words, 'good'}} end
+    for i, words in ipairs(wrap(brief(d.note or ''), size.you - size.age)) do L[#L + 1] = {{i == 1 and 'Now  ' or '     ', 'good'}, {words, 'good'}} end
     for _, a in ipairs(d.acts) do
-        if #L <= FITS then L[#L + 1] = past(d.now - a.at, a.name, short(a.result), a.bad and 'bad' or 'white') end
+        if #L <= FITS then L[#L + 1] = past(size, d.now - a.at, a.name, short(a.result), a.bad and 'bad' or 'white') end
     end
     return L
 end
 
-local function foe(d)
+local function foe(d, size)
     local there = d.hpp ~= nil
     local about = there and ('  %d%%'):format(d.hpp) or ''
     local more = d.more > 0 and '  +' .. d.more or ''
     local name = not d.foe and 'NO ENEMY' or (there and '' or 'LAST: ') .. d.foe:upper()
-    local L = {{{cut(name, FOE - #about - #more), there and 'head' or 'dim'}, {about}, {more, 'dim'}}, {}}
+    local L = {{{cut(name, size.foe - #about - #more), there and 'head' or 'dim'}, {about}, {more, 'dim'}}, {}}
     if d.doing then
-        L[2] = {{'Now  ', 'act'}, {('%-' .. NAME .. 's'):format(cut(d.doing.name, NAME)), 'act'}, {('%' .. RESULT .. 's'):format(cut(d.doing.on, RESULT)), 'act'}}
+        L[2] = {{'Now  ', 'act'}, {left(d.doing.name, size.name), 'act'}, {right(d.doing.on, size.result), 'act'}}
     end
-    for _, m in ipairs(d.moves) do L[#L + 1] = past(d.now - m.at, m.name, m.result, m.kind == 'hurt' and 'bad' or m.kind or 'dim', not there) end
+    for _, m in ipairs(d.moves) do L[#L + 1] = past(size, d.now - m.at, m.name, m.result, m.kind == 'hurt' and 'bad' or m.kind or 'dim', not there) end
     return L
 end
 
 -- A ~ is a guess, as the game only tells when your own wear off.
-local function debuffs(d)
+local function debuffs(d, size)
     local L = {{{'DEBUFFS', 'head'}}}
     for i, b in ipairs(d.debuffs) do
         if i == FITS and #d.debuffs > FITS then L[#L + 1] = {{('+%d more'):format(#d.debuffs - i + 1), 'dim'}} break end
-        local left = not b.left and '?' or b.left <= 0 and 'soon' or (b.mine and '' or '~') .. clock(b.left)
+        local time = not b.left and '?' or b.left <= 0 and 'soon' or (b.mine and '' or '~') .. clock(b.left)
         local soon = b.left and b.left < 10
-        L[#L + 1] = {{('%-13s'):format(cut(b.name, 13))}, {('%7s'):format((soon and '! ' or '') .. left), soon and 'bad' or b.left and b.left < 30 and 'gold' or b.left and 'white' or 'dim'}}
+        L[#L + 1] = {{left(b.name, size.debuff)}, {right((soon and '! ' or '') .. time, size.left), soon and 'bad' or b.left and b.left < 30 and 'gold' or b.left and 'white' or 'dim'}}
     end
     if not L[2] then L[2] = {{'-', 'dim'}} end
     return L
 end
 
--- Always as many lines, so the window doesn't jump.
-local function skillchain(d)
+-- Who did the most damage, from the scoreboard.
+local function scores(d)
+    local L = {{{'SCOREBOARD', 'head'}}}
+    for i, p in ipairs(d.scores) do
+        if i < FITS then L[#L + 1] = {{left(p.name, 10) .. right(('%.0f%%'):format(p.share), 4) .. right(p.total, 7), p.me and 'good' or 'white'}} end
+    end
+    if not L[2] then L[2] = {{'-', 'dim'}} end
+    return L
+end
+
+local function using(d, w) return brief(d.note or ''):find('Using ' .. w.name, 1, true) and 'USING' or 'NEXT' end
+
+-- The skillchain as a column of the wide one. What can be magic burst is at the bottom, for who casts.
+local function chain_column(d)
+    local c = d.chain
+    if not c then return {{{'SKILLCHAIN', 'head'}}, {{'-', 'dim'}}} end
+    if c.burst then return {{{'MAGIC BURST  ', 'head'}, {('%.1fs'):format(c.burst), 'good'}}, {{cut(c.name, CHAIN)}}, {{cut(c.elements, CHAIN), 'info'}}} end
+    local L = {{{'SKILLCHAIN ' .. c.step .. '  ', 'head'}, c.wait and {('WAIT %.1fs'):format(c.wait), 'bad'} or {('GO %.1fs'):format(c.go), 'good'}}, {{cut(c.name, CHAIN)}}}
+    local fits = c.magic and FITS - 2 or FITS - 1
+    for i, w in ipairs(c.links) do
+        if i == fits and #c.links > fits then L[#L + 1] = {{('   +%d more'):format(#c.links - i + 1), 'dim'}} break end
+        local makes = ('Lv.%d %s'):format(w.level, w.result)
+        local word = w.next and ' ' .. using(d, w) or ''
+        if #makes + #word > 15 then word = '' end
+        L[#L + 1] = {{(w.next and ' > ' or '   ') .. left(w.name, 14) .. ' ', w.next and 'good' or 'white'}, {cut(makes, 15)}, {word, 'good'}}
+    end
+    if #c.links == 0 then L[3] = {{'   nothing of yours goes on', 'dim'}} end
+    if c.magic then
+        for i = #L + 1, FITS do L[i] = {} end
+        L[FITS + 1] = {{('MB %.0fs '):format(c.magic), 'head'}, {cut(c.elements, CHAIN - 7), 'info'}}
+    end
+    return L
+end
+
+-- The same below the tall one. Always as many lines, so the window doesn't jump.
+local function skillchain(d, LINKS)
     local c, L = d.chain, {}
     if not c then L[1] = {{'SKILLCHAIN  ', 'head'}, {'-', 'dim'}}
     elseif c.burst then L[1] = {{'SKILLCHAIN  ', 'head'}, {('BURST %.1fs'):format(c.burst), 'good'}, {'   ' .. c.name}, {'   ' .. c.elements, 'info'}}
     else
-        L[1] = {{'SKILLCHAIN  ', 'head'}, c.wait and {('WAIT %.1fs'):format(c.wait), 'bad'} or {('GO %.1fs'):format(c.go), 'good'}, {'   ' .. c.name}, {'   step ' .. c.step, 'dim'}}
+        L[1] = {{'SKILLCHAIN  ', 'head'}, c.wait and {('WAIT %.1fs'):format(c.wait), 'bad'} or {('GO %.1fs'):format(c.go), 'good'}, {'   ' .. cut(c.name, 30)}, {'   step ' .. c.step, 'dim'}}
         for i = 1, math.min(LINKS, #c.links) do
             local w = c.links[i]
             local line = {{(w.next and ' >  ' or '    ') .. ('%-19s'):format(cut(w.name, 18)), w.next and 'good' or 'white'}, {('Lv.%d %s'):format(w.level, w.result)}}
-            if w.next then line[3] = {brief(d.note or ''):find('Using ' .. w.name, 1, true) and '   USING' or '   NEXT', 'good'} end
+            if w.next then line[3] = {'   ' .. using(d, w), 'good'} end
             if i == LINKS and #c.links > LINKS then line[#line + 1] = {('   +%d more'):format(#c.links - LINKS), 'dim'} end
             L[#L + 1] = line
         end
@@ -225,8 +272,25 @@ local function skillchain(d)
     return L
 end
 
--- top = {on, job, setup, hunter}, what the first line says. d = from look().
-function fightbox.text(top, d)
+-- Columns beside each other, each {lines, letters}.
+local function beside(columns, gap, count, L)
+    for i = 1, count do
+        local line = {}
+        for n, c in ipairs(columns) do
+            local part = c[1][i] or {}
+            for _, p in ipairs(part) do line[#line + 1] = p end
+            if n < #columns then
+                line[#line + 1] = {(' '):rep(c[2] - width(part))}
+                line[#line + 1] = {gap, 'dim'}
+            end
+        end
+        L[#L + 1] = paint(line)
+    end
+end
+
+-- top = {on, job, setup, hunter}, what the first line says. d = from look(), with scores = {{name, share, total, me}} if the scoreboard is on,
+-- and points = {{'Exemplar 88.2k/hr', 'ML 24 in 2h 10m'}}, of which as many are shown as there is room for.
+function fightbox.text(top, d, wide)
     local first = {{'AutoPilot ', 'gold'}, top.on and {'ON', 'good'} or {'OFF', 'bad'}, {'  ' .. top.job, 'info'}}
     if not top.on then
         first[4] = {'      //ap on to start', 'dim'}
@@ -234,21 +298,25 @@ function fightbox.text(top, d)
     end
     if (top.setup or '') ~= '' then first[#first + 1] = {'  ' .. top.setup, 'info'} end
     if (top.hunter or '') ~= '' then first[#first + 1] = {'  TH ' .. top.hunter, 'gold'} end
-    local L, columns = {paint(first)}, {{you(d), YOU}, {foe(d), FOE}, {debuffs(d), DEBUFFS}}
-    for i = 1, FITS + 1 do
-        local line = {}
-        for n, c in ipairs(columns) do
-            local part = c[1][i] or {}
-            for _, p in ipairs(part) do line[#line + 1] = p end
-            if n < #columns then
-                line[#line + 1] = {(' '):rep(c[2] - width(part))}
-                line[#line + 1] = {'  |  ', 'dim'}
-            end
-        end
-        L[#L + 1] = paint(line)
+    local room = (wide and fightbox.LETTERS or 90) - width(first)
+    for _, p in ipairs(d.points or {}) do
+        local more = {{'     ' .. p[1]}, {p[2] ~= '' and '  ' .. p[2] or '', 'head'}}
+        room = room - width(more)
+        if room < 0 then break end
+        for _, part in ipairs(more) do first[#first + 1] = part end
     end
+    local L, size = {paint(first)}, wide and WIDE or TALL
+    local columns = {{you(d, size), size.you}, {foe(d, size), size.foe}, {debuffs(d, size), size.debuff + size.left}}
+    if wide then
+        if d.scores then columns[4] = {scores(d), SCORES} end
+        columns[#columns + 1] = {chain_column(d), CHAIN}
+        beside(columns, size.gap, FITS + 1, L)
+        return table.concat(L, '\n')
+    end
+    beside(columns, size.gap, FITS + 1, L)
     L[#L + 1] = ' '
-    for _, line in ipairs(skillchain(d)) do L[#L + 1] = paint(line) end
+    if d.scores then beside({{skillchain(d, FITS - 1), size.you + #size.gap + size.foe}, {scores(d), SCORES}}, size.gap, FITS, L)
+    else beside({{skillchain(d, 3), 0}}, '', 4, L) end
     return table.concat(L, '\n')
 end
 

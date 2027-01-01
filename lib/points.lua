@@ -127,6 +127,22 @@ function points.box(state, now)
     return ('%-8s%9s%13s\n'):format('Points', 'an hour', 'total') .. table.concat(lines, '\n')
 end
 
+-- For the first line of the fight window: {{'Exemplar 88.2k/hr', 'ML 24 in 2h 10m'}, ...}, the kinds you are getting now, exemplar points first.
+-- displays/points says where they are, in points.source. Its own box stays away for a moment after each time this is asked.
+local AWAY, asked = 1.5, nil
+function points.away(now) return asked ~= nil and now - asked < AWAY end
+function points.brief(now)
+    local state, out = points.source and points.source(), {}
+    if not state then return out end
+    asked = now
+    for i = #points.ORDER, 1, -1 do
+        local kind, name = points.ORDER[i][1], points.ORDER[i][2]
+        local speed = points.speed(state, kind, now)
+        if state.kinds[kind] and speed ~= 0 then out[#out + 1] = {name .. ' ' .. (speed and points.short(speed) or '...') .. '/hr', NEXT[kind](state.know, speed) or ''} end
+    end
+    return out
+end
+
 -- The same for chat, with the average since the first ones.
 function points.list(state, now)
     local lines = {}
