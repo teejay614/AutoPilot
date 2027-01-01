@@ -137,6 +137,12 @@ Now  Using King's Justice  | Now  Bubble Shower  on you | Paralyze II    ! ~8 | 
 
 Your equipment is at its right end. It needs a screen about 1900 wide for all of that. On a smaller one, leave out what you can do without: `//ap overlay fight gear`, `equipment`, `taken` or `heals`. The same again brings it back.
 
+**Each box on its own**: tick **Each box of the strip on its own** on the page, or type `//ap overlay fight apart`. They start where they were in the strip, and you drag each one where you want it. It remembers them for each character.
+
+- The first line, with Auto and your points, is a box of its own too. Taken and Heals share one.
+- Your equipment goes back to its own place, and you drag that one as well.
+- The same again puts them all back together in the strip, where the first line is. Your own places are kept for the next time.
+
 **The tall box** has the same in less width:
 
 ```

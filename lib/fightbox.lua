@@ -422,30 +422,30 @@ function fightbox.text(top, d)
     return table.concat(L, '\n')
 end
 
--- The wide one, for lib/strip.lua: {first, columns = {{text, letters}}}. The same d, with hurt = who took the most damage, and gear = your modes and stats.
+-- The wide one, for lib/strip.lua: {first, columns = {{key, text, letters}}}. The same d, with hurt = who took the most damage, and gear = your modes and stats.
 -- hurt or heals is false when you don't want to see it.
 -- Your gear starts on the first line, as nothing else goes that far right there.
 function fightbox.strip(top, d)
-    local list = {{you(d, WIDE), WIDE.you}, {foe(d, WIDE), WIDE.foe}, {debuffs(d, WIDE), WIDE.debuff + WIDE.left}, {party(d), PARTY}}
+    local list = {{you(d, WIDE), WIDE.you, 'you'}, {foe(d, WIDE), WIDE.foe, 'foe'}, {debuffs(d, WIDE), WIDE.debuff + WIDE.left, 'debuffs'}, {party(d), PARTY, 'party'}}
     if d.scores then
-        list[#list + 1] = {names({}, 'DAMAGE', 'DPS', d.scores, fightbox.DEALT), SCORES}
+        list[#list + 1] = {names({}, 'DAMAGE', 'DPS', d.scores, fightbox.DEALT), SCORES, 'damage'}
         local more = others(d)
-        if more then list[#list + 1] = {more, SCORES} end
+        if more then list[#list + 1] = {more, SCORES, 'taken'} end
     end
-    list[#list + 1] = {chain_column(d), CHAIN}
+    list[#list + 1] = {chain_column(d), CHAIN, 'chain'}
     local room = 0
     for _, c in ipairs(list) do room = room + c[2] + 2 end
     local out = {first = top_line(top, d.points, room), columns = {}}
     if not top.on then return out end
-    if d.gear then list[#list + 1] = {gear_column(d.gear), GEAR, true} end
+    if d.gear then list[#list + 1] = {gear_column(d.gear), GEAR, 'gear', true} end
     for n, c in ipairs(list) do
         local L = {}
-        for i = c[3] and 1 or 0, FITS + (c[3] and 2 or 1) do
+        for i = c[4] and 1 or 0, FITS + (c[4] and 2 or 1) do
             local line = {}
             for _, p in ipairs(c[1][i] or {}) do line[#line + 1] = p end
             L[#L + 1] = line[1] and paint(line) or ' '
         end
-        out.columns[n] = {text = table.concat(L, '\n'), letters = c[2], plain = c[1], top = c[3]}
+        out.columns[n] = {key = c[3], text = table.concat(L, '\n'), letters = c[2], plain = c[1], top = c[4]}
     end
     return out
 end
