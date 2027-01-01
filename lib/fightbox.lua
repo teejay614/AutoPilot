@@ -21,6 +21,15 @@ local ACROSS = 90               -- the whole tall one
 fightbox.LETTERS = WIDE.you + WIDE.foe + WIDE.debuff + WIDE.left + PARTY + 2 * SCORES + CHAIN + GEAR + 7 * 2.5
 -- And of each column, for lib/arrange.lua. supplies is the box of what you are low on.
 fightbox.ACROSS = {you = WIDE.you, foe = WIDE.foe, debuffs = WIDE.debuff + WIDE.left, party = PARTY, damage = SCORES, taken = SCORES, chain = CHAIN, points = SCORES, gear = GEAR, supplies = SCORES}
+-- With every card the same size: letters across, which fits eight beside each other at 1920, and lines.
+fightbox.SAME, fightbox.DEEP = 27, 8
+-- The same as ACROSS, for when they are. What you are low on is not one of them.
+function fightbox.across(same)
+    if not same then return fightbox.ACROSS end
+    local out = {}
+    for key, n in pairs(fightbox.ACROSS) do out[key] = key == 'supplies' and n or fightbox.SAME end
+    return out
+end
 fightbox.DEALT, fightbox.HURT, fightbox.HEALED = 5, 3, 2 -- names with the most damage, damage taken and healed. The tall one has three for damage
 local KEPT = 60                 -- moves of enemies to remember
 local ELEMENTS = {'Fire', 'Ice', 'Wind', 'Earth', 'Thunder', 'Water', 'Light', 'Dark'}
@@ -379,8 +388,8 @@ local function elements(text, room, grows)
 end
 
 -- The skillchain as a column of the wide one. What can be magic burst is at the bottom, for who casts. grows: it is a box on its own.
-local function chain_column(d, grows)
-    local c = d.chain
+local function chain_column(d, grows, wide)
+    local c, CHAIN = d.chain, wide or CHAIN
     if not c then return {{{'SKILLCHAIN', 'head'}}, {{'-', 'dim'}}} end
     if c.burst then
         local L = {{{'MAGIC BURST  ', 'head'}, {('%.1fs'):format(c.burst), 'good'}}, {{cut(c.name, CHAIN)}}}
@@ -482,14 +491,16 @@ end
 -- The one for the skillchain is only there while there is one then. example: you are placing the boxes, so it has to be there to drag.
 -- Your gear starts on the first line, as nothing else goes that far right there.
 local EXAMPLE = {chain = {name = 'Fusion', step = 1, go = 6.5, links = {{name = "King's Justice", result = 'Light', level = 3, next = true}, {name = "Ukko's Fury", result = 'Light', level = 3}}}}
-function fightbox.strip(top, d, apart, example)
+-- same: every card as wide and as high, only for when each is on its own.
+function fightbox.strip(top, d, apart, example, same)
+    same = same and apart
     local list = {{you(d, WIDE), WIDE.you, 'you'}, {foe(d, WIDE), WIDE.foe, 'foe'}, {debuffs(d, WIDE), WIDE.debuff + WIDE.left, 'debuffs'}, {(apart and party_all or party)(d), PARTY, 'party'}}
     if d.scores then
         list[#list + 1] = {names({}, 'DAMAGE', 'DPS', d.scores, fightbox.DEALT), SCORES, 'damage'}
         local more = others(d)
         if more then list[#list + 1] = {more, SCORES, 'taken'} end
     end
-    if d.chain or not apart or example then list[#list + 1] = {chain_column(not d.chain and example and EXAMPLE or d, apart), CHAIN, 'chain'} end
+    if d.chain or not apart or example then list[#list + 1] = {chain_column(not d.chain and example and EXAMPLE or d, apart, same and fightbox.SAME), CHAIN, 'chain'} end
     local room = 0
     for _, c in ipairs(list) do room = room + c[2] + 2 end
     local out = {first = top_line(top, not apart and d.points or nil, room), columns = {}}
@@ -501,12 +512,13 @@ function fightbox.strip(top, d, apart, example)
     end
     for n, c in ipairs(list) do
         local L, last = {}, c[3] == 'points' and #c[1] or math.max(#c[1], FITS + (c[4] and 2 or 1))
+        if same then last = math.max(#c[1], fightbox.DEEP) end
         for i = c[4] and 1 or 0, last do
             local line = {}
             for _, p in ipairs(c[1][i] or {}) do line[#line + 1] = p end
             L[#L + 1] = line[1] and paint(line) or ' '
         end
-        out.columns[n] = {key = c[3], text = table.concat(L, '\n'), letters = c[2], plain = c[1], top = c[4], lines = last, cuts = c[5]}
+        out.columns[n] = {key = c[3], text = table.concat(L, '\n'), letters = same and fightbox.SAME or c[2], plain = c[1], top = c[4], lines = last, cuts = c[5]}
     end
     return out
 end

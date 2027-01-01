@@ -12,10 +12,18 @@ local LOW = 5         -- lines in the box of what you are low on
 -- Lines in each box, for one that is not there now.
 arrange.TALL = {first = 1, you = 7, foe = 7, debuffs = 7, chain = 8, gear = 8, points = 5, damage = 7, taken = 7, supplies = LOW, party = 7}
 
+-- The same, for when every card is as high.
+function arrange.tall(same)
+    if not same then return arrange.TALL end
+    local out = {}
+    for key, n in pairs(arrange.TALL) do out[key] = (key == 'first' or key == 'supplies') and n or 8 end
+    return out
+end
+
 -- screen = {ui_x_res, ui_y_res}. wide, high = a letter and a line. letters = {[key] = how many across}.
 -- Returns {[key] = {x, y}}, with first for the line that says Auto is on and supplies for what you are low on.
-function arrange.places(screen, wide, high, letters)
-    local out = {}
+function arrange.places(screen, wide, high, letters, same)
+    local out, TALL = {}, arrange.tall(same)
     local function across(key) return letters[key] * wide + 2 * frames.BESIDE end
     local function at(key, x, y) out[key] = {math.floor(x + frames.BESIDE + 0.5), math.floor(y + frames.ABOVE + 0.5)} end
 
@@ -33,7 +41,7 @@ function arrange.places(screen, wide, high, letters)
     local left, top, widest, bottom = LEFT, TOP, 0, y - gap
     local function beside() left, top, widest = left + widest + gap, TOP, 0 end
     for _, c in ipairs({'gear', 'damage', 'taken', 'supplies'}) do
-        local tall = arrange.TALL[c] * high + frames.STEP
+        local tall = TALL[c] * high + frames.STEP
         if top + tall > bottom and top > TOP then beside() end
         at(c, left, top)
         widest, top = math.max(widest, across(c)), top + tall
