@@ -2,6 +2,7 @@
 -- the game moves what comes after a change of colour by a bit, so in one big text every line ended up somewhere else.
 -- Behind them is one text with the first line, as big as all of it. That is the one you drag, and the others go with it.
 -- The equipment display can sit at its right end, and then goes back to its own place when the strip is gone.
+-- With fight_apart on, each column is a box you drag on its own. Where they are is in settings.strip_places, like 'you=272,729;foe=480,729'.
 local frames = require('lib/frames')
 local strip = {}
 
@@ -15,11 +16,36 @@ local given              -- texts, prim = what draws the boxes, settings = all o
 local back, columns, around = nil, {}, nil
 local shown              -- what it shows now: {first, columns}, for the tests
 local docked = false
+local joined = {}         -- where each column was in the strip, by its key: {x, y}
+local places, read = {}, nil -- where each is on its own, and the text in the settings that came from
+local moved = false      -- you are dragging one
 
 function strip.setup(g)
     given = g
     back, around = g.texts.new('', g.settings.strip_box, g.settings), frames.new(g.prim, 'wide')
     g.texts.register_event(back, 'drag', function() strip.place() end)
+    windower.register_event('mouse', function(kind) if kind == 2 and moved then moved = false strip.keep() end end) -- you let go
+end
+
+-- Writes down where the boxes are.
+function strip.keep()
+    local list = {}
+    for key, p in pairs(places) do list[#list + 1] = ('%s=%d,%d'):format(key, p[1], p[2]) end
+    table.sort(list)
+    read = table.concat(list, ';')
+    given.settings.strip_places = read
+    given.save()
+end
+
+-- Reads them again when the settings changed, like for another character. One that is off this screen comes back on it.
+local function look_up()
+    local text = given.settings.strip_places or ''
+    if text == read then return end
+    local screen = windower.get_windower_settings()
+    places, read = {}, text
+    for key, x, y in text:gmatch('(%l+)=(-?%d+),(-?%d+)') do
+        places[key] = {math.max(0, math.min(screen.ui_x_res - 60, tonumber(x))), math.max(0, math.min(screen.ui_y_res - 30, tonumber(y)))}
+    end
 end
 
 -- How many letters it is across, with the gaps.
@@ -40,6 +66,31 @@ local function equipment()
     return d.on and d.env.dock and d.env or nil
 end
 
+-- Each column where you dragged it, and the first line where the strip was. A new one starts at its place in the strip.
+local function place_apart()
+    look_up()
+    local x, y = back:pos()
+    local size, look, list, new = given.settings.strip_box.text.size, given.settings.strip_box.bg, {}, false
+    local letters = #shown.first:gsub('\\cs%b()', ''):gsub('\\cr', '')
+    local wide, high = frames.measure(back, size, letters, 1)
+    local at = 0
+    for i, c in ipairs(shown.columns) do
+        if not places[c.key] then
+            places[c.key] = joined[c.key] or {math.floor(x + at * wide + 0.5), c.top and y or y + frames.STEP + math.floor(high)}
+            new = true
+        end
+        at = at + c.letters + GAP
+        local p, lines = places[c.key], c.top and LINES or LINES - 1
+        local one, line = frames.measure(columns[c.key], size, c.letters, lines)
+        columns[c.key]:pos(p[1], p[2])
+        list[i] = {p[1], p[2], c.letters * one, lines * line}
+        if i == 1 then high = line end -- seven lines say better how high one is
+    end
+    list[#list + 1] = {x, y, letters * wide, high}
+    around:draw(list, look)
+    if new and not moved then strip.keep() end
+end
+
 -- Puts the columns, the boxes around them and the equipment where the text behind them is.
 function strip.place()
     if not shown then return end
@@ -51,12 +102,14 @@ function strip.place()
         around:draw({{x, y, letters * wide, high}}, look)
         return
     end
+    if given.settings.fight_apart then return place_apart() end
     local across = strip.letters(shown.columns)
     local wide, high = frames.measure(back, size, across, LINES)
     local at, list, first = 0, {}, across -- first: how far the box of the first line goes, up to your gear
     for i, c in ipairs(shown.columns) do
         local left = math.floor(x + at * wide + 0.5)
-        columns[i]:pos(left, c.top and y or y + frames.STEP)
+        joined[c.key] = {left, c.top and y or math.floor(y + high + frames.STEP + 0.5)}
+        columns[c.key]:pos(left, c.top and y or y + frames.STEP)
         if c.top then first = at - GAP end
         list[i] = {left, c.top and y or y + high + frames.STEP, c.letters * wide, c.top and LINES * high + frames.STEP or (LINES - 1) * high}
         at = at + c.letters + GAP
@@ -74,12 +127,23 @@ local function undock()
     docked = false
 end
 
-local function column(i)
+local function column(key)
     local box = given.settings.strip_box
-    if not columns[i] then
-        columns[i] = given.texts.new('', {text = {font = box.text.font, size = box.text.size}, bg = {visible = false}, flags = {draggable = false}})
+    if not columns[key] then
+        columns[key] = given.texts.new('', {text = {font = box.text.font, size = box.text.size}, bg = {visible = false}, flags = {draggable = false}})
+        given.texts.register_event(columns[key], 'drag', function()
+            places[key], moved = {columns[key]:pos()}, true
+            strip.place()
+        end)
     end
-    return columns[i]
+    return columns[key]
+end
+
+-- The text of a column on its own, without the line that the first one goes beside. A dot nobody sees makes it as wide as its box, to measure and to drag.
+local function alone(c)
+    local text = c.top and c.text or c.text:gsub('^[^\n]*\n', '')
+    local last = #text:match('[^\n]*$'):gsub('\\cs%b()', ''):gsub('\\cr', '')
+    return last < c.letters and text .. (' '):rep(c.letters - last - 1) .. '\\cs(0,0,0).\\cr' or text
 end
 
 -- It got wider when your gear came into it, so once, one that would now go over the party list moves left.
@@ -101,28 +165,35 @@ local function raise()
     given.save()
 end
 
--- what = {first, columns = {{text, letters}}, equipment = true to have that in it}, from fightbox.strip()
+-- what = {first, columns = {{key, text, letters}}, equipment = true to have that in it}, from fightbox.strip()
 function strip.show(what)
     local across = strip.letters(what.columns)
-    if what.columns[1] then fit(across, what.equipment) raise() end
+    local apart = given.settings.fight_apart == true
+    if what.columns[1] and not apart then fit(across, what.equipment) raise() end
     shown = what
     local lines = 0
-    for _, c in ipairs(what.columns) do lines = math.max(lines, select(2, c.text:gsub('\n', '')) ) end
+    for _, c in ipairs(apart and {} or what.columns) do lines = math.max(lines, select(2, c.text:gsub('\n', '')) ) end
     back:bg_visible(false) back:pad(0) -- the boxes have their own
     -- a dot nobody sees, so it is always as wide and as high, to measure and to drag
     back:text(what.first .. (lines > 0 and ('\n '):rep(lines - 1) .. '\n' .. (' '):rep(math.ceil(across) - 1) .. '\\cs(0,0,0).\\cr' or ''))
-    for i, c in ipairs(what.columns) do column(i):text(c.text) end
-    if not what.equipment then undock() end
+    local there = {}
+    for _, c in ipairs(what.columns) do
+        local t = column(c.key)
+        t:text(apart and alone(c) or c.text)
+        t:draggable(apart)
+        there[c.key] = true
+    end
+    if apart or not what.equipment then undock() end -- it has a place of its own too
     strip.place()
     back:show()
-    for i, t in ipairs(columns) do if what.columns[i] then t:show() else t:hide() end end
+    for key, t in pairs(columns) do if there[key] then t:show() else t:hide() end end
 end
 
 function strip.hide()
     undock()
     shown = nil
     if back then back:hide() around:hide() end
-    for _, t in ipairs(columns) do t:hide() end
+    for _, t in pairs(columns) do t:hide() end
 end
 
 -- What it shows now, or nil: see strip.show.

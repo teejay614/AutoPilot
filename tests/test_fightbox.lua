@@ -148,7 +148,7 @@ test('the wide strip: everything in eight lines, with the scoreboard, in a box o
     local count = 0
     for _, b in pairs(boxes) do if b.shown and b.text and b.text:find('AutoPilot ', 1, true) then count = count + 1 end end
     same(count, 1, 'windows')
-    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\t0\t1\t1\t1\t1\twide\t5\n'), 'the page')
+    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\t0\t1\t1\t1\t1\twide\t5\t0\n'), 'the page')
     same(browse('POST', '/overlay', 'fight tall'), 200, 'from the page') play(1)
     has('YOU  TP') same(#lines(window()), 19, 'tall again')
     ap('overlay fight off') play(3)
@@ -291,7 +291,7 @@ test('the skillchain comes up with the small one, and goes a few seconds after i
     check(waited < 30, 'it is never over')
     play(3.5) check(small.now().pop, 'gone too soon') play(2.5) same(small.now().pop, nil, 'after 5 seconds') check(not shown('SKILLCHAIN 1'), 'still on the screen')
     ap('overlay popup 0') check(said('stays 0 seconds')) same(small.stays(), 0, 'seconds') ap('overlay popup 99') same(small.stays(), 60, 'seconds') play(1)
-    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\tsmall\t60\n'), 'the page')
+    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\tsmall\t60\t0\n'), 'the page')
     same(browse('POST', '/overlay', 'popup 5'), 200, 'from the page') same(small.stays(), 5, 'seconds')
     ap('overlay move') play(0.5) check(small.now().pop, 'no example to drag') ap('overlay move') play(0.5) same(small.now().pop, nil, 'the example stays')
     for _, screen in ipairs({{1920, 1080}, {2560, 1440}, {800, 600}}) do
@@ -308,7 +308,7 @@ test('damage taken and heals can each be left out', function()
     has('TAKEN') has('HEALS')
     ap('overlay fight taken') play(1) hasnt('TAKEN') has('HEALS') has('DAMAGE') same(#strip.now().columns, columns, 'columns with heals')
     ap('overlay fight heals') play(1) hasnt('TAKEN') hasnt('HEALS') has('DAMAGE') same(#strip.now().columns, columns - 1, 'columns without both')
-    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\t0\t0\twide\t5\n'), 'the page')
+    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\t0\t0\twide\t5\t0\n'), 'the page')
     ap('overlay fight tall') play(1) has('DAMAGE') hasnt('HEALS')
     ap('overlay fight heals') play(1) has('HEALS')
     ap('overlay fight wide') ap('overlay fight taken') play(1) has('TAKEN') has('HEALS')
@@ -380,6 +380,38 @@ test('the wide one has a box around each column and its first line, and they go 
     end
     ap('off') play(1) same(#strip.boxes(), 1, 'boxes with Auto off')
     ap('on') ap('overlay fight tall') play(1) same(#strip.boxes(), 0, 'boxes with the tall one') ap('overlay fight wide') play(1)
+end)
+
+test('each box of the wide one on its own: you drag one, and the others stay', function()
+    begin('WAR', 'SAM') ap('overlay fight wide') play(1)
+    local function at(key) -- where its box is
+        for i, c in ipairs(strip.now().columns) do if c.key == key then return strip.boxes()[i] end end
+    end
+    local together = at('foe').x .. ' ' .. at('foe').y
+    ap('overlay fight apart') play(1)
+    apart(strip.boxes())
+    same(at('foe').x .. ' ' .. at('foe').y, together, 'where it starts')
+    check(select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\twide\t5\t1\n'), 'the page')
+    -- the pretend game knows where a text is now, so the mouse can take one
+    local text, spots = windower.text, {}
+    local set, get, size = text.set_location, text.get_location, text.get_extents
+    text.set_location = function(name, x, y) spots[name] = {x, y} return set(name, x, y) end
+    text.get_location = function(name) return unpack(spots[name] or {-999, -999}) end
+    text.get_extents = function() return 100, 20 end
+    play(1)
+    local first, you = strip.boxes()[#strip.boxes()], at('you').x .. ' ' .. at('you').y
+    local x, y = at('foe').x + 10, at('foe').y + 10
+    fire('mouse', 1, x, y, 0, false) fire('mouse', 0, x - 50, y - 300, 0, false) fire('mouse', 2, x - 50, y - 300, 0, false)
+    text.set_location, text.get_location, text.get_extents = set, get, size
+    play(1)
+    local now = (x - 60) .. ' ' .. (y - 310)
+    same(at('foe').x .. ' ' .. at('foe').y, now, 'after you dragged it')
+    same(at('you').x .. ' ' .. at('you').y, you, 'another one')
+    same(strip.boxes()[#strip.boxes()].y, first.y, 'the first line')
+    ap('overlay fight apart') play(1) same(at('foe').x .. ' ' .. at('foe').y, together, 'together again') apart(strip.boxes())
+    ap('overlay fight apart') ap('off') play(1) same(#strip.boxes(), 1, 'boxes with Auto off')
+    ap('on') play(1) same(at('foe').x .. ' ' .. at('foe').y, now, 'the next time')
+    ap('overlay fight apart') play(1)
 end)
 
 test('the small one has three boxes, and one for the skillchain while there is one', function()
