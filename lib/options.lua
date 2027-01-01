@@ -448,6 +448,8 @@ local OWN = {
             list('allowed', 'Players who may ask', function() return now.allowed end, function(_, v) return inviting.set_allowed(v) end, nil, 'Character name'),
             {id = 'sync', label = 'Level Sync to', kind = 'choice', choices = sync, get = function() return now.sync end, set = function(_, v) return inviting.set_sync(v) end},
             most('carry', 'Most players to carry'), most('healer', 'Most healers'), most('dps', 'Most DPS'),
+            list('first', 'Trusts that come first with players', function() return now.first end, function(_, v) return inviting.set_first(#v > 0 and table.concat(v, ', ') or 'none') end,
+                'From the top. Of the healers only one is called, when nobody heals', 'Trust name'),
             {id = 'stop', label = 'Stop inviting', there = inviting.busy, act = function() inviting.stop() return 'Stopped.' end},
         }
     end},

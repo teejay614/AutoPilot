@@ -18,9 +18,10 @@ presets.ROLES = {
 }
 presets.START = {'geo', 'geo', 'brd', 'brd', 'tank', 'rdm', 'whm'} -- what Main has in it at first
 
-local role_of, role_word = {}, {}
+local role_of, role_word, role_for = {}, {}, {} -- role_for: the role of a trust, by its name
 for _, r in ipairs(presets.ROLES) do
     role_of[r.key], role_word[r.key] = r, r.key
+    for _, n in ipairs(r.trusts) do role_for[n] = r.key end
     for _, w in ipairs(r.words) do role_word[w] = r.key end
 end
 
@@ -36,25 +37,9 @@ local function copy(list) local t = json.list({}) for i, x in ipairs(list) do t[
 
 ------------------------------------------------------------------ who a preset picks
 
--- The steps that are left for trusts when players fill some of them, like {whm = 1}. With nobody to heal, a healer goes first. See lib/inviting.lua.
-local function without(list, covered)
-    if not covered then return list end
-    local out, left, healer = {}, {}, nil
-    for key, n in pairs(covered) do left[key] = n end
-    for _, step in ipairs(list) do
-        if role_of[step] and (left[step] or 0) > 0 then left[step] = left[step] - 1
-        elseif step == 'whm' and not covered.healed and not healer then
-            healer = true
-            table.insert(out, 1, step)
-        else out[#out + 1] = step end
-    end
-    return out
-end
-
 -- The trusts for a list of steps. known: the spells you have learned, by id. party: {names, others} as in snapshot.lua.
 -- fails: how often the game refused each one in a row. One that is out already fills its role, so nobody is called twice for it.
 function presets.pick(list, known, party, fails)
-    list = without(list, party.covered)
     local mine, taken, theirs = {}, {}, {}
     local function party_name(n) return plain(trusts[n].party_name) end
     for n, sp in pairs(trusts) do if known[sp.id] then mine[n], theirs[party_name(n)] = true, true end end
@@ -79,6 +64,32 @@ function presets.pick(list, known, party, fails)
         if role and n then taken[party_name(n)] = n end
         out[#out + 1] = n
     end
+    return out
+end
+
+-- Who to call with other players in your party. base: who you would call without them. covered: what they fill already, see inviting.covered.
+-- With nobody to heal, a healer is first. Then those in covered.first, and then base. Players who fill a role take the last trust of it.
+function presets.compose(base, known, party, fails, covered)
+    local out, had, mine = {}, {}, {}
+    for n, sp in pairs(trusts) do mine[n] = known[sp.id] or nil end
+    local function usable(n) return mine[n] and ((fails[n] or 0) < presets.TRIES or party.names[plain(trusts[n].party_name)]) end
+    local function add(n)
+        local key = plain(trusts[n].party_name)
+        if not had[key] then out[#out + 1], had[key] = n, true end
+    end
+    if not covered.healed then
+        local healer
+        for _, from in ipairs({covered.first, base, role_of.whm.trusts}) do
+            for _, n in ipairs(from) do if not healer and role_for[n] == 'whm' and usable(n) then healer = n end end
+        end
+        if healer then add(healer) end
+    end
+    for _, n in ipairs(covered.first) do if role_for[n] ~= 'whm' and usable(n) then add(n) end end
+    for _, n in ipairs(base) do if trusts[n] then add(n) end end
+    for role, many in pairs(covered) do
+        for i = #out, 1, -1 do if role_of[role] and many > 0 and role_for[out[i]] == role then table.remove(out, i) many = many - 1 end end
+    end
+    for i = #out, presets.PLACES - covered.players + 1, -1 do out[i] = nil end
     return out
 end
 
@@ -158,7 +169,10 @@ local last = {known = {}, party = {names = {}, others = {}}, fails = {}} -- what
 function presets.plan(t, known, party, fails)
     last = {known = known, party = party, fails = fails}
     local used = presets.used(t)
-    return {on = presets.on(t), list = used and presets.pick(current().list, known, party, fails) or t.list, from = used and 'preset' or 'own', name = current().name, every = load().on}
+    local on, list = presets.on(t), used and presets.pick(current().list, known, party, fails) or t.list
+    if not on and party.recall then on, list = true, party.recall end -- who was out before somebody joined, when you call your trusts by hand
+    if on and party.covered then list = presets.compose(list, known, party, fails, party.covered) end
+    return {on = on, list = list, from = used and 'preset' or 'own', name = current().name, every = load().on}
 end
 
 ------------------------------------------------------------------ commands

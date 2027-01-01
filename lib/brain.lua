@@ -206,7 +206,11 @@ function brain.decide(s, p)
     s.no_ja = s.blocked or ctx.held.abilities
     local function out(action, note) return action, note, ctx end
 
-    if not s.on then return out(nil, 'Auto is off') end
+    if not s.on then
+        local trust = s.calling_back and not (s.blocked or s.busy or s.moving or s.turn) and support.trust(s, p) -- the trusts it sent away come back with Auto off too
+        if trust then return out(trust, 'Calling ' .. trust.name) end
+        return out(nil, 'Auto is off')
+    end
     if s.blocked and s.no_items and s.no_magic then return out(nil, 'Waiting: ' .. s.blocked) end
     -- Answering an enemy's move can't wait, so it goes before everything.
     local answer, away, why, still = react.choose(s, p, ctx.held)
