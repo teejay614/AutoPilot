@@ -630,6 +630,23 @@ test('posts off holds back everything in party chat, and posts on switches it al
     ap('callout off') ap('callout reset') ap('buff ask off')
 end)
 
+test('Party chat log: your own lines in party chat, and which of them AutoPilot posted', function()
+    local log = require('lib/saylog')
+    local function file() local f = io.open(log.path(), 'rb') local t = f and f:read('*a') or '' if f then f:close() end return t end
+    local function speak(mode, text) fire('outgoing chunk', 0x0B5, '\0\0\0\0' .. string.char(mode, 0) .. text .. '\0\0', '', false) end
+    os.remove(log.path())
+    speak(4, 'before it is on') same(file(), '', 'it is off at first')
+    ap('chatlog on')
+    speak(0, 'in say') speak(4, 'hello ' .. word(6917) .. ' please')
+    check(file():find('\tyou\thello {Haste} please\n', 1, true), file()) check(not file():find('in say', 1, true), 'only party chat')
+    add_friend('p1', 7001, 'Pal') ap('posts on') play(31) clear() ailment(15) play(0.5)
+    local post for _, t in ipairs(typed) do post = post or t:match('^/p (.*)$') end
+    speak(4, post) check(file():find('\tAutoPilot\t{Cursna} {please}: Doomed!\n', 1, true), file())
+    speak(4, post) check(file():find('\tyou\t{Cursna} {please}: Doomed!\n', 1, true), 'the same one, typed by you')
+    local was = file() ap('chatlog off') speak(4, 'after') same(file(), was, 'off again')
+    ap('callout off') ap('callout reset') ap('buff ask off') os.remove(log.path())
+end)
+
 test('Ailments in party chat: asks for Dispel when a buff stays on the enemy you fight', function()
     local mob = add_mob({id = 17000955, name = 'Test Ghost Crab', far = 3})
     local other = add_mob({id = 17000956, name = 'Other Crab', far = 6})

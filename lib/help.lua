@@ -16,6 +16,7 @@ return {
     {'callout', 'say in party chat when you are asleep, petrified, charmed, doomed and so on', {'callout [on|off]', 'callout list', 'callout add <effect>  like callout add paralysis', 'callout add dispel  ask for it when the enemy has a buff', 'callout add erase  ask for it when you need it', 'callout stun add <move>  ask for Stun when the enemy starts it', 'callout stun remove <move>', 'callout stun list', 'callout remove <effect>', 'callout reset  back to the usual list'}},
     {'camp', 'stay near one spot when it picks enemies', {'camp [on|off]', 'camp <5-50>  how many yalms from it to fight', 'camp back [on|off]  walk back after each fight', 'camp here  set it where you stand'}},
     {'chain', 'your own skillchain for this weapon', {'chain <ws> > <ws> > ...  set it', 'chain clear  remove it'}},
+    {'chatlog', 'write down what you say in party chat to a file, and what AutoPilot posts there', {'chatlog [on|off]'}},
     {'combat', 'start fights and move you, all of it', {'combat [on|off]  your choices are kept'}},
     {'craft', 'make something, one after the other', {'craft <name> <how many>  like craft bronze ingot 12', 'craft  how far it is', 'craft stop'}},
     {'cura', 'heal everyone near you with Cura', {'cura [on|off]', 'cura <2-6>  how many must be hurt', 'cura hp <1-99>  below this HP% they count', 'cura over <0-200>', 'cura misery [on|off]  only with Afflatus Misery', 'cura use <spell> [on|off]'}},

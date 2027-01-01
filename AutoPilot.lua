@@ -1137,7 +1137,10 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     if switches.parts.on('fighting') then action, text, ctx = brain.decide(s, switches.parts.profile(profile)) end
     if switches.parts.on('fighting') then -- calls your party in for Accession, asks for the buffs you go without, if you switched that on
         local please = magic.call_line() or require('lib/asking').step(s, switches.parts.profile(profile))
-        if please and not s.quiet then windower.chat.input('/p ' .. please) end
+        if please and not s.quiet then
+            require('lib/saylog').mine(please, now)
+            windower.chat.input('/p ' .. please)
+        end
     end
     s.ctx, tp_seen.need = ctx, ctx.need
     if action then acting.act(action, s) end
@@ -1945,6 +1948,7 @@ do
         return say('Heal log ' .. (every.on('heallog') and 'ON, in data/heals.tsv' or 'OFF') .. ', for all your characters')
     end
     commands.partylog = function(args, a2) require('lib/partylog').switch(on_off(a2, require('lib/partylog').on()), say) end
+    commands.chatlog = function(args, a2) require('lib/saylog').switch(on_off(a2, require('lib/saylog').on()), say) end
     commands.damagelog = function(args) require('lib/damagelog').command(args, say) end
     commands.diary = function(args, a2)
         if a2 == 'on' or a2 == 'off' then require('lib/diary').page(a2, windower.ffxi.get_player() or {name = ''}) end
@@ -2466,6 +2470,7 @@ windower.register_event('login', function() require('lib/keys').sync(settings) e
 require('lib/diary').listen(function() return on end)
 require('lib/damagelog').listen({settings = settings, save = function() switches.save() end, gear_mode = function() return gear.offense end})
 require('lib/partylog').listen()
+require('lib/saylog').listen()
 windower.register_event('load', function()
     require('lib/updated').start(windower.addon_path, windower.get_dir, require('lib/files').read)
     require('lib/keys').sync(settings)
