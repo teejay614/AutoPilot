@@ -6635,6 +6635,10 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.48.0', items: [
+    "A new box, Points an hour: how many exp, limit, capacity and exemplar points you get an hour, your total, and how long it is to your next level or master level. It comes with the first points you get.",
+    "//pw says it in chat, with the average since you started. //pw reset starts again, and //ap show points off turns it off. It takes the place of the addon PointWatch.",
+    "If your scoreboard is on, its top 5 is under your points now, in one box instead of two. Its commands work as before. To have two boxes, switch off \"The scoreboard in it too\" under the Choices of Points an hour in Config."]},
   {version: '0.47.1', items: [
     "The Warrior job file that comes with AutoPilot wears Lehko's Ring on the same hand in every set, so it goes on for Ukko's Fury. The game can't move a ring to the other hand in one change of gear."]},
   {version: '0.47.0', items: [
@@ -6659,9 +6663,6 @@ const NEWS = [
     "A nearly dead enemy gets your strongest weaponskill, instead of the first step of a new skillchain. It doesn't wait for 2000 TP then either. `//ap sc finish off` stops it, or the switch on the Weaponskills page."]},
   {version: '0.42.0', items: [
     "Provoke, or any ability, can be kept for when the enemy you fight turns on someone else in your party. So it is ready for your next pull. Type `//ap ja provoke hate`, or tick it on the Abilities page."]},
-  {version: '0.41.0', items: [
-    "Party chat can ask for Dispel when the enemy you fight has put a buff on itself, and for Erase when you need it, if a player in your party can do it. Type `//ap callout on`, then `//ap callout add dispel` and `//ap callout add erase`.",
-    "Ailments in party chat: your party gets 5 seconds to help before it says anything. Doom and charm are still said right away."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
