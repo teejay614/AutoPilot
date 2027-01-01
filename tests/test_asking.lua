@@ -3,6 +3,17 @@ start_addon()
 local asking = require('lib/asking')
 local magic = require('lib/magic')
 local REFRESH, HASTE, BALLAD = asking.THINGS[1].word, asking.THINGS[2].word, asking.THINGS[3].word
+local PLEASE = ' ' .. asking.PLEASE
+
+test('asking: every word is one the game translates, and none has the sign for a new line in it', function()
+    local list = {asking.PLEASE}
+    for _, x in ipairs(asking.THINGS) do list[#list + 1] = x.word end
+    for i, w in ipairs(list) do
+        same(#w, 6, 'length of ' .. i)
+        check(not w:find('[\r\n%z]'), 'a sign that cuts the line in ' .. i)
+    end
+    same(asking.PLEASE, string.char(0xFD, 2, 2, 0x12, 0x01, 0xFD), 'Can I have it?')
+end)
 
 -- You have Haste here unless a test takes it off, so most of them are about Refresh.
 local function party(...)
@@ -22,7 +33,7 @@ end
 test('asking: after a minute of fighting, then every minute until you have it', function()
     local s, p = party('WAR', 'RDM')
     same(#hear(s, p, asking.FIGHT), 0, 'not in the first minute')
-    same(hear(s, p, 1)[1], REFRESH .. ' please', 'after a minute')
+    same(hear(s, p, 1)[1], REFRESH .. PLEASE, 'after a minute')
     same(#hear(s, p, 59), 0, 'not sooner than a minute later')
     same(#hear(s, p, 181), 4, 'every minute')
     s.buffs[43] = true
@@ -36,13 +47,13 @@ test('asking: Refresh and Haste from a Red Mage, Ballad from a Bard, in one line
     local s, p = party('BRD', 'RDM')
     s.buffs = {}
     local said = hear(s, p, 70)
-    same(#said, 1, 'lines') same(said[1], REFRESH .. ' + ' .. HASTE .. ' + ' .. BALLAD .. ' please', 'all of them')
+    same(#said, 1, 'lines') same(said[1], REFRESH .. ' + ' .. HASTE .. ' + ' .. BALLAD .. PLEASE, 'all of them')
     s, p = party('BRD')
     s.buffs = {}
-    same(hear(s, p, 70)[1], BALLAD .. ' please', 'only a Bard')
+    same(hear(s, p, 70)[1], BALLAD .. PLEASE, 'only a Bard')
     s, p = party('RDM')
     s.buffs, s.spells = {[43] = true}, {Haste = {cost = 40, recast = 0}}
-    same(hear(s, p, 70)[1], HASTE .. ' please', 'a White Mage still asks for Haste')
+    same(hear(s, p, 70)[1], HASTE .. PLEASE, 'a White Mage still asks for Haste')
     s.buffs[580] = true
     same(#hear(s, p, 200), 0, 'the other Haste counts too')
     s, p = party('RDM')
@@ -126,7 +137,7 @@ test('asking: Sublimation waits a while for the Red Mage, and no Refresh is aske
     s, p = party('RDM', 'BRD')
     s.buffs[187] = true
     local said = hear(s, p, 70)
-    same(#said, 1, 'lines') same(said[1], BALLAD .. ' please', 'Refresh would do nothing')
+    same(#said, 1, 'lines') same(said[1], BALLAD .. PLEASE, 'Refresh would do nothing')
     s, p = party('WAR')
     same((magic.upkeep(s, p) or {}).name, 'Sublimation', 'no Red Mage')
     s, p = party('RDM')
@@ -146,17 +157,17 @@ test('asking: a Warrior asks for what helps its hits, and not for MP', function(
     local s, p = fighter('WAR', 'RDM', 'BRD', 'COR', 'GEO', 'WHM')
     local all = {}
     for i, n in ipairs({'Haste', 'Songs', 'Rolls', 'Geomancy', 'Boost-STR', 'Protect', 'Shell'}) do all[i] = word(n) end
-    same(hear(s, p, 70)[1], table.concat(all, ' + ') .. ' please', 'all of them')
+    same(hear(s, p, 70)[1], table.concat(all, ' + ') .. PLEASE, 'all of them')
     s, p = fighter('WAR', 'BRD', 'COR')
     s.buffs = {[196] = true, [312] = true}
-    same(hear(s, p, 70)[1], word('Songs') .. ' + ' .. word('Rolls') .. ' please', "Ballad and Healer's Roll are no use")
+    same(hear(s, p, 70)[1], word('Songs') .. ' + ' .. word('Rolls') .. PLEASE, "Ballad and Healer's Roll are no use")
     s.buffs = {[214] = true, [321] = true}
     same(#hear(s, p, 200), 0, 'March and Samurai Roll are')
     s, p = fighter('WAR', 'WHM')
     s.buffs = {[40] = true, [41] = true, [119] = true}
-    same(hear(s, p, 70)[1], HASTE .. ' please', 'Haste from a White Mage when there is no Red Mage')
+    same(hear(s, p, 70)[1], HASTE .. PLEASE, 'Haste from a White Mage when there is no Red Mage')
     s, p = fighter('DRK', 'BRD')
-    same(hear(s, p, 70)[1], BALLAD .. ' + ' .. word('Songs') .. ' please', 'a Dark Knight uses MP too')
+    same(hear(s, p, 70)[1], BALLAD .. ' + ' .. word('Songs') .. PLEASE, 'a Dark Knight uses MP too')
     s, p = fighter('WHM', 'COR', 'GEO')
     same(#hear(s, p, 200), 0, 'a mage does not ask for them')
 end)
@@ -183,7 +194,7 @@ test('asking: the command, and the line in party chat', function()
     fight(mob)
     local function asked()
         local n = 0
-        for _, l in ipairs(typed) do if l == '/p ' .. REFRESH .. ' + ' .. HASTE .. ' please' then n = n + 1 end end
+        for _, l in ipairs(typed) do if l == '/p ' .. REFRESH .. ' + ' .. HASTE .. PLEASE then n = n + 1 end end
         return n
     end
     play(70)
