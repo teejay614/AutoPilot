@@ -6636,6 +6636,11 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.49.0', items: [
+    "The fight window comes in two shapes: a wide strip of eight lines for on top of your chat, and the tall box it was. Switch with //ap overlay fight wide and //ap overlay fight tall, or on the Config page. Each stays where you drag it, and the wide one is what you get first.",
+    "Both have the top 5 of the scoreboard in them, as long as the scoreboard is on. Its own box stays away while the fight window shows.",
+    "In the wide one you see what can be magic burst on every job, not only on a mage.",
+    "The first line says how many exemplar, capacity, limit and experience points you get an hour, and how long it is to your next level: only the kinds you are getting. The box for Points an hour stays away while the fight window shows."]},
   {version: '0.48.0', items: [
     "A new box, Points an hour: how many exp, limit, capacity and exemplar points you get an hour, your total, and how long it is to your next level or master level. It comes with the first points you get.",
     "//pw says it in chat, with the average since you started. //pw reset starts again, and //ap show points off turns it off. It takes the place of the addon PointWatch.",
@@ -6662,8 +6667,6 @@ const NEWS = [
     "Your own skillchain order works better next to other players. When somebody else's weaponskill comes in between and your next step doesn't fit on it, AutoPilot closes it with one of yours that does, instead of starting over."]},
   {version: '0.43.0', items: [
     "A nearly dead enemy gets your strongest weaponskill, instead of the first step of a new skillchain. It doesn't wait for 2000 TP then either. `//ap sc finish off` stops it, or the switch on the Weaponskills page."]},
-  {version: '0.42.0', items: [
-    "Provoke, or any ability, can be kept for when the enemy you fight turns on someone else in your party. So it is ready for your next pull. Type `//ap ja provoke hate`, or tick it on the Abilities page."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
