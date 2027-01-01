@@ -6690,6 +6690,9 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.59.0', items: [
+    "Full Break, Armor Break, Weapon Break and Shield Break are used once on each enemy, and your chain goes on without them. Before, a broken chain started with Full Break again.",
+    "An enemy that is nearly dead doesn't get one at all. `//ap sc breaks off` stops this, or the switch on the Weaponskills page."]},
   {version: '0.58.0', items: [
     "//ap off now also hides your boxes, like Points an hour, party debuffs, the scoreboard and your equipment. //ap on brings back the ones you had. They keep counting while they are away, and they stay when Auto only turns off because you zoned.",
     "To keep them on your screen with Auto off, untick \"Hide my boxes when I turn Auto off\" on the Config page."]},
@@ -6716,10 +6719,6 @@ const NEWS = [
     "A profile can run commands when it starts, like use fishing off or on: each time you log in, change to its job or switch to it. Write them under Profiles, at the top of the page.",
     "The Commands page has a Run at start button beside each example, to add it to your profile.",
     "//ap profile start shows the list, and //ap profile start now runs it. Shared profiles never have these commands in them."]},
-  {version: '0.51.0', items: [
-    "When a friend joins with a tell, the trusts that come back go by who is in your party. With no healer among you, Monberaux comes first. Then Cornelia and Sylvie, and then the others you use. Players fill their own role.",
-    "Trusts you called by hand come back too, also with Auto off.",
-    "You choose who comes first on the Party invites page, or with //ap invite first."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
