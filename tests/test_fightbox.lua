@@ -453,6 +453,7 @@ test('arranging the boxes: a row above the chat, the rest at the left edge, and 
     local function places() local out = {} for i, c in ipairs(strip.now().columns) do local b = strip.boxes()[i] out[c.key] = b.x .. ' ' .. b.y end return out end
     local function at(key) for i, c in ipairs(strip.now().columns) do if c.key == key then return strip.boxes()[i] end end end
     local function page(n) return select(2, browse('GET', '/state')):find('\noverlay\t[^\n]*\t' .. n .. '\n') end
+    ap('overlay move on') play(1) -- shows the empty ones too
     local was = places()
     check(page(0), 'there is something to go back to')
     ap('overlay arrange') play(1)
@@ -465,6 +466,7 @@ test('arranging the boxes: a row above the chat, the rest at the left edge, and 
     ap('overlay arrange back') play(1)
     local now = places()
     for key, p in pairs(was) do same(now[key], p, key .. ' after going back') end
+    ap('overlay move off') play(1)
     clear() ap('overlay arrange back') check(said('nothing to go back to'), 'it does not say so')
 end)
 
@@ -583,15 +585,15 @@ test('the two party cards have the full names', function()
 end)
 
 test('the points and the buffs are switched on with a command', function()
-    begin() ap('overlay fight buffs') ap('overlay fight points') play(2)
+    begin() ap('overlay fight buffs') ap('overlay fight points') ap('overlay move on') play(2)
     local there for _, c in ipairs(require('lib/strip').now().columns) do there = there or c.key == 'buffs' end
     check(there, 'no card with buffs') check(select(2, browse('GET', '/state')):find('\ncards\t%d\t%d\t1\t1\n'), 'the page')
-    ap('overlay fight buffs') ap('overlay fight points') ap('overlay fight apart') play(1)
+    ap('overlay move off') ap('overlay fight buffs') ap('overlay fight points') ap('overlay fight apart') play(1)
 end)
 
 test('all the cards the same size', function()
     begin('WAR', 'SAM') ap('overlay fight wide') play(1)
-    ap('overlay fight same') ap('overlay arrange') play(1) -- it puts each on its own too
+    ap('overlay move on') ap('overlay fight same') ap('overlay arrange') play(1) -- it puts each on its own too
     end_ws(BUDDY, 'Upheaval', mob.id) play(0.5)
     local list, chain = strip.boxes(), false
     check(#list > 5, 'not on their own') apart(list)
@@ -603,7 +605,29 @@ test('all the cards the same size', function()
     check(chain, 'no skillchain') check(8 * (fightbox.SAME * 7.55 + 12 + 3) <= 1650, 'eight do not fit beside each other')
     check(select(2, browse('GET', '/state')):find('\ncards\t1\t0\t0\t0\n'), 'the page')
     ap('overlay fight same') play(1) check(strip.boxes()[1].wide ~= strip.boxes()[3].wide, 'still the same size')
-    ap('overlay arrange back') play(1) ap('overlay fight apart') play(1)
+    ap('overlay move off') ap('overlay arrange back') play(1) ap('overlay fight apart') play(1)
+end)
+
+test('a card with nothing in it goes away, and comes back where it was', function()
+    local function keys(d, apart, example)
+        local out = {}
+        for i, c in ipairs(fightbox.strip({on = true, job = 'WAR/SAM'}, d, apart, example, true).columns) do out[i] = c.key end
+        return table.concat(out, ' ')
+    end
+    local function nothing() return {tp = 0, now = 0, acts = {}, moves = {}, debuffs = {}, more = 0, party = {}, scores = {}, buffs = {all = {}, list = {}, sure = 1}} end
+    same(keys(nothing(), true), 'you', 'nothing to show')
+    same(keys(nothing(), true, true), 'you foe debuffs party damage taken chain buffs', 'while you place them')
+    same(keys(nothing(), false), 'you foe debuffs party damage taken chain', 'in one strip, where a hole looks worse')
+    local d = nothing()
+    d.foe, d.hpp, d.party, d.low = 'Test Crab', 100, {{name = 'Tom', effects = {{name = 'Slow'}}}}, {{name = 'Shihei', count = 3}}
+    same(keys(d, true), 'you foe party damage', 'with something in them')
+    begin('WAR', 'SAM') ap('overlay fight wide') ap('overlay fight apart') play(1)
+    local function at(key) for i, c in ipairs(strip.now().columns) do if c.key == key then return strip.boxes()[i].x .. ' ' .. strip.boxes()[i].y end end end
+    local there = at('foe')
+    check(there and not at('party'), 'the enemy, and no party debuffs') check(require('lib/strip').spots({pos = function() return 0, 0 end}):find('party='), 'its place is not known')
+    stop_fighting() game.target = nil fire('zone change', 291, 291) ap('on') play(7) check(at('you') and not at('foe'), 'there without an enemy')
+    fight(mob) play(1) same(at('foe'), there, 'its place')
+    ap('overlay fight apart') play(1)
 end)
 
 test('the arranged boxes fit next to each other on every screen', function()

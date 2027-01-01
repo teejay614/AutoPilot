@@ -567,6 +567,17 @@ function fightbox.text(top, d)
     return table.concat(L, '\n')
 end
 
+-- A card with nothing in it: only its heading, or a dash under it.
+local function empty(key, L, d)
+    if key == 'you' or key == 'gear' then return false end
+    if key == 'foe' then return not d.foe and not d.doing end
+    if key == 'taken' then return not (d.hurt and d.hurt[1] or d.heals and d.heals[1]) end
+    for i = 2, #L do
+        for _, p in ipairs(L[i]) do if p[1]:find('[^%s%-]') then return false end end
+    end
+    return true
+end
+
 -- The wide one, for lib/strip.lua: {first, columns = {{key, text, letters}}}. The same d, with hurt = who took the most damage, and gear = your modes and stats.
 -- hurt or heals is false when you don't want to see it.
 -- apart: each is a box on its own. Then your points have one too, and those of your party and the skillchain grow. lines: how many are in it.
@@ -596,6 +607,11 @@ function fightbox.strip(top, d, apart, example, same)
     if d.gear then
         local lines, cuts = gear_column(d.gear, same and fightbox.SAME)
         list[#list + 1] = {lines, GEAR, 'gear', true, cuts}
+    end
+    if apart and not example then -- you don't see the empty ones, until there is something in them
+        local some = {}
+        for _, c in ipairs(list) do if not empty(c[3], c[1], d) then some[#some + 1] = c end end
+        list = some
     end
     for n, c in ipairs(list) do
         local L, last = {}, c[3] == 'points' and #c[1] or math.max(#c[1], FITS + (c[4] and 2 or 1))
