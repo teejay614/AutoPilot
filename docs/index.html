@@ -6684,6 +6684,9 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.53.0', items: [
+    "The fight window shows the debuffs on your party: who has what, red if it stops them from acting and yellow if you can remove it. A * means it seems to come from an enemy's aura. It is in both shapes, and the box for party debuffs stays away while it shows.",
+    "The wide one got wider for it. If you never dragged it, it moves to the left by itself. If you did, you may want to drag it again."]},
   {version: '0.52.1', items: [
     "AutoPilot no longer runs past the nearest enemy to pull one further away. It did that when the game ignored its targeting for a moment after a kill."]},
   {version: '0.52.0', items: [
@@ -6717,10 +6720,6 @@ const NEWS = [
   {version: '0.47.0', items: [
     "A fight window: one box with what you do, what your enemy does and what came of it, the debuffs on it, and the open skillchain with your weaponskills that can go on from it. On a mage it says which elements to magic burst.",
     "Turn it on with //ap overlay fight on, or tick Fight window under Overlay on the Config page. It goes in place of the main box and the boxes for debuffs, enemy moves and Skillchains."]},
-  {version: '0.46.0', items: [
-    "The editor has a Release notes page, under Setup: every version since the first, with its date, what changed and links to its pull requests. Ten on a page, with a search box.",
-    "The long What's new no longer comes up on top of the page you are on after an update. A small button at the top says there is a new version, and goes once you open the Release notes.",
-    "With //ap ui the Release notes also mark the version you have, and say when your game still runs an older one."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
