@@ -43,6 +43,7 @@ function parse_action_packet(act)
                 end
                 if not check_filter(act.actor,v.target[1],act.category,m.message,nil,m.param,#act.targets > 1) then
                     m.message = 0
+                    m.add_effect_message = 0 -- what it added is left out with it
                 end
                 if m.spike_effect_message ~= 0 and not check_filter(v.target[1],act.actor,act.category,m.message) then
                     m.spike_effect_message = 0
@@ -119,6 +120,7 @@ function parse_action_packet(act)
             
             if not check_filter(act.actor,v.target[1],act.category,tempact.message,nil,tempact.param,#act.targets > 1) then
                 tempact.message = 0
+                tempact.add_effect_message = 0 -- what it added is left out with it
             end
             if tempact.spike_effect_message ~= 0 and not check_filter(v.target[1],act.actor,act.category,tempact.message) then
                 tempact.spike_effect_message = 0

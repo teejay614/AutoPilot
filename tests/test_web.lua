@@ -269,6 +269,24 @@ test('Battlemod: what it leaves out and its colors reach it, and are still there
     same(choice('battlemod', 'color_mydmg').value, 204, 'the color after a restart')
 end)
 
+test('Battlemod: a hit it leaves out takes its added effect with it, and yours stays', function()
+    local crab = add_mob({id = 5000, name = 'Test Crab'})
+    add_mob({id = 7001, name = 'Passerby', spawn_type = 1, is_npc = false})
+    local lines = {'all', 'melee', 'ranged', 'damage', 'healing', 'misses', 'items', 'uses', 'readies', 'casting'}
+    same(pick('battlemod', 'hide_others', lines), 200, 'leaving out')
+    local hit = {message = 1, param = 500, has_add_effect = true, add_effect_message = 163, add_effect_param = 1080}
+    clear()
+    act(7001, 1, 0, crab.id, hit)
+    check(not said('1080'), 'the added effect of somebody else') check(not said('Passerby'), 'their hit')
+    act(7001, 1, 0, crab.id, nil, {hit, hit})
+    check(not said('1080') and not said('2160'), 'the added effects of two hits')
+    act(ME, 1, 0, crab.id, hit)
+    check(said('1080'), 'yours is gone too')
+    same(pick('battlemod', 'hide_others', {}), 200, 'and back')
+    act(7001, 1, 0, crab.id, hit)
+    check(said('Passerby'), 'it is not back')
+end)
+
 test('dupefind: a usual item taken off its list stays off', function()
     same(pick('dupefind', 'across', {'echo drops'}), 200, 'a shorter list')
     ap('show dupefind off')
