@@ -538,9 +538,9 @@ test('the card with the buffs of your party', function()
     local function known(id) return id < 10 end
     local party = {member('Tester', 1, {33, 40, 41, 56}, {me = true}), member('Voido', 2, {580, 40, 41}), member('Frodobald', 3, {40, 41, 214}), member('Sylvie', 20, {40}), member('Far', 4, {33}, {ally = true}), member('Dead', 5, {}, {hpp = 0})}
     local b = buffs.look(party, known)
-    same(table.concat(b.all, ','), 'Haste,Protect,Shell', 'what most have') same(#b.list, 2, 'people with something to say')
-    same(b.list[1].name .. ':' .. table.concat(b.list[1].extra, ','), 'You:Berserk', 'you')
-    same(table.concat(b.list[2].missing, ',') .. ':' .. table.concat(b.list[2].extra, ','), 'Haste:March', 'who misses one')
+    local have = {} for i, x in ipairs(b.all) do have[i] = x[1] .. (x.some and '?' or '') end
+    same(table.concat(have, ','), 'Haste?,Protect,Shell', 'what most have, and not all') same(b.sure, 3, 'who it knows')
+    same(#b.list .. b.list[1].name .. table.concat(b.list[1].missing, ','), '1FrodobaldHaste', 'who misses one')
     local function card(x, extra)
         local d = {tp = 0, now = 0, acts = {}, moves = {}, debuffs = {}, more = 0, buffs = x, points = {{'Exemplar 24.9k/hr', 'ML 48 in 56h 26m'}, {'Limit 619.5k/hr', '75/75 merits'}}, points_first = extra}
         local out, got = fightbox.strip({on = true, job = 'WAR/SAM'}, d, true, false, true), {}
@@ -549,22 +549,23 @@ test('the card with the buffs of your party', function()
     end
     local got, first = card(b)
     local text = table.concat(got.buffs, '|')
-    check(text:find('PARTY BUFFS|All Haste, Protect, Shell|You +Berserk|Frodoba.. no Haste, March') or text:find('no Haste, March'), text)
+    check(text:find('PARTY BUFFS|All Haste, Protect, Shell|Frodobald no Haste', 1, true), text)
+    check(table.concat(card(buffs.look({party[1], party[2]}, known)).buffs, '|'):find('Shell|Everyone has them all', 1, true), 'nobody misses one')
     check(got.points and not first:find('Exemplar'), 'points not on their card')
     got, first = card(nil, true)
     check(not got.points and not got.buffs and first:find('ON  WAR/SAM +Exemplar 24.9k/hr  ML 48 in 56h 26m +Limit 619.5k/hr  75/75 merits'), first)
     local every = {} for id = 1, 640 do every[#every + 1] = id end
-    party = {} for i = 1, 6 do party[i] = member('Averylongname', i, i == 6 and {} or every) end
+    party = {} for i = 1, 6 do party[i] = member('Averylongname', i, i == 6 and {} or i == 5 and {33} or every) end
     for _, line in ipairs(card(buffs.look(party, known)).buffs) do check(#line <= fightbox.SAME, 'too wide: ' .. line) end
-    check(#card(buffs.look(party, known)).buffs <= 10, 'too high')
-    same(#card(buffs.look({member('Tester', 1, {33}, {me = true})}, known)).buffs, 9, 'alone')
+    check(#card(buffs.look(party, known)).buffs <= 9, 'too high')
+    check(table.concat(card(buffs.look({member('Tester', 1, {33}, {me = true})}, known)).buffs, '|'):find('All Haste| ', 1, true), 'alone')
 end)
 
 test('the two party cards have the full names', function()
     local function cards(one, two, same)
         local ills = {{name = one, effects = {{name = 'Slow'}}}, {name = two, effects = {{name = 'Magic Def. Down'}, {name = 'Poison'}}}}
         local d = {tp = 0, now = 0, acts = {}, moves = {}, debuffs = {}, more = 0, party = ills,
-            buffs = {all = {'Haste'}, list = {{name = one, missing = {}, extra = {'Refresh', 'March', 'Ballad'}}, {name = two, missing = {'Haste'}, extra = {'March'}}}}}
+            buffs = {sure = 5, all = {{'Haste', some = true}}, list = {{name = one, missing = {'Refresh', 'March', 'Ballad'}}, {name = two, missing = {'Haste'}}}}}
         local text = ''
         for _, c in ipairs(fightbox.strip({on = true, job = 'WAR/SAM'}, d, true, false, same).columns) do
             if c.key == 'party' or c.key == 'buffs' then
@@ -575,7 +576,7 @@ test('the two party cards have the full names', function()
     end
     for _, same in ipairs({true, false}) do
         local text = cards('Frodobald', 'Frodobard', same)
-        for _, what in ipairs({'Frodobald Slow', 'Frodobard ', 'Frodobald Refresh', 'Frodobard no Haste'}) do check(text:find(what), what .. ' is not in ' .. text) end
+        for _, what in ipairs({'Frodobald Slow', 'Frodobard ', 'Frodobald no Refresh', 'Frodobard no Haste'}) do check(text:find(what), what .. ' is not in ' .. text) end
         text = cards('Fifteenletterss', 'Tom', same)
         check(text:find('Fifteenletterss') and text:find('Tom'), text)
     end
