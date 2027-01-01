@@ -93,6 +93,30 @@ Recent actions has the oldest at the top and the newest at the bottom, like `21:
 Ordinary swings and shots are not, and neither is what never went off, like an interrupted spell. If the same thing misses or is resisted again and again, it stays one line, with `x3` behind it.
 It shows 5 lines. Choose 3 to 15 beside the tick, or type `//ap overlay history 8`.
 
+#### Fight window
+
+Tick **Fight window**, or type `//ap overlay fight on`, and one wide box goes in place of all of those:
+
+```
+AutoPilot ON  WAR/SAM
+YOU  TP 1,840                   |  LOCUS GHOST CRAB  61%  +2       |  DEBUFFS
+Now  Using King's Justice       |  Now  Bubble Shower      on you  |  Paralyze II     ! ~8
+ 3s  Upheaval           21,287  |   8s  Big Scissors          339  |  Slow II          ~24
+ 9s  Full Break          7,293  |  19s  Bubble Shower    STR Down  |  Dia III        ~2:44
+14s  Berserk                    |  31s  Metallic Body     stopped  |  Distract III   ~4:38
+
+SKILLCHAIN  GO 4.2s   Fusion   step 2
+ >  King's Justice     Lv.3 Light   USING
+    Ukko's Fury        Lv.3 Light
+```
+
+- **You**: what AutoPilot is doing or waiting for, and the last five things you did, the newest at the top.
+- **Your enemy**: what it is starting now, in pink, and its last five moves: the damage or the debuff you got, `missed`, `stopped`, or who else it was on. `+2` is how many others are fighting you. `other mob` is a move that one of those aims at you. After a fight its moves stay, in grey.
+- **Debuffs**: those on your enemy, the first to wear off at the top. A `~` is a guess, as the game only says when your own wear off. Under 10 seconds it gets a `!`.
+- **Skillchain**: how long to wait, or how long you still have, and which of your weaponskills go on from it. `>` is the one AutoPilot picks. On a mage it says which elements to magic burst.
+- The boxes for debuffs on your target and enemy moves stay away while it is on, and the Skillchains box is turned off. `//ap show skillchains on` brings that one back.
+- With Auto off it is one line. While you fish, craft or record a route, you see the usual box.
+
 **Main box** switches the whole box on or off, for all your characters. The ticks are for the character you are on.
 
 ### The same for every job
@@ -968,6 +992,7 @@ It works without the game too, on [the public page](https://teejay614.github.io/
 | `//ap callout on` or `off` | Say in party chat when you are asleep, petrified, doomed and so on. `callout add paralysis`, `callout add dispel`, `callout add erase`, `callout remove sleep`, `callout list`, `callout reset` |
 | `//ap overlay timers` | Same as full, plus your job abilities and their timers |
 | `//ap overlay list [on\|off]`, `names`, `chain`, `timers on` or `off` | Only that part of the main box: the list of priorities, the ability names in it, the skillchain steps, or the ability timers. `full`, `small` and `timers` set them all at once |
+| `//ap overlay fight [on\|off]` | The [fight window](#fight-window): one box for the whole fight, in place of the main box and the boxes with debuffs and enemy moves |
 | `//ap overlay history [on\|off]`, `//ap overlay history 8` | The last things you did, in the main box, and how many lines of them, 3 to 15. `full`, `small` and `timers` switch it off, as they set all the parts |
 | `//ap overlay foe [on\|off]` | Box with the debuffs on your target, the time left on each and who cast it. A `~` before the time means it is a guess: the game only says when your own debuffs wear off, so someone else's leaves the box when its time is up |
 | `//ap overlay moves [on\|off]` | Box with the moves and spells enemies are starting. Each enemy's last one stays until it starts another or dies, with a few words under a move about what it does |

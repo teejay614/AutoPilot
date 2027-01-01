@@ -1671,6 +1671,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <fieldset id="overlay-fields">
           <p class="note" style="margin:20px 0 12px">What it shows, for the character you are on:</p>
           <ul class="options">
+            <li><label><input type="checkbox" class="switch" id="overlay-fight"> Fight window</label><p class="note indent">One wide box in place of everything below: what you do, what your enemy does, the debuffs on it, and the skillchain with what can go on from it. The boxes for debuffs, enemy moves and Skillchains go away.</p></li>
             <li><label><input type="checkbox" class="switch" id="overlay-list"> List of priorities</label><p class="note indent" id="overlay-list-text"></p></li>
             <li><label><input type="checkbox" class="switch" id="overlay-names"> Ability names</label><p class="note indent">Names the abilities that are on, under Abilities in that list.</p></li>
             <li><label><input type="checkbox" class="switch" id="overlay-chain"> Skillchain steps</label><p class="note indent">What is done and what comes next, while a skillchain is going.</p></li>
@@ -6930,15 +6931,16 @@ async function post(path, body) {
 $('camp-here').onclick = () => post('camp', '').then(() => { status('Camp set where you are.', 'good'); return poll(); }, e => status(e.message, 'bad'));
 $('fish-go').onclick = () => post('fish', game.fishing?.on ? 'off' : 'on').then(poll, e => status(e.message + '.', 'bad'));
 const setOverlay = text => post('overlay', text).then(poll, e => { status(e.message, 'bad'); drawOverlay(); });
-const BOX_SHOWS = ['list', 'names', 'chain', 'timers', 'history']; // as in lib/mainbox.lua
+const BOX_SHOWS = ['fight', 'list', 'names', 'chain', 'timers', 'history']; // as in lib/mainbox.lua
 function drawOverlay() {
-  const o = game.overlay, shows = live && o?.shows, own = !!o?.plan && !partIsOff('boxes', partsNow); // own: the list has a box of its own
+  const o = game.overlay, shows = live && o?.shows, fight = !!shows && shows.includes('fight'), own = !!o?.plan && !partIsOff('boxes', partsNow); // own: the list has a box of its own
   $('overlay-old').hidden = !!shows;
   $('overlay-fields').disabled = !shows || o.main === 'off';
   for (const key of BOX_SHOWS) $('overlay-' + key).checked = !!shows && shows.includes(key);
-  $('overlay-list').disabled = own; $('overlay-names').disabled = own || !shows || !shows.includes('list');
+  $('overlay-list').disabled = own || fight; $('overlay-names').disabled = own || fight || !shows || !shows.includes('list');
+  for (const key of ['chain', 'timers', 'history']) $('overlay-' + key).disabled = fight; // it goes in place of these
   $('overlay-history-row').hidden = !!shows && !o.lines; // an addon from before it had this
-  $('overlay-lines').disabled = !shows || !shows.includes('history');
+  $('overlay-lines').disabled = fight || !shows || !shows.includes('history');
   if (document.activeElement !== $('overlay-lines')) $('overlay-lines').value = o?.lines || 5;
   const text = own ? 'It has a box of its own now. Turn off Priority list under Boxes on screen to have it here.' : 'What is on, in its order, with what each is up to or why it waits.';
   if ($('overlay-list-text').textContent !== text) $('overlay-list-text').textContent = text;

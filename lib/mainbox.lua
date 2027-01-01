@@ -4,8 +4,9 @@ local history = require('lib/history')
 local mainbox = {}
 
 -- what is on in your order, the abilities by name, the steps of a skillchain, ability timers, and the last things you did: lib/history.lua
-mainbox.PARTS = {'list', 'names', 'chain', 'timers', 'history'}
-mainbox.NAMES = {list = 'List of priorities', names = 'Ability names', chain = 'Skillchain steps', timers = 'Ability timers', history = 'Recent actions'}
+-- fight goes in place of all of those: lib/fightbox.lua
+mainbox.PARTS = {'list', 'names', 'chain', 'timers', 'history', 'fight'}
+mainbox.NAMES = {list = 'List of priorities', names = 'Ability names', chain = 'Skillchain steps', timers = 'Ability timers', history = 'Recent actions', fight = 'Fight window'}
 local PRESETS = {small = '', full = 'list,names,chain', timers = 'list,names,chain,timers'} -- //ap overlay small, and so on
 
 -- What is ticked: {list = true, ...}. Until you tick something yourself, it goes by full, small or timers.

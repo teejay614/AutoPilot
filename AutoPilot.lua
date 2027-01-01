@@ -856,6 +856,7 @@ local function describe(s, text, ctx)
         local wait = ctx.live.open_at - s.now
         d.window = wait > 0 and ('opens in %.1fs'):format(wait) or ('closes in %.1fs'):format(math.max(0, ctx.live.close_at - s.now))
     end
+    if require('lib/mainbox').shows(settings).fight then d.fight = require('lib/fightbox').look(s, ctx, text) end
     for _, a in ipairs(profile.abilities) do
         local _, state = brain.ability_state(a, s, profile, ctx)
         d.abilities[#d.abilities + 1] = {name = a.name, on = a.on, state = state, known = s.have[a.name]}
@@ -896,8 +897,9 @@ local function draw_boxes(s)
     local now, text = os.clock(), {}
     if placing then for k, v in pairs(view.SAMPLES) do text[k] = v end
     elseif s and switches.parts.on('boxes') then
-        if settings.show.foe and s.target then text.foe = view.foe({name = s.target.name, hpp = s.target.hpp, list = track.foe(s.target.id, now)}) end
-        if settings.show.moves then
+        local fight = data and data.fight and require('lib/everyjob').box() ~= 'off' -- the fight window has these two
+        if settings.show.foe and s.target and not fight then text.foe = view.foe({name = s.target.name, hpp = s.target.hpp, list = track.foe(s.target.id, now)}) end
+        if settings.show.moves and not fight then
             local list = track.box(now)
             for _, m in ipairs(list) do m.note = not m.spell and require('lib/movenotes').line(m.who, m.name) or nil end
             text.moves = view.moves(list)
@@ -989,6 +991,11 @@ local function draw()
     end
     local mainbox = require('lib/mainbox')
     local shows = mainbox.shows(settings)
+    if data.fight and data.fights and not rod.on and not data.craft.on and not (data.route and data.route[1] == 'record') then -- those have lines of their own
+        box:text(require('lib/fightbox').text(data, data.fight))
+        box:show()
+        return
+    end
     data.history = shows.history and require('lib/history').lines(mainbox.lines(settings)) or nil
     box:text(view.overlay(data, shows))
     box:show()
@@ -1126,6 +1133,10 @@ local function set_overlay(what, state, quiet)
         local lines = what == 'history' and tonumber(state) and mainbox.lines(settings, state) -- a number is how many, and ticks it too
         mainbox.turn(settings, what, lines and true or on_off(state, mainbox.shows(settings)[what]))
         if not quiet then say(mainbox.NAMES[what] .. ' in the main box ' .. (mainbox.shows(settings)[what] and 'ON' or 'OFF') .. (lines and ', ' .. lines .. ' lines' or '')) end
+        if what == 'fight' and mainbox.shows(settings).fight and settings.show.skillchains then -- it has the skillchain too
+            settings.show.skillchains = false
+            if not quiet then say('Turned off the Skillchains box, as the fight window has it. //ap show skillchains on brings it back') end
+        end
     elseif BOX_NAMES[what] then
         settings.show[what] = on_off(state, settings.show[what])
         if not quiet then say(BOX_NAMES[what] .. (settings.show[what] and ' ON' or ' OFF')) end
@@ -2459,6 +2470,7 @@ windower.register_event('zone change', function()
     require('lib/bars').clear()
     require('lib/lasts').clear()
     require('lib/movelog').clear()
+    require('lib/fightbox').clear()
     require('lib/overkill').clear()
     require('lib/gaol').left()
     shared.chains = {}
@@ -2485,6 +2497,7 @@ windower.register_event('logout', function()
     require('lib/needlist').stop()
     require('lib/needlist').forget()
     require('lib/history').clear()
+    require('lib/fightbox').clear()
     fishing.new_session() -- the next character has its own
     follow.stop()
     require('lib/pact').stop()
