@@ -588,9 +588,14 @@ Switch it on with `//ap invite on` and say who may ask with `//ap invite add <na
 2. They get a tell back. You finish the fight you are in, and no new one starts.
 3. Your trusts are sent away, and they get the invite. They have 3 minutes to accept, and then 10 minutes to get to you. After that it goes on without waiting for them, and nobody is kicked.
 4. With Level Sync on, it syncs to them (`//ap invite sync joined`), to the lowest level in the party (`lowest`) or to one player (`sync <name>`). It starts off.
-5. The game lets nobody call trusts for 2 minutes after that. Then yours come back, and Auto goes on fighting.
+5. The game lets nobody call trusts for 2 minutes after that. Then yours come back, and Auto goes on fighting. Stand still for that.
 
-- **Which trusts come back**: with a [trust preset](#trusts), players fill their own role. With a bard in your party, one bard less is called. With no healer among you, the healer in your preset comes first. A list of your own for a job stays as it is.
+- **Which trusts come back** goes by who is in your party:
+  1. With no healer among you, a healer first. That is Monberaux, or the next one you have learned.
+  2. Then Cornelia, and then Sylvie (UC). Change who comes first with `//ap invite first monberaux, cornelia, sylvie`, or `invite first none`.
+  3. Then the others you use: your list for this job or your [trust preset](#trusts). When you call trusts by hand, those that were out before, also with Auto off.
+
+  Players fill their own role, so with one geomancer in your party, one geomancer less is called. Your lists and presets themselves don't change, and without other players they work as always.
 - **How many of each**: at most 5 to carry, 2 healers and 3 DPS, you included. `//ap invite limit carry 1` changes one. Somebody who doesn't say what they are counts as DPS until they are there, and then by their job.
   `//ap invite role <name> tank` changes what somebody counts as.
 - **Somebody leaves**: trusts fill the place, as always. If they were the one you were synced to, it syncs again with `lowest` or a name.

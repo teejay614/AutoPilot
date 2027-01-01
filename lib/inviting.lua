@@ -25,12 +25,16 @@ local WORDS = {carry = {role = 'carry'}, dps = {role = 'dps'}, dd = {role = 'dps
 local LIMITS = {carry = 'carry', healer = 'healer', dps = 'DPS'} -- and what to call them in a tell
 local OPEN = {inv = true, invite = true} -- with the word you start with, both work
 
+-- The trusts that come first with players in your party. Of the healers only one, when nobody heals.
+local FIRST = {'Monberaux', 'Cornelia', 'Sylvie (UC)'}
+
 local given, trust_names = {}, {}
 local owner, store -- whose choices these are, and the choices
 local inbox, queue = {}, {} -- tells that came in, and who is next: {name, as}
 local roles = {}   -- what somebody said they come as, by name
 local levels = {}  -- by id: {job, level}
 local job          -- what it is doing: {stage, name, since, ...}
+local recall -- the trusts that were out before it sent them away, by the name of the spell
 local calm_since, before, synced_to, others_wait, last -- last: the last snapshot, to answer a command with
 
 local function plain(name) return (name:lower():gsub('[^%w]', '')) end
@@ -51,6 +55,8 @@ local function clean(raw)
     local most = type(raw.limits) == 'table' and raw.limits or {}
     out.limits.carry, out.limits.healer, out.limits.dps = whole(most.carry, 5), whole(most.healer, 2), whole(most.dps, 3)
     for _, n in ipairs(type(raw.allowed) == 'table' and raw.allowed or {}) do if is_name(n) then out.allowed[#out.allowed + 1] = fix(n) end end
+    out.first = json.list({})
+    for _, n in ipairs(type(raw.first) == 'table' and raw.first or FIRST) do if given.trust_by_name[n] then out.first[#out.first + 1] = n end end
     return out
 end
 local function path() return windower.addon_path .. 'data/' .. owner .. '_invites.json' end
@@ -126,7 +132,7 @@ function inviting.covered(s)
     if not load().on then return end
     local _, n = people(s)
     if n == 0 then return end
-    local out = {}
+    local out = {first = load().first, players = n}
     for name in pairs((people(s))) do
         local step = comes_as(s, name).step
         if step then out[step] = (out[step] or 0) + 1 end
@@ -134,6 +140,10 @@ function inviting.covered(s)
     out.healed = out.whm ~= nil or comes_as(s, s.player.name).step == 'whm' -- nobody is: then a healer is the first trust
     return out
 end
+-- Who was out before it sent your trusts away, until they have been called again. lib/trustpresets.lua calls them when you call yours by hand.
+function inviting.recall() return job and recall end
+-- Is it calling trusts now? Then that goes on with Auto off too.
+function inviting.calling() return job ~= nil and job.stage == 'trusts' and recall ~= nil end
 
 ------------------------------------------------------------------ asking to join
 
@@ -212,6 +222,7 @@ function act.finish(s)
 end
 function act.dismiss(s)
     if trusts_out(s) and (job.tries or 0) < 3 then
+        recall = recall or #s.trusts_out > 0 and s.trusts_out or nil
         if not job.tried or s.now - job.tried > 5 then
             given.send('/returntrust all')
             job.tried, job.tries = s.now, (job.tries or 0) + 1
@@ -276,7 +287,7 @@ function act.synced(s)
 end
 -- The game calls no trusts for a while. Then they come, as they always do, and the next fight waits for them.
 function act.rest(s, p)
-    local wanted = s.on and s.trust_party and s.trust_party.on and #s.trust_party.list > 0 and not s.town and s.party.leader and not s.party.alliance and s.party.count < PLACES
+    local wanted = (s.on or recall) and s.trust_party and s.trust_party.on and #s.trust_party.list > 0 and not s.town and s.party.leader and not s.party.alliance and s.party.count < PLACES
     if not wanted then return go('done', s.now) end
     local left = (job.trusts_at or 0) - s.now
     if left > 0 then return ('Trusts can be called in %ds'):format(math.ceil(left)), true end
@@ -316,7 +327,7 @@ function inviting.step(s, p)
         if not job then break end
         local text, no_trusts = act[job.stage](s, p)
         if job.stage == 'done' then
-            job = nil
+            job, recall = nil, nil
             given.ipc(IPC .. ' inviting ' .. s.player.name .. ' done')
             given.say('The party is ready')
             if queue[1] then start(now) next_up(now) end
@@ -342,7 +353,7 @@ end
 
 function inviting.stop()
     local was = job ~= nil
-    job, queue, inbox = nil, {}, {}
+    job, recall, queue, inbox = nil, nil, {}, {}
     if was and owner then given.ipc(IPC .. ' inviting ' .. owner .. ' done') end
     return was
 end
@@ -382,6 +393,23 @@ function inviting.set_limit(role, most)
     load().limits[role] = most
     inviting.save()
 end
+-- text: names with a comma between them, or none. The start of a name is enough.
+function inviting.set_first(text)
+    local list = json.list({})
+    for part in (text:lower() == 'none' and '' or text):gmatch('[^,]+') do
+        part = part:match('^%s*(.-)%s*$'):lower()
+        local found
+        for n in pairs(given.trust_by_name) do
+            if n:lower() == part then found = n break end
+            if #part > 2 and n:sub(1, #part):lower() == part and (not found or n < found) then found = n end
+        end
+        if not found then return 'No trust called ' .. part end
+        list[#list + 1] = found
+    end
+    if text == '' then return 'Say who, like //ap invite first monberaux, cornelia, sylvie. Or none' end
+    load().first = list
+    inviting.save()
+end
 function inviting.turn(on)
     load().on = on
     if not on then inviting.stop() end
@@ -393,6 +421,7 @@ local function status_line()
     given.say(('Inviting players who send you a tell is %s. The word is "%s". Allowed: %s'):format(c.on and 'ON' or 'OFF', c.word, #c.allowed > 0 and table.concat(c.allowed, ', ') or 'nobody yet'))
     given.say(('Level Sync: %s. At most %d carried, %d healers and %d DPS'):format(
         ({off = 'off', joined = 'to who joined', lowest = 'to the lowest level'})[c.sync] or 'to ' .. c.sync, c.limits.carry, c.limits.healer, c.limits.dps))
+    given.say('Trusts that come first with players: ' .. (#c.first > 0 and table.concat(c.first, ', ') or 'none'))
 end
 
 -- //ap invite ...
@@ -406,6 +435,7 @@ function inviting.command(args)
         local i = allowed(fix(a3))
         if not i then problem = a3 .. ' is not on the list' else table.remove(store.allowed, i) inviting.save() end
     elseif a2 == 'word' then problem = inviting.set_word(a3)
+    elseif a2 == 'first' then problem = inviting.set_first(table.concat(args, ' ', 3))
     elseif a2 == 'sync' then problem = inviting.set_sync(a3)
     elseif a2 == 'limit' then problem = inviting.set_limit(a3:lower(), tonumber(args[4]))
     elseif a2 == 'stop' then return given.say(inviting.stop() and 'Stopped inviting' or 'It is not inviting anybody')

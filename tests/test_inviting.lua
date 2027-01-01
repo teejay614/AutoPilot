@@ -169,6 +169,79 @@ test('trusts wait two minutes, and leave the places that players fill', function
     ap('trust preset off')
 end)
 
+-- Who comes back, in order, when each one that is called also comes out. At most 5.
+local function come_back(from, seconds)
+    local out = {}
+    for i = from, 5 do
+        local line = wait_for('^/ma', seconds or 130)
+        if not line then break end
+        local name = line:match('"(.-)"')
+        out[#out + 1] = name
+        trust('p' .. i, 0x200020 + i, (name:gsub(' %(UC%)$', '')))
+        seconds = 15
+    end
+    return table.concat(out, ', ')
+end
+local function joined(as, mine)
+    tell('Goodfriend', 'inv ' .. (as or ''))
+    check(wait_for('^/returntrust', 8), 'the trusts stay')
+    empty()
+    check(wait_for('^/pcmd', 8), 'no invite')
+    add_friend('p1', FRIEND, 'Goodfriend')
+end
+local ALL = {'Monberaux', 'Kupipi', 'Cornelia', 'Sylvie (UC)', 'Joachim', 'Ulmia', 'Koru-Moru'}
+
+test('trusts you called by hand come back, by who is in the party', function()
+    begin()
+    knows(ALL)
+    trust('p1', 0x200009, 'Joachim')
+    trust('p2', 0x20000A, 'Ulmia')
+    ap('off') -- also with Auto off
+    play(1)
+    joined('dps')
+    same(come_back(2), 'Monberaux, Cornelia, Sylvie (UC), Joachim', 'with nobody to heal')
+    begin()
+    knows(ALL)
+    trust('p1', 0x200009, 'Joachim')
+    play(1)
+    joined('healer')
+    same(come_back(2), 'Cornelia, Sylvie (UC), Joachim', 'with a healer')
+    begin()
+    knows(ALL)
+    trust('p1', 0x200009, 'Joachim')
+    play(1)
+    joined('geo')
+    same(come_back(2), 'Monberaux, Cornelia, Joachim', 'with a geomancer')
+end)
+
+test('trusts you called by hand all come back when nobody joins', function()
+    begin()
+    knows(ALL)
+    trust('p1', 0x200009, 'Joachim')
+    play(1)
+    tell('Goodfriend', 'inv')
+    check(wait_for('^/returntrust', 8), 'the trusts stay')
+    empty()
+    same(come_back(1, 200), 'Joachim', 'who comes back')
+end)
+
+test('a list of a job goes by the party too, and you choose who comes first', function()
+    begin()
+    knows(ALL)
+    ap('trust clear')
+    for _, n in ipairs({'Koru-Moru', 'Ulmia', 'Joachim', 'Kupipi'}) do ap('trust add ' .. n) end
+    ap('trust use own')
+    ap('invite first ulmia')
+    add_friend('p1', FRIEND, 'Goodfriend')
+    ap('trust on')
+    same(come_back(2, 15), 'Kupipi, Ulmia, Koru-Moru, Joachim', 'who comes')
+    clear()
+    ap('invite first nobody at all')
+    check(said('No trust called'), 'a name that is no trust')
+    ap('invite first monberaux, cornelia, sylvie')
+    ap('trust off')
+end)
+
 test('your other characters wait while one of them invites', function()
     begin()
     add_friend('p1', BUDDY, 'Buddy')

@@ -570,7 +570,11 @@ end
 snapshot.setup({shared = shared, note = note, gear = gear, known = known, rod = rod, moving = moving, pulling = pulling,
     ja_by_name = ja_by_name, trust_by_name = trust_by_name, casts = CASTS,
     profile = function() return switches.parts.profile(profile) end, saved = function() return saved end, on = function() return on end,
-    covered = function(s) return switches.parts.uses('inviting') and require('lib/inviting').covered(s) or nil end})
+    covered = function(s)
+        if not switches.parts.uses('inviting') then return end
+        local inviting = require('lib/inviting')
+        return inviting.covered(s), switches.parts.uses('trusts') and inviting.recall() or nil
+    end})
 
 ------------------------------------------------------------------ acting
 
@@ -1084,6 +1088,7 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     watch_tp(s)
     if switches.parts.uses('inviting') then s.paused, s.trusts_wait = require('lib/inviting').step(s, switches.parts.profile(profile)) -- players who ask to join
     else require('lib/inviting').stop() end
+    s.calling_back = require('lib/inviting').calling()
     local action, text, ctx = nil, 'Fighting is off', {path = {}, held = {}}
     if switches.parts.on('fighting') then action, text, ctx = brain.decide(s, switches.parts.profile(profile)) end
     if switches.parts.on('fighting') then -- calls your party in for Accession, asks a Red Mage for Refresh and Haste and a Bard for Ballad, if you switched that on

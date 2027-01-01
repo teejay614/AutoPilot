@@ -535,7 +535,7 @@ function snapshot.take(now)
     s.members, s.charmed = snapshot.read_members(player, me, s.buffs, now)
     s.enemy_casts = require('lib/bars').heard()
     s.waltzes = magic.heal.waltzes(s, recasts, ja_by_name)
-    s.party.covered = given.covered(s) -- by players who joined you
+    s.party.covered, s.party.recall = given.covered(s) -- by players who joined you, and who was out before that
     s.trust_party = require('lib/trustpresets').plan(profile.trusts, spells_known, s.party, shared.fails) -- from this job's list, or your preset
     for _, name in ipairs(s.trust_party.list) do
         local sp = trust_by_name[name]
