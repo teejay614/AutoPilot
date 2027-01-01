@@ -463,6 +463,9 @@ Clear Salve and Super Revitalizer can't be added: the addon can't tell when they
 
 - Items are checked from the top down. Doom always comes first.
 - Food is eaten when none is active: the first one on the Food page that you are carrying.
+- While Auto is on and food is switched on, AutoPilot says once when you have 2 or fewer left, "Low on food: 2 Grape Daifuku left",
+  and once when you have none: "Out of food: no more Grape Daifuku". All the food that is on in your list counts together.
+  It says it again after you had more than 2 and ran low again.
 - Only items in your inventory (or temporary items) are used, and you need to be standing still. If AutoPilot is running for you, it stops first.
 - If an item is used up but doesn't fix the problem, it waits longer before each new try. Doom, HP and MP are exceptions.
 - Nothing except a Doom cure is used while you are Invisible.
