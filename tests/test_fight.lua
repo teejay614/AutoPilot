@@ -791,6 +791,41 @@ test('a trust that did not come out is called again before it attacks', function
     ap('fight off')
 end)
 
+-- What the game said on 2027-01-01, when somebody in the party lost their connection.
+test('a trust the game refuses for a moment is called again, and the fight waits for it', function()
+    begin()
+    knows({'Kupipi'})
+    ap('trust add Kupipi')
+    ap('order trusts combat')
+    ap('trust on')
+    ap('fight any')
+    far(mob, 8)
+    local function line(text) fire('incoming text', text, text, 123, 123, false) end
+    -- The place isn't free yet: it goes on fighting, and doesn't stand around for it.
+    check(wait_for('^/ma "Kupipi"', 4), 'it did not call')
+    line('You have called forth your maximum number of alter egos.')
+    same(wait_for_attack(9), 5000, 'attacked while the place is not free')
+    -- After that fight it is too soon for a spell. That passes, so it calls again before it attacks.
+    fight(mob)
+    play(35)
+    clear()
+    stop_fighting()
+    mob.claim_id, mob.status = 0, 0
+    far(mob, 8)
+    check(wait_for('^/ma "Kupipi"', 4), 'it did not call after the fight')
+    line('Unable to cast spells at this time.')
+    clear()
+    same(wait_for_attack(6), nil, 'attacking before it called again')
+    check(did('^/ma "Kupipi"') or wait_for('^/ma "Kupipi"', 3), 'it did not call again')
+    -- Out at last
+    add_friend('p1', 0x200009, 'Kupipi').mob.is_npc = true
+    same(wait_for_attack(9), 5000, 'attacked once the trust is out')
+    game.party.p1 = nil
+    ap('trust off')
+    ap('trust clear')
+    ap('fight off')
+end)
+
 test('the diary says why a trust did not come out, in the words of the game', function()
     begin()
     knows({'Kupipi'})

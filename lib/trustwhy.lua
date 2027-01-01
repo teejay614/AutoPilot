@@ -39,6 +39,13 @@ function trustwhy.refused(attempt)
     return why, new
 end
 
+-- Does it pass by itself? 'soon': too close to a fight or another cast. 'full': the game still keeps the place of a player who just left.
+-- nil for anything else, like a place that allows no trusts.
+function trustwhy.passes(why)
+    local low = why:lower()
+    return low:find('unable to cast spells at this time', 1, true) and 'soon' or low:find('maximum number of alter egos', 1, true) and 'full' or nil
+end
+
 function trustwhy.came(name) told[name] = nil end
 
 return trustwhy
