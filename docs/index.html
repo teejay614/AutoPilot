@@ -6697,6 +6697,10 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.65.0', items: [
+    "Level Sync for the party you are in: //ap invite sync now sets it to the lowest level, or to the player you name. There is a button for it on the Party invites page too.",
+    "//ap invite levels says the level and master level of everybody in your party, the lowest first.",
+    "With Level Sync on in Invite by tell, it is also set again when somebody joins by your own invite and is the lowest."]},
   {version: '0.64.3', items: [
     "The party log has the level and master level of everyone who does something, so you can see who is the lowest. Your old lines stay."]},
   {version: '0.64.2', items: [
@@ -6721,9 +6725,6 @@ const NEWS = [
   {version: '0.60.0', items: [
     "Fighters can ask for buffs in party chat too. On WAR, SAM, DRK and the other jobs that fight with their weapon, it asks for Haste, songs, rolls, Geomancy, Boost-STR, Protect and Shell when you have none and a player who can give them is in your party. It no longer asks for Refresh and Ballad there, except on DRK.",
     "It asks for Haste every minute, and for the others three times at most, until you have had them. Switch it on for each job with `//ap buff ask on`, or on the Buffs page."]},
-  {version: '0.59.0', items: [
-    "Full Break, Armor Break, Weapon Break and Shield Break are used once on each enemy, and your chain goes on without them. Before, a broken chain started with Full Break again.",
-    "An enemy that is nearly dead doesn't get one at all. `//ap sc breaks off` stops this, or the switch on the Weaponskills page."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
