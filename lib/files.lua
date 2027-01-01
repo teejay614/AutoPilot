@@ -31,6 +31,16 @@ function files.write(path, text)
     return os.rename(path .. '.new', path) and true or false
 end
 
+-- A log from before it got its newest columns: gives it the new first line, head, so its columns have their names. The rest stays as it is.
+function files.retitle(path, head)
+    local f = io.open(path, 'rb')
+    if not f then return end
+    local first = f:read('*l') or ''
+    local rest = first ~= '' and #first + 1 < #head and head:sub(1, #first + 1) == first .. '\t' and f:read('*a')
+    f:close()
+    if rest then files.write(path, head .. rest) end
+end
+
 -- Something to write to in parts, like a file. Closing it saves it all at once, and returns whether that worked.
 function files.draft(path)
     local parts = {}
