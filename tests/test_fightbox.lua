@@ -414,6 +414,53 @@ test('each box of the wide one on its own: you drag one, and the others stay', f
     ap('overlay fight apart') play(1)
 end)
 
+test('on their own, your points have a small box and the first line is short', function()
+    local function gain(id, n) local p = '\0\0\0\0' .. bytes(ME, 4) .. bytes(0, 8) .. bytes(n, 4) .. bytes(0, 4) .. bytes(id, 2) .. '\0\0' fire('incoming chunk', 0x02D, p, p, false, false) end
+    local function at(key) for i, c in ipairs(strip.now().columns) do if c.key == key then return c, strip.boxes()[i] end end end
+    begin('WAR', 'SAM') ap('overlay fight wide') ap('show points on') play(3) gain(809, 500) gain(371, 100) play(2)
+    check(not at('points'), 'a box of their own in the strip') check(plain(strip.now().first):find('/hr'), 'not on the first line')
+    ap('overlay fight apart') play(2)
+    local c, box = at('points')
+    check(c, 'no box') check(not plain(strip.now().first):find('/hr'), 'still on the first line')
+    check(c.text:find('POINTS') and c.text:find('Exemplar') and c.text:find('Limit'), c.text)
+    same(select(2, c.text:gsub('\n', '')), c.lines, 'lines') -- with the empty one beside the first line
+    check(box.wide < 200, 'it is ' .. box.wide .. ' wide')
+    apart(strip.boxes())
+    ap('show points off') play(1) check(not at('points'), 'points are off') apart(strip.boxes())
+    ap('overlay fight apart') play(1)
+end)
+
+test('on their own, party debuffs and the elements to burst get the lines they need', function()
+    local d = {tp = 0, acts = {}, moves = {}, debuffs = {}, more = 0, now = 0, note = '', party = {}, points = {{'Exemplar 88.2k/hr', 'ML 24 in 2h 10m'}, {'Exp .../hr', ''}},
+        chain = {name = 'Radiance', step = 3, wait = 1, magic = 9, elements = 'Fire, Wind, Thunder, Light', links = {}}}
+    local function column(key, apart) -- its lines, without the empty one
+        for _, c in ipairs(fightbox.strip({on = true, job = 'WAR/SAM'}, d, apart).columns) do
+            if c.key == key then
+                local L = lines(plain(c.text)) table.remove(L, 1)
+                same(#L, c.lines, 'lines of ' .. key)
+                for _, line in ipairs(L) do check(#line <= c.letters, 'too wide: ' .. line) end
+                return L, table.concat(L, '\n')
+            end
+        end
+    end
+    local breath = {'Silence', 'Paralysis', 'Poison', 'Blindness', 'Slow', 'Weight', 'Bio'}
+    local function ill(n) local out = {} for i = 1, n do out[i] = {name = breath[(i - 1) % #breath + 1]} end return out end
+    d.party = {{name = 'Buddy', effects = ill(7)}}
+    local L, text = column('party', true)
+    for _, name in ipairs(breath) do check(text:find(name, 1, true), 'no ' .. name .. ' in:\n' .. text) end
+    same(#L, 7, 'as high as the others while it fits')
+    L, text = column('party') check(text:find('Silence %+6'), text)
+    for i = 1, 6 do d.party[i] = {name = 'Averylongname', effects = ill(7)} end
+    L = column('party', true) check(#L > 15 and #L <= 21, #L .. ' lines')
+    d.party = {{name = 'Buddy', effects = ill(32)}}
+    L, text = column('party', true) check(text:find('%+%d+'), 'it does not say how many more:\n' .. text)
+    L, text = column('chain', true) check(text:find('Light', 1, true) and not text:find('..', 1, true), text) same(#L, 8, 'lines')
+    L, text = column('chain') check(text:find('..', 1, true), text) same(#L, 7, 'lines in the strip')
+    d.chain = {name = 'Radiance', step = 3, burst = 5, elements = 'Fire, Wind, Thunder, Light'}
+    L, text = column('chain', true) check(text:find('Light', 1, true), text)
+    L, text = column('points', true) same(#L, 4, text) check(text:find('ML 24 in 2h 10m'), text)
+end)
+
 test('the small one has three boxes, and one for the skillchain while there is one', function()
     begin('WAR', 'SAM') ap('overlay fight small') play(1)
     local list, pop = small.boxes()
