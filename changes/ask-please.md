@@ -1,2 +1,2 @@
 fix
-When AutoPilot asks your party for buffs, it ends with {please} in auto-translate too, like {Haste} + {Phantom Roll} {Can I have it?} {please}?
+When AutoPilot asks your party for buffs, it says {Can I have it?} first and {please} last, all in auto-translate, like {Can I have it?} {Haste} + {Phantom Roll} {please}?
