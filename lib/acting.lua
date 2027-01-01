@@ -228,10 +228,29 @@ function acting.act(action, s)
     end
 end
 
+local SOON_TRIES = 3   -- "Unable to cast spells at this time" this often before one fight, and it counts as refused
+local SOON_REST = 2    -- seconds until it calls again after that
+local FULL_REST = 20   -- and while the game still keeps the place of somebody who left
+
+-- The game refused a trust for something that passes by itself. That says nothing about the trust or the area, so neither counts as refused.
+-- Too soon after a fight: the next fight waits while it calls again. No place yet: it fights on, and tries between fights.
+local function trust_passes(n, now, passes)
+    if not passes then return false end
+    if passes == 'soon' then
+        shared.trust_soon = shared.trust_soon + 1
+        if shared.trust_soon > SOON_TRIES then return false end
+    end
+    shared.trust_fails = passes == 'full' and support.TRUST_TRIES or 0
+    local till = now + (passes == 'full' and FULL_REST or SOON_REST)
+    shared.backoff[n], shared.backoff['#trust'] = till, till
+    return true
+end
+
 -- If an ability never went on recast, the game refused it. Wait longer each time before retrying.
 -- Trusts, items and attacking bring their own check in attempt.worked.
 function acting.check_attempt(s)
     attack_worked(s)
+    if s.fighting then shared.trust_soon = 0 end
     if not shared.attempt or s.now - shared.attempt.at < (shared.attempt.wait or 1) then return end
     local n = shared.attempt.name
     local worked
@@ -243,6 +262,13 @@ function acting.check_attempt(s)
         if trust_by_name[n] then shared.trust_fails = 0 require('lib/trustwhy').came(n) end
     elseif shared.attempt.waltz and magic.heal.refuse(shared.attempt.waltz, s.now, shared.attempt.told) then -- left out until they come closer
         note(("%s can't reach %s, waiting for them to come closer"):format(n, shared.attempt.waltz.who))
+    elseif trust_by_name[n] and trust_passes(n, s.now, require('lib/trustwhy').passes(shared.attempt.why or '')) then
+        local why, new = require('lib/trustwhy').refused(shared.attempt)
+        if new then
+            require('lib/diary').no_trust(n, why)
+            note(('Couldn\'t call %s: %s'):format(n, why))
+        end
+        s.backoff = shared.backoff
     elseif shared.attempt.key then acting.rest(shared.attempt.key, s.now, 2, 10) -- a waltz: somebody else goes first
     else
         shared.fails[n] = (shared.fails[n] or 0) + 1

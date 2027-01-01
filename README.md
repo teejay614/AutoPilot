@@ -389,6 +389,8 @@ Auto has to be on. The Trusts page says what it is waiting for, if anything.
 It waits while you are fighting, while enemies are on you, while you are Invisible or silenced, and in a party where someone else is the leader.
 If trusts come before combat in your [order](#priorities), Auto calls them before it starts a fight. One that doesn't come out is tried once more first.
 It doesn't wait for a trust that is still recharging, or when an enemy is already on you.
+When it was only too soon after a fight, it calls again a few seconds later, before the next fight.
+When somebody leaves or loses their connection, the game can keep their place for a while. AutoPilot fights on, and tries again between fights until the trust comes out.
 If the game refuses, for example in an area that doesn't allow trusts, it fights without them and tries less and less often.
 The [Diary](#diary) says which trust didn't come out, and what the game said about it.
 

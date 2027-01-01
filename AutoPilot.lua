@@ -171,6 +171,7 @@ local shared = {
     unreachable = {},              -- places it couldn't get to, {x, y, id = the enemy, from = where you were, till, times}
     ws_gap = nil,                  -- how close this enemy needs you for a weaponskill
     trust_fails = 0,               -- trusts refused in a row
+    trust_soon = 0,                -- and how often it was only too soon after a fight
     powers = {},                   -- HP your own cures restore, learned as you cast them
     speed = {}, immune = {},       -- how fast you cast with each magic skill, and which enemies can't get which debuffs
     looked_at = 0,                 -- when it last looked at the enemies around you
