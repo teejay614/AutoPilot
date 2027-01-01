@@ -6713,6 +6713,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.72.0', items: [
+    "You can stand opposite your party in a fight now, so a move in a cone at you, like Mega Scissors, misses them. Choose it under Stand on the Combat page, or type //ap side opposite."]},
   {version: '0.71.1', items: [
     "The Gear box in the wide fight window has a border around each section now: your weapon and modes, your defence and haste, and your attacks."]},
   {version: '0.71.0', items: [
@@ -6733,8 +6735,6 @@ const NEWS = [
     "The box with party debuffs grows then, so after something like Bad Breath you see all of them. The skillchain box shows every element to burst."]},
   {version: '0.66.2', items: [
     "When AutoPilot asks your party for buffs, it ends with {please} in auto-translate too, like {Haste} + {Phantom Roll} {Can I have it?} {please}?"]},
-  {version: '0.66.1', items: [
-    "When AutoPilot asks your party for rolls, songs, Haste and other buffs, all of it is in auto-translate words now, like {Phantom Roll} {Can I have it?}. Japanese players read it as a polite question in Japanese."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
