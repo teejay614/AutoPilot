@@ -21,14 +21,13 @@ local function begin(main, sub)
 end
 local function plain(text) return (text:gsub('\\cs%b()', ''):gsub('\\cr', '')) end
 local strip = require('lib/strip')
--- What a strip says: its first line, and its columns beside each other with | between them.
+-- What a strip says: its first line, and its columns beside each other, here with | between them.
 local function joined(what)
     local L, at = {plain(what.first)}, 1
     for n, c in ipairs(what.columns) do
         local i = 0
         for line in (plain(c.text) .. '\n'):gmatch('(.-)\n') do
             i = i + 1
-            line = line:gsub('^| ', '')
             if i == 1 then at = math.max(at, #L[1]) end
             if line ~= ' ' or i > 1 then
                 check(#line <= c.letters or line == ' ', 'too wide: ' .. line)
@@ -275,7 +274,7 @@ test('the small one: only how you keep up, your party and the enemy, always as w
     local d = {moves = {}, party = {}, now = 0}
     for i = 1, 6 do d.party[i] = {name = 'Averyverylongname', effects = {{name = 'Magic Attack Down'}, {name = i == 4 and 'Petrification' or 'Poison', danger = i == 4, cure = true}}} end
     d.party[4].name, d.mine = 'Stuck', {a_second = 99999, place = 18, of = 18, top = 99999}
-    for i, l in ipairs(lines(plain(small.lines({on = true, job = 'WAR/SAM'}, d)))) do check(#l <= 51, 'too wide: ' .. l) if i == 2 then check(l:find('^PARTY   Stuck Petrif'), l) check(l:find('more$'), l) end end
+    for i, l in ipairs(lines(plain(table.concat(small.parts({on = true, job = 'WAR/SAM'}, d), '\n')))) do check(#l <= 51, 'too wide: ' .. l) if i == 2 then check(l:find('^PARTY   Stuck Petrif'), l) check(l:find('more$'), l) end end
     ap('off') play(1) says('^AutoPilot OFF') same(small.now().pop, nil, 'the pop-up with Auto off')
     ap('on') ap('overlay fight wide') play(1) same(small.now(), nil, 'gone with the wide one') has('TEST CRAB')
     ap('show scoreboard off') play(1)
@@ -347,7 +346,7 @@ test('every line of a column starts at the same place, and it is always as wide'
         local across = strip.letters(strip.now().columns)
         for n, c in ipairs(strip.now().columns) do
             local i = 0
-            for line in (plain(c.text) .. '\n'):gmatch('(.-)\n') do i = i + 1 if n > 1 and i > 1 then same(line:sub(1, 2), '| ', 'column ' .. n .. ' line ' .. i) end end
+            for line in (plain(c.text) .. '\n'):gmatch('(.-)\n') do i = i + 1 check(not line:find('|', 1, true), 'a | in column ' .. n .. ' line ' .. i) end
             same(i, 8, 'lines of column ' .. n)
         end
         return across
@@ -355,6 +354,56 @@ test('every line of a column starts at the same place, and it is always as wide'
     local before = look()
     end_ws(BUDDY, 'Upheaval', mob.id) play(1) has('SKILLCHAIN 1')
     same(look(), before, 'letters across, with a skillchain')
+end)
+
+-- Every box is apart from the others: none over another, and none that touch.
+local function apart(list)
+    for i, a in ipairs(list) do
+        check(a.wide > 20 and a.high > 10, 'box ' .. i .. ' is ' .. a.wide .. ' by ' .. a.high)
+        for n = i + 1, #list do
+            local b = list[n]
+            check(a.x + a.wide < b.x or b.x + b.wide < a.x or a.y + a.high < b.y or b.y + b.high < a.y, 'box ' .. i .. ' touches box ' .. n)
+        end
+    end
+end
+
+test('the wide one has a box around each column and its first line, and they go with it', function()
+    begin('WAR', 'SAM') ap('overlay fight wide') play(1)
+    local list = strip.boxes()
+    same(#list, #strip.now().columns + 1, 'boxes') apart(list)
+    local first, left = list[#list], list[1]
+    same(first.x, left.x, 'left edge')
+    for i, c in ipairs(strip.now().columns) do -- your gear goes beside the first line, and the others below it
+        same(list[i].y, c.top and first.y or left.y, 'top of column ' .. i)
+        check(math.abs(list[i].y + list[i].high - left.y - left.high) <= 1, 'bottom of column ' .. i)
+        if not c.top then check(list[i].x + list[i].wide <= first.x + first.wide + 1, 'column ' .. i .. ' goes past the first line') end
+    end
+    ap('off') play(1) same(#strip.boxes(), 1, 'boxes with Auto off')
+    ap('on') ap('overlay fight tall') play(1) same(#strip.boxes(), 0, 'boxes with the tall one') ap('overlay fight wide') play(1)
+end)
+
+test('the small one has three boxes, and one for the skillchain while there is one', function()
+    begin('WAR', 'SAM') ap('overlay fight small') play(1)
+    local list, pop = small.boxes()
+    same(#list, 3, 'boxes') same(#pop, 0, 'for a skillchain') apart(list)
+    for i = 2, 3 do same(list[i].x .. ' ' .. list[i].wide, list[1].x .. ' ' .. list[1].wide, 'box ' .. i) end
+    end_ws(BUDDY, 'Upheaval', mob.id) play(0.5)
+    list, pop = small.boxes() same(#pop, 1, 'for a skillchain') apart({list[1], list[2], list[3], pop[1]})
+    ap('off') play(1) list, pop = small.boxes() same(#list .. ' ' .. #pop, '1 0', 'with Auto off')
+    ap('on') ap('overlay fight wide') play(1) list, pop = small.boxes() same(#list .. ' ' .. #pop, '0 0', 'with the wide one')
+end)
+
+test('a box only tells the game what changed, and hides what it no longer needs', function()
+    local told, seen = 0, {}
+    local prim = setmetatable({set_visibility = function(name, there) seen[name] = there or nil end}, {__index = function() return function() told = told + 1 end end})
+    local f = require('lib/frames').new(prim, 'test')
+    local function count() local n = 0 for _ in pairs(seen) do n = n + 1 end return n end
+    local black = {alpha = 170, red = 0, green = 0, blue = 0}
+    f:draw({{100, 50, 200, 30}, {100, 100, 200, 30}}, black) same(count(), 10, 'a sheet and four edges each')
+    same(f.list[1].x .. ' ' .. f.list[1].y .. ' ' .. f.list[1].wide .. ' ' .. f.list[1].high, '94 47 212 36', 'where')
+    told = 0 f:draw({{100, 50, 200, 30}, {100, 100, 200, 30}}, black) same(told, 0, 'told again')
+    f:draw({{100, 50, 200, 30}}, black) same(count(), 5, 'with one') f:hide() same(count(), 0, 'hidden')
+    f:draw({{100, 50, 200, 30}}, black) same(count(), 5, 'back again')
 end)
 
 local WIDE = 90
