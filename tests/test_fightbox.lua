@@ -427,7 +427,9 @@ test('each box of the wide one on its own: you drag one, and the others stay', f
     same(at('you').x .. ' ' .. at('you').y, you, 'another one')
     same(strip.boxes()[#strip.boxes()].y, first.y, 'the first line')
     ap('overlay fight apart') play(1) same(at('foe').x .. ' ' .. at('foe').y, together, 'together again') apart(strip.boxes())
+    require('lib/everyjob').set('offhides', true)
     ap('overlay fight apart') ap('off') play(1) same(#strip.boxes(), 1, 'boxes with Auto off')
+    require('lib/everyjob').set('offhides', false)
     ap('on') play(1) same(at('foe').x .. ' ' .. at('foe').y, now, 'the next time')
     ap('overlay fight apart') play(1)
 end)
@@ -621,6 +623,23 @@ test('what you are doing can go on the first line, in place of your card', funct
     for _, c in ipairs(strip.now().columns) do check(c.key ~= 'you', 'your card is still there') end
     check(plain(strip.now().first):find('     Now '), strip.now().first) check(select(2, browse('GET', '/state')):find('\ncards\t%d\t%d\t%d\t%d\t1\n'), 'the page')
     ap('overlay fight now') ap('overlay fight apart') play(1)
+end)
+
+test('the cards stay with Auto off, when you keep your boxes then', function()
+    local every = require('lib/everyjob')
+    begin('WAR', 'SAM') ap('overlay fight wide') ap('overlay fight apart') ap('overlay fight now') play(2)
+    local function cards() local t, n = {}, 0 for _, c in ipairs(strip.now().columns) do t[c.key], n = true, n + 1 end return t, n end
+    local _, usual = cards()
+    check(usual > 1, 'no cards with Auto on')
+    ap('off') play(2)
+    local t, n = cards()
+    same(n, usual, 'how many with Auto off') check(t.foe and t.gear and not t.you, 'which ones')
+    check(plain(strip.now().first):find('^AutoPilot OFF  WAR/SAM +//ap on to start'), strip.now().first)
+    every.set('offhides', true) play(1)
+    _, n = cards() same(n, 0, 'when your boxes go away with Auto off')
+    every.set('offhides', false) ap('on') play(1) _, n = cards() same(n, usual, 'with Auto on again')
+    ap('overlay fight now') ap('overlay fight apart') ap('off') play(1) _, n = cards() same(n, 0, 'in one strip it is one line')
+    ap('on') play(1)
 end)
 
 test('all the cards the same size', function()

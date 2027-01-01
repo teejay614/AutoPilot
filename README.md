@@ -192,7 +192,7 @@ What is in the wide and the tall one:
 - **Equipment**: the equipment display sits at the right end of the wide strip. In the tall box it is back where you had it. With Auto off it is [away](#displays), or back there if you keep your boxes.
 - Damage, taken and heals are there while the scoreboard is on, and the scoreboard's own box stays away then.
 - The boxes for debuffs on your target and enemy moves stay away while it is on, and the Skillchains box is turned off. `//ap show skillchains on` brings that one back.
-- With Auto off it is one line. While you fish, craft or record a route, you see the usual box.
+- With Auto off it is one line. With each card on its own, untick "Hide my boxes when I turn Auto off" on the Config page to keep your cards up, and your points beside AutoPilot OFF. While you fish, craft or record a route, you see the usual box.
 
 **Main box** switches the whole box on or off, for all your characters. The ticks are for the character you are on.
 

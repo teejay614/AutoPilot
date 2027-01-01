@@ -530,18 +530,19 @@ end
 -- For the small one.
 fightbox.words = {width = width, paint = paint, left = left, right = right, cut = cut, ago = ago, commas = commas, ills = ills}
 
--- The first line. room: letters there are for it. points: {{'Exemplar 88.2k/hr', 'ML 24 in 2h 10m'}}, of which as many of the last ones are shown as fit
+-- The first line. top.up: with Auto off your cards are still there, so the rest of the line is too. room: letters there are for it. points: {{'Exemplar 88.2k/hr', 'ML 24 in 2h 10m'}}, of which as many of the last ones are shown as fit
 -- note: what you are doing, in front of those. It always takes as much room, so they don't move each time it changes.
 local NOTE = 30
 local function top_line(top, points, room, note)
     local first = {{'AutoPilot ', 'gold'}, top.on and {'ON', 'good'} or {'OFF', 'bad'}, {'  ' .. top.job, 'info'}}
-    if not top.on then
+    if not top.on and not top.up then
         first[4] = {'      //ap on to start', 'dim'}
         return paint(first)
     end
     if (top.setup or '') ~= '' then first[#first + 1] = {'  ' .. top.setup, 'info'} end
     if (top.hunter or '') ~= '' then first[#first + 1] = {'  TH ' .. top.hunter, 'gold'} end
-    if note then
+    if note and not top.on then first[#first + 1] = {'         ' .. left('//ap on to start', NOTE), 'dim'}
+    elseif note then
         first[#first + 1] = {'     Now ', 'good'}
         first[#first + 1] = {(points and points[1] and left or cut)(brief(note), NOTE), 'good'}
     end
@@ -604,7 +605,7 @@ function fightbox.strip(top, d, apart, example, same)
     local room = 0
     for _, c in ipairs(list) do room = room + c[2] + 2 end
     local out = {first = top_line(top, (not apart or d.points_first) and d.points or nil, math.max(room, 90), apart and d.note_first and (d.note or '') or nil), columns = {}}
-    if not top.on then return out end
+    if not top.on and not (top.up and apart) then return out end
     if apart and d.buffs then
         local lines, cuts = buffs_column(d.buffs, fightbox.BUFFS)
         list[#list + 1] = {lines, fightbox.BUFFS, 'buffs', nil, cuts}
