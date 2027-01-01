@@ -565,6 +565,23 @@ test('the card with the buffs of your party', function()
     check(table.concat(card(buffs.look({member('Tester', 1, {33}, {me = true})}, known)).buffs, '|'):find('|Haste| ', 1, true), 'alone')
 end)
 
+test('the card with the buffs: a job without MP does not miss Refresh', function()
+    local function look(...)
+        local party = {}
+        for i, x in ipairs({...}) do party[i] = {name = x[1], id = i, job = x[1], hpp = 100, me = i == 1, status = x[2] and {[x[2]] = true} or {}} end
+        local b, out = require('lib/partybuffs').look(party, function() return true end), {}
+        for _, x in ipairs(b.all) do out[#out + 1] = x[1] .. (x.some and '?' or '') end
+        for _, m in ipairs(b.list) do out[#out + 1] = m.name .. ' no ' .. table.concat(m.missing, ',') end
+        return table.concat(out, ' ')
+    end
+    same(look({'WAR'}, {'WHM', 43}, {'RDM', 43}), 'Refresh', 'a Warrior')
+    same(look({'WAR'}, {'SAM'}, {'THF'}, {'WHM', 43}), 'Refresh', 'one mage among fighters')
+    same(look({'WAR', 196}, {'SAM', 196}), '', 'nobody with a use for it')
+    same(look({'BLM'}, {'WHM', 43}, {'RDM', 43}), 'Refresh? You no Refresh', 'a Black Mage')
+    same(look({'DRK'}, {'WHM', 196}, {'RDM', 196}), 'Ballad? You no Ballad', 'a Dark Knight')
+    same(look({'WAR'}, {'WHM', 33}, {'RDM', 33}), 'Haste? You no Haste', 'what a Warrior does want')
+end)
+
 test('the two party cards have the full names', function()
     local function cards(one, two, same)
         local ills = {{name = one, effects = {{name = 'Slow'}}}, {name = two, effects = {{name = 'Magic Def. Down'}, {name = 'Poison'}}}}
