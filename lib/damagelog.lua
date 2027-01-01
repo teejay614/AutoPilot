@@ -24,6 +24,7 @@
 --   buffs      what is on you that changes damage, with the food and the number of each roll if AutoPilot saw it
 --   on enemy   the effects AutoPilot knows of on the enemy
 --   pet        the name of your pet, if it was your pet
+--   enemy id   the game's own number of the enemy, as several can have the same name
 local res = require('resources')
 local overkill = require('lib/overkill')
 local outfits = require('lib/outfits')
@@ -32,7 +33,7 @@ local status = require('lib/status')
 local sums = require('lib/damagesums')
 local log = {MOST = 60e6} -- bytes
 log.COLUMNS = {'time', 'zone', 'job', 'enemy', 'level', 'kind', 'what', 'uses', 'hits', 'misses', 'crits', 'resists', 'damage', 'tp',
-    'enemies', 'place', 'hp', 'killed', 'over', 'outfit', 'set', 'buffs', 'on enemy', 'pet'}
+    'enemies', 'place', 'hp', 'killed', 'over', 'outfit', 'set', 'buffs', 'on enemy', 'pet', 'enemy id'}
 log.HEAD = table.concat(log.COLUMNS, '\t') .. '\n'
 
 local STRETCH = 5   -- seconds of swings in one line
@@ -203,7 +204,7 @@ end
 local function line(m, mob, kind, what, numbers)
     local l = {at = m.now, ready = m.now + HOLD, owner = m.owner, time = m.time, zone = m.zone, job = m.job, enemy = mob.name, level = levels[mob.index],
         kind = kind, what = what, uses = 1, hits = 0, misses = 0, crits = 0, resists = 0, damage = 0, enemies = 1, place = 1,
-        hp = overkill.hpp(mob.id) or mob.hpp, outfit = m.outfit, set = m.set, buffs = m.buffs, ['on enemy'] = effects_on(mob.id, m.now), pet = m.pet}
+        hp = overkill.hpp(mob.id) or mob.hpp, outfit = m.outfit, set = m.set, buffs = m.buffs, ['on enemy'] = effects_on(mob.id, m.now), pet = m.pet, ['enemy id'] = mob.id}
     for k, v in pairs(numbers or {}) do l[k] = v end
     return l
 end

@@ -505,7 +505,7 @@ reactions on for you. AutoPilot knows a short list of well-known ones, like Mort
 the BG Wiki page of each monster family you have met while you are on the Reactions page, one at a time, and keeps a copy for a week.
 
 Each enemy move or spell that reaches you is written down in `data/enemy_moves.tsv`: its damage and your max HP, the debuffs it gave you, how many buffs it took off,
-or that it was stopped, and by what you used. A move is suggested for that when it took 25% of your HP or more at once, left you helpless (or silenced, if you have MP), or took off 3 buffs or more.
+or that it was stopped, and by what you used, with the ID of the enemy. A move is suggested for that when it took 25% of your HP or more at once, left you helpless (or silenced, if you have MP), or took off 3 buffs or more.
 The effects are what changed in the 1.5 seconds after the move, so now and then one belongs to something else.
 
 To pick moves before you have seen them, use **Look up a monster's moves** on the Reactions page, or Moves next to a monster on the Zone page. It reads the
@@ -1499,6 +1499,8 @@ It hears this from the game itself, so it also works for what you hide in chat. 
 - Cures with the HP they gave back and who got them, debuffs taken off, and raises.
 - Damage by weaponskills, spells and abilities, and skillchains. Ordinary swings and shots are added up: one line a minute for each person and enemy.
 - Damage you all take from enemies, added up in the same way for their swings, and deaths with what did it.
+- The ID of the enemy is on each line about one, so you can tell two with the same name apart, and see which one killed somebody.
+  It is the same number in the damage log, the log of enemy moves and the one of debuffs.
 - Trusts are in it, and pets with the name of their owner. Each line has the time, the zone, and the job of who did it if the game told it. It doesn't for most trusts, or for somebody who is anonymous.
 - It only has what happened near enough for the game to tell you.
 - What you do yourself is in the other logs, and not here again: your cures in the healing log, your damage in the [Damage log](#damage-log), and enemy moves that reach you in `data/enemy_moves.tsv`.

@@ -6,11 +6,12 @@
 --   gave you     the debuffs you had right after it and not before. A move that comes with them seldom says so itself
 --   took off     how many of your good effects were gone right after it
 --   stopped by   what you had just used that can stun. Empty when somebody else may have done it
+--   enemy id     the game's own number of the enemy, as several can have the same name
 local res = require('resources')
 local diary = require('lib/diary')
 local react = require('lib/react')
 local track = require('lib/track')
-local movelog = {HEAD = 'time\tzone\tjob\tenemy\tmove\tkind\tresult\tdamage\tmax hp\tgave you\ttook off\tstopped by\n', MOST = 1e6}
+local movelog = {HEAD = 'time\tzone\tjob\tenemy\tmove\tkind\tresult\tdamage\tmax hp\tgave you\ttook off\tstopped by\tenemy id\n', MOST = 1e6}
 
 local SETTLE = 1.5 -- seconds after a move until the game has told which effects it left on you
 local JUST = 2     -- seconds in which something you used can be what stopped it
@@ -28,6 +29,7 @@ local MUTE = names(6, 29)                                      -- only worth it 
 local sums               -- sums[enemy and move] = {landed, missed, stopped, most = damage, share = % of your HP, gave = {[debuff] = times}, took}, nil until it is read
 local begun = {}         -- begun[enemy id] = {m = lib/track.lua's own move, place = where and as what}
 local waiting = {}       -- what landed on you and has to settle: {at, before = your effects, line}
+local titled             -- whether a file from an older version has got its new first line
 local used               -- the last thing you used that can stun: {name, on = enemy id, at}
 
 function movelog.path() return windower.addon_path .. 'data/enemy_moves.tsv' end
@@ -66,12 +68,14 @@ local function open()
     read(movelog.path())
 end
 -- Starts again from what is in the file.
-function movelog.forget() sums, begun, waiting, used = nil, {}, {}, nil end
+function movelog.forget() sums, begun, waiting, used, titled = nil, {}, {}, nil, nil end
 
 local function write(x)
     open()
     count(x)
     local path = movelog.path()
+    if not titled then require('lib/files').retitle(path, movelog.HEAD) end
+    titled = true
     local f = io.open(path, 'ab')
     if not f then return end
     local size = f:seek('end')
@@ -83,7 +87,7 @@ local function write(x)
         if not f then return end
     end
     if size == 0 then f:write(movelog.HEAD) end
-    local fields = {x.zone, x.job, x.enemy, x.move, x.kind, x.result, x.result == 'landed' and x.damage or '', x.max > 0 and x.max or '', x.gave, x.took > 0 and x.took or '', x.by or ''}
+    local fields = {x.zone, x.job, x.enemy, x.move, x.kind, x.result, x.result == 'landed' and x.damage or '', x.max > 0 and x.max or '', x.gave, x.took > 0 and x.took or '', x.by or '', x.id or ''}
     for i, v in ipairs(fields) do fields[i] = (tostring(v):gsub('[\t\r\n]', ' ')) end
     f:write(os.date('%Y-%m-%d %H:%M:%S'), '\t', table.concat(fields, '\t'), '\n')
     f:close()

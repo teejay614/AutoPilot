@@ -18,12 +18,14 @@
 --   amount    HP given back or damage, as the game said it. HP drained from an enemy counts as damage. For removed: how many, if the game only said that
 --   uses, hits, misses   swings on one target are added up for a minute: uses is how many rounds. misses has parries and shadows too
 --   removed   the debuff that went away
+--   enemy id  the game's own number of the enemy it is about, as several can have the same name. debuffs.tsv and enemy_moves.tsv have it too
 local res = require('resources')
 local diary = require('lib/diary')
 local every = require('lib/everyjob')
+local files = require('lib/files')
 local status = require('lib/status')
 local log = {MOST = 5e6}
-log.COLUMNS = {'time', 'seen by', 'zone', 'who', 'job', 'pet of', 'kind', 'what', 'target', 'amount', 'uses', 'hits', 'misses', 'removed'}
+log.COLUMNS = {'time', 'seen by', 'zone', 'who', 'job', 'pet of', 'kind', 'what', 'target', 'amount', 'uses', 'hits', 'misses', 'removed', 'enemy id'}
 log.HEAD = table.concat(log.COLUMNS, '\t') .. '\n'
 
 local STRETCH = 60 -- seconds of swings in one line
@@ -48,6 +50,7 @@ local friends, looked_at = {}, nil -- friends[id] = {name, job, pet_of, me, mine
 local me, zone = '', ''
 local dead = {}                  -- dead[id] = when
 local saved, wrong = 0, {}
+local titled = false            -- whether a file from an older version has got its new first line
 
 function log.path() return windower.addon_path .. 'data/party.tsv' end
 function log.on() return every.on('partylog') end
@@ -68,6 +71,8 @@ end
 local function write()
     if #lines == 0 then return end
     local path = log.path()
+    if not titled then files.retitle(path, log.HEAD) end
+    titled = true
     local f = io.open(path, 'ab')
     if not f then return end
     local size = f:seek('end')
@@ -127,8 +132,8 @@ local function line(who, kind, what, target, more)
     return l
 end
 
--- One more round of swings: it goes in the line that is open for the same two, or starts one.
-local function swing(who, kind, what, target, ids, o, now)
+-- One more round of swings: it goes in the line that is open for the same two, or starts one. ids: both, enemy: the one of the enemy.
+local function swing(who, kind, what, target, ids, o, now, enemy)
     local key = kind .. '\t' .. what .. '\t' .. ids
     local l = open[key]
     if l and (now - l.at >= STRETCH or now < l.at) then
@@ -136,7 +141,7 @@ local function swing(who, kind, what, target, ids, o, now)
         l = nil
     end
     if not l then
-        l = line(who, kind, what, target, {at = now, amount = 0, uses = 0, hits = 0, misses = 0})
+        l = line(who, kind, what, target, {at = now, amount = 0, uses = 0, hits = 0, misses = 0, ['enemy id'] = enemy})
         open[key] = l
     end
     l.amount, l.uses, l.hits, l.misses = l.amount + o.damage, l.uses + 1, l.hits + o.hits, l.misses + o.misses
@@ -168,10 +173,10 @@ local function helped(who, what, t, target)
     if (several or 0) > 0 then keep(line(who, 'removed', what, target, {amount = several})) end
 end
 
-local function died(who, what, target, id, now)
+local function died(who, what, target, id, now, enemy)
     if dead[id] and now - dead[id] < AGAIN and now >= dead[id] then return end
     dead[id] = now
-    keep(line(who, 'died', what, target))
+    keep(line(who, 'died', what, target, {['enemy id'] = enemy}))
 end
 
 local SWINGS = {[1] = '', [2] = 'Ranged'}
@@ -185,18 +190,19 @@ local function friend_did(a, who, now)
         local mob = windower.ffxi.get_mob_by_id(t.id)
         local friend = friends[t.id]
         local target = friend and friend.name or mob and mob.name or '?'
+        local foe = not friend and mob and mob.spawn_type == 16 and t.id or nil
         local o = diary.outcome(t)
         if swings then
-            if not has_damage and o.hits + o.misses > 0 then swing(who, 'swings', swings, target, a.actor_id .. ' ' .. t.id, o, now) end
+            if not has_damage and o.hits + o.misses > 0 then swing(who, 'swings', swings, target, a.actor_id .. ' ' .. t.id, o, now, foe) end
         else
             what = what or name_of(a)
             if not has_heals and (friend or mob and mob.spawn_type ~= 16) then helped(who, what, t, target) end
             -- A weaponskill or ability that missed is worth a line, a spell that was resisted is not
             if not has_damage and (o.damage > 0 or a.category ~= 4 and o.misses > 0) then
-                keep(line(who, 'damage', what, target, {amount = o.damage, uses = 1, hits = o.hits, misses = o.misses}))
+                keep(line(who, 'damage', what, target, {amount = o.damage, uses = 1, hits = o.hits, misses = o.misses, ['enemy id'] = foe}))
             end
         end
-        if o.chain and not has_damage then keep(line(who, 'skillchain', o.chain, target, {amount = o.chained})) end
+        if o.chain and not has_damage then keep(line(who, 'skillchain', o.chain, target, {amount = o.chained, ['enemy id'] = foe})) end
     end
 end
 
@@ -209,18 +215,18 @@ local function enemy_did(a, now)
             if not enemy or enemy.spawn_type ~= 16 then return end
             local o, swings = diary.outcome(t), SWINGS[a.category]
             if swings then
-                if o.hits + o.misses > 0 then swing({name = enemy.name}, 'hurt swings', swings, friend.name, a.actor_id .. ' ' .. t.id, o, now) end
+                if o.hits + o.misses > 0 then swing({name = enemy.name}, 'hurt swings', swings, friend.name, a.actor_id .. ' ' .. t.id, o, now, enemy.id) end
             else
                 what = what or name_of(a)
                 local has_move = friend.me and (a.category == 3 or a.category == 4 or a.category == 11) -- lib/movelog.lua has no switch
-                if o.damage > 0 and not has_move then keep(line({name = enemy.name}, 'hurt', what, friend.name, {amount = o.damage})) end
+                if o.damage > 0 and not has_move then keep(line({name = enemy.name}, 'hurt', what, friend.name, {amount = o.damage, ['enemy id'] = enemy.id})) end
             end
             for _, hit in ipairs(t.actions or {}) do
                 local back = hit.has_spike_effect and BACK[hit.spike_effect_message]
                 if back and (hit.spike_effect_param or 0) > 0 and not (friend.mine and require('lib/damagelog').on()) then
-                    swing(friend, 'swings', back, enemy.name, t.id .. ' ' .. a.actor_id, {damage = hit.spike_effect_param, hits = 1, misses = 0}, now)
+                    swing(friend, 'swings', back, enemy.name, t.id .. ' ' .. a.actor_id, {damage = hit.spike_effect_param, hits = 1, misses = 0}, now, enemy.id)
                 end
-                if KILLED[hit.message] or hit.has_add_effect and hit.add_effect_message == 605 then died({name = enemy.name}, what or '', friend.name, t.id, now) end
+                if KILLED[hit.message] or hit.has_add_effect and hit.add_effect_message == 605 then died({name = enemy.name}, what or '', friend.name, t.id, now, enemy.id) end
             end
         end
     end
@@ -252,7 +258,7 @@ function log.died(by, id, message, now)
         local friend = friends[id]
         if not friend or friend.me and IN_HEALS[message] and every.on('heallog') then return end
         local killer = by ~= id and windower.ffxi.get_mob_by_id(by)
-        died({name = killer and killer.name or ''}, '', friend.name, id, now)
+        died({name = killer and killer.name or ''}, '', friend.name, id, now, killer and killer.spawn_type == 16 and killer.id or nil)
     end)
 end
 
@@ -266,7 +272,7 @@ end
 -- You zone or log out, or the addon stops.
 function log.stop()
     log.save(0, true)
-    friends, looked_at, dead = {}, nil, {}
+    friends, looked_at, dead, titled = {}, nil, {}, false
 end
 
 function log.listen()
