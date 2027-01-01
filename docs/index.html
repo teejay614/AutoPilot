@@ -6713,6 +6713,9 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.74.1', items: [
+    "The skillchain card says step 2 in place of just 2. Light, Radiance, Darkness and Umbra have a colour of their own, in the pop-up too.",
+    "Cards of the same size are a little narrower, so eight fit between the game's menu and its party list. A long move name no longer runs into what it did."]},
   {version: '0.74.0', items: [
     "What you are running low on can go at the bottom of the Damage card, in place of its own box. Tick it under Overlay on the Config page, or type //ap overlay fight low.",
     "The Gear card says what your weapon is too, like Chango (GAXE) or Naegling (Sword).",
@@ -6734,8 +6737,6 @@ const NEWS = [
     "Auto can stay on when you type //lua reload autopilot. Tick \"Keep Auto on when I reload\" on the Config page, or type //ap use stayon on. It keeps your camp too. It is off until you ask for it."]},
   {version: '0.67.2', items: [
     "With Chango, AutoPilot knows that Upheaval after another Upheaval makes Light, also without aftermath. It counted on that only with aftermath before. The same goes for the other Aeonic weapons and their own weaponskill."]},
-  {version: '0.67.1', items: [
-    "With each box of the fight window on its own, the skillchain box is only on your screen while there is a skillchain. To drag it, type //ap overlay move, which shows an example."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
