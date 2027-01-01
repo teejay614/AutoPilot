@@ -1,5 +1,5 @@
 -- Says in party chat when you get an ailment that stops you, so someone can help. Off until you switch it on.
--- It first gives them a few seconds, and says nothing when it is gone by then.
+-- It first gives them a few seconds, and says nothing when it is gone by then. Only Dispel and Stun are asked for right away.
 -- Two on the list are not ailments: 'erase' is anything on you that Erase takes off, and 'dispel' a buff on the enemy you fight.
 -- It also asks for Stun when that enemy starts a move you picked. Those are on a list of their own.
 -- The game lets you chat while you are asleep, petrified, stunned or charmed, so the message still goes out.
@@ -12,7 +12,6 @@ callout.DEFAULT = 'sleep,petrification,terror,charm,doom,silence,amnesia'
 callout.WAIT = 30 -- seconds before the same ailment is called out again
 callout.PATIENCE = 5 -- seconds your party gets to help before it asks
 
-local AT_ONCE = {doom = true, charm = true} -- there is no time to wait with these
 local NEARLY_DEAD = 15 -- % HP: below this a Dispel comes too late to matter
 local function set(...) local t = {} for _, n in ipairs({...}) do t[n] = true end return t end
 local CAN = {dispel = set('RDM', 'BRD', 'SCH', 'COR', 'BLU'), erase = set('WHM', 'SCH', 'DNC'),
@@ -123,8 +122,8 @@ function callout.gain(id, settings, res, now)
     local name = buff and buff.en and buff.en:lower()
     if not name then return end
     if on[name] then
-        ask(name, now, AT_ONCE[name] and 0 or callout.PATIENCE, function()
-            return (AT_ONCE[name] or on_you(id)) and someone_to_tell() and (SAY[name] or (buff.en .. '!'))
+        ask(name, now, callout.PATIENCE, function()
+            return on_you(id) and someone_to_tell() and (SAY[name] or (buff.en .. '!'))
         end)
     elseif on.erase and ERASE[id] then
         ask('erase', now, callout.PATIENCE, function() return on_you(id) and someone_to_tell(CAN.erase) and please(7024, ERASED[id] or buff.en) end)
@@ -168,7 +167,7 @@ function callout.foe(a, settings, res, now, takes_off)
         local hit = t.id == foe.id and t.actions and t.actions[1]
         local id = hit and status.gains(hit.message) and hit.param
         if id and takes_off(id) and res.buffs[id] then
-            ask(foe.name .. ':' .. id, now, callout.PATIENCE, function(at)
+            ask(foe.name .. ':' .. id, now, 0, function(at)
                 return fighting(a) and status.of(foe.id, at)[id] and someone_to_tell(CAN.dispel)
                     and ('%s %s! %s: %s'):format(DISPEL, PLEASE, foe.name, WORD[id] and word(WORD[id]) or res.buffs[id].en)
             end)
