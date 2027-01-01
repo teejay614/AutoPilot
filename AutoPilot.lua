@@ -157,7 +157,7 @@ local shared = {
     leaving = nil,                 -- an enemy it stopped fighting because it can't get there
     camp = nil, camp_check = nil,  -- where you set up camp, and whether to see if it is still close
     homeward = nil,                -- what lib/support.lua remembers while it walks back there
-    unreachable = {},              -- places it couldn't get to, {x, y, from = where you were, till, times}
+    unreachable = {},              -- places it couldn't get to, {x, y, id = the enemy, from = where you were, till, times}
     ws_gap = nil,                  -- how close this enemy needs you for a weaponskill
     trust_fails = 0,               -- trusts refused in a row
     powers = {},                   -- HP your own cures restore, learned as you cast them
@@ -700,9 +700,9 @@ local function move(s)
             shared.unreachable[#shared.unreachable + 1] = place
         end
         place.x, place.y, place.from, place.times = t.x, t.y, {x = s.me.x, y = s.me.y}, place.times + 1
-        place.till = place.times == 1 and s.now + 60 or math.huge -- one more try, then not until you go somewhere else
+        place.id, place.till = t.id, s.now + (place.times == 1 and 60 or 120) -- never for good: another enemy may come to that spot
         shared.busy_until, shared.busy_text = s.now + LEAVE_TIME, problem .. ', looking for another enemy'
-        problem = problem .. (place.times == 1 and ', leaving it alone for a minute' or ', skipping it until you move away from here')
+        problem = problem .. (place.times == 1 and ', leaving it alone for a minute' or ', leaving it alone for two minutes')
     elseif gave_up then problem = problem .. ', trying again soon' end
     if problem then note(problem) end
     if go and go.run then

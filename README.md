@@ -591,8 +591,9 @@ All of this is off until you turn it on, on the Combat page or with the commands
 - **Run to the enemy**: with "Get close enough to hit" on, as it is at first, it stops about 1 yalm from the enemy's edge. Turn that off
   to choose your own distance, and to back away when too close. It runs in a straight line at the enemy, as Silmaril did, and doesn't
   step aside. It can't see walls, so if it gets no closer for 10 seconds it stops and waits 15 seconds. In `list` and `any` it stops attacking instead, and picks another.
-  It leaves that enemy and any within 10 yalms of it alone for a minute. If it fails there again, it skips them until you move
-  30 yalms away, zone, or turn Auto off and on. Distance is from the enemy's edge to yours. Weaponskills need about 3 yalms.
+  It leaves that enemy and any within 4 yalms of it alone for a minute, or two minutes if it fails there again. Moving 30 yalms away,
+  zoning, or turning Auto off and on ends that sooner. With nothing else to attack, the box says so, like
+  "Skipping Locus Dire Bat: couldn't get to it, trying again in 45s". Distance is from the enemy's edge to yours. Weaponskills need about 3 yalms.
 - **Abilities on the way**: once it has attacked and is running to the enemy, it uses your abilities that go on an enemy as soon as each one reaches,
   like Provoke from about 15 yalms. The box says "Provoke on the way to Sinewy Matamata". There is nothing to switch on: it does this with every such ability you have on.
   - If the enemy isn't on you yet, Provoke goes before Hasso, Berserk and the like. The rest of the run is for those.

@@ -513,7 +513,7 @@ function snapshot.take(now)
     end
     for i = #shared.unreachable, 1, -1 do -- try again later, or once you have gone somewhere else
         local u = shared.unreachable[i]
-        if (u.from.x - me.x) ^ 2 + (u.from.y - me.y) ^ 2 > 30 ^ 2 then table.remove(shared.unreachable, i) end
+        if now > u.till + 300 or (u.from.x - me.x) ^ 2 + (u.from.y - me.y) ^ 2 > 30 ^ 2 then table.remove(shared.unreachable, i) end
     end
     s.unreachable = {}
     for _, u in ipairs(shared.unreachable) do if now < u.till then s.unreachable[#s.unreachable + 1] = u end end
