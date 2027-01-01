@@ -101,13 +101,13 @@ Tick **Fight window**, or type `//ap overlay fight on`, and one box goes in plac
 
 ```
 AutoPilot ON  WAR/SAM     Exemplar 88.2k/hr  ML 24 in 2h 10m     Limit 61.4k/hr  12/30 merits
-YOU  TP 1,840                | LOCUS GHOST CRAB  61%  +2    | DEBUFFS             | PARTY DEBUFFS               | SCOREBOARD            | SKILLCHAIN 2  GO 4.2s
+YOU  TP 1,840                | LOCUS GHOST CRAB  61%  +2    | DEBUFFS             | PARTY DEBUFFS               | DAMAGE                | SKILLCHAIN 2  GO 4.2s
 Now  Using King's Justice    | Now  Bubble Shower    on you | Paralyze II    ! ~8 | You      STR Down           | Teejay     61% 412.0k | Fusion
  3s  Upheaval         21,287 |  8s  Big Scissors        339 | Slow II         ~24 | Joachim  Silence, Poison +1 | Joachim    14%  94.5k |  > King's Justice Lv.3 Light
  9s  Full Break        7,293 | 19s  Bubble Shower  STR Down | Dia III       ~2:44 | Ulmia    Bio*               | Apururu    11%  74.3k |    Ukko's Fury    Lv.3 Light
-14s  Berserk                 | 31s  Metallic Body   stopped | Distract III  ~4:38 |                             | Ulmia       9%  60.8k |
-21s  Ukko's Fury      23,474 | 44s  Big Scissors     missed |                     |                             | Qultada     5%  33.8k |
-29s  Full Break        3,220 | 52s  Big Scissors        247 |                     |                             |                       | MB 8s Fire, Light
+14s  Berserk                 | 31s  Metallic Body   stopped | Distract III  ~4:38 |                             | HEALS                 |
+21s  Ukko's Fury      23,474 | 44s  Big Scissors     missed |                     |                             | Apururu    105  31.0k |
+29s  Full Break        3,220 | 52s  Big Scissors        247 |                     |                             | Joachim     42  12.4k | MB 8s Fire, Light
 ```
 
 **The tall box** has the same in less width. Type `//ap overlay fight tall`, and `//ap overlay fight wide` to go back, or choose under **Shape** on the page:
@@ -133,7 +133,9 @@ SKILLCHAIN  GO 4.2s   Fusion   step 2
 - **Party debuffs**: who in your party has any, you and your trusts too. Red stops them from acting, yellow is something you can remove, `+1` is how many more there are, and a `*` seems to come from an enemy's aura. The box for it stays away then. With Auto off that box is back, if you have it on.
 - **Skillchain**: how long to wait, or how long you still have, and which of your weaponskills go on from it. `>` is the one AutoPilot picks. On a mage it says which elements to magic burst, and the wide strip does so on every job, after `MB`.
 - **Points**: on the first line, how many you get an hour and how long it is to your next level. Only the kinds you are getting, and only while Points an hour is on. That box stays away then too.
-- **Scoreboard**: the five with the most damage, their share and their total. `SC` is a skillchain. It is there while the scoreboard is on, and the scoreboard's own box stays away then. With Auto off that box is back.
+- **Damage**: the three with the most, from the scoreboard, with their share and their total. `SC` is a skillchain.
+- **Heals**: the two who gave your party and alliance the most HP back, with how much a second and their total. It also counts what your chat log leaves out. Regen and potions are not in it. `//sb reset` starts it again, with the damage.
+- Both are there while the scoreboard is on, and the scoreboard's own box stays away then. With Auto off that box is back.
 - The boxes for debuffs on your target and enemy moves stay away while it is on, and the Skillchains box is turned off. `//ap show skillchains on` brings that one back.
 - With Auto off it is one line. While you fish, craft or record a route, you see the usual box.
 

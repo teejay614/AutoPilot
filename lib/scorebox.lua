@@ -1,5 +1,6 @@
 -- What the scoreboard's box says: the names with the most damage, as Name, DPS, Pct and Total, and nothing else unless you switch it on.
 -- It takes the place of the box in displays/scoreboard/display.lua, so that file stays as its author made it.
+local heals = require('lib/heals')
 local scorebox = {}
 
 scorebox.ADDED = {showstatus = false, showmobs = false} -- settings of ours: the "DPS: Active" line, and the "Mobs" line also without a filter
@@ -48,6 +49,7 @@ local function away() return joined or asked ~= nil and os.clock() - asked < AWA
 -- Puts it in the scoreboard. env is the world lib/displays.lua made for it.
 function scorebox.setup(env)
     world, box = env, nil
+    heals.clear()
     local Display = env.require('display')
     function Display:update()
         box = self
@@ -69,7 +71,10 @@ function scorebox.setup(env)
             hidden = true
         end
     end
-    Display.reset = Display.update -- //sb reset asks for this, just before it forgets the damage
+    function Display:reset() -- //sb reset asks for this, just before it forgets the damage
+        heals.clear()
+        self:update()
+    end
 end
 
 local function short(n) return n >= 1e6 and ('%.2fM'):format(n / 1e6) or n >= 1e4 and ('%.1fk'):format(n / 1e3) or ('%.0f'):format(n) end
@@ -85,6 +90,14 @@ function scorebox.top(count, me, now)
         local name, damage = rows[i][1], rows[i][2]
         out[i] = {name = (name:gsub('^Skillchain', 'SC')), share = total > 0 and 100 * damage / total or 0, total = short(damage), me = name == me}
     end
+    return out
+end
+
+-- The names who healed the most, in the same way: {{name, a_second, total, me}}. Nothing while the scoreboard is off.
+function scorebox.healers(count, me)
+    if not (require('lib/displays').find('scoreboard').on and box) then return end
+    local out = heals.top(count, me, world.dps_clock.clock)
+    for i, p in ipairs(out) do out[i] = {name = p.name, a_second = p.a_second and short(p.a_second), total = short(p.hp), me = p.me} end
     return out
 end
 
