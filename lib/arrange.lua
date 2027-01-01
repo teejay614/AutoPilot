@@ -19,7 +19,7 @@ function arrange.places(screen, wide, high, letters)
     local function across(key) return letters[key] * wide + 2 * frames.BESIDE end
     local function at(key, x, y) out[key] = {math.floor(x + frames.BESIDE + 0.5), math.floor(y + frames.ABOVE + 0.5)} end
 
-    local row, gap, total = {'you', 'chain', 'foe', 'debuffs'}, 10, -10
+    local row, gap, total = {'you', 'chain', 'foe', 'debuffs', 'party'}, 10, -10
     for _, key in ipairs(row) do total = total + across(key) + gap end
     local x = math.max(4, math.min((screen.ui_x_res - total) / 2, screen.ui_x_res - RIGHT - total))
     local y = math.max(4, screen.ui_y_res - CHAT - high)
@@ -29,17 +29,17 @@ function arrange.places(screen, wide, high, letters)
         x = x + across(key) + gap
     end
 
-    -- On a low screen the column goes on beside itself. Your party's debuffs start the last one, as that box grows.
+    -- On a low screen the column goes on beside itself. Your points start the last one, as that box comes and goes.
     local left, top, widest, bottom = LEFT, TOP, 0, y - gap
     local function beside() left, top, widest = left + widest + gap, TOP, 0 end
-    for _, c in ipairs({'gear', 'points', 'damage', 'taken', 'supplies'}) do
+    for _, c in ipairs({'gear', 'damage', 'taken', 'supplies'}) do
         local tall = arrange.TALL[c] * high + frames.STEP
         if top + tall > bottom and top > TOP then beside() end
         at(c, left, top)
         widest, top = math.max(widest, across(c)), top + tall
     end
     beside()
-    at('party', left, top)
+    at('points', left, top)
     return out
 end
 

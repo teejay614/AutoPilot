@@ -142,9 +142,10 @@ Your equipment is at its right end. It needs a screen about 1900 wide for all of
 - The first line, with Auto and your job, is a box of its own too. Taken and Heals share one.
 - **Points an hour** get a small box of their own, in place of the long first line. It starts at the nearest free place, and is there while you are getting any.
 - The box of **Party debuffs** grows, so after something like Bad Breath you see all of them, on up to four lines for each person. The **Skillchain** box is only there while there is one, and `//ap overlay move` shows an example to drag. It gets a second line when the elements to burst don't fit on one.
+  On the lower half of your screen both grow upwards, so they stay off your chat.
 - Your equipment goes back to its own place, and you drag that one as well.
-- **Arrange my boxes** on the page, or `//ap overlay arrange`, puts them in a layout like the one of FFXIV. What you watch in a fight goes in a row above your chat: You, Skillchain, your enemy and its debuffs.
-  Gear, Points, Damage, Taken and what you are low on go down the left edge, with Party debuffs beside them. You can still drag each one.
+- **Arrange my boxes** on the page, or `//ap overlay arrange`, puts them in a layout like the one of FFXIV. What you watch in a fight goes in a row above your chat: You, Skillchain, your enemy, its debuffs and Party debuffs.
+  Gear, Damage, Taken and what you are low on go down the left edge, with Points beside them. You can still drag each one.
   **Back to my own places**, or `//ap overlay arrange back`, undoes it.
 - **Your screen** on the page is a small picture of your screen with these boxes on it. Drag one there, and it moves in the game.
 - **Saved layouts**: give where your boxes are now a name, like solo or party, and switch between them on the page or with `//ap overlay layout solo`. `//ap overlay layout save solo` saves one and `delete solo` deletes it.

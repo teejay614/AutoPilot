@@ -442,12 +442,27 @@ test('arranging the boxes: a row above the chat, the rest at the left edge, and 
     apart(strip.boxes())
     same(at('you').y, at('foe').y, 'one row') same(at('foe').y, at('debuffs').y, 'one row')
     check(at('you').x < at('foe').x and at('foe').x < at('debuffs').x, 'the order of the row')
-    check(at('party').x < at('you').x and at('party').y < at('you').y, 'party debuffs are not at the left')
+    check(at('party').x > at('debuffs').x and at('party').y == at('you').y, 'party debuffs are not at the end of the row')
     ap('overlay arrange') play(1) -- twice doesn't lose the first places
     ap('overlay arrange back') play(1)
     local now = places()
     for key, p in pairs(was) do same(now[key], p, key .. ' after going back') end
     clear() ap('overlay arrange back') check(said('nothing to go back to'), 'it does not say so')
+end)
+
+test('a box that grows goes up at the bottom of the screen, and stays put when you drag it', function()
+    local lines = 7
+    local function show() strip.show({first = 'AutoPilot', columns = {{key = 'party', text = ('PARTY\n'):rep(lines - 1) .. 'x', letters = 21, lines = lines}}}) return strip.boxes()[1] end
+    begin('WAR', 'SAM') ap('overlay fight wide') play(1) ap('overlay arrange') play(1)
+    local usual = show()
+    lines = 15
+    local more = show()
+    same(more.y + more.high, usual.y + usual.high, 'its bottom edge') check(more.high > usual.high + 100, 'it did not grow')
+    lines = 7 same(show().y, usual.y, 'after it got smaller again')
+    strip.move('party', 300, 100, {pos = function() return 0, 0 end})
+    usual = show() lines = 15 more = show()
+    same(more.y, usual.y, 'its top edge at the top of the screen')
+    ap('overlay arrange back') play(1)
 end)
 
 test('the arranged boxes fit next to each other on every screen', function()
