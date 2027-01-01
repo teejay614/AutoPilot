@@ -1032,24 +1032,26 @@ local function draw()
     if data.fight and data.fights and not rod.on and not data.craft.on and not (data.route and data.route[1] == 'record') then -- those have lines of their own
         local shape = settings.fight_shape
         local fightbox, me = require('lib/fightbox'), windower.ffxi.get_player().name
-        data.fight.scores = data.on and require('lib/scorebox').top(fightbox.DEALT, me, os.clock()) or nil
-        data.fight.heals = data.on and require('lib/scorebox').healers(fightbox.HEALED, me) or nil
-        data.fight.hurt = data.on and require('lib/scorebox').healers(fightbox.HURT, me, true) or nil
-        data.fight.points = data.on and require('lib/points').brief(os.clock()) or nil
+        -- the cards stay with Auto off too, when you keep your boxes then
+        data.up = data.on or settings.fight_apart and shape == 'wide' and not require('lib/everyjob').on('offhides')
+        data.fight.scores = data.up and require('lib/scorebox').top(fightbox.DEALT, me, os.clock()) or nil
+        data.fight.heals = data.up and require('lib/scorebox').healers(fightbox.HEALED, me) or nil
+        data.fight.hurt = data.up and require('lib/scorebox').healers(fightbox.HURT, me, true) or nil
+        data.fight.points = data.up and require('lib/points').brief(os.clock()) or nil
         if not settings.fight_taken then data.fight.hurt = false end
         if not settings.fight_heals then data.fight.heals = false end
-        -- With Auto off it is one line, so the box for it is there then. Not with each card on its own: then both stay away until it is on again.
+        -- With Auto off it is one line, so the box for it is there then. Not with each card on its own: then it is a card, or stays away until Auto is on again.
         shared.party_shown = data.on or settings.fight_apart and shape == 'wide'
         if shape == 'small' then
             data.fight.mine = data.on and require('lib/scorebox').mine(me, os.clock()) or nil
             shared.show_box(nil, nil, {data, data.fight, os.clock(), placing})
         elseif shape ~= 'tall' then
-            data.fight.gear = data.on and settings.fight_gear and gearswap.look() or nil
-            shared.low_shown = settings.fight_low and settings.fight_apart and (data.fight.scores ~= nil or not data.on)
+            data.fight.gear = data.up and settings.fight_gear and gearswap.look() or nil
+            shared.low_shown = settings.fight_low and settings.fight_apart and (data.fight.scores ~= nil or not data.up)
             data.fight.low = shared.low_shown and shared.low or nil
             data.fight.points_first, data.fight.note_first = settings.fight_points, settings.fight_now
             local what = fightbox.strip(data, data.fight, settings.fight_apart, placing, settings.fight_same)
-            what.gear, what.equipment = data.fight.gear ~= nil, data.on and settings.fight_equipment
+            what.gear, what.equipment = data.fight.gear ~= nil, data.up and settings.fight_equipment
             shared.show_box(nil, what)
         else shared.show_box(fightbox.text(data, data.fight)) end
         return
