@@ -6655,6 +6655,11 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.50.0', items: [
+    "Friends can join your party with a tell. AutoPilot ends the fight, sends your trusts away, invites them, waits until they are there, and calls trusts for the places left. Type //ap invite on, and //ap invite add with their name.",
+    "They can say what they come as, like \"inv healer\", and a trust preset then leaves that place to them. With no healer among you, the healer trust comes first.",
+    "It can set Level Sync too: to whoever joined, to the lowest level, or to one player. That starts off.",
+    "Everything is on the Party invites page as well. This does the work of the addon PartyManager."]},
   {version: '0.49.1', items: [
     "The Commands page has a new look: every //ap command is a row with a coloured label that says what kind it is, and opens to show all you can type, what each word can be, and an example to copy.",
     "Commands of old addons, like //sb, are now shown with the //ap command that does the same. Use whichever you like.",
@@ -6686,8 +6691,6 @@ const NEWS = [
   {version: '0.44.0', items: [
     "The Skillchains box stays on screen now, and says \"No skillchain open\" when there is none. It still hides in cutscenes and while you zone. To see it only during a skillchain, open its Choices in Config and switch off \"Stay on screen without a skillchain\".",
     "The Skillchains box looks like AutoPilot's other boxes: the same text size, see-through background and border. A size or background you chose yourself stays, and you can now change its background under its Choices."]},
-  {version: '0.43.1', items: [
-    "Your own skillchain order works better next to other players. When somebody else's weaponskill comes in between and your next step doesn't fit on it, AutoPilot closes it with one of yours that does, instead of starting over."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
