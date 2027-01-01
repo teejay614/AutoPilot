@@ -1,5 +1,5 @@
 """Checks what tools/release.py decides and does, in throwaway repositories, without sending anything."""
-import os, pathlib, re, subprocess, sys, tempfile
+import contextlib, io, os, pathlib, re, subprocess, sys, tempfile
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(root, 'tools'))
@@ -161,7 +161,9 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
     git(other, 'pull', '-q', 'origin', 'main')
     commit(other, {'changes/more.md': 'fix\nMore.\n', 'docs/history.js': 'broken'})
     git(other, 'push', '-q', 'origin', 'HEAD:refs/heads/main')
-    assert stops('ship') is None and asked[-2][3] == 'v0.16.1' and 'More.' in asked[-1]
+    with contextlib.redirect_stdout(io.StringIO()) as said: # or GitHub shows the warning with each pull request
+        assert stops('ship') is None and asked[-2][3] == 'v0.16.1' and 'More.' in asked[-1]
+    assert '::warning::' in said.getvalue()
     assert git(github, 'show', 'main:docs/history.js') == 'broken'
     if on is None:
         del os.environ['GITHUB_ACTIONS']
