@@ -293,7 +293,7 @@ function landed.action(a)
     elseif #props > 0 then
         local weapon = snapshot.main_weapon()
         local a = snapshot.AEONIC[weapon]
-        if mine and a and a[1] == skill.en and snapshot.aeonic_from(player, weapon) == 1 then props[#props + 1] = a[2] end
+        if mine and a and a[1] == skill.en then props[#props + 1] = a[2] end
         c = {props = props, step = 1, history = {}}
     else
         return

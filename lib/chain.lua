@@ -53,9 +53,9 @@ local function has_aftermath(step, opt)
     return opt.aeonic_from ~= nil and step >= opt.aeonic_from
 end
 
--- A weaponskill's properties at a given step (an aeonic weapon with aftermath adds one).
-local function props_at(ws, step, opt)
-    if ws.aeonic and has_aftermath(step, opt) then
+-- A weaponskill's properties. An aeonic weapon always adds one to its own weaponskill, the aftermath only makes Radiance or Umbra of it.
+local function props_of(ws)
+    if ws.aeonic then
         local t = {}
         for _, p in ipairs(ws.props) do t[#t + 1] = p end
         t[#t + 1] = ws.aeonic
@@ -66,7 +66,7 @@ end
 
 -- Link a weaponskill onto what is on the enemy, aftermath included. Same results as chain.link.
 function chain.link_ws(active, ws, step, opt)
-    return chain.link(active, props_at(ws, step, opt), opt.broken, step, has_aftermath(step, opt))
+    return chain.link(active, props_of(ws), opt.broken, step, has_aftermath(step, opt))
 end
 
 local NOTHING = {len = 0, score = 0, path = {}}
@@ -117,7 +117,7 @@ function chain.walk(list, opt)
         local result, level
         if active then result, level = chain.link_ws(active, ws, step, opt) end
         step = result and step + 1 or 1
-        active = result and {result} or props_at(ws, 1, opt)
+        active = result and {result} or props_of(ws)
         -- Using an aeonic weapon's own weaponskill gives at least level 1 aftermath for the steps after it.
         if ws.aeonic then opt.aeonic_from = math.min(opt.aeonic_from or 3, 3) end
         if level == 4 or step >= chain.MAX_STEPS then active = nil end
@@ -131,7 +131,7 @@ function chain.plan(steps, list, opt)
     opt = opt or {}
     local memo, best = {}, nil
     for _, ws in ipairs(list) do
-        local rest = extend(props_at(ws, 1, opt), 1, steps - 1, list, opt, memo)
+        local rest = extend(props_of(ws), 1, steps - 1, list, opt, memo)
         local option = {len = 1 + rest.len, score = rest.score + (ws.bonus or 0)}
         if better(option, best) then
             option.path = prepend({name = ws.name}, rest.path)
