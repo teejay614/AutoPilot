@@ -66,3 +66,71 @@ test('the addon says it in chat', function()
     check(said(LINE), 'it does not say so')
     f = io.open(path, 'wb') f:write(old) f:close()
 end)
+
+------------------------------------------------------------------ reloading by itself
+
+test('it reloads once, when the update is all there and nothing is going on', function()
+    begin()
+    same(updated.due(0, true), false, 'without an update')
+    run(0, 60)
+    disk['ap/lib/hunt.lua'] = 'new'
+    run(60.5, 64)
+    same(updated.due(64, true), false, 'while the update may still be going on')
+    run(64.5, 100)
+    same(updated.due(100, false), false, 'in a fight')
+    same(updated.due(101, true), false, 'the fight is only just over')
+    same(updated.due(101.5, false), false, 'the next one')
+    same(updated.due(102.5, true), false, 'over again')
+    same(updated.reloading(103), false, 'before it reloads')
+    same(updated.due(103.6, true), true, 'between two fights')
+    same(updated.reloading(104), true, 'while it reloads')
+    same(updated.due(110, true), false, 'again right away')
+end)
+
+test('not when the update was put back', function()
+    begin()
+    disk['ap/lib/hunt.lua'] = 'new'
+    run(0, 20)
+    disk['ap/lib/hunt.lua'] = 'hunt'
+    updated.due(20, true)
+    same(updated.due(22, true), false, 'reloads')
+end)
+
+local RELOAD = 'lua reload autopilot'
+local function with_update(what) -- puts a new file in the folder, and the old one back afterwards
+    local path = windower.addon_path .. 'lib/hunt.lua'
+    local old = read_file(path)
+    local function put(text) local f = io.open(path, 'wb') f:write(text) f:close() end
+    fire('load') play(5)
+    clear()
+    put(old .. '\n-- new')
+    local ok, problem = pcall(what)
+    put(old)
+    if not ok then error(problem, 0) end
+end
+
+test('the addon only reloads itself with the switch on', function()
+    ap('use newest off')
+    with_update(function()
+        play(120)
+        check(not ordered(RELOAD), 'it reloads for somebody who never asked')
+    end)
+end)
+
+test('it waits for the end of the fight, and Auto goes on without the other switch', function()
+    local file = windower.addon_path .. 'data/again_' .. game.player.name .. '.json'
+    ap('use stayon off') ap('use newest on') ap('on')
+    with_update(function()
+        game.player.status = 1
+        play(120)
+        check(said('reloads by itself'), 'it does not say what it will do')
+        check(not ordered(RELOAD), 'it reloads in a fight')
+        game.player.status = 0
+        play(5)
+        check(ordered(RELOAD), 'it does not reload after it')
+        fire('unload')
+        check(windower.file_exists(file), 'Auto does not go on')
+        os.remove(file)
+    end)
+    ap('off') ap('use newest off')
+end)

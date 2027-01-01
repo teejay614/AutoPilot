@@ -37,6 +37,7 @@ Good to know:
 
 Unzip the new version over the old folder and type `//lua reload AutoPilot`, or use `git pull` if you cloned it.
 If you forget to reload, AutoPilot says so in chat about a minute later, and again every half hour. Until you reload, the game still runs the old one.
+With "Reload by itself after an update" on the Config page, it does that for you between two fights. That is handy when you are away for hours, but nobody is there if the new version has a mistake in it.
 An update from the zip never changes your profiles or the choices in `data/`. The zip leaves out `profiles/*.json`: those in this repo are the owner's own, so a `git pull` takes them to the owner's other PCs. It does replace the job files in `gearswap/data/`, so name yours after your character, like `Anna_WAR.lua`. Those are used first and no update touches them.
 
 ## What is in here
@@ -207,6 +208,7 @@ Below that, the Config page has the settings you only want to set once:
 | **Hide my boxes when I turn Auto off** | `//ap off` and the Auto button also take the boxes off your screen: see [Displays](#displays) |
 | **Turn Auto off when I zone** | You turn it on again yourself in the new zone |
 | **Keep Auto on when I reload** | After `//lua reload autopilot`, Auto goes on by itself after two seconds, with the same camp. Only if it was on, and you are still in the same zone and on the same job. `//ap use stayon on` does the same. Off to start with |
+| **Reload by itself after an update** | When a new version is in your folder, AutoPilot reloads as soon as you are between two fights, and not while you cast, pull, fish or craft. Auto goes on afterwards with the same camp, if it was on. It says so in chat and in the Diary. It doesn't get updates for you. `//ap use newest on` does the same. Off to start with |
 | **Low HP gear** | Changes to safer gear when your HP is low: below which HP%, to which gear mode, and until which HP% |
 | **Diary** | Writes down what you do each day |
 | **Healing log**, **Debuff log** | Write down your cures and raises, and how long debuffs last |
