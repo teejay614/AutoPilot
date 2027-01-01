@@ -104,6 +104,7 @@ return {
         'limbus  finds the ??? and roaming NMs in Temenos and Apollyon, and says which floor. //limbus lists them, //limbus copy copies that for Discord, //limbus box',
         'hunt  the Adoulin NMs that leave a Treasure Box or Chest: when they can be back, your keys and what you still miss. //hunt lists it, //hunt kills says when you killed each, //hunt skip <name> and //hunt add <name> choose which ones, //hunt none and //hunt all for the area you are in, //hunt box, //hunt slack <link> for a message in your own Slack, //hunt help'}},
     {'trust', 'your trust party', {'trust [on|off]  call them when out of combat', 'trust add <name>', 'trust clear  empty the list', 'trust list',
+        'trust priority <trusts|none>  who gets a place first when there are other players in your party', 'trust first <trusts|none>  who is called before the others',
         'trust remove <name>', 'trust save  use the trusts you have out now', 'trust use <preset|own>  what this job uses',
         'trust preset  the list for every job that has none of its own, and who it picks', 'trust preset [on|off]', 'trust preset set <roles or names>  like geo, geo, brd, brd, tank',
         'trust preset add|remove <role or name>  roles: geo, brd, tank, rdm, whm, cor', 'trust preset save  use the trusts you have out now',

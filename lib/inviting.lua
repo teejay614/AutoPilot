@@ -127,11 +127,12 @@ local function count(s, role)
 end
 
 -- The places of a trust preset that the players with you fill already, like {whm = 1}. nil when there are none, or this is off.
-function inviting.covered(s)
-    if not load().on then return end
+-- first: who you gave priority with //ap trust priority. That works with this off too.
+function inviting.covered(s, first)
+    if not first and not load().on then return end
     local _, n = people(s)
     if n == 0 then return end
-    local out = {first = load().first, players = n}
+    local out = {first = first or load().first, players = n}
     for name in pairs((people(s))) do
         local step = comes_as(s, name).step
         if step then out[step] = (out[step] or 0) + 1 end

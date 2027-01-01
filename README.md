@@ -378,6 +378,16 @@ You can only have five, so the red mage and healer come when you haven't learned
 
 The presets are kept for each character, in `data/NAME_trusts.json`.
 
+### Priorities with other players
+
+With other players in your party there isn't room for all your trusts. Say who gets a place first, and it counts for every job, with a preset or a list of its own:
+
+- `//ap trust priority monberaux, sylvie, cornelia, joachim, ulmia`: from the left. The places that are left after these go to the others you use.
+  A healer like Monberaux stays home when a White Mage is in your party, or you are one. Players take the place of a trust with their job, so with a Bard there is one bard trust less.
+  `//ap invite role <name> healer` says that somebody on another job heals.
+- `//ap trust first cornelia`: out of those that get a place, she is called before the others. The sooner you call a trust, the closer it follows you.
+- `none` instead of names empties one, and without names it says what you chose. Both are on the Trusts page too. Trusts that are already out are not sent away for it.
+
 ### A list for one job
 
 Pick up to five on the Trusts page (type a name, job or role to search), or get them out yourself and type `//ap trust save`. With this on, Auto calls any that are

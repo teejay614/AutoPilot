@@ -596,9 +596,9 @@ snapshot.setup({shared = shared, note = note, gear = gear, known = known, rod = 
     ja_by_name = ja_by_name, trust_by_name = trust_by_name, casts = CASTS,
     profile = function() return switches.parts.profile(profile) end, saved = function() return saved end, on = function() return on end,
     covered = function(s)
-        if not switches.parts.uses('inviting') then return end
-        local inviting = require('lib/inviting')
-        return inviting.covered(s), switches.parts.uses('trusts') and inviting.recall() or nil
+        local inviting, uses, first = require('lib/inviting'), switches.parts.uses('inviting'), require('lib/trustpresets').priority()
+        if not uses and not first then return end
+        return inviting.covered(s, first), uses and switches.parts.uses('trusts') and inviting.recall() or nil
     end})
 
 ------------------------------------------------------------------ acting

@@ -454,6 +454,16 @@ local OWN = {
             {id = 'stop', label = 'Stop inviting', there = inviting.busy, act = function() inviting.stop() return 'Stopped.' end},
         }
     end},
+    {key = 'trustorder', name = 'Trust priorities', of = function()
+        local presets = require('lib/trustpresets')
+        local function names(id, label, note)
+            return list(id, label, function() return presets.names(id) end, function(_, v) return presets.set_names(id, #v > 0 and table.concat(v, ', ') or 'none') end, note, 'Trust name')
+        end
+        return {
+            names('priority', 'Who gets a place first', 'From the top. Healers stay home when a player heals, and players take the place of a trust with their job'),
+            names('first', 'Called before the others', 'The sooner you call a trust, the closer it follows you'),
+        }
+    end},
     {key = 'modes', name = 'Gear', of = function()
         local g, t = ctx.gear, {}
         if not g.linked then return t end
@@ -514,7 +524,7 @@ local function describe(key, name, d, all)
     end
     return t
 end
-local OWN_PART = {follow = 'following', inviting = 'inviting', modes = 'gear'}
+local OWN_PART = {follow = 'following', inviting = 'inviting', trustorder = 'trusts', modes = 'gear'}
 local function find(key, id)
     local off = require('lib/parts').refuse(OWN_PART[key] or key == 'shopprices' and 'prices')
     if off then return nil, off end
