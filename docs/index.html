@@ -6697,6 +6697,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.66.1', items: [
+    "When AutoPilot asks your party for rolls, songs, Haste and other buffs, all of it is in auto-translate words now, like {Phantom Roll} {Can I have it?}. Japanese players read it as a polite question in Japanese."]},
   {version: '0.66.0', items: [
     "You can drag each box of the wide fight window on its own now, and put it where you want. Type //ap overlay fight apart, or tick it under Overlay on the Config page.",
     "They start where they were in the strip, and it remembers where you put them. The same command again puts them back together."]},
@@ -6723,8 +6725,6 @@ const NEWS = [
   {version: '0.62.0', items: [
     "The fight window has a third shape: a small box with only how you keep up in damage, who in your party has a debuff, and your enemy's last three moves. Type //ap overlay fight small, or choose it under Shape on the Config page.",
     "With it, a skillchain comes up in a box of its own near the middle of your screen, and goes away 5 seconds after it is over. //ap overlay popup 10 makes that longer, and //ap overlay move lets you drag it."]},
-  {version: '0.61.0', items: [
-    "Closing a skillchain goes by damage now: the weaponskill and the skillchain together, from what yours did to that kind of enemy before. So Upheaval with Fusion can go before Ukko's Fury with Light."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
