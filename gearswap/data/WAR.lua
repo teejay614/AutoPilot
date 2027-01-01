@@ -194,8 +194,8 @@ function get_sets()
 		waist = "Sailfi Belt +1", --~ Haste+9 DA+5 TA+2 STR+15 Att+10
 		left_ear = "Brutal Earring", --~ DA+5 STP+1
 		right_ear = "Boii Earring", --~ DA+7 Acc+6 SB+5
-		left_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
-		right_ring = "Moonlight Ring", --~ Acc+8 STP+5 DT-5 Att+8
+		left_ring = "Moonlight Ring", --~ Acc+8 STP+5 DT-5 Att+8
+		right_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
 		back = { name = "Cichol's Mantle", augments = { "DEX+20", "Accuracy+20 Attack+20", "Accuracy+10", "\"Dbl.Atk.\"+10", "Damage taken-5%" }, bag = "wardrobe7" }, --~ Acc+30 DA+10 DT-5 DEX+20 Att+20
 	}
 
@@ -230,8 +230,8 @@ function get_sets()
 		waist = "Sailfi Belt +1", --~ Haste+9 DA+5 TA+2 STR+15 Att+10
 		left_ear = "Alabaster Earring", --~ Haste+5 DT-5
 		right_ear = "Boii Earring", --~ DA+7 Acc+6 SB+5
-		left_ring = "Lehko's Ring", --~ Haste+10 Crit+10 STP+10 DEX+10
-		right_ring = "Niqmaddu Ring", --~ QA+3 DEX+10 STR+10
+		left_ring = "Niqmaddu Ring", --~ QA+3 DEX+10 STR+10
+		right_ring = "Lehko's Ring", --~ Haste+10 Crit+10 STP+10 DEX+10
 		back = { name = "Cichol's Mantle", augments = { "DEX+20", "Accuracy+20 Attack+20", "Accuracy+10", "\"Dbl.Atk.\"+10", "Damage taken-5%" }, bag = "wardrobe7" }, --~ Acc+30 DA+10 DEX+20 DT-5 Att+20
 	})
 
@@ -281,8 +281,8 @@ function get_sets()
 		waist = "Null Belt", --~ Acc+30 M.Eva+30 MDB+3
 		left_ear = "Alabaster Earring", --~ Haste+5 DT-5 HP+100
 		right_ear = "Boii Earring", --~ DA+7 Acc+6 SB+5
-		left_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
-		right_ring = "Moonlight Ring", --~ DT-5 Acc+8 STP+5 HP+110 Att+8
+		left_ring = "Moonlight Ring", --~ DT-5 Acc+8 STP+5 HP+110 Att+8
+		right_ring = "Lehko's Ring", --~ Haste+10 STP+10 Crit+10 DEX+10
 		back = "Null Shawl", --~ Acc+50 M.Eva+50 DA+7 STP+7
 	})
 
@@ -357,8 +357,8 @@ function get_sets()
 		waist = "Plat. Mog. Belt", --~ HP%+10 DT-3
 		left_ear = "Loquac. Earring", --~ FC+2
 		right_ear = "Alabaster Earring", --~ DT-5 HP+100 Haste+5
-		left_ring = "Naji's Loop", --~ FC+1
-		right_ring = "Moonlight Ring", --~ DT-5 HP+110
+		left_ring = "Moonlight Ring", --~ DT-5 HP+110
+		right_ring = "Naji's Loop", --~ FC+1
 		back = { name = "Cichol's Mantle", augments = { "STR+20", "Accuracy+20 Attack+20", "STR+10", "Weapon skill damage +10%", "Damage taken-5%" }, bag = "wardrobe7" }, --~ DT-5
 	}  --44%
 
@@ -545,8 +545,8 @@ function get_sets()
 		waist = "Sailfi Belt +1", --~ DA+5 STR+15 TA+2 Att+10
 		left_ear = "Moonshade Earring", --~ TP Bonus+250 Acc+4
 		right_ear = "Boii Earring", --~ DA+7 Acc+6
-		left_ring = "Lehko's Ring", --~ Crit+10 DEX+10
-		right_ring = "Niqmaddu Ring", --~ QA+3 DEX+10 STR+10
+		left_ring = "Niqmaddu Ring", --~ QA+3 DEX+10 STR+10
+		right_ring = "Lehko's Ring", --~ Crit+10 DEX+10
 		back = { name = "Cichol's Mantle", augments = { "DEX+20", "Accuracy+20 Attack+20", "Accuracy+10", "\"Dbl.Atk.\"+10", "Damage taken-5%" }, bag = "wardrobe7" }, --~ Acc+30 DA+10 DEX+20 Att+20 DT-5
 	}
 
@@ -595,8 +595,8 @@ function get_sets()
 		waist = "Sailfi Belt +1", --~ STR+15 DA+5 TA+2 Att+10
 		left_ear = "Moonshade Earring", --~ TP Bonus+250 Acc+4
 		right_ear = "Boii Earring", --~ DA+7 Acc+6
-		left_ring = "Lehko's Ring", --~ Crit+10 DEX+10
-		right_ring = "Niqmaddu Ring", --~ QA+3 STR+10 DEX+10
+		left_ring = "Niqmaddu Ring", --~ QA+3 STR+10 DEX+10
+		right_ring = "Lehko's Ring", --~ Crit+10 DEX+10
 		back = { name = "Cichol's Mantle", augments = { "STR+20", "Accuracy+20 Attack+20", "STR+10", "Weapon skill damage +10%", "Damage taken-5%" }, bag = "wardrobe7" }, --~ STR+30 WSD+10 Acc+20 Att+20 DT-5
 	}
 
