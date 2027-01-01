@@ -65,6 +65,7 @@ local settings = config.load({
     fight_gear = true, fight_equipment = true, -- what GearSwap has on and your stats, and the equipment display, in the wide one
     fight_taken = true, fight_heals = true, -- who takes the most damage, and who heals the most, in the fight window
     strip_before = '', strip_tidy = '', -- where the boxes were before //ap overlay arrange, to go back, and where that put them
+    fight_now = false, -- with each card on its own: what you are doing on the first line, in place of your own card
     fight_points = false, fight_buffs = false, -- with each card on its own: your points on the first line, and a card with your party's buffs
     fight_low = false, -- what you are running low on at the bottom of the Damage card, in place of its own box
     fight_same = false, -- each of them as wide and as high as the others
@@ -891,7 +892,7 @@ local function describe(s, text, ctx)
         heals = magic.heal.have(s), castable = magic.castable(s), curaga = magic.best(s, {'Curaga', 'Curaga II', 'Curaga III', 'Curaga IV', 'Curaga V'}) ~= nil, members = s.members, slots = s.party.slots, leader_id = s.party.leader_id, magic_note = magic.note(s, profile),
         ws_on = profile.ws.on, ws_tp = profile.ws.tp, mode = ctx.mode or profile.chain.mode, start_tp = profile.chain.start_tp,
         custom_note = s.custom_note, weapon_skill = s.weapon_skill, ranged_skill = s.ranged_skill,
-        overlay = require('lib/everyjob').box(), box_shows = require('lib/mainbox').text(settings), box_history = require('lib/mainbox').lines(settings), fight_tall = settings.fight_shape == 'tall', fight_gear = settings.fight_gear, fight_equipment = settings.fight_equipment, fight_taken = settings.fight_taken, fight_heals = settings.fight_heals, fight_shape = settings.fight_shape, chain_stays = settings.chain_stays, fight_apart = settings.fight_apart, fight_same = settings.fight_same, fight_low = settings.fight_low, fight_points = settings.fight_points, fight_buffs = settings.fight_buffs, arranged = settings.strip_before ~= '', every = require('lib/everyjob').rows(), every_low = require('lib/everyjob').low_hp(), show = settings.show, displays = displays.KEYS, gearswap = settings.gearswap, callout = settings.callout, placing = placing,
+        overlay = require('lib/everyjob').box(), box_shows = require('lib/mainbox').text(settings), box_history = require('lib/mainbox').lines(settings), fight_tall = settings.fight_shape == 'tall', fight_gear = settings.fight_gear, fight_equipment = settings.fight_equipment, fight_taken = settings.fight_taken, fight_heals = settings.fight_heals, fight_shape = settings.fight_shape, chain_stays = settings.chain_stays, fight_apart = settings.fight_apart, fight_same = settings.fight_same, fight_low = settings.fight_low, fight_points = settings.fight_points, fight_buffs = settings.fight_buffs, fight_now = settings.fight_now, arranged = settings.strip_before ~= '', every = require('lib/everyjob').rows(), every_low = require('lib/everyjob').low_hp(), show = settings.show, displays = displays.KEYS, gearswap = settings.gearswap, callout = settings.callout, placing = placing,
         near = {}, trusts = {}, trust_party = s.trust_party, trust_note = support.trust_note(s, profile), medicine = {}, party = s.trusts_out,
         chase = profile.move.run, low_hp = require('lib/everyjob').low_hp().on, low_hp_at = require('lib/everyjob').low_hp().hpp, log = log, abilities = {}, have = {}, weaponskills = {}, window = ''}
     if ctx.live then
@@ -1046,7 +1047,7 @@ local function draw()
             data.fight.gear = data.on and settings.fight_gear and gearswap.look() or nil
             shared.low_shown = settings.fight_low and settings.fight_apart and (data.fight.scores ~= nil or not data.on)
             data.fight.low = shared.low_shown and shared.low or nil
-            data.fight.points_first = settings.fight_points
+            data.fight.points_first, data.fight.note_first = settings.fight_points, settings.fight_now
             local what = fightbox.strip(data, data.fight, settings.fight_apart, placing, settings.fight_same)
             what.gear, what.equipment = data.fight.gear ~= nil, data.on and settings.fight_equipment
             shared.show_box(nil, what)
@@ -1206,11 +1207,11 @@ local function set_overlay(what, state, quiet)
     elseif require('lib/mainbox').NAMES[what] then
         local mainbox = require('lib/mainbox')
         if what == 'fight' and (state == 'wide' or state == 'tall' or state == 'small') then settings.fight_shape, state = state, 'on' end
-        local part = what == 'fight' and ({gear = 'Your gear modes and stats', apart = 'Each card on its own', same = 'Cards all the same size', low = 'What you are low on, on the Damage card,', points = 'Your points beside AutoPilot ON', buffs = 'The card with the buffs of your party', equipment = 'Your equipment', taken = 'Damage taken', heals = 'Heals'})[state]
+        local part = what == 'fight' and ({gear = 'Your gear modes and stats', apart = 'Each card on its own', same = 'Cards all the same size', low = 'What you are low on, on the Damage card,', points = 'Your points beside AutoPilot ON', buffs = 'The card with the buffs of your party', now = 'What you are doing beside AutoPilot ON, in place of your card,', equipment = 'Your equipment', taken = 'Damage taken', heals = 'Heals'})[state]
         if part then -- a part of it, on or off
             local key = 'fight_' .. state
             settings[key], state = not settings[key], 'on'
-            local alone = key == 'fight_same' or key == 'fight_low' or key == 'fight_points' or key == 'fight_buffs'
+            local alone = key == 'fight_same' or key == 'fight_low' or key == 'fight_points' or key == 'fight_buffs' or key == 'fight_now'
             if alone and settings[key] then settings.fight_apart = true end -- in the strip there is no room for it
             if (key == 'fight_apart' or alone) and settings[key] then settings.fight_shape = 'wide' end -- only that one has them
             if not quiet then say(part .. ' in the fight window ' .. (settings[key] and 'ON' or 'OFF')) end
