@@ -247,6 +247,7 @@ function landed.action(a)
     if WS_LANDED[hit.message] and (a.category == 3 or a.category == 11) then
         if a.param <= 256 then skill = res.weapon_skills[a.param] else skill = res.monster_abilities[a.param] end
     end
+    if skill and a.category == 3 then require('lib/breaks').landed(target.id, skill.en, os.clock()) end
     local made = hit.has_add_effect and SC_MESSAGE[hit.add_effect_message]
     local props = skill and snapshot.properties(skill) or {}
     local actor = windower.ffxi.get_mob_by_id(a.actor_id)

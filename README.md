@@ -289,6 +289,10 @@ An enemy that is nearly dead gets your strongest weaponskill instead of the star
 Nearly dead is when two of that weaponskill would take what it has left. It goes by what your weaponskills did to that kind of enemy before, so a new kind gets your chain as always.
 A chain that is already going is finished first. `//ap sc finish off` stops it, or the switch on the Weaponskills page.
 
+Full Break, Armor Break, Weapon Break and Shield Break are used once on each enemy, as they do little damage and what they leave on it stays for minutes. Somebody else's counts too.
+Your own order goes on with the next step, and the one after the break opens the chain. It uses a break again after 2 minutes.
+On an enemy that four of your strongest weaponskill would kill, it leaves them out. `//ap sc breaks off` stops this, or the switch on the Weaponskills page.
+
 Each weapon type has its own chain. Aeonic weapons such as Chango are supported: with aftermath up, Upheaval can
 follow Light and make Radiance. With the game connected, the page goes by the weapon you are holding.
 
@@ -1100,6 +1104,7 @@ It works without the game too, on [the public page](https://teejay614.github.io/
 | `//ap chain clear` | Remove that order |
 | `//ap sc tp 2000` | TP to open chains of 3 or more steps |
 | `//ap sc finish on` or `off` | Your strongest weaponskill for a nearly dead enemy, instead of starting a new chain |
+| `//ap sc breaks on` or `off` | Full Break and the other breaks only once on each enemy |
 | `//ap spam upheaval` | Repeat one weaponskill, no skillchains. The same again goes back to skillchains |
 | `//ap spam`, `spam on`, `spam off` | The same, with the last one you picked or your top favourite |
 

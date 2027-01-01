@@ -10,6 +10,7 @@ local function begin(main, sub) -- Warrior/Samurai unless you say
     v.tp = 0
     health(nil, 100)
     mob = add_mob({id = 5000, name = 'Test Crab'})
+    require('lib/breaks').clear() -- each test has a new enemy, with the same number
     for _, line in ipairs({'on', 'fight off', 'run off', 'camp off', 'enemy clear', 'sc auto', 'ja on', 'combat on'}) do ap(line) end
     play(6) -- whatever was going on is over
     clear()
@@ -792,6 +793,7 @@ test('a nearly dead enemy gets your strongest weaponskill, not the start of a ne
     ap("chain full break > upheaval > ukko's fury")
     ap('sc custom')
     ap('ja off')
+    ap('sc breaks off')
     ap('ws tp 1000')
     fight(mob)
     clear()
@@ -815,8 +817,61 @@ test('a nearly dead enemy gets your strongest weaponskill, not the start of a ne
     overkill.does = function(ws) return ws == 'Upheaval' and 25000 or nil end
     no_ws(3, 'nothing is known about the first step yet')
     overkill.left, overkill.does = left, does
+    ap('sc breaks on')
     ap('chain clear') ap('sc auto') ap('ja on')
     stop_fighting()
+end)
+
+test('Full Break once on each enemy, then your chain goes on without it', function()
+    begin()
+    game.weapon_skills = ids_of('weapon_skills', {'Upheaval', "King's Justice", 'Full Break'})
+    ap("chain full break > upheaval > king's justice > upheaval")
+    ap('sc custom')
+    ap('sc tp 1000')
+    ap('ja off')
+    fight(mob)
+    clear()
+    local function next_is(name, what)
+        v.tp = 1500
+        same(wait_for('^/ws', 14), '/ws "' .. name .. '" <t>', what)
+        v.tp = 0
+    end
+    next_is('Full Break', 'the first step')
+    end_ws(ME, 'Full Break', mob.id)
+    play(15) -- the window is gone, so your order starts over
+    clear()
+    next_is('Upheaval', 'it has Full Break on it')
+    end_ws(ME, 'Upheaval', mob.id)
+    next_is("King's Justice", 'the step after it')
+    play(15)
+    clear()
+    require('lib/breaks').died(mob.id)
+    next_is('Full Break', 'a new enemy with the same number')
+    add_friend('p1', BUDDY, 'Buddy')
+    end_ws(BUDDY, 'Full Break', mob.id)
+    play(15)
+    clear()
+    next_is('Upheaval', 'Full Break from Buddy')
+    play(15)
+    clear()
+    ap('sc breaks off')
+    next_is('Full Break', 'switched off')
+    ap('sc breaks on')
+    play(125)
+    clear()
+    next_is('Full Break', 'after two minutes')
+    play(15)
+    clear()
+    local overkill = require('lib/overkill')
+    local left, does = overkill.left, overkill.does
+    require('lib/breaks').died(mob.id)
+    overkill.left = function() return 90000 end
+    overkill.does = function(ws) return ws == 'Full Break' and 5000 or 25000 end
+    next_is('Upheaval', 'it has too little HP left for Full Break')
+    overkill.left, overkill.does = left, does
+    ap('chain clear') ap('sc auto') ap('sc tp 2000') ap('ja on')
+    stop_fighting()
+    game.party.p1, game.mobs[BUDDY], game.party.party1_count = nil, nil, 1
 end)
 
 test('an ability kept for when you lose hate waits until the enemy turns on someone else', function()
