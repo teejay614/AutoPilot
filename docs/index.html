@@ -754,7 +754,7 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
             </div>
             <p class="note indent" id="far-note"></p></li>
           <li><label class="field">Stand <select id="side">
-              <option value="any">Anywhere</option><option value="behind">Behind it</option><option value="front">In front of it</option>
+              <option value="any">Anywhere</option><option value="opposite">Opposite your party</option><option value="behind">Behind it</option><option value="front">In front of it</option>
               <option value="left">On its left</option><option value="right">On its right</option>
             </select></label>
             <p class="note" id="side-note">If it keeps turning to face you, AutoPilot stops trying for 15 seconds.</p></li>
@@ -1837,7 +1837,7 @@ const wsList = v => Array.isArray(v) ? v.filter(n => isText(n) && Object.hasOwn(
 const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 const byKey = (v, keep) => Object.fromEntries(Object.entries(obj(v)).filter(([k]) => keep(k)).map(([k, l]) => [k, wsList(l)]));
 
-const SIDES = ['any', 'front', 'behind', 'left', 'right'], ENGAGE = ['off', 'target', 'party', 'assist', 'list', 'any'], MAX_TRUSTS = 5, MAX_ENEMIES = 50, FOOD = new Set(FOODS);
+const SIDES = ['any', 'opposite', 'front', 'behind', 'left', 'right'], ENGAGE = ['off', 'target', 'party', 'assist', 'list', 'any'], MAX_TRUSTS = 5, MAX_ENEMIES = 50, FOOD = new Set(FOODS);
 const tenths = (v, low, high, other) => typeof v === 'number' && isFinite(v) ? Math.round(Math.min(high, Math.max(low, v)) * 10) / 10 : other;
 // An enemy's name or ID, or nothing. Same rule as mob_text in lib/profile.lua.
 const mobText = v => { const t = (isText(v) || Number.isSafeInteger(v) && v > 0 ? String(v) : '').trim(); return t.length <= 40 && /^[\w '.,!&#:()-]+$/.test(t) ? t : undefined; };
@@ -2411,6 +2411,8 @@ function drawCombat() {
   $('far-note').textContent = v.close ? 'It stops about 1 yalm from its edge, near enough for attacks and weaponskills to land. Turn this off to set your own distance, like for magic or ranged attacks.'
     : v.far > 3 ? 'Measured from its edge to yours. Weaponskills need about 3 yalms, so they will wait at this distance.' : 'Measured from its edge to yours. 0 means never back away.';
   $('side-note').hidden = v.side === 'any';
+  $('side-note').textContent = v.side === 'opposite' ? 'For who has the enemy on them: you go to the other side of it, so a move in a cone at you misses your party. Where your party is all around it, you stay put.'
+    : 'If it keeps turning to face you, AutoPilot stops trying for 15 seconds.';
 }
 
 // What each one is set to, where its switch is kept, and where its settings are.
@@ -2442,7 +2444,7 @@ const PLACES = {
     about: () => few(profile.magic.buffs.list.filter(x => x.on && levelOf(x) === level && can(BUFFS[x.name].jobs)).map(x => x.name), 'None. Choose on the Buffs page')}])),
   combat: {page: 'combat', at: 'combat-on', of: () => profile.priority, key: 'combat', about: () => { const v = profile.move, t = [
     ...(v.engage === 'off' ? [] : ['attacks ' + {target: 'what you target', party: 'enemies fighting your party', assist: `what ${v.assist || 'another player'} is fighting`, list: 'enemies on your list', any: 'any enemy'}[v.engage]]),
-    ...(v.run ? ['runs to the enemy and keeps facing it'] : []), ...(v.side === 'any' ? [] : [{behind: 'stands behind it', front: 'stands in front of it', left: 'stands on its left', right: 'stands on its right'}[v.side]]), ...(v.face && !v.run ? ['keeps facing it'] : [])].join(', ');
+    ...(v.run ? ['runs to the enemy and keeps facing it'] : []), ...(v.side === 'any' ? [] : [{opposite: 'stands opposite your party', behind: 'stands behind it', front: 'stands in front of it', left: 'stands on its left', right: 'stands on its right'}[v.side]]), ...(v.face && !v.run ? ['keeps facing it'] : [])].join(', ');
     return t ? t[0].toUpperCase() + t.slice(1) : 'Starting fights and moving. Nothing picked yet'; }},
 };
 // What goes first only lists what your jobs can do. Anything not here is for every job. The others keep their places in the saved order.
