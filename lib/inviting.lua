@@ -89,10 +89,8 @@ end
 
 -- Somebody's job and levels: 0x0DD is somebody in your party, 0x0DF is you. Level Sync can lower them, so the highest counts while the job stays the same.
 function inviting.levels(id, data)
-    local from = id == 0x0DD and 0x23 or 0x21
-    local who, main, level, master = 0, data:byte(from), data:byte(from + 1), data:byte(from + 4)
-    for i = 8, 5, -1 do who = who * 256 + (data:byte(i) or 0) end
-    if not master or main == 0 then return end
+    local who, main, level, master = require('lib/status').read_levels(id, data)
+    if not who then return end
     local had, now = levels[who], level * 100 + master
     if not had or had.job ~= main or had.level < now then levels[who] = {job = main, level = now} end
 end

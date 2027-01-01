@@ -1502,6 +1502,8 @@ It hears this from the game itself, so it also works for what you hide in chat. 
 - The ID of the enemy is on each line about one, so you can tell two with the same name apart, and see which one killed somebody.
   It is the same number in the damage log, the log of enemy moves and the one of debuffs.
 - Trusts are in it, and pets with the name of their owner. Each line has the time, the zone, and the job of who did it if the game told it. It doesn't for most trusts, or for somebody who is anonymous.
+- The level and master level of who did it are on each line too, as they were at that moment, so Level Sync can make them lower. They are empty for trusts and pets, for somebody who is anonymous,
+  and until the game has told about them. That can take until they change something or you zone.
 - It only has what happened near enough for the game to tell you.
 - What you do yourself is in the other logs, and not here again: your cures in the healing log, your damage in the [Damage log](#damage-log), and enemy moves that reach you in `data/enemy_moves.tsv`.
   With the healing log or the damage log off, those of yours are written here.
