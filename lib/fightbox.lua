@@ -277,8 +277,19 @@ local function names(L, title, rate, list, count)
     return L
 end
 
--- The same width as the tall one has under its debuffs: damage and heals together.
-local function scores(d) return names(names({}, 'DAMAGE', 'DPS', d.scores, 3), 'HEALS', 'HPS', d.heals, fightbox.HEALED) end
+-- The same width as the tall one has under its debuffs: damage and heals together. Without heals there is room for more damage.
+local function scores(d)
+    local L = names({}, 'DAMAGE', 'DPS', d.scores, d.heals == false and fightbox.DEALT or 3)
+    return d.heals == false and L or names(L, 'HEALS', 'HPS', d.heals, fightbox.HEALED)
+end
+
+-- Who took the most damage and who healed the most, or nothing if you want neither.
+local function others(d)
+    local L = {}
+    if d.hurt ~= false then names(L, 'TAKEN', '/s', d.hurt, fightbox.HURT) end
+    if d.heals ~= false then names(L, 'HEALS', 'HPS', d.heals, fightbox.HEALED) end
+    return L[1] and L or nil
+end
 
 -- Your modes and stats, from lib/gearswap.lua: {weapon, modes = {{name, value}}, stats = {lines with colors, as BestInSlot made them}}
 -- It takes what it knows out of those lines, as there is less room here: "PDT 50%  MDT 50%", "Haste 38% 29% 10%" and so on.
@@ -409,12 +420,14 @@ function fightbox.text(top, d)
 end
 
 -- The wide one, for lib/strip.lua: {first, columns = {{text, letters}}}. The same d, with hurt = who took the most damage, and gear = your modes and stats.
+-- hurt or heals is false when you don't want to see it.
 -- Each column but the first starts with its |. Your gear starts on the first line, as nothing else goes that far right there.
 function fightbox.strip(top, d)
     local list = {{you(d, WIDE), WIDE.you}, {foe(d, WIDE), WIDE.foe}, {debuffs(d, WIDE), WIDE.debuff + WIDE.left}, {party(d), PARTY}}
     if d.scores then
         list[#list + 1] = {names({}, 'DAMAGE', 'DPS', d.scores, fightbox.DEALT), SCORES}
-        list[#list + 1] = {names(names({}, 'TAKEN', '/s', d.hurt, fightbox.HURT), 'HEALS', 'HPS', d.heals, fightbox.HEALED), SCORES}
+        local more = others(d)
+        if more then list[#list + 1] = {more, SCORES} end
     end
     list[#list + 1] = {chain_column(d), CHAIN}
     local room = 0
