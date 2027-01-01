@@ -6711,6 +6711,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.69.0', items: [
+    "One button puts the boxes of the fight window in a tidy layout, like the one of FFXIV: what you watch in a fight in a row above your chat, and the rest down the left edge. Another puts them back where you had them. Both are under Overlay on the Config page, or type //ap overlay arrange and //ap overlay arrange back."]},
   {version: '0.68.0', items: [
     "Auto can stay on when you type //lua reload autopilot. Tick \"Keep Auto on when I reload\" on the Config page, or type //ap use stayon on. It keeps your camp too. It is off until you ask for it."]},
   {version: '0.67.2', items: [
@@ -6733,8 +6735,6 @@ const NEWS = [
     "With Level Sync on in Invite by tell, it is also set again when somebody joins by your own invite and is the lowest."]},
   {version: '0.64.3', items: [
     "The party log has the level and master level of everyone who does something, so you can see who is the lowest. Your old lines stay."]},
-  {version: '0.64.2', items: [
-    "The party log, the damage log and the log of enemy moves now have the ID of the enemy on each line about one. So you can tell enemies with the same name apart, and see which one killed somebody."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
