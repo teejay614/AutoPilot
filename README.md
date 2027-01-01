@@ -139,8 +139,8 @@ SKILLCHAIN  GO 4.2s   Fusion   step 2
 - **Taken**: the three who lost the most HP to enemies, with how much a second and their total. Only in the wide strip.
 - **Heals**: the two who gave your party and alliance the most HP back, in the same way. It also counts what your chat log leaves out. Regen and potions are not in it. `//sb reset` starts it again, with the damage.
 - **Gear**: what GearSwap's box has, only in the wide strip: your weapon, gear mode and Treasure Hunter, PDT and MDT, haste (from gear, spells and your own abilities), HP, MP and TP each tick, and your hit, crit, double and triple attack rates. F9, F11 and F12 change your modes as before, and GearSwap's own box then shows the choices for a moment. It needs GearSwap to be on.
-- **Equipment**: the equipment display sits at the right end of the wide strip. With Auto off, or in the tall box, it is back where you had it.
-- Damage, taken and heals are there while the scoreboard is on, and the scoreboard's own box stays away then. With Auto off that box is back.
+- **Equipment**: the equipment display sits at the right end of the wide strip. In the tall box it is back where you had it. With Auto off it is [away](#displays), or back there if you keep your boxes.
+- Damage, taken and heals are there while the scoreboard is on, and the scoreboard's own box stays away then.
 - The boxes for debuffs on your target and enemy moves stay away while it is on, and the Skillchains box is turned off. `//ap show skillchains on` brings that one back.
 - With Auto off it is one line. While you fish, craft or record a route, you see the usual box.
 
@@ -152,6 +152,7 @@ Below that, the Config page has the settings you only want to set once:
 
 | Setting | What it does |
 |---|---|
+| **Hide my boxes when I turn Auto off** | `//ap off` and the Auto button also take the boxes off your screen: see [Displays](#displays) |
 | **Turn Auto off when I zone** | You turn it on again yourself in the new zone |
 | **Low HP gear** | Changes to safer gear when your HP is low: below which HP%, to which gear mode, and until which HP% |
 | **Diary** | Writes down what you do each day |
@@ -937,6 +938,9 @@ AutoPilot comes with seven well known addons, so you don't need them separately,
 | [Points an hour](#points-an-hour): the exp, limit, capacity and exemplar points you get | `//ap show points` | drag it | `//pw`, `//pw reset`, `//pw box` |
 | Battlemod: a shorter battle log in chat, with hits added up | `//ap show battlemod` | it's in your chat | `//bm help` |
 
+- `//ap off` hides the displays above, the boxes for debuffs, enemy moves, timers and your priority, and GearSwap's box. `//ap on` brings back the ones you had.
+  They keep counting while they are away. The main box stays as one line, and so do Battlemod and the tools. They don't go away when Auto turns off by itself, like when you zone.
+  To see one with Auto off, type `//ap show points on`, and they all come back. To always keep them, untick "Hide my boxes when I turn Auto off" on the Config page.
 - If you used equipviewer, Skillchains, scoreboard, DistancePlus, TParty, PetTP or battlemod before, your positions and choices are copied the first time.
 - Turning one on closes the separate addon, because two would draw over each other. Take the separate ones out of the Windower launcher, or they load again next time.
 - Distance is green when a mage's spells reach your target. On COR it shows your shooting range: green is good, blue is best. On RNG, say what you shoot with first: `//ap distance gun`, `bow` or `xbow`.

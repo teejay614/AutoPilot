@@ -1,6 +1,7 @@
 -- The fight window: lib/fightbox.lua, and its tick in lib/mainbox.lua.
 local fightbox = require('lib/fightbox')
 start_addon()
+require('lib/everyjob').set('offhides', false) -- so what comes back with Auto off can be seen. tests/test_displays.lua has it on
 local v = game.player.vitals
 local mob
 local function begin(main, sub)

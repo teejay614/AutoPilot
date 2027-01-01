@@ -41,7 +41,7 @@ local function world()
         autopilot_use = function(name, done) return yours.use(name, os.clock(), done) end,
         autopilot_using = yours.using,
         autopilot_type = function(text) yours.type(text, os.clock()) end,
-        autopilot_has_box = function() return gearswap.in_strip end, -- the fight window has your modes and stats, so their box stays away
+        autopilot_has_box = function() return gearswap.in_strip or require('lib/displays').hidden() end, -- then the box with your modes and stats stays away
         autopilot_log = function(text) require('lib/logbook').write(1, 'gear', text) end, -- for lines that would be noise in chat
         text = setmetatable({}, {__index = windower.text}),
         prim = setmetatable({}, {__index = windower.prim}),

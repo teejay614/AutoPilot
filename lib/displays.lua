@@ -45,6 +45,35 @@ local function libraries()
     return displays.libs
 end
 
+-- With //ap off the boxes on your screen go away until Auto is on again. They keep running, so what they count goes on.
+-- The chat log and the tools are left alone.
+local away = false
+local function put_away(d) return away and not d.chat and not d.tool end
+
+-- Lets a box be hidden without it knowing: what it wants itself is remembered in b.wanted, for when it may come back.
+local function hideable(d, lib, box)
+    local b = {lib, box, wanted = lib.visible(box)}
+    local function shown(v)
+        b.wanted = v
+        lib.visible(box, v and not put_away(d))
+    end
+    rawset(box, 'show', function() shown(true) end)
+    rawset(box, 'hide', function() shown(false) end)
+    rawset(box, 'visible', function(_, v) if v == nil then return lib.visible(box) end shown(v and true or false) end)
+    if put_away(d) then lib.visible(box, false) end
+    return b
+end
+
+-- Hides them all, or brings them back.
+function displays.hide(v)
+    if away == v then return end
+    away = v
+    for _, d in ipairs(displays.LIST) do
+        for _, b in ipairs(not d.chat and not d.tool and d.boxes or {}) do pcall(b[1].visible, b[2], b.wanted and not away) end -- it may have removed some itself
+    end
+end
+function displays.hidden() return away end
+
 local function settings_path(d) return 'data/' .. d.addon .. '.xml' end
 
 -- The first time: take over the positions and choices from the addon itself, if you had it.
@@ -151,7 +180,7 @@ local function world(d)
             local ok, box = pcall(lib.new, ...)
             libs.config.register = register
             if not ok then error(box, 0) end
-            d.boxes[#d.boxes + 1] = {lib, box}
+            d.boxes[#d.boxes + 1] = hideable(d, lib, box)
             return box
         end}, {__index = lib})
     end
