@@ -154,10 +154,15 @@ local function strays(s, p, m, more)
     return s.camp and far_from(s.camp, m) > p.move.camp_range + more or false
 end
 
-local SAME_WALL = 10 -- yalms: enemies this close to one that can't be reached are probably behind the same wall
+local SAME_WALL = 4   -- yalms: enemies this close to one that can't be reached are probably behind the same wall
+local SAME_ENEMY = 10 -- yalms: how far that one can wander and still be left alone
+-- Whether an enemy is where you couldn't get to, and when it may be tried again.
 local function walled(s, m)
-    for _, u in ipairs(s.unreachable or {}) do if far_from(u, m) < SAME_WALL then return true end end
-    return false
+    local till
+    for _, u in ipairs(s.unreachable or {}) do
+        if far_from(u, m) < (u.id == m.id and SAME_ENEMY or SAME_WALL) then till = math.max(till or 0, u.till) end
+    end
+    return till ~= nil, till
 end
 
 -- Whether an enemy is fighting you or your party already.
@@ -242,14 +247,28 @@ function support.engage(s, p)
     local near_camp = s.camp and (', or too far from your camp') or ''
     local hitting = {} -- enemies hitting you or your party that nobody has claimed yet
     for _, m in ipairs(s.enemies or {}) do if m.hitting_us then hitting[m.id] = true end end
+    local skipped -- the enemy it would have picked but leaves alone for now, {name, why, till}: the one to be tried again first
+    local function skip(m, why, till) if not skipped or till < skipped.till then skipped = {name = m.name, why = why, till = till} end end
     local function ours(m) return s.party.ids[m.claim_id] or m.claim_id == 0 and hitting[m.id] end
     local function wanted(m, distance)
         local rank, never = support.listed(m, v.enemies)
-        if never or distance > v.range or m.id == s.left or not ready(s, '#' .. m.id) or not ready(s, '#see' .. m.id) then return end
+        if never or distance > v.range or m.id == s.left then return end
+        local fair = ours(m) or m.claim_id == 0 and (mode ~= 'list' or rank) -- one it may pick
+        local rest = math.max(s.backoff['#' .. m.id] or 0, s.backoff['#see' .. m.id] or 0)
+        if s.now < rest then
+            if picks and fair then skip(m, "the game didn't let you attack it", rest) end
+            return
+        end
         -- Stay near your camp, unless it is already hitting you.
         if (s.camp or s.route) and not (ours(m) and distance < 6) and strays(s, p, m, 0) then return end
         if s.route and s.route.rest and not ours(m) then return end -- no new fights until your HP is back
-        if picks and not (ours(m) and distance <= 3 + (m.model_size or 0) + (s.me.model_size or 0)) and walled(s, m) then return end -- unless it came to you
+        if picks and not (ours(m) and distance <= 3 + (m.model_size or 0) + (s.me.model_size or 0)) then -- unless it came to you
+            local wall, till = walled(s, m)
+            if wall then
+                if fair then skip(m, "couldn't get to it", till) end
+                return
+            end
+        end
         if mode == 'assist' then return m.id == s.assist end
         if mode == 'party' then return ours(m) end
         if ours(m) then return true, rank end -- it is fighting you: on your list or not, you fight back
@@ -280,6 +299,7 @@ function support.engage(s, p)
     -- Straight in, as Silmaril does, unless you asked for a pause after targeting or it is pulled first.
     if best and (v.wait or 0) <= 0 and not support.pulls(p) then return {kind = 'engage', name = best.name, mob = best} end
     if best then return {kind = 'target', name = best.name, mob = best} end
+    if skipped and picks then return nil, ('Skipping %s: %s, trying again in %.0fs'):format(skipped.name, skipped.why, math.ceil(skipped.till - s.now)) end
     if mode == 'list' then return nil, #v.enemies == 0 and 'Your enemy list is empty' or ('Nothing on your list within %g yalms'):format(v.range) .. near_camp end
     if mode == 'any' then return nil, ('No enemy within %g yalms'):format(v.range) .. near_camp end
 end

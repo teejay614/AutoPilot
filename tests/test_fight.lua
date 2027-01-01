@@ -620,6 +620,54 @@ test("the box says why it leaves an enemy it can't reach", function()
     ap('run off')
 end)
 
+-- Runs at Test Crab and gets nowhere, until it gives up. Then that one is gone.
+local function cant_reach()
+    mob = add_mob({id = 5000, name = 'Test Crab'})
+    far(mob, 12)
+    fight(mob)
+    clear()
+    check(wait_for('^/attack off', 30), 'it does not give up')
+    stop_fighting()
+    game.mobs[5000] = nil
+    play(4)
+end
+local function box_says(text)
+    for _, b in pairs(boxes) do if b.text and b.text:find(text) then return true end end
+    return false
+end
+local function start_listed()
+    begin()
+    ap('run on')
+    ap('fight list')
+    ap('enemy add Test Crab')
+end
+local function end_listed()
+    stop_fighting()
+    game.mobs[5000], game.mobs[5001] = nil, nil
+    for _, line in ipairs({'enemy clear', 'fight off', 'run off'}) do ap(line) end
+    play(1)
+end
+
+test("a spot it can't get to is skipped for two minutes at most, however often it failed there", function()
+    start_listed()
+    for _ = 1, 2 do cant_reach() play(125) end
+    cant_reach()
+    add_mob({id = 5001, name = 'Test Crab', far = 11})
+    same(wait_for_attack(20), nil, 'attacked right after')
+    check(box_says("Skipping Test Crab: couldn't get to it, trying again in %d+s"), 'the box does not say why')
+    check(not box_says('Nothing on your list'), 'the box says there is nothing')
+    same(wait_for_attack(125), 5001, 'attacked later')
+    end_listed()
+end)
+
+test("an enemy a few yalms from one it can't get to is still attacked", function()
+    start_listed()
+    cant_reach() -- at 12 yalms
+    add_mob({id = 5001, name = 'Test Crab', far = 5})
+    same(wait_for_attack(5), 5001, 'attacked')
+    end_listed()
+end)
+
 test('running to the enemy also keeps you facing it, and without either it leaves you be', function()
     local turned
     local turn = windower.ffxi.turn
