@@ -6697,6 +6697,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.66.2', items: [
+    "When AutoPilot asks your party for buffs, it ends with {please} in auto-translate too, like {Haste} + {Phantom Roll} {Can I have it?} {please}?"]},
   {version: '0.66.1', items: [
     "When AutoPilot asks your party for rolls, songs, Haste and other buffs, all of it is in auto-translate words now, like {Phantom Roll} {Can I have it?}. Japanese players read it as a polite question in Japanese."]},
   {version: '0.66.0', items: [
@@ -6722,9 +6724,6 @@ const NEWS = [
   {version: '0.63.0', items: [
     "AutoPilot tells you in chat when your food is running low, with 2 or fewer left, and again when you have none. Before, it stopped eating without a word.",
     "It counts all the food that is switched on in your Food list, and only speaks up while Auto and food are on."]},
-  {version: '0.62.0', items: [
-    "The fight window has a third shape: a small box with only how you keep up in damage, who in your party has a debuff, and your enemy's last three moves. Type //ap overlay fight small, or choose it under Shape on the Config page.",
-    "With it, a skillchain comes up in a box of its own near the middle of your screen, and goes away 5 seconds after it is over. //ap overlay popup 10 makes that longer, and //ap overlay move lets you drag it."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
