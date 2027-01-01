@@ -2,6 +2,7 @@
 -- The small one answers what you look up all the time: do I keep up, who has a debuff, and what does the enemy do. It is always as wide and as high.
 -- lines() and chain() write them, from the same table as the other shapes: see fightbox.look(). show() puts them on the screen.
 local fightbox = require('lib/fightbox')
+local frames = require('lib/frames')
 local w = fightbox.words
 local small = {}
 
@@ -11,14 +12,21 @@ local MOVES = 3      -- moves of your enemy
 local LINKS = 2      -- weaponskills in the pop-up
 local KEEPS = 0.7    -- of the most damage anyone does: with less than that you fall behind
 
-local given          -- texts, settings = all of them
+local given          -- texts, prim = what draws the boxes, settings = all of them
 local box, pop
+local rest           -- your party and the enemy, each a text of its own below the box, as each has a box around it
+local around, pop_around
+local showing        -- what is in them now: {parts = {text, ...}, pop}
 local last           -- the skillchain it showed last: {c = it, at = when}
 local now_showing    -- what both say now, for the tests: {text, pop}
 
 function small.setup(g)
     given = g
     box, pop = g.texts.new('', g.settings.small_box, g.settings), g.texts.new('', g.settings.chain_box, g.settings)
+    around, pop_around, rest = frames.new(g.prim, 'small'), frames.new(g.prim, 'chain'), {}
+    local font = g.settings.small_box.text
+    for i = 1, 2 do rest[i] = g.texts.new('', {text = {font = font.font, size = font.size}, bg = {visible = false}, flags = {draggable = false}}) end
+    for _, t in ipairs({box, pop}) do g.texts.register_event(t, 'drag', function() small.place() end) end
 end
 
 -- Where they start for somebody new: on top of the chat, and right of the fight in the middle of your screen.
@@ -89,15 +97,15 @@ local function moves(d)
     return L
 end
 
--- The small one as one text. top = what the first line says while Auto is off: see fightbox.text()
-function small.lines(top, d)
-    if not top.on then return fightbox.text(top, d) end
+-- The small one as a list of texts: your damage, your party and the enemy. top = what the first line says while Auto is off: see fightbox.text()
+function small.parts(top, d)
+    if not top.on then return {fightbox.text(top, d)} end
     local L = {damage(d.mine), party(d.party)}
     for _, line in ipairs(moves(d)) do L[#L + 1] = line end
     local across = w.width(L[#L])
     for i, line in ipairs(L) do L[i] = w.paint(line) end
     L[#L] = L[#L] .. (' '):rep(LETTERS - across) .. '\\cs(0,0,0).\\cr' -- a dot nobody sees, so it is always as wide
-    return table.concat(L, '\n')
+    return {L[1], L[2], table.concat(L, '\n', 3)}
 end
 
 -- The skillchain as one text. over: it is done, and only stays so you can read it.
@@ -120,9 +128,39 @@ local EXAMPLE = {name = 'Fusion', step = 1, go = 6.5, links = {{name = "King's J
 -- seconds the pop-up stays after the skillchain is over
 function small.stays() return math.max(0, math.min(60, tonumber(given.settings.chain_stays) or 5)) end
 
+local function plain(text) return (text:gsub('\\cs%b()', ''):gsub('\\cr', '')) end
+local function lines(text) return select(2, text:gsub('\n', '')) + 1 end
+local function letters(text)
+    local most = 1
+    for line in (plain(text) .. '\n'):gmatch('(.-)\n') do most = math.max(most, #line) end
+    return most
+end
+
+-- Puts your party and the enemy below the first one, and a box around each.
+function small.place()
+    if not showing then return end
+    local s, x, y = given.settings, box:pos()
+    local all = 0
+    for _, text in ipairs(showing.parts) do all = all + lines(text) end
+    local across = showing.parts[2] and LETTERS + 1 or letters(showing.parts[1])
+    local wide, high = frames.measure(box, s.small_box.text.size, across, all)
+    local list = {}
+    for i, text in ipairs(showing.parts) do
+        if i > 1 then rest[i - 1]:pos(x, math.floor(y + 0.5)) end
+        list[i] = {x, y, across * wide, lines(text) * high}
+        y = y + lines(text) * high + frames.STEP
+    end
+    around:draw(list, s.small_box.bg)
+    if not showing.pop then return pop_around:hide() end
+    local px, py = pop:pos()
+    local across_pop, high_pop = letters(showing.pop), lines(showing.pop)
+    local bigger = s.chain_box.text.size / s.small_box.text.size -- measured from the other one, as this text was only just put there
+    pop_around:draw({{px, py, across_pop * wide * bigger, high_pop * high * bigger}}, s.chain_box.bg)
+end
+
 -- example: you are placing the boxes, so the pop-up has to be there to drag
 function small.show(top, d, now, example)
-    local text, popup = small.lines(top, d), nil
+    local parts, popup = small.parts(top, d), nil
     if not top.on then last = nil
     elseif d.chain then
         last = {c = d.chain, at = now}
@@ -130,18 +168,28 @@ function small.show(top, d, now, example)
     elseif last and now - last.at < small.stays() then popup = small.chain(last.c, true)
     else last = nil end
     if example and not popup then popup = small.chain(EXAMPLE) end
-    now_showing = {text = text, pop = popup}
-    box:text(text)
+    now_showing = {text = table.concat(parts, '\n'), pop = popup}
+    showing = {parts = parts, pop = popup}
+    for _, t in ipairs({box, pop}) do t:bg_visible(false) t:pad(0) end -- the boxes have their own
+    -- the first one is as wide and as high as all three, with a dot nobody sees, to measure and to drag
+    local below = 0
+    for i = 2, #parts do below = below + lines(parts[i]) end
+    box:text(parts[1] .. (below > 0 and ('\n '):rep(below - 1) .. '\n' .. (' '):rep(LETTERS) .. '\\cs(0,0,0).\\cr' or ''))
+    for i, t in ipairs(rest) do if parts[i + 1] then t:text(parts[i + 1]) t:show() else t:hide() end end
+    if popup then pop:text(popup) end
+    small.place()
     box:show()
-    if popup then pop:text(popup) pop:show() else pop:hide() end
+    if popup then pop:show() else pop:hide() end
 end
 
 function small.hide()
-    last, now_showing = nil, nil
-    if box then box:hide() pop:hide() end
+    last, now_showing, showing = nil, nil, nil
+    if not box then return end
+    for _, t in ipairs({box, pop, rest[1], rest[2], around, pop_around}) do t:hide() end
 end
 
 -- What it shows now, or nil: {text, pop}
 function small.now() return now_showing end
+function small.boxes() return around.list, pop_around.list end
 
 return small

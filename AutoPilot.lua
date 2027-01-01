@@ -64,6 +64,7 @@ local settings = config.load({
     fight_gear = true, fight_equipment = true, -- what GearSwap has on and your stats, and the equipment display, in the wide one
     fight_taken = true, fight_heals = true, -- who takes the most damage, and who heals the most, in the fight window
     strip_gear = false, -- it got wider for those, and moved left for that, once
+    strip_boxed = false, -- it got a bit higher with a box around each part, and moved up for that, once
     small_box = {pos = require('lib/smallbox').start(windower.get_windower_settings()), text = {font = 'Consolas', size = 10}, bg = {alpha = 170}, padding = 6, flags = {draggable = true}},
     chain_box = {pos = require('lib/smallbox').start_chain(windower.get_windower_settings()), text = {font = 'Consolas', size = 10}, bg = {alpha = 170}, padding = 6, flags = {draggable = true}},
     strip_box = {pos = require('lib/strip').start(windower.get_windower_settings(), require('lib/fightbox').LETTERS, true), text = {font = 'Consolas', size = 10}, bg = {alpha = 170}, padding = 4, flags = {draggable = true}},
@@ -166,8 +167,8 @@ local shared = {
     speed = {}, immune = {},       -- how fast you cast with each magic skill, and which enemies can't get which debuffs
     looked_at = 0,                 -- when it last looked at the enemies around you
 }
-require('lib/strip').setup({texts = texts, settings = settings, save = function() switches.save() end})
-require('lib/smallbox').setup({texts = texts, settings = settings})
+require('lib/strip').setup({texts = texts, prim = windower.prim, settings = settings, save = function() switches.save() end})
+require('lib/smallbox').setup({texts = texts, prim = windower.prim, settings = settings})
 -- Shows text in the main box, or the wide or the small fight window, and hides the others. Without any all are hidden.
 -- small = what goes to smallbox.show(): {top, d, now, example}
 function shared.show_box(text, wide, small)

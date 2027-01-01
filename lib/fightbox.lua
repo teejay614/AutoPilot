@@ -424,7 +424,7 @@ end
 
 -- The wide one, for lib/strip.lua: {first, columns = {{text, letters}}}. The same d, with hurt = who took the most damage, and gear = your modes and stats.
 -- hurt or heals is false when you don't want to see it.
--- Each column but the first starts with its |. Your gear starts on the first line, as nothing else goes that far right there.
+-- Your gear starts on the first line, as nothing else goes that far right there.
 function fightbox.strip(top, d)
     local list = {{you(d, WIDE), WIDE.you}, {foe(d, WIDE), WIDE.foe}, {debuffs(d, WIDE), WIDE.debuff + WIDE.left}, {party(d), PARTY}}
     if d.scores then
@@ -442,7 +442,6 @@ function fightbox.strip(top, d)
         local L = {}
         for i = c[3] and 1 or 0, FITS + (c[3] and 2 or 1) do
             local line = {}
-            if n > 1 and i > 0 then line[1] = {'| ', 'dim'} end
             for _, p in ipairs(c[1][i] or {}) do line[#line + 1] = p end
             L[#L + 1] = line[1] and paint(line) or ' '
         end

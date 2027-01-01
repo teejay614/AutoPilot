@@ -97,7 +97,7 @@ It shows 5 lines. Choose 3 to 15 beside the tick, or type `//ap overlay history 
 
 Tick **Fight window**, or type `//ap overlay fight on`, and one box goes in place of all of those. It comes in three shapes, and each stays where you drag it. Choose under **Shape** on the page, or type `//ap overlay fight small`, `wide` or `tall`.
 
-**The small box** has only what you look up all the time. It starts on top of your chat:
+**The small box** has only what you look up all the time. It starts on top of your chat, with a box each around your damage, your party and the enemy:
 
 ```
 DAMAGE  1,404 a second  2nd of 6  top 1,610
@@ -122,7 +122,7 @@ ENEMY   Bubble Shower           on you   now
   It stays 5 seconds after the skillchain is over, in grey. `//ap overlay popup 10` makes that 10. To drag it, type `//ap overlay move`, which shows an example.
 - Debuffs on your enemy, what AutoPilot is doing, your points and your gear modes are not in it, and their boxes stay away. F9, F11 and F12 still show your modes for a moment. Your equipment is where you had it.
 
-**The wide strip** is what you get first. It starts on top of your chat, between the game's menu and your party:
+**The wide strip** is what you get first. It starts on top of your chat, between the game's menu and your party. Each part has a box of its own around it:
 
 ```
 AutoPilot ON  WAR/SAM     Exemplar 88.2k/hr  ML 24 in 2h 10m     Limit 61.4k/hr  12/30 merits                                                                       | GEAR Chango
