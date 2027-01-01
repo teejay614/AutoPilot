@@ -405,7 +405,7 @@ on the Healing and Buffs pages, and all of them start off.
     They keep the step (high, normal or low) of the one you ticked. In the high step, one you need right now also goes before cures,
     unless someone is in danger (below 40% HP, or what you set for cures). Turn it off with **Barspells follow what the enemy casts** on the Buffs page.
   - **Ask for buffs**, on the Buffs page or with `//ap buff ask on`, asks in party chat for what you go without: a Red Mage for Refresh and Haste,
-    a Bard for Ballad, all in one line. It uses the game's auto-translate words for all of it, like `{Can I have it?} {Haste} + {Phantom Roll} {please}?`, so Japanese players read it in Japanese. It starts once your party has been fighting for a minute, and asks again every minute
+    a Bard for Ballad, all in one line. It uses the game's auto-translate words for all of it, like `{Haste} + {Phantom Roll} {Can I have it?} {please}?`, so Japanese players read it in Japanese. It starts once your party has been fighting for a minute, and asks again every minute
     until you have it. Going to the next enemy within 15 seconds counts as the same fight. Trusts are not asked, nor for a buff you keep up on yourself, unless you leave it to them.
     Refresh does nothing while Sublimation is on, so Sublimation waits up to 5 minutes for the Red Mage. After that it goes on, and Refresh is not asked for while it is on.
     On a job that fights with its weapon (WAR, MNK, THF, DRK, BST, SAM, NIN, DRG, DNC and PUP) it asks for what helps your hits instead: Haste from a Red Mage, or a White Mage if there is none,
