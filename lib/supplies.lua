@@ -1,9 +1,10 @@
--- What some abilities and spells use up: tomahawks, angons and ninjutsu tools. Says when you are low or out, and holds back what you can't use.
+-- What gets used up: tomahawks, angons, ninjutsu tools and your food. Says when you are low or out, and holds back what you can't use.
 -- It only looks at tables. lib/snapshot.lua counts your bags, and AutoPilot.lua says the lines.
 local spells = require('lib/spells')
 local supplies = {}
 
 supplies.LOW = 25 -- about a quarter of a stack of 99
+supplies.LOW_FOOD = 2 -- an hour or more, as most food lasts 30 minutes or longer
 local SLOW = 30   -- seconds after zoning to believe your bags anyway, if the game never said it was done with them
 
 -- Those are worn in your ammo slot, so your wardrobes count for them too.
@@ -25,7 +26,7 @@ for _, list in ipairs({ABILITIES, TOOLS}) do for _, x in pairs(list) do supplies
 local function tool(spell) return TOOLS[spell:match('^(%a+): ') or ''] end
 
 local loading         -- since when the game is sending your bags again, or nil
-local told, who = {}, nil -- [item id] = 'low' or 'out': what was said about it, for the character called who
+local told, who = {}, nil -- [item id, or the names of your food] = 'low' or 'out': what was said about it, for the character called who
 
 -- Zoning empties your bags, and the game fills them again bit by bit.
 function supplies.incoming(id, data, now)
@@ -60,9 +61,9 @@ function supplies.wanted(s, p)
 end
 
 -- Notes what you are out of: s.out[ability] says why it can't be used, and those spells and pulls are held back.
--- counts: {[item id] = how many}, or nil while your bags are not known.
+-- counts: {[item id] = how many, [name of a food] = how many}, or nil while your bags are not known.
 function supplies.look(s, p, counts)
-    s.out, s.supplies = {}, {}
+    s.out, s.supplies, s.stock = {}, {}, counts
     if not counts then return end
     local ninja = s.player.main_job == 'NIN'
     local function short(item, cast)
@@ -80,8 +81,33 @@ function supplies.look(s, p, counts)
     end
 end
 
--- The lines to say now. Each is said once, and again only after you had more than LOW in between.
-function supplies.news(s)
+-- The line about your food, or nil. All that is switched on in your list counts together, as it eats the next one when the first is gone.
+local function food_news(s, p)
+    if not s.stock or not p.medicine.food then return end
+    local names, have, total = {}, {}, 0
+    for _, r in ipairs(p.medicine.rules) do
+        if r.food and r.on then
+            local n = s.stock[r.item] or 0
+            names[#names + 1], total = r.item, total + n
+            if n > 0 then have[#have + 1] = n .. ' ' .. r.item end
+        end
+    end
+    if #names == 0 then return end
+    local key = table.concat(names, ', ')
+    if total > supplies.LOW_FOOD then told[key] = nil
+    elseif not s.on then return -- it is said when Auto starts
+    elseif total == 0 then
+        local before = told[key]
+        told[key] = 'out'
+        if before ~= 'out' then return 'Out of food: no more ' .. table.concat(names, ' or ') end
+    elseif not told[key] then
+        told[key] = 'low'
+        return ('Low on food: %s left'):format(table.concat(have, ' and '))
+    end
+end
+
+-- The lines to say now. Each is said once, and again only after you had more than LOW (or LOW_FOOD) in between.
+function supplies.news(s, p)
     local lines = {}
     if who ~= s.player.name then told, who = {}, s.player.name end
     for _, x in ipairs(s.supplies or {}) do
@@ -104,6 +130,7 @@ function supplies.news(s)
             if x.others > 0 then told[any.id] = told[any.id] or 'low' end
         end
     end
+    lines[#lines + 1] = food_news(s, p)
     return lines
 end
 

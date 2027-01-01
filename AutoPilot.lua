@@ -1098,7 +1098,7 @@ windower.register_event('prerender', require('lib/safety').guard(function()
         require('lib/myauctions').step(now, windower.ffxi.get_player().name, say, require('lib/diary').auction)
     end
     if switches.parts.uses('currencies') and angler then require('lib/currencies').step(now, angler, windower.ffxi.get_info().zone) end
-    for _, line in ipairs(require('lib/supplies').news(s)) do tell(line) end -- low on tomahawks or ninjutsu tools
+    for _, line in ipairs(require('lib/supplies').news(s, switches.parts.profile(profile))) do tell(line) end -- low on tomahawks, ninjutsu tools or food
     acting.check_attempt(s)
     acting.check_cast(now)
     check_ws(s)

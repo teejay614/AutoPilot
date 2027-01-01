@@ -278,7 +278,7 @@ local function read_charges(player, recasts)
     return most - math.ceil((recasts[231] or 0) / (240 / most) - 0.01)
 end
 
--- How many tomahawks and ninjutsu tools you can use, by item id, checked once a second. Nothing while your bags are not all there, like after zoning.
+-- How many tomahawks and ninjutsu tools you can use, by item id, and your food by name, checked once a second. Nothing while your bags are not all there, like after zoning.
 local stock, stock_at
 local function count_supplies(now)
     local supplies = require('lib/supplies')
@@ -292,6 +292,8 @@ local function count_supplies(now)
                 if type(x) == 'table' and x.id and x.id > 0 then
                     if n == 0 then any = true end
                     -- 0 is in the bag and 5 is on you. The others are in your bazaar
+                    local food = n == 0 and x.status == 0 and res.items[x.id]
+                    if food and known.items[food.en] then counts[food.en] = (counts[food.en] or 0) + x.count end
                     if supplies.IDS[x.id] and (n == 0 or supplies.WORN[x.id]) and (x.status == 0 or x.status == 5) then counts[x.id] = (counts[x.id] or 0) + x.count end
                 end
             end
