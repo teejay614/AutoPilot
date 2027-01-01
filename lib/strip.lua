@@ -25,7 +25,10 @@ local moved = false      -- you are dragging one
 local function see_moved()
     for key, at in pairs(put) do
         local x, y = columns[key]:pos()
-        if x ~= at[1] or y ~= at[2] then places[key], put[key], moved = {x, y}, {x, y}, true end
+        if x ~= at[1] or y ~= at[2] then
+            local up = at[3] or 0 -- how far it had grown upwards
+            places[key], put[key], moved = {x, y + up}, {x, y, up}, true
+        end
     end
 end
 
@@ -98,6 +101,12 @@ local function free(list, x, y, wide, high)
     return best
 end
 
+-- How far up a box goes when it has more lines than usual. On the lower half of the screen it grows upwards, to stay off your chat.
+local function grown(c, y, line)
+    local more = c.lines - (c.top and LINES or LINES - 1)
+    return more > 0 and y > windower.get_windower_settings().ui_y_res / 2 and math.floor(more * line + 0.5) or 0
+end
+
 -- Each column where you dragged it, and the first line where the strip was. A new one starts at its place in the strip.
 local function place_apart()
     see_moved()
@@ -116,9 +125,10 @@ local function place_apart()
         at = at + c.letters + GAP
         local p, lines = places[c.key], c.lines
         local one, line = frames.measure(columns[c.key], size, c.letters, lines)
-        columns[c.key]:pos(p[1], p[2])
-        put[c.key] = {p[1], p[2]}
-        list[i] = {p[1], p[2], c.letters * one, lines * line}
+        local up = grown(c, p[2], line)
+        columns[c.key]:pos(p[1], p[2] - up)
+        put[c.key] = {p[1], p[2] - up, up}
+        list[i] = {p[1], p[2] - up, c.letters * one, lines * line}
         if i == 1 then high = line end -- seven lines say better how high one is
     end
     list[#list + 1] = {x, y, letters * wide, high}
@@ -292,7 +302,7 @@ function strip.where(supplies, letters)
     local tall, list, now = require('lib/arrange').TALL, {}, {}
     for _, c in ipairs(shown and shown.columns or {}) do now[c.key] = c end
     for key, x, y in strip.spots(supplies):gmatch('(%l+)=(-?%d+),(-?%d+)') do
-        local across, lines = now[key] and now[key].letters or letters[key], now[key] and now[key].lines or tall[key]
+        local across, lines = now[key] and now[key].letters or letters[key], now[key] and math.min(now[key].lines, tall[key] or 0) or tall[key] -- as it is before it grows
         if key == 'first' then across = shown and #shown.first:gsub('\\cs%b()', ''):gsub('\\cr', '') or 24 end
         if across and lines then
             list[#list + 1] = {key = key, x = tonumber(x), y = tonumber(y), wide = math.floor(across * wide + 0.5), high = math.floor(lines * high + 0.5), here = now[key] ~= nil or key == 'first' or key == 'supplies'}
