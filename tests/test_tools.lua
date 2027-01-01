@@ -574,6 +574,30 @@ test('Ailments in party chat: asks for Erase, if somebody there can do it', func
     ap('callout off') ap('callout reset')
 end)
 
+local word = require('lib/asking').word
+local function typed_has(text) for _, t in ipairs(typed) do if t:find(text, 1, true) then return true end end return false end
+
+test('Ailments in party chat: asks for Stun when the enemy starts a move you picked', function()
+    local mob = add_mob({id = 17000957, name = 'Test Ghost Crab', far = 3})
+    local other = add_mob({id = 17000958, name = 'Other Crab', far = 6})
+    local function begins(who, move, param) act(who.id, 7, param or 24931, game.player.id, {message = 43, param = id_of('monster_abilities', move)}) play(0.3) end
+    local function asked(move) return typed_has('/p ' .. word(7003) .. ' ' .. word(4618) .. '! Test Ghost Crab: ' .. move) end
+    add_friend('p1', 7001, 'Pal') job_of(7001, 4, 3)
+    fight(mob) ap('callout on') clear()
+    begins(mob, 'Big Scissors') check(not said_p(''), 'it asked for a move you did not pick')
+    ap('callout stun add nonsense') check(said('No enemy move called nonsense'), 'a move that is not there')
+    ap('callout stun add big scissors') check(said('Asks for Stun on: Big Scissors'), 'it does not say what is on the list')
+    begins(mob, 'Bubble Shower') begins(other, 'Big Scissors') check(not said_p(''), 'another move, or another enemy')
+    begins(mob, 'Big Scissors', 28787) check(not said_p(''), 'one that was stopped')
+    begins(mob, 'Big Scissors') check(asked('Big Scissors'), 'it did not ask right away')
+    clear() begins(mob, 'Big Scissors') check(not said_p(''), 'it asked again right away')
+    play(31) job_of(7001, 1, 1) begins(mob, 'Big Scissors') check(not said_p(''), 'nobody there can stun')
+    job_of(7001, 3, 4) begins(mob, 'Big Scissors') check(asked('Big Scissors'), 'not the time after that, with Black Mage as support job')
+    play(31) clear() ap('callout stun remove big scissors') begins(mob, 'Big Scissors') check(not said_p(''), 'it still asks for one you took off')
+    ap('callout off') ap('callout stun add big scissors') play(31) clear() begins(mob, 'Big Scissors') check(not said_p(''), 'it asks while it is off')
+    stop_fighting() ap('callout stun remove big scissors')
+end)
+
 test('Ailments in party chat: asks for Dispel when a buff stays on the enemy you fight', function()
     local mob = add_mob({id = 17000955, name = 'Test Ghost Crab', far = 3})
     local other = add_mob({id = 17000956, name = 'Other Crab', far = 6})
@@ -589,14 +613,14 @@ test('Ailments in party chat: asks for Dispel when a buff stays on the enemy you
     uses(mob, 'Metallic Body', 37, 4)
     check(not said_p(''), 'it did not give them time to Dispel')
     play(2)
-    check(said_p('Test Ghost Crab used Metallic Body: Stoneskin%. Dispel, please'), 'it did not ask')
+    check(typed_has('/p ' .. word(7023) .. ' ' .. word(4618) .. '! Test Ghost Crab: ' .. word(6954)), 'it did not ask')
     clear()
     uses(mob, 'Metallic Body', 37)
     check(not said_p(''), 'it asked again right away')
     uses(other, 'Scissor Guard', 93)
     check(not said_p(''), 'it asked for an enemy you are not fighting')
     uses(mob, 'Scissor Guard', 93)
-    check(said_p('Test Ghost Crab used Scissor Guard: Defense Boost'), 'another buff has to wait for the first')
+    check(typed_has('! Test Ghost Crab: Defense Boost'), 'another buff has to wait for the first')
     play(31)
     clear()
     uses(mob, 'Metallic Body', 37, 2)

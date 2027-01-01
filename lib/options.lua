@@ -536,7 +536,9 @@ local function callouts(settings)
     local choices = {}
     for i, name in ipairs(known) do choices[i] = {name, require('lib/callout').LABEL[name] or name:sub(1, 1):upper() .. name:sub(2)} end
     return {key = 'callout', name = 'Ailments in party chat', actions = json.list({}),
-        options = {{id = 'list', label = 'Say these', kind = 'several', choices = choices, value = json.list(on)}}}
+        options = {{id = 'list', label = 'Say these', kind = 'several', choices = choices, value = json.list(on)},
+            {id = 'stun', label = 'Ask for Stun when the enemy starts one of these moves', kind = 'list', hint = 'Like Mega Scissors',
+                value = json.list(require('lib/callout').stuns(settings, require('resources')))}}}
 end
 
 -- Everything that is on and has choices, for the page.
@@ -583,6 +585,7 @@ function options.change(change)
     local v, settings, save = change.value, ctx.settings, ctx.save
     if change.key == 'callout' then
         if not settings.callout then return 'That is off' end
+        if change.id == 'stun' then return require('lib/callout').choose_stuns(v, settings, require('resources'), save) end
         return require('lib/callout').choose(v, settings, save)
     end
     local d, o = find(change.key, change.id)
