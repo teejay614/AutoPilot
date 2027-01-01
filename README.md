@@ -146,8 +146,8 @@ Your equipment is at its right end. It needs a screen about 1900 wide for all of
 - Your equipment goes back to its own place, and you drag that one as well.
 - **Cards all the same size**, on the page or with `//ap overlay fight same`, makes each as wide and as high as the others. Eight of them fit beside each other on a screen 1920 wide.
 - **Skillchain**: step 2 is two weaponskills in a row on the enemy, step 3 is three, and so on. GO is how long you have for the next one. Light and Radiance are yellow, Darkness and Umbra purple, as those four hit hardest.
-- **Party buffs** is a card you can add: tick it on the page, or type `//ap overlay fight buffs`. The first line says what most of you have, like Haste and Protect. Under it is a line for
-  each person, with what they miss in red, like "no Haste", and then what only they have. The game doesn't say what trusts have on, so for those it is what AutoPilot saw them get in the last minutes.
+- **Party buffs** is a card you can add: tick it on the page, or type `//ap overlay fight buffs`. At the top is what most of you have, like Haste and Protect: green when all of you have it,
+  yellow when somebody doesn't. Under the line is who misses what, like "Tom no Haste". The game doesn't say what trusts have on, so they don't count. What you only use on yourself isn't on it.
 - Your points an hour can go beside AutoPilot ON in place of on a card: tick it on the page, or type `//ap overlay fight points`.
 - What you are running low on can go at the bottom of the Damage card, in place of its own box: tick it on the page, or type `//ap overlay fight low`. It names three, and then how many more.
 - **Arrange my cards** on the page, or `//ap overlay arrange`, puts them in a layout like the one of FFXIV. What you watch in a fight goes in a row above your chat: You, Skillchain, your enemy, its debuffs and Party debuffs.

@@ -297,32 +297,35 @@ local function party_all(d, wide)
     return L
 end
 
--- Your party's buffs: what most of you have, on at most two lines, then a line for each who misses something or has more. b: from lib/partybuffs.lua
+-- Your party's buffs: what most of you have, green when it is all of you, and under a line who misses one. b: from lib/partybuffs.lua
+-- Returns the lines, and after which of them that line goes.
 local function buffs_column(b, room)
-    local L, NAME = {{{'PARTY BUFFS', 'head'}}}, longest(b.list)
+    local L, NAME, most = {{{'PARTY BUFFS', 'head'}}}, longest(b.list), 5 -- lines with the heading, for what you have
     local line
-    for i, name in ipairs(b.all) do
-        if not line or width(line) + 2 + #name > room - (#L == 3 and i < #b.all and 4 or 0) then
-            if #L == 3 then line[#line + 1] = {' +' .. #b.all - i + 1, 'dim'} break end
-            line = {{line and '    ' or 'All ', 'dim'}, {name, 'good'}}
+    for i, x in ipairs(b.all) do
+        local rest = #b.all - i + 1
+        if not line or width(line) + 2 + #x[1] > room - (#L == most and rest > 1 and 4 or 0) then
+            if #L == most then line[#line + 1] = {' +' .. rest, 'dim'} break end
+            line = {{line and '    ' or 'All ', 'dim'}}
             L[#L + 1] = line
-        else line[#line + 1] = {', ' .. name, 'good'} end
+        else line[#line + 1] = {', ', 'dim'} end
+        line[#line + 1] = {x[1], x.some and 'gold' or 'good'}
     end
+    if not line then return {L[1], {{'-', 'dim'}}} end
+    local cuts = b.sure > 1 and {#L} or nil
     for _, m in ipairs(b.list) do
-        local one, all = {{left(m.name, NAME) .. ' '}}, {}
-        for _, name in ipairs(m.missing) do all[#all + 1] = {'no ' .. name, 'bad'} end
-        for _, name in ipairs(m.extra) do all[#all + 1] = {name, 'info'} end
-        for i, p in ipairs(all) do
-            local text, rest = (i > 1 and ', ' or '') .. p[1], #all - i
+        local one = {{left(m.name, NAME) .. ' '}, {'no ', 'dim'}}
+        for i, name in ipairs(m.missing) do
+            local text, rest = (i > 1 and ', ' or '') .. name, #m.missing - i
             local more = rest > 0 and #(' +' .. rest) or 0
-            if i == 1 then text = cut(text, room - NAME - 1 - more)
+            if i == 1 then text = cut(text, room - width(one) - more)
             elseif width(one) + #text + more > room then one[#one + 1] = {' +' .. rest + 1, 'dim'} break end
-            one[#one + 1] = {text, p[2]}
+            one[#one + 1] = {text, 'bad'}
         end
         L[#L + 1] = one
     end
-    if not L[2] then L[2] = {{'-', 'dim'}} end
-    return L
+    if cuts and not b.list[1] then L[#L + 1] = {{'Everyone has them all', 'dim'}} end
+    return L, cuts
 end
 
 -- Your points in a box on its own: how many an hour, and under it how long to the next level. points: from lib/points.lua
@@ -579,7 +582,10 @@ function fightbox.strip(top, d, apart, example, same)
     for _, c in ipairs(list) do room = room + c[2] + 2 end
     local out = {first = top_line(top, (not apart or d.points_first) and d.points or nil, math.max(room, 90)), columns = {}}
     if not top.on then return out end
-    if apart and d.buffs then list[#list + 1] = {buffs_column(d.buffs, fightbox.BUFFS), fightbox.BUFFS, 'buffs'} end
+    if apart and d.buffs then
+        local lines, cuts = buffs_column(d.buffs, fightbox.BUFFS)
+        list[#list + 1] = {lines, fightbox.BUFFS, 'buffs', nil, cuts}
+    end
     if apart and not d.points_first and d.points and d.points[1] then list[#list + 1] = {points_column(d.points), SCORES, 'points'} end
     if d.gear then
         local lines, cuts = gear_column(d.gear, same and fightbox.SAME)
