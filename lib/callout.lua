@@ -77,6 +77,9 @@ local function on_you(id)
     return false
 end
 
+-- Switched off, or held back with everything else: see lib/posts.lua
+local function silent(settings) return not settings.callout or settings.auto_posts == false end
+
 -- The moves you picked, in small letters.
 local function stuns(settings)
     local t = {}
@@ -109,7 +112,7 @@ end
 
 -- Call this when you gain a status effect.
 function callout.gain(id, settings, res, now)
-    if not settings.callout then return end
+    if silent(settings) then return end
     local buff, on = res.buffs[id], list(settings)
     local name = buff and buff.en and buff.en:lower()
     if not name then return end
@@ -142,7 +145,7 @@ end
 
 -- An enemy's move was stopped. x: from lib/movelog.lua, by = what you stunned it with. Says so when it is a move you picked, so nobody else has to.
 function callout.stopped(x, settings, now)
-    if not settings.callout or not x.by or not stuns(settings)[x.move:lower()] then return end
+    if silent(settings) or not x.by or not stuns(settings)[x.move:lower()] then return end
     ask('stunned:' .. x.move, now, 0, function()
         return someone_to_tell() and ('%s used on %s to stun %s'):format(STUNS[x.by] and word(STUNS[x.by]) or x.by, x.enemy, x.move)
     end)
@@ -150,7 +153,7 @@ end
 
 -- Call this for each action in battle. takes_off(buff): whether Dispel can take that buff off.
 function callout.foe(a, settings, res, now, takes_off)
-    if not settings.callout then return end
+    if silent(settings) then return end
     if a.category == 7 or a.category == 8 then return starts(a, settings, res, now) end
     if a.category ~= 11 and a.category ~= 4 or not list(settings).dispel then return end
     local foe = fighting(a)
@@ -173,7 +176,7 @@ function callout.step(settings, now)
     for key, w in pairs(waiting) do
         if now >= w.at then
             waiting[key] = nil
-            local text = settings.callout and w.text(now)
+            local text = not silent(settings) and w.text(now)
             if text then
                 last[key] = now
                 windower.chat.input('/p ' .. text)
@@ -191,6 +194,13 @@ function callout.known(settings)
 end
 
 callout.LABEL = {dispel = 'Ask for Dispel when the enemy has a buff', erase = 'Ask for Erase'} -- on the page
+
+-- Puts the usual ones, Dispel and Erase on the list, with what you added yourself: for //ap posts on.
+function callout.all(settings)
+    local t = list(settings)
+    for name in (callout.DEFAULT .. ',dispel,erase'):gmatch('[^,]+') do t[name] = true end
+    settings.callout_list = table.concat(names(t), ',')
+end
 
 -- Puts just these on the list. Returns why it didn't work, or nil.
 function callout.choose(wanted, settings, save)

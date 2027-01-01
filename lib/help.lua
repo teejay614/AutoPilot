@@ -68,6 +68,7 @@ return {
     {'pact', 'blood pacts: calls the avatar, sends it at your target and does the pact', {'pact <name>  like pact volt strike. The first letters are enough', 'pact <avatar>  only call it', 'pact list <avatar>  what it can do', 'pact assault [on|off]  also let it attack the target', 'pact stop',
         'In a macro: /console ap pact volt strike'}},
     {'partylog', 'write down what everyone in your party and alliance does to a file', {'partylog [on|off]'}},
+    {'posts', 'everything it says in party chat by itself, all at once', {'posts on  ailments, asking for buffs, Dispel and Erase, and Stun on your list', 'posts off  none of it, on any job. Your choices are kept', 'posts  how it is now'}},
     {'profile', 'several profiles for one job, for different content', {'profile  which ones there are', 'profile <name>  switch to it, main for the first one', 'profile next  the next one, for a macro',
         'profile new <name>  copy the one in use and switch to it', 'profile rename <name>  another name for the one in use', 'profile delete <name>  a copy goes to backup/profiles',
         'profile gear <mode|off>  the gear mode to go in with this profile, like profile gear TP', 'profile weapon <mode|off>  the same for the weapon mode',

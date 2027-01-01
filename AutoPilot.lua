@@ -51,6 +51,7 @@ local settings = config.load({
     gearswap = true, -- run the GearSwap in gearswap/ instead of the separate addon
     callout = false, -- say in party chat when you get an ailment: see lib/callout.lua
     callout_list = require('lib/callout').DEFAULT,
+    auto_posts = true, -- false holds back everything it says in party chat by itself: see lib/posts.lua
     callout_stun = '', -- the enemy moves it asks for Stun on, like big scissors,mega scissors
     gearswap_first = false, -- it starts on since 0.10, so it was switched on once
     stop_silmaril = true, -- tell Silmaril to stop acting when AutoPilot starts
@@ -100,7 +101,7 @@ local settings = config.load({
 -- So is the built-in GearSwap. Windower keeps settings.xml per character and puts that character's back at each login.
 local switches = {new = not windower.file_exists(windower.addon_path .. 'data/switches.xml'), -- then it starts with what you have now
     parts = require('lib/parts')} -- the parts of AutoPilot you switched off on the Config page. In here, as the main chunk has little room for more locals
-switches.file = config.load('data/switches.xml', {show = table.copy(settings.show), gearswap = settings.gearswap, gearswap_chosen = false, callout = settings.callout, callout_list = settings.callout_list, callout_stun = settings.callout_stun, original = settings.original,
+switches.file = config.load('data/switches.xml', {show = table.copy(settings.show), gearswap = settings.gearswap, gearswap_chosen = false, callout = settings.callout, callout_list = settings.callout_list, callout_stun = settings.callout_stun, auto_posts = settings.auto_posts, original = settings.original,
     parts_off = switches.parts.at_first(), -- the parts you don't use, like fishing,crafting: see lib/parts.lua
     parts_chosen = switches.parts.at_first() == '', -- false for somebody new, until they chose what they use
     every_job = '', -- the settings you chose for every job, like zoneoff=on,diary=off: see lib/everyjob.lua
@@ -111,7 +112,7 @@ switches.file = config.load('data/switches.xml', {show = table.copy(settings.sho
 function switches.use(here)
     if replaced.keep(switches.file, settings, here ~= nil) then config.save(switches.file, 'all') end
     for key, on in pairs(switches.file.show) do settings.show[key] = on end
-    settings.gearswap, settings.original = switches.file.gearswap, switches.file.original or ''
+    settings.gearswap, settings.original, settings.auto_posts = switches.file.gearswap, switches.file.original or '', switches.file.auto_posts
     settings.callout, settings.callout_list, settings.callout_stun = switches.file.callout, switches.file.callout_list, switches.file.callout_stun
 end
 switches.use(windower.ffxi.get_player())
@@ -127,7 +128,7 @@ windower.register_event('prerender', function() if switches.parts.uses('callout'
 -- Saves settings.xml for this character, and the switches for all of them.
 function switches.save()
     for key, on in pairs(settings.show) do switches.file.show[key] = on end
-    switches.file.gearswap, switches.file.original = settings.gearswap, settings.original
+    switches.file.gearswap, switches.file.original, switches.file.auto_posts = settings.gearswap, settings.original, settings.auto_posts
     switches.file.callout, switches.file.callout_list, switches.file.callout_stun = settings.callout, settings.callout_list, settings.callout_stun
     config.save(switches.file, 'all')
     config.save(settings)
@@ -1092,6 +1093,7 @@ windower.register_event('prerender', require('lib/safety').guard(function()
         if line then note(line) say(line) end
     end
     local s = profile and snapshot.take(now)
+    if s then s.quiet = require('lib/posts').off(settings) end -- nothing in party chat by itself
     if not s then
         data = nil
         acting.stop_running()
@@ -1132,7 +1134,7 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     if switches.parts.on('fighting') then action, text, ctx = brain.decide(s, switches.parts.profile(profile)) end
     if switches.parts.on('fighting') then -- calls your party in for Accession, asks for the buffs you go without, if you switched that on
         local please = magic.call_line() or require('lib/asking').step(s, switches.parts.profile(profile))
-        if please then windower.chat.input('/p ' .. please) end
+        if please and not s.quiet then windower.chat.input('/p ' .. please) end
     end
     s.ctx, tp_seen.need = ctx, ctx.need
     if action then acting.act(action, s) end
@@ -1444,7 +1446,10 @@ do
         show_command(a2, args[3] and args[3]:lower())
     end
     early.callout = function(args, a2, cmd)
-        say(require('lib/callout').command(args, settings, res, switches.save))
+        say(require('lib/callout').command(args, settings, res, switches.save) .. (settings.callout and require('lib/posts').note(settings) or ''))
+    end
+    early.posts = function(args, a2, cmd)
+        say(require('lib/posts').command(a2, settings, profile, switches.save, save))
     end
     early.invite = function(args, a2, cmd)
         return require('lib/inviting').command(args)

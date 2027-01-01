@@ -496,7 +496,7 @@ magic.CALL_WAIT, magic.CALL_GAP, magic.CALL_REACH = 6, 60, 30 -- seconds to wait
 local call -- {name, at, line}: the last one, for which buff and when, and the line until AutoPilot.lua has said it
 local function called(s, name) return call and call.name == name and s.now >= call.at and s.now - call.at < magic.CALL_WAIT end
 local function wait_for_party(s, p, name, on, def, busy)
-    if not p.magic.buffs.accession_gather or s.buffs[ACCESSION] or busy then return false end
+    if not p.magic.buffs.accession_gather or s.quiet or s.buffs[ACCESSION] or busy then return false end
     local away = false
     for _, m in ipairs(s.members) do
         if not m.me and not m.trust and not m.ally and m.hpp > 0 and m.far <= magic.CALL_REACH and apart(m, on) > magic.AREA and not has(m, def.status) then away = true end
