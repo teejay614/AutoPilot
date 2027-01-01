@@ -34,6 +34,18 @@ test('aeonic aftermath turns Double Light into Radiance', function()
     same(chain.title('Light', 4), 'Double Light', 'title')
 end)
 
+test('an aeonic weapon gives its weaponskill the extra property without aftermath too', function()
+    local CHANGO = {name = 'Upheaval', props = UPHEAVAL.props, aeonic = 'Light'}
+    same(#chain.plan(2, {UPHEAVAL}), 1, 'steps with another axe')
+    local path = chain.plan(2, {CHANGO})
+    same(#path, 2, 'steps') same(path[2].result, 'Light', 'two in a row')
+    same(chain.link_ws({'Light'}, CHANGO, 2, {}), 'Light', 'after Light, without aftermath')
+    same(chain.link_ws({'Light'}, CHANGO, 2, {aeonic_from = 3}), 'Light', 'after Light, with level 1 too early')
+    same(chain.link_ws({'Light'}, CHANGO, 3, {aeonic_from = 3}), 'Radiance', 'with level 1 at step 3')
+    same(chain.link_ws({'Fusion', 'Compression', 'Light'}, CHANGO, 1, {aeonic_from = 1}), 'Radiance', 'two in a row with level 3')
+    same(CHANGO.props[3], nil, 'the weaponskill itself changed')
+end)
+
 test('the window gets shorter with every step', function()
     for step = 1, 5 do same(chain.window(step) - chain.window(step + 1), 1, 'step ' .. step) end
 end)

@@ -331,8 +331,8 @@ On an enemy that four of your strongest weaponskill would kill, it leaves them o
 When it closes a skillchain with one weaponskill, it picks the one that does the most together with the skillchain. So Upheaval with Fusion can go before Ukko's Fury with Light.
 It goes by what your weaponskills did to that kind of enemy before. Without numbers yet, or with Enemy records off on the Config page, it makes the highest level it can.
 
-Each weapon type has its own chain. Aeonic weapons such as Chango are supported: with aftermath up, Upheaval can
-follow Light and make Radiance. With the game connected, the page goes by the weapon you are holding.
+Each weapon type has its own chain. Aeonic weapons such as Chango are supported: Upheaval has Light too then, so it can
+follow Light or another Upheaval. With aftermath up that makes Radiance. With the game connected, the page goes by the weapon you are holding.
 
 If the game refuses the same link twice, AutoPilot stops trying it until you reload, and says so in its log.
 

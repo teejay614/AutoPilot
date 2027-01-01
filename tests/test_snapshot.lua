@@ -60,7 +60,7 @@ test('an enemy it can not get to is left alone, until you have gone somewhere el
     same(wait_for_attack(5), 5000, 'attacked from another place')
 end)
 
-test('aeonic aftermath: Upheaval with Chango goes on from Light, and not without it', function()
+test('aeonic aftermath: Upheaval with Chango makes Radiance of Light, and Double Light without it', function()
     begin('sc auto')
     wear('main', 'Chango')
     game.weapon_skills = ids_of('weapon_skills', {'Upheaval'})

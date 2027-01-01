@@ -40,7 +40,7 @@ snapshot.TOWNS = set({"Ru'Lude Gardens", "Upper Jeuno", "Lower Jeuno", "Port Jeu
     "The Colosseum", "Tavnazian Safehold", "Nashmau", "Selbina", "Mhaura", "Rabao", "Norg", "Kazham", "Eastern Adoulin",
     "Western Adoulin", "Celennia Memorial Library", "Mog Garden", "Leafallia"})
 
--- Aeonic weapons add a property to one weaponskill while their aftermath is up.
+-- Aeonic weapons add a property to one weaponskill, with and without aftermath.
 snapshot.AEONIC = {
     ['Chango'] = {"Upheaval", 'Light'}, ['Godhands'] = {"Shijin Spiral", 'Light'}, ['Lionheart'] = {"Resolution", 'Light'},
     ['Tri-edge'] = {"Ruinator", 'Darkness'}, ['Anguta'] = {"Entropy", 'Darkness'}, ['Trishula'] = {"Stardiver", 'Darkness'},

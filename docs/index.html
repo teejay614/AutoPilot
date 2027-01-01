@@ -1775,7 +1775,7 @@ const LINKS = {
   Fragmentation: {Fusion: ['Light', 3], Distortion: ['Distortion', 2]},
   Light: {Light: ['Light', 4]}, Darkness: {Darkness: ['Darkness', 4]},
 };
-// Aeonic weapon, its weaponskill, and what that weaponskill gains while aftermath is up.
+// Aeonic weapon, its weaponskill, and what that weaponskill gains with it.
 const AEONIC = {
   'Hand-to-Hand': ['Godhands', 'Shijin Spiral', 'Light'], Dagger: ['Aeneas', 'Exenterator', 'Light'],
   Sword: ['Sequence', 'Requiescat', 'Darkness'], 'Great Sword': ['Lionheart', 'Resolution', 'Light'],
@@ -1793,18 +1793,17 @@ function link(active, props) {
 }
 const held = () => live && !!game.job && weapon === game.skill; // the game says what you are holding, so there is nothing to choose
 const usingAeonic = () => !!AEONIC[weapon] && (held() ? game.weapon === AEONIC[weapon][0] : profile.chain.aeonic[weapon] ?? false);
+const propsOf = name => [...allWs[name] || [], ...usingAeonic() && name === AEONIC[weapon][1] ? [AEONIC[weapon][2]] : []];
 // The same, for a weaponskill used when `step` weaponskills are already in the chain.
 function linkWs(active, name, step) {
-  const props = allWs[name] || [];
-  if (step < AFTERMATH_FROM || !usingAeonic()) return link(active, props);
-  const [, own, gains] = AEONIC[weapon], made = link(active, name === own ? [...props, gains] : props);
-  return made?.[1] === 4 ? [{Light: 'Radiance', Darkness: 'Umbra'}[made[0]], 4] : made;
+  const made = link(active, propsOf(name));
+  return made?.[1] === 4 && step >= AFTERMATH_FROM && usingAeonic() ? [{Light: 'Radiance', Darkness: 'Umbra'}[made[0]], 4] : made;
 }
 // What each step makes, and what is left on the enemy at the end.
 function walk(names) {
   let active = null, step = 0;
   const steps = names.map(name => {
-    const props = allWs[name] || [], made = active && linkWs(active, name, step);
+    const props = propsOf(name), made = active && linkWs(active, name, step);
     step = made ? step + 1 : 1;
     active = made ? [made[0]] : props;
     if (made?.[1] === 4 || step >= MAX_LINKS) active = null;
@@ -2254,7 +2253,7 @@ function drawChain() {
   if (aeonic) {
     $('aeonic').checked = usingAeonic();
     $('aeonic-text').textContent = `Using ${aeonic[0]}`;
-    $('aeonic-note').textContent = `${held() ? `You are holding ${aeonic[0]}. ` : ''}With aftermath up, ${aeonic[1]} gains ${aeonic[2]} from step ${AFTERMATH_FROM + 1} on. Using ${aeonic[1]} gives you the aftermath.`;
+    $('aeonic-note').textContent = `${held() ? `You are holding ${aeonic[0]}. ` : ''}${aeonic[1]} gains ${aeonic[2]} with it, so two in a row make ${aeonic[2]}. Using ${aeonic[1]} gives you the aftermath, which makes ${{Light: 'Radiance', Darkness: 'Umbra'}[aeonic[2]]} of a Double ${aeonic[2]} from step ${AFTERMATH_FROM + 1} on.`;
   }
   $('empty-note').hidden = order.length > 0 || profile.chain.mode !== 'custom'; // brain.plan does the same as auto then
   $('unused').hidden = !order.length || profile.chain.mode === 'custom';
