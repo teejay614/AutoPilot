@@ -1117,7 +1117,7 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     end
     local ask = switches.parts.uses('contest') and fishing.contest.remind(now) -- a new Fish Ranking contest
     if ask then tell(ask) end
-    local old_one = require('lib/updated').step(now) -- a new AutoPilot in the folder, and still the old one here
+    local old_one = require('lib/updated').step(now, require('lib/everyjob').on('newest')) -- a new AutoPilot in the folder, and still the old one here
     if old_one then tell(old_one) end
     displays.sync(settings, tell)
     gearswap.sync(settings.gearswap and switches.parts.on('gear'), now, tell)
@@ -1135,6 +1135,16 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     if switches.parts.uses('inviting') then s.paused, s.trusts_wait = require('lib/inviting').step(s, switches.parts.profile(profile)) -- players who ask to join
     else require('lib/inviting').stop() end
     s.calling_back = require('lib/inviting').calling()
+    if require('lib/everyjob').on('newest') then -- a new AutoPilot is waiting: between two fights it reloads itself
+        local doing = s.fighting or s.busy or s.turn or s.paused or s.calling_back or s.route or shared.casting or pulling.pulled or pulling.to
+        local free = not doing and angler and angler.status == 0 and not fisher.busy(rod) and not require('lib/crafter').busy()
+        if require('lib/updated').due(now, free) then
+            tell('AutoPilot was updated, so it reloads now')
+            require('lib/diary').reload()
+            windower.send_command('lua reload autopilot')
+            return
+        end
+    end
     local action, text, ctx = nil, 'Fighting is off', {path = {}, held = {}}
     if switches.parts.on('fighting') then action, text, ctx = brain.decide(s, switches.parts.profile(profile)) end
     if switches.parts.on('fighting') then -- calls your party in for Accession, asks for the buffs you go without, if you switched that on
@@ -2677,7 +2687,8 @@ windower.register_event('logout', function()
 end)
 
 windower.register_event('unload', function()
-    local who = on and require('lib/everyjob').on('stayon') and require('lib/again').who()
+    local goes_on = on and (require('lib/everyjob').on('stayon') or require('lib/updated').reloading(os.clock()))
+    local who = goes_on and require('lib/again').who()
     if who then require('lib/again').leave(who, shared.camp, os.time()) end
     require('lib/keys').stop()
     require('lib/met').save()

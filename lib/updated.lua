@@ -1,17 +1,21 @@
 -- Says when AutoPilot was updated in its folder while the game still runs the old one: nothing new works until you reload it.
+-- With "Reload by itself after an update" on, it also says when that can be done: between two fights.
 -- It remembers its own files as they were when it started, and reads them again one at a time. Your job files, profiles and data aren't part of it.
 local updated = {}
 
 local STEP = 0.5       -- seconds between two files, so you never notice it. All of them take about a minute
 local WAIT = 10        -- seconds after the first change, so the update is all there before you reload
-local AGAIN = 30 * 60  -- seconds until it says so again
+local AGAIN = 30 * 60  -- seconds until it says so again, or tries to reload again
+local QUIET = 1        -- seconds with nothing going on before it reloads
 
 local list, was, read = {}, {}, nil -- the files, what was in them, and how to read one
 local at, next_at, found, found_at, told_at = 0, 0, nil, nil, nil
+local quiet_at, reload_at -- since when nothing is going on, and when it asked for the reload
 
 -- folder: AutoPilot's own, with a slash at the end. dir(path) lists a folder. get(path) is what is in a file, or nil.
 function updated.start(folder, dir, get)
     list, was, read, at, next_at, found, found_at, told_at = {}, {}, get, 0, 0, nil, nil, nil
+    quiet_at, reload_at = nil, nil
     local function add(path)
         local text = get(path)
         if text then list[#list + 1], was[path] = path, text end
@@ -34,8 +38,8 @@ local function changed(path)
     return text ~= nil and text ~= was[path]
 end
 
--- Call this now and then. Returns what to say, or nil.
-function updated.step(now)
+-- Call this now and then. by_itself: it reloads without you. Returns what to say, or nil.
+function updated.step(now, by_itself)
     if #list == 0 or now < next_at then return end
     next_at = now + STEP
     if not found then
@@ -49,7 +53,23 @@ function updated.step(now)
         return
     end
     told_at = now
+    if by_itself then return 'AutoPilot was updated. It reloads by itself when you are between two fights' end
     return 'AutoPilot was updated, but the game still runs the old one. Type //lua reload autopilot between two fights to use the new one'
 end
+
+-- Whether to reload now. free: nothing is going on, like a fight or a spell. Says yes once, and not again for a while if nothing came of it.
+function updated.due(now, free)
+    if not free or not found or now - found_at < WAIT or reload_at and now - reload_at < AGAIN then
+        quiet_at = nil
+        return false
+    end
+    quiet_at = quiet_at or now
+    if now - quiet_at < QUIET or not changed(found) then return false end
+    reload_at, quiet_at = now, nil
+    return true
+end
+
+-- Whether the addon stops now because of that. Then Auto goes on afterwards, as you didn't ask for the reload yourself.
+function updated.reloading(now) return reload_at ~= nil and now - reload_at < WAIT end
 
 return updated
