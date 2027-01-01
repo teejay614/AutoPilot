@@ -544,7 +544,9 @@ test('Ailments in party chat: only with players to read it, once in a while, and
     ailment(15)
     play(0.5) check(typed_has(polite(7013, 'Doomed!')), 'doom has to be said right away')
     clear() ailment(14) play(4) check(not said_p(''), 'charm gets its 5 seconds')
-    play(2) check(typed_has(word(2146) .. '! Careful'), 'it did not say charm')
+    play(2) check(typed_has(polite(7012, word(2146))), 'it did not say charm')
+    clear() ailment(28) play(6) check(typed_has('/p One moment ' .. word(4618) .. ': Terror'), 'terror')
+    clear() ailment(16) play(6) check(typed_has('/p One moment ' .. word(4618) .. ': Amnesia, no ' .. word(2080)), 'amnesia')
     clear()
     ailment(4) -- paralysis is not on the list at first
     play(6)
@@ -606,7 +608,7 @@ end)
 test('Ailments in party chat: says it when your own weaponskill stunned a move you picked', function()
     local mob = add_mob({id = 17000959, name = 'Test Ghost Crab', far = 3})
     local function move(name, param) act(mob.id, 7, param or 24931, game.player.id, {message = param and 0 or 43, param = id_of('monster_abilities', name)}) play(0.3) end
-    local function told() return typed_has('/p ' .. word(8496) .. ' used on Test Ghost Crab to stun Big Scissors') end
+    local function told() return typed_has('/p Used ' .. word(8496) .. ' on Test Ghost Crab: ' .. word(7003) .. ' Big Scissors') end
     add_friend('p1', 7001, 'Pal') job_of(7001, 1, 1)
     fight(mob) ap('callout on') ap('callout stun add big scissors') play(1) clear()
     move('Big Scissors') end_ws(game.player.id, 'Smash Axe', mob.id) play(0.3) check(not said_p(''), 'before it was stopped')

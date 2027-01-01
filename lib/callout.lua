@@ -59,14 +59,14 @@ local function please(spell, why) return ('%s %s: %s'):format(word(spell), PLEAS
 local SAY = { -- what goes after /p. Any other effect on your list is said by its name
     sleep = please(6951, 2142), -- a Cure wakes you
     petrification = please(6955, 2149),
-    terror = "Terrorized, I can't act",
-    charm = word(2146) .. '! Careful, I may attack you',
+    terror = 'One moment ' .. PLEASE .. ': Terror', -- nothing takes this off, or amnesia
+    charm = please(7012, 2146), -- a charmed player is put to sleep, so they don't attack you
     doom = please(7013, 'Doomed!'),
     silence = please(6939, 2152),
-    amnesia = 'Amnesia: no abilities or weaponskills',
+    amnesia = ('One moment %s: Amnesia, no %s'):format(PLEASE, word(2080)), -- {Weapon Skill}
     paralysis = please(6949, 2144),
-    stun = 'Stunned',
-    bind = "Bound, I can't move",
+    stun = ('One moment %s: %s'):format(PLEASE, STUN),
+    bind = ('One moment %s: %s'):format(PLEASE, word(6957)),
     curse = please(7013, 2140),
     plague = please(6914, 'Plague'),
     disease = please(6914, 2141),
@@ -175,7 +175,7 @@ end
 function callout.stopped(x, settings, now)
     if silent(settings) or not x.by or not stuns(settings)[x.move:lower()] then return end
     ask('stunned:' .. x.move, now, 0, function()
-        return someone_to_tell() and ('%s used on %s to stun %s'):format(STUNS[x.by] and word(STUNS[x.by]) or x.by, x.enemy, x.move)
+        return someone_to_tell() and ('Used %s on %s: %s %s'):format(STUNS[x.by] and word(STUNS[x.by]) or x.by, x.enemy, STUN, x.move)
     end)
 end
 

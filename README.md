@@ -1094,7 +1094,7 @@ Change that in [Config](#choosing-what-you-use) or with `//ap show <name>`. `//a
   - `//ap callout add erase` asks for Erase when you have something it takes off, and `//ap callout add dispel` asks for Dispel when the enemy you fight
     has put a buff on itself, like `{Dispel} {please} Locus Ghost Crab used {Metallic Body}: {Stoneskin}`, with the game's auto-translate words. Not once it is below 15% HP. You can tick both on the page too.
   - `//ap callout stun add mega scissors` asks for Stun the moment the enemy you fight starts that move: `{Stun} {please} Locus Ghost Crab: Mega Scissors`. Nothing is on that list at first.
-    When your own weaponskill, job ability or Stun stops a move on that list, it says so too: `{Smash Axe} used on Locus Ghost Crab to stun Mega Scissors`.
+    When your own weaponskill, job ability or Stun stops a move on that list, it says so too: `Used {Smash Axe} on Locus Ghost Crab: {Stun} Mega Scissors`.
     Pick only the dangerous ones, as your party has just a few seconds. You can add them on the page too.
   - `//ap posts off` holds back everything it says in party chat by itself, on every job: these, asking for buffs and calling your party in for Accession. Your choices are kept.
     `//ap posts on` switches them all on: the usual ailments, Erase, Dispel, Stun on your list, and asking for buffs on the job you are on.
