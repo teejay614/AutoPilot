@@ -91,6 +91,12 @@ function fightbox.heard(x, now)
     end
 end
 
+-- An enemy died, so what it did is no use any more. The game can give the next one the same id.
+function fightbox.died(id)
+    for i = #rows, 1, -1 do if rows[i].id == id then table.remove(rows, i) end end
+    if latest and latest.id == id then latest = nil end
+end
+
 ------------------------------------------------------------------ what there is to show
 
 -- What an enemy is starting now: your target's, or else another one's that is aimed at you.
@@ -138,7 +144,7 @@ end
 function fightbox.look(s, ctx, note, ills)
     local now, t = s.now, s.target
     local d = {tp = s.tp, mpp = (s.player.vitals.max_mp or 0) > 0 and s.mpp or nil, note = note, acts = history.recent(PAST), now = now, moves = {}, debuffs = {}, more = 0, party = ills}
-    if t then
+    if t and (t.hpp or 0) > 0 then
         latest = {id = t.id, name = t.name}
         d.hpp, d.debuffs = t.hpp, track.foe(t.id, now)
         for _, m in ipairs(s.enemies) do if m.id ~= t.id and aggro.on(m.id, s.party.ids, now) then d.more = d.more + 1 end end
