@@ -14,6 +14,9 @@ local SUB_ON, SUB_FULL = 187, 188
 -- The game's own auto-translate words, so everyone reads them in their language: their number is in Windower's res/auto_translates.lua.
 function asking.word(id) return string.char(0xFD, 2, 2, math.floor(id / 256), id % 256, 0xFD) end
 local word = asking.word
+-- "Can I have it?", and in Japanese a polite "won't you give me", which goes after the name there. The game's own "please" is number 4618,
+-- and that has the sign for a new line in it, so the line could be cut off there.
+asking.PLEASE = word(4609)
 -- The jobs that fight with their weapon and have no use for MP. A Dark Knight has: it asks for Refresh and Ballad as well.
 asking.FIGHTERS = {WAR = true, MNK = true, THF = true, DRK = true, BST = true, SAM = true, NIN = true, DRG = true, DNC = true, PUP = true}
 -- own: when you can cast one of these yourself, you don't need to ask. A White Mage has Haste, but a Red Mage's is better.
@@ -112,7 +115,7 @@ function asking.step(s, p)
     end
     if #words > 0 then
         said = s.now
-        return table.concat(words, ' + ') .. ' please'
+        return table.concat(words, ' + ') .. ' ' .. asking.PLEASE
     end
 end
 
