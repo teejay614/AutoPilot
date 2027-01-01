@@ -37,11 +37,37 @@ function scorebox.text(display, clock)
     return table.concat(lines, '\n')
 end
 
+local world, box     -- what setup() got, and the scoreboard's box, once it drew itself
+local joined = false -- whether the box of displays/points says it, so this one stays away
+
 -- Puts it in the scoreboard. env is the world lib/displays.lua made for it.
 function scorebox.setup(env)
+    world, box = env, nil
     local Display = env.require('display')
-    function Display:update() if self.visible then self.text:text(scorebox.text(self, env.dps_clock)) end end
+    function Display:update()
+        box = self
+        if joined then self.text:hide() elseif self.visible then self.text:text(scorebox.text(self, env.dps_clock)) end
+    end
+    local visibility = Display.visibility
+    function Display:visibility(v)
+        box = self
+        visibility(self, v)
+        if joined then self.text:hide() end
+    end
     Display.reset = Display.update -- //sb reset asks for this, just before it forgets the damage
+end
+
+-- For the box of displays/points. on: whether that one says it from now on. Returns the text, or nil while the scoreboard is off or hidden.
+function scorebox.join(on)
+    local display = require('lib/displays').find('scoreboard').on and box
+    if on ~= joined then
+        joined = on
+        if display and display.visible and not on then
+            display:update()
+            display.text:show()
+        elseif display then display.text:hide() end
+    end
+    return on and display and display.visible and scorebox.text(display, world.dps_clock) or nil
 end
 
 return scorebox

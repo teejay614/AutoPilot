@@ -3,6 +3,7 @@
 -- Many small things make one line: a whole fight, a walk, all the arrows you shot. What people say is never in it.
 local res = require('resources')
 local purse = require('lib/purse')
+local gained = require('lib/points')
 local diary = {MOST = 3000000} -- bytes of one day the page gets, the newest
 
 local STEP = 0.5     -- seconds between two looks at where you are
@@ -27,10 +28,6 @@ local MORE = set(163, 229) -- extra damage of a hit
 local CHAINS = {[302] = 'Cosmic Elucidation', [732] = 'Universal Enlightenment', [767] = 'Radiance', [768] = 'Umbra'}
 for i, name in ipairs({'Light', 'Darkness', 'Gravitation', 'Fragmentation', 'Distortion', 'Fusion', 'Compression', 'Liquefaction', 'Induration', 'Reverberation',
     'Transfixion', 'Scission', 'Detonation', 'Impaction'}) do CHAINS[287 + i] = name end
--- What the game tells you got after a fight, and which of its two numbers it is
-local POINTS = {[8] = {'experience points', 1}, [105] = {'experience points', 2}, [253] = {'experience points', 1}, [371] = {'limit points', 1}, [372] = {'limit points', 1},
-    [718] = {'capacity points', 1}, [735] = {'capacity points', 2}, [809] = {'exemplar points', 1}, [810] = {'exemplar points', 1}, [692] = {'sparks', 1}, [694] = {'sparks', 1},
-    [707] = {'sparks', 1}, [741] = {'Unity accolades', 1}}
 local ACTIONS = {[3] = 'weapon_skills', [4] = 'spells', [5] = 'items', [6] = 'job_abilities', [14] = 'job_abilities', [15] = 'job_abilities'}
 
 local owner, day, zone, job, status, auto -- whose diary, and what was last written about them
@@ -307,9 +304,9 @@ function diary.incoming(id, data, now, me)
         if result == 1 then note('craft', 'The synthesis broke')
         elseif result == 0 and quality > 0 and quality < 128 then note('craft', 'High quality!') end
     elseif id == 0x02D then
-        local p = number(data, 5, 4) == me.id and POINTS[number(data, 25, 2) % 32768]
-        if not p then return end
-        points[p[1]] = (points[p[1]] or 0) + number(data, p[2] == 1 and 17 or 21, 4)
+        local kind, n = gained.got(id, data, me.id)
+        if not kind then return end
+        points[kind] = (points[kind] or 0) + n
         points_at = now
     elseif id == 0x029 then
         local actor, target, message, param, param2 = number(data, 5, 4), number(data, 9, 4), number(data, 25, 2) % 32768, number(data, 13, 4), number(data, 17, 4)
