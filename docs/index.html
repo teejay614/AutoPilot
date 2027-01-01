@@ -6713,6 +6713,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.80.6', items: [
+    "Asking for Dispel in party chat says what the enemy used too: {Dispel} {please} Crab used {Metallic Body}: {Stoneskin}"]},
   {version: '0.80.5', items: [
     "The posts in party chat are short, with more auto-translate: {Dispel} {please} Crab: {Defense Bonus}, {Erase} {please}: {Strength} {Down}, {Haste} {please}"]},
   {version: '0.80.4', items: [
@@ -6731,9 +6733,6 @@ const NEWS = [
     "What you are doing now can go beside AutoPilot ON, in front of your points, in place of your own card. Tick it on the page, or type //ap overlay fight now."]},
   {version: '0.77.0', items: [
     "When your own weaponskill, job ability or Stun stops a move on your Stun list, your party hears it: {Smash Axe} used on Locus Ghost Crab to stun Mega Scissors."]},
-  {version: '0.76.0', items: [
-    "Ailments in party chat can ask for Stun too, the moment the enemy you fight starts a move you picked: //ap callout stun add mega scissors, or on the page.",
-    "Asking for Dispel is shorter now, and in the words of the auto-translate, so everyone reads it in their own language."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
