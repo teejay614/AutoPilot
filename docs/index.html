@@ -6655,6 +6655,10 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.51.0', items: [
+    "When a friend joins with a tell, the trusts that come back go by who is in your party. With no healer among you, Monberaux comes first. Then Cornelia and Sylvie, and then the others you use. Players fill their own role.",
+    "Trusts you called by hand come back too, also with Auto off.",
+    "You choose who comes first on the Party invites page, or with //ap invite first."]},
   {version: '0.50.0', items: [
     "Friends can join your party with a tell. AutoPilot ends the fight, sends your trusts away, invites them, waits until they are there, and calls trusts for the places left. Type //ap invite on, and //ap invite add with their name.",
     "They can say what they come as, like \"inv healer\", and a trust preset then leaves that place to them. With no healer among you, the healer trust comes first.",
@@ -6688,9 +6692,6 @@ const NEWS = [
     "//ap help need, needlist and profiles tell about the right command now."]},
   {version: '0.44.1', items: [
     "When a trust doesn't come out, the Diary now says so, with the reason the game gave."]},
-  {version: '0.44.0', items: [
-    "The Skillchains box stays on screen now, and says \"No skillchain open\" when there is none. It still hides in cutscenes and while you zone. To see it only during a skillchain, open its Choices in Config and switch off \"Stay on screen without a skillchain\".",
-    "The Skillchains box looks like AutoPilot's other boxes: the same text size, see-through background and border. A size or background you chose yourself stays, and you can now change its background under its Choices."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
