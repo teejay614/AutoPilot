@@ -1092,7 +1092,7 @@ Change that in [Config](#choosing-what-you-use) or with `//ap show <name>`. `//a
 - **Ailments in party chat** (`//ap callout on`) asks politely, like `{Stona} {please}: {Petrified}`. The words in `{ }` are the game's auto-translate, so everyone reads them in their own language. It says it when you are asleep, petrified, charmed, doomed, silenced and so on, so someone can help. You pick which ones. Only with other players in your party, and once in 30 seconds for each.
   - It gives them 5 seconds to help first, and says nothing if it is gone by then. Only doom, Dispel and Stun are said right away.
   - `//ap callout add erase` asks for Erase when you have something it takes off, and `//ap callout add dispel` asks for Dispel when the enemy you fight
-    has put a buff on itself, like `{Dispel} {please} Locus Ghost Crab: {Stoneskin}`, with the game's auto-translate words. Not once it is below 15% HP. You can tick both on the page too.
+    has put a buff on itself, like `{Dispel} {please} Locus Ghost Crab used {Metallic Body}: {Stoneskin}`, with the game's auto-translate words. Not once it is below 15% HP. You can tick both on the page too.
   - `//ap callout stun add mega scissors` asks for Stun the moment the enemy you fight starts that move: `{Stun} {please} Locus Ghost Crab: Mega Scissors`. Nothing is on that list at first.
     When your own weaponskill, job ability or Stun stops a move on that list, it says so too: `{Smash Axe} used on Locus Ghost Crab to stun Mega Scissors`.
     Pick only the dangerous ones, as your party has just a few seconds. You can add them on the page too.

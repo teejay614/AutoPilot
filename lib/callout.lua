@@ -40,6 +40,19 @@ local function effect(buff)
     local what = buff.en:match('^(.+) Down$')
     return what and (LESS[what] or what) .. ' ' .. DOWN or buff.en
 end
+-- A move or spell in those words when the game has them, like {Metallic Body}, or its own name. Looks through them once, when it is first needed.
+local FIRST = 6912 -- spells, abilities and moves start here. A number that ends on a 0 byte would cut the message off
+local moves
+local function move_word(res, name)
+    if not moves then
+        moves = {}
+        for id, x in pairs(res.auto_translates or {}) do
+            if type(id) == 'number' and id >= FIRST and id % 256 ~= 0 and x.en then moves[x.en:lower()] = id end
+        end
+    end
+    local id = moves[name:lower()]
+    return id and word(id) or name
+end
 -- Like {Stona} {please}: {Petrified}. spell and why: the number of such a word, or plain text for why.
 local function please(spell, why) return ('%s %s: %s'):format(word(spell), PLEASE, type(why) == 'number' and word(why) or why) end
 
@@ -155,7 +168,7 @@ local function starts(a, settings, res, now)
     if not move or not move.en or not stuns(settings)[move.en:lower()] then return end
     local foe = fighting(a)
     if not foe then return end
-    ask('stun:' .. move.en, now, 0, function() return someone_to_tell(CAN.stun) and ('%s %s %s: %s'):format(STUN, PLEASE, foe.name, move.en) end)
+    ask('stun:' .. move.en, now, 0, function() return someone_to_tell(CAN.stun) and ('%s %s %s: %s'):format(STUN, PLEASE, foe.name, move_word(res, move.en)) end)
 end
 
 -- An enemy's move was stopped. x: from lib/movelog.lua, by = what you stunned it with. Says so when it is a move you picked, so nobody else has to.
@@ -178,8 +191,11 @@ function callout.foe(a, settings, res, now, takes_off)
         local id = hit and status.gains(hit.message) and hit.param
         if id and takes_off(id) and res.buffs[id] then
             ask(foe.name .. ':' .. id, now, 0, function(at)
-                return fighting(a) and status.of(foe.id, at)[id] and someone_to_tell(CAN.dispel)
-                    and ('%s %s %s: %s'):format(DISPEL, PLEASE, foe.name, effect(res.buffs[id]))
+                if not (fighting(a) and status.of(foe.id, at)[id] and someone_to_tell(CAN.dispel)) then return end
+                local it = a.category == 4 and res.spells[a.param] or a.category == 11 and (res.monster_abilities[a.param] or res.weapon_skills[a.param])
+                local used, got = it and it.en and ' used ' .. move_word(res, it.en) or '', res.buffs[id]
+                if it and it.en == got.en then return ('%s %s %s%s'):format(DISPEL, PLEASE, foe.name, used) end -- a spell called like its buff
+                return ('%s %s %s%s: %s'):format(DISPEL, PLEASE, foe.name, used, effect(got))
             end)
         end
     end
