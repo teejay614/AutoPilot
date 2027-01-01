@@ -121,6 +121,7 @@ local function place_apart()
     look_up()
     local x, y = back:pos()
     local size, look, list, new = given.settings.strip_box.text.size, given.settings.strip_box.bg, {}, false
+    for key, p in pairs(joined) do if not places[key] then places[key], new = p, true end end -- also those with nothing in them, which are away
     local letters = #shown.first:gsub('\\cs%b()', ''):gsub('\\cr', '')
     local wide, high = frames.measure(back, size, letters, 1)
     local at, homeless = 0, nil
