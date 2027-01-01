@@ -1020,10 +1020,13 @@ The notorious monsters (NMs) of every zone in the game are on the Hunts page, un
 It has limits. AutoPilot only sees an NM within about 50 yalms, and a timer is wrong if somebody else kills the NM while you are away. It doesn't know what you did on another PC.
 The list is from what players wrote on [BG Wiki](https://www.bg-wiki.com) and in [LandSandBoat](https://github.com/LandSandBoat/server), in December 2026, so some of it can be wrong or missing.
 For most battlefields, Campaign, Assault, Limbus, Salvage and other events there is little or nothing.
+For 46 NMs with a placeholder, like Golden Bat and Valkurm Emperor, how soon they can come again is from players on [wiki.ffo.jp](https://wiki.ffo.jp), by way of
+[NMTimer](https://github.com/hikaruoshino/NMTimer-EN). Where the wiki is sure there is a countdown, unless the NM comes in several places. Where it is only what some players saw, the box says "Players say" and doesn't count.
 For the 24 Adoulin NMs, the times and places are from players' reports on [wiki.ffo.jp](https://wiki.ffo.jp), and most of the placeholders are a good guess.
 It only tells you things: it doesn't move, fight, buy keys or open chests.
 
 To make the list again after an update of the game: `python tools/nms.py FOLDER`. It reads BG Wiki slowly, as the wiki asks, so the first time takes more than half an hour. It keeps what it read in that folder.
+The waits from wiki.ffo.jp are in `tools/nm_waits.py`. After a change there, `python tools/nms.py waits` is enough.
 
 ## Displays
 

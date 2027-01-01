@@ -52,6 +52,7 @@ assert(huntFacts(emperor).includes('Placeholder: Damselfly (1A2, 1A3)'));
 assert(huntFacts(emperor).includes('Comes again: not in the first 60 minutes after it died'));
 assert(huntFacts(hippo).includes('Comes back about 60 to 90 minutes after it dies, but it has no timer'));
 assert(huntFacts({...emperor, ids: ['1', '2']}).some(x => x.endsWith('There are several, so it has no timer')));
+assert(huntFacts({...emperor, from: 18, till: 18, about: true}).includes('Comes again: about 18 minutes after it died, some players say. It has no timer'));
 assert(huntFacts(hippo).some(x => x.startsWith('It shares its place')));
 assert(huntFacts({...hippo, from: 0, till: NaN}).includes('Comes back: time not known'));
 assert(huntFacts({...emperor, holder: '', holders: [], from: 0}).includes('Placeholder: not known which'));

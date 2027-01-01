@@ -31,6 +31,7 @@ end
 -- The NMs of a zone. key: what it is remembered by, so a new number after a game update loses nothing. from and till: seconds after its death, or nil.
 -- kind: own (it appears by itself), holder (from a placeholder), item, quest, other or nil when nobody wrote it down.
 -- drops: their names, with a comma between them. ours: lib/hunt.lua has its own details of it. shared: another NM can come in its place, so its own death says little.
+-- about: its time is only what some players saw.
 function nmlist.zone(zone)
     if not parts then nmlist.read() end
     if zones[zone] or not parts[zone] then return zones[zone] or {} end
@@ -43,7 +44,7 @@ function nmlist.zone(zone)
             local nm = {name = x[1], key = zone .. '/' .. x[1], zone = zone, area = name, kind = x[2] ~= '' and x[2] or nil, ids = numbers(x[3], zone), at = x[4],
                 from = from and tonumber(from) * 60, till = till and tonumber(till) * 60, placeholder = x[6] ~= '' and x[6] or nil,
                 holders = numbers(x[7], zone), detail = x[8], drops = x[10] or '', ours = x[9]:find('o', 1, true) ~= nil,
-                shared = x[9]:find('s', 1, true) ~= nil}
+                shared = x[9]:find('s', 1, true) ~= nil, about = x[9]:find('a', 1, true) ~= nil}
             list[#list + 1] = nm
             for _, id in ipairs(nm.ids) do ids[id] = nm end
         end

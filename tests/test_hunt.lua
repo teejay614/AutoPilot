@@ -621,6 +621,9 @@ test('the real list: every zone with NMs, by the names the game has, and nothing
     local emperor = nmlist.get('103/Valkurm Emperor')
     same(emperor.kind, 'holder', 'how it appears')
     same(emperor.placeholder, 'Damselfly', 'its placeholder')
+    same(emperor.from, 15 * 60, 'its wait') same(emperor.about, true, 'only what players saw')
+    local bat = nmlist.get('103/Golden Bat')
+    same(bat.from, 5 * 60, 'the wait of Golden Bat') same(bat.about, false, 'the wiki says it plainly')
     nmlist.read(EVERY)
 end)
 
@@ -822,7 +825,7 @@ end)
 
 test('the box says how each NM comes back, before any kill was seen', function()
     nmlist.read(table.concat({'@103|Valkurm Dunes||', 'Day Dragon|own|001||1260-1440|||||', 'Fog Bat|own|002|||||in fog||', 'Twins|own|003 004||60-90|||||',
-        'Sharer|own|005||480-720||||s|', 'Lottery|holder|006||60-60|Orc|00A 00B 00C 00D|||', 'Lost Lottery|holder|007||||||', 'Trader|item|008|||||Beehive Chip||',
+        'Sharer|own|005||480-720||||s|', 'Lottery|holder|006||60-60|Orc|00A 00B 00C 00D|||', 'Lost Lottery|holder|007||||||', 'Rough Lottery|holder|011||18-18|Orc|00A||a|', 'Trader|item|008|||||Beehive Chip||',
         'Odd Trader|item|009|||||||', 'Quester|quest|00E|||||Yomi Okuri||', 'Boss|other|00F|||||battlefield||', 'Riddle||010|||||||', ''}, '\n'))
     local c = dunes({drops = 'none'})
     hunt.choose(c.state, DUNES, nil, true)
@@ -835,6 +838,7 @@ test('the box says how each NM comes back, before any kill was seen', function()
     same(how('Sharer'), 'Respawn: 8 to 12 hours, shared with another NM', 'a shared timer')
     same(how('Lottery'), 'Placeholder: Orc 00A 00B 00C and more|Can pop again 60 minutes after its ToD', 'numbers')
     same(how('Lost Lottery'), 'Placeholder: Unknown', 'nothing known')
+    same(how('Rough Lottery'), 'Placeholder: Orc 00A|Players say it can pop again about 18 minutes after its ToD', 'what players say')
     same(how('Trader'), 'it takes Beehive Chip', 'an item')
     same(how('Odd Trader'), "what it takes isn't known", 'nobody wrote which')
     same(how('Quester'), 'quest or mission: Yomi Okuri', 'a quest')
@@ -842,6 +846,12 @@ test('the box says how each NM comes back, before any kill was seen', function()
     same(how('Riddle'), "how it appears isn't known", 'nothing at all')
     same(table.concat(hunt.how(CRAKLAW), '|'), 'Placeholder: Hoary Craklaw 039  Respawn: 3 minutes|Players say it can pop again 20 to 60 minutes after its ToD', 'an August one')
     c.zone, c.area = 230, "Southern San d'Oria"
+    c.state.died[DUNES .. '/Rough Lottery'], c.state.died[DUNES .. '/Lottery'] = NOW - 90, NOW - 90
+    for _, nm in ipairs(nmlist.zone(DUNES)) do
+        if nm.name == 'Lottery' then same(hunt.status(nm, c), 'can come again in 58:30', 'a sure wait counts down') end
+        if nm.name == 'Rough Lottery' then same(hunt.status(nm, c), 'kill the placeholder', 'a rough one does not') end
+    end
+    c.state.died[DUNES .. '/Rough Lottery'], c.state.died[DUNES .. '/Lottery'] = nil, nil
     c.state.died[DUNES .. '/Lost Lottery'] = NOW - 90
     check((text(c) or ''):find('Lost Lottery  Valkurm Dunes  ToD: 1:30 ago', 1, true), 'in another zone: ' .. tostring(text(c)))
     nmlist.read(EVERY)

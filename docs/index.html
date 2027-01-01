@@ -5131,7 +5131,7 @@ function readHunts(text) {
     else if (x.length > 1) {
       const z = zones.at(-1), [from, till] = x[4].split('-').map(Number);
       z.nms.push({name: x[0], key: `${z.zone}/${x[0]}`, zone: z.zone, area: z.name, kind: x[1] || 'unknown', ids: x[2] ? x[2].split(' ') : [], at: x[3], from, till, holder: x[5],
-        holders: x[6] ? x[6].split(' ') : [], detail: x[7], shared: x[8].includes('s'), ours: x[8].includes('o'), drops: x[9]});
+        holders: x[6] ? x[6].split(' ') : [], detail: x[7], shared: x[8].includes('s'), about: x[8].includes('a'), ours: x[8].includes('o'), drops: x[9]});
     }
   }
   return zones;
@@ -5167,7 +5167,7 @@ function huntFacts(m) {
     out.push(!m.from ? 'Comes back: time not known' : `Comes back about ${huntSpan(m.from, m.till)} after it dies` + (m.ids.length > 1 ? '. There are several, so it has no timer' : m.shared ? ', but it has no timer' : ''));
   } else if (m.kind === 'holder') {
     out.push(`Placeholder: ${m.holder || 'not known which'}${numbers}${when}`);
-    out.push(m.from ? `Comes again: not in the first ${huntSpan(m.from, m.from)} after it died` + (m.ids.length > 1 ? '. There are several, so it has no timer' : '') : 'Comes again: how soon is not known');
+    out.push(m.from && m.about ? `Comes again: about ${huntSpan(m.from, m.from)} after it died, some players say. It has no timer` : m.from ? `Comes again: not in the first ${huntSpan(m.from, m.from)} after it died` + (m.ids.length > 1 ? '. There are several, so it has no timer' : '') : 'Comes again: how soon is not known');
   } else if (m.kind === 'item') out.push('You make it appear' + (m.detail ? ': ' + m.detail : '. What it takes is not known'));
   else if (m.kind === 'quest') out.push('For a quest or mission' + (m.detail ? ': ' + m.detail : ''));
   else if (m.kind === 'other') out.push('Appears: ' + (m.detail || 'in a way of its own. See its page on BG Wiki'));

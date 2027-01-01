@@ -1,14 +1,25 @@
 """Builds lib/nms.lua, the notorious monsters of every zone, for the Hunts page and the hunt helper. Run again after a big game update:
     python tools/nms.py FOLDER
+After a change to tools/nm_waits.py alone, this puts those waits in the list there is, without downloading anything:
+    python tools/nms.py waits
 FOLDER keeps what it downloads, so a second run is quick. Empty it to start afresh. The first run takes about half an hour, as BG Wiki asks robots for
 30 seconds between two requests. It needs git, Windower and the game on this PC. Where each thing comes from:
 - which NMs there are, how they appear, their place, times and drops: BG Wiki (https://www.bg-wiki.com). Only such facts, never its sentences.
 - the numbers that tell enemies apart: the game's own files. Items and zones: Windower's lists.
 - regions, the numbers of placeholders, and what the wiki leaves out: LandSandBoat (https://github.com/LandSandBoat/server), GNU GPL version 3.
-Nothing is guessed. A time is only there when the wiki gives it, or when LandSandBoat has a range of its own for that one NM."""
-import collections, json, pathlib, re, struct, subprocess, sys, time, urllib.parse, urllib.request, winreg
+- how long some NMs with a placeholder stay away, where BG Wiki doesn't say: tools/nm_waits.py.
+Nothing is guessed. A time is only there when a wiki gives it, or when LandSandBoat has a range of its own for that one NM. One that is only
+what some players saw is marked with an a."""
+import collections, json, pathlib, re, struct, subprocess, sys, time, urllib.parse, urllib.request
+import nm_waits
 
 root = pathlib.Path(__file__).resolve().parent.parent
+if sys.argv[1:] == ['waits']:
+    path = root / 'lib' / 'nms.lua'
+    filled, new = nm_waits.fill(path.read_text('utf8').split('\n'))
+    path.write_text('\n'.join(filled), encoding='utf8', newline='\n')
+    sys.exit(print(new, 'new waits'))
+import winreg
 kept = pathlib.Path(sys.argv[1]).resolve()
 kept.mkdir(parents=True, exist_ok=True)
 res = root.parent.parent / 'res'
@@ -326,14 +337,16 @@ for z in sorted(found, key=lambda z: (ORDER.index(expansion(z)), z)):
             'number' if nm['ids'] else 'no number'): count[k] += 1
         if nm['kind'] == OWN: count['own with time' if back else 'own without time'] += 1
         if nm['kind'] == OWN and len(nm['ids']) > 1: count['own, several'] += 1
+lines, count['waits from tools/nm_waits.py'] = nm_waits.fill(lines)
 total = len(lines) - zones
 assert total > 1500, total
 (root / 'lib' / 'nms.lua').write_text('''-- Made by tools/nms.py, December 2026. Don't change it by hand. The notorious monsters of every zone, for lib/nmlist.lua and the Hunts page.
 -- Which NMs there are, how they appear, places, times and drops are facts players gathered on BG Wiki (https://www.bg-wiki.com). None of its text is here.
 -- Regions, placeholders and what the wiki leaves out are from LandSandBoat (https://github.com/LandSandBoat/server), copyright the LandSandBoat developers,
 -- free software under the GNU General Public License, version 3: see LICENSE. The numbers of the enemies are from the game's own files.
+-- How long some with a placeholder stay away is from players on https://wiki.ffo.jp, see tools/nm_waits.py: the list of those is by hikaruoshino, MIT licence.
 -- A zone: @number|name|region|expansion. Then its NMs: name|kind|numbers|place|minutes until it is back, first-last|placeholders|their numbers|
--- what it takes to make it appear, or when|s: shares its timer, o: lib/hunt.lua knows more|drops. Empty is not known.
+-- what it takes to make it appear, or when|s: shares its timer, o: lib/hunt.lua knows more, a: a time some players saw|drops. Empty is not known.
 return [[
 ''' + '\n'.join(lines) + '\n]]\n', encoding='utf8', newline='\n')
 print(total, 'NMs in', zones, 'zones')
