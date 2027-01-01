@@ -587,7 +587,7 @@ end)
 test('the points and the buffs are switched on with a command', function()
     begin() ap('overlay fight buffs') ap('overlay fight points') ap('overlay move on') play(2)
     local there for _, c in ipairs(require('lib/strip').now().columns) do there = there or c.key == 'buffs' end
-    check(there, 'no card with buffs') check(select(2, browse('GET', '/state')):find('\ncards\t%d\t%d\t1\t1\n'), 'the page')
+    check(there, 'no card with buffs') check(select(2, browse('GET', '/state')):find('\ncards\t%d\t%d\t1\t1\t0\n'), 'the page')
     ap('overlay move off') ap('overlay fight buffs') ap('overlay fight points') ap('overlay fight apart') play(1)
 end)
 
@@ -604,6 +604,25 @@ test('your points go in the order you get them, with your merits first', functio
     same(table.concat(out, ' '), 'Merits Limit Capacity Exemplar', 'the order')
 end)
 
+test('what you are doing can go on the first line, in place of your card', function()
+    local function strip_of(note, apart, points)
+        local d = {tp = 0, now = 0, acts = {}, moves = {}, debuffs = {}, more = 0, party = {}, note = note, note_first = true, points_first = true, points = points, foe = 'Test Crab', hpp = 100, scores = {}}
+        local out = fightbox.strip({on = true, job = 'WAR/SAM'}, d, apart, false, true)
+        return plain(out.first), out.columns[1].key
+    end
+    local points = {{'Merits 75/75', ''}, {'Limit 909.5k/hr', ''}, {'Exemplar 36.6k/hr', 'ML 48 in 37h 42m'}}
+    local first, key = strip_of('Building TP to 2000 for your chain, step 1: Full Break', true, points)
+    check(first:find('ON  WAR/SAM     Now Building TP to 2000 +Merits 75/75 .*Exemplar 36.6k/hr  ML 48'), first) same(key, 'foe', 'the first card')
+    local long = strip_of(('Very long words '):rep(9), true, points)
+    same(#long, #first, 'your points moved') check(long:find('%.%. +Merits'), long)
+    check(strip_of('Resting', true):find('Now Resting$'), 'without points')
+    first, key = strip_of('Resting', false) check(not first:find('Now')) same(key, 'you', 'in one strip')
+    begin('WAR', 'SAM') ap('overlay fight now') play(2)
+    for _, c in ipairs(strip.now().columns) do check(c.key ~= 'you', 'your card is still there') end
+    check(plain(strip.now().first):find('     Now '), strip.now().first) check(select(2, browse('GET', '/state')):find('\ncards\t%d\t%d\t%d\t%d\t1\n'), 'the page')
+    ap('overlay fight now') ap('overlay fight apart') play(1)
+end)
+
 test('all the cards the same size', function()
     begin('WAR', 'SAM') ap('overlay fight wide') play(1)
     ap('overlay move on') ap('overlay fight same') ap('overlay arrange') play(1) -- it puts each on its own too
@@ -616,7 +635,7 @@ test('all the cards the same size', function()
         for line in (c.text .. '\n'):gmatch('(.-)\n') do check(#plain(line) <= fightbox.SAME, c.key .. ' is too wide: ' .. plain(line)) end
     end
     check(chain, 'no skillchain') check(8 * (fightbox.SAME * 7.55 + 12 + 3) <= 1650, 'eight do not fit beside each other')
-    check(select(2, browse('GET', '/state')):find('\ncards\t1\t0\t0\t0\n'), 'the page')
+    check(select(2, browse('GET', '/state')):find('\ncards\t1\t0\t0\t0\t0\n'), 'the page')
     ap('overlay fight same') play(1) check(strip.boxes()[1].wide ~= strip.boxes()[3].wide, 'still the same size')
     ap('overlay move off') ap('overlay arrange back') play(1) ap('overlay fight apart') play(1)
 end)

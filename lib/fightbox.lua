@@ -531,7 +531,9 @@ end
 fightbox.words = {width = width, paint = paint, left = left, right = right, cut = cut, ago = ago, commas = commas, ills = ills}
 
 -- The first line. room: letters there are for it. points: {{'Exemplar 88.2k/hr', 'ML 24 in 2h 10m'}}, of which as many of the last ones are shown as fit
-local function top_line(top, points, room)
+-- note: what you are doing, in front of those. It always takes as much room, so they don't move each time it changes.
+local NOTE = 30
+local function top_line(top, points, room, note)
     local first = {{'AutoPilot ', 'gold'}, top.on and {'ON', 'good'} or {'OFF', 'bad'}, {'  ' .. top.job, 'info'}}
     if not top.on then
         first[4] = {'      //ap on to start', 'dim'}
@@ -539,6 +541,10 @@ local function top_line(top, points, room)
     end
     if (top.setup or '') ~= '' then first[#first + 1] = {'  ' .. top.setup, 'info'} end
     if (top.hunter or '') ~= '' then first[#first + 1] = {'  TH ' .. top.hunter, 'gold'} end
+    if note then
+        first[#first + 1] = {'     Now ', 'good'}
+        first[#first + 1] = {(points and points[1] and left or cut)(brief(note), NOTE), 'good'}
+    end
     room = room - width(first)
     local from, parts = #(points or {}) + 1, {}
     for i = from - 1, 1, -1 do
@@ -583,7 +589,8 @@ end
 -- The one for the skillchain is only there while there is one then. example: you are placing the boxes, so it has to be there to drag.
 -- Your gear starts on the first line, as nothing else goes that far right there.
 local EXAMPLE = {chain = {name = 'Fusion', step = 1, go = 6.5, links = {{name = "King's Justice", result = 'Light', level = 3, next = true}, {name = "Ukko's Fury", result = 'Light', level = 3}}}}
--- same: every card as wide and as high, only for when each is on its own.
+-- same: every card as wide and as high, only for when each is on its own. With d.note_first, what you are doing is on the first line then,
+-- and there is no card of your own.
 function fightbox.strip(top, d, apart, example, same)
     same = same and apart
     local size = same and NARROW or WIDE
@@ -596,7 +603,7 @@ function fightbox.strip(top, d, apart, example, same)
     if d.chain or not apart or example then list[#list + 1] = {chain_column(not d.chain and example and EXAMPLE or d, apart, same and fightbox.SAME), CHAIN, 'chain'} end
     local room = 0
     for _, c in ipairs(list) do room = room + c[2] + 2 end
-    local out = {first = top_line(top, (not apart or d.points_first) and d.points or nil, math.max(room, 90)), columns = {}}
+    local out = {first = top_line(top, (not apart or d.points_first) and d.points or nil, math.max(room, 90), apart and d.note_first and (d.note or '') or nil), columns = {}}
     if not top.on then return out end
     if apart and d.buffs then
         local lines, cuts = buffs_column(d.buffs, fightbox.BUFFS)
@@ -607,6 +614,7 @@ function fightbox.strip(top, d, apart, example, same)
         local lines, cuts = gear_column(d.gear, same and fightbox.SAME)
         list[#list + 1] = {lines, GEAR, 'gear', true, cuts}
     end
+    if apart and d.note_first then table.remove(list, 1) end
     if apart and not example then -- you don't see the empty ones, until there is something in them
         local some = {}
         for _, c in ipairs(list) do if not empty(c[3], c[1], d) then some[#some + 1] = c end end
