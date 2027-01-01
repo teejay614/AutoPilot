@@ -3,7 +3,7 @@
 
 _addon.name = 'AutoPilot'
 _addon.author = 'teejay614'
-_addon.version = '0.81.0'
+_addon.version = '0.83.0'
 _addon.commands = {'autopilot', 'ap'}
 
 local config = require('config')
@@ -171,6 +171,8 @@ local shared = {
     unreachable = {},              -- places it couldn't get to, {x, y, id = the enemy, from = where you were, till, times}
     ws_gap = nil,                  -- how close this enemy needs you for a weaponskill
     trust_fails = 0,               -- trusts refused in a row
+    trust_soon = 0,                -- and how often it was only too soon after a fight
+    trust_full = 0,                -- or the game said you have the most trusts already
     powers = {},                   -- HP your own cures restore, learned as you cast them
     speed = {}, immune = {},       -- how fast you cast with each magic skill, and which enemies can't get which debuffs
     looked_at = 0,                 -- when it last looked at the enemies around you
@@ -594,9 +596,9 @@ snapshot.setup({shared = shared, note = note, gear = gear, known = known, rod = 
     ja_by_name = ja_by_name, trust_by_name = trust_by_name, casts = CASTS,
     profile = function() return switches.parts.profile(profile) end, saved = function() return saved end, on = function() return on end,
     covered = function(s)
-        if not switches.parts.uses('inviting') then return end
-        local inviting = require('lib/inviting')
-        return inviting.covered(s), switches.parts.uses('trusts') and inviting.recall() or nil
+        local inviting, uses, first = require('lib/inviting'), switches.parts.uses('inviting'), require('lib/trustpresets').priority()
+        if not uses and not first then return end
+        return inviting.covered(s, first), uses and switches.parts.uses('trusts') and inviting.recall() or nil
     end})
 
 ------------------------------------------------------------------ acting
@@ -1147,7 +1149,10 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     if switches.parts.on('fighting') then action, text, ctx = brain.decide(s, switches.parts.profile(profile)) end
     if switches.parts.on('fighting') then -- calls your party in for Accession, asks for the buffs you go without, if you switched that on
         local please = magic.call_line() or require('lib/asking').step(s, switches.parts.profile(profile))
-        if please and not s.quiet then windower.chat.input('/p ' .. please) end
+        if please and not s.quiet then
+            require('lib/saylog').mine(please, now)
+            windower.chat.input('/p ' .. please)
+        end
     end
     s.ctx, tp_seen.need = ctx, ctx.need
     if action then acting.act(action, s) end
@@ -1955,6 +1960,7 @@ do
         return say('Heal log ' .. (every.on('heallog') and 'ON, in data/heals.tsv' or 'OFF') .. ', for all your characters')
     end
     commands.partylog = function(args, a2) require('lib/partylog').switch(on_off(a2, require('lib/partylog').on()), say) end
+    commands.chatlog = function(args, a2) require('lib/saylog').switch(on_off(a2, require('lib/saylog').on()), say) end
     commands.damagelog = function(args) require('lib/damagelog').command(args, say) end
     commands.diary = function(args, a2)
         if a2 == 'on' or a2 == 'off' then require('lib/diary').page(a2, windower.ffxi.get_player() or {name = ''}) end
@@ -2476,6 +2482,7 @@ windower.register_event('login', function() require('lib/keys').sync(settings) e
 require('lib/diary').listen(function() return on end)
 require('lib/damagelog').listen({settings = settings, save = function() switches.save() end, gear_mode = function() return gear.offense end})
 require('lib/partylog').listen()
+require('lib/saylog').listen()
 windower.register_event('load', function()
     require('lib/updated').start(windower.addon_path, windower.get_dir, require('lib/files').read)
     require('lib/keys').sync(settings)
@@ -2640,6 +2647,7 @@ windower.register_event('zone change', function()
     require('lib/gaol').left()
     shared.chains = {}
     shared.busy_until, shared.busy_text = os.clock() + 5, 'Zoning'
+    shared.trust_soon, shared.trust_full = 0, 0
     shared.backoff, shared.fails, shared.attempt, shared.trust_fails, shared.fighting, shared.left, shared.leaving = {}, {}, nil, 0, nil, nil, nil
     shared.camp, shared.homeward, shared.unreachable, pulling.pulled, pulling.to = nil, nil, {}, nil, nil
     shared.casting, shared.refused_casts = nil, 0

@@ -220,7 +220,7 @@ test('every choice of every display and tool can be changed from the page, and c
         elseif o.kind == 'color' then new = '#102030'
         elseif o.kind == 'text' then new = 'Joachim'
         elseif o.kind == 'several' then new = json.list({o.choices[2][1]})
-        else new = json.list({o.id == 'accounts' and 'Anna, Bob' or o.id == 'players' and 'Anna' or what == 'inviting first' and 'Joachim' or what == 'callout stun' and 'Big Scissors' or 'Potion'}) end
+        else new = json.list({o.id == 'accounts' and 'Anna, Bob' or o.id == 'players' and 'Anna' or (what == 'inviting first' or key == 'trustorder') and 'Joachim' or what == 'callout stun' and 'Big Scissors' or 'Potion'}) end
         n = n + 1
         ask('POST', '/tool', json.encode({key = key, id = o.id, value = new}))
         if not o.once then same(text(all()[what][2].value), text(new), what) end

@@ -380,6 +380,16 @@ You can only have five, so the red mage and healer come when you haven't learned
 
 The presets are kept for each character, in `data/NAME_trusts.json`.
 
+### Priorities with other players
+
+With other players in your party there isn't room for all your trusts. Say who gets a place first, and it counts for every job, with a preset or a list of its own:
+
+- `//ap trust priority monberaux, sylvie, cornelia, joachim, ulmia`: from the left. The places that are left after these go to the others you use.
+  A healer like Monberaux stays home when a White Mage is in your party, or you are one. Players take the place of a trust with their job, so with a Bard there is one bard trust less.
+  `//ap invite role <name> healer` says that somebody on another job heals.
+- `//ap trust first cornelia`: out of those that get a place, she is called before the others. The sooner you call a trust, the closer it follows you.
+- `none` instead of names empties one, and without names it says what you chose. Both are on the Trusts page too. Trusts that are already out are not sent away for it.
+
 ### A list for one job
 
 Pick up to five on the Trusts page (type a name, job or role to search), or get them out yourself and type `//ap trust save`. With this on, Auto calls any that are
@@ -391,6 +401,8 @@ Auto has to be on. The Trusts page says what it is waiting for, if anything.
 It waits while you are fighting, while enemies are on you, while you are Invisible or silenced, and in a party where someone else is the leader.
 If trusts come before combat in your [order](#priorities), Auto calls them before it starts a fight. One that doesn't come out is tried once more first.
 It doesn't wait for a trust that is still recharging, or when an enemy is already on you.
+When it was only too soon after a fight, it calls again a few seconds later, before the next fight.
+When somebody leaves or loses their connection, the game can keep their place for a while. AutoPilot fights on, and tries again between fights, at most 3 minutes apart, until the trust comes out.
 If the game refuses, for example in an area that doesn't allow trusts, it fights without them and tries less and less often.
 The [Diary](#diary) says which trust didn't come out, and what the game said about it.
 
@@ -1175,6 +1187,7 @@ It works without the game too, on [the public page](https://teejay614.github.io/
 | `//ap damagelog savage blade` | Compare the outfits you used one with |
 | `//ap heallog on` or `off` | Write each cure, -na and raise you cast (who, their HP before, how much it healed, overheal, AutoPilot or by hand) and each party death to `data/heals.tsv`. For all your characters |
 | `//ap partylog on` or `off` | Write down what everyone in your party and alliance does to `data/party.tsv`: the [Party log](#party-log). For all your characters |
+| `//ap chatlog on` or `off` | Write down what you say in party chat, typed or from a macro, and what AutoPilot posts there, to `data/my_party_chat.tsv`. Never what others say, and it stays on your PC. Off at first. For all your characters |
 | `//ap overlay plan [on\|off]` | What is switched on in a box of its own, instead of in the main box |
 | `//ap overlay move` | Show examples in the boxes so you can drag them. Again when you are done |
 
@@ -1585,7 +1598,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
   If a file there can't be read, like after a crash, AutoPilot says so in chat, starts a new one and keeps the old one with `.damaged` after its name.
 - `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/colure.lua` your geomancy for its box, `lib/react.lua` picks the answer to a move, `lib/supplies.lua` knows when you run low on tomahawks and ninjutsu tools, `lib/pact.lua` does blood pacts, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishlog.lua` keeps the fishing log, `lib/fishmarket.lua` has the prices of fish, `lib/craftmarket.lua` what crafts earn, `lib/crafter.lua` crafts, `lib/met.lua` the enemies you met, `lib/diary.lua` writes your diary, `lib/overkill.lua` how much HP your weaponskills wasted, `lib/crafting.lua` how many you can make from your bags, `lib/recipes.lua` every recipe, `lib/trend.lua` where prices are going, `lib/contest.lua` remembers the Fish Ranking contest, `lib/besieged.lua` Besieged, `lib/watch.lua` your watch list, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page, `lib/options.lua` describes every choice of the displays and tools for it, `lib/treasure.lua` and `lib/finder.lua` are behind the Treasure and Find items pages, `lib/keys.lua` sets your keys, `lib/magiccommands.lua` has the commands that change your magic, `lib/gearfit.lua` checks your gear against all your job files,
-  `lib/partylog.lua` writes down what your party does, `lib/damagelog.lua` your damage, `lib/outfits.lua` what you wore for it, and `lib/damagesums.lua` compares them.
+  `lib/partylog.lua` writes down what your party does, `lib/saylog.lua` what you say to it, `lib/damagelog.lua` your damage, `lib/outfits.lua` what you wore for it, and `lib/damagesums.lua` compares them.
 - `displays/`: the displays and tools, by their own authors. `lib/displays.lua` runs each one apart from the rest. Their settings are in `data/`.
 - `gearswap/engine/`: GearSwap itself, unchanged. `lib/gearswap.lua` runs it apart from the rest. `gearswap/data/`: the job files and what they share.
 - `tools/history.py` keeps `docs/history.js`, the versions on the Release notes page. GitHub runs it with each release.

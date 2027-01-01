@@ -870,6 +870,10 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <p class="note" id="trusts-empty">No trusts picked yet.</p>
         <div class="row" id="trust-tools"><div class="finder"><input type="text" id="trust-add" class="add" role="combobox" aria-label="Add a trust" aria-autocomplete="list" aria-expanded="false" aria-controls="trust-found" autocomplete="off" spellcheck="false"><ul id="trust-found" role="listbox" aria-label="Trusts" hidden></ul></div><button id="trust-save" hidden>Use the trusts I have out now</button></div>
       </section>
+      <section class="card" id="trustorder-card" hidden>
+        <div class="head"><h2>Priorities with other players</h2><p class="note">With other players in your party there isn't room for all your trusts. Say who gets a place first. It counts for every job.</p></div>
+        <div id="tool-trustorder"></div>
+      </section>
       <section class="card" id="preset-card" hidden>
         <div class="head">
           <h2>Preset for every job</h2>
@@ -2721,6 +2725,7 @@ const EVERY = [
   {key: 'diary', name: 'Diary', per: 'character', page: 'diary', words: 'history journal', line: 'Writes down what you do each day.'},
   {key: 'heallog', name: 'Healing log', per: 'character', words: 'heals overheal', line: 'Writes down your cures and raises, to look over later.'},
   {key: 'partylog', name: 'Party log', words: 'alliance trusts healer damage deaths', line: 'Writes down what your party and alliance do, to look over later.'},
+  {key: 'chatlog', name: 'Party chat log', words: 'say post message', line: 'Writes down your own party chat lines. Never what others say.'},
   {key: 'debufflog', name: 'Debuff log', per: 'character', words: 'duration', line: 'Writes down how long debuffs last, to look over later.'},
   {key: 'records', name: 'Enemy records', words: 'learn overkill', line: 'Learns how long enemies last and how much HP they have.', more: 'It saves abilities for enemies that last, if you set that, and picks area weaponskills by it. Off, those go by how many enemies there are.'},
 ];
@@ -3942,7 +3947,7 @@ function drawTools(all) {
     box.hidden = !help;
     if (help && box.kinds) { box.kinds = null; box.replaceChildren(el('summary', {textContent: 'More'}), help); }
   }
-  for (const key of ['follow', 'inviting', 'keys', 'versions', 'trouble']) $(key + '-card').hidden = !all.some(t => t.key === key);
+  for (const key of ['follow', 'inviting', 'trustorder', 'keys', 'versions', 'trouble']) $(key + '-card').hidden = !all.some(t => t.key === key);
   drawTools.others = all.find(t => t.key === 'versions')?.options || [];
   $('versions-none').hidden = drawTools.others.length > 0;
   $('best').hidden = !live || !game.job || !game.features?.includes('best');
@@ -4031,7 +4036,7 @@ function searchRank(typed, things, most = 12) {
 const alsoFor = id => ALSO[id] || FEATURES.find(f => switchOf(f).id === id)?.words || EVERY.find(x => 'every-' + x.key === id)?.words;
 const pageName = page => Object.values(MENU).map(pages => pages[page]).find(Boolean);
 const ownText = node => [...node.childNodes].map(n => n.nodeType === 3 ? n.textContent : n.matches?.('select, input, button, .when, .note, ul, .row, .unseen') ? '' : ownText(n)).join(' ').replace(/\s+/g, ' ').trim();
-const NEEDS_GAME = '#every-card, #overlay-card, #fit, #needs, #follow-card, #inviting-card, #route-card, #keys-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #damage-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-auctions, #panel-currencies, #panel-journal, #panel-odyssey, #panel-limbus, #panel-assaults, #panel-besieged, #panel-hunts, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
+const NEEDS_GAME = '#every-card, #overlay-card, #fit, #needs, #follow-card, #inviting-card, #trustorder-card, #route-card, #keys-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #damage-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-auctions, #panel-currencies, #panel-journal, #panel-odyssey, #panel-limbus, #panel-assaults, #panel-besieged, #panel-hunts, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
 // Why you can't see something right now, and the nearest place to go instead. Nothing when it is there to see.
 function whyHidden(at) {
   const panel = at.closest('.page'), page = panel?.id.slice(6), on = live && !!game.job;
@@ -6714,6 +6719,14 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.83.0', items: [
+    "A party chat log: //ap chatlog on writes down what you say in party chat, and what AutoPilot posts there, to data/my_party_chat.tsv. Only your own lines, and off until you switch it on."]},
+  {version: '0.82.0', items: [
+    "Trusts can have priorities for when other players are in your party: //ap trust priority monberaux, sylvie, cornelia. Healers stay home when a player heals, and a player takes the place of a trust with their job.",
+    "Choose who is called before the others with //ap trust first cornelia, so they follow you closest. Both are on the Trusts page too.",
+    "When somebody in your party leaves or loses their connection, a trust takes their place as soon as the game allows it. AutoPilot used to give up on it too early."]},
+  {version: '0.81.1', items: [
+    "When somebody in your party leaves or loses their connection, a trust takes their place as soon as the game allows it. AutoPilot used to give up on it too early."]},
   {version: '0.81.0', items: [
     "AutoPilot can say thank you in party chat when a player Erases something off you: //ap callout add thanks"]},
   {version: '0.80.6', items: [
@@ -6728,12 +6741,6 @@ const NEWS = [
     "The Party buffs card shows geomancy by the name of its spell, like Fury and Precision. Att+ and Acc+ are from something else, like food."]},
   {version: '0.80.1', items: [
     "The Party buffs card no longer says a Warrior, Thief or another job without MP is missing Refresh or Ballad."]},
-  {version: '0.80.0', items: [
-    "With each card on its own, your cards can stay on screen with Auto off too. Untick \"Hide my boxes when I turn Auto off\" on the Config page."]},
-  {version: '0.79.0', items: [
-    "One command for everything AutoPilot says in party chat by itself: //ap posts off holds it all back on every job, and //ap posts on switches it all on."]},
-  {version: '0.78.0', items: [
-    "What you are doing now can go beside AutoPilot ON, in front of your points, in place of your own card. Tick it on the page, or type //ap overlay fight now."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);

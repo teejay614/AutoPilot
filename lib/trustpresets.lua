@@ -120,9 +120,18 @@ local function steps(raw)
     return list
 end
 
+-- Names of trusts, each once.
+local function named(raw)
+    local list, seen = json.list({}), {}
+    for _, n in ipairs(type(raw) == 'table' and raw or {}) do
+        if type(n) == 'string' and trusts[n] and not seen[n] then list[#list + 1], seen[n] = n, true end
+    end
+    return list
+end
+
 -- What a file or the page says, without anything that can't be. nil if there is no preset in it.
 local function clean(raw)
-    local out = {on = raw.on == true, sets = json.list({})}
+    local out = {on = raw.on == true, sets = json.list({}), priority = named(raw.priority), first = named(raw.first)}
     for _, x in ipairs(type(raw.sets) == 'table' and raw.sets or {}) do
         if #out.sets < presets.MAX_SETS and type(x) == 'table' and type(x.name) == 'string' and not wrong(x.name) and not find(x.name, out.sets) then
             out.sets[#out.sets + 1] = {name = x.name, list = steps(x.list)}
@@ -133,7 +142,7 @@ local function clean(raw)
     return out
 end
 
-local function fresh() return {on = false, use = 'Main', sets = json.list({{name = 'Main', list = copy(presets.START)}})} end
+local function fresh() return {on = false, priority = json.list({}), first = json.list({}), use = 'Main', sets = json.list({{name = 'Main', list = copy(presets.START)}})} end
 local function path() return windower.addon_path .. 'data/' .. owner .. '_trusts.json' end
 
 -- The presets of the character you are on. Read once.
@@ -150,6 +159,34 @@ local function save()
     if owner and not files.write(path(), json.encode(store)) then given.say('Could not save your trust presets') end
 end
 local function current() return (find(load().use)) end
+
+-- Who gets a place first when there are other players in your party. nil when you never chose.
+function presets.priority()
+    local list = load().priority
+    return list[1] and list or nil
+end
+-- Who is called before the others, out of those that get a place. The sooner a trust is called, the closer it follows you.
+local function first_up(list)
+    local out, moved = {}, {}
+    for _, n in ipairs(load().first) do
+        for _, x in ipairs(list) do if x == n then out[#out + 1], moved[n] = n, true end end
+    end
+    for _, n in ipairs(list) do if not moved[n] then out[#out + 1] = n end end
+    return out
+end
+-- which: 'priority' or 'first'. text: names with a comma between them, or none. Returns what is wrong, or nothing.
+function presets.set_names(which, text)
+    local list = {}
+    for part in (text:lower() == 'none' and '' or text):gmatch('[^,]+') do
+        part = part:match('^%s*(.-)%s*$')
+        local n = #part > 2 and given.pick(names, part, function(x) return x end)
+        if not n then return 'No trust called ' .. part end
+        list[#list + 1] = n
+    end
+    load()[which] = named(list)
+    save()
+end
+function presets.names(which) return load()[which] end
 
 ------------------------------------------------------------------ which jobs use it
 
@@ -172,7 +209,7 @@ function presets.plan(t, known, party, fails)
     local on, list = presets.on(t), used and presets.pick(current().list, known, party, fails) or t.list
     if not on and party.recall then on, list = true, party.recall end -- who was out before somebody joined, when you call your trusts by hand
     if on and party.covered then list = presets.compose(list, known, party, fails, party.covered) end
-    return {on = on, list = list, from = used and 'preset' or 'own', name = current().name, every = load().on}
+    return {on = on, list = first_up(list), from = used and 'preset' or 'own', name = current().name, every = load().on}
 end
 
 ------------------------------------------------------------------ commands
@@ -291,6 +328,13 @@ end
 -- //ap trust ...: the list of the job you are on, and which of the two it uses.
 function presets.command(args, a2)
     if a2 == 'preset' or a2 == 'presets' then return preset_command(args) end
+    if a2 == 'priority' or a2 == 'first' then
+        local text = table.concat(args, ' ', 3)
+        local problem = text ~= '' and presets.set_names(a2, text)
+        if problem then return given.say(problem) end
+        local list = presets.names(a2)
+        return given.say((a2 == 'first' and 'Called before the others: ' or 'Who gets a place first with other players: ') .. (list[1] and table.concat(list, ' > ') or 'nobody chosen'))
+    end
     local t, name, say = given.profile().trusts, table.concat(args, ' ', 3), given.say
     if a2 == 'use' then
         local to = (args[3] or ''):lower()
@@ -345,6 +389,7 @@ function presets.change(raw)
     load()
     local new = type(raw) == 'table' and clean(raw)
     if not new then return 'There is no trust preset in that' end
+    new.priority, new.first = store.priority, store.first -- these have their own place on the page
     store = new
     save()
 end

@@ -231,6 +231,7 @@ function callout.step(settings, now)
             local text = not silent(settings) and w.text(now)
             if text then
                 last[key] = now
+                require('lib/saylog').mine(text, now)
                 windower.chat.input('/p ' .. text)
             end
         end
