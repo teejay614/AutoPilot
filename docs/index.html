@@ -870,6 +870,10 @@ button.why { flex: none; align-self: center; padding: 0; min-height: 30px; width
         <p class="note" id="trusts-empty">No trusts picked yet.</p>
         <div class="row" id="trust-tools"><div class="finder"><input type="text" id="trust-add" class="add" role="combobox" aria-label="Add a trust" aria-autocomplete="list" aria-expanded="false" aria-controls="trust-found" autocomplete="off" spellcheck="false"><ul id="trust-found" role="listbox" aria-label="Trusts" hidden></ul></div><button id="trust-save" hidden>Use the trusts I have out now</button></div>
       </section>
+      <section class="card" id="trustorder-card" hidden>
+        <div class="head"><h2>Priorities with other players</h2><p class="note">With other players in your party there isn't room for all your trusts. Say who gets a place first. It counts for every job.</p></div>
+        <div id="tool-trustorder"></div>
+      </section>
       <section class="card" id="preset-card" hidden>
         <div class="head">
           <h2>Preset for every job</h2>
@@ -3941,7 +3945,7 @@ function drawTools(all) {
     box.hidden = !help;
     if (help && box.kinds) { box.kinds = null; box.replaceChildren(el('summary', {textContent: 'More'}), help); }
   }
-  for (const key of ['follow', 'inviting', 'keys', 'versions', 'trouble']) $(key + '-card').hidden = !all.some(t => t.key === key);
+  for (const key of ['follow', 'inviting', 'trustorder', 'keys', 'versions', 'trouble']) $(key + '-card').hidden = !all.some(t => t.key === key);
   drawTools.others = all.find(t => t.key === 'versions')?.options || [];
   $('versions-none').hidden = drawTools.others.length > 0;
   $('best').hidden = !live || !game.job || !game.features?.includes('best');
@@ -4030,7 +4034,7 @@ function searchRank(typed, things, most = 12) {
 const alsoFor = id => ALSO[id] || FEATURES.find(f => switchOf(f).id === id)?.words || EVERY.find(x => 'every-' + x.key === id)?.words;
 const pageName = page => Object.values(MENU).map(pages => pages[page]).find(Boolean);
 const ownText = node => [...node.childNodes].map(n => n.nodeType === 3 ? n.textContent : n.matches?.('select, input, button, .when, .note, ul, .row, .unseen') ? '' : ownText(n)).join(' ').replace(/\s+/g, ' ').trim();
-const NEEDS_GAME = '#every-card, #overlay-card, #fit, #needs, #follow-card, #inviting-card, #route-card, #keys-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #damage-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-auctions, #panel-currencies, #panel-journal, #panel-odyssey, #panel-limbus, #panel-assaults, #panel-besieged, #panel-hunts, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
+const NEEDS_GAME = '#every-card, #overlay-card, #fit, #needs, #follow-card, #inviting-card, #trustorder-card, #route-card, #keys-card, .part .choices, #versions-card, #trouble-card, #near-box, #met-box, #lasts-card, #overkill-card, #damage-card, #camp-here, #panel-fishing, #panel-fishlog, #panel-fishmarket, #panel-crafting, #panel-craftmarket, #panel-trends, #panel-watch, #panel-auctions, #panel-currencies, #panel-journal, #panel-odyssey, #panel-limbus, #panel-assaults, #panel-besieged, #panel-hunts, #panel-logbook, #panel-diary, #panel-selling, #panel-treasure, #panel-invites, #panel-finder, header, #live';
 // Why you can't see something right now, and the nearest place to go instead. Nothing when it is there to see.
 function whyHidden(at) {
   const panel = at.closest('.page'), page = panel?.id.slice(6), on = live && !!game.job;

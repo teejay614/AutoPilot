@@ -199,6 +199,74 @@ test('several presets, with names, that stay after a reload', function()
     same(#page().sets, 1, 'the last one was deleted')
 end)
 
+-- Who is called, in order, when each one that is called also comes out. players: how many others there are.
+local function come(players)
+    for i = 1, 5 do game.party['p' .. i] = nil end
+    for i = 1, players do add_friend('p' .. i, 0x200100 + i, i == 1 and 'Goodfriend' or 'Otherfriend') end
+    ap('off')
+    play(9)
+    ap('reload')
+    clear()
+    ap('on')
+    local out = {}
+    for i = players + 1, 5 do
+        local line = wait_for('^/ma', 15)
+        if not line then break end
+        local name = line:match('"(.-)"')
+        out[#out + 1] = name
+        add_friend('p' .. i, 0x200020 + i, (name:gsub(' %(UC%)$', ''))).mob.is_npc = true
+        clear()
+    end
+    return table.concat(out, ', ')
+end
+
+test('with other players, trusts with priority get the places, and you choose who is called first', function()
+    begin(nil, nil, {'Monberaux', 'Sylvie (UC)', 'Cornelia', 'Joachim', 'Ulmia'})
+    ap('trust clear')
+    for _, n in ipairs({'Cornelia', 'Joachim', 'Ulmia', 'Monberaux', 'Sylvie (UC)'}) do ap('trust add ' .. n) end
+    ap('trust use own')
+    ap('trust on')
+    ap('invite off')
+    same(come(2), 'Cornelia, Joachim, Ulmia', 'without priorities')
+    ap('trust priority monberaux, sylvie, cornelia, joachim, ulmia')
+    same(come(2), 'Monberaux, Sylvie (UC), Cornelia', 'with priorities')
+    ap('trust first cornelia')
+    same(come(2), 'Cornelia, Monberaux, Sylvie (UC)', 'with Cornelia first')
+    same(come(3), 'Monberaux, Sylvie (UC)', 'no place for Cornelia')
+    same(come(0), 'Cornelia, Joachim, Ulmia, Monberaux, Sylvie (UC)', 'alone')
+    add_friend('p1', 0x200101, 'Goodfriend')
+    play(1)
+    ap('invite role Goodfriend healer')
+    clear()
+    ap('trust priority')
+    check(said('Monberaux > Sylvie'), 'it does not say who')
+    same(browse('POST', '/tool', json.encode({key = 'trustorder', id = 'priority', value = {'Ulmia', 'Cornelia'}})), 200, 'from the page')
+    same(table.concat(presets.priority(), ', '), 'Ulmia, Cornelia', 'what the page chose')
+    local all = page()
+    same(browse('POST', '/trusts', json.encode({on = all.on, use = all.use, sets = all.sets})), 200, 'a preset changed on the page')
+    same(table.concat(presets.priority(), ', '), 'Ulmia, Cornelia', 'after changing a preset')
+    ap('trust priority nobody at all')
+    check(said('No trust called'), 'a name that is no trust')
+    ap('trust priority none')
+    ap('trust first none')
+    same(presets.priority(), nil, 'after none')
+    ap('trust off')
+    ap('trust clear')
+end)
+
+test('a player who heals keeps the healer home, and one who sings takes the place of a bard', function()
+    local roster_ids = {}
+    for _, n in ipairs({'Monberaux', 'Sylvie (UC)', 'Cornelia', 'Joachim', 'Ulmia'}) do roster_ids[roster[n].id] = true end
+    local first = {'Monberaux', 'Sylvie (UC)', 'Cornelia', 'Joachim', 'Ulmia'}
+    local function who(covered)
+        covered.first = first
+        return table.concat(presets.compose(first, roster_ids, {names = {}, others = {}}, {}, covered), ', ')
+    end
+    same(who({players = 2, whm = 1, healed = true}), 'Sylvie (UC), Cornelia, Joachim', 'with a healer')
+    same(who({players = 2, brd = 1}), 'Monberaux, Sylvie (UC), Cornelia', 'with a bard')
+    same(who({players = 1, brd = 1}), 'Monberaux, Sylvie (UC), Cornelia, Joachim', 'with one bard only')
+end)
+
 test('trust preset save takes the trusts you have out', function()
     begin()
     add_friend('p1', 0x200101, 'Kupipi').mob.is_npc = true
