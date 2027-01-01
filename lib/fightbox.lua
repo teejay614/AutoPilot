@@ -329,6 +329,8 @@ end
 
 -- Your modes and stats, from lib/gearswap.lua: {weapon, modes = {{name, value}}, stats = {lines with colors, as BestInSlot made them}}
 -- It takes what it knows out of those lines, as there is less room here: "PDT 50%  MDT 50%", "Haste 38% 29% 10%" and so on.
+-- It is in sections, each with a border around it: your weapon and modes, what keeps you going, and your attacks.
+-- Returns the lines, and after which of them a section ends.
 local function gear_column(g)
     local L = {{{'GEAR ', 'head'}, {cut(g.weapon, GEAR - 5), 'gold'}}, {}}
     for _, m in ipairs(g.modes) do
@@ -354,14 +356,18 @@ local function gear_column(g)
         end
         if line[1] and width(line) <= GEAR and #L <= FITS + 1 then L[#L + 1] = line end
     end
+    local ends = {#L}
     row({'PDT ', 'DT', 'PDT'}, {'MDT ', 'DT', 'MDT'})
     row({'Haste ', 'Haste', 'Equip'}, {'', 'Haste', 'Spell'}, {'', 'Haste', 'JA'})
     row({'HP', 'Per tick', 'HP'}, {'MP', 'Per tick', 'MP'}, {'TP', 'Per tick', 'TP'})
+    ends[2] = #L
     row({'Hit ', 'Hit', 'Hit'}, {'Crit ', 'Crit', 'Crit'})
     row({'DA ', 'Double', 'Double'}, {'TA ', 'Double', 'Triple'})
     row({'Acc ', 'Hit', 'Acc'}, {'Att ', 'Hit', 'Att'})
     for i = #L, FITS + 3, -1 do L[i] = nil end
-    return L
+    local cuts = {}
+    for _, n in ipairs(ends) do if n < #L and n ~= cuts[#cuts] then cuts[#cuts + 1] = n end end
+    return L, cuts
 end
 
 local function using(d, w) return brief(d.note or ''):find('Using ' .. w.name, 1, true) and 'USING' or 'NEXT' end
@@ -489,7 +495,10 @@ function fightbox.strip(top, d, apart, example)
     local out = {first = top_line(top, not apart and d.points or nil, room), columns = {}}
     if not top.on then return out end
     if apart and d.points and d.points[1] then list[#list + 1] = {points_column(d.points), SCORES, 'points'} end
-    if d.gear then list[#list + 1] = {gear_column(d.gear), GEAR, 'gear', true} end
+    if d.gear then
+        local lines, cuts = gear_column(d.gear)
+        list[#list + 1] = {lines, GEAR, 'gear', true, cuts}
+    end
     for n, c in ipairs(list) do
         local L, last = {}, c[3] == 'points' and #c[1] or math.max(#c[1], FITS + (c[4] and 2 or 1))
         for i = c[4] and 1 or 0, last do
@@ -497,7 +506,7 @@ function fightbox.strip(top, d, apart, example)
             for _, p in ipairs(c[1][i] or {}) do line[#line + 1] = p end
             L[#L + 1] = line[1] and paint(line) or ' '
         end
-        out.columns[n] = {key = c[3], text = table.concat(L, '\n'), letters = c[2], plain = c[1], top = c[4], lines = last}
+        out.columns[n] = {key = c[3], text = table.concat(L, '\n'), letters = c[2], plain = c[1], top = c[4], lines = last, cuts = c[5]}
     end
     return out
 end

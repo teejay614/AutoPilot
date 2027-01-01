@@ -44,7 +44,7 @@ local function away(self, from)
     end
 end
 
--- list = where the text of each part is: {x, y, wide, high}. back = the colour behind them, {alpha, red, green, blue}
+-- list = where the text of each part is: {x, y, wide, high, cuts = how far down a line goes across it, between its sections}. back = the colour behind them, {alpha, red, green, blue}
 function frames:draw(list, back)
     self.list = {}
     for i, r in ipairs(list) do
@@ -56,9 +56,18 @@ function frames:draw(list, back)
         sheet(self, n + 3, x, y + high - 1, wide, 1, EDGE)
         sheet(self, n + 4, x, y + 1, 1, high - 2, EDGE)
         sheet(self, n + 5, x + wide - 1, y + 1, 1, high - 2, EDGE)
-        self.list[i] = {x = x, y = y, wide = wide, high = high}
+        self.list[i] = {x = x, y = y, wide = wide, high = high, cuts = {}}
     end
-    away(self, #list * 5 + 1)
+    local n = #list * 5
+    for i, r in ipairs(list) do
+        local box = self.list[i]
+        for k, down in ipairs(r.cuts or {}) do
+            n = n + 1
+            box.cuts[k] = math.floor(r[2] + down + 0.5)
+            sheet(self, n, box.x + 1, box.cuts[k], box.wide - 2, 1, EDGE)
+        end
+    end
+    away(self, n + 1)
 end
 
 function frames:hide()
