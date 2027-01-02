@@ -676,6 +676,7 @@ local function impossible(spell)
 end
 
 local function use_remedy(spell)
+    if windower.autopilot_stopped and windower.autopilot_stopped() then return false end -- a GM wrote to you: no items
     if not AutoItem or buffactive['Muddle'] or count('Remedy') == 0 then return false end
     if not (spell.type == 'JobAbility' and buffactive['Paralysis'] or spell.action_type == 'Magic' and buffactive['Silence']) then return false end
     cancel_spell()
@@ -1264,7 +1265,11 @@ local function use_item(name)
     item_slot = slot
     if taken then return say('Using ' .. item.en .. ' as soon as it is ready') end
     say('Using ' .. item.en .. ' in ' .. item.cast_delay + 3 .. ' seconds')
-    coroutine.schedule(function() windower.chat.input('/item "' .. item.en .. '" <me>') end, item.cast_delay + 3)
+    local stops = windower.autopilot_stops and windower.autopilot_stops()
+    coroutine.schedule(function()
+        if windower.autopilot_stops and windower.autopilot_stops() ~= stops then return end -- a GM wrote to you since
+        windower.chat.input('/item "' .. item.en .. '" <me>')
+    end, item.cast_delay + 3)
     coroutine.schedule(done, item.cast_delay + (item.cast_time or 0) + 6)
 end
 

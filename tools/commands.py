@@ -15,7 +15,7 @@ OUT = root / 'docs/commands.js'
 
 # The groups of the page: (name, what is in it, {command: example}). An example is something that works when you type it.
 GROUPS = [
-    ('First steps', 'Start and stop, choose what AutoPilot does for you, and the boxes on your screen.', {'on / off': 'on', 'ui': 'ui', 'help': 'help ws', 'use': 'use just fishing', 'yourturn': 'yourturn on', 'zone': 'zone on', 'overlay': 'overlay full', 'order': 'order cures weaponskills',
+    ('First steps', 'Start and stop, choose what AutoPilot does for you, and the boxes on your screen.', {'on / off': 'on', 'ui': 'ui', 'help': 'help ws', 'use': 'use just fishing', 'yourturn': 'yourturn on', 'gm': 'gm', 'zone': 'zone on', 'overlay': 'overlay full', 'order': 'order cures weaponskills',
         'hold': 'hold hp 30 weaponskills'}),
     ('Weaponskills and abilities', 'Which weaponskills it uses and when, skillchains, job abilities and answers to enemy moves.', {'ws': 'ws tp 1500', 'area': 'area 3', 'sc': 'sc auto', 'chain': 'chain clear', 'spam': 'spam on', 'ja': 'ja berserk off', 'lasts': 'lasts', 'react': 'react stun mortal ray'}),
     ('Fights and moving', 'Which enemies it fights, where it stands and how far it goes.', {'combat': 'combat on', 'fight': 'fight party', 'enemy': 'enemy list', 'pull': 'pull add provoke', 'run': 'run close', 'range': 'range 12', 'back': 'back 1', 'side': 'side behind',
@@ -36,7 +36,7 @@ GROUPS = [
 KINDS = {
     'switch': ['on / off', 'posts', 'use', 'show', 'ja', 'spam'],
     'setting': ['overlay', 'order', 'hold', 'sc', 'chain', 'fight', 'enemy', 'range', 'back', 'side', 'watch'],
-    'action': ['ui', 'route', 'follow', 'default', 'skillup', 'pact', 'craft', 'gear', 'weapon', 'profile', 'export', 'import', 'reload', 'logs'],
+    'action': ['ui', 'route', 'follow', 'default', 'skillup', 'pact', 'craft', 'gear', 'weapon', 'profile', 'export', 'import', 'reload', 'logs', 'gm'],
     'shows': ['help', 'lasts', 'needs', 'best', 'fit', 'auctions', 'missions', 'quests', 'assault', 'gaol', 'besieged', 'tools'],
 }
 

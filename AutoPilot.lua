@@ -91,6 +91,8 @@ local settings = config.load({
     show = {foe = true, moves = true, party = true, plan = false, geo = true, countdown = true, supplies = true, -- these boxes, then the displays in lib/displays.lua
         gear = true, skillchains = false, scoreboard = false, distance = true, tparty = true, pettp = true, points = true, battlemod = false,
         omen = false, autojoin = false, autora = false, rolltracker = false, instals = false, sellnpc = false, dupefind = false, findall = true, pouches = false, spellcheck = false, treasury = false, whereisdi = true, shopprices = true, limbus = true, hunt = true},
+    gm_box = {pos = {x = 620, y = 160}, text = {font = 'Consolas', size = 13}, bg = {alpha = 230, red = 120, green = 0, blue = 0}, padding = 8,
+        flags = {draggable = true}}, -- says that a GM wrote to you, see lib/gm.lua
     foe_box = {pos = {x = 320, y = 300}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
     moves_box = {pos = {x = 500, y = 160}, text = {font = 'Consolas', size = 14}, bg = {alpha = 170}, padding = 6, flags = {draggable = true, bold = true}},
     plan_box = {pos = {x = 320, y = 480}, text = {font = 'Consolas', size = 10}, bg = {alpha = 150}, padding = 4, flags = {draggable = true}},
@@ -572,7 +574,7 @@ rod.names = catches.by_id
 -- Returns nil, or why it can't start.
 local function start_fishing()
     local choices, problem = fish_choices()
-    problem = problem or switches.parts.refuse('autofish') or fisher.start(rod, fishing.picks(choices, catches), os.clock(), windower.ffxi.get_player().status)
+    problem = problem or require('lib/gm').why() or switches.parts.refuse('autofish') or fisher.start(rod, fishing.picks(choices, catches), os.clock(), windower.ffxi.get_player().status)
     if problem then return problem end
     note('Fishing')
     windower.send_command('gs disable range ammo') -- first, or GearSwap takes your rod off again
@@ -764,6 +766,7 @@ end
 -- by_hand: you turned it off yourself, so your boxes go away too. When you zone they stay.
 local function set_on(value, why, by_hand)
     require('lib/again').forget()
+    if value and require('lib/gm').say_why() then return end -- a GM wrote to you: only //ap gm ok changes that
     if value or by_hand then displays.hide(not value and require('lib/everyjob').on('offhides')) end
     if value == on then return end
     if value and not switches.parts.on('fighting') then return say(switches.parts.refuse('fighting')) end
@@ -1081,28 +1084,31 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     if now - shared.last_tick < 0.1 then return end
     shared.last_tick = now
     track.sweep(now) -- someone else's debuffs whose time is up
-    if not profile then load_profile() end
     local angler = windower.ffxi.get_player()
+    local gm = require('lib/gm')
+    gm.playing(angler and angler.name) -- before the profile: it may be locked since an earlier time
+    if not profile then load_profile() end
     require('lib/movelog').tick(now, angler and angler.buffs, function(x) -- your party hears that your stun stopped it
         if switches.parts.uses('callout') then require('lib/callout').stopped(x, settings, now) end
     end)
     if angler and switches.parts.on('fishing') then fisher.update(rod, now, angler.status) end
     require('lib/needlist').tick(now)
-    require('lib/yours').step(now) -- what you pressed by hand goes before all of these
-    if not shared.turn then -- a blood pact you asked for. Auto waits for it
+    local stopped = gm.locked() -- a GM wrote to you: from here on it only shows things
+    if not stopped then require('lib/yours').step(now) end -- what you pressed by hand goes before all of these
+    if not stopped and not shared.turn then -- a blood pact you asked for. Auto waits for it
         local pact = require('lib/pact')
         local text, still_now, problem = pact.step(now, not shared.casting and now >= shared.busy_until)
         if text then shared.busy_until, shared.busy_text = now + 0.3, text end
         if still_now then shared.hold_until = now + 0.3 end
         if problem then note(problem) say(problem) end
     end
-    if not shared.turn then -- Summoning Magic skill-ups you asked for. Auto waits for them too
+    if not stopped and not shared.turn then -- Summoning Magic skill-ups you asked for. Auto waits for them too
         local text, still_now, problem = require('lib/skillup').step(now, not shared.casting and now >= shared.busy_until)
         if text then shared.busy_until, shared.busy_text = now + 0.3, text end
         if still_now then shared.hold_until = now + 0.3 end
         if problem then note(problem) say(problem) end
     end
-    do -- something you asked to craft. Auto waits until it is over
+    if not stopped then -- something you asked to craft. Auto waits until it is over
         local text, line = require('lib/crafter').step(now, angler, windower.ffxi.get_mob_by_target('me'))
         if text then shared.busy_until, shared.busy_text, shared.hold_until = now + 0.3, text, now + 0.3 end
         if line then note(line) say(line) end
@@ -1135,6 +1141,17 @@ windower.register_event('prerender', require('lib/safety').guard(function()
     elseif switches.parts.on('prices') then require('lib/watch').again(now) end
     if switches.parts.uses('auctions') and windower.ffxi.get_player() then
         require('lib/myauctions').step(now, windower.ffxi.get_player().name, say, require('lib/diary').auction)
+    end
+    if stopped then
+        s.ctx, tp_seen.need = {path = {}, held = {}}, nil
+        data = describe(s, gm.why(), s.ctx)
+        data.gm = true
+        if now - last_draw > 0.2 then
+            last_draw = now
+            draw()
+            draw_boxes(s)
+        end
+        return
     end
     if switches.parts.uses('currencies') and angler then require('lib/currencies').step(now, angler, windower.ffxi.get_info().zone) end
     for _, line in ipairs(require('lib/supplies').news(s, switches.parts.profile(profile))) do tell(line) end -- low on tomahawks, ninjutsu tools or food
@@ -1465,6 +1482,9 @@ do
     end
     early.help = function(args, a2, cmd)
         help(a2)
+    end
+    early.gm = function(args, a2) -- a GM wrote to you: see lib/gm.lua
+        require('lib/gm').command(a2)
     end
     early.use = function(args) -- the parts you use, as on the Config page
         switches.parts.command(args, say)
@@ -2061,6 +2081,7 @@ do
         local cmd = args[1] and args[1]:lower():gsub('^[-/]+', '') or 'help' -- so -help and --help work too
         if cmd == '' or cmd == '?' or cmd == 'h' then cmd = 'help' end
         local a2 = args[2] and args[2]:lower()
+        if require('lib/gm').refuses(cmd, args[2], args[3]) then return end
         local away = switches.parts.blocked(args)
         if away then return say(away) end
         local f = early[cmd]
@@ -2074,7 +2095,7 @@ do
     end
 end
 
-windower.register_event('addon command', function(...) handle({...}) end)
+windower.register_event('addon command', function(...) require('lib/gm').asking(handle, {...}) end)
 
 -- Something typed with // that no addon answers to. The displays' own commands end up here, and //gs.
 windower.register_event('unhandled command', function(name, ...)
@@ -2087,6 +2108,7 @@ windower.register_event('unhandled command', function(name, ...)
         local args = {...}
         local what, rest = (args[1] or ''):lower(), table.concat(args, ' ', 2)
         if what == 'start' or what == 'on' then
+            if require('lib/gm').refuses('fish', 'on') then return true end
             if tonumber(args[2]) then fish_command('limit', {'fish', 'limit', args[2]}) end
             fish_command('on', {'fish', 'on'})
         elseif what == 'stop' or what == 'off' then fish_command('off', {'fish', 'off'})
@@ -2441,6 +2463,7 @@ local web_routes = {
     end,
 }
 switches.parts.guard(web_routes)
+require('lib/gm').guard(web_routes)
 require('lib/needlist').setup({say = say, now = os.clock, on = function() return switches.parts.uses('needs') end, loud = function(on) -- whether it comes by itself, or changes that
     if on ~= nil then settings.need_list = on switches.save() end
     return settings.need_list
@@ -2514,6 +2537,28 @@ do
             bestsets = function() require('lib/gearfit').stop() end,
             needs = function() require('lib/needlist').stop() end,
         }})
+    -- A GM wrote to you: what has to stop, and drop what still waited. They run again at //ap gm ok, so nothing starts then.
+    local why = 'everything stopped'
+    require('lib/gm').setup({shared = shared, say = say, note = note, box = texts.new('', settings.gm_box, settings), stops = {
+        {'inviting', function() require('lib/inviting').clear() end}, -- also Level Sync, calling trusts and the tells that came in
+        {'your turn', function() require('lib/yours').stop(os.clock()) end},
+        {'Auto', function() set_on(false, why) end},
+        {'camp', function() shared.camp, shared.homeward = nil, nil end},
+        {'pulling', given_up.pulling}, {'routes', given_up.routes}, {'following', given_up.following},
+        {'skill-ups', given_up.skillups}, {'pacts', given_up.pacts},
+        {'crafting', function()
+            local crafter = require('lib/crafter')
+            crafter.stop(why)
+            local _, line = crafter.step(os.clock()) -- how many it made
+            if line then note(line) say(line) end
+        end},
+        {'fishing', function() fisher.stop(rod, why) end},
+        {'party posts', function() require('lib/callout').clear() require('lib/asking').clear() magic.call_line() end},
+        {'the commands of your profile', function() require('lib/startlist').stop() end},
+        {'GearSwap', function() gearswap.let_go() end},
+        {'casting', function() shared.casting, shared.attempt, shared.ws_try, turned = nil, nil, nil, nil end},
+        {'running', function() acting.stop_running() end},
+    }})
 end
 switches.parts.upgrade()
 require('lib/everyjob').setup({file = function() return switches.file end, settings = settings, profile = function() return profile end, save = function() switches.save() end,
@@ -2554,10 +2599,10 @@ windower.register_event('load', function()
     local me = windower.ffxi.get_player()
     if me then require('lib/startlist').saving(load_profile) end -- you were in the game already: what the profile starts with has run
     local again = require('lib/again')
-    if me and again.start(me.name, os.time()) then
+    if me and again.start(me.name, os.time()) and not require('lib/gm').locked() then
         coroutine.schedule(function()
             local goes, camp = again.back(again.who())
-            if not goes or not profile or not switches.parts.on('fighting') then return end
+            if not goes or not profile or require('lib/gm').locked() or not switches.parts.on('fighting') then return end
             set_on(true, 'as before the reload')
             if camp then shared.camp, shared.camp_check = camp, false end
         end, again.WAIT)
@@ -2666,6 +2711,7 @@ end)
 
 -- Your characters in other game windows: one walked into a zone line, or asks to be followed.
 windower.register_event('ipc message', function(msg)
+    if require('lib/gm').refuses_ipc(msg) then return end
     if require('lib/everyjob').hear(msg) or require('lib/inviting').ipc(msg, os.clock()) then return end
     local text = switches.parts.uses('following') and follow.ipc(msg, os.clock())
     if text then say(text) end

@@ -53,6 +53,8 @@ Keep to this when adding to it. It is what makes the addon testable without the 
 - A module that has to talk to the game (`pact`, `fisher`, `assault`...) gets what it needs passed in, such as a `say` function or `now`, rather than reaching for globals. Then a test can pass in its own.
 - What `AutoPilot.lua` and those modules both change (`busy_until`, `backoff`, `camp`...) is on one table, `shared`, made at the top of `AutoPilot.lua` and handed to each `setup()`.
   Always write `shared.camp`, never keep a copy: the values are replaced, on zoning for example. The profile, `saved` and `on` are asked for each time, as `given.profile()`.
+- **A GM who writes stops everything** until `//ap gm ok`: `lib/gm.lua`. Something new that acts by itself gets a stop in the list at `gm.setup` in `AutoPilot.lua`,
+  and a command or page button that starts something goes in the lists of `lib/gm.lua`. In `displays/`, ask `autopilot.may()` first. Never add anything that answers a GM.
 - In anything that decides or waits, time is `now` passed in from `prerender`, not `os.clock()` called inside the module, so the tests can move the clock.
   `os.time()` for the date in a log or save file is fine.
 - `prerender` runs every frame. It does the real work at most every 0.1 s (`last_tick`), so anything added there should be cheap or wait its turn.

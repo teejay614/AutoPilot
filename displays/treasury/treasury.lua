@@ -139,8 +139,9 @@ function act(action, output, id, ...)
         log(('%s %s'):format(output, (item and item.name or tostring(id)):color(258)))
     end
     local args = {...}
+    local stops = autopilot.stops()
     local function go() -- it may be turned off by then, and the bag may have been sorted: never drop what is in that place now
-        if not autopilot.running() then return end
+        if not autopilot.may(stops) then return end -- nor when a GM wrote to you
         if action == 'drop_item' then
             local now = windower.ffxi.get_items(inventory_id, args[1])
             if not now or now.id ~= id or now.status ~= 0 then return end
@@ -236,7 +237,7 @@ stack = (function()
     local wait_time = 0
 
     return (function()
-        if not autopilot.running() then return end
+        if not autopilot.may() then return end
         if os.clock() - last_stack_time > 2 then
             packets.inject(packets.new('outgoing', 0x03A))
             last_stack_time = os.clock()

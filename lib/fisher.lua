@@ -414,8 +414,7 @@ function fisher.incoming(f, id, packet)
         if f.on then return bite(f, p, packet) end
         bite_by_hand(f, p)
     elseif not f.on then return
-    elseif id == 0x00B then fisher.stop(f, packet:byte(5) == 1 and 'you logged out' or 'you zoned')
-    elseif id == 0x017 and packet:byte(6) % 2 == 1 then fisher.stop(f, 'a GM sent you a message') end
+    elseif id == 0x00B then fisher.stop(f, packet:byte(5) == 1 and 'you logged out' or 'you zoned') end -- a GM who writes stops it too: lib/gm.lua
 end
 
 function fisher.outgoing(f, id, packet, injected)
