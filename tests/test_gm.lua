@@ -83,9 +83,11 @@ end
 test('a line with the GM mark locks it, in every kind of chat, and one without does not', function()
     for _, mode in ipairs({0, 1, 3, 4, 5, 6, 7, 8, 26, 27, 33, 34, 35}) do
         ap('gm ok')
-        chatted(mode, 0)
-        same(locked(), false, 'without the mark, mode ' .. mode)
-        for _, mark in ipairs({1, 2, 128}) do
+        for _, mark in ipairs({0, 8}) do -- 8 is a text the game looks up itself, and no GM
+            chatted(mode, mark)
+            same(locked(), false, ('mode %d with %d'):format(mode, mark))
+        end
+        for _, mark in ipairs({1, 9}) do
             ap('gm ok')
             chatted(mode, mark)
             same(locked(), true, ('mode %d with mark %d'):format(mode, mark))

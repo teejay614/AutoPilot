@@ -32,7 +32,8 @@ function gm.stops() return stops end
 function gm.state() return given and given.shared.gm end
 
 -- Did a GM write this? data is packet 0x017, a line in chat. Only the game's own mark counts, never a name or what it says.
-function gm.wrote(data) return data:byte(5) == GM_PROMPT or (data:byte(6) or 0) ~= 0 end
+-- The mark is the lowest bit of byte 6, which puts [GM] in front of the line. The 8 there is something else: a system text the game looks up itself.
+function gm.wrote(data) return data:byte(5) == GM_PROMPT or (data:byte(6) or 0) % 2 == 1 end
 
 -------------------------------------------------------------------- what it says
 
