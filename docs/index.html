@@ -6723,6 +6723,8 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.88.1', items: [
+    "Skillchains: one that has worked is no longer given up after failing twice in a row, as happens in a busy party. Before, it could stop making Light after a party member's Savage Blade until you reloaded."]},
   {version: '0.88.0', items: [
     "One button takes every box off your screen, also in a fight, so you can look at the game's own menus. Press it again and they are back. Put this line in a game macro, and it works from your controller: /console ap overlay peek",
     "If you forget, they come back by themselves when the fight ends. Auto goes on all the while."]},
@@ -6750,8 +6752,6 @@ const NEWS = [
     "Sortie: Auto can leave Cachaemic enemies alive until somebody magic bursts on them, for the two chests in Sector C. A box says when your target is OK TO KILL. It starts off: type //ap sortie on."]},
   {version: '0.84.1', items: [
     "The trust priorities show on the Trusts page right away, and Invite by tell on the Party invites page. Before, they stayed away until you had been on another page."]},
-  {version: '0.84.0', items: [
-    "AutoPilot can reload by itself after an update, between two fights, and then Auto goes on with the same camp. Switch on \"Reload by itself after an update\" on the Config page, or type //ap use newest on"]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
 const versionParts = v => [...v.split('.').map(Number), 0, 0].slice(0, 3);
