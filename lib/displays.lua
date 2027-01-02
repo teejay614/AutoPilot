@@ -2,6 +2,7 @@
 -- Each one gets a world of its own: its globals, settings, events and boxes can't get in the way of AutoPilot
 -- or of each other, and all of it goes away when you turn the display off.
 local yours = require('lib/yours')
+local curtain = require('lib/curtain')
 local displays = {}
 
 displays.LIST = {
@@ -26,7 +27,7 @@ displays.LIST = {
     {key = 'treasury', name = 'Treasury', addon = 'treasury', commands = {tr = true, treasury = true}, tool = true}, -- lots, passes, drops and stacks
     {key = 'spellcheck', name = 'SpellCheck', addon = 'spellcheck', commands = {spellcheck = true}, tool = true},
     {key = 'whereisdi', name = 'Whereisdi', addon = 'whereisdi', commands = {di = true, whereisdi = true}, tool = true}, -- asks whereisdi.com, and tells it what you see
-    {key = 'shopprices', name = 'Shop prices', addon = 'shopprices', commands = {shop = true, shopprices = true}, tool = true}, -- AutoPilot's own: asks ffxiah.com what things in a shop go for
+    {key = 'shopprices', name = 'Shop prices', addon = 'shopprices', commands = {shop = true, shopprices = true}, tool = true, for_windows = true}, -- AutoPilot's own: asks ffxiah.com what things in a shop go for
     {key = 'limbus', name = 'Limbus', addon = 'limbus', commands = {limbus = true}, tool = true}, -- AutoPilot's own: where the ??? and the NMs are
     {key = 'hunt', name = 'Hunt helper', addon = 'hunt', commands = {hunt = true}, tool = true}, -- AutoPilot's own: the Adoulin NMs, see lib/hunt.lua
 }
@@ -50,27 +51,11 @@ end
 local away = false
 local function put_away(d) return away and not d.chat and not d.tool end
 
--- Lets a box be hidden without it knowing: what it wants itself is remembered in b.wanted, for when it may come back.
-local function hideable(d, lib, box)
-    local b = {lib, box, wanted = lib.visible(box)}
-    local function shown(v)
-        b.wanted = v
-        lib.visible(box, v and not put_away(d))
-    end
-    rawset(box, 'show', function() shown(true) end)
-    rawset(box, 'hide', function() shown(false) end)
-    rawset(box, 'visible', function(_, v) if v == nil then return lib.visible(box) end shown(v and true or false) end)
-    if put_away(d) then lib.visible(box, false) end
-    return b
-end
-
 -- Hides them all, or brings them back.
 function displays.hide(v)
     if away == v then return end
     away = v
-    for _, d in ipairs(displays.LIST) do
-        for _, b in ipairs(not d.chat and not d.tool and d.boxes or {}) do pcall(b[1].visible, b[2], b.wanted and not away) end -- it may have removed some itself
-    end
+    curtain.refresh()
 end
 function displays.hidden() return away end
 
@@ -178,6 +163,7 @@ local function world(d)
 
     -- A box is remembered so it can be removed. One with settings also asks the config library to refresh it.
     local function boxes(lib)
+        lib = curtain.over(lib, {away = function() return put_away(d) end, stays = d.for_windows})
         return setmetatable({new = function(...)
             local register = libs.config.register
             libs.config.register = function(settings, fn, ...)
@@ -188,7 +174,7 @@ local function world(d)
             local ok, box = pcall(lib.new, ...)
             libs.config.register = register
             if not ok then error(box, 0) end
-            d.boxes[#d.boxes + 1] = hideable(d, lib, box)
+            d.boxes[#d.boxes + 1] = {lib, box}
             return box
         end}, {__index = lib})
     end

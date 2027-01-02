@@ -206,6 +206,7 @@ Below that, the Config page has the settings you only want to set once:
 | Setting | What it does |
 |---|---|
 | **Hide my boxes when I turn Auto off** | `//ap off` and the Auto button also take the boxes off your screen: see [Displays](#displays) |
+| **Hide my boxes while a game window is open** | So you can read and click the window: see [While a game window is open](#while-a-game-window-is-open) |
 | **Turn Auto off when I zone** | You turn it on again yourself in the new zone |
 | **Keep Auto on when I reload** | After `//lua reload autopilot`, Auto goes on by itself after two seconds, with the same camp. Only if it was on, and you are still in the same zone and on the same job. `//ap use stayon on` does the same. Off to start with |
 | **Reload by itself after an update** | When a new version is in your folder, AutoPilot reloads as soon as you are between two fights, and not while you cast, pull, fish or craft. Auto goes on afterwards with the same camp, if it was on. It says so in chat and in the Diary. It doesn't get updates for you. `//ap use newest on` does the same. Off to start with |
@@ -216,7 +217,7 @@ Below that, the Config page has the settings you only want to set once:
 | **Enemy records** | Learns how long enemies last and how much HP they have, to save abilities for the ones that last and to pick area weaponskills. Off, area weaponskills go by how many enemies there are, and what you chose for an enemy yourself still counts |
 
 - They count on every job and for all your characters. Everything else in a profile stays with the job.
-- The first two used to be kept for each job, and the others for each character. The party log and enemy records always count everywhere. Each keeps what it had until you change it, and the card says which those are. **Use these everywhere** takes over all of them at once, as they are on the job you are on.
+- Turning Auto off when you zone and the low HP gear used to be kept for each job, and the main box, the Diary and the healing and debuff logs for each character. The others always count everywhere. Each keeps what it had until you change it, and the card says which those are. **Use these everywhere** takes over all of them at once, as they are on the job you are on.
 - With several game windows open, the others take over what you change.
 - It doesn't matter where you change one. `//ap use diary off`, `//ap diary off` and the switch on the Diary page are the same switch.
 
@@ -1158,6 +1159,17 @@ Change that in [Config](#choosing-what-you-use) or with `//ap show <name>`. `//a
   - It only asks for those three if a player in your party has a job that can do it, as main or support job. If it doesn't know their jobs, it asks.
 - Some addons can't move in: XIPivot, ModernXI, XIris and Guildwork have parts of their own outside Lua. Keep loading those separately.
 
+### While a game window is open
+
+Open a menu, talk to an NPC or get a question like the one for Level Sync, and all boxes go off your screen, so you can read the window and click it. Just under a second after you close it they are back where they were. Auto goes on all the while, and the boxes keep counting.
+
+- **It doesn't hide anything in a fight.** Windower says a menu is open nearly all the time then, also when there is none. To get at a window in a fight, type `//ap overlay off`, which takes the main box or the fight window away, and `//ap overlay on` after it.
+- Right after a fight it waits two seconds, for the same reason. So a window you open straight from a fight is free after that.
+- The box of [Shop prices](#shop-prices) stays, as it is made for the shop window. So does the red box that says a GM wrote to you.
+- While you place your boxes with `//ap overlay move`, everything stays on screen.
+- It is for AutoPilot's own boxes, the displays and tools in it, and the boxes of your GearSwap files. An addon you load separately keeps its boxes.
+- To keep your boxes on screen, type `//ap overlay menus off`, or untick "Hide my boxes while a game window is open" on the Config page.
+
 ### Shop prices
 
 Open the shop of an NPC or a guild, and one box shows the item you picked in the game: what the shop asks for it, or what the NPC pays when you sell it, the middle price of the last 10 sales on your server's auction house for one and for a stack, how fast each sells, and in plain words whether it's worth more on the auction house or at this NPC.
@@ -1238,6 +1250,7 @@ It works without the game too, on [the public page](https://teejay614.github.io/
 | `//ap partylog on` or `off` | Write down what everyone in your party and alliance does to `data/party.tsv`: the [Party log](#party-log). For all your characters |
 | `//ap chatlog on` or `off` | Write down what you say in party chat, typed or from a macro, and what AutoPilot posts there, to `data/my_party_chat.tsv`. Never what others say, and it stays on your PC. Off at first. For all your characters |
 | `//ap overlay plan [on\|off]` | What is switched on in a box of its own, instead of in the main box |
+| `//ap overlay menus [on\|off]` | Your boxes go away [while a game window is open](#while-a-game-window-is-open), but not in a fight. The same switch as on the Config page |
 | `//ap overlay move` | Show examples in the boxes so you can drag them. Again when you are done |
 
 | Skillchains | |
@@ -1649,6 +1662,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/colure.lua` your geomancy for its box, `lib/react.lua` picks the answer to a move, `lib/supplies.lua` knows when you run low on tomahawks and ninjutsu tools, `lib/pact.lua` does blood pacts, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishlog.lua` keeps the fishing log, `lib/fishmarket.lua` has the prices of fish, `lib/craftmarket.lua` what crafts earn, `lib/crafter.lua` crafts, `lib/met.lua` the enemies you met, `lib/diary.lua` writes your diary, `lib/overkill.lua` how much HP your weaponskills wasted, `lib/crafting.lua` how many you can make from your bags, `lib/recipes.lua` every recipe, `lib/trend.lua` where prices are going, `lib/contest.lua` remembers the Fish Ranking contest, `lib/besieged.lua` Besieged, `lib/watch.lua` your watch list, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page, `lib/options.lua` describes every choice of the displays and tools for it, `lib/treasure.lua` and `lib/finder.lua` are behind the Treasure and Find items pages, `lib/keys.lua` sets your keys, `lib/magiccommands.lua` has the commands that change your magic, `lib/gearfit.lua` checks your gear against all your job files,
   `lib/partylog.lua` writes down what your party does, `lib/saylog.lua` what you say to it, `lib/damagelog.lua` your damage, `lib/outfits.lua` what you wore for it, and `lib/damagesums.lua` compares them.
+- `lib/curtain.lua` hides all boxes while a game window is open.
 - `displays/`: the displays and tools, by their own authors. `lib/displays.lua` runs each one apart from the rest. Their settings are in `data/`.
 - `gearswap/engine/`: GearSwap itself, unchanged. `lib/gearswap.lua` runs it apart from the rest. `gearswap/data/`: the job files and what they share.
 - `tools/history.py` keeps `docs/history.js`, the versions on the Release notes page. GitHub runs it with each release.

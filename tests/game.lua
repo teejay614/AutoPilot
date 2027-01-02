@@ -68,6 +68,7 @@ end
 
 chat, sent, typed, packets_sent, errors, turns, ipc = {}, {}, {}, {}, {}, {}, {} -- ipc: what it told AutoPilot in other game windows
 boxes = {}      -- what the boxes on the screen say, by their name
+sheets = {}     -- whether each picture and sheet of colour is on the screen, by its name
 running = false -- the way it runs, or false
 local OUT = {chat, sent, typed, packets_sent, errors, turns, ipc}
 function clear() for _, t in ipairs(OUT) do for i = #t, 1, -1 do t[i] = nil end end end
@@ -188,7 +189,7 @@ windower = quiet({
         get_location = function() return 0, 0 end, -- for the mouse: where a box is and how big
         get_extents = function() return 100, 20 end,
     }),
-    prim = quiet({}),
+    prim = quiet({set_visibility = function(name, shown) sheets[name] = shown end, delete = function(name) sheets[name] = nil end}),
     chat = quiet({input = function(text) typed[#typed + 1] = text end}),
     packets = quiet({
         inject_outgoing = function(id, data) packets_sent[#packets_sent + 1] = {id = id, data = data} end,

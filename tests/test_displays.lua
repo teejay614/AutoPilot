@@ -130,7 +130,7 @@ end)
 local function mine()
     local n = 0
     for _, key in ipairs({'skillchains', 'scoreboard', 'distance', 'tparty', 'pettp', 'points', 'gear'}) do
-        for _, b in ipairs(displays.find(key).boxes or {}) do if b[1].visible(b[2]) then n = n + 1 end end
+        for _, b in ipairs(displays.find(key).boxes or {}) do if b[2]:visible() then n = n + 1 end end
     end
     return n
 end

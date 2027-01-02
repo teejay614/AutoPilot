@@ -9,7 +9,7 @@ _addon.commands = {'autopilot', 'ap'}
 local config = require('config')
 require('lib/logbook') -- first, so it sees everything the others say and send
 require('lib/yours') -- and this, so it knows what they type from what you do
-local texts = require('texts')
+local texts = require('lib/curtain').over(require('texts')) -- its boxes go away while a game window is open
 local res = require('resources')
 local chain = require('lib/chain')
 local brain = require('lib/brain')
@@ -183,8 +183,9 @@ local shared = {
 }
 require('lib/layouts').setup({supplies = boxes.supplies, letters = function() return require('lib/fightbox').across(settings.fight_same) end, settings = settings, save = function() switches.save() end,
     ready = function() return require('lib/mainbox').shows(settings).fight == true end})
-require('lib/strip').setup({texts = texts, prim = windower.prim, settings = settings, save = function() switches.save() end})
-require('lib/smallbox').setup({texts = texts, prim = windower.prim, settings = settings})
+require('lib/curtain').setup({off = function() return placing or not require('lib/everyjob').on('menus') end})
+require('lib/strip').setup({texts = texts, prim = require('lib/curtain').prim(windower.prim), settings = settings, save = function() switches.save() end})
+require('lib/smallbox').setup({texts = texts, prim = require('lib/curtain').prim(windower.prim), settings = settings})
 -- Shows text in the main box, or the wide or the small fight window, and hides the others. Without any all are hidden.
 -- small = what goes to smallbox.show(): {top, d, now, example}
 function shared.show_box(text, wide, small)
@@ -1245,6 +1246,13 @@ local function set_overlay(what, state, quiet)
             text = 'Cards arranged. You can still drag each one. //ap overlay arrange back puts them where they were'
         end
         if not quiet then say(text) end
+    elseif what == 'menus' then
+        local every = require('lib/everyjob')
+        local now = on_off(state, every.on('menus'))
+        if now == nil then return false, 'on or off' end
+        every.set('menus', now)
+        if not quiet then say(now and 'Your boxes go away while a game window is open. Not in a fight' or 'Your boxes stay while a game window is open') end
+        return true
     elseif what == 'popup' and tonumber(state) then
         settings.chain_stays = math.max(0, math.min(60, math.floor(tonumber(state))))
         if not quiet then say('The skillchain beside the small fight window stays ' .. settings.chain_stays .. ' seconds after it is over') end
@@ -2539,7 +2547,7 @@ do
         }})
     -- A GM wrote to you: what has to stop, and drop what still waited. They run again at //ap gm ok, so nothing starts then.
     local why = 'everything stopped'
-    require('lib/gm').setup({shared = shared, say = say, note = note, box = texts.new('', settings.gm_box, settings), stops = {
+    require('lib/gm').setup({shared = shared, say = say, note = note, box = require('texts').new('', settings.gm_box, settings), stops = {
         {'inviting', function() require('lib/inviting').clear() end}, -- also Level Sync, calling trusts and the tells that came in
         {'your turn', function() require('lib/yours').stop(os.clock()) end},
         {'Auto', function() set_on(false, why) end},
