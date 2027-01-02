@@ -9,6 +9,7 @@
 --   pausing  you put on something to use, or are picking a target, so your command is about to come
 -- Nothing is ever sent twice: a second ring charge or potion is worse than one that didn't go off.
 -- setup() gives what it needs from AutoPilot.lua, and lib/snapshot.lua reads the game for it.
+require('lib/gm') -- its door goes in first, so nothing typed here gets around it
 local yours = {}
 
 local MOST = 30        -- seconds a command can wait for its turn, on top of the time a ring needs

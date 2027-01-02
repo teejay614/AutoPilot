@@ -43,6 +43,7 @@ return {
     {'gear', 'change the GearSwap gear mode', {'gear <mode>'}},
     {'gearswap', 'change your gear for you, without the GearSwap addon', {'gearswap [on|off]  off goes back to the separate addon, if you have it', 'gs  your gear modes and keys', 'gs warp  also holla, dem, mea and use <item>', 'gs reload  read your job file again', 'gs sets <word>  your sets. All commands: gearswap/data/AutoGear.lua', '//gs c warp  works too, and so does everything else with //gs'}},
     {'geo', 'Indi, Geo and Entrust', {'geo [on|off]', 'geo indi <spell|off>  like geo indi fury', 'geo luopan <spell|off> [> name]  like geo luopan frailty', 'geo entrust <spell|off> > <name>', 'geo circle|blaze|dematerialize|ecliptic|cycle|arcana|fight [on|off]', 'geo engaged [on|off]  only when you engage yourself', 'geo list'}},
+    {'gm', 'a GM wrote to you: everything stops until you say so', {'gm  how it is now', 'gm ok  you have answered, so AutoPilot can be used again. Nothing starts by itself', 'gm test  stops everything as if a GM wrote, so you can see what that looks like'}},
     {'heallog', 'write down your cures, -nas, raises and party deaths to a file', {'heallog [on|off]'}},
     {'helper', 'abilities that help your magic', {'helper [on|off]  use them', 'helper <name> [on|off]  like helper divine seal on', 'helper misery [on|off]  Afflatus Misery and Cura while no other player is with you',
         'helper devotion <1-99>  give MP below this MP%',

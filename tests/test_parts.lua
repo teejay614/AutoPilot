@@ -147,7 +147,7 @@ end)
 
 test('every command is in a part, or always there', function()
     local ALWAYS = {}
-    for w in ('chatlog diary export heallog help import log logs lowhp overlay partylog posts profile profiles reload show tool tools ui use zone gsmodes gsmore'):gmatch('%a+') do ALWAYS[w] = true end
+    for w in ('chatlog diary export gm heallog help import log logs lowhp overlay partylog posts profile profiles reload show tool tools ui use zone gsmodes gsmore'):gmatch('%a+') do ALWAYS[w] = true end
     local names, source = {}, read_file(windower.addon_path .. 'AutoPilot.lua')
     for name in source:gmatch('\n    early%.(%a+) =') do names[name] = true end
     for name in source:gmatch('\n    commands%.(%a+) =') do names[name] = true end

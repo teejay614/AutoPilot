@@ -38,10 +38,12 @@ do
     local join_packet = packets.new('outgoing', 0x074, {Join = true})
     join = function()
         local time = 0
+        local stops = autopilot.stops() -- AutoPilot: not when a GM wrote to you, also while it waits
         -- Wait until pool is empty...
         while not table.empty(windower.ffxi.get_items().treasure) do
             coroutine.sleep(1)
             time = time + 1
+            if not autopilot.may(stops) then return end
 
             -- ... but only until the max join time expires
             if time > 90 then
@@ -49,12 +51,14 @@ do
             end
         end
 
+        if not autopilot.may(stops) then return end
         packets.inject(join_packet)
         windower.send_command:schedule(1, 'input /join')
     end
 
     local decline_packet = packets.new('outgoing', 0x074, {Join = false})
     decline = function()
+        if not autopilot.may() then return end
         packets.inject(decline_packet)
         windower.send_command:schedule(1, 'input /decline')
     end

@@ -109,6 +109,13 @@ local function take_over(d)
     to:close()
 end
 
+-- For the tools that do things by themselves: whether they may now. stops: what autopilot.stops() said when it began, as it is over when a GM wrote since.
+local function may(stops)
+    local gm = require('lib/gm')
+    return not gm.locked() and (stops == nil or stops == gm.stops())
+end
+local ACTS = {autojoin = true, autora = true, sellnpc = true, pouches = true, treasury = true}
+
 local function world(d)
     local libs = libraries()
     local folder = windower.addon_path .. 'displays/' .. d.addon .. '/'
@@ -122,7 +129,8 @@ local function world(d)
     local function running() return d.on and d.run == this end
     local function only_while_on(fn) return function(...) if running() then return fn(...) end end end
     d.later = function(fn, ...) coroutine.schedule(only_while_on(fn):prepare(...), 0) end -- some of them have to wait for things, which pcall can't
-    env.autopilot = {data = windower.addon_path .. 'data/', running = running, parts = require('lib/parts')}
+    env.autopilot = {data = windower.addon_path .. 'data/', running = running, parts = require('lib/parts'),
+        may = function(stops) return running() and may(stops) end, stops = require('lib/gm').stops}
 
     env.windower = setmetatable({addon_path = folder, register_event = function(...)
         local names = {...}
@@ -258,8 +266,10 @@ end
 function displays.sync(settings, tell)
     local parts = require('lib/parts') -- a display needs its part of AutoPilot on, too
     for _, d in ipairs(displays.LIST) do
-        local other = outside(d, parts.runs(d.key) and displays.picked_original(settings, d.key)) and d.outside
-        if not parts.loaded(d.key) or other then
+        local original = parts.runs(d.key) and displays.picked_original(settings, d.key)
+        local held = original and ACTS[d.key] and require('lib/gm').locked() -- a GM wrote to you: the separate addon would go on
+        local other = outside(d, original and not held) and d.outside
+        if not parts.loaded(d.key) or other or held then
             if d.on then stop(d) end
             d.failed = false
         elseif not d.on and not d.failed then
@@ -287,6 +297,7 @@ end
 function displays.command(name, ...)
     for _, d in ipairs(displays.LIST) do
         if d.on and d.commands[name:lower()] and require('lib/parts').runs(d.key) then
+            if require('lib/gm').refuses_tool(name, (...)) then return true end
             local first = d.commands[name:lower()]
             for _, fn in ipairs(d.own['addon command'] or {}) do
                 if first == true then d.later(fn, ...) else d.later(fn, first, ...) end

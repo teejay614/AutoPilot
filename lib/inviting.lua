@@ -83,7 +83,8 @@ end
 
 -- A line of chat. Only tells count. step() looks at them, when it knows your party.
 function inviting.chat(data)
-    if data:byte(5) ~= TELL or not load().on then return end
+    local gm = require('lib/gm')
+    if data:byte(5) ~= TELL or gm.wrote(data) or gm.locked() or not load().on then return end -- a GM never gets an answer
     local name = data:sub(9, 23):match('^%a+')
     if name and allowed(fix(name)) then inbox[#inbox + 1] = {name = fix(name), text = (data:sub(24):match('^[^%z]*')):lower()} end
 end

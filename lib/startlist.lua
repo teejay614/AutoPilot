@@ -14,6 +14,9 @@ local function commands() return require('lib/profile').commands((given.profile(
 -- A profile was loaded: its commands run in a moment.
 function startlist.loaded() due = {} end
 
+-- What had not run yet never does.
+function startlist.stop() due = nil end
+
 -- Loads the same profile again: what had not run yet still does, and the rest does not start over.
 function startlist.saving(load)
     local was = due

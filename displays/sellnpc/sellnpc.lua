@@ -186,7 +186,7 @@ function sell_all_items()
 end
 
 function initialize_shop(id, data)
-    if id == 0x03C then
+    if id == 0x03C and autopilot.may() then -- AutoPilot: not when a GM wrote to you
         sell_all_items()
     end
 end

@@ -122,7 +122,7 @@ local start = function()
     end
     if load_bullet() then -- it takes a moment to be on
         ready_at = os.clock() + RETRY
-        coroutine.schedule(function() if auto and autopilot.running() then shoot() end end, 1)
+        coroutine.schedule(function() if auto and autopilot.may() then shoot() end end, 1)
         return
     end
     shoot()
@@ -166,6 +166,10 @@ end
 local check = function()
     local player = windower.ffxi.get_player()
     if not player then return end
+    if not autopilot.may() then -- a GM wrote to you: it is over, also in this fight
+        auto, held = false, true
+        return
+    end
     if player.status ~= 1 then
         held, told = false, nil
         return

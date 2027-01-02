@@ -487,6 +487,31 @@ AutoPilot finishes what it is on, starts nothing new, and your command goes to t
 - Turn Auto off or change zones, and what was waiting is forgotten.
 
 It can't tell your keys from another separate addon that types commands by itself, so those go first too.
+
+## When a GM writes to you
+
+When a GM writes to you, in a tell or anywhere else in chat, everything AutoPilot does by itself stops at once. A red box says:
+
+> A GM wrote to you at 21:14. AutoPilot has stopped everything. Read your chat and answer yourself. Type //ap gm ok when you want to use it again.
+
+**AutoPilot never answers a GM.** You do that yourself.
+
+- **What stops**: Auto, your camp, pulling, following, routes, crafting, fishing, skill-ups, blood pacts, inviting and Level Sync, calling trusts, lines in party chat,
+  and a key press that waited for [its turn](#your-turn). AutoRA, AutoJoin, Treasury, SellNPC and Pouches stop too.
+- **What you do by hand still works.** GearSwap keeps changing your gear for it, but uses no items. If you were fighting, your character keeps swinging until you stop it, as when you turn Auto off.
+- **It stays stopped** after a reload, an update, zoning, another job and logging out. Each of your characters has its own.
+- **Only `//ap gm ok` ends it.** `//ap on`, your Auto key, the page and "follow me" from another game window say why they don't work now. After `//ap gm ok` nothing you had going starts again,
+  and what was waiting is forgotten. Turn on what you want yourself. Your settings stay as they were, so a friend's next tell can get an invite again, and AutoJoin takes the next one.
+- `//ap gm` says how it is now. `//ap gm test` stops everything for real, with a box that says it is a test, so you know what to expect.
+
+It goes by the mark the game itself puts on a GM's line. A player with GM in their name, or people who talk about GMs, don't stop it.
+
+What it can't do:
+
+- A command that Windower already has in line, like the next part of a macro with waits in it, can't be called back.
+- A party invite only gives a name. If a GM invites you before they write anything, AutoJoin can't tell, and goes by your list.
+- A synthesis that has begun ends as usual, and a fish on the line stays there until you deal with it. With the stamina bar on, the game may still reel in one that was nearly done.
+- It stops AutoPilot and what is built in. Other addons you load yourself, like Silmaril or a separate GearSwap, go on, and so do your characters in other game windows.
 The switch is on the Config page, under Fighting, and `//ap yourturn off` does the same.
 
 ## Medicine and food
@@ -1160,6 +1185,9 @@ It works without the game too, on [the public page](https://teejay614.github.io/
 | Auto mode | |
 |---|---|
 | `//ap on`, `off`, `toggle` | Start or stop Auto |
+| `//ap gm` | Whether everything stopped because [a GM wrote to you](#when-a-gm-writes-to-you) |
+| `//ap gm ok` | You have answered, so AutoPilot can be used again. Nothing starts by itself |
+| `//ap gm test` | Stop everything as if a GM wrote, to see what that looks like |
 | `//ap yourturn on` or `off` | What you press by hand [goes first](#your-turn), and then Auto carries on |
 | `//ap use` | Which [parts](#choosing-what-you-use) are on. `//ap use fishing on` or `off` switches one, `//ap use omen off` a single feature, `//ap use just fishing` leaves only that on, and `//ap use everything` switches all on |
 | `//ap zone on` or `off` | Whether Auto turns off when you zone, on every job |
@@ -1616,6 +1644,7 @@ The public page only edits files. Only the page opened by `//ap ui` can talk to 
 - `examples/JOB_SUB.json`: profiles people share. `tools/examples.py` copies yours there and adds them to the page.
 - `examples/settings/`: settings of the built-in addons people play with, laid out like `data/`. Copy a file into `data/` to use it.
 - `data/`: your remembered choices, and your fishing picks. Delete a character's file to go back to the profile.
+  `gm_NAME.json` is there while that character is stopped because a GM wrote, and `//ap gm ok` takes it away. `lib/gm.lua` explains it.
   If a file there can't be read, like after a crash, AutoPilot says so in chat, starts a new one and keeps the old one with `.damaged` after its name.
 - `lib/chain.lua` plans chains, `lib/brain.lua` decides, `lib/magic.lua` picks spells, `lib/status.lua` knows who has which status effect, `lib/track.lua` remembers what the smaller boxes show, `lib/colure.lua` your geomancy for its box, `lib/react.lua` picks the answer to a move, `lib/supplies.lua` knows when you run low on tomahawks and ninjutsu tools, `lib/pact.lua` does blood pacts, `lib/support.lua` handles trusts, medicine and movement, `lib/fisher.lua` fishes, `lib/fishing.lua` keeps your fishing picks, `lib/fishlog.lua` keeps the fishing log, `lib/fishmarket.lua` has the prices of fish, `lib/craftmarket.lua` what crafts earn, `lib/crafter.lua` crafts, `lib/met.lua` the enemies you met, `lib/diary.lua` writes your diary, `lib/overkill.lua` how much HP your weaponskills wasted, `lib/crafting.lua` how many you can make from your bags, `lib/recipes.lua` every recipe, `lib/trend.lua` where prices are going, `lib/contest.lua` remembers the Fish Ranking contest, `lib/besieged.lua` Besieged, `lib/watch.lua` your watch list, `lib/fishdata.lua` knows every fish and rod, `lib/auction.lua` knows what the auction house takes, `lib/lists.lua` changes the lists of SellNPC and AutoJoin for the page, `lib/view.lua` builds the overlay and messages,
   `lib/profile.lua` checks shared files, `lib/web.lua` serves the page, `lib/options.lua` describes every choice of the displays and tools for it, `lib/treasure.lua` and `lib/finder.lua` are behind the Treasure and Find items pages, `lib/keys.lua` sets your keys, `lib/magiccommands.lua` has the commands that change your magic, `lib/gearfit.lua` checks your gear against all your job files,

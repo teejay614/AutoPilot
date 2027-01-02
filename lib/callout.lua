@@ -107,8 +107,8 @@ local function on_you(id)
     return false
 end
 
--- Switched off, or held back with everything else: see lib/posts.lua
-local function silent(settings) return not settings.callout or settings.auto_posts == false end
+-- Switched off, held back with everything else (see lib/posts.lua), or a GM wrote to you
+local function silent(settings) return not settings.callout or settings.auto_posts == false or require('lib/gm').locked() end
 
 -- The moves you picked, in small letters.
 local function stuns(settings)
@@ -330,5 +330,8 @@ function callout.command(args, settings, res, save)
     end
     return 'Use //ap callout on, off, list, add <effect>, remove <effect>, stun add <move> or reset'
 end
+
+-- Drops what it was about to say.
+function callout.clear() waiting = {} end
 
 return callout

@@ -2,6 +2,7 @@
 -- GearSwap is by Byrth: see gearswap/engine. It gets a world of its own, with its own copy of every library that remembers
 -- things, so it can't get in the way of AutoPilot. Your job files are in gearswap/data.
 local yours = require('lib/yours')
+local gm = require('lib/gm')
 local gearswap = {}
 
 local BASE = {'functions', 'tables', 'strings', 'lists', 'sets', 'queues', 'maths'} -- these only add functions
@@ -38,13 +39,16 @@ local function world()
     env.windower = setmetatable({
         addon_path = folder,
         -- Lets AutoGear give way with AutoPilot: see lib/yours.lua
-        autopilot_use = function(name, done) return yours.use(name, os.clock(), done) end,
+        autopilot_use = function(name, done) return gm.say_why() and 'no' or yours.use(name, os.clock(), done) end,
         autopilot_using = yours.using,
-        autopilot_type = function(text) yours.type(text, os.clock()) end,
+        autopilot_type = function(text) if not gm.say_why() then yours.type(text, os.clock()) end end,
+        autopilot_stops = gm.stops, -- a GM wrote to you: then it uses no items
+        autopilot_stopped = gm.locked,
         autopilot_has_box = function() return gearswap.in_strip or require('lib/displays').hidden() end, -- then the box with your modes and stats stays away
         autopilot_log = function(text) require('lib/logbook').write(1, 'gear', text) end, -- for lines that would be noise in chat
         text = setmetatable({}, {__index = windower.text}),
         prim = setmetatable({}, {__index = windower.prim}),
+        packets = setmetatable({inject_outgoing = gm.gear}, {__index = windower.packets}),
         register_event = function(...)
             local names = {...}
             local fn = table.remove(names)
@@ -56,7 +60,7 @@ local function world()
                 else
                     local hears = fn
                     if name == 'outgoing text' then -- not what AutoPilot just held back, or it would be used twice
-                        hears = function(original, ...) if yours.held then return true end return fn(original, ...) end
+                        hears = function(original, ...) if yours.held then return true end return gm.by_hand(fn, original, ...) end
                     end
                     id = windower.register_event(name, only_while_on(hears))
                     w.events[id] = true
@@ -212,6 +216,11 @@ function gearswap.sync(wanted, now, tell)
     end
 end
 
+-- Drops what it still had to send on for something AutoPilot did.
+function gearswap.let_go()
+    for _, x in pairs(on and on.env.command_registry or {}) do if type(x) == 'table' then x.proposed_packet = nil end end
+end
+
 function gearswap.stop()
     if on then stop(on) end
     waiting, check_at = nil, nil
@@ -222,7 +231,7 @@ function gearswap.command(name, ...)
     name = name:lower()
     if not on or name ~= 'gs' and name ~= 'gearswap' then return end
     heard = true
-    tell_it(...)
+    gm.asking(tell_it, ...)
     return true
 end
 

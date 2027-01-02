@@ -63,7 +63,7 @@ end
 
 -- What the game box shows: always what it is doing, and what you ticked: shows = {list, names, chain, timers, history}, see lib/mainbox.lua.
 function view.overlay(d, shows)
-    local L = {paint('head', 'AutoPilot ') .. (d.fights == false and '' or d.on and paint('good', 'ON') or paint('bad', 'OFF') .. paint('dim', '  //ap on to start')) .. ((d.setup or '') ~= '' and paint('info', '  ' .. d.setup) or '') .. ((d.hunter or '') ~= '' and paint('head', '  TH ' .. d.hunter) or '')}
+    local L = {paint('head', 'AutoPilot ') .. (d.gm and paint('bad', 'STOPPED') .. paint('dim', '  //ap gm ok after you answered') or d.fights == false and '' or d.on and paint('good', 'ON') or paint('bad', 'OFF') .. paint('dim', '  //ap on to start')) .. ((d.setup or '') ~= '' and paint('info', '  ' .. d.setup) or '') .. ((d.hunter or '') ~= '' and paint('head', '  TH ' .. d.hunter) or '')}
     if d.fishing and d.fishing.on then L[#L + 1] = paint('info', d.fishing.line)
     elseif d.on then L[#L + 1] = paint('info', d.note) end
     if d.fights == false and d.craft and d.craft.on then L[#L + 1] = paint('info', d.craft.line) end -- without Fighting the box is only there for this
