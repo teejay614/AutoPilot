@@ -9,6 +9,7 @@ every.LIST = {
     {key = 'stayon', name = 'Keep Auto on when I reload'},
     {key = 'newest', name = 'Reload by itself after an update'},
     {key = 'offhides', name = 'Hide my boxes when I turn Auto off'},
+    {key = 'menus', name = 'Hide my boxes while a game window is open'},
     {key = 'lowhp', name = 'Low HP gear', per = 'job'},
     {key = 'mainbox', name = 'Main box', per = 'character'},
     {key = 'diary', name = 'Diary', per = 'character'},
@@ -49,6 +50,7 @@ local OWN = { -- what this job or character has itself
     newest = function() return false end, -- a new version with a mistake in it would start without you there
     chatlog = function() return false end, -- it is what you say, so only when you ask for it
     offhides = function() return true end,
+    menus = function() return true end,
     stayon = function() return false end, -- Auto starts off, unless you ask for this
     records = function() return true end,
 }

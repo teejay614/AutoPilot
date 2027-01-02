@@ -3,6 +3,7 @@
 -- things, so it can't get in the way of AutoPilot. Your job files are in gearswap/data.
 local yours = require('lib/yours')
 local gm = require('lib/gm')
+local curtain = require('lib/curtain')
 local gearswap = {}
 
 local BASE = {'functions', 'tables', 'strings', 'lists', 'sets', 'queues', 'maths'} -- these only add functions
@@ -142,7 +143,10 @@ local function world()
             env.notice = function() end -- only says when there is a new settings file
         end
         if result ~= nil then loaded[name] = result end
-        if name == 'texts' or name == 'images' then forgets_when_gone(loaded[name]) end
+        if name == 'texts' or name == 'images' then
+            forgets_when_gone(loaded[name])
+            loaded[name] = curtain.over(loaded[name], {owner = w}) -- its boxes go away with the others while a game window is open
+        end
         return loaded[name]
     end
     env.package = {loaded = setmetatable({}, {__index = function(_, name) return loaded[name] or package.loaded[name] end})}
@@ -155,6 +159,7 @@ local function stop(w)
     for _, kind in ipairs(raw and {'text', 'prim'} or {}) do
         for name in pairs(raw[kind].registry) do pcall(raw[kind].delete, name) end
     end
+    curtain.drop(w)
     if on == w then on = nil end
     for id in pairs(w.events) do windower.unregister_event(id) end
 end
