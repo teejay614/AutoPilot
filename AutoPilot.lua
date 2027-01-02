@@ -157,7 +157,7 @@ local shared = {
     busy_until = 0, busy_text = nil,
     backoff = {}, fails = {},
     refused = {},                  -- links the game didn't make, like Light>Light
-    refusals = {},                 -- how often the game didn't make a link, until it is in refused
+    refusals = {},                 -- how often the game didn't make a link, until it is in refused. false: it has worked, so it never gets there
     custom_pos = 1,                -- next step of your own chain
     running = false,
     hold_until = 0,                -- stand still for an item or a trust

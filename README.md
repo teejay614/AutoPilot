@@ -356,6 +356,7 @@ Each weapon type has its own chain. Aeonic weapons such as Chango are supported:
 follow Light or another Upheaval. With aftermath up that makes Radiance. With the game connected, the page goes by the weapon you are holding.
 
 If the game refuses the same link twice, AutoPilot stops trying it until you reload, and says so in its log.
+A link that has worked for you since you loaded AutoPilot is never given up, as others in your party can spoil one by using a weaponskill in between.
 
 ### Repeat one weaponskill instead
 
