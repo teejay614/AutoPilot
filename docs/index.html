@@ -6722,6 +6722,11 @@ function seenStart() { // the first time here, the page starts with the three st
 // Newest first. GitHub adds each version after the merge, from the files in changes/ (CLAUDE.md, "The version number"). Don't add one here.
 // tests/page.py checks that the addon's version is the first one.
 const NEWS = [
+  {version: '0.86.0', items: [
+    "When a GM writes to you, AutoPilot now stops everything it does by itself: fighting, following, routes, crafting, fishing, inviting and the rest. A red box tells you, and you answer yourself.",
+    "It stays stopped, also after a reload, zoning or logging out, until you type //ap gm ok. Nothing starts again by itself.",
+    "//ap gm test shows you what that looks like, and //ap gm says how it is now.",
+    "Inviting by tell never answers a GM."]},
   {version: '0.85.4', items: [
     "`//ap fit` and `//ap best` work out your gear with about 40% less effort, so they are done sooner. The answers are the same.",
     "The rest is behind the scenes: the tests of AutoPilot take less time, and they notice more mistakes. You won't see any of that."]},
@@ -6744,8 +6749,6 @@ const NEWS = [
   {version: '0.82.0', items: [
     "Trusts can have priorities for when other players are in your party: //ap trust priority monberaux, sylvie, cornelia. Healers stay home when a player heals, and a player takes the place of a trust with their job.",
     "Choose who is called before the others with //ap trust first cornelia, so they follow you closest. Both are on the Trusts page too.",
-    "When somebody in your party leaves or loses their connection, a trust takes their place as soon as the game allows it. AutoPilot used to give up on it too early."]},
-  {version: '0.81.1', items: [
     "When somebody in your party leaves or loses their connection, a trust takes their place as soon as the game allows it. AutoPilot used to give up on it too early."]},
 ];
 // <notes> tests/notes.js runs this part by itself, so nothing in it may need the page.
