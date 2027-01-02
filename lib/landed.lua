@@ -270,8 +270,12 @@ function landed.action(a)
             local expected, level, pair = chain.link_ws(old.props, used, old.step,
                 {broken = shared.refused, aeonic_from = snapshot.aeonic_from(player, weapon)})
             if expected and made then
-                shared.refusals[pair] = nil
-            elseif expected and not made then
+                -- false: it has worked, so it is never given up. A miss after that is bad timing, or somebody who came in between.
+                if made == expected then shared.refusals[pair] = false
+                elseif shared.refusals[pair] then shared.refusals[pair] = nil end
+            elseif expected and shared.refusals[pair] == false then
+                note(('No %s from %s this time (%s)'):format(chain.title(expected, level), skill.en, pair))
+            elseif expected then
                 shared.refusals[pair] = (shared.refusals[pair] or 0) + 1
                 note(('No %s from %s (%s, game message %s)'):format(chain.title(expected, level), skill.en, pair, tostring(hit.has_add_effect and hit.add_effect_message or 'none')))
                 if shared.refusals[pair] >= 2 then
