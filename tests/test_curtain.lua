@@ -50,6 +50,20 @@ test('logging out, and a menu that was open before it started', function()
     same(follow({{2, 0, true}, {3, nil, false}}), '0.0 away, 2.8 back', 'both')
 end)
 
+test('the peek button alone: again or the end of a fight is over, the start of one is not', function()
+    local function press(steps) -- steps = {{what you are doing, pressed, placing}, ...}. Returns a letter for each: a = away, b = back
+        local way, out = curtain.peeks(), ''
+        for _, s in ipairs(steps) do out = out .. (way(s[1], s[3] or false, s[2] or false) and 'a' or 'b') end
+        return out
+    end
+    same(press({{1}, {1, true}, {1}, {1, true}, {1}}), 'baabb', 'twice in a fight')
+    same(press({{1}, {1, true}, {1}, {0}, {0}, {1}}), 'baabbb', 'forgotten in a fight')
+    same(press({{0}, {0, true}, {0}, {1}, {1}, {0}, {0}}), 'baaaabb', 'pressed before a fight')
+    same(press({{0, true}, {4}, {0}, {nil}, {0}, {0, true}}), 'aaaaab', 'no fight at all')
+    same(press({{1, true}, {2}}), 'ab', 'when you fell')
+    same(press({{0, true}, {0, false, true}, {0}}), 'abb', 'placing ends it')
+end)
+
 ------------------------------------------------------------------ in the game. It starts with a menu open, as after a reload
 
 local seen = {} -- what came on the screen while it started
@@ -188,6 +202,58 @@ test('the box that says a GM wrote stays, and so does Shop prices', function()
     shop:hide() menu(false)
 end)
 
+local function peek() ap('overlay peek') play(0.3) end
+
+test('peek: all boxes go in a fight, without a word, and come back when you press again', function()
+    fight(mob) game.menu_open = true play(1)
+    local before = there('in the fight')
+    clear() peek() away('after one press') play(5) away('a while later') same(said('boxes'), nil, 'a line in chat')
+    peek() same(there('after the next press'), before, 'as many')
+    stop_fighting() menu(false)
+end)
+
+test('peek: forgotten, they come back when the fight ends', function()
+    fight(mob) play(1) peek() away('in the fight')
+    stop_fighting() play(0.3) there('after the fight')
+    fight(mob) play(1) there('in the next fight') stop_fighting() play(1)
+end)
+
+test('peek: pressed outside a fight, the start of one does not bring them back', function()
+    peek() away('outside a fight') play(20) away('a while later')
+    fight(mob) play(3) away('in the fight') stop_fighting() play(0.3) there('after it')
+    peek() away('pressed again') peek() there('and once more, with no fight')
+end)
+
+test('peek: Shop prices goes too, and the box that says a GM wrote stays', function()
+    local shop = displays.find('shopprices').boxes[1][2]
+    shop:text('This shop asks') shop:show() peek() same(shop:visible(), false, 'the box for the shop')
+    ap('gm test') play(0.3) local n, says = on_screen() same(n, 1, 'boxes on the screen') check(says:find('GM'), 'the red box is not there')
+    ap('gm ok') play(0.3) peek() same(shop:visible(), true, 'the box for the shop after it')
+    shop:hide() play(0.3)
+end)
+
+test('peek: placing the boxes shows everything and ends it', function()
+    peek() away('at first') ap('overlay move') play(0.3) there('while placing')
+    clear() peek() there('pressed while placing') check(said('stay while you place them'), 'it does not say why')
+    ap('overlay move') play(0.3) there('after placing')
+end)
+
+test('peek: it works with the menu switch off, and the menu is a reason of its own', function()
+    menu(true) peek() away('with both') peek() away('with only the menu') menu(false) there('after the menu')
+    menu(true) peek() menu(false) away('with only the peek') peek() there('after both')
+    fight(mob) game.menu_open = true play(1) peek() stop_fighting() play(3) away('with a menu still open after the fight') menu(false) there('after that menu')
+    ap('overlay menus off') menu(true) there('with the switch off') peek() away('after a press') peek() there('after the next')
+    ap('overlay menus on') menu(false)
+end)
+
+test('peek: what you hid, and what Auto off hides, stays hidden after it', function()
+    local function count() local n = 0 for _, key in ipairs({'gear', 'distance', 'tparty'}) do for _, b in ipairs(displays.find(key).boxes) do if b[2]:visible() then n = n + 1 end end end return n end
+    local before = count() check(before > 0, 'no displays at first')
+    peek() ap('show points off') ap('off') peek()
+    check(not displays.find('points').on, 'points came back') same(count(), 0, 'displays with Auto off')
+    ap('show points on') ap('on') play(0.5) same(count(), before, 'displays with Auto on')
+end)
+
 test('the switch: on by itself, and off with a command, the page or //ap use', function()
     same(every.on('menus'), true, 'on for everybody')
     clear() ap('overlay menus off') check(said('stay while a game window is open'), 'it does not say so')
@@ -197,4 +263,10 @@ test('the switch: on by itself, and off with a command, the page or //ap use', f
     ap('use menus on') play(0.3) away('after //ap use')
     clear() ap('overlay menus maybe') check(said('on or off'), 'a wrong word') same(every.on('menus'), true, 'after a wrong word')
     menu(false) there('at the end')
+end)
+
+test('peek: the next character starts with boxes', function()
+    peek() away('before logging out')
+    fire('logout') play(1) fire('login', 'Tester') play(8) ap('on') play(1)
+    there('after logging in again')
 end)

@@ -1163,12 +1163,24 @@ Change that in [Config](#choosing-what-you-use) or with `//ap show <name>`. `//a
 
 Open a menu, talk to an NPC or get a question like the one for Level Sync, and all boxes go off your screen, so you can read the window and click it. Just under a second after you close it they are back where they were. Auto goes on all the while, and the boxes keep counting.
 
-- **It doesn't hide anything in a fight.** Windower says a menu is open nearly all the time then, also when there is none. To get at a window in a fight, type `//ap overlay off`, which takes the main box or the fight window away, and `//ap overlay on` after it.
+- **It doesn't hide anything in a fight.** Windower says a menu is open nearly all the time then, also when there is none. To look at a window in a fight, use [the peek button](#the-peek-button).
 - Right after a fight it waits two seconds, for the same reason. So a window you open straight from a fight is free after that.
 - The box of [Shop prices](#shop-prices) stays, as it is made for the shop window. So does the red box that says a GM wrote to you.
 - While you place your boxes with `//ap overlay move`, everything stays on screen.
 - It is for AutoPilot's own boxes, the displays and tools in it, and the boxes of your GearSwap files. An addon you load separately keeps its boxes.
 - To keep your boxes on screen, type `//ap overlay menus off`, or untick "Hide my boxes while a game window is open" on the Config page.
+
+### The peek button
+
+One button takes every box off your screen, also in a fight, and the same button brings them back. Put this line in a game macro, and you can press it from your controller too:
+
+`/console ap overlay peek`
+
+- If you forget to press it again, the boxes come back by themselves when the fight ends. Pressed outside a fight, they stay away until you press it again, or until your next fight ends.
+- Auto goes on all the while, and the boxes keep counting.
+- It takes the box of Shop prices away too. Only the red box that says a GM wrote to you always stays.
+- Boxes you had hidden yourself stay hidden after it. And if a game window is open when you press it again outside a fight, they come back once you close that window.
+- It also works with `//ap overlay menus off`. `//ap overlay move` ends it, and so does a reload or another character.
 
 ### Shop prices
 
@@ -1251,6 +1263,7 @@ It works without the game too, on [the public page](https://teejay614.github.io/
 | `//ap chatlog on` or `off` | Write down what you say in party chat, typed or from a macro, and what AutoPilot posts there, to `data/my_party_chat.tsv`. Never what others say, and it stays on your PC. Off at first. For all your characters |
 | `//ap overlay plan [on\|off]` | What is switched on in a box of its own, instead of in the main box |
 | `//ap overlay menus [on\|off]` | Your boxes go away [while a game window is open](#while-a-game-window-is-open), but not in a fight. The same switch as on the Config page |
+| `//ap overlay peek` | Every box off your screen, also in a fight, and back with the same command or when the fight ends. Made for [a macro](#the-peek-button) |
 | `//ap overlay move` | Show examples in the boxes so you can drag them. Again when you are done |
 
 | Skillchains | |
