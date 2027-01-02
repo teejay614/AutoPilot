@@ -2,6 +2,7 @@
 -- It only decides at the very last step whether a box shows. Everything behind it goes on: Auto, what the boxes count, and what they say.
 -- over() and prim() wrap what makes the boxes. What a box wants itself is remembered, so one that was hidden stays hidden.
 -- Windower only says that some menu is open, not which. And in a fight it says so nearly all the time, with no menu there, so then nothing hides.
+-- For a fight there is //ap overlay peek: you say it yourself, with a macro. That is a reason of its own, apart from the menu.
 local curtain = {}
 
 local BACK = 0.8  -- seconds after the window closes that the boxes come back: between two menus it is closed for a moment
@@ -10,9 +11,10 @@ local LOOK = 0.05 -- how often it looks
 
 local FIGHTING, TALKING = 1, 4 -- what you are doing, as the game numbers it
 
-local closed = false -- your boxes are away now
+local closed = false -- your boxes are away now, for a game window
+local peeking = false -- and for you, as you asked with //ap overlay peek
+local pressed = false -- you asked, and it still has to look at it
 local made = {}      -- every box there is, by itself or its name: {lib, box, wanted, owner, away(), stays}
-local given          -- off() = true while nothing may hide
 
 -- Returns a function that says whether a game window is in the way: way(what you are doing, whether Windower says a menu is open, now)
 function curtain.rule()
@@ -31,7 +33,19 @@ function curtain.rule()
     end
 end
 
-local function put(b) b.lib.visible(b.box, b.wanted and not (b.away and b.away()) and (b.stays or not closed)) end
+-- Returns a function that says whether you are peeking: way(what you are doing, whether you are placing the boxes, whether you pressed it just now)
+-- It is over when you press again, when a fight ends, or when you place them. Not when a fight starts.
+function curtain.peeks()
+    local fought, away = false, false
+    return function(status, placing, press)
+        if press then away = not away end
+        if placing or fought and status ~= FIGHTING then away = false end
+        fought = status == FIGHTING
+        return away
+    end
+end
+
+local function put(b) b.lib.visible(b.box, b.wanted and not (b.away and b.away()) and not peeking and (b.stays or not closed)) end
 
 -- Shows or hides each box again, after a reason to hide them came or went.
 function curtain.refresh()
@@ -39,7 +53,7 @@ function curtain.refresh()
 end
 
 -- The texts or images library, with boxes that go away and come back without knowing it. g, if given:
--- away() = another reason to hide them, stays = true for boxes that a game window doesn't hide, owner = for curtain.drop()
+-- away() = another reason to hide them, stays = true for boxes that a game window doesn't hide, but peeking does, owner = for curtain.drop()
 function curtain.over(lib, g)
     g = g or {}
     local mine = setmetatable({}, {__index = lib})
@@ -90,19 +104,24 @@ end
 
 function curtain.closed() return closed end
 
--- g: off() = true while nothing may hide: you are placing them, or you switched this off.
+-- For //ap overlay peek: takes every box away, or puts them back. It happens the next time it looks.
+function curtain.press() pressed = not pressed end
+
+-- g: placing() = true while you are placing them, so nothing may hide. off() = true while a game window hides nothing, as you switched that off.
 -- Call it before anything else is asked to draw, so they are right from the first time on.
 function curtain.setup(g)
-    given = g
-    local in_the_way, look_at = curtain.rule(), 0
+    local in_the_way, peeks, look_at = curtain.rule(), curtain.peeks(), 0
+    windower.register_event('logout', function() peeks, pressed = curtain.peeks(), false end) -- the next character starts with boxes
     windower.register_event('prerender', function()
         local now = os.clock()
         if now < look_at and look_at - now <= LOOK then return end
         look_at = now + LOOK
         local p = windower.ffxi.get_player()
-        local hides = in_the_way(p and p.status, p ~= nil and windower.ffxi.get_info().menu_open, now) and not given.off()
-        if hides ~= closed then
-            closed = hides
+        local hides = in_the_way(p and p.status, p ~= nil and windower.ffxi.get_info().menu_open, now) and not g.placing() and not g.off()
+        local peek = peeks(p and p.status, g.placing(), pressed)
+        pressed = false
+        if hides ~= closed or peek ~= peeking then
+            closed, peeking = hides, peek
             curtain.refresh()
         end
     end)

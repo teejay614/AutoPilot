@@ -183,7 +183,7 @@ local shared = {
 }
 require('lib/layouts').setup({supplies = boxes.supplies, letters = function() return require('lib/fightbox').across(settings.fight_same) end, settings = settings, save = function() switches.save() end,
     ready = function() return require('lib/mainbox').shows(settings).fight == true end})
-require('lib/curtain').setup({off = function() return placing or not require('lib/everyjob').on('menus') end})
+require('lib/curtain').setup({placing = function() return placing end, off = function() return not require('lib/everyjob').on('menus') end})
 require('lib/strip').setup({texts = texts, prim = require('lib/curtain').prim(windower.prim), settings = settings, save = function() switches.save() end})
 require('lib/smallbox').setup({texts = texts, prim = require('lib/curtain').prim(windower.prim), settings = settings})
 -- Shows text in the main box, or the wide or the small fight window, and hides the others. Without any all are hidden.
@@ -1235,6 +1235,10 @@ local function set_overlay(what, state, quiet)
         if now == nil then return false, 'on or off' end
         placing = now
         if not quiet then say(placing and 'Drag the boxes where you want them, then type //ap overlay move again' or 'Boxes placed') end
+        return true
+    elseif what == 'peek' then -- for a macro, so it says nothing: that would only be in the way
+        if not placing then require('lib/curtain').press()
+        elseif not quiet then say('Your boxes stay while you place them. Type //ap overlay move when you are done') end
         return true
     elseif what == 'arrange' then
         local strip, text = require('lib/strip'), 'Your cards are back where they were'
